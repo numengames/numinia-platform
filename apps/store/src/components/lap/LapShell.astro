@@ -10,6 +10,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../chrome/Icon.astro';
 import { LAP_UI } from '../../i18n/lap';
 import { isUnderConstruction } from '../../lib/lap-sections';
+import { APP_SHELL_UI } from '../../i18n/app-shell';
+import { YOU_ITEMS, localeHref, signInHref } from '../../lib/app-nav';
+import { agendaEnds } from '../../lib/agenda';
+import { rituals } from '../communities/register';
 
 export type LapSection =
   | 'overview'
@@ -20,6 +24,10 @@ export type LapSection =
   | 'seasons'
   | 'stats'
   | 'settings'
+  | 'your-communities'
+  | 'agenda'
+  | 'worlds'
+  | 'balance'
   | 'admin-assets'
   | 'admin-census'
   | 'admin-worlds'
@@ -67,8 +75,16 @@ const ITEMS: ReadonlyArray<{
   { id: 'stats', href: `${prefix}/lap/stats/`, label: t.sections.stats, icon: 'chart-bar' },
   // No «Novedades» here (the Oracle, 2026-10-15): the updates have one door,
   // the version in the footer; /lap/updates/ redirects to /updates/.
-  { id: 'settings', href: `${prefix}/lap/settings/`, label: t.sections.settings, icon: 'gear' },
+  // No «Ajustes» either (2026-12-01): the settings live in the face's menu, the account's place.
 ];
+
+/** «Lo tuyo» (2026-12-01): what is yours lives in the L.A.P., not in the
+    face's menu — your communities, agenda, worlds and balance. The bell
+    stays beside the face; the loot is already a section above. */
+const ui = APP_SHELL_UI[locale];
+const YOURS = YOU_ITEMS.filter((item) => item.id !== 'notices' && item.id !== 'loot');
+// When each upcoming encounter ends: the «Tu agenda» counter tells your RSVPs still ahead with it.
+const ends = JSON.stringify(agendaEnds(rituals(), new Date()));
 
 /** Management zone — signposted only when the session carries the rank; the
     data behind it is gated server-side, so this is signage, not the lock. */
@@ -90,7 +106,7 @@ const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon:
   <div class="lap" data-lap-shell data-canvas={fullCanvas ? '' : undefined}>
     <nav aria-label="LAP">
       <div class="cabecera">
-        <p class="etiqueta">LAP</p>
+        <p class="etiqueta"><abbr title={t.lapExpansion}>L.A.P.</abbr></p>
           <button
           type="button"
           class="plegar"
@@ -103,7 +119,13 @@ const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon:
           <Icon name="caret-left" size={16} />
       </button>
       </div>
-      <ul id="lap-nav-items">
+      <div class="fuera" data-session-out>
+        <a href={signInHref(locale, Astro.url.pathname.replace(/^\/(es|ja|ko|pt-br)(?=\/)/, ''))} class="entrar" data-metric="lap-nav-sign-in">
+          <Icon name="user-circle" size={18} use />
+          <span class="texto">{ui.enter}</span>
+        </a>
+      </div>
+      <ul id="lap-nav-items" data-session-in hidden>
         {
           ITEMS.map((item) => {
             const building = isUnderConstruction(item.id);
@@ -132,6 +154,34 @@ const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon:
           })
         }
       </ul>
+      <div class="tuyo" data-session-in hidden>
+        <p class="etiqueta">{t.yoursGroup}</p>
+        <ul>
+          {
+            YOURS.map((item) => (
+              <li data-here={item.id === current ? '' : undefined}>
+                <a
+                  href={localeHref(locale, item.path)}
+                  data-section={item.id}
+                  aria-current={item.id === current ? 'page' : undefined}
+                  title={ui.you[item.id]}
+                  data-metric={`lap-nav-${item.id}`}
+                >
+                  <Icon name={item.icon} size={18} use />
+                  <span class="texto">{ui.you[item.id]}</span>
+                  {item.id === 'agenda' && (
+                    <span class="cuenta mono" data-you-count="agenda" data-ritual-ends={ends} hidden />
+                  )}
+                  {item.id === 'worlds' && <span class="cuenta mono" data-you-count="worlds" hidden />}
+                  {item.id === 'your-communities' && (
+                    <span class="cuenta mono" data-you-count="communities" hidden />
+                  )}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
       <div class="gestion" data-admin-zone data-session-ranks="archon oracle" hidden>
         <p class="etiqueta">{t.adminGroup}</p>
         <ul>
@@ -261,6 +311,10 @@ const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon:
   }
   .etiqueta {
     margin: 0;
+  }
+  .etiqueta abbr {
+    text-decoration: none;
+    cursor: help;
   }
   .plegar {
     display: inline-flex;
@@ -416,13 +470,34 @@ const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon:
       display: none;
     }
   }
+  .tuyo,
   .gestion {
     margin-top: var(--s4);
     padding-top: var(--s3);
     border-top: 1px solid var(--linea);
   }
+  .tuyo[hidden] {
+    display: none;
+  }
+  #lap-nav-items[hidden],
+  .fuera[hidden] {
+    display: none;
+  }
+  .fuera .entrar {
+    color: var(--enlace);
+    font-weight: 500;
+  }
+  .tuyo .etiqueta,
   .gestion .etiqueta {
     margin: 0 0 var(--s2) var(--s2);
+  }
+  .cuenta {
+    margin-left: auto;
+    color: var(--texto-3);
+    font-size: 0.8rem;
+  }
+  .cuenta[hidden] {
+    display: none;
   }
   /* Sections the citizen hid in Settings, or that a first visit finds off
      (never the current one). The whole row goes, so the rail keeps its

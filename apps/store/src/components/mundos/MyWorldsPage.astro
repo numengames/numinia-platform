@@ -14,7 +14,7 @@
  * nothing of it is drawn, no dead control.
  */
 import type { SupportedLocale } from '@numinia/domain';
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import LapShell from '../lap/LapShell.astro';
 import { fill } from '../../i18n/communities';
 import { MY_WORLDS_UI } from '../../i18n/my-worlds';
 import { MY_WORLDS_PATH, localeHref, signInHref } from '../../lib/app-nav';
@@ -74,7 +74,7 @@ if (wallet !== null) {
 const anyWorld = groups.some((group) => group.cards.length > 0);
 ---
 
-<BaseLayout locale={locale} title={`${words.title} — Numinia`} description={words.lead} wide>
+<LapShell locale={locale} current="worlds" title={`${words.title} — Numinia`} description={words.lead}>
   <header class="titulo-vista">
     <h1 class="display-m">{words.title}</h1>
     <p class="lead">{words.lead}</p>
@@ -143,7 +143,7 @@ const anyWorld = groups.some((group) => group.cards.length > 0);
         </section>
       ))
   }
-</BaseLayout>
+</LapShell>
 
 <script>
   import { enterWorld } from '../../lib/mundos';

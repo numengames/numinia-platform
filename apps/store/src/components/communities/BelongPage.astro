@@ -13,7 +13,7 @@
  * world said someone is inside.
  */
 import { AGORA_PLAZA, type SupportedLocale } from '@numinia/domain';
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import LapShell from '../lap/LapShell.astro';
 import { AHORA_UI } from '../../i18n/ahora';
 import { COMMUNITIES_UI } from '../../i18n/communities';
 import { SALDO_UI } from '../../i18n/saldo';
@@ -69,7 +69,7 @@ const words = {
 const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
 ---
 
-<BaseLayout locale={locale} title={`${ui.belongTitle} — Numinia`} description={ui.belongLead}>
+<LapShell locale={locale} current="your-communities" title={`${ui.belongTitle} — Numinia`} description={ui.belongLead}>
   <header class="titulo-vista">
     <h1 class="display-m">{ui.belongTitle}</h1>
     <p class="lead">{ui.belongLead}</p>
@@ -175,7 +175,7 @@ const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\
   </template>
   <script is:inline type="application/json" data-belong-facts set:html={json(facts)} />
   <script is:inline type="application/json" data-belong-words set:html={json(words)} />
-</BaseLayout>
+</LapShell>
 
 <script>
   import {

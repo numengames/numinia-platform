@@ -9,7 +9,7 @@
  * till not there yet is said plainly.
  */
 import type { SupportedLocale } from '@numinia/domain';
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import LapShell from '../lap/LapShell.astro';
 import { AGENDA_UI } from '../../i18n/agenda';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
 import { accountsFrom } from '../../lib/accounts-source';
@@ -82,7 +82,7 @@ const rows = await tillRituals(
 const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime()), now);
 ---
 
-<BaseLayout locale={locale} title={`${words.title} — Numinia`} description={words.lead} wide>
+<LapShell locale={locale} current="agenda" title={`${words.title} — Numinia`} description={words.lead}>
   <header class="titulo-vista">
     <h1 class="display-m">{words.title}</h1>
     <p class="lead">{words.lead}</p>
@@ -165,7 +165,7 @@ const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime(
   }
 
   <Countdown ui={ui} />
-</BaseLayout>
+</LapShell>
 
 <style>
   .lista-rit li .ics {

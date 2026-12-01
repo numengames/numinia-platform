@@ -16,7 +16,7 @@
  * panel hosts the same islands and imports the same file.
  */
 import type { SupportedLocale } from '@numinia/domain';
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import LapShell from '../lap/LapShell.astro';
 import { SALDO_UI } from '../../i18n/saldo';
 import { localeHref, signInHref } from '../../lib/app-nav';
 import { SaldoPanel } from './SaldoPanel';
@@ -38,7 +38,7 @@ const title =
   face === 'referidos' ? ui.referrals.title : face === 'vuelta' ? ui.vuelta.title : ui.title;
 ---
 
-<BaseLayout locale={locale} title={`${title} — Numinia`} description={ui.lead}>
+<LapShell locale={locale} current="balance" title={`${title} — Numinia`} description={ui.lead}>
   <header class="titulo-vista saldo-titulo">
     <h1 class="display-m">{title}</h1>
     {face === 'saldo' && <p class="lead">{ui.lead}</p>}
@@ -89,4 +89,4 @@ const title =
       </div>
     )
   }
-</BaseLayout>
+</LapShell>

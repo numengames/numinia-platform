@@ -4,7 +4,7 @@
  * doors of the area as tiles — a dashboard, not an essay. Ranks keep their
  * ladder below, because progression is the point of the place.
  */
-import { RANK_DEFINITIONS, type SupportedLocale } from '@numinia/domain';
+import type { SupportedLocale } from '@numinia/domain';
 import { LAP_MESSAGES } from '../../i18n/pillars';
 import { LAP_UI } from '../../i18n/lap';
 import Icon from '../chrome/Icon.astro';
@@ -43,7 +43,7 @@ const DOORS: ReadonlyArray<{ href: string; label: string; icon: IconName; note: 
   description={lap.citizen.dashboardIntro}
 >
   <article data-lap>
-    <h1>{t.lapTitle}</h1>
+    <h1>{lap.lapExpansion}</h1>
     <p class="intro">{lap.citizen.dashboardIntro}</p>
 
     <CitizenCard locale={locale} />
@@ -61,22 +61,6 @@ const DOORS: ReadonlyArray<{ href: string; label: string; icon: IconName; note: 
         ))
       }
     </ul>
-
-    <h2 class="etiqueta seccion">{t.ranksTitle}</h2>
-    <p class="nota">{t.ranksIntro}</p>
-    <ol data-lap-ranks>
-      {
-        RANK_DEFINITIONS.map((rank, index) => (
-          <li class="reveal">
-            <span class="mono nivel">{index}</span>
-            <div>
-              <h3>{rank.name[locale]}</h3>
-              <p>{rank.description[locale]}</p>
-            </div>
-          </li>
-        ))
-      }
-    </ol>
 
     <aside data-lap-status role="note">
       <p>{t.statusBody}</p>

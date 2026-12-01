@@ -131,7 +131,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     rankLine: 'Rango',
     panels: 'Paneles',
     face: {
-      profile: 'Tu perfil',
+      profile: 'Tu cuenta',
       balance: 'Tu saldo',
       panels: 'Tus paneles',
       signOut: 'Cerrar sesión',
@@ -213,7 +213,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     rankLine: 'Rank',
     panels: 'Panels',
     face: {
-      profile: 'Your profile',
+      profile: 'Your account',
       balance: 'Your balance',
       panels: 'Your panels',
       signOut: 'Sign out',
@@ -295,7 +295,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     rankLine: 'ランク',
     panels: 'パネル',
     face: {
-      profile: 'あなたのプロフィール',
+      profile: 'アカウント',
       balance: '残高',
       panels: 'あなたのパネル',
       signOut: 'ログアウト',
@@ -375,7 +375,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     faceMenu: '내 메뉴',
     rankLine: '등급',
     panels: '패널',
-    face: { profile: '내 프로필', balance: '내 잔액', panels: '내 패널', signOut: '로그아웃' },
+    face: { profile: '내 계정', balance: '내 잔액', panels: '내 패널', signOut: '로그아웃' },
     create: '만들기',
     createItems: {
       community: {
@@ -453,7 +453,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     rankLine: 'Posto',
     panels: 'Painéis',
     face: {
-      profile: 'Seu perfil',
+      profile: 'Sua conta',
       balance: 'Seu saldo',
       panels: 'Seus painéis',
       signOut: 'Encerrar sessão',

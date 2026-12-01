@@ -19,6 +19,10 @@ export interface LapMessages {
     readonly settings: string;
   };
   readonly foldNav: string;
+  /** What the letters L.A.P. stand for (canon: numinia-archive); the sidebar label's tooltip. */
+  readonly lapExpansion: string;
+  /** The L.A.P.'s group of what is yours (communities, agenda, worlds, balance). */
+  readonly yoursGroup: string;
   /** «En construcción» (the Oracle, 2026-10-14): the crane mark in the rail
       and the settings, and the banner that opens each unfinished page with
       what does not work yet and when it comes. */
@@ -302,6 +306,8 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       fields: FIELDS_ES,
     },
     foldNav: 'Plegar o desplegar la navegación',
+    lapExpansion: 'Lector Akáshico Personal',
+    yoursGroup: 'Lo tuyo',
     building: {
       label: 'En construcción',
       loot: 'Aquí verás lo que ganes al cruzar las puertas de la Temporada I. Todavía no funciona: llegará cuando abra la temporada, y sus fechas aún no están fijadas. Mientras tanto, las puertas y sus premios se ven en Temporadas.',
@@ -525,6 +531,8 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       fields: FIELDS_EN,
     },
     foldNav: 'Collapse or expand the navigation',
+    lapExpansion: 'Lore Akashic Processor',
+    yoursGroup: 'Yours',
     building: {
       label: 'Under construction',
       loot: 'Here you will see what you win by crossing the doors of Season I. It does not work yet: it arrives when the season opens, and its dates are not set yet. Meanwhile, the doors and their rewards are on Seasons.',
@@ -746,6 +754,8 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       fields: FIELDS_EN,
     },
     foldNav: 'ナビゲーションの折りたたみ',
+    lapExpansion: 'Lore Akashic Processor',
+    yoursGroup: 'あなたのもの',
     building: {
       label: '準備中',
       loot: 'シーズンIの扉をくぐって手に入れたものが、ここに表示されます。まだ動いていません。シーズンが始まるときに届きますが、日程はまだ決まっていません。それまでは、扉と報酬を「シーズン」で見られます。',
@@ -959,6 +969,8 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       fields: FIELDS_EN,
     },
     foldNav: '내비게이션 접기/펼치기',
+    lapExpansion: 'Lore Akashic Processor',
+    yoursGroup: '내 것',
     building: {
       label: '준비 중',
       loot: '시즌 I의 문을 지나며 얻은 것이 여기에 표시됩니다. 아직 작동하지 않습니다. 시즌이 열릴 때 함께 오며, 일정은 아직 정해지지 않았습니다. 그동안 문과 보상은 «시즌»에서 볼 수 있습니다.',
@@ -1205,6 +1217,8 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       },
     },
     foldNav: 'Recolher ou expandir a navegação',
+    lapExpansion: 'Leitor Akáshico Pessoal',
+    yoursGroup: 'O seu',
     building: {
       label: 'Em construção',
       loot: 'Aqui você verá o que ganhar ao atravessar as portas da Temporada I. Ainda não funciona: chega quando a temporada abrir, e as datas ainda não foram definidas. Enquanto isso, as portas e suas recompensas estão em Temporadas.',
