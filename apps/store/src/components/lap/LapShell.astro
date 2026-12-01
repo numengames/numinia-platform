@@ -5,6 +5,7 @@
  * collapse toggle — folded, the rail keeps icons and tooltips (legacy LAP
  * pattern, redrawn with the Sistema). Open to Nomads (D16): no wall, ever.
  */
+import { HOUSE_COMMUNITIES_UI } from '../../i18n/house-communities';
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../chrome/Icon.astro';
@@ -31,6 +32,7 @@ export type LapSection =
   | 'notices'
   | 'admin-assets'
   | 'admin-census'
+  | 'admin-communities'
   | 'admin-worlds'
   | 'admin-prices';
 
@@ -59,6 +61,7 @@ type IconName =
   | 'gear'
   | 'package'
   | 'users'
+  | 'users-three'
   | 'planet'
   | 'coins';
 const ITEMS: ReadonlyArray<{
@@ -110,6 +113,7 @@ const ADMIN: ReadonlyArray<{ id: LapSection; href: string; label: string; icon: 
 /** Oracle-only rooms inside the management zone (ADR-069): signposted only
     for the Oracle rank; the endpoint behind each one is the lock. */
 const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon: IconName }> = [
+  { id: 'admin-communities', href: `${prefix}/lap/admin/communities/`, label: HOUSE_COMMUNITIES_UI[locale].title, icon: 'users-three' },
   { id: 'admin-worlds', href: `${prefix}/lap/admin/worlds/`, label: t.worlds.title, icon: 'planet' },
   // The till's tariff and the calculator behind it (MIS-184).
   { id: 'admin-prices', href: `${prefix}/lap/admin/prices/`, label: t.prices.title, icon: 'coins' },

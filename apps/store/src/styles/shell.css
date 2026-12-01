@@ -154,6 +154,10 @@ html[data-rail-city='collapsed'] {
   border-top: 1px solid var(--linea);
   margin: var(--s1) 0;
 }
+/* The game's two rooms continue the city's list, with no gap of their own. */
+.rail-nav.rail-juego {
+  margin-top: 2px;
+}
 /* The game's row not built yet: a place in the list, never a link. */
 .rail-luego {
   color: var(--texto-3);

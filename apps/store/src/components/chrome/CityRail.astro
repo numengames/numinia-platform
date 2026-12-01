@@ -151,9 +151,7 @@ const GAME = [
     </ul>
   </nav>
 
-  <div class="rail-sep"></div>
   <nav class="rail-nav rail-juego" aria-label={ui.strip.game}>
-    <p class="rail-eti">{ui.strip.game}</p>
     <ul>
       {
         GAME.map((item) => {
@@ -174,12 +172,6 @@ const GAME = [
           );
         })
       }
-      <li>
-        <span class="rail-item rail-luego" data-rail-tip={`${lap.sections.character} · ${ui.strip.later}`}>
-          <Icon name="user" size={24} />
-          <span class="rail-t">{lap.sections.character} <small>· {ui.strip.later}</small></span>
-        </span>
-      </li>
     </ul>
   </nav>
   <div class="rail-sep"></div>

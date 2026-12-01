@@ -23,7 +23,13 @@ const ui = APP_SHELL_UI[locale];
 const panelHref = localeHref(locale, '/panel/');
 ---
 
-<nav class="tira" aria-label={ui.strip.label} data-place-strip data-panel-href={panelHref}>
+<nav
+  class="tira"
+  aria-label={ui.strip.label}
+  data-place-strip
+  data-panel-href={panelHref}
+  data-house-href={localeHref(locale, '/lap/admin/communities/#nueva')}
+>
   <a
     href={localeHref(locale, '/')}
     class="tira-sitio tira-ciudad"
@@ -64,45 +70,93 @@ const panelHref = localeHref(locale, '/panel/');
 </nav>
 
 <script>
-  /* One read of /api/saldo once signed in: a square per community you
-     belong to (initials, name on hover), each opening its panel. */
+  /* Once signed in: a square per community you belong to (initials, name on
+     hover), each opening its panel. An Oracle sees every community of the
+     register (2026-12-01): the ones the house has not used yet get their
+     account opened on the first click (POST /api/admin/community-team), as
+     the house's dialogs already do. */
   import { readBelongOrgs } from '../../lib/belong';
   import { initialsOf, orgFromSearch } from '../../lib/panel';
+  import { pageSession } from '../../lib/session-client';
+
+  interface Square {
+    readonly account: string;
+    readonly name: string;
+    readonly community: string | null;
+    readonly opened: boolean;
+  }
 
   const strip = document.querySelector<HTMLElement>('[data-place-strip]');
   const box = strip?.querySelector<HTMLElement>('[data-strip-orgs]');
-  const signedIn = (): boolean => document.documentElement.dataset['session'] === 'in';
+  const panelHref = strip?.dataset['panelHref'] ?? '/panel/';
+  let painted = false;
 
-  async function load(): Promise<void> {
-    if (!strip || !box) return;
-    const response = await fetch('/api/saldo', { headers: { accept: 'application/json' } }).catch(() => null);
-    if (!response?.ok) return;
-    const orgs = readBelongOrgs(await response.json()) ?? [];
+  async function json(url: string): Promise<unknown> {
+    const response = await fetch(url, { headers: { accept: 'application/json' } }).catch(() => null);
+    return response?.ok ? response.json() : null;
+  }
+
+  async function squares(oracle: boolean): Promise<Square[]> {
+    const mine = readBelongOrgs(await json('/api/saldo')) ?? [];
+    const opened = new Set(mine.map((org) => org.id));
+    const own: Square[] = mine.map((org) => ({ account: org.id, name: org.name, community: null, opened: true }));
+    if (!oracle) return own;
+    const register = (await json('/api/admin/communities')) as {
+      communities?: { id: string; name: string; team: string | null; account: string }[];
+    } | null;
+    const all = (register?.communities ?? []).map((entry): Square => {
+      const account = entry.team ?? entry.account;
+      return { account, name: entry.name, community: entry.id, opened: opened.has(account) };
+    });
+    const inRegister = new Set(all.map((square) => square.account));
+    return [...all, ...own.filter((square) => !inRegister.has(square.account))];
+  }
+
+  async function paint(oracle: boolean): Promise<void> {
+    if (!box || painted) return;
+    painted = true;
+    const list = await squares(oracle);
     const here = box.dataset['place'] === 'org' ? orgFromSearch(location.search) : null;
     box.replaceChildren(
-      ...orgs.map((org) => {
+      ...list.map((square) => {
         const link = document.createElement('a');
         link.className = 'tira-sitio tira-org';
-        link.href = `${strip.dataset['panelHref'] ?? '/panel/'}?org=${encodeURIComponent(org.id)}`;
-        link.textContent = initialsOf(org.name);
-        link.setAttribute('aria-label', org.name);
-        link.dataset['railTip'] = org.name;
+        link.href = `${panelHref}?org=${encodeURIComponent(square.account)}`;
+        link.textContent = initialsOf(square.name);
+        link.setAttribute('aria-label', square.name);
+        link.dataset['railTip'] = square.name;
         link.dataset['metric'] = 'strip-org';
-        if (org.id === here || (here === null && box.dataset['place'] === 'org' && orgs.length === 1)) {
+        if (square.account === here || (here === null && box.dataset['place'] === 'org' && list.length === 1)) {
           link.setAttribute('aria-current', 'true');
+        }
+        if (!square.opened && square.community !== null) {
+          const community = square.community;
+          link.addEventListener('click', async (event) => {
+            event.preventDefault();
+            const response = await fetch('/api/admin/community-team', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ community }),
+            }).catch(() => null);
+            const answer = (await response?.json().catch(() => null)) as { account?: { id?: string } } | null;
+            const account = answer?.account?.id ?? square.account;
+            location.href = `${panelHref}?org=${encodeURIComponent(account)}`;
+          });
         }
         return link;
       }),
     );
   }
 
-  if (signedIn()) void load();
-  else {
-    const watcher = new MutationObserver(() => {
-      if (!signedIn()) return;
-      watcher.disconnect();
-      void load();
-    });
-    watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-session'] });
-  }
+  pageSession().subscribe((session) => {
+    if (session.status !== 'in') return;
+    const oracle = session.rank === 'oracle';
+    if (oracle) {
+      strip?.querySelector<HTMLAnchorElement>('[data-metric="strip-more"]')?.setAttribute(
+        'href',
+        strip.dataset['houseHref'] ?? '',
+      );
+    }
+    void paint(oracle);
+  });
 </script>

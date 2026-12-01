@@ -1,5 +1,5 @@
 ---
-name: Comunidad #CPS
+name: 'Comunidad #CPS'
 kind:
   en: Community · complex problem solving
   es: Comunidad · problemas complejos
