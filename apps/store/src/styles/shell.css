@@ -85,6 +85,17 @@ html[data-rail-city='collapsed'] {
 .menu-cab .rail-eti {
   margin: 0;
 }
+.menu-palabra {
+  width: 128px;
+  height: 20px;
+  margin-top: 6px;
+  color: var(--texto);
+}
+/* You close the strip, at the bottom left: apart from the places. */
+.tira-tu {
+  margin-top: auto;
+  border-radius: 50%;
+}
 .menu-nombre {
   color: var(--texto);
   font: 650 1.05rem var(--sans);
@@ -1699,4 +1710,26 @@ html[data-js='on'] .bocadillo:not([data-placed]) {
 }
 .btn.viewer-link {
   text-decoration: none !important;
+}
+
+/* The strip never scrolls as a whole: the communities scroll between the
+   fixed head (the city, the house) and the fixed foot («+», you). */
+@media (min-width: 768px) {
+  .tira {
+    overflow: hidden;
+  }
+  .tira .tira-orgs {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-height: 0;
+    padding: 4px 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .tira .tira-tu {
+    margin-top: 0;
+  }
 }

@@ -54,19 +54,6 @@ const panelHref = localeHref(locale, '/panel/');
       <use href={`#${symbolId('khepri')}`} />
     </svg>
   </a>
-  <span class="tira-sep" data-session-in hidden></span>
-  <a
-    href={localeHref(locale, '/lap/')}
-    class="tira-sitio"
-    aria-current={place === 'you' ? 'true' : undefined}
-    aria-label={ui.strip.you}
-    data-rail-tip={ui.strip.you}
-    data-session-in
-    hidden
-    data-metric="strip-you"
-  >
-    <Icon name="user-circle" size={24} use />
-  </a>
   <span class="tira-sep"></span>
   {/* The house is everyone's community: its square shows signed out too, and the Codex lives in it. */}
   <a
@@ -92,6 +79,18 @@ const panelHref = localeHref(locale, '/panel/');
     data-metric="strip-more"
   >
     <Icon name="plus" size={20} use />
+  </a>
+  <a
+    href={localeHref(locale, '/lap/')}
+    class="tira-sitio tira-tu"
+    aria-current={place === 'you' ? 'true' : undefined}
+    aria-label={ui.strip.you}
+    data-rail-tip={ui.strip.you}
+    data-session-in
+    hidden
+    data-metric="strip-you"
+  >
+    <Icon name="user-circle" size={24} use />
   </a>
 </nav>
 

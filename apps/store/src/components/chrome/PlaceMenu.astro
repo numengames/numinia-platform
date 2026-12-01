@@ -17,6 +17,7 @@ import { communityOfAccount } from '../../lib/community-accounts';
 import { HOUSE_ID, placeName, placeWords, type MenuItem, type PlaceView } from '../../lib/place-menu';
 import { REGISTER } from '../communities/register';
 import Icon from './Icon.astro';
+import { symbolId } from '../../lib/svg-sprite';
 import LanguageMenu from './LanguageMenu.astro';
 import ShellFooter from './ShellFooter.astro';
 
@@ -69,8 +70,14 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
         </>
       ) : (
         <>
-          <strong class="menu-nombre" data-menu-name>{name}</strong>
-          {sub && <p class="rail-eti">{sub}</p>}
+          {view.kind === 'city' ? (
+            <svg class="menu-palabra" fill="currentColor" role="img" aria-label="Numinia">
+              <use href={`#${symbolId('wordmark')}`} />
+            </svg>
+          ) : (
+            <strong class="menu-nombre" data-menu-name>{name}</strong>
+          )}
+          {sub && view.kind !== 'city' && <p class="rail-eti">{sub}</p>}
         </>
       )
     }
