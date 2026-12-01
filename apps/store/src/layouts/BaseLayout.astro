@@ -12,6 +12,7 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type SupportedLocale } from '@numini
 import '../styles/shell.css';
 import ChromeSprite from '../components/chrome/ChromeSprite.astro';
 import CityRail from '../components/chrome/CityRail.astro';
+import PlaceStrip from '../components/chrome/PlaceStrip.astro';
 import YouRail from '../components/chrome/YouRail.astro';
 import PhoneHeader from '../components/chrome/PhoneHeader.astro';
 import PhoneBar from '../components/chrome/PhoneBar.astro';
@@ -36,6 +37,10 @@ interface Props {
   wide?: boolean;
   /** Share-card image; pages with their own visual (asset detail) override. */
   ogImage?: string | undefined;
+  /** Which place of the strip this page belongs to (2026-12-01): the city
+      (its rail beside the strip), you (the L.A.P.'s own menu) or one of your
+      communities (the panel's own menu). Only the city shows the city's rail. */
+  place?: 'city' | 'you' | 'org';
 }
 
 // Font preloads: same files the kit CSS declares — Vite dedupes to one
@@ -44,7 +49,7 @@ interface Props {
 import geistWoff from '../../../../packages/ui/src/assets/fonts/Geist-Variable.woff2?url';
 import geistMonoWoff from '../../../../packages/ui/src/assets/fonts/GeistMono-Variable.woff2?url';
 
-const { locale, title, description, chrome = true, wide = false, ogImage } = Astro.props;
+const { locale, title, description, chrome = true, wide = false, ogImage, place = 'city' } = Astro.props;
 const shell = APP_SHELL_UI[locale];
 
 /** OG locale codes (territory formats differ from our ids). */
@@ -159,8 +164,9 @@ const urlFor = (target: SupportedLocale): string =>
     {chrome && <ChromeSprite basePath={basePath} />}
     {
       chrome ? (
-        <div class="app">
-          <CityRail locale={locale} basePath={basePath} />
+        <div class="app" data-place={place}>
+          <PlaceStrip locale={locale} basePath={basePath} place={place} />
+          {place === 'city' && <CityRail locale={locale} basePath={basePath} />}
           <div class="app-centro">
             <YouRail locale={locale} basePath={basePath} />
             <PhoneHeader locale={locale} basePath={basePath} />

@@ -38,6 +38,7 @@ import { symbolId } from '../../lib/svg-sprite';
 import { COMMUNITIES, rituals } from '../communities/register';
 import Icon from './Icon.astro';
 import ShellFooter from './ShellFooter.astro';
+import { LAP_UI } from '../../i18n/lap';
 
 /** Settled at render (register.ts): never at module scope. */
 const RITUALS = rituals();
@@ -67,6 +68,12 @@ const homes = COMMUNITIES.flatMap((community) => {
 });
 const soon = next[0];
 const inside = JSON.stringify({ one: words.insideOne, many: words.insideMany });
+// «El juego» (2026-12-01): the city's game lives with the city, not with you.
+const lap = LAP_UI[locale];
+const GAME = [
+  { id: 'codex', path: '/lap/codex/', icon: 'book-open', label: lap.sections.codex },
+  { id: 'seasons', path: '/lap/seasons/', icon: 'flame', label: lap.sections.seasons },
+] as const;
 ---
 
 <aside class="rail rail-ciudad" aria-label={ui.cityRail} data-rail="city">
@@ -144,6 +151,37 @@ const inside = JSON.stringify({ one: words.insideOne, many: words.insideMany });
     </ul>
   </nav>
 
+  <div class="rail-sep"></div>
+  <nav class="rail-nav rail-juego" aria-label={ui.strip.game}>
+    <p class="rail-eti">{ui.strip.game}</p>
+    <ul>
+      {
+        GAME.map((item) => {
+          const here = basePath.startsWith(item.path);
+          return (
+            <li>
+              <a
+                href={localeHref(locale, item.path)}
+                class="rail-item"
+                aria-current={here ? 'page' : undefined}
+                data-rail-tip={item.label}
+                data-metric={`nav-game-${item.id}`}
+              >
+                <Icon name={item.icon} size={24} />
+                <span class="rail-t">{item.label}</span>
+              </a>
+            </li>
+          );
+        })
+      }
+      <li>
+        <span class="rail-item rail-luego" data-rail-tip={`${lap.sections.character} · ${ui.strip.later}`}>
+          <Icon name="user" size={24} />
+          <span class="rail-t">{lap.sections.character} <small>· {ui.strip.later}</small></span>
+        </span>
+      </li>
+    </ul>
+  </nav>
   <div class="rail-sep"></div>
   <div class="rail-vivo-lista" data-live-rows={inside}>
     <p class="rail-eti">{ui.nowInCity}</p>

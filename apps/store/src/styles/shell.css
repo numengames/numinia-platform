@@ -66,8 +66,105 @@ html[data-rail-city='collapsed'] {
 /* ---- The frame: city · page (you at its top right) -------------------- */
 .app {
   display: grid;
-  grid-template-columns: var(--rail-izq) minmax(0, 1fr);
+  grid-template-columns: 64px var(--rail-izq) minmax(0, 1fr);
   min-height: 100vh;
+}
+/* You and your communities bring their own menu (the L.A.P.'s, the panel's):
+   only the strip stays beside the page. */
+.app:not([data-place='city']) {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+/* ---- The strip of places (2026-12-01) ---------------------------------- */
+.tira {
+  position: sticky;
+  top: 0;
+  z-index: 46;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  height: 100vh;
+  height: 100dvh;
+  padding: var(--s4) 0;
+  border-right: 1px solid var(--linea);
+  background: color-mix(in srgb, var(--fondo) 96%, transparent);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.tira-orgs {
+  display: contents;
+}
+.tira-sitio {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--linea);
+  color: var(--texto-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  transition:
+    color 120ms var(--ciclo),
+    border-color 120ms var(--ciclo),
+    border-radius 120ms var(--ciclo);
+}
+.tira-sitio[hidden],
+.tira-sep[hidden] {
+  display: none;
+}
+.tira-sitio:hover,
+.tira-sitio:focus-visible {
+  color: var(--texto);
+  border-color: var(--linea-f);
+  border-radius: 10px;
+}
+.tira-sitio[aria-current='true'] {
+  color: var(--enlace);
+  border-color: var(--enlace);
+}
+.tira-sitio[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  left: -11px;
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--enlace);
+}
+.tira-ciudad {
+  border-color: transparent;
+}
+.tira-khepri {
+  width: 30px;
+  height: 30px;
+}
+.tira-mas {
+  border-style: dashed;
+  color: var(--texto-3);
+}
+.tira-sep {
+  width: 28px;
+  border-top: 1px solid var(--linea);
+  margin: var(--s1) 0;
+}
+/* The game's row not built yet: a place in the list, never a link. */
+.rail-luego {
+  color: var(--texto-3);
+  cursor: default;
+}
+.rail-luego small {
+  font-size: 0.75rem;
+}
+/* The Khepri lives in the strip now: the city's rail keeps its fold only. */
+.rail-ciudad .rail-marca {
+  visibility: hidden;
 }
 .app-centro {
   min-width: 0;
@@ -1103,12 +1200,14 @@ html[data-js='on'] .bocadillo:not([data-placed]) {
   html {
     scroll-padding-top: 56px;
   }
-  .app {
+  .app,
+  .app:not([data-place='city']) {
     grid-template-columns: minmax(0, 1fr);
     /* The bottom bar never covers the end of the page. */
     padding-bottom: calc(var(--barra-movil) + env(safe-area-inset-bottom, 0px));
   }
   .rail,
+  .tira,
   .cabeza-tu {
     display: none;
   }
@@ -1401,6 +1500,7 @@ html[data-js='on'] .bocadillo:not([data-placed]) {
 @media print {
   .saltar,
   .rail,
+  .tira,
   .borde-movil,
   .barra-movil,
   .hoja-tu,

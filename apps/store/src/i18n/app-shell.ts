@@ -47,6 +47,17 @@ export interface AppShellMessages {
   /** The right rail's head, signed out: «Tú · Entrar». */
   readonly youWord: string;
   readonly enter: string;
+  /** The strip of places (2026-12-01): the city, you, each community of yours. */
+  readonly strip: {
+    readonly label: string;
+    readonly city: string;
+    readonly you: string;
+    readonly more: string;
+    readonly game: string;
+    readonly later: string;
+    readonly account: string;
+    readonly house: string;
+  };
   /** The door's full name (pages reuse it). */
   readonly signIn: string;
   /** The phone sheet's door: «Entrar · sin contraseña». */
@@ -123,6 +134,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     archive: 'El Archivo',
     youWord: 'Tú',
     enter: 'Entrar',
+    strip: { label: 'Tus sitios', city: 'Numinia, la ciudad', you: 'Tú', more: 'Buscar o abrir una comunidad', game: 'El juego', later: 'más adelante', account: 'Tu cuenta', house: 'Numen Games · la casa' },
     signIn: 'Iniciar sesión',
     signInSheet: 'Entrar · sin contraseña',
     signedOutLine: 'Tu ficha, tu agenda, tus comunidades… viven en esta barra. Entra y se llenan.',
@@ -204,6 +216,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     archive: 'The Archive',
     youWord: 'You',
     enter: 'Sign in',
+    strip: { label: 'Your places', city: 'Numinia, the city', you: 'You', more: 'Find or open a community', game: 'The game', later: 'later', account: 'Your account', house: 'Numen Games · the house' },
     signIn: 'Sign in',
     signInSheet: 'Sign in · no password',
     signedOutLine:
@@ -286,6 +299,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     archive: 'アーカイブ',
     youWord: 'あなた',
     enter: 'ログイン',
+    strip: { label: 'あなたの場所', city: 'Numinia・街', you: 'あなた', more: 'コミュニティを探す・開く', game: 'ゲーム', later: '近日', account: 'アカウント', house: 'Numen Games・ハウス' },
     signIn: 'ログイン',
     signInSheet: 'ログイン・パスワード不要',
     signedOutLine:
@@ -368,6 +382,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     archive: '아카이브',
     youWord: '나',
     enter: '로그인',
+    strip: { label: '내 장소', city: 'Numinia, 도시', you: '나', more: '커뮤니티 찾기·열기', game: '게임', later: '곧', account: '내 계정', house: 'Numen Games · 하우스' },
     signIn: '로그인',
     signInSheet: '로그인 · 비밀번호 없이',
     signedOutLine: '내 카드, 일정, 커뮤니티… 모두 이 바에 있어요. 로그인하면 채워집니다.',
@@ -444,6 +459,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     archive: 'O Arquivo',
     youWord: 'Você',
     enter: 'Entrar',
+    strip: { label: 'Seus lugares', city: 'Numinia, a cidade', you: 'Você', more: 'Buscar ou abrir uma comunidade', game: 'O jogo', later: 'mais adiante', account: 'Sua conta', house: 'Numen Games · a casa' },
     signIn: 'Entrar',
     signInSheet: 'Entrar · sem senha',
     signedOutLine:
