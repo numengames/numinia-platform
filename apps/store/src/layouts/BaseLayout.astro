@@ -11,7 +11,9 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type SupportedLocale } from '@numini
 // lib/app-nav.ts).
 import '../styles/shell.css';
 import ChromeSprite from '../components/chrome/ChromeSprite.astro';
-import CityRail from '../components/chrome/CityRail.astro';
+import PlaceMenu from '../components/chrome/PlaceMenu.astro';
+import { placeName, placeOf } from '../lib/place-menu';
+import { REGISTER } from '../components/communities/register';
 import PlaceStrip from '../components/chrome/PlaceStrip.astro';
 import YouRail from '../components/chrome/YouRail.astro';
 import PhoneHeader from '../components/chrome/PhoneHeader.astro';
@@ -49,7 +51,7 @@ interface Props {
 import geistWoff from '../../../../packages/ui/src/assets/fonts/Geist-Variable.woff2?url';
 import geistMonoWoff from '../../../../packages/ui/src/assets/fonts/GeistMono-Variable.woff2?url';
 
-const { locale, title, description, chrome = true, wide = false, ogImage, place = 'city' } = Astro.props;
+const { locale, title, description, chrome = true, wide = false, ogImage } = Astro.props;
 const shell = APP_SHELL_UI[locale];
 
 /** OG locale codes (territory formats differ from our ids). */
@@ -70,6 +72,13 @@ const basePath = Astro.url.pathname.startsWith(`${localePrefix}/`)
   : Astro.url.pathname;
 const urlFor = (target: SupportedLocale): string =>
   `${site}${target === DEFAULT_LOCALE ? '' : `/${target}`}${basePath}`;
+// One skeleton (2026-12-01): the place this page belongs to, its menu, and
+// the line that says where you are (place › screen).
+const view = placeOf(locale, basePath);
+const place = view.kind;
+const placeLabel = placeName(locale, view, REGISTER.find((entry) => entry.id === view.community)?.name ?? null);
+const here = view.items.find((entry) => entry.id === view.current);
+const crumbScreen = here !== undefined && view.items.indexOf(here) > 0 ? here.label : null;
 ---
 
 <!doctype html>
@@ -165,12 +174,17 @@ const urlFor = (target: SupportedLocale): string =>
     {
       chrome ? (
         <div class="app" data-place={place}>
-          <PlaceStrip locale={locale} basePath={basePath} place={place} />
-          {place === 'city' && <CityRail locale={locale} basePath={basePath} />}
+          <PlaceStrip locale={locale} basePath={basePath} place={place} community={view.community} />
+          <PlaceMenu locale={locale} basePath={basePath} view={view} />
           <div class="app-centro">
             <YouRail locale={locale} basePath={basePath} />
             <PhoneHeader locale={locale} basePath={basePath} />
             <main id="contenido" tabindex="-1" data-wide={wide ? '' : undefined}>
+              <p class="miga" data-miga>
+                <span data-miga-place>{placeLabel}</span>
+                {view.managing && <span class="miga-paso">Gestionar</span>}
+                {crumbScreen && <span class="miga-paso">{crumbScreen}</span>}
+              </p>
               <slot />
             </main>
             {/* A phone upright has no rails: the folded footer closes the

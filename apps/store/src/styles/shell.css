@@ -66,13 +66,100 @@ html[data-rail-city='collapsed'] {
 /* ---- The frame: city · page (you at its top right) -------------------- */
 .app {
   display: grid;
-  grid-template-columns: 64px var(--rail-izq) minmax(0, 1fr);
+  grid-template-columns: 64px 240px minmax(0, 1fr);
   min-height: 100vh;
 }
 /* You and your communities bring their own menu (the L.A.P.'s, the panel's):
    only the strip stays beside the page. */
-.app:not([data-place='city']) {
-  grid-template-columns: 64px minmax(0, 1fr);
+/* One skeleton (2026-12-01): every place has the strip and ONE menu beside it. */
+.menu-sitio {
+  border-right: 1px solid var(--linea);
+}
+.menu-cab {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 56px;
+  padding: 4px 8px 0;
+}
+.menu-cab .rail-eti {
+  margin: 0;
+}
+.menu-nombre {
+  color: var(--texto);
+  font: 650 1.05rem var(--sans);
+}
+.menu-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: var(--enlace);
+  font: 600 1rem var(--sans);
+  text-decoration: none;
+}
+.menu-grupo[hidden],
+.menu-grupo li[hidden] {
+  display: none;
+}
+.menu-grupo + .menu-grupo {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--linea);
+}
+.menu-grupo > .rail-eti {
+  margin: 0 12px 6px;
+  color: var(--ambar, var(--texto-3));
+}
+/* The page you are on: the ink pill (DES-014). */
+.menu-sitio .rail-item[aria-current] {
+  background: var(--texto);
+  color: var(--fondo);
+}
+.menu-sitio .rail-item[aria-current] .icono {
+  color: inherit;
+}
+.menu-sitio .rail-item {
+  gap: 12px;
+  min-height: 44px;
+}
+.menu-sitio .pie-link {
+  min-height: 44px;
+}
+.menu-sitio .pie-link[aria-current] {
+  color: var(--texto);
+  font-weight: 650;
+}
+.menu-sitio .pie-rueda {
+  color: var(--texto);
+}
+.menu-aspecto {
+  padding: var(--s2) 4px;
+  gap: var(--s2);
+}
+.menu-aspecto .seg button {
+  gap: 4px;
+  padding-inline: 6px;
+  font-size: 0.75rem;
+}
+/* Everything lives on the left: the band at the page's top right is gone. */
+.app .app-centro > .cabeza-tu {
+  display: none;
+}
+/* Where you are: place › screen, the first line of every page. */
+.miga {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 var(--s4);
+  color: var(--texto-3);
+  font: 500 0.7rem var(--mono);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.miga-paso::before {
+  content: '›';
+  margin-right: 8px;
 }
 /* ---- The strip of places (2026-12-01) ---------------------------------- */
 .tira {
@@ -1204,8 +1291,7 @@ html[data-js='on'] .bocadillo:not([data-placed]) {
   html {
     scroll-padding-top: 56px;
   }
-  .app,
-  .app:not([data-place='city']) {
+  .app {
     grid-template-columns: minmax(0, 1fr);
     /* The bottom bar never covers the end of the page. */
     padding-bottom: calc(var(--barra-movil) + env(safe-area-inset-bottom, 0px));

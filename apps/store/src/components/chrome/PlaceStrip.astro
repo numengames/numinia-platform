@@ -11,14 +11,22 @@ import { APP_SHELL_UI } from '../../i18n/app-shell';
 import { localeHref } from '../../lib/app-nav';
 import { symbolId } from '../../lib/svg-sprite';
 import Icon from './Icon.astro';
+import { communityOfAccount } from '../../lib/community-accounts';
+import { initialsOf } from '../../lib/panel';
+import { REGISTER } from '../communities/register';
 
 interface Props {
   locale: SupportedLocale;
   basePath: string;
-  place: 'city' | 'you' | 'org';
+  place: 'city' | 'you' | 'org' | 'create';
+  /** The community the page is of, when the address says it. */
+  community: string | null;
 }
 
-const { locale, place } = Astro.props;
+const { locale, place, community } = Astro.props;
+const HOUSE = 'numen-games';
+const houseName = REGISTER.find((entry) => entry.id === HOUSE)?.name ?? 'Numen Games';
+const accounts = JSON.stringify(await communityOfAccount(REGISTER));
 const ui = APP_SHELL_UI[locale];
 const panelHref = localeHref(locale, '/panel/');
 ---
@@ -29,6 +37,10 @@ const panelHref = localeHref(locale, '/panel/');
   data-place-strip
   data-panel-href={panelHref}
   data-house-href={localeHref(locale, '/lap/admin/communities/#nueva')}
+  data-cover-href={localeHref(locale, '/communities/')}
+  data-accounts={accounts}
+  data-community={community ?? ''}
+  data-house={HOUSE}
 >
   <a
     href={localeHref(locale, '/')}
@@ -55,12 +67,26 @@ const panelHref = localeHref(locale, '/panel/');
   >
     <Icon name="user-circle" size={24} use />
   </a>
+  <span class="tira-sep"></span>
+  {/* The house is everyone's community: its square shows signed out too, and the Codex lives in it. */}
+  <a
+    href={localeHref(locale, `/communities/${HOUSE}/`)}
+    class="tira-sitio tira-org"
+    aria-current={place === 'org' && community === HOUSE ? 'true' : undefined}
+    aria-label={houseName}
+    data-rail-tip={houseName}
+    data-strip-house
+    data-metric="strip-house"
+  >
+    {initialsOf(houseName)}
+  </a>
   <div class="tira-orgs" data-strip-orgs data-place={place}></div>
   <a
-    href={localeHref(locale, '/communities/')}
+    href={localeHref(locale, '/crear/')}
+    aria-current={place === 'create' ? 'true' : undefined}
     class="tira-sitio tira-mas"
-    aria-label={ui.strip.more}
-    data-rail-tip={ui.strip.more}
+    aria-label={ui.create}
+    data-rail-tip={ui.create}
     data-session-in
     hidden
     data-metric="strip-more"
@@ -117,31 +143,28 @@ const panelHref = localeHref(locale, '/panel/');
     painted = true;
     const list = await squares(oracle);
     const here = box.dataset['place'] === 'org' ? orgFromSearch(location.search) : null;
+    const accounts = JSON.parse(strip?.dataset['accounts'] ?? '{}') as Record<string, string>;
+    const house = strip?.dataset['house'] ?? '';
+    const pageCommunity = strip?.dataset['community'] || (here === null ? '' : (accounts[here] ?? ''));
+    if (pageCommunity === house && box.dataset['place'] === 'org') {
+      strip?.querySelector('[data-strip-house]')?.setAttribute('aria-current', 'true');
+    }
+    const coverHref = strip?.dataset['coverHref'] ?? '/communities/';
     box.replaceChildren(
-      ...list.map((square) => {
+      ...list
+        .filter((square) => (square.community ?? accounts[square.account]) !== house)
+        .map((square) => {
+        const of = square.community ?? accounts[square.account] ?? null;
         const link = document.createElement('a');
         link.className = 'tira-sitio tira-org';
-        link.href = `${panelHref}?org=${encodeURIComponent(square.account)}`;
+        // A square opens the community's cover; an organization with no community in the register, its panel.
+        link.href = of === null ? `${panelHref}?org=${encodeURIComponent(square.account)}` : `${coverHref}${of}/`;
         link.textContent = initialsOf(square.name);
         link.setAttribute('aria-label', square.name);
         link.dataset['railTip'] = square.name;
         link.dataset['metric'] = 'strip-org';
-        if (square.account === here || (here === null && box.dataset['place'] === 'org' && list.length === 1)) {
+        if (box.dataset['place'] === 'org' && (square.account === here || (of !== null && of === pageCommunity))) {
           link.setAttribute('aria-current', 'true');
-        }
-        if (!square.opened && square.community !== null) {
-          const community = square.community;
-          link.addEventListener('click', async (event) => {
-            event.preventDefault();
-            const response = await fetch('/api/admin/community-team', {
-              method: 'POST',
-              headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ community }),
-            }).catch(() => null);
-            const answer = (await response?.json().catch(() => null)) as { account?: { id?: string } } | null;
-            const account = answer?.account?.id ?? square.account;
-            location.href = `${panelHref}?org=${encodeURIComponent(account)}`;
-          });
         }
         return link;
       }),
@@ -150,13 +173,6 @@ const panelHref = localeHref(locale, '/panel/');
 
   pageSession().subscribe((session) => {
     if (session.status !== 'in') return;
-    const oracle = session.rank === 'oracle';
-    if (oracle) {
-      strip?.querySelector<HTMLAnchorElement>('[data-metric="strip-more"]')?.setAttribute(
-        'href',
-        strip.dataset['houseHref'] ?? '',
-      );
-    }
-    void paint(oracle);
+    void paint(session.rank === 'oracle');
   });
 </script>

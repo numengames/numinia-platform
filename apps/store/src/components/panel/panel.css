@@ -2983,3 +2983,17 @@
 .agentes-campo[aria-invalid='true'] {
   border-color: var(--rojo, #b3261e);
 }
+
+/* One skeleton (2026-12-01): the place's menu beside the strip is the panel's
+   menu; only a phone upright, which has no rails, keeps this one. */
+@media not ((max-width: 767px) and (min-height: 541px)) {
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: 'contenido';
+  }
+  .panel .panel-cambia,
+  .panel .panel-riel {
+    display: none;
+  }
+}
