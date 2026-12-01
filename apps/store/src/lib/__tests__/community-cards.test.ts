@@ -18,9 +18,11 @@ import {
   COMMUNITY_CARD_PROBLEMS,
   answerAdminCommunityCards,
   answerCommunityCards,
+  answerHouseCommunities,
   answerPutCommunityCard,
   communityFromCard,
   mergeRegister,
+  readBornCommunity,
   readCardBody,
   readCardInput,
   withCard,
@@ -508,5 +510,81 @@ describe('a till older than the store (boundAccounts)', () => {
     expect(communityCards).toHaveBeenCalledWith(false);
     await desk?.putCommunityCard(HOUSE.wallet, true, INPUT);
     expect(putCommunityCard).toHaveBeenCalledWith(HOUSE.wallet, true, INPUT);
+  });
+});
+
+describe('GET /api/admin/communities (the register with the till’s cards)', () => {
+  const born = card({ communityId: 'prueba', name: 'Prueba' });
+
+  it('refuses with 403 whoever is not the house, without asking the till', async () => {
+    const desk = fakeDesk();
+    for (const asker of [null, NOMAD]) {
+      expect((await answerHouseCommunities(desk, asker, [vic()], quiet)).status).toBe(403);
+    }
+    expect(desk.communityCards).not.toHaveBeenCalled();
+  });
+
+  it('lists the register’s communities under the card’s name, and the ones only the till has', async () => {
+    const desk = fakeDesk({
+      communityCards: answering({ ok: true, cards: [card({ name: 'Zeta' }), born] }),
+    });
+    const out = await answerHouseCommunities(desk, HOUSE, [reset(), vic()], quiet);
+    expect(out.status).toBe(200);
+    expect(desk.communityCards).toHaveBeenCalledWith(true);
+    const read = (await json(out)) as { communities: { id: string; name: string; team: unknown }[] };
+    expect(read.communities.map(({ id, name }) => [id, name])).toEqual([
+      ['vic', 'Zeta'],
+      ['prueba', 'Prueba'],
+      ['reset', 'Reset'],
+    ]);
+    expect(read.communities.find((entry) => entry.id === 'prueba')?.team).toBeNull();
+  });
+
+  it('keeps the register’s list when the till is missing, older or failing', async () => {
+    const broken = fakeDesk({ communityCards: vi.fn().mockRejectedValue(new Error('boom')) });
+    for (const desk of [null, broken]) {
+      const out = await answerHouseCommunities(desk, HOUSE, [vic()], quiet);
+      expect(out.status).toBe(200);
+      const read = (await json(out)) as { communities: { id: string }[] };
+      expect(read.communities.map((entry) => entry.id)).toEqual(['vic']);
+    }
+  });
+});
+
+describe('a published card as a page served on demand (readBornCommunity)', () => {
+  const born = card({ communityId: 'prueba', name: 'Prueba' });
+  const desk = () => fakeDesk({ communityCards: answering({ ok: true, cards: [card(), born] }) });
+
+  it('makes a community of a card the register lacks, asking only for the published ones', async () => {
+    const d = desk();
+    const out = await readBornCommunity(d, [reset()], 'prueba', quiet);
+    expect(out).toMatchObject({ status: 200, community: { id: 'prueba', name: 'Prueba' } });
+    expect(d.communityCards).toHaveBeenCalledWith(false);
+  });
+
+  it('puts the card over a community the register only prepared', async () => {
+    const out = await readBornCommunity(desk(), [reset(), vic()], 'vic', quiet);
+    expect(out).toMatchObject({
+      status: 200,
+      community: { id: 'vic', name: 'Vic, la de verdad', visibility: 'public', state: 'founder' },
+    });
+  });
+
+  it('says 404 for a card the till has not published, or for what is no id', async () => {
+    expect(await readBornCommunity(desk(), [], 'otra', quiet)).toEqual({ status: 404 });
+    expect(await readBornCommunity(desk(), [], 'No Id!', quiet)).toEqual({ status: 404 });
+    expect(await readBornCommunity(desk(), [], undefined, quiet)).toEqual({ status: 404 });
+  });
+
+  it('says 503 without a till or with an older one, 502 when it fails', async () => {
+    expect(await readBornCommunity(null, [], 'prueba', quiet)).toEqual({ status: 503 });
+    const old = fakeDesk({
+      communityCards: vi
+        .fn()
+        .mockRejectedValue(new Error(`The desk ${NOT_IMPLEMENTED} "communityCards".`)),
+    });
+    expect(await readBornCommunity(old, [], 'prueba', quiet)).toEqual({ status: 503 });
+    const broken = fakeDesk({ communityCards: vi.fn().mockRejectedValue(new Error('boom')) });
+    expect(await readBornCommunity(broken, [], 'prueba', quiet)).toEqual({ status: 502 });
   });
 });

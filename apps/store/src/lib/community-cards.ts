@@ -20,7 +20,7 @@
 import { z } from 'zod';
 import type { AccountDesk, Asker, DeskCommunityCard, DeskCommunityCardInput } from './accounts';
 import { byName, PLACE_IDS, PLACES, type Community, type PlaceId } from './communities';
-import { readCommunityId } from './community-teams';
+import { answerCommunities, readCommunityId } from './community-teams';
 import { logEvent } from './telemetry';
 import { answer, ask, bodyOf, forbidden, lowercase, notBound, type Log } from './worlds-homes';
 
@@ -359,4 +359,56 @@ export async function answerPutCommunityCard(
   if ('problems' in asked.value) return refused(asked.value.problems);
   log({ level: 'info', kind: 'community-cards', action: 'put', community: communityId });
   return answer({ ok: true, id: asked.value.card.communityId });
+}
+
+/**
+ * GET /api/admin/communities with the till's cards over the register: the
+ * strip and the house's dialogs list the communities the house opened from
+ * the site too (those the register lacks), under the name the card gives.
+ * The house alone (403 for any other session or none). A till that cannot be
+ * read — none, an older one, one that fails — leaves the register's list
+ * alone: the strip must not break for a card.
+ */
+export async function answerHouseCommunities(
+  desk: AccountDesk | null,
+  asker: Asker | null,
+  register: readonly Community[],
+  log: Log = logEvent,
+): Promise<Response> {
+  if (asker === null || !asker.house) return forbidden();
+  const read = desk === null ? null : await cardsOf(desk, true, log);
+  const communities = read !== null && read.ok ? mergeRegister(register, read.cards) : register;
+  return answerCommunities(communities, asker);
+}
+
+/** A community served from a published card: what the on-demand page reads. */
+export type BornRead =
+  | { readonly status: 200; readonly community: Community }
+  | { readonly status: 404 | 502 | 503 };
+
+/**
+ * The community of a published card, for the page served on demand: a
+ * community the register lacks (or one it has only prepared) that the house
+ * published from the site. 404 when the till has no published card of that
+ * id (or the id is not an id), 503 without a till (or an older one), 502 when
+ * it fails — the page says so instead of «not found».
+ */
+export async function readBornCommunity(
+  desk: AccountDesk | null,
+  register: readonly Community[],
+  id: string | undefined,
+  log: Log = logEvent,
+): Promise<BornRead> {
+  const communityId = readCommunityId(id);
+  if (communityId === undefined) return { status: 404 };
+  if (desk === null) return { status: 503 };
+  const read = await cardsOf(desk, false, log);
+  if (!read.ok) return { status: read.response.status === 503 ? 503 : 502 };
+  const filed = read.cards.find((entry) => entry.communityId === communityId);
+  if (filed === undefined) return { status: 404 };
+  const base = register.find((community) => community.id === communityId);
+  return {
+    status: 200,
+    community: base === undefined ? communityFromCard(filed) : withCard(base, filed),
+  };
 }

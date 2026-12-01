@@ -1,0 +1,1 @@
+- NEW — The house can now edit a community's card, or open a whole new community, from the site, and it shows on the communities page and on the community's own page at once, without waiting for a new version.
