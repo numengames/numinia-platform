@@ -58,6 +58,7 @@ import {
   groupByServer,
   importMachines,
   inHouseZone,
+  isRelease,
   joinDomain,
   listedRows,
   machineChoices,
@@ -1321,6 +1322,20 @@ describe('fleetEngine: the newest build and who is behind it', () => {
       canUpdate: true,
     });
     expect(got.total).toBe(3);
+  });
+
+  it('takes a world its machine moved by digest as current, not behind', () => {
+    // fleet-release writes the build it moved a world to as `…@sha256:<digest>`.
+    const moved = row('vault', 'bronte', `ghcr.io/numengames/numinia-engine@${RELEASE.digest}`);
+    expect(isRelease(moved.order.image, RELEASE)).toBe(true);
+    expect(isRelease(`ghcr.io/numengames/numinia-engine@sha256:${'f'.repeat(64)}`, RELEASE)).toBe(
+      false,
+    );
+    expect(isRelease(`ghcr.io/numengames/numinia-hyperfy2@${RELEASE.digest}`, RELEASE)).toBe(false);
+    expect(fleetEngine([moved], [door('bronte', true)], RELEASE).laggards).toEqual([]);
+    expect(updateFor(moved.order, [door('bronte', true)], RELEASE)).toBeNull();
+    expect(machineMarks([moved], [door('bronte')], RELEASE)[0]?.worlds[0]?.mark).toBe('current');
+    expect(engineVersion(moved.order.image, RELEASE)).toBe('Numinia Engine · ddddddd 2026-10-16');
   });
 
   it('counts Hyperfy worlds apart, never as behind', () => {

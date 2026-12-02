@@ -1,0 +1,1 @@
+- FIX — Worlds no longer shows a world as behind, with an Update button, when its machine already moved it to the newest engine build: the machine names that build by its digest and the room by its tag, and both now count as the same build.
