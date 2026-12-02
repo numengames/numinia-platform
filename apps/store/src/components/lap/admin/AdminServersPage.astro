@@ -1,0 +1,144 @@
+---
+/**
+ * The servers room: the fleet read as it is built — a server, and inside
+ * it its worlds. The same bar as every list of the city (ListBar: the
+ * search box and the grid-or-list switch). The page is static; everything
+ * it shows comes from the session-gated endpoint the worlds room reads,
+ * which only an Oracle passes. It reads; what changes a world (stop it,
+ * create it, bring it from a zip) stays in the worlds room, a link away.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { SERVERS_UI } from '../../../i18n/servers';
+import Icon from '../../chrome/Icon.astro';
+import ListBar from '../../chrome/ListBar.astro';
+import LapShell from '../LapShell.astro';
+import '../../../styles/communities.css';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+const w = SERVERS_UI[locale];
+const prefix = locale === 'en' ? '' : `/${locale}`;
+const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
+---
+
+<LapShell locale={locale} current="admin-servers" title={`${w.title} — LAP — Numinia`} description={w.intro}>
+  <header class="cabecera">
+    <h1>{w.title}</h1>
+    <p class="intro">{w.intro}</p>
+  </header>
+  <div data-servers-room>
+    <p class="srv-volver" data-servers-one hidden>
+      <a href={`${prefix}/lap/admin/servers/`} data-metric="servers-back">
+        <Icon name="caret-left" size={16} />
+        {w.back}
+      </a>
+      <a href={`${prefix}/lap/admin/worlds/`} data-metric="servers-manage">{w.manage}</a>
+    </p>
+    <ListBar label={w.searchLabel} placeholder={w.searchPlaceholder} metric="servers-search">
+      <div class="vista" role="group" aria-label={w.viewLabel} data-view-switch>
+        <button type="button" aria-pressed="true" data-view="grid" data-metric="servers-view">
+          <Icon name="squares-four" size={16} />
+          {w.viewGrid}
+        </button>
+        <button type="button" aria-pressed="false" data-view="list" data-metric="servers-view">
+          <Icon name="list" size={16} />
+          {w.viewList}
+        </button>
+      </div>
+    </ListBar>
+    <p class="small texto-2" data-servers-note aria-live="polite">{w.reading}</p>
+    <div class="rejilla" id="servers" data-view="grid"></div>
+    <p class="small texto-2" data-servers-none hidden>{w.none}</p>
+  </div>
+  <script is:inline type="application/json" data-servers-words set:html={json(w)} />
+  <script>
+    import { startServersRoom } from '../../../scripts/servers-room';
+    startServersRoom();
+  </script>
+</LapShell>
+
+<style>
+  [data-servers-room] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+  }
+  .srv-volver {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s4);
+    margin: 0;
+  }
+  .srv-volver a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  /* A world's card is not a link: it takes the same frame as the ones that are. */
+  :global(article.tarjeta.srv) {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  :global(.tarjeta.srv .srv-estado) {
+    margin: 0;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--texto-2);
+  }
+  :global(.tarjeta.srv .srv-estado[data-state='open']) {
+    color: var(--enlace);
+  }
+  :global(.tarjeta.srv .srv-datos) {
+    margin: var(--s2) 0 0;
+    display: grid;
+    gap: 2px;
+  }
+  :global(.tarjeta.srv .srv-dato) {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s3);
+    font-size: 0.875rem;
+  }
+  :global(.tarjeta.srv .srv-dato dt) {
+    color: var(--texto-2);
+  }
+  :global(.tarjeta.srv .srv-dato dd) {
+    margin: 0;
+    text-align: right;
+  }
+  :global(.tarjeta.srv .srv-nota) {
+    margin: var(--s2) 0 0;
+  }
+  :global(.tarjeta.srv .srv-enlace) {
+    margin-top: var(--s2);
+    align-self: flex-start;
+  }
+  /* The list: the same cards as rows, one under another. */
+  :global(#servers[data-view='list']) {
+    grid-template-columns: 1fr;
+    gap: var(--s2);
+  }
+  :global(#servers[data-view='list'] .cuerpo) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s2) var(--s4);
+    padding: var(--s3) var(--s4);
+  }
+  :global(#servers[data-view='list'] .srv-datos) {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    flex: 1;
+  }
+  :global(#servers[data-view='list'] .srv-nota),
+  :global(#servers[data-view='list'] .srv-enlace) {
+    margin: 0;
+  }
+</style>

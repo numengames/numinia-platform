@@ -37,7 +37,8 @@ export type MenuIcon =
   | 'package'
   | 'calendar-plus'
   | 'sign-out'
-  | 'chart-bar';
+  | 'chart-bar'
+  | 'monitor';
 
 /** The house's community: the team behind the city, and the Oracle's rooms. */
 export const HOUSE_ID = 'numen-games';
@@ -109,6 +110,7 @@ interface Words {
   readonly prices: string;
   readonly assets: string;
   readonly allCommunities: string;
+  readonly servers: string;
   readonly allWorlds: string;
   readonly createWhat: string;
   readonly aCommunity: string;
@@ -155,6 +157,7 @@ const ES: Words = {
   prices: 'Precios',
   assets: 'Assets',
   allCommunities: 'Las comunidades',
+  servers: 'Servidores',
   allWorlds: 'Los mundos',
   createWhat: 'Qué quieres crear',
   aCommunity: 'Una comunidad',
@@ -201,6 +204,7 @@ const EN: Words = {
   prices: 'Prices',
   assets: 'Assets',
   allCommunities: 'Every community',
+  servers: 'Servers',
   allWorlds: 'Every world',
   createWhat: 'What to create',
   aCommunity: 'A community',
@@ -283,6 +287,10 @@ function youItems(w: Words): readonly MenuItem[] {
 /** The house's rooms: the fleet's machines and worlds, every community, the census, the prices, the assets. */
 function houseItems(w: Words): readonly MenuItem[] {
   return [
+    // The order the fleet is built in: a server, the worlds inside it.
+    item('house-servers', '/lap/admin/servers/', 'monitor', w.servers, 'house', {
+      ranks: 'oracle',
+    }),
     item('house-worlds', '/lap/admin/worlds/', 'planet', w.allWorlds, 'house', { ranks: 'oracle' }),
     item('house-communities', '/lap/admin/communities/', 'users-three', w.allCommunities, 'house', {
       ranks: 'oracle',

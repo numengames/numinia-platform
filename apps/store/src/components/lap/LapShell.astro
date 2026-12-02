@@ -9,6 +9,7 @@ import { HOUSE_COMMUNITIES_UI } from '../../i18n/house-communities';
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../chrome/Icon.astro';
+import { SERVERS_UI } from '../../i18n/servers';
 import { LAP_UI } from '../../i18n/lap';
 import { isUnderConstruction } from '../../lib/lap-sections';
 import { APP_SHELL_UI } from '../../i18n/app-shell';
@@ -33,6 +34,7 @@ export type LapSection =
   | 'admin-assets'
   | 'admin-census'
   | 'admin-communities'
+  | 'admin-servers'
   | 'admin-worlds'
   | 'admin-prices';
 
@@ -63,7 +65,8 @@ type IconName =
   | 'users'
   | 'users-three'
   | 'planet'
-  | 'coins';
+  | 'coins'
+  | 'monitor';
 const ITEMS: ReadonlyArray<{
   id: LapSection;
   href: string;
@@ -115,6 +118,7 @@ const ADMIN: ReadonlyArray<{ id: LapSection; href: string; label: string; icon: 
     for the Oracle rank; the endpoint behind each one is the lock. */
 const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon: IconName }> = [
   { id: 'admin-communities', href: `${prefix}/lap/admin/communities/`, label: HOUSE_COMMUNITIES_UI[locale].title, icon: 'users-three' },
+  { id: 'admin-servers', href: `${prefix}/lap/admin/servers/`, label: SERVERS_UI[locale].title, icon: 'monitor' },
   { id: 'admin-worlds', href: `${prefix}/lap/admin/worlds/`, label: t.worlds.title, icon: 'planet' },
   // The till's tariff and the calculator behind it (MIS-184).
   { id: 'admin-prices', href: `${prefix}/lap/admin/prices/`, label: t.prices.title, icon: 'coins' },

@@ -92,6 +92,7 @@ describe('you', () => {
       'your-communities',
       'agenda',
       'your-worlds',
+      'house-servers',
       'house-worlds',
       'house-communities',
       'house-census',
