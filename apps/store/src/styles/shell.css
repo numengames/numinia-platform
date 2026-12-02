@@ -169,17 +169,6 @@ html[data-rail-city='collapsed'] {
 .menu-sitio .pie-rueda {
   color: var(--texto);
 }
-.menu-aspecto {
-  padding: var(--s2) 4px;
-  gap: var(--s2);
-}
-.menu-aspecto .seg button {
-  /* Each as wide as its word: «Sistema» is the long one. */
-  flex: 1 1 auto;
-  gap: 3px;
-  padding-inline: 5px;
-  font-size: 0.72rem;
-}
 /* Everything lives on the left: the band at the page's top right is gone. */
 .app .app-centro > .cabeza-tu {
   display: none;

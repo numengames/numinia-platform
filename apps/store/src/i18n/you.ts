@@ -57,6 +57,10 @@ export interface YouMessages {
     readonly seenAs: string;
     readonly seenAsEmpty: string;
     readonly changeAvatar: string;
+    readonly lookTitle: string;
+    readonly lookText: string;
+    readonly modeTitle: string;
+    readonly languageTitle: string;
     readonly noticesTitle: string;
     readonly noticesText: string;
     readonly accountTitle: string;
@@ -134,10 +138,16 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
         'El nombre, el NIF y la dirección de tus facturas se piden al pagar cada recarga. Guardarlos aquí todavía no es posible.',
     },
     settings: {
-      intro: 'Cómo te ven los demás, tus avisos, tu cuenta y lo que guardamos de ti.',
+      intro:
+        'Cómo te ven los demás, el aspecto y el idioma, tus avisos, tu cuenta y lo que guardamos de ti.',
       seenAs: 'Así te ven',
       seenAsEmpty: 'Sin nombre: te ven como una dirección abreviada.',
       changeAvatar: 'Cambiar avatar',
+      lookTitle: 'Aspecto e idioma',
+      lookText:
+        '«Sistema» sigue lo que diga tu dispositivo. Si no lo sabemos, Numinia se abre de noche y en inglés.',
+      modeTitle: 'Día o noche',
+      languageTitle: 'Idioma',
       noticesTitle: 'Avisos',
       noticesText:
         'Hoy te avisamos solo aquí dentro, en la campana. Elegir qué te avisa y recibirlo por correo todavía no es posible.',
@@ -219,10 +229,16 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
         'The name, tax number and address on your invoices are asked for at each payment. Keeping them here is not possible yet.',
     },
     settings: {
-      intro: 'How others see you, your notices, your account and what we keep about you.',
+      intro:
+        'How others see you, the look and the language, your notices, your account and what we keep about you.',
       seenAs: 'How you are seen',
       seenAsEmpty: 'No name: you are seen as a shortened address.',
       changeAvatar: 'Change avatar',
+      lookTitle: 'Look and language',
+      lookText:
+        '“System” follows what your device says. When we cannot tell, Numinia opens at night and in English.',
+      modeTitle: 'Day or night',
+      languageTitle: 'Language',
       noticesTitle: 'Notices',
       noticesText:
         'Today we only notify you in here, on the bell. Choosing what notifies you and getting it by e-mail is not possible yet.',
@@ -307,6 +323,11 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
       seenAs: 'このように表示されます',
       seenAsEmpty: '名前なし：短縮アドレスで表示されます。',
       changeAvatar: 'アバターを変更',
+      lookTitle: '外観と言語',
+      lookText:
+        '「システム」は端末の設定に従います。分からない場合、Numinia は夜モード・英語で開きます。',
+      modeTitle: '昼または夜',
+      languageTitle: '言語',
       noticesTitle: '通知',
       noticesText:
         '現在、通知はこの中のベルにのみ届きます。通知内容の選択やメールでの受信はまだできません。',
@@ -391,6 +412,11 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
       seenAs: '이렇게 보입니다',
       seenAsEmpty: '이름 없음: 축약된 주소로 보입니다.',
       changeAvatar: '아바타 변경',
+      lookTitle: '모양과 언어',
+      lookText:
+        '「시스템」은 기기의 설정을 따릅니다. 알 수 없으면 Numinia는 야간 모드와 영어로 열립니다.',
+      modeTitle: '낮 또는 밤',
+      languageTitle: '언어',
       noticesTitle: '알림',
       noticesText:
         '지금은 이 안의 종 아이콘으로만 알려 드립니다. 알림 종류 선택과 이메일 수신은 아직 불가능합니다.',
@@ -472,6 +498,11 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
       seenAs: 'É assim que veem você',
       seenAsEmpty: 'Sem nome: veem você como um endereço abreviado.',
       changeAvatar: 'Trocar avatar',
+      lookTitle: 'Aparência e idioma',
+      lookText:
+        '«Sistema» segue o que o seu dispositivo diz. Se não soubermos, Numinia abre no modo noite e em inglês.',
+      modeTitle: 'Dia ou noite',
+      languageTitle: 'Idioma',
       noticesTitle: 'Avisos',
       noticesText:
         'Hoje avisamos você só aqui dentro, no sino. Escolher o que avisa e receber por e-mail ainda não é possível.',

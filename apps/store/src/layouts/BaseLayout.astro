@@ -96,10 +96,10 @@ const crumbScreen = here !== undefined && view.items.indexOf(here) > 0 ? here.la
          render without JS, per the constitution). */
       document.documentElement.dataset.js = 'on';
       try {
-        /* M-029: stored choice > OS preference > diurno default. */
+        /* M-029: stored choice > OS preference > night, the house's own, when the OS says nothing. */
         var sm = localStorage.getItem('numinia-modo');
         if (sm === 'nocturno') document.documentElement.dataset.modo = 'nocturno';
-        else if (sm !== 'diurno' && matchMedia('(prefers-color-scheme: dark)').matches)
+        else if (sm !== 'diurno' && !matchMedia('(prefers-color-scheme: light)').matches)
           document.documentElement.dataset.modo = 'nocturno';
         /* M-029: language auto-detect — first visit, root only, then stored. */
         if (!localStorage.getItem('numinia-lang') && location.pathname === '/') {

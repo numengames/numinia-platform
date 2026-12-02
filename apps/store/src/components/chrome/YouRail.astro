@@ -48,7 +48,7 @@ import {
   signOutHref,
 } from '../../lib/app-nav';
 import Icon from './Icon.astro';
-import LanguageMenu from './LanguageMenu.astro';
+import LanguageFold from './LanguageFold.astro';
 import { COMMUNITIES } from '../communities/register';
 
 interface Props {
@@ -196,20 +196,7 @@ const homes = COMMUNITIES.flatMap((community) => {
       <Icon name="gear" size={20} use />
       {ui.settings}
     </a>
-    <div class="pie-seg">
-      <div class="seg" role="group" aria-label={`${ui.appearance} · ${t.modeToggle}`}>
-        <button type="button" aria-pressed="false" data-mode-set="system" data-metric="chrome-mode-system">
-          <Icon name="monitor" size={16} />{ui.system}
-        </button>
-        <button type="button" aria-pressed="false" data-mode-set="nocturno" data-metric="chrome-mode">
-          <Icon name="moon-stars" size={16} />{ui.night}
-        </button>
-        <button type="button" aria-pressed="false" data-mode-set="diurno" data-metric="chrome-mode-day">
-          <Icon name="sun" size={16} />{ui.day}
-        </button>
-      </div>
-      <LanguageMenu locale={locale} basePath={basePath} label={t.languageSelector} />
-    </div>
+    <LanguageFold locale={locale} basePath={basePath} label={t.languageSelector} />
     <a href={signOutHref(locale)} class="opc" data-session-in hidden data-metric="chrome-sign-out">
       <Icon name="sign-out" size={20} use />
       {ui.face.signOut}

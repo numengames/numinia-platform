@@ -4,14 +4,20 @@
  * two of three small blocks): «Cómo te ven los demás» (the name and avatar
  * you publish, with how it looks), your notices, your account (the address
  * you came in with and the way out) and privacy (what is kept, a file with
- * it, and what deleting means today). Day/night and the language are the
- * menu's foot, on every screen and for visitors too — not repeated here.
+ * it, and what deleting means today). Day/night and the language
+ * are chosen here (2026-12-02), each with «System» first: what the device
+ * says, and — when it says nothing — night and English. The menu's foot
+ * keeps one small language control for whoever has no session.
  * The rank lives in your summary.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { SETTINGS_UI } from '../../i18n/settings';
 import { YOU_UI } from '../../i18n/you';
 import { NOTIFICATIONS_PATH, SETTINGS_PATH, localeHref, signInHref, signOutHref } from '../../lib/app-nav';
+import { APP_SHELL_UI } from '../../i18n/app-shell';
+import { CHROME_MESSAGES } from '../../i18n/messages';
+import Icon from '../chrome/Icon.astro';
+import LanguageMenu from '../chrome/LanguageMenu.astro';
 import LapShell from './LapShell.astro';
 import ProfileNameSection from './ProfileNameSection.astro';
 
@@ -22,6 +28,8 @@ interface Props {
 const { locale } = Astro.props;
 const t = SETTINGS_UI[locale];
 const you = YOU_UI[locale].settings;
+const shell = APP_SHELL_UI[locale];
+const chrome = CHROME_MESSAGES[locale];
 ---
 
 <LapShell locale={locale} current="settings" title={`${t.title} — Numinia`} description={you.intro}>
@@ -32,6 +40,42 @@ const you = YOU_UI[locale].settings;
     <div class="cuerpo">
       <!-- Only with a session: the name and the avatar you publish (STD-053). -->
       <ProfileNameSection locale={locale} />
+
+      <section aria-labelledby="s-look">
+        <h2 id="s-look">{you.lookTitle}</h2>
+        <p class="texto">{you.lookText}</p>
+        <div class="ajuste">
+          <h3 id="s-mode">{you.modeTitle}</h3>
+          <div class="seg" role="group" aria-labelledby="s-mode">
+            <button type="button" aria-pressed="false" data-mode-set="system" data-metric="settings-mode-system">
+              <Icon name="monitor" size={16} />{shell.system}
+            </button>
+            <button type="button" aria-pressed="false" data-mode-set="nocturno" data-metric="settings-mode-night">
+              <Icon name="moon-stars" size={16} />{shell.night}
+            </button>
+            <button type="button" aria-pressed="false" data-mode-set="diurno" data-metric="settings-mode-day">
+              <Icon name="sun" size={16} />{shell.day}
+            </button>
+          </div>
+        </div>
+        <div class="ajuste">
+          <h3 id="s-language">{you.languageTitle}</h3>
+          <div class="idiomas">
+            <div class="seg">
+              <button
+                type="button"
+                aria-pressed="false"
+                data-lang-system
+                data-base-path={SETTINGS_PATH}
+                data-metric="settings-language-system"
+              >
+                <Icon name="monitor" size={16} />{shell.system}
+              </button>
+            </div>
+            <LanguageMenu locale={locale} basePath={SETTINGS_PATH} label={chrome.languageSelector} />
+          </div>
+        </div>
+      </section>
 
       <section aria-labelledby="s-notices">
         <h2 id="s-notices">{you.noticesTitle}</h2>
@@ -213,6 +257,33 @@ const you = YOU_UI[locale].settings;
     margin: var(--s4) 0 var(--s2);
     font-size: 0.9375rem;
     font-weight: 600;
+  }
+  .ajuste {
+    margin-top: var(--s4);
+  }
+  .ajuste h3 {
+    margin: 0 0 var(--s2);
+  }
+  .ajuste .seg {
+    max-width: 24rem;
+  }
+  .ajuste :global(.seg > :is(a, button)) {
+    min-height: 40px;
+    font-size: 0.875rem;
+  }
+  .idiomas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+  .idiomas > .seg {
+    flex: 0 0 auto;
+  }
+  .idiomas > .seg button {
+    padding-inline: var(--s3);
+  }
+  .idiomas > :global(nav.seg) {
+    flex: 1 1 16rem;
   }
   .ir {
     margin-top: var(--s2);

@@ -18,7 +18,7 @@ import { HOUSE_ID, placeName, placeWords, type MenuItem, type PlaceView } from '
 import { REGISTER } from '../communities/register';
 import Icon from './Icon.astro';
 import { symbolId } from '../../lib/svg-sprite';
-import LanguageMenu from './LanguageMenu.astro';
+import LanguageFold from './LanguageFold.astro';
 import ShellFooter from './ShellFooter.astro';
 
 interface Props {
@@ -189,20 +189,8 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
         </a>
       )
     }
-    <div class="pie-seg menu-aspecto">
-      <div class="seg" role="group" aria-label={`${ui.appearance} · ${t.modeToggle}`}>
-        <button type="button" aria-pressed="false" data-mode-set="system" data-metric="menu-mode-system">
-          <Icon name="monitor" size={16} />{ui.system}
-        </button>
-        <button type="button" aria-pressed="false" data-mode-set="nocturno" data-metric="menu-mode-night">
-          <Icon name="moon-stars" size={16} />{ui.night}
-        </button>
-        <button type="button" aria-pressed="false" data-mode-set="diurno" data-metric="menu-mode-day">
-          <Icon name="sun" size={16} />{ui.day}
-        </button>
-      </div>
-      <LanguageMenu locale={locale} basePath={basePath} label={t.languageSelector} />
-    </div>
+    {/* Day/night and the full language choice live in Settings; the language stays one small control here. */}
+    <LanguageFold locale={locale} basePath={basePath} label={t.languageSelector} />
     <ShellFooter locale={locale} />
   </div>
 </aside>
