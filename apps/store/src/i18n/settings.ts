@@ -88,7 +88,7 @@ export const SETTINGS_UI: Readonly<Record<SupportedLocale, SettingsMessages>> = 
     locked: 'Aún no',
     data: 'Tus datos',
     dataNote:
-      'No guardamos tu ficha ni tu actividad en ningún servidor: tu ficha es un archivo tuyo y tus preferencias viven en este navegador. Solo si tú lo publicas, guardamos tu nombre y tu avatar para tus organizaciones («Tu nombre en la ciudad», más arriba), hasta que dejes de mostrarlo.',
+      'No guardamos tu ficha ni tu actividad en ningún servidor: tu ficha es un archivo tuyo y tus preferencias viven en este navegador. Solo si tú lo publicas, guardamos tu nombre y tu avatar para tus comunidades («Cómo te ven los demás», más arriba), hasta que dejes de mostrarlo.',
     about: 'Acerca de',
     version: 'Versión',
     designSystem: 'Sistema de diseño',

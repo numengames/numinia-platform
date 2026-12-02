@@ -1,6 +1,7 @@
 /**
- * Personal settings in two parts: your account and your data. Notices, balance,
- * appearance and language left the page: the menu carries each of them.
+ * Personal settings, one page read top to bottom (2026-12-02): how others see
+ * you, notices, your account, privacy. No tabs; day/night and the language
+ * are the menu's foot; the rank is in your summary.
  */
 
 import { expect, test } from '@playwright/test';
@@ -9,16 +10,24 @@ for (const [width, height] of [
   [1440, 900],
   [390, 844],
 ] as const) {
-  test(`the settings show the account and the data, nothing the menu repeats (${width}px)`, async ({
-    page,
-  }) => {
+  test(`the settings are one page with its four blocks (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto('/es/lap/settings/');
     const main = page.locator('[data-lap-settings]');
-    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['Cuenta', 'Tus datos']);
-    for (const gone of ['#avisos', '#aspecto', '#saldo']) {
-      await expect(page.locator(gone)).toHaveCount(0);
+    // Signed out, the profile block (session only) stays hidden.
+    await expect(main.getByRole('heading', { level: 2 })).toHaveText([
+      'Avisos',
+      'Tu cuenta',
+      'Privacidad',
+    ]);
+    for (const gone of [
+      '.pestanas',
+      '#avisos',
+      '#saldo',
+      '[data-mode-set]',
+      '[data-rank-ladder]',
+    ]) {
+      await expect(main.locator(gone)).toHaveCount(0);
     }
-    await expect(main.locator('[data-set-mode], [data-section-toggle]')).toHaveCount(0);
   });
 }

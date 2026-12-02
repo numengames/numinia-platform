@@ -23,9 +23,17 @@ describe('the words', () => {
 
 describe('the city', () => {
   it('lists its four places, then the game', () => {
-    expect(ids('/')).toEqual(['now', 'communities', 'encounters', 'worlds', 'codex', 'videogame']);
+    expect(ids('/')).toEqual([
+      'now',
+      'communities',
+      'encounters',
+      'worlds',
+      'codex',
+      'character',
+      'videogame',
+    ]);
     expect(ids('/', 'main')).toEqual(['now', 'communities', 'encounters', 'worlds']);
-    expect(ids('/', 'game')).toEqual(['codex', 'videogame']);
+    expect(ids('/', 'game')).toEqual(['codex', 'character', 'videogame']);
     expect(placeOf('es', '/lap/seasons/')).toMatchObject({ kind: 'city', current: 'videogame' });
     expect(ids('/', 'foot')).toEqual([]);
     // The updates and the house hang from the footer's signature, yet keep the city's menu and a crumb.
@@ -84,15 +92,17 @@ describe('you', () => {
       'your-communities',
       'agenda',
       'your-worlds',
-      'notices',
-      'character',
       'balance',
       'settings',
     ]);
     expect(placeOf('es', '/lap/').current).toBe('summary');
+    // The character is the role game's: the city's menu carries it.
+    expect(placeOf('es', '/lap/character/').kind).toBe('city');
     expect(placeOf('es', '/lap/character/').current).toBe('character');
     expect(placeOf('es', '/saldo/recarga/').current).toBe('balance');
     expect(placeOf('es', '/lap/quiet-room/').current).toBeNull();
+    // The city's figures count the city: they keep the city's menu.
+    expect(placeOf('es', '/lap/stats/').kind).toBe('city');
   });
 });
 

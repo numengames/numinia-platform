@@ -86,7 +86,8 @@ const ITEMS: ReadonlyArray<{
     face's menu — your communities, agenda, worlds and balance. The bell
     stays beside the face; the loot is already a section above. */
 const ui = APP_SHELL_UI[locale];
-const YOURS = YOU_ITEMS.filter((item) => item.id !== 'notices' && item.id !== 'loot');
+// The same order as the menu on a desk (2026-12-02): what is yours, then the account's two rooms.
+const YOURS = YOU_ITEMS.filter((item) => item.id !== 'notices' && item.id !== 'loot' && item.id !== 'balance');
 // When each upcoming encounter ends: the «Tu agenda» counter tells your RSVPs still ahead with it.
 const ends = JSON.stringify(agendaEnds(rituals(), new Date()));
 
@@ -219,6 +220,16 @@ const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon:
             <div class="tuyo">
               <p class="etiqueta">{ui.strip.account}</p>
               <ul>
+                <li data-here={current === 'balance' ? '' : undefined}>
+                  <a
+                    href={`${prefix}/saldo/`}
+                    aria-current={current === 'balance' ? 'page' : undefined}
+                    data-metric="lap-nav-balance"
+                  >
+                    <Icon name="coins" size={18} />
+                    <span class="texto">{ui.you.balance}</span>
+                  </a>
+                </li>
                 <li data-here={current === 'settings' ? '' : undefined}>
                   <a
                     href={`${prefix}/lap/settings/`}

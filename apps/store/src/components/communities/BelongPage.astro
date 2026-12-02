@@ -28,6 +28,7 @@ import Cover from './Cover.astro';
 /** Settled at render (register.ts): never at module scope. */
 const RITUALS = rituals();
 import '../../styles/communities.css';
+import { YOU_UI } from '../../i18n/you';
 
 interface Props {
   locale: SupportedLocale;
@@ -42,6 +43,7 @@ const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
 const facts = await belongFacts(COMMUNITIES, RITUALS, locale, prefix, commons, communityAccountId);
 const openPath = CREATE_ITEMS.find((item) => item.id === 'community')?.path ?? '/communities/';
 /** What the page's script says, in the page's language (text only). */
+const mine = YOU_UI[locale].belong;
 const words = {
   admin: roles.owner,
   member: roles.member,
@@ -65,6 +67,9 @@ const words = {
   panelDoor: localeHref(locale, PANEL_PATH),
   worldPage: `${prefix}/mundos/`,
   followsKey: FOLLOWS_KEY,
+  leaveSure: mine.leaveSure,
+  left: mine.left,
+  leaveFailed: mine.leaveFailed,
 };
 const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
 ---
@@ -159,6 +164,9 @@ const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\
             <button type="button" class="tc-quieto" data-unfollow data-metric="belong-unfollow" hidden>
               {ui.unfollow}
             </button>
+            <button type="button" class="tc-quieto" data-leave data-metric="belong-leave" hidden>
+              {mine.leave}
+            </button>
           </span>
           <button type="button" class="btn btn-fantasma btn-sm" data-world-enter data-metric="belong-enter" hidden>
             <Icon name="play" size={16} />
@@ -212,6 +220,9 @@ const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\
     readonly panelDoor: string;
     readonly worldPage: string;
     readonly followsKey: string;
+    readonly leaveSure: string;
+    readonly left: string;
+    readonly leaveFailed: string;
   }
 
   const read = <T,>(selector: string): T =>
@@ -352,6 +363,42 @@ const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\
       panel.href = panelLink(words.panelDoor, card.accountId);
       panel.hidden = false;
     } else panel.remove();
+
+    // Leaving without walking into each community (2026-12-02): a member's own act, asked twice.
+    const leave = must<HTMLButtonElement>(item, '[data-leave]');
+    if (card.role === 'member' && card.accountId !== null) {
+      const accountId = card.accountId;
+      leave.hidden = false;
+      leave.setAttribute('aria-label', `${leave.textContent?.trim() ?? ''}: ${card.name}`);
+      let sure = false;
+      leave.addEventListener('click', async () => {
+        if (!sure) {
+          sure = true;
+          leave.textContent = words.leaveSure;
+          return;
+        }
+        leave.disabled = true;
+        const session = (await bodyOf('/api/auth/session')) as { address?: unknown } | null;
+        const wallet = typeof session?.address === 'string' ? session.address : null;
+        const answer =
+          wallet === null
+            ? null
+            : ((await bodyOf('/api/saldo', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ action: 'remove-member', accountId, wallet }),
+              })) as { ok?: unknown } | null);
+        if (answer?.ok !== true) {
+          say(words.leaveFailed, 'aviso');
+          leave.disabled = false;
+          return;
+        }
+        item.remove();
+        countDown();
+        showList(list, list.children.length > 0);
+        say(words.left, 'exito');
+      });
+    } else leave.remove();
 
     const unfollow = must<HTMLButtonElement>(item, '[data-unfollow]');
     if (card.role === 'follow') {

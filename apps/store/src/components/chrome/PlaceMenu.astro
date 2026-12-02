@@ -11,7 +11,7 @@
 import type { SupportedLocale } from '@numinia/domain';
 import { APP_SHELL_UI } from '../../i18n/app-shell';
 import { CHROME_MESSAGES } from '../../i18n/messages';
-import { HOW_PATH, SEARCH_PATH, localeHref, signInHref, signOutHref } from '../../lib/app-nav';
+import { HOW_PATH, NOTIFICATIONS_PATH, SEARCH_PATH, localeHref, signInHref, signOutHref } from '../../lib/app-nav';
 import { communityAccountId } from '../../lib/communities';
 import { communityOfAccount } from '../../lib/community-accounts';
 import { HOUSE_ID, placeName, placeWords, type MenuItem, type PlaceView } from '../../lib/place-menu';
@@ -76,6 +76,19 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
             </svg>
           ) : (
             <strong class="menu-nombre" data-menu-name>{name}</strong>
+          )}
+          {view.kind === 'you' && (
+            <a
+              href={localeHref(locale, NOTIFICATIONS_PATH)}
+              class="menu-campana"
+              aria-label={ui.you.notices}
+              title={ui.you.notices}
+              aria-current={Astro.url.pathname.includes(NOTIFICATIONS_PATH) ? 'page' : undefined}
+              data-metric="menu-you-notices"
+            >
+              <Icon name="bell" size={20} use />
+              <span class="punto-aviso" data-notices-dot hidden role="img" aria-label={ui.noticesDot} />
+            </a>
           )}
           {sub && view.kind !== 'city' && <p class="rail-eti">{sub}</p>}
         </>

@@ -36,7 +36,8 @@ export type MenuIcon =
   | 'buildings'
   | 'package'
   | 'calendar-plus'
-  | 'sign-out';
+  | 'sign-out'
+  | 'chart-bar';
 
 /** The house's community: the team behind the city, and the Oracle's rooms. */
 export const HOUSE_ID = 'numen-games';
@@ -82,6 +83,7 @@ interface Words {
   readonly worlds: string;
   readonly how: string;
   readonly updates: string;
+  readonly stats: string;
   readonly summary: string;
   readonly yourCommunities: string;
   readonly agenda: string;
@@ -127,6 +129,7 @@ const ES: Words = {
   worlds: 'Mundos',
   how: 'Cómo funciona',
   updates: 'Novedades',
+  stats: 'La ciudad en cifras',
   summary: 'Resumen',
   yourCommunities: 'Tus comunidades',
   agenda: 'Tu agenda',
@@ -171,6 +174,7 @@ const EN: Words = {
   worlds: 'Worlds',
   how: 'How it works',
   updates: 'Updates',
+  stats: 'The city in figures',
   summary: 'Overview',
   yourCommunities: 'Your communities',
   agenda: 'Your agenda',
@@ -227,6 +231,7 @@ function cityItems(w: Words): readonly MenuItem[] {
     item('encounters', '/calendar/', 'calendar-blank', w.encounters),
     item('worlds', '/mundos/', 'planet', w.worlds),
     item('codex', '/lap/codex/', 'book-open', w.rpg, 'game'),
+    item('character', '/lap/character/', 'user', w.character, 'game'),
     // The video game: its season today; what comes of the game hangs here.
     item('videogame', '/lap/seasons/', 'game-controller', w.videogame, 'game'),
   ];
@@ -239,6 +244,8 @@ function cityItems(w: Words): readonly MenuItem[] {
 function quietShelves(w: Words): readonly MenuItem[] {
   return [
     item('updates', '/updates/', 'info', w.updates, 'foot'),
+    // The city's figures: they count the whole city, so they are the city's, not yours.
+    item('stats', '/lap/stats/', 'chart-bar', w.stats, 'foot'),
     item('house', `/communities/${HOUSE_ID}/`, 'buildings', 'Numen Games', 'foot'),
   ];
 }
@@ -250,15 +257,19 @@ function cityShelfOf(w: Words, path: string): MenuItem | undefined {
   );
 }
 
+/**
+ * Your own menu (2026-12-02): what is going on with you, then what is yours, and at the
+ * foot the two rooms of the account — its money and its settings.
+ */
 function youItems(w: Words): readonly MenuItem[] {
+  // The notices are the bell beside your name (the menu's head), not a line of the list;
+  // the character is the role game's and hangs from the city's game group.
   return [
     item('summary', '/lap/', 'house', w.summary),
-    item('your-communities', '/belong/', 'users-three', w.yourCommunities),
-    item('agenda', '/agenda/', 'calendar-blank', w.agenda),
-    item('your-worlds', '/mis-mundos/', 'planet', w.yourWorlds),
-    item('notices', '/notifications/', 'bell', w.notices, 'own'),
-    item('character', '/lap/character/', 'user', w.character, 'own'),
-    item('balance', '/saldo/', 'coins', w.balance, 'own'),
+    item('your-communities', '/belong/', 'users-three', w.yourCommunities, 'own'),
+    item('agenda', '/agenda/', 'calendar-blank', w.agenda, 'own'),
+    item('your-worlds', '/mis-mundos/', 'planet', w.yourWorlds, 'own'),
+    item('balance', '/saldo/', 'coins', w.balance, 'foot'),
     item('settings', '/lap/settings/', 'gear', w.settings, 'foot'),
   ];
 }

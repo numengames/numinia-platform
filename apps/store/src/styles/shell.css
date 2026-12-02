@@ -100,6 +100,31 @@ html[data-rail-city='collapsed'] {
   color: var(--texto);
   font: 650 1.05rem var(--sans);
 }
+/* Your notices: the bell beside your name, with its dot (2026-12-02). */
+.menu-cab:has(.menu-campana) {
+  position: relative;
+  padding-right: 52px;
+}
+.menu-campana {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  color: var(--texto-2);
+}
+.menu-campana:hover,
+.menu-campana[aria-current] {
+  color: var(--texto);
+}
+.menu-campana .punto-aviso {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
 .menu-volver {
   display: inline-flex;
   align-items: center;

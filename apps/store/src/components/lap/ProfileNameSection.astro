@@ -23,6 +23,7 @@
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { PROFILE_NAME_UI } from '../../i18n/profile-name';
+import { YOU_UI } from '../../i18n/you';
 import { PROFILE_AVATARS } from '../../lib/profile-avatars';
 
 interface Props {
@@ -31,6 +32,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = PROFILE_NAME_UI[locale];
+const you = YOU_UI[locale].settings;
 ---
 
 <section
@@ -41,7 +43,7 @@ const t = PROFILE_NAME_UI[locale];
   hidden
   data-words={JSON.stringify(t)}
 >
-  <h3 id="s-nombre" class="etiqueta">{t.title}</h3>
+  <h2 id="s-nombre">{t.title}</h2>
   <div class="tarjeta nombre">
     <p class="quien" data-profile-who>{t.who}</p>
     <p class="nota">{t.kept}</p>
@@ -49,6 +51,15 @@ const t = PROFILE_NAME_UI[locale];
     <p class="problema" data-profile-problem role="alert" hidden></p>
     <p class="nota" data-profile-unavailable hidden>{t.unavailable}</p>
     <form data-profile-form hidden novalidate>
+      <!-- «Así te ven»: the name and face as the people of your communities meet them, live as you type. -->
+      <div class="vista">
+        <span class="vista-eti">{you.seenAs}</span>
+        <span class="vista-cara" aria-hidden="true">
+          <span class="cara-vacia" data-profile-seen-none></span>
+          <img data-profile-seen-face alt="" width="40" height="40" hidden />
+        </span>
+        <span class="vista-nombre" data-profile-seen-name data-empty={you.seenAsEmpty}></span>
+      </div>
       <div class="campo">
         <label for="profile-name">{t.nameLabel}</label>
         <input
@@ -61,6 +72,18 @@ const t = PROFILE_NAME_UI[locale];
         />
         <p id="profile-name-hint" class="nota">{t.nameHint}</p>
       </div>
+      <!-- The ten faces stay folded (2026-12-02): the page shows the chosen one and opens the rest on demand. -->
+      <details class="caras-pliegue" data-profile-faces>
+        <summary data-metric="settings-profile-avatar-open">
+          <span class="elegida" aria-hidden="true">
+            <span class="cara-vacia" data-profile-chosen-none></span>
+            <img data-profile-chosen-face alt="" width="96" height="72" hidden />
+          </span>
+          <span class="elegida-t">
+            <span class="elegida-nombre" data-profile-chosen-name>{t.noAvatar}</span>
+            <span class="elegida-accion">{you.changeAvatar}</span>
+          </span>
+        </summary>
       <fieldset class="caras">
         <legend>{t.avatarLegend}</legend>
         <div class="caras-rejilla">
@@ -85,6 +108,7 @@ const t = PROFILE_NAME_UI[locale];
           }
         </div>
       </fieldset>
+      </details>
       <div class="acciones">
         <button type="submit" class="btn btn-primario" data-metric="settings-profile-save">
           {t.save}
@@ -154,6 +178,44 @@ const t = PROFILE_NAME_UI[locale];
     const radios = [...root.querySelectorAll<HTMLInputElement>('input[name="avatar"]')];
     let busy = false;
 
+    /** «Así te ven»: what the form holds right now. */
+    const paintSeen = (): void => {
+      const seen = pick<HTMLElement>('[data-profile-seen-name]');
+      const name = input.value.trim();
+      seen.textContent = name === '' ? (seen.dataset['empty'] ?? '') : name;
+      seen.toggleAttribute('data-vacio', name === '');
+      const face =
+        radios
+          .find((radio) => radio.checked)
+          ?.closest('.cara')
+          ?.querySelector<HTMLImageElement>('img') ?? null;
+      const shown = pick<HTMLImageElement>('[data-profile-seen-face]');
+      if (face) shown.src = face.src;
+      shown.hidden = face === null;
+      pick<HTMLElement>('[data-profile-seen-none]').hidden = face !== null;
+    };
+    input.addEventListener('input', paintSeen);
+
+    /** The folded picker's face: the chosen avatar's own thumbnail and name, read off its radio card. */
+    const paintChosen = (): void => {
+      const card = radios.find((radio) => radio.checked)?.closest('.cara') ?? null;
+      const face = card?.querySelector<HTMLImageElement>('img') ?? null;
+      const shown = pick<HTMLImageElement>('[data-profile-chosen-face]');
+      const none = pick<HTMLElement>('[data-profile-chosen-none]');
+      if (face) shown.src = face.src;
+      shown.hidden = face === null;
+      none.hidden = face !== null;
+      pick<HTMLElement>('[data-profile-chosen-name]').textContent =
+        card?.querySelector('.cara-nombre')?.textContent ?? '';
+      paintSeen();
+    };
+    radios.forEach((radio) =>
+      radio.addEventListener('change', () => {
+        paintChosen();
+        pick<HTMLDetailsElement>('[data-profile-faces]').open = false;
+      }),
+    );
+
     const say = (text: string): void => {
       status.textContent = text;
     };
@@ -183,6 +245,7 @@ const t = PROFILE_NAME_UI[locale];
       input.value = prefillName(profile, record());
       const avatar = profile?.avatar ?? '';
       radios.forEach((radio) => (radio.checked = radio.value === avatar));
+      paintChosen();
       remove.hidden = profile === null;
       closeConfirm();
       unavailable.hidden = true;
@@ -299,11 +362,12 @@ const t = PROFILE_NAME_UI[locale];
 <style>
   /* The settings page's own section, heading and card measures (its styles are scoped to it). */
   section {
-    margin-top: var(--s6);
+    margin-top: 0;
   }
-  h3 {
+  h2 {
     margin: 0 0 var(--s3);
-    font-weight: 500;
+    font-size: 1rem;
+    font-weight: 600;
   }
   .tarjeta {
     max-width: 46rem;
@@ -364,6 +428,96 @@ const t = PROFILE_NAME_UI[locale];
   }
   .campo input[aria-invalid='true'] {
     border-color: #d33440;
+  }
+  .vista {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    flex-wrap: wrap;
+    padding: var(--s3);
+    border: 1px dashed var(--linea-f);
+    border-radius: var(--radio-control);
+  }
+  .vista-eti {
+    flex-basis: 100%;
+    font-size: 0.8125rem;
+    color: var(--texto-2);
+  }
+  .vista-cara {
+    width: 40px;
+    height: 40px;
+    flex: none;
+  }
+  .vista-cara img,
+  .vista-cara .cara-vacia {
+    display: block;
+    width: 40px;
+    height: 40px;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 50%;
+    background: var(--elevada);
+  }
+  .vista-nombre {
+    font-weight: 600;
+    color: var(--texto);
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .vista-nombre[data-vacio] {
+    font-weight: 400;
+    color: var(--texto-2);
+  }
+  .caras-pliegue summary {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    cursor: pointer;
+    list-style: none;
+    width: fit-content;
+    max-width: 100%;
+    padding: var(--s2);
+    margin: calc(var(--s2) * -1);
+    border-radius: var(--radio-control);
+  }
+  .caras-pliegue summary::-webkit-details-marker {
+    display: none;
+  }
+  .caras-pliegue summary:focus-visible {
+    outline: 2px solid #018ea1;
+    outline-offset: 2px;
+  }
+  .elegida {
+    width: 6rem;
+    flex: none;
+  }
+  .elegida img,
+  .elegida .cara-vacia {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: calc(var(--radio-control) - 2px);
+    background: var(--elevada);
+  }
+  .elegida-t {
+    display: grid;
+    gap: var(--s1);
+    min-width: 0;
+  }
+  .elegida-nombre {
+    color: var(--texto);
+    overflow-wrap: anywhere;
+  }
+  .elegida-accion {
+    color: var(--verdemar);
+    font-size: 0.875rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .caras-pliegue[open] summary {
+    margin-bottom: var(--s2);
   }
   .caras {
     border: 0;

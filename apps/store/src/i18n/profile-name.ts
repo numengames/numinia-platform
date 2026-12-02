@@ -49,8 +49,8 @@ export interface ProfileNameMessages {
 
 export const PROFILE_NAME_UI: Readonly<Record<SupportedLocale, ProfileNameMessages>> = {
   es: {
-    title: 'Tu nombre en la ciudad',
-    who: 'Lo ven las personas de tus organizaciones y, mientras dura la alfa, el equipo de Numen Games cuando entra a ayudar. Nadie más.',
+    title: 'Cómo te ven los demás',
+    who: 'Lo ven las personas de tus comunidades y, mientras dura la alfa, el equipo de Numen Games cuando entra a ayudar. Nadie más.',
     kept: 'Solo esto sale de tu navegador: el nombre y el avatar que guardes aquí, hasta que pulses «Dejar de mostrarlo».',
     nameLabel: 'Tu nombre',
     nameHint: 'De 1 a 60 caracteres. No se envía nada hasta que pulses «Guardar».',
@@ -60,8 +60,8 @@ export const PROFILE_NAME_UI: Readonly<Record<SupportedLocale, ProfileNameMessag
     saving: 'Guardando…',
     loading: 'Cargando…',
     notPublished: 'Todavía no se muestra a nadie.',
-    published: 'Publicado: se muestra a las personas de tus organizaciones.',
-    saved: 'Guardado. Ya lo ven las personas de tus organizaciones.',
+    published: 'Publicado: se muestra a las personas de tus comunidades.',
+    saved: 'Guardado. Ya lo ven las personas de tus comunidades.',
     remove: 'Dejar de mostrarlo',
     removeQuestion: 'Se borran tu nombre y tu avatar, sin copia. ¿Dejar de mostrarlos?',
     removeYes: 'Sí, dejar de mostrarlo',
