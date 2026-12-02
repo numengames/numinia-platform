@@ -1,18 +1,325 @@
 {
-  "$comment": "The local twin's fleet (FLEET_FIXTURE=local, with DATA_SOURCE=fixture): the house's three servers as written data, never read from them. The old OVH machine with the worlds run by hand (src/data/legacy-worlds.json), open-1 with the orders of numinia-assets open-worlds/ as of 2026-10-29, and bronte-xs-ca-003 with no world listed (its worlds were not known when this was written). Phases, heartbeats, probes and builds are invented: what is true here is only which machine and which world exist. Never read in CI or production.",
+  "$comment": "The local twin's fleet (FLEET_FIXTURE=local, with DATA_SOURCE=fixture): the house's three servers as they answered one read, kept as written data — the twin never reads a machine. open-1 and bronte-xs-ca-003 are their doors' public answers (worlds, machine, log) read once at 2026-12-02T16:13:29Z and passed through lib/fleet.ts readMachine; the probes are each running world's public /status at the same read; the old machine's worlds are src/data/legacy-worlds.json. It carries no person, wallet or address. It goes stale: read again to refresh. Never read in CI or production.",
   "machines": [
     {
       "alias": "open-1",
       "open": true,
       "worlds": [
         {
+          "id": "active-inference-symposium",
+          "phase": "stopped",
+          "order": {
+            "id": "active-inference-symposium",
+            "card": "active-inference-symposium",
+            "state": "stopped",
+            "server": "open-1",
+            "domain": "active-inference-symposium.numinia.com",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 50
+            }
+          },
+          "domain": "active-inference-symposium.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-14T14:08:43Z",
+              "origin": "created"
+            }
+          ]
+        },
+        {
+          "id": "agora-plaza",
+          "phase": "stopped",
+          "order": {
+            "id": "agora-plaza",
+            "card": "agora-plaza",
+            "state": "stopped",
+            "server": "open-1",
+            "domain": "agora-plaza.numinia.com",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 400
+            }
+          },
+          "domain": "agora-plaza.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-15T17:06:40Z",
+              "origin": "created"
+            }
+          ]
+        },
+        {
+          "id": "akasha-museum",
+          "phase": "stopped",
+          "order": {
+            "id": "akasha-museum",
+            "card": "akasha-museum",
+            "state": "stopped",
+            "server": "open-1",
+            "domain": "akasha-museum.numinia.com",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 400
+            }
+          },
+          "domain": "akasha-museum.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-15T17:32:16Z",
+              "origin": "created"
+            }
+          ]
+        },
+        {
+          "id": "athenaeum",
+          "phase": "stopped",
+          "order": {
+            "id": "athenaeum",
+            "card": "athenaeum",
+            "state": "stopped",
+            "server": "open-1",
+            "domain": "athenaeum.numinia.com",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 400
+            }
+          },
+          "domain": "athenaeum.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-15T17:44:05Z",
+              "origin": "created"
+            }
+          ]
+        },
+        {
+          "id": "atlantis-library",
+          "phase": "stopped",
+          "order": {
+            "id": "atlantis-library",
+            "card": "atlantis-library",
+            "state": "stopped",
+            "server": "open-1",
+            "domain": "atlantis-library.numinia.com",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 400
+            }
+          },
+          "domain": "atlantis-library.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-14T14:27:38Z",
+              "origin": "created"
+            }
+          ]
+        },
+        {
+          "id": "christian",
+          "phase": "stopped",
+          "order": {
+            "id": "christian",
+            "card": "christian",
+            "state": "stopped",
+            "server": "open-1",
+            "domain": "christian.numinia.com",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 50
+            }
+          },
+          "domain": "christian.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-13T07:24:05Z",
+              "origin": "created"
+            }
+          ]
+        },
+        {
+          "id": "historical-society",
+          "phase": "stopped",
+          "order": {
+            "id": "historical-society",
+            "card": "historical-society",
+            "state": "stopped",
+            "server": "open-1",
+            "domain": "historical-society.numinia.com",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 400
+            }
+          },
+          "domain": "historical-society.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-15T14:44:41Z",
+              "origin": "created"
+            }
+          ]
+        },
+        {
+          "id": "house-of-riddles",
+          "phase": "stopped",
+          "order": {
+            "id": "house-of-riddles",
+            "card": "house-of-riddles",
+            "state": "stopped",
+            "server": "open-1",
+            "domain": "house-of-riddles.numinia.com",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 400
+            }
+          },
+          "domain": "house-of-riddles.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-15T15:58:58Z",
+              "origin": "created"
+            }
+          ]
+        },
+        {
+          "id": "lemuria-academy",
+          "phase": "stopped",
+          "order": {
+            "id": "lemuria-academy",
+            "card": "lemuria-academy",
+            "state": "stopped",
+            "server": "open-1",
+            "domain": "lemuria-academy.numinia.com",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 400
+            }
+          },
+          "domain": "lemuria-academy.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-14T15:29:33Z",
+              "origin": "created"
+            }
+          ]
+        },
+        {
+          "id": "mystery-at-the-printing-house",
+          "phase": "stopped",
+          "order": {
+            "id": "mystery-at-the-printing-house",
+            "card": "mystery-at-the-printing-house",
+            "state": "stopped",
+            "server": "open-1",
+            "domain": "mystery-at-the-printing-house.numinia.com",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 50
+            }
+          },
+          "domain": "mystery-at-the-printing-house.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-13T09:06:30Z",
+              "origin": "created"
+            }
+          ]
+        },
+        {
+          "id": "p1",
+          "phase": "stopped",
+          "order": {
+            "id": "p1",
+            "card": "p1",
+            "state": "stopped",
+            "server": "open-1",
+            "domain": "p1.numen.games",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 50
+            }
+          },
+          "domain": "p1.numen.games",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-12T17:38:57Z",
+              "origin": "created"
+            }
+          ]
+        },
+        {
           "id": "pablofm",
-          "phase": "running",
-          "domain": "pablofm.numinia.com",
+          "phase": "stopped",
           "order": {
             "id": "pablofm",
             "card": "pablofm",
-            "state": "running",
+            "state": "stopped",
             "server": "open-1",
             "domain": "pablofm.numinia.com",
             "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
@@ -21,57 +328,1339 @@
               "cpus": "1.5",
               "maxUploadMb": 50
             }
-          }
+          },
+          "domain": "pablofm.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": null,
+              "origin": "created"
+            }
+          ]
         },
         {
-          "id": "prueba",
-          "phase": "running",
-          "domain": "prueba.numinia.com",
+          "id": "pablofm-2",
+          "phase": "stopped",
           "order": {
-            "id": "prueba",
-            "card": "prueba",
-            "state": "running",
+            "id": "pablofm-2",
+            "card": "pablofm-2",
+            "state": "stopped",
             "server": "open-1",
-            "domain": "prueba.numinia.com",
+            "domain": "pablofm-2.numinia.com",
             "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
             "limits": {
               "memory": "2g",
               "cpus": "1.5",
               "maxUploadMb": 50
             }
-          }
+          },
+          "domain": "pablofm-2.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-13T00:08:41Z",
+              "origin": "created"
+            }
+          ]
+        },
+        {
+          "id": "prytaneum",
+          "phase": "stopped",
+          "order": {
+            "id": "prytaneum",
+            "card": "prytaneum",
+            "state": "stopped",
+            "server": "open-1",
+            "domain": "prytaneum.numinia.com",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 400
+            }
+          },
+          "domain": "prytaneum.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-15T16:43:48Z",
+              "origin": "created"
+            }
+          ]
+        },
+        {
+          "id": "temple-of-khepri",
+          "phase": "stopped",
+          "order": {
+            "id": "temple-of-khepri",
+            "card": "temple-of-khepri",
+            "state": "stopped",
+            "server": "open-1",
+            "domain": "temple-of-khepri.numinia.com",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 400
+            }
+          },
+          "domain": "temple-of-khepri.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-14T15:45:59Z",
+              "origin": "created"
+            }
+          ]
+        },
+        {
+          "id": "trgcon",
+          "phase": "running",
+          "order": {
+            "id": "trgcon",
+            "card": "trgcon",
+            "state": "running",
+            "server": "open-1",
+            "domain": "trgcon.numinia.com",
+            "image": "ghcr.io/numengames/numinia-engine@sha256:8e8563a5a7b337d0365daba9e69f852c3d0a884ed041b66072f614a992e893ee",
+            "limits": {
+              "memory": "4g",
+              "cpus": "2",
+              "maxUploadMb": 200
+            }
+          },
+          "domain": "trgcon.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": false,
+              "bytes": 67759,
+              "createdAt": "2026-10-22T11:21:52Z",
+              "origin": "created"
+            },
+            {
+              "id": "v3",
+              "published": true,
+              "bytes": 6498099,
+              "createdAt": "2026-10-23T07:27:22Z",
+              "origin": "zip"
+            }
+          ]
         }
       ],
       "log": [
         {
           "machine": "open-1",
-          "at": "2026-10-12T09:44:00Z",
-          "type": "CreateWorld",
-          "world": "prueba",
-          "by": "0x42e6…ca26",
+          "at": "2026-11-10T13:13:57Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
           "state": "done",
           "rule": null,
-          "took": 41
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-11-10T13:13:55Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-11-10T13:10:37Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-11-10T12:59:47Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-11-10T12:59:46Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-11-10T09:03:27Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-11-03T15:35:32Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-11-03T15:30:27Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-29T17:52:57Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-29T17:52:52Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-29T08:15:36Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-27T09:10:59Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T21:22:08Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T21:07:35Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T21:07:34Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T18:46:22Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T18:41:26Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T18:41:22Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T18:27:15Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T18:27:13Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T18:05:14Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T15:46:41Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T13:11:41Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T12:59:57Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T12:58:40Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T12:51:23Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T12:28:17Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T12:24:30Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T12:19:42Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T08:37:54Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-26T08:19:26Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-25T21:55:49Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-25T21:13:24Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-25T17:52:36Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-25T17:52:31Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-25T17:51:31Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-25T17:51:28Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-24T18:51:18Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-24T18:45:43Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-24T18:44:26Z",
+          "type": "DeleteWorld",
+          "world": "trgcon-v8",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-24T18:43:31Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-23T15:35:10Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-23T14:37:51Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-23T11:44:42Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-23T11:44:38Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-23T08:01:32Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-23T07:30:39Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-23T07:30:33Z",
+          "type": "UpdateWorld",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-23T07:30:09Z",
+          "type": "PublishVersion",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "open-1",
+          "at": "2026-10-23T07:27:22Z",
+          "type": "ImportVersion",
+          "world": "trgcon",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
         }
       ],
       "heartbeat": {
-        "at": "2026-10-12T09:45:00Z",
+        "at": "2026-12-02T16:13:36Z",
         "lastRun": {
-          "at": "2026-10-12T09:44:30Z",
+          "at": "2026-12-02T16:13:05Z",
           "ok": true,
           "rule": null
         },
         "waiting": {
-          "requests": 1,
-          "since": "2026-10-12T09:44:50Z"
+          "requests": 0,
+          "since": null
         }
       },
       "listens": [
-        "events"
+        "pin"
       ],
-      "recipe": "4d2a9c0e7b18f3a65c90d1e2b7a4f86c3e05d9b1",
+      "recipe": "f7e4211ecac26691437a789a675854360a255aeb",
+      "imports": {
+        "zipMaxBytes": 2147483648
+      },
+      "engines": [
+        "numinia-hyperfy2",
+        "numinia-engine"
+      ],
+      "updates": true,
+      "versions": {
+        "max": 2
+      },
+      "release": {
+        "target": "ghcr.io/numengames/numinia-engine@sha256:8e8563a5a7b337d0365daba9e69f852c3d0a884ed041b66072f614a992e893ee",
+        "commit": "66e98c671019dcfa260dc5d71edf56e330456910",
+        "halted": false,
+        "haltedReason": null,
+        "lastPass": {
+          "at": "2026-12-02T16:11:05Z",
+          "action": "none"
+        }
+      },
       "recipeUpdate": {
-        "installed": "4d2a9c0e7b18f3a65c90d1e2b7a4f86c3e05d9b1",
+        "installed": "f7e4211ecac26691437a789a675854360a255aeb",
+        "upToDate": true,
+        "target": null,
+        "targetWhy": null,
+        "restUntil": null,
+        "canary": false,
+        "pin": null,
+        "halted": false,
+        "haltedReason": null,
+        "refused": null,
+        "lastPass": {
+          "at": "2026-12-02T16:04:03Z",
+          "action": "same"
+        }
+      }
+    },
+    {
+      "alias": "bronte-xs-ca-003",
+      "open": true,
+      "worlds": [
+        {
+          "id": "escena-crimen-v1",
+          "phase": "running",
+          "order": {
+            "id": "escena-crimen-v1",
+            "card": "escena-crimen-v1",
+            "state": "running",
+            "server": "bronte-xs-ca-003",
+            "domain": "escena-crimen-v1.numinia.com",
+            "image": "ghcr.io/numengames/numinia-engine@sha256:8e8563a5a7b337d0365daba9e69f852c3d0a884ed041b66072f614a992e893ee",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 50
+            }
+          },
+          "domain": "escena-crimen-v1.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v3",
+              "published": false,
+              "bytes": 15844942,
+              "createdAt": "2026-11-04T08:03:53Z",
+              "origin": "zip"
+            },
+            {
+              "id": "v4",
+              "published": true,
+              "bytes": 15768480,
+              "createdAt": "2026-11-06T08:12:54Z",
+              "origin": "zip"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "phase": "running",
+          "order": {
+            "id": "p2",
+            "card": "p2",
+            "state": "running",
+            "server": "bronte-xs-ca-003",
+            "domain": "p2.numinia.com",
+            "image": "ghcr.io/numengames/numinia-engine@sha256:8e8563a5a7b337d0365daba9e69f852c3d0a884ed041b66072f614a992e893ee",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 50
+            }
+          },
+          "domain": "p2.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": false,
+              "bytes": 70186,
+              "createdAt": "2026-11-10T12:49:38Z",
+              "origin": "created"
+            },
+            {
+              "id": "v2",
+              "published": true,
+              "bytes": 45290904,
+              "createdAt": "2026-11-10T13:12:41Z",
+              "origin": "zip"
+            }
+          ]
+        },
+        {
+          "id": "sala-de-rol",
+          "phase": "running",
+          "order": {
+            "id": "sala-de-rol",
+            "card": "sala-de-rol",
+            "state": "running",
+            "server": "bronte-xs-ca-003",
+            "domain": "sala-de-rol.numinia.com",
+            "image": "ghcr.io/numengames/numinia-engine@sha256:8e8563a5a7b337d0365daba9e69f852c3d0a884ed041b66072f614a992e893ee",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 50
+            }
+          },
+          "domain": "sala-de-rol.numinia.com",
+          "upload": null,
+          "versions": [
+            {
+              "id": "v1",
+              "published": true,
+              "bytes": null,
+              "createdAt": "2026-10-30T08:23:58Z",
+              "origin": "created"
+            }
+          ]
+        }
+      ],
+      "log": [
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-17T12:28:21Z",
+          "type": "DownloadVersion",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-16T21:07:00Z",
+          "type": "UpdateWorld",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-16T21:06:55Z",
+          "type": "UpdateWorld",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-16T09:59:41Z",
+          "type": "UpdateWorld",
+          "world": "sala-de-rol",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-16T09:59:30Z",
+          "type": "UpdateWorld",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-16T09:59:18Z",
+          "type": "UpdateWorld",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-16T09:26:28Z",
+          "type": "UpdateWorld",
+          "world": "sala-de-rol",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-16T09:26:19Z",
+          "type": "UpdateWorld",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-16T09:26:15Z",
+          "type": "UpdateWorld",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-16T09:26:10Z",
+          "type": "UpdateWorld",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-13T08:10:27Z",
+          "type": "UpdateWorld",
+          "world": "sala-de-rol",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-13T08:10:12Z",
+          "type": "UpdateWorld",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-13T08:10:06Z",
+          "type": "UpdateWorld",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-11T10:28:10Z",
+          "type": "DownloadVersion",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-11T08:57:28Z",
+          "type": "DownloadVersion",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-11T08:56:43Z",
+          "type": "UpdateWorld",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-11T08:56:37Z",
+          "type": "UpdateWorld",
+          "world": "sala-de-rol",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-11T08:56:29Z",
+          "type": "UpdateWorld",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-11T08:56:24Z",
+          "type": "UpdateWorld",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-10T13:13:51Z",
+          "type": "UpdateWorld",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-10T13:12:55Z",
+          "type": "PublishVersion",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-10T13:12:41Z",
+          "type": "ImportVersion",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-10T13:10:46Z",
+          "type": "UpdateWorld",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-10T13:10:44Z",
+          "type": "UpdateWorld",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-10T13:10:32Z",
+          "type": "UpdateWorld",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-10T12:59:53Z",
+          "type": "UpdateWorld",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-10T12:59:40Z",
+          "type": "UpdateWorld",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-10T12:59:38Z",
+          "type": "UpdateWorld",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-10T12:59:32Z",
+          "type": "UpdateWorld",
+          "world": "sala-de-rol",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-10T12:53:57Z",
+          "type": "DownloadVersion",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-10T12:49:38Z",
+          "type": "CreateWorld",
+          "world": "p2",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-10T09:03:35Z",
+          "type": "UpdateWorld",
+          "world": "sala-de-rol",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-10T09:03:31Z",
+          "type": "UpdateWorld",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T12:18:02Z",
+          "type": "DeleteWorld",
+          "world": "ai-symp",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T12:16:24Z",
+          "type": "StartWorld",
+          "world": "ai-symp",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T11:54:47Z",
+          "type": "ImportWorld",
+          "world": "ai-symp",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T11:46:12Z",
+          "type": "DeleteWorld",
+          "world": "chris-test-1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T11:38:03Z",
+          "type": "UpdateWorld",
+          "world": "chris-test-1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T11:37:56Z",
+          "type": "UpdateWorld",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T11:37:49Z",
+          "type": "UpdateWorld",
+          "world": "sala-de-rol",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T11:13:16Z",
+          "type": "UpdateWorld",
+          "world": "chris-test-1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T11:13:12Z",
+          "type": "UpdateWorld",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T11:13:02Z",
+          "type": "UpdateWorld",
+          "world": "sala-de-rol",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T09:26:00Z",
+          "type": "UpdateWorld",
+          "world": "chris-test-1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T09:22:54Z",
+          "type": "UpdateWorld",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T09:22:45Z",
+          "type": "UpdateWorld",
+          "world": "chris-test-1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T09:22:36Z",
+          "type": "UpdateWorld",
+          "world": "sala-de-rol",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T09:22:31Z",
+          "type": "UpdateWorld",
+          "world": "sala-de-rol",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T08:42:47Z",
+          "type": "UpdateWorld",
+          "world": "chris-test-1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        },
+        {
+          "machine": "bronte-xs-ca-003",
+          "at": "2026-11-06T08:42:39Z",
+          "type": "UpdateWorld",
+          "world": "escena-crimen-v1",
+          "by": null,
+          "state": "done",
+          "rule": null,
+          "took": null
+        }
+      ],
+      "heartbeat": {
+        "at": "2026-12-02T16:13:37Z",
+        "lastRun": {
+          "at": "2026-12-02T16:13:05Z",
+          "ok": true,
+          "rule": null
+        },
+        "waiting": {
+          "requests": 0,
+          "since": null
+        }
+      },
+      "listens": [
+        "pin"
+      ],
+      "recipe": "957f6ad87c1d82524b7bcd82f29839f6ceb9bf02",
+      "imports": {
+        "zipMaxBytes": 2147483648
+      },
+      "engines": [
+        "numinia-hyperfy2",
+        "numinia-engine"
+      ],
+      "updates": true,
+      "versions": {
+        "max": 2
+      },
+      "release": {
+        "target": "ghcr.io/numengames/numinia-engine@sha256:8e8563a5a7b337d0365daba9e69f852c3d0a884ed041b66072f614a992e893ee",
+        "commit": "66e98c671019dcfa260dc5d71edf56e330456910",
+        "halted": false,
+        "haltedReason": null,
+        "lastPass": {
+          "at": "2026-12-02T16:13:05Z",
+          "action": "none"
+        }
+      },
+      "recipeUpdate": {
+        "installed": "957f6ad87c1d82524b7bcd82f29839f6ceb9bf02",
         "upToDate": true,
         "target": null,
         "targetWhy": null,
@@ -82,68 +1671,8 @@
         "haltedReason": null,
         "refused": null,
         "lastPass": {
-          "at": "2026-10-19T09:50:00Z",
+          "at": "2026-12-02T16:12:05Z",
           "action": "same"
-        }
-      },
-      "imports": {
-        "zipMaxBytes": 2147483648
-      }
-    },
-    {
-      "alias": "bronte-xs-ca-003",
-      "open": true,
-      "worlds": [],
-      "log": [],
-      "heartbeat": {
-        "at": "2026-10-12T09:45:00Z",
-        "lastRun": {
-          "at": "2026-10-12T09:44:40Z",
-          "ok": true,
-          "rule": null
-        },
-        "waiting": {
-          "requests": 0,
-          "since": null
-        }
-      },
-      "listens": [
-        "events",
-        "pin"
-      ],
-      "recipe": "4d2a9c0e7b18f3a65c90d1e2b7a4f86c3e05d9b1",
-      "recipeUpdate": {
-        "installed": "4d2a9c0e7b18f3a65c90d1e2b7a4f86c3e05d9b1",
-        "upToDate": true,
-        "target": "4d2a9c0e7b18f3a65c90d1e2b7a4f86c3e05d9b1",
-        "targetWhy": null,
-        "restUntil": null,
-        "canary": false,
-        "pin": null,
-        "halted": false,
-        "haltedReason": null,
-        "refused": null,
-        "lastPass": {
-          "at": "2026-10-19T09:52:00Z",
-          "action": "up-to-date"
-        }
-      },
-      "imports": {
-        "zipMaxBytes": 2147483648
-      },
-      "engines": [
-        "numinia-hyperfy2",
-        "numinia-engine"
-      ],
-      "updates": true,
-      "release": {
-        "target": "ghcr.io/numengames/numinia-engine:sha-0d15ea5e0d15ea5e0d15ea5e0d15ea5e0d15ea5e",
-        "commit": "0d15ea5e0d15ea5e0d15ea5e0d15ea5e0d15ea5e",
-        "halted": false,
-        "haltedReason": null,
-        "lastPass": {
-          "at": "2026-10-12T09:40:30Z",
-          "action": "up-to-date"
         }
       }
     }
@@ -178,46 +1707,67 @@
   "faces": {},
   "cards": [],
   "probes": {
-    "pablofm": {
+    "trgcon": {
       "ok": true,
       "users": 0,
-      "uptime": 12000,
-      "commit": "0e20453"
+      "ais": 15,
+      "uptime": 603411,
+      "commit": "66e98c6"
     },
-    "prueba": {
+    "escena-crimen-v1": {
       "ok": true,
       "users": 0,
-      "uptime": 12000,
-      "commit": "0e20453"
+      "ais": 0,
+      "uptime": 603494,
+      "commit": "66e98c6"
+    },
+    "p2": {
+      "ok": true,
+      "users": 0,
+      "ais": 0,
+      "uptime": 603176,
+      "commit": "66e98c6"
+    },
+    "sala-de-rol": {
+      "ok": true,
+      "users": 0,
+      "ais": 0,
+      "uptime": 602878,
+      "commit": "66e98c6"
     },
     "demo": {
       "ok": true,
       "users": 0,
-      "uptime": 12000,
+      "ais": null,
+      "uptime": 4874846,
       "commit": "0e20453"
     },
     "portfolio": {
       "ok": true,
       "users": 0,
-      "uptime": 12000,
+      "ais": null,
+      "uptime": 7963461,
       "commit": "0e20453"
     },
     "test": {
       "ok": true,
       "users": 0,
-      "uptime": 12000,
+      "ais": null,
+      "uptime": 6078529,
       "commit": "0e20453"
     },
     "theculturalcyberhive": {
       "ok": true,
       "users": 0,
-      "uptime": 12000,
+      "ais": null,
+      "uptime": 7963460,
       "commit": "0e20453"
     },
     "vic": {
       "ok": true,
       "users": 0,
-      "uptime": 12000,
+      "ais": null,
+      "uptime": 7963637,
       "commit": "0e20453"
     }
   },
