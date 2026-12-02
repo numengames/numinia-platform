@@ -62,8 +62,7 @@ export interface SettingsMessages {
 export const SETTINGS_UI: Readonly<Record<SupportedLocale, SettingsMessages>> = {
   es: {
     title: 'Ajustes',
-    intro:
-      'Cómo se ve, en qué idioma habla y qué guarda esta plataforma. Todo vive en tu navegador, salvo el nombre que decidas mostrar.',
+    intro: 'Tu sesión, el nombre que enseñas y lo que esta plataforma guarda de ti.',
     appearance: 'Apariencia',
     mode: 'Modo',
     modeDiurno: 'Diurno',
@@ -111,8 +110,7 @@ export const SETTINGS_UI: Readonly<Record<SupportedLocale, SettingsMessages>> = 
   },
   en: {
     title: 'Settings',
-    intro:
-      'How this platform looks, which language it speaks, and what it keeps. Everything lives in your browser, except the name you choose to show.',
+    intro: 'Your session, the name you show and what this platform keeps about you.',
     appearance: 'Appearance',
     mode: 'Mode',
     modeDiurno: 'Diurno',

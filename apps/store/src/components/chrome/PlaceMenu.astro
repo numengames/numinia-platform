@@ -154,10 +154,15 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
         </a>
       ))
     }
-    <a href={localeHref(locale, HOW_PATH)} class="pie-link" data-metric="menu-help">
-      <Icon name="question" size={20} />
-      <span class="rail-t">{ui.how}</span>
-    </a>
+    {
+      /* «How it works» explains the city: your own menu does not carry it (2026-12-02). */
+      view.kind !== 'you' && (
+        <a href={localeHref(locale, HOW_PATH)} class="pie-link" data-metric="menu-help">
+          <Icon name="question" size={20} />
+          <span class="rail-t">{ui.how}</span>
+        </a>
+      )
+    }
     <a href={signInHref(locale, basePath)} class="pie-link pie-entrar" data-session-out data-metric="menu-sign-in">
       <Icon name="user-circle" size={20} use />
       <span class="rail-t">{ui.enter}</span>

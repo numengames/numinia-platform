@@ -1,9 +1,8 @@
 ---
 /**
- * Settings (MISSION-010): what the platform can honestly offer today —
- * appearance, language, which sidebar sections you keep, your session, what
- * your rank grants (§Ranks, straight from the domain), and where your data
- * lives. Controls follow §9.8: switches are capsules, ON dresses in ink.
+ * Settings (MISSION-010): your session, your name, what your rank grants
+ * (§Ranks, straight from the domain) and where your data lives. The session
+ * faces and the rank ladder are painted by the chrome's one session read.
  */
 import {
   PERMISSION_GROUPS,
@@ -13,17 +12,8 @@ import {
   type SupportedLocale,
 } from '@numinia/domain';
 import { SETTINGS_UI } from '../../i18n/settings';
-import { LAP_UI } from '../../i18n/lap';
-import {
-  NOTIFICATIONS_PATH,
-  SETTINGS_PATH,
-  localeHref,
-  signInHref,
-  signOutHref,
-} from '../../lib/app-nav';
-import { DEFAULT_HIDDEN, HIDEABLE_SECTIONS, isUnderConstruction } from '../../lib/lap-sections';
+import { SETTINGS_PATH, signInHref, signOutHref } from '../../lib/app-nav';
 import { CURRENT_VERSION } from '../../lib/updates';
-import Icon from '../chrome/Icon.astro';
 import LapShell from './LapShell.astro';
 import ProfileNameSection from './ProfileNameSection.astro';
 
@@ -33,40 +23,15 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = SETTINGS_UI[locale];
-const lap = LAP_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
-
-/** Sections a citizen may hide from the rail (chrome preference, D17). */
-const HIDEABLE = HIDEABLE_SECTIONS;
-/** What a first visit finds off, named in the page's language («Códice, Portales, Botín y Estadísticas»). */
-const quietList = new Intl.ListFormat(locale === 'pt-br' ? 'pt-BR' : locale, {
-  type: 'conjunction',
-}).format(DEFAULT_HIDDEN.map((section) => lap.sections[section]));
 
 /** What the first rank opens (Nomad: signed in, STD-003), against all there are. */
 const nomadGrants = resolvePermissions('nomad');
-const LANGUAGE_NAMES: Record<SupportedLocale, string> = {
-  es: 'Español',
-  en: 'English',
-  ja: '日本語',
-  ko: '한국어',
-  'pt-br': 'Português',
-};
-
 /**
- * Wireframe v3 splits personal settings in five (cuenta / avisos / aspecto /
- * saldo / datos). First story (MIS-268): the five live as parts of this one
- * page, reached from a side navigation of anchors; no logic moved yet. The
- * anchors are the design's own slugs, so a later split into pages can keep
- * them as paths.
+ * Two columns on a wide screen: your account; beside it, your data and what your rank grants. Notices,
+ * balance, appearance and language left this page (2026-12-02): the menu already
+ * carries each of them, and a second copy made the page four screens tall.
  */
-const PARTS = [
-  { id: 'cuenta', key: 'account', icon: 'user-circle' },
-  { id: 'avisos', key: 'notices', icon: 'bell' },
-  { id: 'aspecto', key: 'look', icon: 'palette' },
-  { id: 'saldo', key: 'balance', icon: 'coins' },
-  { id: 'datos', key: 'data', icon: 'archive' },
-] as const;
 ---
 
 <LapShell locale={locale} current="settings" title={`${t.title} — LAP — Numinia`} description={t.intro}>
@@ -75,21 +40,6 @@ const PARTS = [
     <p class="intro">{t.intro}</p>
 
     <div class="ajustes">
-      <nav class="partes" aria-labelledby="partes-titulo">
-        <p id="partes-titulo" class="etiqueta">{t.parts.nav}</p>
-        <ul>
-          {
-            PARTS.map((part) => (
-              <li>
-                <a href={`#${part.id}`} data-metric={`settings-part-${part.id}`}>
-                  <Icon name={part.icon} size={18} />
-                  {t.parts[part.key]}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </nav>
       <div class="partes-cuerpo">
 
         <section id="cuenta" class="parte" aria-labelledby="p-cuenta">
@@ -144,6 +94,46 @@ const PARTS = [
           <!-- «Tu nombre en la ciudad» (cut «Tu nombre y tu cara», 2026-10-16): only with a session. -->
           <ProfileNameSection locale={locale} />
 
+        </section>
+
+        <div class="lado">
+          <section id="datos" class="parte" aria-labelledby="p-datos">
+            <h2 id="p-datos">{t.parts.data}</h2>
+            <div class="tarjeta">
+              <p>{t.dataNote}</p>
+            </div>
+
+            <section aria-labelledby="s-about">
+              <h3 id="s-about" class="etiqueta">{t.about}</h3>
+              <div class="tarjeta">
+                <dl class="acerca">
+                  <div>
+                    <dt>{t.version}</dt>
+                    <dd class="mono">
+                      <a href={`${prefix}/updates/`} data-metric="settings-version">{CURRENT_VERSION}</a>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t.designSystem}</dt>
+                    <dd class="mono">Sistema de Diseño v5.0.0</dd>
+                  </div>
+                  <div>
+                    <dt>{t.sourceData}</dt>
+                    <dd class="mono">
+                      <a
+                        href="https://github.com/PabloFMM/numinia-digital-goods-data"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-metric="settings-data-repo"
+                      >
+                        numinia-digital-goods-data
+                      </a>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </section>
+          </section>
           <section aria-labelledby="s-permissions">
             <h3 id="s-permissions" class="etiqueta">{t.permissions}</h3>
             <div class="tarjeta">
@@ -174,224 +164,11 @@ const PARTS = [
               </p>
             </div>
           </section>
-        </section>
-
-        <section id="avisos" class="parte" aria-labelledby="p-avisos">
-          <h2 id="p-avisos">{t.parts.notices}</h2>
-          <div class="tarjeta">
-            <p>{t.noticesNote}</p>
-            <a
-              class="ir"
-              href={localeHref(locale, NOTIFICATIONS_PATH)}
-              data-metric="settings-part-avisos-go"
-            >
-              <Icon name="arrow-right" size={16} />
-              {t.noticesLink}
-            </a>
-          </div>
-        </section>
-
-        <section id="aspecto" class="parte" aria-labelledby="p-aspecto">
-          <h2 id="p-aspecto">{t.parts.look}</h2>
-
-          <section aria-labelledby="s-appearance">
-            <h3 id="s-appearance" class="etiqueta">{t.appearance}</h3>
-            <div class="tarjeta">
-              <div class="fila">
-                <span>{t.mode}</span>
-                <div class="segmento" role="group" aria-label={t.mode}>
-                  <button type="button" data-set-mode="diurno" data-metric="settings-mode-diurno">
-                    <Icon name="sun" size={16} />
-                    {t.modeDiurno}
-                  </button>
-                  <button type="button" data-set-mode="nocturno" data-metric="settings-mode-nocturno">
-                    <Icon name="moon-stars" size={16} />
-                    {t.modeNocturno}
-                  </button>
-                </div>
-              </div>
-              <p class="nota">
-                <strong>{t.motion}.</strong>
-                {t.motionNote}
-              </p>
-            </div>
-          </section>
-
-          <section aria-labelledby="s-language">
-            <h3 id="s-language" class="etiqueta">{t.language}</h3>
-            <div class="tarjeta">
-              <div class="idiomas">
-                {
-                  (Object.keys(LANGUAGE_NAMES) as SupportedLocale[]).map((code) => (
-                    <a
-                      href={`${code === 'en' ? '' : `/${code}`}/lap/settings/`}
-                      lang={code}
-                      aria-current={code === locale ? 'true' : undefined}
-                      data-metric={`settings-lang-${code}`}
-                    >
-                      {LANGUAGE_NAMES[code]}
-                    </a>
-                  ))
-                }
-              </div>
-              <p class="nota">{t.languageNote}</p>
-            </div>
-          </section>
-
-          <section aria-labelledby="s-sidebar">
-            <h3 id="s-sidebar" class="etiqueta">{t.sidebar}</h3>
-            <div class="tarjeta">
-              <ul class="interruptores">
-                {
-                  HIDEABLE.map((section) => (
-                    <li>
-                      <label>
-                        <span class="seccion">
-                          {lap.sections[section]}
-                          {isUnderConstruction(section) && (
-                            <span class="obra">
-                              <Icon name="crane-tower" size={14} />
-                              {lap.building.label}
-                            </span>
-                          )}
-                        </span>
-                        <input
-                          type="checkbox"
-                          checked={!DEFAULT_HIDDEN.includes(section)}
-                          data-section-toggle={section}
-                          data-metric="settings-section-toggle"
-                        />
-                        <span class="pista" aria-hidden="true" />
-                      </label>
-                    </li>
-                  ))
-                }
-              </ul>
-              <p class="nota">{lap.quietPanel.replace('{list}', quietList)}</p>
-              <p class="nota">{t.sidebarNote}</p>
-            </div>
-          </section>
-        </section>
-
-        <section id="saldo" class="parte" aria-labelledby="p-saldo">
-          <h2 id="p-saldo">{t.parts.balance}</h2>
-          <div class="tarjeta">
-            <p>{t.balanceNote}</p>
-            <a class="ir" href={localeHref(locale, '/saldo/')} data-metric="settings-part-saldo-go">
-              <Icon name="arrow-right" size={16} />
-              {t.balanceLink}
-            </a>
-          </div>
-        </section>
-
-        <section id="datos" class="parte" aria-labelledby="p-datos">
-          <h2 id="p-datos">{t.parts.data}</h2>
-          <div class="tarjeta">
-            <p>{t.dataNote}</p>
-          </div>
-
-          <section aria-labelledby="s-about">
-            <h3 id="s-about" class="etiqueta">{t.about}</h3>
-            <div class="tarjeta">
-              <dl class="acerca">
-                <div>
-                  <dt>{t.version}</dt>
-                  <dd class="mono">
-                    <a href={`${prefix}/updates/`} data-metric="settings-version">{CURRENT_VERSION}</a>
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t.designSystem}</dt>
-                  <dd class="mono">Sistema de Diseño v5.0.0</dd>
-                </div>
-                <div>
-                  <dt>{t.sourceData}</dt>
-                  <dd class="mono">
-                    <a
-                      href="https://github.com/PabloFMM/numinia-digital-goods-data"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      data-metric="settings-data-repo"
-                    >
-                      numinia-digital-goods-data
-                    </a>
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          </section>
-        </section>
+        </div>
       </div>
     </div>
   </article>
 </LapShell>
-
-<script>
-  import {
-    LAP_HIDDEN_KEY,
-    hiddenSections,
-    isHideable,
-    storedValue,
-    withSection,
-  } from '../../lib/lap-sections';
-
-  /* Chrome preferences (D17: localStorage for chrome only). Without JS the
-     page still reads, it just cannot toggle (the switches then show the
-     default a first visit gets). */
-  const root = document.documentElement;
-
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-set-mode]')) {
-    button.addEventListener('click', () => {
-      const mode = button.dataset['setMode'] ?? 'diurno';
-      root.dataset['modo'] = mode;
-      try {
-        localStorage.setItem('numinia-modo', mode);
-      } catch {
-        /* private mode */
-      }
-      paintMode();
-    });
-  }
-  function paintMode(): void {
-    const current = root.dataset['modo'] === 'nocturno' ? 'nocturno' : 'diurno';
-    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-set-mode]')) {
-      button.setAttribute('aria-pressed', String(button.dataset['setMode'] === current));
-    }
-  }
-  paintMode();
-
-  const HIDDEN_KEY = LAP_HIDDEN_KEY;
-  const readStored = (): string | null => {
-    try {
-      return localStorage.getItem(HIDDEN_KEY);
-    } catch {
-      return null;
-    }
-  };
-  /* Nothing stored = never chose: the quiet default. Any switch moved is
-     stored as the person's choice — an empty value shows everything — and
-     wins over the default from then on (lib/lap-sections.ts). */
-  let hidden = hiddenSections(readStored());
-  for (const input of document.querySelectorAll<HTMLInputElement>('[data-section-toggle]')) {
-    const section = input.dataset['sectionToggle'];
-    if (!isHideable(section)) continue;
-    input.checked = !hidden.includes(section);
-    input.addEventListener('change', () => {
-      hidden = withSection(hidden, section, input.checked);
-      try {
-        localStorage.setItem(HIDDEN_KEY, storedValue(hidden));
-      } catch {
-        /* private mode */
-      }
-      root.dataset['lapHidden'] = hidden.join(' ');
-    });
-  }
-
-  /* The session card's faces (`data-session-in/out`) and the ladder of
-     ranks (`data-rank-ladder`, every rank up to yours granted) are painted
-     by the chrome's one session read. Signing out is the shared link to
-     the sign-in page, which disconnects the wallet first. */
-</script>
 
 <style>
   /* Responsive audit 2026-08-16: long Mono values wrap, never overflow,
@@ -428,38 +205,9 @@ const PARTS = [
     margin: 0 0 var(--s3);
     font-weight: 500;
   }
-  /* The five parts (wireframe v3 «Tus ajustes»): a side navigation of
-     anchors beside the parts on a wide screen, a wrapping row above them
-     on a narrow one. Rows mirror the panel's own side navigation (40px,
-     icon 18, ink on hover); the part you jump to clears the phone header. */
+  /* Account beside data on a wide screen; one column below that. */
   .ajustes {
     margin-top: var(--s5);
-  }
-  .partes ul {
-    list-style: none;
-    margin: var(--s2) 0 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s1) var(--s2);
-  }
-  .partes a {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    min-height: 44px;
-    padding: 0 var(--s3);
-    border-radius: var(--radio-control);
-    color: var(--texto-2);
-    text-decoration: none;
-    transition:
-      color 120ms var(--ciclo),
-      background 120ms var(--ciclo);
-  }
-  .partes a:hover,
-  .partes a:focus-visible {
-    color: var(--texto);
-    background: var(--elevada);
   }
   .parte {
     scroll-margin-top: var(--s5);
@@ -480,40 +228,19 @@ const PARTS = [
   .parte > h2 + :global(section) {
     margin-top: 0;
   }
-  .ir {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s2);
-    min-height: 44px;
-    margin-top: var(--s2);
-    color: var(--enlace);
-    text-decoration: none;
-  }
-  .ir:hover,
-  .ir:focus-visible {
-    text-decoration: underline;
-  }
   @media (min-width: 64rem) {
-    .ajustes {
+    .partes-cuerpo {
       display: grid;
-      grid-template-columns: 13rem minmax(0, 1fr);
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
       gap: var(--s6);
       align-items: start;
     }
-    .partes {
-      position: sticky;
-      top: var(--s5);
-    }
-    .partes ul {
-      flex-direction: column;
-      flex-wrap: nowrap;
-      gap: 2px;
-    }
-    .partes a {
-      min-height: 40px;
-    }
+    .parte,
     .parte:first-child {
       margin-top: 0;
+    }
+    .lado > section:not(.parte) {
+      margin-top: var(--s5);
     }
   }
   @media (max-width: 767px) and (min-height: 541px) {

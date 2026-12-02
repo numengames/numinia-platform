@@ -20,18 +20,11 @@ const t = LAP_MESSAGES[locale];
 const lap = LAP_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 
-type IconName = 'user' | 'book-open' | 'globe' | 'sword' | 'flame' | 'chart-bar';
+/* Only what the menu does not already carry (2026-12-02): character, the manual and
+   the seasons have their own entries; portals left. */
+type IconName = 'sword' | 'chart-bar';
 const DOORS: ReadonlyArray<{ href: string; label: string; icon: IconName; note: string }> = [
-  {
-    href: `${prefix}/lap/character/`,
-    label: lap.sections.character,
-    icon: 'user',
-    note: lap.sheet.fileNote,
-  },
-  { href: `${prefix}/lap/codex/`, label: lap.sections.codex, icon: 'book-open', note: lap.manual.intro },
-  { href: `${prefix}/lap/portals/`, label: lap.sections.portals, icon: 'globe', note: lap.emptyPortals },
   { href: `${prefix}/lap/loot/`, label: lap.sections.loot, icon: 'sword', note: lap.emptyLoot },
-  { href: `${prefix}/lap/seasons/`, label: lap.sections.seasons, icon: 'flame', note: lap.emptySeasons },
   { href: `${prefix}/lap/stats/`, label: lap.sections.stats, icon: 'chart-bar', note: lap.stats.intro },
 ];
 ---
