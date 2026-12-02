@@ -72,6 +72,19 @@ export interface YouMessages {
     readonly left: string;
     readonly leaveFailed: string;
   };
+  /** One screen per thing: the same list, all of them or only yours. */
+  readonly own: {
+    readonly switchLabel: string;
+    readonly allCommunities: string;
+    readonly mineCommunities: string;
+    readonly allWorlds: string;
+    readonly mineWorlds: string;
+    readonly manage: string;
+    readonly yoursMark: string;
+    readonly emptyCommunities: string;
+    readonly seeAllCommunities: string;
+    readonly openOne: string;
+  };
   readonly character: { readonly title: string; readonly text: string; readonly door: string };
 }
 
@@ -142,6 +155,18 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
       leaveSure: '¿Seguro? Salir',
       left: 'Has salido de la comunidad.',
       leaveFailed: 'No se ha podido salir. Si eres su único titular, antes tiene que haber otro.',
+    },
+    own: {
+      switchLabel: 'Cuáles ver',
+      allCommunities: 'Todas',
+      mineCommunities: 'Tuyas',
+      allWorlds: 'Todos',
+      mineWorlds: 'Tuyos',
+      manage: 'Gestionar',
+      yoursMark: 'Tuyo',
+      emptyCommunities: 'Todavía no tienes ninguna comunidad.',
+      seeAllCommunities: 'Ver todas',
+      openOne: 'Abrir una',
     },
     character: {
       title: 'Tu personaje',
@@ -216,6 +241,18 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
       left: 'You left the community.',
       leaveFailed: 'Could not leave. If you are its only owner, there must be another one first.',
     },
+    own: {
+      switchLabel: 'Which to see',
+      allCommunities: 'All',
+      mineCommunities: 'Yours',
+      allWorlds: 'All',
+      mineWorlds: 'Yours',
+      manage: 'Manage',
+      yoursMark: 'Yours',
+      emptyCommunities: 'You have no community yet.',
+      seeAllCommunities: 'See all',
+      openOne: 'Open one',
+    },
     character: {
       title: 'Your character',
       text: 'Your sheet in the role-playing game.',
@@ -287,6 +324,18 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
       leaveSure: '本当に退出しますか？',
       left: 'コミュニティを退出しました。',
       leaveFailed: '退出できませんでした。唯一の所有者の場合は、先に別の所有者が必要です。',
+    },
+    own: {
+      switchLabel: '表示する範囲',
+      allCommunities: 'すべて',
+      mineCommunities: 'あなたの',
+      allWorlds: 'すべて',
+      mineWorlds: 'あなたの',
+      manage: '管理',
+      yoursMark: 'あなたの',
+      emptyCommunities: 'まだコミュニティがありません。',
+      seeAllCommunities: 'すべて見る',
+      openOne: '開設する',
     },
     character: {
       title: 'あなたのキャラクター',
@@ -360,6 +409,18 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
       left: '커뮤니티에서 나갔습니다.',
       leaveFailed: '나갈 수 없습니다. 유일한 소유자라면 먼저 다른 소유자가 있어야 합니다.',
     },
+    own: {
+      switchLabel: '표시 범위',
+      allCommunities: '전체',
+      mineCommunities: '내 것',
+      allWorlds: '전체',
+      mineWorlds: '내 것',
+      manage: '관리',
+      yoursMark: '내 것',
+      emptyCommunities: '아직 커뮤니티가 없습니다.',
+      seeAllCommunities: '전체 보기',
+      openOne: '새로 열기',
+    },
     character: { title: '내 캐릭터', text: '롤플레잉 게임의 시트.', door: '시트 열기' },
   },
   'pt-br': {
@@ -428,6 +489,18 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
       leaveSure: 'Tem certeza? Sair',
       left: 'Você saiu da comunidade.',
       leaveFailed: 'Não foi possível sair. Se você é o único titular, antes precisa haver outro.',
+    },
+    own: {
+      switchLabel: 'Quais ver',
+      allCommunities: 'Todas',
+      mineCommunities: 'Suas',
+      allWorlds: 'Todos',
+      mineWorlds: 'Seus',
+      manage: 'Gerenciar',
+      yoursMark: 'Seu',
+      emptyCommunities: 'Você ainda não tem nenhuma comunidade.',
+      seeAllCommunities: 'Ver todas',
+      openOne: 'Abrir uma',
     },
     character: {
       title: 'Seu personagem',

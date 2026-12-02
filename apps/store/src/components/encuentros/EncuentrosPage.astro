@@ -23,22 +23,26 @@ import { CREAR_ENCUENTRO_UI } from '../../i18n/crear-encuentro';
 import { ENCUENTROS_UI } from '../../i18n/encuentros';
 import {
   calendarMonths,
-  dayAndMonth,
   firstMonth,
   monthsToCover,
   pick,
-  ritualEndMs,
   upcoming,
 } from '../../lib/communities';
 import { discoverWords } from '../../i18n/discover';
 import { byMonth } from '../../lib/encuentros';
-import { rituals, communityOf } from '../communities/register';
+import { rituals } from '../communities/register';
 import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
 import FilterFold from '../chrome/FilterFold.astro';
 import Icon from '../chrome/Icon.astro';
 import ListBar from '../chrome/ListBar.astro';
 import Countdown from '../communities/Countdown.astro';
 import RitualsLive from './RitualsLive.astro';
+import EncounterMonths from './EncounterMonths.astro';
+import EncounterGrid from './EncounterGrid.astro';
+import EncounterViews from './EncounterViews.astro';
+import OwnSwitch from '../chrome/OwnSwitch.astro';
+import { YOU_UI } from '../../i18n/you';
+import { AGENDA_PATH, localeHref } from '../../lib/app-nav';
 
 /** Settled at render (register.ts): never at module scope. */
 const RITUALS = rituals();
@@ -88,6 +92,13 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
   </div>
 
   <ListBar id="enc-q" label={t.searchLabel} placeholder={t.searchPlaceholder} metric="encuentros-search">
+    <OwnSwitch
+      label={YOU_UI[locale].own.switchLabel}
+      all={{ href: localeHref(locale, '/calendar/'), text: YOU_UI[locale].own.allWorlds }}
+      mine={{ href: localeHref(locale, AGENDA_PATH), text: YOU_UI[locale].own.mineWorlds }}
+      current="all"
+      metric="encuentros-own"
+    />
     {
       modes.length > 1 && (
         <FilterFold label={t.filterLabel} chosen={t.filterAll} metric="encuentros-filter-open">
@@ -102,16 +113,7 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
         </FilterFold>
       )
     }
-    <div class="vista" role="group" aria-label={t.viewsLabel} data-enc-views hidden>
-      <button type="button" data-enc-view="list" aria-pressed="true" data-metric="encuentros-view-list">
-        <Icon name="list" size={16} />
-        {t.viewList}
-      </button>
-      <button type="button" data-enc-view="month" aria-pressed="false" data-metric="encuentros-view-month">
-        <Icon name="calendar-blank" size={16} />
-        {t.viewMonth}
-      </button>
-    </div>
+    <EncounterViews label={t.viewsLabel} grid={ui.viewGrid} list={t.viewList} month={t.viewMonth} metric="encuentros" />
   </ListBar>
 
   <div class="barra-enc">
@@ -132,46 +134,18 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
     </span>
   </div>
 
-  <div data-enc-panel="list">
+  <div data-enc-panel="grid">
+    <EncounterGrid rituals={coming} locale={locale} prefix={prefix} ui={ui} />
+  </div>
+
+  <div data-enc-panel="list" hidden>
+    <EncounterMonths groups={groups} locale={locale} prefix={prefix} ui={ui} metric="encuentros-row" />
+  </div>
+
+  <!-- Under the grid and under the list alike: nothing yet, nothing found, and the till's own. -->
+  <div data-enc-panel="grid list">
     {
-      groups.length > 0 ? (
-        groups.map((group) => (
-          <section class="mes-lista" aria-labelledby={`mes-${group.key}`}>
-            <h2 id={`mes-${group.key}`}>{group.label}</h2>
-            <ul class="agenda-lista">
-              {group.rituals.map((ritual) => {
-                const date = dayAndMonth(ritual, locale);
-                return (
-                  <li data-enc-row={ritual.id} data-enc-row-mode={ritual.mode ?? ''} data-until={ritualEndMs(ritual)}>
-                    <span class="fecha">
-                      <b>{date.day}</b>
-                      {date.month}
-                    </span>
-                    <div class="fila-enc">
-                      <div>
-                        <h3>
-                          <a href={`${prefix}/rituals/${ritual.id}/`} data-metric="encuentros-row">
-                            {pick(ritual.title, locale)}
-                          </a>
-                        </h3>
-                        <p>
-                          {ritual.city ? ui.ofTheCity : communityOf(ritual.community).name} ·{' '}
-                          {pick(ritual.where, locale)}
-                          <span class="falta" data-countdown={ritual.start} data-countdown-end={ritualEndMs(ritual)} />
-                        </p>
-                      </div>
-                      <span class="fila modo">
-                        {ritual.mode && <span class="chip">{ui.modes[ritual.mode]}</span>}
-                        {ritual.city && <span class="chip ambar">{ui.ofTheCity}</span>}
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))
-      ) : (
+      groups.length === 0 && (
         <p class="vacio">
           <Icon name="hourglass" size={24} />
           <span>{t.empty}</span>
@@ -311,58 +285,6 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
     const rows = (event as CustomEvent<readonly LiveRow[]>).detail;
     if (Array.isArray(rows)) paintGrid(rows);
   });
-
-  // The bar: the box and the mode filter narrow the list's rows; a month left with none hides.
-  const box = document.querySelector<HTMLInputElement>('#enc-q');
-  const none = document.querySelector<HTMLElement>('[data-enc-none]');
-  const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-enc-mode]'));
-  let mode = '';
-  const plain = (text: string): string =>
-    text
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase();
-  const narrow = (): void => {
-    const query = plain(box?.value.trim() ?? '');
-    let shown = 0;
-    for (const month of document.querySelectorAll<HTMLElement>('.mes-lista')) {
-      let inMonth = 0;
-      for (const row of month.querySelectorAll<HTMLElement>('[data-enc-row]')) {
-        const ok =
-          (query === '' || plain(row.textContent ?? '').includes(query)) &&
-          (mode === '' || row.dataset['encRowMode'] === mode);
-        row.hidden = !ok;
-        if (ok) inMonth += 1;
-      }
-      month.hidden = inMonth === 0;
-      shown += inMonth;
-    }
-    if (none) none.hidden = shown > 0 || (query === '' && mode === '');
-  };
-  box?.addEventListener('input', narrow);
-  box?.form?.addEventListener('submit', (event) => event.preventDefault());
-  for (const button of modeButtons) {
-    button.addEventListener('click', () => {
-      mode = button.dataset['encMode'] ?? '';
-      for (const other of modeButtons) other.setAttribute('aria-pressed', String(other === button));
-      narrow();
-    });
-  }
-
-  // The switch: shown only once this runs, so it never sits there dead.
-  const group = document.querySelector<HTMLElement>('[data-enc-views]');
-  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-enc-view]'));
-  const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-enc-panel]'));
-  if (group) {
-    group.hidden = false;
-    for (const button of buttons) {
-      button.addEventListener('click', () => {
-        const view = button.dataset['encView'];
-        for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
-        for (const panel of panels) panel.hidden = panel.dataset['encPanel'] !== view;
-      });
-    }
-  }
 </script>
 
 <style>
@@ -373,38 +295,6 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
     align-items: center;
     justify-content: flex-end;
     margin: 0 0 var(--s5);
-  }
-  :global(.lista-barra .vista[hidden]) {
-    display: none;
-  }
-  .mes-lista[hidden],
-  .agenda-lista > li[hidden] {
-    display: none;
-  }
-  .mes-lista {
-    margin: 0 0 var(--s6);
-  }
-  .mes-lista h2 {
-    margin: 0 0 var(--s2);
-    font-size: 1.15rem;
-    font-weight: 600;
-  }
-  .fila-enc {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2) var(--s4);
-    align-items: center;
-    justify-content: space-between;
-  }
-  .fila-enc > div {
-    min-width: 0;
-    flex: 1 1 18rem;
-  }
-  .falta:not(:empty)::before {
-    content: ' · ';
-  }
-  .falta {
-    color: var(--enlace);
   }
   .nota {
     margin: var(--s4) 0 var(--s8);

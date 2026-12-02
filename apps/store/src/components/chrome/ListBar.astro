@@ -15,7 +15,7 @@ interface Props {
   placeholder: string;
   metric: string;
   /** Where the form goes without JavaScript; none: the box is hidden then. */
-  action?: string;
+  action?: string | undefined;
 }
 const { id = 'q', label, placeholder, metric, action } = Astro.props;
 ---

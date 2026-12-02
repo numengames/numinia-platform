@@ -1,0 +1,47 @@
+---
+/**
+ * The encounters as cards (2026-12-02): the grid view, with the card an
+ * encounter has everywhere (communities/RitualCard.astro), soonest first.
+ * The bar's box and mode filter narrow it with the list (EncounterMonths).
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import type { CommunitiesMessages } from '../../i18n/communities';
+import type { Ritual } from '../../lib/communities';
+import { communityOf } from '../communities/register';
+import RitualCard from '../communities/RitualCard.astro';
+
+interface Props {
+  rituals: readonly Ritual[];
+  locale: SupportedLocale;
+  prefix: string;
+  ui: CommunitiesMessages;
+}
+const { rituals, locale, prefix, ui } = Astro.props;
+---
+
+<ul class="enc-rejilla">
+  {
+    rituals.map((ritual) => (
+      <li data-enc-row={ritual.id} data-enc-row-mode={ritual.mode ?? ''}>
+        <RitualCard ritual={ritual} community={communityOf(ritual.community)} locale={locale} prefix={prefix} ui={ui} />
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .enc-rejilla {
+    list-style: none;
+    margin: 0 0 var(--s6);
+    padding: 0;
+    display: grid;
+    gap: var(--s4);
+    grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+  }
+  .enc-rejilla > li {
+    min-width: 0;
+  }
+  .enc-rejilla > li[hidden] {
+    display: none;
+  }
+</style>

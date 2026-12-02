@@ -1,0 +1,197 @@
+/**
+ * What is yours on the list of communities (2026-12-02): one screen, the
+ * same card, all of them or only yours. With a session this reads what the
+ * till knows of you (GET /api/saldo, /api/follow, /api/mundos/mine — the
+ * reads «Tus comunidades» always made), groups it with lib/belong.ts and,
+ * for each community of yours, wraps its card in a cell with a strip under
+ * it: your role and what you can do from here — manage it, leave it, stop
+ * following it. Yours go first. On your own side (`data-own="mine"`) the
+ * cards left unwrapped stay hidden (the index's filter reads the same mark).
+ *
+ * Text is only ever set as text. A read that fails leaves the list as built.
+ */
+
+import {
+  groupBelong,
+  readBelongFollows,
+  readBelongOrgs,
+  readBelongWorlds,
+  type BelongCard,
+  type BelongFact,
+} from '../lib/belong';
+
+interface Words {
+  readonly roles: { readonly admin: string; readonly member: string; readonly follow: string };
+  readonly manage: string;
+  readonly leave: string;
+  readonly leaveSure: string;
+  readonly leaveFailed: string;
+  readonly unfollow: string;
+  readonly failed: string;
+  readonly panelDoor: string;
+}
+
+const read = <T>(selector: string): T | null => {
+  try {
+    return JSON.parse(document.querySelector(selector)?.textContent ?? 'null') as T | null;
+  } catch {
+    return null;
+  }
+};
+
+async function bodyOf(path: string, init?: RequestInit): Promise<unknown> {
+  try {
+    const response = await fetch(path, {
+      ...init,
+      headers: { accept: 'application/json', ...(init?.headers ?? {}) },
+    });
+    return response.ok ? ((await response.json()) as unknown) : null;
+  } catch {
+    return null;
+  }
+}
+const post = (path: string, body: unknown): Promise<unknown> =>
+  bodyOf(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+const grid = document.querySelector<HTMLElement>('#communities[data-own]');
+const facts = read<readonly BelongFact[]>('[data-own-facts]');
+const words = read<Words>('[data-own-words]');
+const template = document.querySelector<HTMLTemplateElement>('[data-born-card]');
+
+const changed = (): void => {
+  document.dispatchEvent(new CustomEvent('communities:changed'));
+};
+
+/** A community of yours the register lacks: the same card, with what the till says of it. */
+function cardOf(card: BelongCard, door: string): HTMLAnchorElement | null {
+  const made = template?.content.firstElementChild?.cloneNode(true);
+  if (!(made instanceof HTMLAnchorElement)) return null;
+  made.href = door;
+  made.dataset['community'] = card.key;
+  made.dataset['search'] = card.name.toLowerCase();
+  made.dataset['places'] = '';
+  for (const field of made.querySelectorAll<HTMLElement>('[data-card]')) {
+    field.textContent = field.dataset['card'] === 'name' ? card.name : '';
+  }
+  const letter = made.querySelector<HTMLElement>('.cover b');
+  if (letter) letter.textContent = card.name.trim().charAt(0).toUpperCase();
+  return made;
+}
+
+function strip(card: BelongCard, w: Words, cell: HTMLElement): HTMLElement {
+  const box = document.createElement('div');
+  box.className = 'franja-tuya';
+  const role = document.createElement('span');
+  role.className = 'papel';
+  role.setAttribute('role', 'status');
+  role.textContent = w.roles[card.role];
+  box.append(role);
+  const gone = (): void => {
+    cell.remove();
+    changed();
+    document.dispatchEvent(new CustomEvent('numinia:you-counts'));
+  };
+  if (card.role === 'admin' && card.accountId !== null) {
+    const link = document.createElement('a');
+    link.href = `${w.panelDoor}?org=${encodeURIComponent(card.accountId)}`;
+    link.dataset['metric'] = 'own-community-manage';
+    link.textContent = w.manage;
+    link.setAttribute('aria-label', `${w.manage}: ${card.name}`);
+    box.append(link);
+  } else {
+    const accountId = card.accountId;
+    const button = document.createElement('button');
+    button.type = 'button';
+    const leaving = card.role === 'member';
+    button.dataset['metric'] = leaving ? 'own-community-leave' : 'own-community-unfollow';
+    button.textContent = leaving ? w.leave : w.unfollow;
+    button.setAttribute('aria-label', `${button.textContent}: ${card.name}`);
+    let sure = !leaving;
+    button.addEventListener('click', async () => {
+      // Leaving is asked twice; a follow comes back with one click.
+      if (!sure) {
+        sure = true;
+        button.textContent = w.leaveSure;
+        return;
+      }
+      button.disabled = true;
+      let ok = false;
+      if (!leaving) ok = (await post('/api/follow', { communityId: card.key, on: false })) !== null;
+      else if (accountId !== null) {
+        const session = (await bodyOf('/api/auth/session')) as { address?: unknown } | null;
+        const wallet = typeof session?.address === 'string' ? session.address : null;
+        const answer =
+          wallet === null
+            ? null
+            : ((await post('/api/saldo', { action: 'remove-member', accountId, wallet })) as {
+                ok?: unknown;
+              } | null);
+        ok = answer?.ok === true;
+      }
+      if (ok) gone();
+      else {
+        role.textContent = leaving ? w.leaveFailed : w.failed;
+        button.disabled = false;
+      }
+    });
+    box.append(button);
+  }
+  return box;
+}
+
+async function load(list: HTMLElement, known: readonly BelongFact[], w: Words): Promise<void> {
+  const [overview, follows, worlds] = await Promise.all([
+    bodyOf('/api/saldo'),
+    bodyOf('/api/follow'),
+    bodyOf('/api/mundos/mine'),
+  ]);
+  const groups = groupBelong(
+    readBelongOrgs(overview) ?? [],
+    readBelongFollows(follows),
+    readBelongWorlds(worlds),
+    known,
+  );
+  const mineOnly = list.dataset['own'] === 'mine';
+  const yours = [...groups.lead, ...groups.member, ...groups.follow];
+  const cells: HTMLElement[] = [];
+  for (const card of yours) {
+    const anchor =
+      [...list.querySelectorAll<HTMLAnchorElement>('a[data-community]')].find(
+        (found) => found.dataset['community'] === card.key,
+      ) ??
+      (mineOnly && card.accountId !== null
+        ? cardOf(card, `${w.panelDoor}?org=${encodeURIComponent(card.accountId)}`)
+        : null);
+    if (anchor === null) continue;
+    const cell = document.createElement('div');
+    cell.className = 'celda-tuya';
+    cell.dataset['mine'] = card.role;
+    cell.append(anchor, strip(card, w, cell));
+    cells.push(cell);
+  }
+  list.prepend(...cells);
+  list.setAttribute('data-own-ready', '');
+  changed();
+}
+
+const signedIn = (): boolean => document.documentElement.getAttribute('data-session') === 'in';
+
+if (grid && facts && words) {
+  const start = (): void => void load(grid, facts, words);
+  if (signedIn()) start();
+  else {
+    const watcher = new MutationObserver(() => {
+      if (!signedIn()) return;
+      watcher.disconnect();
+      start();
+    });
+    watcher.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-session'],
+    });
+  }
+}

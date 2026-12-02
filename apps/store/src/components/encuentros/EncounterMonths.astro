@@ -1,0 +1,161 @@
+---
+/**
+ * The list of encounters, one section per month, each row with its day, its
+ * name, who holds it, where, how and the countdown (2026-12-02: taken out of
+ * EncuentrosPage so the city's encounters and your agenda are the same rows).
+ * The bar's box and mode filter (ListBar, `data-enc-mode`) narrow the rows;
+ * a month left with none hides. `ics` adds each row's way into your own
+ * calendar (your agenda).
+ */
+import type { CommunitiesMessages } from '../../i18n/communities';
+import { dayAndMonth, pick, ritualEndMs } from '../../lib/communities';
+import type { MonthGroup } from '../../lib/encuentros';
+import Icon from '../chrome/Icon.astro';
+import { communityOf } from '../communities/register';
+
+interface Props {
+  groups: readonly MonthGroup[];
+  locale: string;
+  prefix: string;
+  ui: CommunitiesMessages;
+  metric: string;
+  /** The words of «add to my calendar»; none: no such link. */
+  ics?: string | undefined;
+  /** Keeps two lists on a page apart (their headings' ids). */
+  scope?: string;
+}
+const { groups, locale, prefix, ui, metric, ics, scope = 'mes' } = Astro.props;
+---
+
+{
+  groups.map((group) => (
+    <section class="mes-lista" aria-labelledby={`${scope}-${group.key}`}>
+      <h2 id={`${scope}-${group.key}`}>{group.label}</h2>
+      <ul class="agenda-lista">
+        {group.rituals.map((ritual) => {
+          const date = dayAndMonth(ritual, locale);
+          return (
+            <li data-enc-row={ritual.id} data-enc-row-mode={ritual.mode ?? ''} data-until={ritualEndMs(ritual)}>
+              <span class="fecha">
+                <b>{date.day}</b>
+                {date.month}
+              </span>
+              <div class="fila-enc">
+                <div>
+                  <h3>
+                    <a href={`${prefix}/rituals/${ritual.id}/`} data-metric={metric}>
+                      {pick(ritual.title, locale)}
+                    </a>
+                  </h3>
+                  <p>
+                    {ritual.city ? ui.ofTheCity : communityOf(ritual.community).name} · {pick(ritual.where, locale)}
+                    <span class="falta" data-countdown={ritual.start} data-countdown-end={ritualEndMs(ritual)} />
+                  </p>
+                </div>
+                <span class="fila modo">
+                  {ritual.mode && <span class="chip">{ui.modes[ritual.mode]}</span>}
+                  {ritual.city && <span class="chip ambar">{ui.ofTheCity}</span>}
+                  {ics !== undefined && (
+                    <a class="ics" href={`/rituals/${ritual.id}.ics`} data-metric="agenda-ics">
+                      <Icon name="calendar-plus" size={16} />
+                      {ics}
+                    </a>
+                  )}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ))
+}
+
+<script>
+  // The bar: the box and the mode filter narrow the list's rows; a month left with none hides.
+  const box = document.querySelector<HTMLInputElement>('[data-list-bar] input[type="search"]');
+  const none = document.querySelector<HTMLElement>('[data-enc-none]');
+  const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-enc-mode]'));
+  let mode = '';
+  const plain = (text: string): string =>
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  const narrow = (): void => {
+    const query = plain(box?.value.trim() ?? '');
+    let shown = 0;
+    for (const month of document.querySelectorAll<HTMLElement>('.mes-lista')) {
+      let inMonth = 0;
+      for (const row of month.querySelectorAll<HTMLElement>('[data-enc-row]')) {
+        const ok =
+          (query === '' || plain(row.textContent ?? '').includes(query)) &&
+          (mode === '' || row.dataset['encRowMode'] === mode);
+        row.hidden = !ok;
+        if (ok) inMonth += 1;
+      }
+      month.hidden = inMonth === 0;
+      shown += inMonth;
+    }
+    // The same encounters as cards (EncounterGrid): narrowed alike, counted once above.
+    for (const card of document.querySelectorAll<HTMLElement>('.enc-rejilla > [data-enc-row]')) {
+      card.hidden = !(
+        (query === '' || plain(card.textContent ?? '').includes(query)) &&
+        (mode === '' || card.dataset['encRowMode'] === mode)
+      );
+    }
+    if (none) none.hidden = shown > 0 || (query === '' && mode === '');
+  };
+  if (document.querySelector('[data-enc-row]')) {
+    box?.addEventListener('input', narrow);
+    box?.form?.addEventListener('submit', (event) => event.preventDefault());
+    for (const button of modeButtons) {
+      button.addEventListener('click', () => {
+        mode = button.dataset['encMode'] ?? '';
+        for (const other of modeButtons) other.setAttribute('aria-pressed', String(other === button));
+        narrow();
+      });
+    }
+  }
+</script>
+
+<style>
+  .mes-lista[hidden],
+  .agenda-lista > li[hidden] {
+    display: none;
+  }
+  .mes-lista {
+    margin: 0 0 var(--s6);
+  }
+  .mes-lista h2 {
+    margin: 0 0 var(--s2);
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+  .fila-enc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    align-items: center;
+    justify-content: space-between;
+  }
+  .fila-enc > div {
+    min-width: 0;
+    flex: 1 1 18rem;
+  }
+  .falta:not(:empty)::before {
+    content: ' · ';
+  }
+  .falta {
+    color: var(--enlace);
+  }
+  .ics {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    color: var(--verdemar);
+    font-size: 0.875rem;
+    text-underline-offset: 0.2em;
+  }
+</style>

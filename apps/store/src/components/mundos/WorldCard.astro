@@ -206,6 +206,16 @@ const Heading = heading;
     left: 12px;
     z-index: 2;
   }
+  /* The shell's own `.tip` (its floating tooltip, shell.css) shares the class name: not that box here. */
+  .mt-estado.tip {
+    max-width: none;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font-size: inherit;
+    pointer-events: auto;
+  }
   /* Opaque: over a dark cover a see-through chip loses the 4.5:1 its words need (axe, day mode). */
   .mt-estado .chip {
     background: var(--fondo);

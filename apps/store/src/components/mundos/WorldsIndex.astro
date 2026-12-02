@@ -7,12 +7,28 @@
  * answers to it. Rendered on demand like a world's own page (/mundos/<id>/):
  * the fleet is read now, not at build.
  *
+ * One screen, all of them or only yours (2026-12-02): the bar's «Todos |
+ * Tuyos» leads to this same component under your own menu (/mis-mundos/,
+ * `mine`): the worlds of the communities you belong to, asked of the till
+ * with the session's wallet, never cached. On the city's side the script
+ * marks yours («Tuyo») and puts them first.
+ *
  * Without JavaScript every card shows and the bar stays away; «Entrar»
  * then needs the world's own page («Su página»).
  */
 import type { SupportedLocale } from '@numinia/domain';
-import BaseLayout from '../../layouts/BaseLayout.astro';
 import { AHORA_UI } from '../../i18n/ahora';
+import { MY_WORLDS_UI } from '../../i18n/my-worlds';
+import { YOU_UI } from '../../i18n/you';
+import { COMMUNITIES_UI } from '../../i18n/communities';
+import { MY_WORLDS_PATH, localeHref, signInHref } from '../../lib/app-nav';
+import { SESSION_COOKIE } from '../../lib/auth/server';
+import { sessionWallet } from '../../lib/auth/session-wallet';
+import { myWorlds } from '../../lib/my-worlds';
+import { desk } from '../../pages/api/mundos/_fleet';
+import Icon from '../chrome/Icon.astro';
+import ListShell from '../chrome/ListShell.astro';
+import OwnSwitch from '../chrome/OwnSwitch.astro';
 import { worldFilters } from '../../lib/world-index';
 import { discoverWords } from '../../i18n/discover';
 import { worldHref } from '../../lib/mundos';
@@ -25,13 +41,36 @@ import '../../styles/communities.css';
 
 interface Props {
   locale: SupportedLocale;
+  /** Your own side (/mis-mundos/): the same list, only yours. */
+  mine?: boolean;
 }
 
-const { locale } = Astro.props;
+const { locale, mine = false } = Astro.props;
+const you = YOU_UI[locale].own;
+const my = MY_WORLDS_UI[locale];
+const cu = COMMUNITIES_UI[locale];
 const a = AHORA_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const index = await loadWorldIndex();
-const cards = index.ok ? index.cards : [];
+
+/** Your own side: signed out, the till not there, or the worlds of your communities. */
+let own: 'out' | 'unavailable' | 'ok' | null = null;
+let ownIds: ReadonlySet<string> = new Set();
+if (mine) {
+  Astro.response.headers.set('cache-control', 'private, no-store');
+  const wallet = await sessionWallet(Astro.cookies.get(SESSION_COOKIE)?.value);
+  own = wallet === null ? 'out' : 'unavailable';
+  const till = wallet === null ? null : desk();
+  const answer = till === null || wallet === null ? null : await myWorlds(till, wallet);
+  if (answer !== null && index.ok) {
+    ownIds = new Set(answer.communities.flatMap((community) => community.worldIds));
+    own = 'ok';
+  }
+}
+const all = index.ok ? index.cards : [];
+const cards = mine ? all.filter((card) => ownIds.has(card.id)) : all;
+const title = mine ? my.title : a.worldsTitle;
+const lead = mine ? my.lead : a.worldsLead;
 const chips = worldFilters(cards);
 const dw = discoverWords(locale);
 // The «discover» corner: the same sphere as the other lists. The page is rendered on demand, so
@@ -55,26 +94,43 @@ const chipName = {
 } as const;
 ---
 
-<BaseLayout locale={locale} title={`${a.worldsTitle} — Numinia`} description={a.worldsLead} wide>
-  <div class="lista-cab">
+<ListShell locale={locale} title={`${title} — Numinia`} description={lead} own={mine ? 'worlds' : undefined} wide>
+  <div class:list={['lista-cab', { sola: mine }]}>
     <div class="cabeza">
-      <h1 class="display-m">{a.worldsTitle}</h1>
-      <p class="desc">{a.worldsLead}</p>
+      <h1 class="display-m">{title}</h1>
+      <p class="desc">{lead}</p>
     </div>
-    <div class="lista-cab-lado">
-      <Discover
-        label={dw.world}
-        open={dw.openWorld}
-        items={discover}
-        metric="worlds-discover"
-        family="world"
-      />
-    </div>
+    {
+      !mine && (
+        <div class="lista-cab-lado">
+          <Discover label={dw.world} open={dw.openWorld} items={discover} metric="worlds-discover" family="world" />
+        </div>
+      )
+    }
   </div>
+  {
+    own === 'out' && (
+      <div class="vacio puerta" data-my-worlds="out">
+        <Icon name="planet" size={24} />
+        <span>{my.signedOutLead}</span>
+        <a class="btn btn-primario btn-sm" href={signInHref(locale, MY_WORLDS_PATH)} data-metric="my-worlds-sign-in">
+          {my.signIn}
+        </a>
+      </div>
+    )
+  }
 
   {
-    cards.length > 0 && (
+    (cards.length > 0 || own === 'ok') && (
       <ListBar id="world-q" label={a.worldsSearchLabel} placeholder={a.worldsSearchPlaceholder} metric="worlds-search">
+        <OwnSwitch
+          label={you.switchLabel}
+          all={{ href: localeHref(locale, '/mundos/'), text: you.allWorlds }}
+          mine={{ href: localeHref(locale, MY_WORLDS_PATH), text: you.mineWorlds }}
+          current={mine ? 'mine' : 'all'}
+          metric="worlds-own"
+          always={mine}
+        />
         <FilterFold label={a.filterLabel} chosen={a.filterAll} metric="worlds-filter-open">
           {chips.map((chip) => (
             <button
@@ -89,17 +145,42 @@ const chipName = {
             </button>
           ))}
         </FilterFold>
+        <div class="vista" role="group" aria-label={cu.viewLabel} data-world-views>
+          <button type="button" aria-pressed="true" data-world-view="grid" data-metric="worlds-view">
+            <Icon name="squares-four" size={16} />
+            {cu.viewGrid}
+          </button>
+          <button type="button" aria-pressed="false" data-world-view="list" data-metric="worlds-view">
+            <Icon name="list" size={16} />
+            {cu.viewList}
+          </button>
+        </div>
       </ListBar>
     )
   }
 
   {
     cards.length > 0 ? (
-      <div class="mundos-rejilla" id="mundos" data-world-grid>
+      <div class="mundos-rejilla" id="mundos" data-world-grid data-own={mine ? 'mine' : 'all'} data-yours={you.yoursMark}>
         {cards.map((card) => (
           <WorldCard card={card} locale={locale} />
         ))}
       </div>
+    ) : own === 'out' ? null : own === 'unavailable' ? (
+      <p class="vacio" data-my-worlds="unavailable">
+        <Icon name="hourglass" size={24} />
+        <span>{my.unavailable}</span>
+      </p>
+    ) : own === 'ok' ? (
+      <p class="vacio" data-my-worlds="empty">
+        <Icon name="planet" size={24} />
+        <span>
+          {my.emptyTitle}.{' '}
+          <a href={localeHref(locale, '/mundos/')} data-metric="my-worlds-all">
+            {my.seeAll}
+          </a>
+        </span>
+      </p>
     ) : (
       <p class="vacio" data-world-index-empty>
         {index.ok ? a.emptyAll : a.unreadable}
@@ -108,7 +189,7 @@ const chipName = {
   }
   <p class="vacio" data-world-filter-empty hidden>{a.emptyFilter}</p>
   {cards.some((card) => card.inside !== null) && <p class="nota small">{a.countNote}</p>}
-</BaseLayout>
+</ListShell>
 
 <script>
   import { enterWorldInTab } from '../../lib/mundos';
@@ -143,6 +224,54 @@ const chipName = {
       for (const other of chips) other.setAttribute('aria-pressed', String(other === chip));
       narrow();
     });
+  }
+
+  // Grid or list: the same cards, drawn as rows.
+  const views = document.querySelector<HTMLElement>('[data-world-views]');
+  views?.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-world-view]');
+    if (!button || !grid) return;
+    grid.dataset.view = button.dataset.worldView ?? 'grid';
+    for (const other of views.querySelectorAll('[data-world-view]')) {
+      other.setAttribute('aria-pressed', String(other === button));
+    }
+  });
+
+  // On the city's side, yours are marked and go first (the till says which, with the session).
+  if (grid?.dataset.own === 'all') {
+    const mark = async (): Promise<void> => {
+      let body: unknown = null;
+      try {
+        const response = await fetch('/api/mundos/mine', { headers: { accept: 'application/json' } });
+        body = response.ok ? ((await response.json()) as unknown) : null;
+      } catch {
+        body = null;
+      }
+      const teams = (body as { communities?: readonly { worldIds?: readonly unknown[] }[] } | null)?.communities;
+      if (!Array.isArray(teams)) return;
+      const ids = new Set(teams.flatMap((team) => team.worldIds ?? []));
+      const yours = [...grid.querySelectorAll<HTMLElement>('[data-world-card]')].filter((card) =>
+        ids.has(card.dataset.worldCard),
+      );
+      for (const card of yours) {
+        card.dataset.mine = '';
+        const tag = document.createElement('span');
+        tag.className = 'chip turquesa tuyo';
+        tag.textContent = grid.dataset.yours ?? '';
+        card.querySelector('.mt-nombre')?.after(tag);
+      }
+      grid.prepend(...yours);
+    };
+    const signedIn = (): boolean => document.documentElement.getAttribute('data-session') === 'in';
+    if (signedIn()) void mark();
+    else {
+      const watcher = new MutationObserver(() => {
+        if (!signedIn()) return;
+        watcher.disconnect();
+        void mark();
+      });
+      watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-session'] });
+    }
   }
 
   // «Entrar»: the pass for a member, the plain address for a guest (lib/mundos.ts),
@@ -191,6 +320,80 @@ const chipName = {
   }
   .mundos-rejilla > :global([hidden]) {
     display: none;
+  }
+  /* The list: one row per world — its state, its name, whose it is, who is inside, the way in. */
+  .mundos-rejilla[data-view='list'] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--linea);
+  }
+  .mundos-rejilla[data-view='list'] :global(.mundo-t) {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--s3);
+    padding: var(--s2);
+    border: 0;
+    border-bottom: 1px solid var(--linea);
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+  }
+  .mundos-rejilla[data-view='list'] :global(.mt-portada),
+  .mundos-rejilla[data-view='list'] :global(.mt-datos) {
+    display: none;
+  }
+  .mundos-rejilla[data-view='list'] :global(.mt-estado) {
+    position: static;
+    flex: none;
+    width: 7.5rem;
+  }
+  .mundos-rejilla[data-view='list'] :global(.mt-cuerpo) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1.4fr) auto;
+    align-items: center;
+    gap: var(--s2) var(--s4);
+    padding: 0;
+  }
+  .mundos-rejilla[data-view='list'] :global(.mt-nombre) {
+    font-size: 1rem;
+  }
+  .mundos-rejilla[data-view='list'] :global(.tuyo) {
+    margin: 0;
+  }
+  .mundos-rejilla[data-view='list'] :global(.de) {
+    grid-column: 3;
+  }
+  .mundos-rejilla[data-view='list'] :global(.mt-acc) {
+    grid-column: 4;
+    margin: 0;
+    padding: 0;
+    flex-wrap: nowrap;
+  }
+  @media (max-width: 40rem) {
+    .mundos-rejilla[data-view='list'] :global(.mundo-t) {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: var(--s2);
+      padding: var(--s3) var(--s2);
+    }
+    .mundos-rejilla[data-view='list'] :global(.mt-estado) {
+      width: auto;
+    }
+    .mundos-rejilla[data-view='list'] :global(.mt-cuerpo) {
+      grid-template-columns: minmax(0, 1fr);
+      width: 100%;
+    }
+    .mundos-rejilla[data-view='list'] :global(.de),
+    .mundos-rejilla[data-view='list'] :global(.mt-acc) {
+      grid-column: 1;
+    }
+  }
+  .lista-cab.sola {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mundos-rejilla :global(.tuyo) {
+    align-self: flex-start;
+    margin-top: var(--s1);
   }
   .vacio[hidden] {
     display: none;

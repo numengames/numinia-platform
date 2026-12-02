@@ -9,7 +9,15 @@
  * till not there yet is said plainly.
  */
 import type { SupportedLocale } from '@numinia/domain';
-import LapShell from '../lap/LapShell.astro';
+import ListShell from '../chrome/ListShell.astro';
+import ListBar from '../chrome/ListBar.astro';
+import OwnSwitch from '../chrome/OwnSwitch.astro';
+import EncounterMonths from '../encuentros/EncounterMonths.astro';
+import EncounterGrid from '../encuentros/EncounterGrid.astro';
+import EncounterViews from '../encuentros/EncounterViews.astro';
+import { ENCUENTROS_UI } from '../../i18n/encuentros';
+import { YOU_UI } from '../../i18n/you';
+import { byMonth } from '../../lib/encuentros';
 import { AGENDA_UI } from '../../i18n/agenda';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
 import { accountsFrom } from '../../lib/accounts-source';
@@ -22,8 +30,7 @@ import { allRituals, tillRituals } from '../../lib/rituals-till';
 import { runtimeBinding } from '../../lib/runtime-env';
 import Icon from '../chrome/Icon.astro';
 import Countdown from './Countdown.astro';
-import { COMMUNITIES, rituals, communityOf } from './register';
-import RitualCard from './RitualCard.astro';
+import { COMMUNITIES, rituals } from './register';
 
 /** Settled at render (register.ts): never at module scope. */
 const RITUALS = rituals();
@@ -36,6 +43,8 @@ interface Props {
 const { locale } = Astro.props;
 const words = AGENDA_UI[locale];
 const ui = COMMUNITIES_UI[locale];
+const t = ENCUENTROS_UI[locale];
+const you = YOU_UI[locale].own;
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const signIn = signInHref(locale, AGENDA_PATH);
 const encountersHref = localeHref(locale, '/calendar/');
@@ -82,21 +91,40 @@ const rows = await tillRituals(
 const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime()), now);
 ---
 
-<LapShell locale={locale} current="agenda" title={`${words.title} — Numinia`} description={words.lead}>
-  <header class="titulo-vista">
-    <h1 class="display-m">{words.title}</h1>
-    <p class="lead">{words.lead}</p>
-  </header>
+<ListShell locale={locale} title={`${words.title} — Numinia`} description={words.lead} own="agenda">
+  <div class="lista-cab sola">
+    <div class="cabeza">
+      <h1 class="display-m">{words.title}</h1>
+      <p class="desc">{words.lead}</p>
+    </div>
+  </div>
 
   {
     state === 'out' && (
-      <section class="tarjeta puerta" data-agenda="out">
-        <Icon name="check-circle" size={28} />
-        <p class="texto-2">{words.signedOutLead}</p>
-        <a class="btn btn-primario" href={signIn} data-metric="agenda-sign-in">
+      <div class="vacio puerta" data-agenda="out">
+        <Icon name="check-circle" size={24} />
+        <span>{words.signedOutLead}</span>
+        <a class="btn btn-primario btn-sm" href={signIn} data-metric="agenda-sign-in">
           {words.signIn}
         </a>
-      </section>
+      </div>
+    )
+  }
+  {
+    state !== 'out' && (
+      <ListBar id="enc-q" label={t.searchLabel} placeholder={t.searchPlaceholder} metric="agenda-search">
+        <OwnSwitch
+          label={you.switchLabel}
+          all={{ href: encountersHref, text: you.allWorlds }}
+          mine={{ href: localeHref(locale, AGENDA_PATH), text: you.mineWorlds }}
+          current="mine"
+          metric="encuentros-own"
+          always
+        />
+        {state === 'ok' && agenda.upcoming.length > 0 && (
+          <EncounterViews label={t.viewsLabel} grid={ui.viewGrid} list={t.viewList} metric="agenda" />
+        )}
+      </ListBar>
     )
   }
   {
@@ -109,29 +137,21 @@ const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime(
   }
   {
     state === 'ok' &&
-      (agenda.upcoming.length > 0 ? (
-        <ul class="lista-rit" data-agenda="upcoming">
-          {agenda.upcoming.map((ritual) => (
-            <li>
-              <RitualCard
-                ritual={ritual}
-                community={communityOf(ritual.community)}
-                locale={locale}
-                prefix={prefix}
-                ui={ui}
-              />
-              <a
-                class="btn btn-fantasma btn-sm ics"
-                href={`/rituals/${ritual.id}.ics`}
-                data-metric="agenda-ics"
-              >
-                <Icon name="calendar-plus" size={16} />
-                {words.addToCalendar}
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : (
+      (agenda.upcoming.length > 0 ? (<>
+        <div data-enc-panel="grid">
+          <EncounterGrid rituals={agenda.upcoming} locale={locale} prefix={prefix} ui={ui} />
+        </div>
+        <div data-agenda="upcoming" data-enc-panel="list" hidden>
+          <EncounterMonths
+            groups={byMonth(agenda.upcoming, locale)}
+            locale={locale}
+            prefix={prefix}
+            ui={ui}
+            metric="agenda-row"
+            ics={words.addToCalendar}
+          />
+        </div>
+      </>) : (
         <p class="vacio" data-agenda="empty">
           <Icon name="calendar-blank" size={24} />
           <span>
@@ -143,71 +163,41 @@ const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime(
         </p>
       ))
   }
+  <p class="vacio" data-enc-none hidden>{t.noneFound}</p>
   {
     state === 'ok' && agenda.past.length > 0 && (
       <details class="pasados" data-agenda="past">
         <summary data-metric="agenda-past">{fill(words.past, { n: agenda.past.length })}</summary>
-        <ul class="lista-rit">
-          {agenda.past.map((ritual) => (
-            <li>
-              <RitualCard
-                ritual={ritual}
-                community={communityOf(ritual.community)}
-                locale={locale}
-                prefix={prefix}
-                ui={ui}
-              />
-            </li>
-          ))}
-        </ul>
+        <EncounterMonths
+          groups={byMonth(agenda.past, locale)}
+          locale={locale}
+          prefix={prefix}
+          ui={ui}
+          metric="agenda-row"
+          scope="pasado"
+        />
       </details>
     )
   }
 
   <Countdown ui={ui} />
-</LapShell>
+</ListShell>
 
 <style>
-  .lista-rit li .ics {
-    margin-top: var(--s2);
-  }
-
-  .puerta {
-    display: grid;
-    gap: var(--s4);
-    justify-items: start;
-    max-width: 36rem;
-  }
-  .puerta p {
-    margin: 0;
+  .lista-cab.sola {
+    grid-template-columns: minmax(0, 1fr);
   }
   .pasados {
     margin-top: var(--s6);
   }
   .pasados summary {
     cursor: pointer;
-    min-height: 24px;
+    min-height: 44px;
     color: var(--texto-2);
     font-weight: 500;
     padding: var(--s2) 0;
   }
   .pasados[open] summary {
     margin-bottom: var(--s4);
-  }
-  .lista-rit {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: var(--s3);
-    grid-template-columns: 1fr;
-  }
-  @media (min-width: 40rem) {
-    .lista-rit {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-  .lista-rit > * {
-    min-width: 0;
   }
 </style>
