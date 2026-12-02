@@ -468,7 +468,7 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
             'Tu permiso no deja gestionar las IAs de este mundo: hace falta poder administrar la organización.',
           duplicate: 'Ya hay una IA con ese nombre en este mundo. Elige otro nombre.',
           'too-big': 'Lo que enviaste es demasiado grande. Prueba con un nombre más corto.',
-          starting: 'El mundo está arrancando. Espera un momento y vuelve a intentarlo.',
+          starting: 'El mundo se está encendiendo. Espera un momento y vuelve a intentarlo.',
           invalid: 'El mundo no acepta esos datos.',
           'not-found': 'Esa IA ya no está en este mundo.',
           other: 'Algo ha salido mal. Inténtalo de nuevo.',

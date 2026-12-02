@@ -632,8 +632,8 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
     },
     phases: {
       creating: 'Creando…',
-      stopping: 'Parando…',
-      starting: 'Arrancando…',
+      stopping: 'Apagando…',
+      starting: 'Encendiendo…',
       deleting: 'Borrando…',
       uploading: 'Subiendo…',
       importing: 'Revisando…',
@@ -852,8 +852,8 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       orgFailed: 'No se pudieron leer las organizaciones.',
       balanceChecking: 'Comprobando el saldo…',
       balanceBlocked:
-        '«{org}» no tiene saldo suficiente para arrancar un mundo ahora. Recarga su saldo antes de encenderlo.',
-      balanceOk: 'Saldo suficiente: puede arrancar encendido.',
+        '«{org}» no tiene saldo suficiente para encender un mundo ahora. Recarga su saldo antes de encenderlo.',
+      balanceOk: 'Saldo suficiente: puede empezar encendido.',
       topUpLink: 'Recargar saldo',
       invalid: 'Revisa: {fields}.',
       next: 'Siguiente',
@@ -918,8 +918,8 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       downloadIntro:
         'La máquina prepara un zip con el mundo entero: su base de datos y sus archivos, un docker-compose para abrirlo en tu ordenador (localhost:3000) con claves nuevas, y una guía. El enlace dura un día.',
       typeToConfirm: 'Para confirmar, escribe su dirección:',
-      stopConfirm: 'Firmar y parar',
-      startConfirm: 'Firmar y arrancar',
+      stopConfirm: 'Firmar y apagar',
+      startConfirm: 'Firmar y encender',
       deleteConfirm: 'Firmar y borrar',
       downloadConfirm: 'Firmar y preparar',
       updateTitle: 'Actualizar {t}',
@@ -1150,8 +1150,8 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       kinds: {
         CreateWorld: 'creó',
         DeleteWorld: 'borró',
-        StopWorld: 'paró',
-        StartWorld: 'arrancó',
+        StopWorld: 'apagó',
+        StartWorld: 'encendió',
         DownloadWorld: 'copió',
         ShowAdminCode: 'mostró el código de la máquina',
         ShowWorldCode: 'mostró el código de {w}',
