@@ -9,6 +9,7 @@
  */
 
 import { useState } from 'react';
+import type { ListHeadWords } from '../../../i18n/list-head';
 import type { PlacementMessages } from '../../../i18n/mundos';
 import type { WorldsRoomMessages } from '../../../i18n/worlds';
 import { formatSize } from '../../../lib/fleet';
@@ -18,7 +19,6 @@ import { styleRef } from '../../../lib/style-ref';
 import {
   buildTag,
   describeStatus,
-  engineTag,
   engineVersion,
   type EngineRelease,
   fill,
@@ -111,6 +111,16 @@ interface ViewProps {
   readonly release?: EngineRelease | null | undefined;
   /** What the cards need for their «Versiones» block; absent: they show none. */
   readonly versions?: VersionsView | undefined;
+}
+
+/** What the short card and the row need beyond the room's own words. */
+export interface BriefProps {
+  /** How many people are inside each running world that answers, by world. */
+  readonly inside: ReadonlyMap<string, number | null>;
+  /** The world whose sheet is open, if any. */
+  readonly openId: string | null;
+  readonly onOpen: (row: WorldRow) => void;
+  readonly list: ListHeadWords;
 }
 
 /** The page's language, for sizes and numbers; none = the browser's. */
@@ -684,9 +694,11 @@ function HomeLine({ row, placement }: { row: WorldRow; placement: PlacementView 
   );
 }
 
-function WorldCard({
+export function WorldSheet({
   row,
   room,
+  onClose,
+  closeLabel,
   onAction,
   onCode,
   onRename,
@@ -698,6 +710,8 @@ function WorldCard({
 }: {
   row: WorldRow;
   room: WorldsRoomMessages;
+  onClose: () => void;
+  closeLabel: string;
   onAction: ViewProps['onAction'];
   onCode: ViewProps['onCode'];
   onRename: ViewProps['onRename'];
@@ -713,17 +727,28 @@ function WorldCard({
   const code = codeOf(transfer);
   return (
     <article
-      className="mundo"
+      className="mundo mundo-ficha"
       data-status={row.status}
-      data-world={row.id}
+      data-world-sheet={row.id}
       data-transfer={transfer?.state}
     >
       <div className="marco-caratula">
         <Cover src={rowCover(row, placement)} title={row.title} room={room} />
         <StatusPill row={row} room={room} transfer={transfer} />
+        <button
+          type="button"
+          className="btn btn-fantasma btn-icono ficha-cerrar"
+          aria-label={closeLabel}
+          onClick={onClose}
+          data-metric="worlds-sheet-close"
+        >
+          <WorldGlyph name="x" />
+        </button>
       </div>
       <div className="cuerpo">
-        <h3>{row.title}</h3>
+        <h2 tabIndex={-1} data-sheet-title>
+          {row.title}
+        </h2>
         <Badges row={row} room={room} />
         {reason !== null && <p className="motivo">{reason}</p>}
         {place && (
@@ -769,18 +794,76 @@ function WorldCard({
   );
 }
 
+/** How many people are inside a world: the house's people glyph and the count, as a viewers mark reads. */
+function PeopleInside({ count, list }: { count: number; list: ListHeadWords }) {
+  return (
+    <span className="mundo-dentro" title={fill(list.insideCount, { n: count })}>
+      <WorldGlyph name="users" />
+      <span aria-hidden="true">{count}</span>
+      <span className="visually-hidden">{fill(list.insideCount, { n: count })}</span>
+    </span>
+  );
+}
+
+/** A world's short card: its state, its name, whose it is, where it runs and who is inside. A press opens its sheet. */
+function WorldCard({
+  row,
+  room,
+  transfer,
+  placement,
+  brief,
+}: {
+  row: WorldRow;
+  room: WorldsRoomMessages;
+  transfer: TransferView | undefined;
+  placement: ViewProps['placement'];
+  brief: BriefProps;
+}) {
+  const place = rowPlace(row);
+  const inside = brief.inside.get(row.id) ?? null;
+  const home = placement?.homes?.get(row.id)?.accountName ?? placement?.words.unplaced ?? null;
+  return (
+    <article
+      className="mundo mundo-corto"
+      data-status={row.status}
+      data-world={row.id}
+      data-transfer={transfer?.state}
+      data-open={brief.openId === row.id ? '' : undefined}
+    >
+      <div className="marco-caratula">
+        <Cover src={rowCover(row, placement)} title={row.title} room={room} />
+        <StatusPill row={row} room={room} transfer={transfer} />
+      </div>
+      <div className="cuerpo">
+        <h3>
+          <button
+            type="button"
+            className="mundo-abrir"
+            aria-label={fill(brief.list.openSheet, { w: row.title })}
+            aria-expanded={brief.openId === row.id}
+            onClick={() => brief.onOpen(row)}
+            data-metric="worlds-sheet-open"
+          >
+            {row.title}
+          </button>
+        </h3>
+        {home !== null && <p className="mundo-de">{home}</p>}
+        <p className="mundo-donde mono">
+          <span>{place?.server ?? '—'}</span>
+          {inside !== null && <PeopleInside count={inside} list={brief.list} />}
+        </p>
+      </div>
+    </article>
+  );
+}
+
 export function CardsView({
   rows,
   room,
-  onAction,
-  onCode,
-  onRename,
   transfers,
-  onTransfer,
   placement,
-  release,
-  versions,
-}: ViewProps) {
+  brief,
+}: Pick<ViewProps, 'rows' | 'room' | 'transfers' | 'placement'> & { readonly brief: BriefProps }) {
   return (
     <div className="rejilla">
       {rows.map((row) => (
@@ -788,14 +871,9 @@ export function CardsView({
           key={row.id}
           row={row}
           room={room}
-          onAction={onAction}
-          onCode={onCode}
-          onRename={onRename}
           transfer={transfers?.get(row.id)}
-          onTransfer={onTransfer}
           placement={placement}
-          release={release}
-          versions={versions}
+          brief={brief}
         />
       ))}
     </div>
@@ -805,20 +883,21 @@ export function CardsView({
 export function ListView({
   rows,
   room,
-  onAction,
   transfers,
-  onTransfer,
   placement,
-  heads,
-}: Omit<ViewProps, 'onCode' | 'onRename'> & {
-  /** The names of the columns the room's own words do not have. */
-  readonly heads: { readonly community: string; readonly server: string };
+  brief,
+  release,
+}: Pick<ViewProps, 'rows' | 'room' | 'transfers' | 'placement' | 'release'> & {
+  readonly brief: BriefProps;
 }) {
+  const heads = brief.list;
   // The head's names put the list in order, as on every list of the site.
-  type SortKey = 'world' | 'state' | 'community' | 'server';
+  type SortKey = 'world' | 'state' | 'community' | 'server' | 'inside' | 'engine';
   const [sort, setSort] = useState<{ key: SortKey; down: boolean } | null>(null);
   const homeOf = (row: WorldRow): string | null =>
     placement?.homes?.get(row.id)?.accountName ?? null;
+  const engineOf = (row: WorldRow): string | null =>
+    row.order ? engineVersion(row.order.image, release ?? null) : null;
   const valueOf = (row: WorldRow, key: SortKey): OrderValue =>
     key === 'world'
       ? row.title
@@ -826,14 +905,23 @@ export function ListView({
         ? row.status
         : key === 'community'
           ? homeOf(row)
-          : (rowPlace(row)?.server ?? null);
+          : key === 'server'
+            ? (rowPlace(row)?.server ?? null)
+            : key === 'inside'
+              ? (brief.inside.get(row.id) ?? null)
+              : engineOf(row);
   const ordered = sort === null ? rows : inOrder(rows, (row) => valueOf(row, sort.key), sort.down);
   const columns: readonly (readonly [SortKey, string])[] = [
     ['world', room.fields.world],
     ['state', room.fields.state],
     ...(placement === undefined ? [] : [['community', heads.community] as const]),
     ['server', heads.server],
+    ['inside', heads.inside],
+    ['engine', heads.engine],
   ];
+  /** The columns a phone has no room for. */
+  const wide = (key: SortKey): string | undefined =>
+    key === 'world' || key === 'state' ? undefined : 'solo-ancho';
   return (
     <div className="tabla-envoltura">
       <table>
@@ -844,6 +932,7 @@ export function ListView({
               <th
                 key={key}
                 scope="col"
+                className={wide(key)}
                 aria-sort={sort?.key === key ? (sort.down ? 'descending' : 'ascending') : undefined}
               >
                 <button
@@ -868,8 +957,14 @@ export function ListView({
             const reason = reasonOf(row, transfer, room);
             const can = placement?.canPlace(row) === true;
             const home = homeOf(row);
+            const inside = brief.inside.get(row.id) ?? null;
             return (
-              <tr key={row.id} data-world={row.id} data-transfer={transfer?.state}>
+              <tr
+                key={row.id}
+                data-world={row.id}
+                data-transfer={transfer?.state}
+                data-open={brief.openId === row.id ? '' : undefined}
+              >
                 {placement !== undefined && (
                   <td className="elegir">
                     {can && (
@@ -888,71 +983,46 @@ export function ListView({
                   </td>
                 )}
                 <td>
-                  <div className="fila-mundo">
-                    <Cover src={rowCover(row, placement)} title={row.title} room={room} />
-                    <span>
-                      <span className="nombre">
-                        {row.title}
-                        <Badges row={row} room={room} />
-                      </span>
-                      <span className="id mono">{place?.domain ?? row.id}</span>
-                    </span>
-                  </div>
+                  <button
+                    type="button"
+                    className="mundo-abrir"
+                    aria-label={fill(brief.list.openSheet, { w: row.title })}
+                    aria-expanded={brief.openId === row.id}
+                    onClick={() => brief.onOpen(row)}
+                    data-metric="worlds-sheet-open"
+                  >
+                    {row.title}
+                  </button>
                 </td>
                 <td title={reason ?? undefined}>
                   <StatusPill row={row} room={room} transfer={transfer} />
                 </td>
                 {placement !== undefined && (
                   <td
+                    className="solo-ancho"
                     data-home-of={can ? row.id : undefined}
                     data-placed={home === null ? 'no' : 'yes'}
                   >
                     <span data-home-name>{home ?? placement.words.unplaced}</span>
                   </td>
                 )}
-                <td
-                  className="mono secundario"
-                  title={
-                    row.order
-                      ? `${engineTag(row.order.image)} · ${row.order.limits.memory} · ${row.order.limits.cpus} CPU · ${row.order.limits.maxUploadMb} MB`
-                      : undefined
-                  }
-                >
-                  {place?.server ?? '—'}
+                <td className="mono secundario solo-ancho">{place?.server ?? '—'}</td>
+                <td className="solo-ancho">
+                  {inside === null ? '—' : <PeopleInside count={inside} list={brief.list} />}
                 </td>
-                <td>
-                  <div className="fila-acciones">
-                    {placement !== undefined && can && (
-                      <>
-                        <button
-                          type="button"
-                          className="btn btn-fantasma btn-icono"
-                          aria-label={fill(placement.words.assignLabel, { w: row.title })}
-                          data-tip={placement.words.assign}
-                          onClick={() => placement.onAssign(row)}
-                          data-metric="worlds-assign"
-                        >
-                          <WorldGlyph name="user-plus" />
-                        </button>
-                        <a
-                          className="btn btn-fantasma btn-icono"
-                          href={placement.pageHref(row.id)}
-                          aria-label={`${placement.words.openPage}: ${row.title}`}
-                          data-tip={placement.words.openPage}
-                          data-metric="worlds-page-link"
-                        >
-                          <WorldGlyph name="eye" />
-                        </a>
-                      </>
-                    )}
-                    <Foot
-                      row={row}
-                      room={room}
-                      onAction={onAction}
-                      transfer={transfer}
-                      onTransfer={onTransfer}
-                    />
-                  </div>
+                <td className="mono secundario solo-ancho" title={row.order?.image}>
+                  {engineOf(row) ?? '—'}
+                </td>
+                <td className="fila-fin">
+                  <button
+                    type="button"
+                    className="btn btn-fantasma btn-icono"
+                    aria-label={fill(brief.list.openSheet, { w: row.title })}
+                    onClick={() => brief.onOpen(row)}
+                    data-metric="worlds-sheet-open"
+                  >
+                    <WorldGlyph name="dots-three" />
+                  </button>
                 </td>
               </tr>
             );

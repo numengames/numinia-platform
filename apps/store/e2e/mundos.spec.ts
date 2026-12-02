@@ -170,7 +170,7 @@ test.describe('the house places worlds', () => {
     await page.goto(room());
     const home = page.locator(`[data-home-of="${world}"]`);
     await expect(home).toBeVisible();
-    await expect(home).toContainText('Sin organización');
+    await expect(home).toContainText('Sin comunidad');
     await home.locator('[data-metric="worlds-assign"]').click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();

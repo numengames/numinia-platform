@@ -292,13 +292,13 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
   es: {
     placement: {
       ...ORG_CHOICE_WORDS.es,
-      homeLabel: 'Organización',
-      unplaced: 'Sin organización',
+      homeLabel: 'Comunidad',
+      unplaced: 'Sin comunidad',
       openPage: 'Ver su página',
       select: 'Elegir {w}',
-      assign: 'Asignar a una organización',
-      assignLabel: 'Asignar {w} a una organización',
-      assignChosen: 'Asignar a una organización ({n})',
+      assign: 'Dar a una comunidad',
+      assignLabel: 'Dar {w} a una comunidad',
+      assignChosen: 'Dar a una comunidad ({n})',
       chosen: { one: '{n} mundo elegido', other: '{n} mundos elegidos' },
       clear: 'Quitar la selección',
       selectShown: 'Elegir los {n} que se ven',

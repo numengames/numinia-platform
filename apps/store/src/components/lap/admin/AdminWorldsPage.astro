@@ -11,6 +11,7 @@ import { WORLDS_UI } from '../../../i18n/worlds';
 import { signInHref } from '../../../lib/app-nav';
 import { communityAccountId } from '../../../lib/community-teams';
 import { COMMUNITIES } from '../../communities/register';
+import { SERVERS_UI } from '../../../i18n/servers';
 import { LIST_HEAD_UI } from '../../../i18n/list-head';
 import LapShell from '../LapShell.astro';
 import '../../../styles/list-bar.css';
@@ -58,6 +59,7 @@ const covers = Object.fromEntries(
     sessionHref={sessionHref}
     covers={covers}
     list={LIST_HEAD_UI[locale]}
+    servers={SERVERS_UI[locale]}
     serversHref={`/${locale}/lap/admin/servers/`}
   />
 </LapShell>
@@ -1378,6 +1380,435 @@ const covers = Object.fromEntries(
     [data-worlds-panel] .vistas button {
       flex: 1;
       justify-content: center;
+    }
+  }
+
+  /* The room as a list of the house: short cards, a world's sheet beside them, one-line rows, charts. */
+  [data-worlds-panel] .mundos-dos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s5);
+    align-items: start;
+  }
+  [data-worlds-panel] .mundos-dos[data-sheet-open] {
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem);
+  }
+  [data-worlds-panel] .mundos-ficha {
+    position: sticky;
+    top: var(--s4);
+    max-height: calc(100vh - var(--s6));
+    overflow-y: auto;
+    border-radius: var(--radio-marco);
+  }
+  [data-worlds-panel] .mundo-ficha {
+    border-color: var(--linea-f);
+  }
+  [data-worlds-panel] .mundo-ficha h2 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  [data-worlds-panel] .mundo-ficha .caratula {
+    aspect-ratio: 16 / 6;
+  }
+  [data-worlds-panel] .ficha-cerrar {
+    position: absolute;
+    top: var(--s2);
+    right: var(--s2);
+    background: var(--superficie);
+  }
+  [data-worlds-panel] .rejilla {
+    grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr));
+  }
+  [data-worlds-panel] .mundo-corto {
+    position: relative;
+  }
+  [data-worlds-panel] .mundo-corto[data-open] {
+    border-color: var(--enlace);
+    box-shadow: 0 0 0 1px var(--enlace);
+  }
+  [data-worlds-panel] .mundo-corto .caratula {
+    aspect-ratio: auto;
+    height: 5.75rem;
+  }
+  [data-worlds-panel] .mundo-corto .sin-caratula {
+    font-size: 2rem;
+  }
+  [data-worlds-panel] .mundo-corto .cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: var(--s3) var(--s4) var(--s4);
+  }
+  [data-worlds-panel] .mundo-corto h3,
+  [data-worlds-panel] .mundo-corto p {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-worlds-panel] .mundo-corto h3 {
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  [data-worlds-panel] .mundo-de,
+  [data-worlds-panel] .mundo-donde {
+    font-size: 0.8rem;
+    color: var(--texto-2);
+  }
+  [data-worlds-panel] .mundo-donde {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+  }
+  [data-worlds-panel] .mundo-donde > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-worlds-panel] .mundo-dentro {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--sans);
+    color: var(--texto-2);
+  }
+  [data-worlds-panel] button.mundo-abrir {
+    min-height: 0;
+    border-radius: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+  /* The whole card is the press: the button's own area stretched over it. */
+  [data-worlds-panel] .mundo-corto .mundo-abrir::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  [data-worlds-panel] td .mundo-abrir,
+  [data-worlds-panel] td.mono {
+    max-width: 13rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-worlds-panel] td .mundo-abrir {
+    display: block;
+  }
+  [data-worlds-panel] td.mono {
+    max-width: 11rem;
+  }
+  [data-worlds-panel] .columna-pila [style*='flex-grow: 0'] {
+    display: none;
+  }
+  [data-worlds-panel] td .mundo-abrir:hover {
+    text-decoration: underline;
+  }
+  [data-worlds-panel] .tabla-envoltura th,
+  [data-worlds-panel] .tabla-envoltura td {
+    padding-left: var(--s3);
+    padding-right: var(--s3);
+  }
+  [data-worlds-panel] tbody td {
+    height: 44px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    white-space: nowrap;
+  }
+  [data-worlds-panel] tbody tr[data-open] {
+    background: var(--elevada);
+  }
+  [data-worlds-panel] td.fila-fin {
+    width: 1%;
+    text-align: right;
+  }
+  [data-worlds-panel] td.fila-fin .btn,
+  [data-worlds-panel] .ficha-cerrar {
+    width: 36px;
+    min-height: 36px;
+    padding: 0;
+  }
+  [data-worlds-panel] .nuevo-plegado {
+    margin-left: auto;
+  }
+  [data-worlds-panel] .nuevo-plegado summary {
+    border-color: var(--enlace);
+    background: var(--enlace);
+    color: var(--sobre-enlace, #fff);
+  }
+  [data-worlds-panel] .nuevo-plegado .filtro-opciones {
+    right: 0;
+    left: auto;
+  }
+  [data-worlds-panel] .nuevo-plegado .filtro-opciones button {
+    min-height: 40px;
+    padding: 0 var(--s3);
+    border: 0;
+    border-radius: var(--radio-control);
+    background: none;
+    color: var(--texto);
+    font: 400 0.95rem var(--sans);
+    text-align: left;
+    cursor: pointer;
+  }
+  [data-worlds-panel] .nuevo-plegado .filtro-opciones button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--enlace) 10%, transparent);
+  }
+  [data-worlds-panel] .nuevo-plegado .filtro-opciones button:disabled {
+    color: var(--texto-3);
+    cursor: default;
+  }
+  [data-worlds-panel] .historial h2,
+  [data-worlds-panel] .herramientas h2,
+  [data-worlds-panel] .graficas h2 {
+    margin: var(--s6) 0 var(--s3);
+    font-size: 1.2rem;
+    font-weight: 500;
+  }
+  [data-worlds-panel] .cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  [data-worlds-panel] .cifra dt {
+    font-size: 0.82rem;
+    color: var(--texto-2);
+  }
+  [data-worlds-panel] .columnas-marco {
+    padding: var(--s4) var(--s5);
+    background: var(--superficie);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-marco);
+  }
+  [data-worlds-panel] .columnas-leyenda {
+    display: flex;
+    gap: var(--s4);
+    margin: 0 0 var(--s3);
+    font-size: 0.82rem;
+    color: var(--texto-2);
+  }
+  [data-worlds-panel] .columnas-leyenda span::before {
+    content: '';
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 6px;
+    vertical-align: -1px;
+    background: var(--verdemar);
+  }
+  [data-worlds-panel] .columnas-leyenda [data-key='stopped']::before,
+  [data-worlds-panel] .columna-pila [data-key='stopped'] {
+    border: 1px solid var(--texto-3);
+    background: repeating-linear-gradient(
+      135deg,
+      transparent 0 5px,
+      color-mix(in srgb, var(--texto-3) 45%, transparent) 5px 6px
+    );
+  }
+  [data-worlds-panel] .columnas {
+    display: flex;
+    justify-content: space-around;
+    gap: var(--s4);
+  }
+  [data-worlds-panel] .columna {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    min-width: 0;
+    max-width: 14rem;
+    min-height: 0;
+    padding: var(--s2);
+    border: 1px solid transparent;
+    border-radius: var(--radio-control);
+    background: none;
+    color: var(--texto);
+    font: inherit;
+    cursor: pointer;
+  }
+  [data-worlds-panel] .columna:hover,
+  [data-worlds-panel] .columna[aria-pressed='true'] {
+    border-color: var(--texto);
+  }
+  [data-worlds-panel] .columna-cuenta {
+    font-size: 0.85rem;
+  }
+  [data-worlds-panel] .columna-pila {
+    align-self: stretch;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    height: 12rem;
+    border-bottom: 1px solid var(--texto-3);
+  }
+  [data-worlds-panel] .columna-pila span {
+    display: block;
+    width: 100%;
+    flex: 0 0 0;
+    min-height: 0;
+  }
+  [data-worlds-panel] .columna-pila [data-key='running'] {
+    background: var(--verdemar);
+  }
+  [data-worlds-panel] .columna-pila [data-key='stopped'] {
+    border-bottom: 0;
+  }
+  [data-worlds-panel] .por-servidor .columna-nombre {
+    font-size: 0.8rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  [data-worlds-panel] .por-servidor ul.srv-matriz {
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--s4);
+    margin: var(--s4) 0 var(--s3);
+  }
+  [data-worlds-panel] .por-servidor li.srv-tarjeta {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s3);
+    padding: var(--s4);
+    background: var(--superficie);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-marco);
+  }
+  [data-worlds-panel] .srv-tarjeta[data-marked] {
+    border-color: var(--texto);
+    box-shadow: 0 0 0 1px var(--texto);
+  }
+  [data-worlds-panel] .srv-tarjeta p {
+    margin: 0;
+  }
+  [data-worlds-panel] .srv-cabeza {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  [data-worlds-panel] .srv-cabeza strong {
+    font-weight: 500;
+  }
+  [data-worlds-panel] .srv-cabeza span,
+  [data-worlds-panel] .srv-pie {
+    font-size: 0.8rem;
+    color: var(--texto-2);
+  }
+  [data-worlds-panel] .srv-cuadros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  [data-worlds-panel] .srv-cuadros span {
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--texto-3);
+    border-radius: 3px;
+  }
+  [data-worlds-panel] .srv-cuadros [data-on] {
+    border-color: var(--verdemar);
+    background: var(--verdemar);
+  }
+  [data-worlds-panel] .srv-medida {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.85rem;
+  }
+  [data-worlds-panel] .srv-medida > span:first-child {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s3);
+  }
+  [data-worlds-panel] .srv-falta {
+    font-style: italic;
+    color: var(--texto-2);
+  }
+  [data-worlds-panel] .srv-medida[data-warn] .barra-g > span {
+    background: var(--coral);
+  }
+  [data-worlds-panel] .motor-linea p {
+    margin: 0 0 var(--s2);
+  }
+  [data-worlds-panel] .motor-detalle summary {
+    width: fit-content;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--enlace);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  [data-worlds-panel] .historial .btn {
+    margin-top: var(--s3);
+  }
+  [data-worlds-panel] .herramientas [data-open-all-bar] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s3);
+  }
+  @media (max-width: 64rem) {
+    /* No room for a sheet beside the list: it covers the page, over the phone's bar too. */
+    [data-worlds-panel] .mundos-dos[data-sheet-open] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    [data-worlds-panel] .mundos-ficha {
+      position: fixed;
+      z-index: 60;
+      inset: 0;
+      max-height: none;
+      padding: var(--s3);
+      border-radius: 0;
+      background: var(--fondo);
+    }
+  }
+  @media (max-width: 40rem) {
+    [data-worlds-panel] .solo-ancho {
+      display: none;
+    }
+    [data-worlds-panel] td .mundo-abrir {
+      max-width: 7rem;
+    }
+    [data-worlds-panel] .rejilla {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s3);
+    }
+    [data-worlds-panel] .mundo-corto .caratula {
+      height: 4rem;
+    }
+    [data-worlds-panel] .cifras {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    [data-worlds-panel] .columnas-marco {
+      padding: var(--s3);
+    }
+    [data-worlds-panel] .columnas {
+      gap: var(--s2);
+    }
+    [data-worlds-panel] .columna {
+      padding: 4px;
+    }
+    [data-worlds-panel] .nuevo-plegado {
+      margin-left: 0;
+    }
+    [data-worlds-panel] .nuevo-plegado .filtro-opciones {
+      right: auto;
+      left: 0;
+    }
+    [data-worlds-panel] .tabla-envoltura th,
+    [data-worlds-panel] .tabla-envoltura td {
+      padding-left: var(--s2);
+      padding-right: var(--s2);
+    }
+    [data-worlds-panel] .tabla-envoltura td.elegir {
+      padding-right: 0;
     }
   }
 </style>

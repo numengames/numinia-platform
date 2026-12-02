@@ -27,9 +27,15 @@ import stop from '../../../../../../packages/ui/src/icons/stop.svg?raw';
 import trash from '../../../../../../packages/ui/src/icons/trash.svg?raw';
 import userPlus from '../../../../../../packages/ui/src/icons/user-plus.svg?raw';
 import x from '../../../../../../packages/ui/src/icons/x.svg?raw';
+import dotsThree from '../../../../../../packages/ui/src/icons/dots-three.svg?raw';
+import users from '../../../../../../packages/ui/src/icons/users.svg?raw';
+import plus from '../../../../../../packages/ui/src/icons/plus.svg?raw';
 
 const GLYPHS = {
   'arrow-square-out': arrowSquareOut,
+  'dots-three': dotsThree,
+  plus,
+  users,
   'arrows-clockwise': arrowsClockwise,
   buildings,
   'caret-down': caretDown,

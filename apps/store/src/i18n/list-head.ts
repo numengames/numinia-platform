@@ -51,6 +51,18 @@ export interface ListHeadWords {
   readonly upcoming: string;
   readonly held: string;
   readonly mayEnter: string;
+  /** The house's worlds room: a world's short card, its sheet, the charts. */
+  readonly insideCount: string;
+  readonly engine: string;
+  readonly openSheet: string;
+  readonly closeSheet: string;
+  readonly newEmpty: string;
+  readonly peopleInside: string;
+  readonly engineLine: string;
+  readonly engineBehind: string;
+  readonly worldByWorld: string;
+  readonly more: string;
+  readonly tools: string;
 }
 
 const es: ListHeadWords = {
@@ -80,7 +92,7 @@ const es: ListHeadWords = {
   communities: 'Comunidades',
   server: 'Servidor',
   charts: 'Gráficas',
-  byServer: 'En marcha, por servidor',
+  byServer: 'Mundos por servidor',
   serversRoom: 'Abrir la sala de servidores',
   viewLabel: 'Vista',
   viewGrid: 'Cuadrícula',
@@ -97,6 +109,17 @@ const es: ListHeadWords = {
   upcoming: 'Próximos',
   held: 'Ya celebrados',
   mayEnter: 'Pueden entrar',
+  insideCount: '{n} personas dentro',
+  engine: 'Motor',
+  openSheet: 'Abrir la ficha de {w}',
+  closeSheet: 'Cerrar la ficha',
+  newEmpty: 'Crear uno vacío',
+  peopleInside: 'Personas dentro',
+  engineLine: 'Motor vigente {v}.',
+  engineBehind: '{n} mundos pueden actualizarse.',
+  worldByWorld: 'Ver mundo a mundo',
+  more: 'Ver más',
+  tools: 'Herramientas',
 };
 
 const en: ListHeadWords = {
@@ -143,6 +166,17 @@ const en: ListHeadWords = {
   upcoming: 'Coming',
   held: 'Already held',
   mayEnter: 'May enter',
+  insideCount: '{n} people inside',
+  engine: 'Engine',
+  openSheet: 'Open the sheet of {w}',
+  closeSheet: 'Close the sheet',
+  newEmpty: 'Create an empty one',
+  peopleInside: 'People inside',
+  engineLine: 'Current engine {v}.',
+  engineBehind: '{n} worlds can be updated.',
+  worldByWorld: 'See world by world',
+  more: 'See more',
+  tools: 'Tools',
 };
 
 export const LIST_HEAD_UI: Readonly<Record<SupportedLocale, ListHeadWords>> = {
