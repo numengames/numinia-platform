@@ -948,6 +948,15 @@ export function readEngineRelease(body: unknown): EngineRelease | null {
 }
 
 /**
+ * Whether an image is the newest published build. A machine's engine updater
+ * writes the build it moved a world to by digest (`…/numinia-engine@sha256:…`),
+ * the room by tag (`…/numinia-engine:sha-<commit>`): both name the same build.
+ */
+export function isRelease(image: string, release: EngineRelease): boolean {
+  return image === release.image || image === `${REGISTRY}numinia-engine@${release.digest}`;
+}
+
+/**
  * The build a world can move to with one signature («Actualizar»): the
  * newest Numinia Engine, for a world of that engine running another build,
  * on a machine whose door says it takes updates; null otherwise. Hyperfy
@@ -959,7 +968,7 @@ export function updateFor(
   engine: EngineRelease | null,
 ): string | null {
   if (engine === null || engineOf(order.image) !== 'numinia-engine') return null;
-  if (order.image === engine.image) return null;
+  if (isRelease(order.image, engine)) return null;
   const machine = machines.find((candidate) => candidate.alias === order.server);
   return machine?.open === true && machine.updates === true ? engine.image : null;
 }
@@ -1011,7 +1020,7 @@ export function fleetEngine(
       continue;
     }
     total += 1;
-    if (engine === null || order.image === engine.image) continue;
+    if (engine === null || isRelease(order.image, engine)) continue;
     laggards.push({
       id,
       server: order.server,
@@ -1063,7 +1072,7 @@ export function machineMarks(
           ? 'other'
           : pin
             ? 'pinned'
-            : order.image === engine.image
+            : isRelease(order.image, engine)
               ? 'current'
               : 'behind';
         return [{ id, build: mine ? buildTag(order.image) : engineTag(order.image), mark }];
@@ -1596,7 +1605,7 @@ export function engineTag(image: string): string {
  * 7e7876f 2026-10-20`); for any other build, the short tag.
  */
 export function engineVersion(image: string, release: EngineRelease | null): string {
-  if (release !== null && image === release.image) {
+  if (release !== null && isRelease(image, release)) {
     return `${ENGINE_NAMES['numinia-engine']} · ${release.build}`;
   }
   return engineTag(image);
