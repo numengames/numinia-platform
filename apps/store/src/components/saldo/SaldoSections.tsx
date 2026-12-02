@@ -10,6 +10,7 @@
  * does not send is not drawn.
  */
 
+import { useState } from 'react';
 import { BASE_ROLE_NAME } from '@numinia/domain';
 import type { SaldoMessages } from '../../i18n/saldo';
 import type { YouMessages } from '../../i18n/you';
@@ -514,6 +515,10 @@ function lineDetail(ui: SaldoMessages, line: DeskLine, lang: string): string {
  * (counted back from today's: exact for the 100 newest lines the till
  * sends), and the same lines as a CSV made here, in the browser.
  */
+/** How many lines the table opens with, and how many more each «Ver más» adds. */
+const LINES_AT_FIRST = 10;
+const LINES_MORE = 30;
+
 export function Movements({
   ui,
   lang,
@@ -526,6 +531,8 @@ export function Movements({
   readonly now: Date;
 }) {
   const { lines } = statement;
+  // The newest few first: the whole table is a hundred lines long, and the file carries them all.
+  const [showing, setShowing] = useState(LINES_AT_FIRST);
   const after = runningBalances(lines, statement.balanceCents);
   const rows = lines.map((line, i) => ({
     line,
@@ -608,7 +615,7 @@ export function Movements({
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row, i) => (
+                {rows.slice(0, showing).map((row, i) => (
                   <tr key={`${row.line.at}-${i}`}>
                     <td className="mono saldo-fecha">{dayText(row.day, lang, year)}</td>
                     <td className="saldo-que">{row.what}</td>
@@ -627,6 +634,17 @@ export function Movements({
               </tbody>
             </table>
           </div>
+          {rows.length > showing && (
+            <button
+              type="button"
+              className="btn btn-fantasma saldo-mas"
+              onClick={() => setShowing(showing + LINES_MORE)}
+              data-saldo-lines-more
+              data-metric="saldo-lines-more"
+            >
+              {ui.lines.more}
+            </button>
+          )}
           <p className="saldo-nota saldo-pie" data-saldo-lines-note>
             {ui.lines.afterNote}
           </p>

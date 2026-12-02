@@ -378,7 +378,7 @@
 .saldo-mundos-grafica rect {
   fill: var(--turquesa);
 }
-@container saldo (min-width: 560px) {
+@container saldo (min-width: 1100px) {
   .saldo-mundos-cuerpo {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
@@ -717,4 +717,9 @@
 }
 .saldo-breve .mono {
   font-variant-numeric: tabular-nums;
+}
+
+/* «Ver más», under the table of lines: the next ones, the newest few being enough to open with. */
+.saldo-mas {
+  align-self: flex-start;
 }

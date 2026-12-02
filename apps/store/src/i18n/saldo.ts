@@ -191,6 +191,8 @@ export interface SaldoMessages {
     readonly after: string;
     /** How that balance is counted: back from today's, exact for the 100 newest lines. */
     readonly afterNote: string;
+    /** «Ver más»: the next lines of the table, which opens with the newest few. */
+    readonly more: string;
     readonly labels: Readonly<Record<LineLabel, string>>;
     /** `{v}`: the VAT paid with a top-up. */
     readonly vat: string;
@@ -387,6 +389,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       detail: 'Detalle',
       amount: 'Importe',
       after: 'Saldo',
+      more: 'Ver más',
       afterNote:
         'El saldo de cada línea se cuenta hacia atrás desde el de hoy, sobre las 100 líneas más recientes: para ellas es exacto.',
       labels: {
@@ -416,7 +419,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
     },
     membersLink: {
       text: 'Quién está en esta comunidad y qué deja hacer cada rol, en {link}.',
-      link: 'Miembros y roles',
+      link: 'Gente',
     },
     team: {
       title: 'Equipo',
@@ -663,6 +666,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       detail: 'Detail',
       amount: 'Amount',
       after: 'Balance',
+      more: 'See more',
       afterNote:
         "Each line's balance is counted back from today's over the 100 most recent lines: for them it is exact.",
       labels: { topup: 'Top-up', world: 'Home day', adjustment: 'Adjustment', refund: 'Refund' },
@@ -688,7 +692,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
     },
     membersLink: {
       text: 'Who is in this organization and what each role allows, in {link}.',
-      link: 'Members and roles',
+      link: 'People',
     },
     team: {
       title: 'Team',
@@ -934,6 +938,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       detail: '詳細',
       amount: '金額',
       after: '残高',
+      more: 'もっと見る',
       afterNote:
         '各明細の残高は、今日の残高から最新100件の明細をさかのぼって計算しています。その範囲では正確です。',
       labels: { topup: 'チャージ', world: '拠点の1日', adjustment: '調整', refund: '返金' },
@@ -1204,6 +1209,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       detail: '세부',
       amount: '금액',
       after: '잔액',
+      more: '더 보기',
       afterNote:
         '각 내역의 잔액은 오늘 잔액에서 최근 100건을 거슬러 올라가며 계산합니다. 그 범위 안에서는 정확합니다.',
       labels: { topup: '충전', world: '거점의 하루', adjustment: '조정', refund: '환불' },
@@ -1471,6 +1477,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       detail: 'Detalhe',
       amount: 'Valor',
       after: 'Saldo',
+      more: 'Ver mais',
       afterNote:
         'O saldo de cada linha é contado de trás para a frente a partir do de hoje, sobre as 100 linhas mais recentes: para elas é exato.',
       labels: {

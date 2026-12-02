@@ -3220,3 +3220,28 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The lists of the management under the common bar: «Encuentros» and «Mundos» share «Gente»'s. */
+.encuentros.gente-lista,
+.sedes.gente-lista {
+  gap: 0;
+}
+.gente-lista .lista-barra > a.btn {
+  text-decoration: none;
+}
+.encuentros-estado {
+  align-self: flex-start;
+  margin-top: var(--s1);
+}
+.gente-lista .gente-tabla .btn-sm {
+  text-decoration: none;
+  white-space: nowrap;
+}
+.gente-lista .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

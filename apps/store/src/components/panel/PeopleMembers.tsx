@@ -39,6 +39,7 @@ import {
 import { LunaEspera } from '../chrome/LunaEspera';
 import { usePeopleDesk } from './people-desk';
 import { HouseStrip, OwnerChip, PeopleNotices, Person, RoleDot, whoOf } from './PeopleBits';
+import { PanelListBar, SortHeads, type ListLayout, type ListSort } from './PanelListBar';
 import { PeopleGlyph } from './PeopleGlyph';
 import { PeopleRequests } from './PeopleRequests';
 import { WalletSuggest } from './WalletSuggest';
@@ -98,23 +99,12 @@ export function PeopleMembers({
   const [ranks, setRanks] = useState<Ranks>({ at: 'loading' });
   const [log, setLog] = useState<LogState>({ at: 'closed' });
   // The bar of every list: it opens as a grid, one filter with its groups, a head that orders.
-  const [layout, setLayout] = useState<'grid' | 'list'>('grid');
+  const [layout, setLayout] = useState<ListLayout>('grid');
   const [byRole, setByRole] = useState('');
   const [byRank, setByRank] = useState('');
   const [ownersOnly, setOwnersOnly] = useState(false);
   type SortKey = 'person' | 'rank' | 'roles' | 'since';
-  const [sort, setSort] = useState<{ key: SortKey; down: boolean } | null>(null);
-  const fold = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const away = (event: MouseEvent): void => {
-      const here = fold.current;
-      if (here?.open && event.target instanceof Node && !here.contains(event.target)) {
-        here.open = false;
-      }
-    };
-    document.addEventListener('click', away);
-    return () => document.removeEventListener('click', away);
-  }, []);
+  const [sort, setSort] = useState<ListSort<SortKey> | null>(null);
   // The ranks already read: a person they do not name asks for them again.
   const known = useRef<Readonly<Record<string, Rank | null>> | null>(null);
 
@@ -464,30 +454,18 @@ export function PeopleMembers({
       )}
 
       <div className="gente-lista">
-        <div className="lista-barra" data-list-bar>
-          <form className="busca" role="search" onSubmit={(event) => event.preventDefault()}>
-            <label className="sr-only" htmlFor="gente-buscar">
-              {said.search}
-            </label>
-            <PeopleGlyph name="magnifying-glass" size={20} />
-            <input
-              id="gente-buscar"
-              type="search"
-              value={query}
-              placeholder={said.search}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(event) => setQuery(event.target.value)}
-              data-metric="panel-people-search"
-            />
-          </form>
-          <details className="filtro-plegado" ref={fold}>
-            <summary data-metric="panel-people-filter-open">
-              <PeopleGlyph name="funnel" size={16} />
-              <span>{narrowed === 0 ? list.filterLabel : `${list.filterLabel} · ${narrowed}`}</span>
-              <PeopleGlyph name="caret-down" size={14} />
-            </summary>
-            <div className="filtro-opciones" role="group" aria-label={list.filterLabel}>
+        <PanelListBar
+          id="gente"
+          list={list}
+          searchLabel={said.search}
+          query={query}
+          onQuery={setQuery}
+          narrowed={narrowed}
+          layout={layout}
+          onLayout={setLayout}
+          metric="panel-people"
+          filter={
+            <>
               <p className="filtro-grupo">{list.roleHere}</p>
               <button
                 type="button"
@@ -555,40 +533,22 @@ export function PeopleMembers({
               >
                 {list.ownersOnly}
               </button>
-            </div>
-          </details>
-          <div className="vista" role="group" aria-label={list.viewLabel}>
-            {(
-              [
-                ['grid', list.viewGrid, 'squares-four'],
-                ['list', list.viewList, 'list'],
-              ] as const
-            ).map(([key, name, glyph]) => (
+            </>
+          }
+          action={
+            mayInvite && !adding ? (
               <button
-                key={key}
                 type="button"
-                aria-pressed={layout === key}
-                data-view={key}
-                onClick={() => setLayout(key)}
-                data-metric="panel-people-view"
+                className="btn btn-primario gente-anadir-btn"
+                onClick={() => setAdding(true)}
+                data-metric="panel-member-add"
               >
-                <PeopleGlyph name={glyph} size={16} />
-                {name}
+                <PeopleGlyph name="plus" size={16} />
+                {said.add}
               </button>
-            ))}
-          </div>
-          {mayInvite && !adding && (
-            <button
-              type="button"
-              className="btn btn-primario gente-anadir-btn"
-              onClick={() => setAdding(true)}
-              data-metric="panel-member-add"
-            >
-              <PeopleGlyph name="plus" size={16} />
-              {said.add}
-            </button>
-          )}
-        </div>
+            ) : undefined
+          }
+        />
         <p className="lista-cuenta" data-people-count aria-live="polite">
           {list.countOf
             .replace('{n}', String(shown.length))
@@ -672,32 +632,18 @@ export function PeopleMembers({
             <table>
               <thead>
                 <tr>
-                  {(
-                    [
+                  <SortHeads
+                    columns={[
                       ['person', said.columns.person],
                       ['rank', said.columns.rank],
                       ['roles', said.columns.roles],
                       ['since', said.columns.since],
-                    ] as const
-                  ).map(([key, name]) => (
-                    <th
-                      key={key}
-                      scope="col"
-                      aria-sort={
-                        sort?.key === key ? (sort.down ? 'descending' : 'ascending') : undefined
-                      }
-                    >
-                      <button
-                        type="button"
-                        className="lista-orden"
-                        title={list.sortBy.replace('{c}', name.toLowerCase())}
-                        onClick={() => setSort({ key, down: sort?.key === key && !sort.down })}
-                        data-metric="panel-people-sort"
-                      >
-                        {name}
-                      </button>
-                    </th>
-                  ))}
+                    ]}
+                    sort={sort}
+                    onSort={setSort}
+                    list={list}
+                    metric="panel-people"
+                  />
                   <th scope="col">
                     <span className="sr-only">{said.columns.actions}</span>
                   </th>

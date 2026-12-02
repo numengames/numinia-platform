@@ -80,7 +80,8 @@ type Sheet =
 const JSON_HEADERS = { accept: 'application/json', 'content-type': 'application/json' };
 
 /** «Miembros y roles» of the panel: where an organization's people are. */
-const MEMBERS_PIECE = PIECES.find((piece) => piece.id === 'members');
+// The community's people are one screen, «Gente» (the roles are a tab of its settings).
+const MEMBERS_PIECE = PIECES.find((piece) => piece.id === 'gente');
 
 /** POST one action; the desk's answer, or null when the API failed. */
 async function post(body: Readonly<Record<string, unknown>>): Promise<PostResult | null> {

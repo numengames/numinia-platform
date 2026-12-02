@@ -9,6 +9,7 @@
  */
 import type { SupportedLocale } from '@numinia/domain';
 import type { PanelMessages } from '../../i18n/panel';
+import { LIST_HEAD_UI } from '../../i18n/list-head';
 import { PANEL_GATHERINGS_UI } from '../../i18n/panel-gatherings';
 import { localeHref } from '../../lib/app-nav';
 import { communityAccountId } from '../../lib/community-teams';
@@ -55,4 +56,5 @@ const gatherings = gatheringsMap(
   saldoHref={saldoHref}
   ui={PANEL_GATHERINGS_UI[locale]}
   gatherings={gatherings}
+  list={LIST_HEAD_UI[locale]}
 />

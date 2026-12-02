@@ -46,6 +46,11 @@ export interface ListHeadWords {
   readonly noRole: string;
   readonly others: string;
   readonly ownersOnly: string;
+  readonly searchEncounters: string;
+  readonly searchWorlds: string;
+  readonly upcoming: string;
+  readonly held: string;
+  readonly mayEnter: string;
 }
 
 const es: ListHeadWords = {
@@ -87,6 +92,11 @@ const es: ListHeadWords = {
   noRole: 'Sin rol',
   others: 'Otros',
   ownersOnly: 'Solo titulares',
+  searchEncounters: 'Encuentro o lugar',
+  searchWorlds: 'Nombre del mundo',
+  upcoming: 'Próximos',
+  held: 'Ya celebrados',
+  mayEnter: 'Pueden entrar',
 };
 
 const en: ListHeadWords = {
@@ -128,6 +138,11 @@ const en: ListHeadWords = {
   noRole: 'No role',
   others: 'Others',
   ownersOnly: 'Owners only',
+  searchEncounters: 'Encounter or place',
+  searchWorlds: 'World’s name',
+  upcoming: 'Coming',
+  held: 'Already held',
+  mayEnter: 'May enter',
 };
 
 export const LIST_HEAD_UI: Readonly<Record<SupportedLocale, ListHeadWords>> = {
