@@ -15,7 +15,7 @@
  * (POST /api/saldo `set-member`). The till decides.
  */
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupportedLocale } from '@numinia/domain';
 import type { CensusListMessages } from '../../../i18n/census-list';
 import type { SaldoMessages } from '../../../i18n/saldo';
@@ -28,6 +28,7 @@ import {
   seenAt,
   type CitizensSheet,
 } from '../../../lib/census-list';
+import type { ListHeadWords } from '../../../i18n/list-head';
 import { inOrder, type OrderValue } from '../../../lib/list-order';
 import { pageSessionClient } from '../../../lib/island-session';
 import { LunaEspera } from '../../chrome/LunaEspera';
@@ -47,6 +48,8 @@ const sortValue = (person: Citizen, key: SortKey): OrderValue =>
       : key === 'last'
         ? Date.parse(person.lastSeenAt)
         : person.organizations;
+
+import { WorldGlyph } from './WorldGlyph';
 
 type Sheet = { readonly at: 'waiting' } | { readonly at: 'loading' } | CitizensSheet;
 
@@ -90,22 +93,23 @@ export function CitizensList({
   locale,
   words,
   problems,
-  sortBy,
-  children,
+  list,
 }: {
   readonly locale: SupportedLocale;
   readonly words: CensusListMessages;
   /** The Saldo panel's sentences for the till's refusals: an add that is refused says why. */
   readonly problems: SaldoMessages['problems'];
-  /** «Ordenar por {c}», the same words as every list's head. */
-  readonly sortBy: string;
-  /** The search box's glyph, drawn by the page. */
-  readonly children?: ReactNode;
+  /** The words every list of the site shares: its bar, its views, its head. */
+  readonly list: ListHeadWords;
 }) {
   const [house, setHouse] = useState(false);
   const [sheet, setSheet] = useState<Sheet>({ at: 'waiting' });
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; down: boolean } | null>(null);
+  // Every list of the site opens as a grid; the rows are one press away.
+  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [belongs, setBelongs] = useState<'all' | 'with' | 'without'>('all');
+  const fold = useRef<HTMLDetailsElement>(null);
   const [more, setMore] = useState(false);
   const [status, setStatus] = useState('');
   const [adding, setAdding] = useState<Citizen | null>(null);
@@ -253,13 +257,57 @@ export function CitizensList({
     );
   };
 
+  // A press anywhere else closes the filter, as on every list.
+  useEffect(() => {
+    const away = (event: MouseEvent): void => {
+      const here = fold.current;
+      if (here?.open && event.target instanceof Node && !here.contains(event.target)) {
+        here.open = false;
+      }
+    };
+    document.addEventListener('click', away);
+    return () => document.removeEventListener('click', away);
+  }, []);
+
   const who = adding === null ? '' : personLines(adding).title;
+  // What the bar leaves of the page read, in the head's order.
+  const kept =
+    sheet.at !== 'ready'
+      ? []
+      : sheet.people.filter(
+          (person) => belongs === 'all' || (belongs === 'with') === person.organizations > 0,
+        );
+  const people =
+    sort === null ? kept : inOrder(kept, (person) => sortValue(person, sort.key), sort.down);
+  const actions = (person: Citizen, title: string) => (
+    <>
+      <button
+        type="button"
+        className="btn btn-silencioso"
+        aria-label={fill(words.copyLabel, { who: title })}
+        onClick={() => void copy(person)}
+        data-metric="census-citizen-copy"
+      >
+        {words.copy}
+      </button>
+      <button
+        type="button"
+        className="btn btn-fantasma btn-icono"
+        aria-label={fill(words.addLabel, { who: title })}
+        data-tip={words.add}
+        onClick={(event) => open(person, event.currentTarget)}
+        data-metric="census-citizen-add"
+      >
+        <WorldGlyph name="user-plus" />
+      </button>
+    </>
+  );
 
   return (
     <div className="censo-lista" data-citizens-list>
       <div className="lista-barra">
         <form className="busca" role="search" onSubmit={(event) => event.preventDefault()}>
-          {children}
+          <WorldGlyph name="magnifying-glass" size={20} />
           <input
             aria-label={words.searchLabel}
             id="censo-buscar"
@@ -273,6 +321,62 @@ export function CitizensList({
             data-metric="census-citizens-search"
           />
         </form>
+        <details className="filtro-plegado" ref={fold}>
+          <summary data-metric="census-citizens-filter-open">
+            <WorldGlyph name="funnel" />
+            <span>
+              {belongs === 'all'
+                ? list.filterLabel
+                : belongs === 'with'
+                  ? list.withCommunity
+                  : list.withoutCommunity}
+            </span>
+            <WorldGlyph name="caret-down" />
+          </summary>
+          <div className="filtro-opciones" role="group" aria-label={list.filterLabel}>
+            {(
+              [
+                ['all', list.filterAll],
+                ['with', list.withCommunity],
+                ['without', list.withoutCommunity],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={belongs === key}
+                data-belongs={key}
+                onClick={() => {
+                  setBelongs(key);
+                  if (fold.current) fold.current.open = false;
+                }}
+                data-metric="census-citizens-filter"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </details>
+        <div className="vista" role="group" aria-label={list.viewLabel}>
+          {(
+            [
+              ['grid', list.viewGrid, 'squares-four'],
+              ['list', list.viewList, 'list'],
+            ] as const
+          ).map(([key, label, glyph]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={view === key}
+              data-view={key}
+              onClick={() => setView(key)}
+              data-metric="census-citizens-view"
+            >
+              <WorldGlyph name={glyph} />
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <p className="censo-estado" role="status" data-citizens-status>
@@ -301,110 +405,126 @@ export function CitizensList({
       {sheet.at === 'ready' && sheet.people.length === 0 && (
         <p className="estado">{query.trim() === '' ? words.empty : words.noMatch}</p>
       )}
-      {sheet.at === 'ready' && sheet.people.length > 0 && (
+      {sheet.at === 'ready' && sheet.people.length > 0 && people.length === 0 && (
+        <p className="estado">{words.noMatch}</p>
+      )}
+      {sheet.at === 'ready' && people.length > 0 && (
         <>
           <p className="censo-cuenta">
-            {fill(words.count, { shown: String(sheet.people.length), total: String(sheet.total) })}
+            {fill(words.count, { shown: String(people.length), total: String(sheet.total) })}
           </p>
-          <div className="censo-tabla" role="region" aria-label={words.title} tabIndex={0}>
-            <table>
-              <thead>
-                <tr>
-                  {(
-                    [
-                      ['person', words.columns.person],
-                      ['first', words.columns.first],
-                      ['last', words.columns.last],
-                      ['organizations', words.columns.organizations],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <th
-                      key={key}
-                      scope="col"
-                      aria-sort={
-                        sort?.key === key ? (sort.down ? 'descending' : 'ascending') : undefined
-                      }
-                    >
-                      <button
-                        type="button"
-                        className="lista-orden"
-                        title={sortBy.replace('{c}', label.toLowerCase())}
-                        onClick={() => setSort({ key, down: sort?.key === key && !sort.down })}
-                        data-metric="census-citizens-sort"
-                      >
-                        {label}
-                      </button>
-                    </th>
-                  ))}
-                  <th scope="col">
-                    <span className="sr-only">{words.columns.actions}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {(sort === null
-                  ? sheet.people
-                  : inOrder(sheet.people, (person) => sortValue(person, sort.key), sort.down)
-                ).map((person) => {
-                  const lines = personLines(person);
-                  return (
-                    <tr key={person.wallet} data-citizen={person.wallet}>
-                      <td>
-                        <span className="censo-persona">
-                          <Face person={person} />
-                          <span className="censo-quien">
-                            <span className={lines.sub === null ? 'mono' : 'censo-nombre'}>
-                              {lines.title}
-                            </span>
-                            {lines.sub !== null && (
-                              <span className="mono censo-sub">{lines.sub}</span>
-                            )}
-                          </span>
+          {view === 'grid' && (
+            <ul className="censo-rejilla" data-citizens-grid>
+              {people.map((person) => {
+                const lines = personLines(person);
+                return (
+                  <li key={person.wallet} data-citizen={person.wallet}>
+                    <span className="censo-persona">
+                      <Face person={person} />
+                      <span className="censo-quien">
+                        <span className={lines.sub === null ? 'mono' : 'censo-nombre'}>
+                          {lines.title}
                         </span>
-                      </td>
-                      <td data-label={words.columns.first}>
-                        <time dateTime={person.firstSeenAt}>
-                          {seenAt(person.firstSeenAt, locale)}
-                        </time>
-                      </td>
-                      <td data-label={words.columns.last}>
+                        {lines.sub !== null && <span className="mono censo-sub">{lines.sub}</span>}
+                      </span>
+                    </span>
+                    <dl>
+                      <dt>{words.columns.last}</dt>
+                      <dd>
                         <time dateTime={person.lastSeenAt}>
                           {seenAt(person.lastSeenAt, locale)}
                         </time>
-                      </td>
-                      <td
-                        className="censo-num"
-                        data-label={words.columns.organizations}
-                        data-citizen-orgs
-                      >
+                      </dd>
+                      <dt>{words.columns.organizations}</dt>
+                      <dd className="censo-num" data-citizen-orgs>
                         {person.organizations}
-                      </td>
-                      <td className="censo-acciones">
+                      </dd>
+                    </dl>
+                    <div className="censo-acciones">{actions(person, lines.title)}</div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {view === 'list' && (
+            <div className="censo-tabla" role="region" aria-label={words.title} tabIndex={0}>
+              <table>
+                <thead>
+                  <tr>
+                    {(
+                      [
+                        ['person', words.columns.person],
+                        ['first', words.columns.first],
+                        ['last', words.columns.last],
+                        ['organizations', words.columns.organizations],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <th
+                        key={key}
+                        scope="col"
+                        aria-sort={
+                          sort?.key === key ? (sort.down ? 'descending' : 'ascending') : undefined
+                        }
+                      >
                         <button
                           type="button"
-                          className="btn btn-silencioso"
-                          aria-label={fill(words.copyLabel, { who: lines.title })}
-                          onClick={() => void copy(person)}
-                          data-metric="census-citizen-copy"
+                          className="lista-orden"
+                          title={list.sortBy.replace('{c}', label.toLowerCase())}
+                          onClick={() => setSort({ key, down: sort?.key === key && !sort.down })}
+                          data-metric="census-citizens-sort"
                         >
-                          {words.copy}
+                          {label}
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn-fantasma"
-                          aria-label={fill(words.addLabel, { who: lines.title })}
-                          onClick={(event) => open(person, event.currentTarget)}
-                          data-metric="census-citizen-add"
+                      </th>
+                    ))}
+                    <th scope="col">
+                      <span className="sr-only">{words.columns.actions}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {people.map((person) => {
+                    const lines = personLines(person);
+                    return (
+                      <tr key={person.wallet} data-citizen={person.wallet}>
+                        <td>
+                          <span className="censo-persona">
+                            <Face person={person} />
+                            <span className="censo-quien">
+                              <span className={lines.sub === null ? 'mono' : 'censo-nombre'}>
+                                {lines.title}
+                              </span>
+                              {lines.sub !== null && (
+                                <span className="mono censo-sub">{lines.sub}</span>
+                              )}
+                            </span>
+                          </span>
+                        </td>
+                        <td data-label={words.columns.first}>
+                          <time dateTime={person.firstSeenAt}>
+                            {seenAt(person.firstSeenAt, locale)}
+                          </time>
+                        </td>
+                        <td data-label={words.columns.last}>
+                          <time dateTime={person.lastSeenAt}>
+                            {seenAt(person.lastSeenAt, locale)}
+                          </time>
+                        </td>
+                        <td
+                          className="censo-num"
+                          data-label={words.columns.organizations}
+                          data-citizen-orgs
                         >
-                          {words.add}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          {person.organizations}
+                        </td>
+                        <td className="censo-acciones">{actions(person, lines.title)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
           {sheet.next !== null && (
             <button
               type="button"

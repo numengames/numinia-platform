@@ -36,6 +36,11 @@ export interface ListHeadWords {
   readonly charts: string;
   readonly byServer: string;
   readonly serversRoom: string;
+  readonly viewLabel: string;
+  readonly viewGrid: string;
+  readonly viewList: string;
+  readonly withCommunity: string;
+  readonly withoutCommunity: string;
 }
 
 const es: ListHeadWords = {
@@ -67,6 +72,11 @@ const es: ListHeadWords = {
   charts: 'Gráficas',
   byServer: 'En marcha, por servidor',
   serversRoom: 'Abrir la sala de servidores',
+  viewLabel: 'Vista',
+  viewGrid: 'Cuadrícula',
+  viewList: 'Lista',
+  withCommunity: 'Con comunidad',
+  withoutCommunity: 'Sin comunidad',
 };
 
 const en: ListHeadWords = {
@@ -98,6 +108,11 @@ const en: ListHeadWords = {
   charts: 'Charts',
   byServer: 'Running, by server',
   serversRoom: 'Open the servers room',
+  viewLabel: 'View',
+  viewGrid: 'Grid',
+  viewList: 'List',
+  withCommunity: 'In a community',
+  withoutCommunity: 'In no community',
 };
 
 export const LIST_HEAD_UI: Readonly<Record<SupportedLocale, ListHeadWords>> = {

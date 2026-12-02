@@ -22,7 +22,6 @@ import { REGISTER } from '../../communities/register';
 import { CensusPanel } from './CensusPanel';
 import { CensusRequests } from './CensusRequests';
 import { CitizensList } from './CitizensList';
-import Icon from '../../chrome/Icon.astro';
 import { LIST_HEAD_UI } from '../../../i18n/list-head';
 import '../../../styles/list-bar.css';
 import '../../saldo/saldo.css';
@@ -76,17 +75,14 @@ const labels = {
     hidden
   >
     <h2 id="censo-entradas-titulo">{listWords.title}</h2>
-    <p class="intro">{listWords.intro}</p>
-    <p class="censo-antes" data-citizens-before>{listWords.before}</p>
     <CitizensList
       client:load
       locale={locale}
       words={listWords}
       problems={SALDO_UI[locale].problems}
-      sortBy={LIST_HEAD_UI[locale].sortBy}
-    >
-      <Icon name="magnifying-glass" size={20} />
-    </CitizensList>
+      list={LIST_HEAD_UI[locale]}
+    />
+    <p class="censo-antes" data-citizens-before>{listWords.before}</p>
   </section>
   <CensusPanel client:load labels={labels} ranks={ranks} />
 </LapShell>
@@ -171,6 +167,77 @@ const labels = {
   .censo-tabla [aria-sort='descending'] .lista-orden::after {
     border-top-color: currentColor;
     transform: translateY(2px);
+  }
+  /* The bar's filter and views: the room's own buttons, drawn as on every list. */
+  .censo-lista .filtro-opciones button {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 var(--s3);
+    border: 1px solid transparent;
+    border-radius: var(--radio-control);
+    background: none;
+    color: var(--texto);
+    font: 400 0.95rem var(--sans);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .censo-lista .filtro-opciones button:hover,
+  .censo-lista .filtro-opciones button[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--enlace) 12%, transparent);
+  }
+  /* The grid: a card a person — the face, the name, when, how many communities, what to do. */
+  .censo-rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    gap: var(--s4);
+    margin: 0 0 var(--s4);
+    padding: 0;
+    list-style: none;
+  }
+  .censo-rejilla li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    min-width: 0;
+    padding: var(--s4);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-marco);
+    background: var(--superficie);
+  }
+  .censo-rejilla .censo-cara {
+    width: 48px;
+    height: 48px;
+  }
+  .censo-rejilla dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px var(--s3);
+    margin: 0;
+    font-size: 0.875rem;
+  }
+  .censo-rejilla dt {
+    color: var(--texto-2);
+  }
+  .censo-rejilla dd {
+    margin: 0;
+    text-align: right;
+  }
+  .censo-rejilla .censo-acciones {
+    margin-top: auto;
+    padding-top: var(--s2);
+    justify-content: space-between;
+    align-items: center;
+  }
+  .censo-lista .btn-icono {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .censo-tabla .censo-acciones {
+    flex-wrap: nowrap;
+    align-items: center;
   }
   .censo-estado:empty {
     display: none;
