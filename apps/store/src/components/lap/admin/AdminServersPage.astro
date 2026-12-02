@@ -47,10 +47,15 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
           <Icon name="list" size={16} />
           {w.viewList}
         </button>
+        <button type="button" aria-pressed="false" data-view="chart" data-metric="servers-view">
+          <Icon name="chart-bar" size={16} />
+          {w.viewChart}
+        </button>
       </div>
     </ListBar>
     <p class="small texto-2" data-servers-note aria-live="polite">{w.reading}</p>
     <div class="rejilla" id="servers" data-view="grid"></div>
+    <p class="small texto-2 srv-carga">{w.loadNote}</p>
     <p class="small texto-2" data-servers-none hidden>{w.none}</p>
   </div>
   <script is:inline type="application/json" data-servers-words set:html={json(w)} />
@@ -107,6 +112,9 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
   :global(.tarjeta.srv .srv-dato dt) {
     color: var(--texto-2);
   }
+  :global(.tarjeta.srv .srv-dato[data-warn] dd) {
+    font-weight: 700;
+  }
   :global(.tarjeta.srv .srv-dato dd) {
     margin: 0;
     text-align: right;
@@ -117,6 +125,71 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
   :global(.tarjeta.srv .srv-enlace) {
     margin-top: var(--s2);
     align-self: flex-start;
+  }
+  /* The charts: the same cards, their facts swapped for bars and a row of squares, one per world. */
+  .srv-carga {
+    display: none;
+  }
+  :global(.tarjeta.srv .srv-graf) {
+    display: grid;
+    gap: var(--s3);
+    margin-top: var(--s3);
+  }
+  /* A card draws the two that matter most and its worlds; the charts view, all of them and no words. */
+  :global(#servers:not([data-view='chart']) .srv-medida:not([data-core])),
+  :global(#servers[data-view='chart'] .srv-datos),
+  :global(#servers[data-view='chart'] .srv-nota),
+  :global(#servers[data-view='grid'] .srv-dato[data-row]),
+  :global(#servers[data-view='list'] .srv-graf) {
+    display: none;
+  }
+  :global(#servers[data-view='chart']) ~ .srv-carga {
+    display: block;
+    margin: 0;
+  }
+  :global(.srv-medida) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px var(--s3);
+    font-size: 0.875rem;
+  }
+  :global(.srv-medida-n) {
+    color: var(--texto-2);
+  }
+  :global(.srv-medida-v) {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  :global(.srv-barra) {
+    grid-column: 1 / -1;
+    height: 8px;
+    border-radius: var(--radio-completo);
+    background: color-mix(in srgb, var(--texto) 12%, transparent);
+    overflow: hidden;
+  }
+  :global(.srv-barra > span) {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--enlace);
+  }
+  :global(.srv-barra[data-warn] > span) {
+    background: var(--numinia-color-danger);
+  }
+  :global(.srv-mapa) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  :global(.srv-mapa > span) {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    border: 1.5px solid var(--texto-2);
+  }
+  :global(.srv-mapa > span[data-on]) {
+    border-color: var(--enlace);
+    background: var(--enlace);
   }
   /* The list: the same cards as rows, one under another. */
   :global(#servers[data-view='list']) {

@@ -53,6 +53,7 @@ import {
   readEngines,
   readHeartbeat,
   readImportRule,
+  readDisk,
   readImports,
   readListens,
   readMachine,
@@ -1122,6 +1123,35 @@ describe('reading a machine', () => {
     });
     const view = await readMachine(door.fetch, 'open-1');
     expect(view.open && view.imports).toEqual({ zipMaxBytes: 2147483648 });
+  });
+
+  it('says how much disk its machine has left, when its door says so', async () => {
+    const disk = { freeBytes: 5_000, totalBytes: 40_000, usedPct: 87.5, state: 'warn' };
+    const door = fakeFetch((url) => {
+      if (url === WORLDS) return json({ worlds: [] });
+      if (url === MACHINE) return json({ ...BEAT, disk });
+      return json({ entries: [] });
+    });
+    const read = await readMachine(door.fetch, 'open-1');
+    expect(read.open && read.disk).toEqual({ freeBytes: 5_000, totalBytes: 40_000 });
+    expect(gatherFleet([read]).machines[0]?.disk).toEqual({ freeBytes: 5_000, totalBytes: 40_000 });
+    expect(readDisk({ disk: { freeBytes: 0, totalBytes: 1 } })).toEqual({
+      freeBytes: 0,
+      totalBytes: 1,
+    });
+    for (const odd of [
+      { freeBytes: 2, totalBytes: 1 },
+      { freeBytes: 1, totalBytes: 0 },
+      { freeBytes: -1, totalBytes: 4 },
+      { freeBytes: 1.5, totalBytes: 4 },
+      { freeBytes: '1', totalBytes: 4 },
+      { freeBytes: 1 },
+      'full',
+    ]) {
+      expect(readDisk({ disk: odd })).toBeNull();
+    }
+    expect(readDisk({})).toBeNull();
+    expect(readDisk(null)).toBeNull();
   });
 
   it('says which engines its machine runs and whether it takes updates', async () => {

@@ -31,6 +31,81 @@ function line(label: string, value: string): HTMLElement {
   return row;
 }
 
+/** One measure of the charts view: its name, its figure in words and, when there is a whole to compare with, a bar. */
+function gauge(
+  label: string,
+  value: string,
+  share: number | null,
+  core = false,
+  fills = true,
+): HTMLElement {
+  const row = el('div', 'srv-medida');
+  // The two every card draws; the rest only the charts view.
+  if (core) row.dataset.core = '';
+  row.append(el('span', 'srv-medida-n', label), el('span', 'srv-medida-v', value));
+  if (share !== null) {
+    const bar = el('span', 'srv-barra');
+    const fill = el('span', '');
+    const part = Math.min(1, Math.max(0, share));
+    fill.style.width = `${Math.round(part * 100)}%`;
+    // Only what fills up warns: all of a server's worlds running is no trouble.
+    if (fills && part > 0.85) bar.dataset.warn = '';
+    bar.append(fill);
+    row.append(bar);
+  }
+  return row;
+}
+
+/** The charts view of a server: its measures as bars and its worlds as a row of squares. */
+function serverChart(card: ServerCard, w: ServersWords): HTMLElement {
+  const box = el('div', 'srv-graf');
+  const round = (value: number): string => String(Math.round(value * 10) / 10);
+  const of = (used: number, whole: number | null, unit: string): [string, number | null] =>
+    whole === null
+      ? [w.reserved.replace('{n}', round(used)).replace('{u}', unit), null]
+      : [
+          w.reservedOf
+            .replace('{n}', round(used))
+            .replace('{m}', round(whole))
+            .replace('{u}', unit),
+          whole > 0 ? used / whole : null,
+        ];
+  const { disk, facts: own } = card;
+  box.append(
+    gauge(
+      w.running,
+      w.runningOf.replace('{n}', String(card.running)).replace('{m}', String(card.worlds.length)),
+      card.worlds.length > 0 ? card.running / card.worlds.length : null,
+      true,
+      false,
+    ),
+    disk === null
+      ? gauge(w.diskUsed, w.missing, null, true)
+      : gauge(
+          w.diskUsed,
+          ...of((disk.totalBytes - disk.freeBytes) / 1e9, disk.totalBytes / 1e9, w.gb),
+          true,
+        ),
+    gauge(w.memory, ...of(card.reservedGb, own.ramGb, w.gb)),
+    gauge(w.cpu, ...of(card.reservedCpus, own.vcores, w.cores)),
+    gauge(w.people, String(card.people), null),
+    gauge(w.ais, String(card.ais), null),
+  );
+  if (card.worlds.length > 0) {
+    const map = el('div', 'srv-mapa');
+    map.setAttribute('role', 'img');
+    map.setAttribute('aria-label', w.worldsMap);
+    for (const world of card.worlds) {
+      const cell = el('span', '');
+      cell.title = `${world.title} · ${w.status[world.status]}`;
+      if (world.status === 'running') cell.dataset.on = '';
+      map.append(cell);
+    }
+    box.append(map);
+  }
+  return box;
+}
+
 function serverCard(card: ServerCard, w: ServersWords): HTMLElement {
   const link = el('a', 'tarjeta srv');
   link.href = `?s=${encodeURIComponent(card.id)}`;
@@ -40,12 +115,49 @@ function serverCard(card: ServerCard, w: ServersWords): HTMLElement {
   const state = el('p', 'srv-estado', w.state[card.state]);
   state.dataset.state = card.state;
   const facts = el('dl', 'srv-datos');
+  const gb = (bytes: number): string => String(Math.round(bytes / 1e9));
+  const { facts: own, disk } = card;
+  const place = [own.provider, own.country].filter((part) => part !== null).join(' · ');
+  const size =
+    own.model === null
+      ? null
+      : [
+          own.model,
+          own.vcores === null ? null : `${own.vcores} vCPU`,
+          own.ramGb === null ? null : `${own.ramGb} GB`,
+        ]
+          .filter((part) => part !== null)
+          .join(' · ');
+  // Less than 15 % free: the line says so in words and with weight.
+  const low = disk !== null && disk.freeBytes / disk.totalBytes < 0.15;
+  const room =
+    disk === null
+      ? w.missing
+      : w.diskOf.replace('{f}', gb(disk.freeBytes)).replace('{t}', gb(disk.totalBytes));
+  const free = line(w.disk, low ? w.diskLow.replace('{v}', room) : room);
+  if (low) free.dataset.warn = '';
+  // Drawn as bars on the card; kept as words for the list.
+  free.dataset.row = '';
+  const runs = line(
+    w.running,
+    w.runningOf.replace('{n}', String(card.running)).replace('{m}', String(card.worlds.length)),
+  );
+  runs.dataset.row = '';
   facts.append(
-    line(w.worlds, String(card.worlds.length)),
+    runs,
+    line(w.fits, card.fits === null ? w.missing : String(card.fits)),
     line(w.people, String(card.people)),
+    free,
+    line(w.provider, place === '' ? w.missing : place),
+    line(w.model, size ?? w.missing),
+    line(
+      w.cost,
+      own.eurMonth === null ? w.missing : w.perMonth.replace('{n}', String(own.eurMonth)),
+    ),
+    line(w.renews, own.renewsOn ?? w.missing),
     line(w.engine, card.engines.length > 0 ? card.engines.join(', ') : w.engineUnknown),
   );
-  body.append(state, el('h3', '', card.id), facts);
+  body.append(state, el('h3', '', card.id), serverChart(card, w), facts);
   if (card.state === 'hand') body.append(el('p', 'small texto-2 srv-nota', w.handNote));
   if (card.reason !== null) body.append(el('p', 'small texto-2 srv-nota', card.reason));
   link.append(body);
@@ -121,6 +233,9 @@ export function startServersRoom(): void {
     const chosen = new URLSearchParams(location.search).get('s');
     const one = chosen === null ? undefined : cards.find((card) => card.id === chosen);
     const head = room.querySelector<HTMLElement>('[data-servers-one]');
+    // The charts are of servers: inside one server the view falls back to its worlds' cards.
+    const chart = room.querySelector<HTMLElement>('[data-view="chart"]');
+    if (chart) chart.hidden = one !== undefined;
     grid.replaceChildren();
     if (one === undefined) {
       grid.append(...cards.map((card) => serverCard(card, w)));

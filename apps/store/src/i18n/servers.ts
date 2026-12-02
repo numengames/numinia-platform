@@ -24,6 +24,29 @@ export interface ServersWords {
   readonly people: string;
   readonly engine: string;
   readonly engineUnknown: string;
+  readonly running: string;
+  readonly runningOf: string;
+  readonly provider: string;
+  readonly model: string;
+  readonly disk: string;
+  readonly diskOf: string;
+  readonly diskLow: string;
+  readonly cost: string;
+  readonly perMonth: string;
+  readonly renews: string;
+  readonly fits: string;
+  readonly missing: string;
+  readonly viewChart: string;
+  readonly ais: string;
+  readonly diskUsed: string;
+  readonly memory: string;
+  readonly cpu: string;
+  readonly reserved: string;
+  readonly reservedOf: string;
+  readonly gb: string;
+  readonly cores: string;
+  readonly worldsMap: string;
+  readonly loadNote: string;
   readonly back: string;
   readonly worldsOf: string;
   readonly noWorlds: string;
@@ -50,6 +73,30 @@ const es: ServersWords = {
   people: 'Dentro ahora',
   engine: 'Motor',
   engineUnknown: 'Sin dato',
+  running: 'En marcha',
+  runningOf: '{n} de {m}',
+  provider: 'Proveedor',
+  model: 'Máquina',
+  disk: 'Disco libre',
+  diskOf: '{f} GB de {t} GB',
+  diskLow: '{v} · queda poco',
+  cost: 'Coste',
+  perMonth: '{n} € al mes',
+  renews: 'Renovación',
+  fits: 'Caben en marcha',
+  missing: 'Falta el dato',
+  viewChart: 'Gráficas',
+  ais: 'IA dentro',
+  diskUsed: 'Disco usado',
+  memory: 'Memoria reservada',
+  cpu: 'Procesador reservado',
+  reserved: '{n} {u} · falta el total',
+  reservedOf: '{n} de {m} {u}',
+  gb: 'GB',
+  cores: 'núcleos',
+  worldsMap: 'Sus mundos: lleno, en marcha; hueco, parado',
+  loadNote:
+    'Memoria y procesador son lo que reservan los mundos en marcha, no la carga medida: las máquinas aún no la publican.',
   back: 'Todos los servidores',
   worldsOf: 'Los mundos de este servidor',
   noWorlds: 'Este servidor no lleva ningún mundo.',
@@ -82,6 +129,30 @@ const en: ServersWords = {
   people: 'Inside now',
   engine: 'Engine',
   engineUnknown: 'Not known',
+  running: 'Running',
+  runningOf: '{n} of {m}',
+  provider: 'Provider',
+  model: 'Machine',
+  disk: 'Free disk',
+  diskOf: '{f} GB of {t} GB',
+  diskLow: '{v} · running low',
+  cost: 'Cost',
+  perMonth: '€{n} a month',
+  renews: 'Renews',
+  fits: 'Fit running',
+  missing: 'Not written yet',
+  viewChart: 'Charts',
+  ais: 'AIs inside',
+  diskUsed: 'Disk used',
+  memory: 'Memory reserved',
+  cpu: 'Processor reserved',
+  reserved: '{n} {u} · total not written',
+  reservedOf: '{n} of {m} {u}',
+  gb: 'GB',
+  cores: 'cores',
+  worldsMap: 'Its worlds: filled, running; hollow, stopped',
+  loadNote:
+    'Memory and processor are what the running worlds reserve, not measured load: the machines do not publish it yet.',
   back: 'Every server',
   worldsOf: 'The worlds on this server',
   noWorlds: 'This server holds no world.',
