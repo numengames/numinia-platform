@@ -34,6 +34,8 @@ import { discoverWords } from '../../i18n/discover';
 import { worldHref } from '../../lib/mundos';
 import FilterFold from '../chrome/FilterFold.astro';
 import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
+import ListHead from '../chrome/ListHead.astro';
+import { LIST_HEAD_UI } from '../../i18n/list-head';
 import ListBar from '../chrome/ListBar.astro';
 import { loadWorldIndex } from './world-index-data';
 import WorldCard from './WorldCard.astro';
@@ -161,6 +163,19 @@ const chipName = {
 
   {
     cards.length > 0 ? (
+      <ListHead
+        rows="#mundos"
+        label={LIST_HEAD_UI[locale].label}
+        sortBy={LIST_HEAD_UI[locale].sortBy}
+        metric="worlds-sort"
+        template="7.5rem minmax(0, 1.2fr) minmax(0, 1.4fr) 4rem 13rem"
+        columns={[
+          { key: 'state', label: LIST_HEAD_UI[locale].state, numeric: true },
+          { key: 'world', label: LIST_HEAD_UI[locale].world },
+          { key: 'owner', label: LIST_HEAD_UI[locale].owner },
+          { key: 'inside', label: LIST_HEAD_UI[locale].inside, numeric: true },
+        ]}
+      />
       <div class="mundos-rejilla" id="mundos" data-world-grid data-own={mine ? 'mine' : 'all'} data-yours={you.yoursMark}>
         {cards.map((card) => (
           <WorldCard card={card} locale={locale} />
@@ -321,6 +336,10 @@ const chipName = {
   .mundos-rejilla > :global([hidden]) {
     display: none;
   }
+  /* The head stands only over the rows. */
+  :global(.lista-cabecera:not(:has(~ [data-view='list']))) {
+    display: none;
+  }
   /* The list: one row per world — its state, its name, whose it is, who is inside, the way in. */
   .mundos-rejilla[data-view='list'] {
     grid-template-columns: minmax(0, 1fr);
@@ -330,17 +349,23 @@ const chipName = {
   .mundos-rejilla[data-view='list'] :global(.mundo-t) {
     flex-direction: row;
     align-items: center;
-    gap: var(--s3);
-    padding: var(--s2);
+    gap: var(--s4);
+    padding: var(--s2) var(--s3);
     border: 0;
     border-bottom: 1px solid var(--linea);
     border-radius: 0;
     box-shadow: none;
     background: none;
   }
-  .mundos-rejilla[data-view='list'] :global(.mt-portada),
-  .mundos-rejilla[data-view='list'] :global(.mt-datos) {
+  .mundos-rejilla[data-view='list'] :global(.mt-portada) {
     display: none;
+  }
+  .mundos-rejilla[data-view='list'] :global(.mt-datos) {
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
   .mundos-rejilla[data-view='list'] :global(.mt-estado) {
     position: static;
@@ -349,22 +374,30 @@ const chipName = {
   }
   .mundos-rejilla[data-view='list'] :global(.mt-cuerpo) {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1.4fr) auto;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 4rem 13rem;
     align-items: center;
-    gap: var(--s2) var(--s4);
+    gap: var(--s1) var(--s4);
     padding: 0;
+    min-width: 0;
   }
   .mundos-rejilla[data-view='list'] :global(.mt-nombre) {
+    grid-column: 1;
+    grid-row: 1;
     font-size: 1rem;
   }
   .mundos-rejilla[data-view='list'] :global(.tuyo) {
+    grid-column: 1;
+    grid-row: 2;
     margin: 0;
   }
   .mundos-rejilla[data-view='list'] :global(.de) {
-    grid-column: 3;
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
   }
   .mundos-rejilla[data-view='list'] :global(.mt-acc) {
     grid-column: 4;
+    grid-row: 1;
     margin: 0;
     padding: 0;
     flex-wrap: nowrap;
@@ -383,9 +416,9 @@ const chipName = {
       grid-template-columns: minmax(0, 1fr);
       width: 100%;
     }
-    .mundos-rejilla[data-view='list'] :global(.de),
-    .mundos-rejilla[data-view='list'] :global(.mt-acc) {
+    .mundos-rejilla[data-view='list'] :global(.mt-cuerpo) > :global(*) {
       grid-column: 1;
+      grid-row: auto;
     }
   }
   .lista-cab.sola {

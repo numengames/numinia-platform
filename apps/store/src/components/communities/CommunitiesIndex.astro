@@ -43,6 +43,8 @@ import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
 import FilterFold from '../chrome/FilterFold.astro';
 import Icon from '../chrome/Icon.astro';
 import ListBar from '../chrome/ListBar.astro';
+import ListHead from '../chrome/ListHead.astro';
+import { LIST_HEAD_UI } from '../../i18n/list-head';
 import CommunityCard from './CommunityCard.astro';
 import CommunityOverlay from './CommunityOverlay.astro';
 import Countdown from './Countdown.astro';
@@ -198,6 +200,19 @@ const lead = mine ? ui.belongLead : ui.indexLead;
         })}</span
       >
     </p>
+  <ListHead
+    rows="#communities"
+    label={LIST_HEAD_UI[locale].label}
+    sortBy={LIST_HEAD_UI[locale].sortBy}
+    metric="communities-sort"
+    template="minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.6fr)"
+    columns={[
+      { key: 'name', label: LIST_HEAD_UI[locale].name },
+      { key: 'kind', label: LIST_HEAD_UI[locale].kind },
+      { key: 'place', label: LIST_HEAD_UI[locale].place },
+      { key: 'next', label: LIST_HEAD_UI[locale].next, numeric: true },
+    ]}
+  />
   <div class="rejilla" id="communities" data-own={mine ? 'mine' : 'all'}>
     {
       listed.map((community) => (
@@ -354,6 +369,10 @@ const lead = mine ? ui.belongLead : ui.indexLead;
   }
   .lugares {
     display: contents;
+  }
+  /* The head stands only over the rows. */
+  :global(.lista-cabecera:not(:has(~ [data-view='list']))) {
+    display: none;
   }
   /* The list: one row per community — name, kind, place, next encounter; no picture, no summary. */
   :global(.rejilla[data-view='list']) {

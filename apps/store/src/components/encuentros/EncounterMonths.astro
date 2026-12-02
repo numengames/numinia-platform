@@ -11,6 +11,9 @@ import type { CommunitiesMessages } from '../../i18n/communities';
 import { dayAndMonth, pick, ritualEndMs } from '../../lib/communities';
 import type { MonthGroup } from '../../lib/encuentros';
 import Icon from '../chrome/Icon.astro';
+import ListHead from '../chrome/ListHead.astro';
+import { LIST_HEAD_UI } from '../../i18n/list-head';
+import type { SupportedLocale } from '@numinia/domain';
 import { communityOf } from '../communities/register';
 
 interface Props {
@@ -25,8 +28,29 @@ interface Props {
   scope?: string;
 }
 const { groups, locale, prefix, ui, metric, ics, scope = 'mes' } = Astro.props;
+const h = LIST_HEAD_UI[locale as SupportedLocale] ?? LIST_HEAD_UI.en;
 ---
 
+{
+  groups.length > 0 && (
+    <ListHead
+      rows={`[data-list-rows="${scope}"]`}
+      groups=".mes-lista"
+      groupKey="date"
+      label={h.label}
+      sortBy={h.sortBy}
+      metric={`${metric}-sort`}
+      template="64px auto minmax(0, 1fr) auto"
+      columns={[
+        { key: 'date', label: h.date, numeric: true },
+        { key: 'encounter', label: h.encounter },
+        { key: 'community', label: h.community },
+        { key: 'mode', label: h.mode },
+      ]}
+    />
+  )
+}
+<div data-list-rows={scope}>
 {
   groups.map((group) => (
     <section class="mes-lista" aria-labelledby={`${scope}-${group.key}`}>
@@ -35,7 +59,15 @@ const { groups, locale, prefix, ui, metric, ics, scope = 'mes' } = Astro.props;
         {group.rituals.map((ritual) => {
           const date = dayAndMonth(ritual, locale);
           return (
-            <li data-enc-row={ritual.id} data-enc-row-mode={ritual.mode ?? ''} data-until={ritualEndMs(ritual)}>
+            <li
+              data-enc-row={ritual.id}
+              data-enc-row-mode={ritual.mode ?? ''}
+              data-until={ritualEndMs(ritual)}
+              data-sort-date={Date.parse(ritual.start)}
+              data-sort-encounter={pick(ritual.title, locale)}
+              data-sort-community={ritual.city ? ui.ofTheCity : communityOf(ritual.community).name}
+              data-sort-mode={ritual.mode ? ui.modes[ritual.mode] : undefined}
+            >
               <span class="fecha">
                 <b>{date.day}</b>
                 {date.month}
@@ -70,6 +102,7 @@ const { groups, locale, prefix, ui, metric, ics, scope = 'mes' } = Astro.props;
     </section>
   ))
 }
+</div>
 
 <script>
   // The bar: the box and the mode filter narrow the list's rows; a month left with none hides.

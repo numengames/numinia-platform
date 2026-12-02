@@ -6,7 +6,14 @@
  * filters whatever is drawn. Text is only ever set as text.
  */
 import type { ServersWords } from '../i18n/servers';
-import { serverCards, serverSearch, type ServerCard, type ServerWorld } from '../lib/servers';
+import {
+  serverCards,
+  serverSearch,
+  sortServers,
+  type ServerCard,
+  type ServerSort,
+  type ServerWorld,
+} from '../lib/servers';
 import type { MachineSummary, WorldRow } from '../lib/worlds';
 
 interface Answer {
@@ -29,6 +36,140 @@ function line(label: string, value: string): HTMLElement {
   const row = el('div', 'srv-dato');
   row.append(el('dt', '', label), el('dd', '', value));
   return row;
+}
+
+const gigas = (bytes: number): string => String(Math.round(bytes / 1e9));
+
+function costOf(card: ServerCard, w: ServersWords): string {
+  const { eurMonth } = card.facts;
+  return eurMonth === null
+    ? w.missing
+    : w.perMonth.replace(
+        '{n}',
+        eurMonth.toLocaleString(document.documentElement.lang, { minimumFractionDigits: 2 }),
+      );
+}
+
+function renewalOf(card: ServerCard, w: ServersWords): string {
+  const { monthly, renewsOn } = card.facts;
+  if (monthly) return renewsOn === null ? w.monthly : w.monthlyOn.replace('{d}', renewsOn);
+  return renewsOn ?? w.missing;
+}
+
+function modelOf(card: ServerCard, w: ServersWords): string {
+  const own = card.facts;
+  if (own.model === null) return w.missing;
+  const size = [
+    own.model,
+    own.vcores === null ? null : `${own.vcores} vCPU`,
+    own.ramGb === null ? null : `${own.ramGb} GB`,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ');
+  return own.unconfirmed ? w.unconfirmed.replace('{v}', size) : size;
+}
+
+/** The provider and its country, as a link out to the provider's own site when it has one. */
+function providerOf(card: ServerCard, w: ServersWords): HTMLElement | string {
+  const own = card.facts;
+  const place = [own.provider, own.country].filter((part) => part !== null).join(' · ');
+  if (place === '') return w.missing;
+  if (own.providerUrl === undefined) return place;
+  const out = el('a', 'srv-fuera', place);
+  out.href = own.providerUrl;
+  out.target = '_blank';
+  out.rel = 'noopener';
+  out.dataset.metric = 'servers-provider';
+  return out;
+}
+
+function cell(content: HTMLElement | string, warn = false): HTMLElement {
+  const td = el('td', '');
+  td.append(content);
+  if (warn) td.dataset.warn = '';
+  return td;
+}
+
+/** A server as a row of the list: the same facts as its card, one per column. */
+function serverRow(card: ServerCard, w: ServersWords): HTMLElement {
+  const row = el('tr', '');
+  row.dataset.search = serverSearch(card);
+  const open = el('a', '', card.id);
+  open.href = `?s=${encodeURIComponent(card.id)}`;
+  open.dataset.metric = 'servers-open';
+  const name = el('th', '');
+  name.scope = 'row';
+  name.append(open);
+  const state = el('span', 'srv-estado', w.state[card.state]);
+  state.dataset.state = card.state;
+  const { disk } = card;
+  row.append(
+    name,
+    cell(state),
+    cell(
+      w.runningOf.replace('{n}', String(card.running)).replace('{m}', String(card.worlds.length)),
+    ),
+    cell(String(card.people)),
+    cell(
+      disk === null
+        ? w.missing
+        : w.diskOf.replace('{f}', gigas(disk.freeBytes)).replace('{t}', gigas(disk.totalBytes)),
+      disk !== null && disk.freeBytes / disk.totalBytes < 0.15,
+    ),
+    cell(providerOf(card, w)),
+    cell(modelOf(card, w)),
+    cell(costOf(card, w)),
+    cell(renewalOf(card, w)),
+  );
+  return row;
+}
+
+/** A world as a row of its server's list. */
+function worldRow(world: ServerWorld, w: ServersWords): HTMLElement {
+  const row = el('tr', '');
+  row.dataset.search = `${world.id} ${world.title} ${world.domain}`.toLowerCase();
+  const name = el('th', '', world.title);
+  name.scope = 'row';
+  const state = el('span', 'srv-estado', w.status[world.status]);
+  state.dataset.state = world.status === 'running' ? 'open' : 'closed';
+  const enter = el('a', '', world.domain);
+  enter.href = `https://${world.domain}/`;
+  enter.target = '_blank';
+  enter.rel = 'noopener';
+  enter.dataset.metric = 'servers-world-open';
+  row.append(
+    name,
+    cell(state),
+    cell(world.people === null ? w.engineUnknown : String(world.people)),
+    cell(enter),
+  );
+  return row;
+}
+
+/** The list's head: a column that can be put in order is a button; the one in use says which way. */
+function tableHead(
+  columns: readonly (readonly [string, ServerSort | null])[],
+  sort: { key: ServerSort; down: boolean } | null,
+  w: ServersWords,
+): HTMLElement {
+  const head = el('tr', '');
+  for (const [label, key] of columns) {
+    const th = el('th', '');
+    th.scope = 'col';
+    if (key === null || sort === null) {
+      th.textContent = label;
+    } else {
+      const button = el('button', 'srv-orden', label);
+      button.type = 'button';
+      button.dataset.sort = key;
+      button.dataset.metric = 'servers-sort';
+      button.title = w.sortBy.replace('{c}', label.toLowerCase());
+      th.append(button);
+      if (sort.key === key) th.setAttribute('aria-sort', sort.down ? 'descending' : 'ascending');
+    }
+    head.append(th);
+  }
+  return head;
 }
 
 /** One measure of the charts view: its name, its figure in words and, when there is a whole to compare with, a bar. */
@@ -107,10 +248,6 @@ function serverChart(card: ServerCard, w: ServersWords): HTMLElement {
 }
 
 function serverCard(card: ServerCard, w: ServersWords): HTMLElement {
-  const link = el('a', 'tarjeta srv');
-  link.href = `?s=${encodeURIComponent(card.id)}`;
-  link.dataset.search = serverSearch(card);
-  link.dataset.metric = 'servers-open';
   const body = el('div', 'cuerpo');
   const state = el('p', 'srv-estado', w.state[card.state]);
   state.dataset.state = card.state;
@@ -128,6 +265,23 @@ function serverCard(card: ServerCard, w: ServersWords): HTMLElement {
         ]
           .filter((part) => part !== null)
           .join(' · ');
+  // The card is not one link: its name opens the server (and stretches over the card), its provider goes out.
+  const link = el('article', 'tarjeta srv srv-servidor');
+  link.dataset.search = serverSearch(card);
+  const name = el('h3', '');
+  const open = el('a', 'srv-abre', card.id);
+  open.href = `?s=${encodeURIComponent(card.id)}`;
+  open.dataset.metric = 'servers-open';
+  name.append(open);
+  const provider = line(w.provider, place === '' ? w.missing : place);
+  if (own.providerUrl !== undefined && place !== '') {
+    const out = el('a', 'srv-fuera', place);
+    out.href = own.providerUrl;
+    out.target = '_blank';
+    out.rel = 'noopener';
+    out.dataset.metric = 'servers-provider';
+    provider.lastElementChild?.replaceChildren(out);
+  }
   // Less than 15 % free: the line says so in words and with weight.
   const low = disk !== null && disk.freeBytes / disk.totalBytes < 0.15;
   const room =
@@ -148,16 +302,16 @@ function serverCard(card: ServerCard, w: ServersWords): HTMLElement {
     line(w.fits, card.fits === null ? w.missing : String(card.fits)),
     line(w.people, String(card.people)),
     free,
-    line(w.provider, place === '' ? w.missing : place),
-    line(w.model, size ?? w.missing),
+    provider,
     line(
-      w.cost,
-      own.eurMonth === null ? w.missing : w.perMonth.replace('{n}', String(own.eurMonth)),
+      w.model,
+      size === null ? w.missing : own.unconfirmed ? w.unconfirmed.replace('{v}', size) : size,
     ),
-    line(w.renews, own.renewsOn ?? w.missing),
+    line(w.cost, costOf(card, w)),
+    line(w.renews, renewalOf(card, w)),
     line(w.engine, card.engines.length > 0 ? card.engines.join(', ') : w.engineUnknown),
   );
-  body.append(state, el('h3', '', card.id), serverChart(card, w), facts);
+  body.append(state, name, serverChart(card, w), facts);
   if (card.state === 'hand') body.append(el('p', 'small texto-2 srv-nota', w.handNote));
   if (card.reason !== null) body.append(el('p', 'small texto-2 srv-nota', card.reason));
   link.append(body);
@@ -206,7 +360,8 @@ export function startServersRoom(): void {
   const apply = (): void => {
     const q = box.value.trim().toLowerCase();
     let shown = 0;
-    grid.querySelectorAll<HTMLElement>('[data-search]').forEach((card) => {
+    // A card and its row of the list are both counted: half of them is what is shown.
+    room.querySelectorAll<HTMLElement>('[data-search]').forEach((card) => {
       const ok = !q || (card.dataset.search ?? '').includes(q);
       card.hidden = !ok;
       if (ok) shown += 1;
@@ -229,7 +384,12 @@ export function startServersRoom(): void {
     });
   });
 
-  const draw = (cards: readonly ServerCard[]): void => {
+  const table = room.querySelector<HTMLTableElement>('[data-servers-table]');
+  let all: readonly ServerCard[] = [];
+  let sort: { key: ServerSort; down: boolean } = { key: 'id', down: false };
+
+  const draw = (): void => {
+    const cards = sortServers(all, sort.key, sort.down);
     const chosen = new URLSearchParams(location.search).get('s');
     const one = chosen === null ? undefined : cards.find((card) => card.id === chosen);
     const head = room.querySelector<HTMLElement>('[data-servers-one]');
@@ -237,8 +397,28 @@ export function startServersRoom(): void {
     const chart = room.querySelector<HTMLElement>('[data-view="chart"]');
     if (chart) chart.hidden = one !== undefined;
     grid.replaceChildren();
+    const thead = el('thead', '');
+    const tbody = el('tbody', '');
     if (one === undefined) {
       grid.append(...cards.map((card) => serverCard(card, w)));
+      thead.append(
+        tableHead(
+          [
+            [w.colServer, 'id'],
+            [w.colState, 'state'],
+            [w.running, 'running'],
+            [w.people, 'people'],
+            [w.disk, 'disk'],
+            [w.provider, 'provider'],
+            [w.model, 'model'],
+            [w.cost, 'cost'],
+            [w.renews, null],
+          ],
+          sort,
+          w,
+        ),
+      );
+      tbody.append(...cards.map((card) => serverRow(card, w)));
     } else {
       const title = document.querySelector('h1');
       if (title) title.textContent = one.id;
@@ -250,10 +430,34 @@ export function startServersRoom(): void {
       }
       if (head) head.hidden = false;
       grid.append(...one.worlds.map((world) => worldCard(world, w)));
+      thead.append(
+        tableHead(
+          [
+            [w.colWorld, null],
+            [w.colState, null],
+            [w.people, null],
+            [w.colAddress, null],
+          ],
+          null,
+          w,
+        ),
+      );
+      tbody.append(...one.worlds.map((world) => worldRow(world, w)));
       if (one.worlds.length === 0) say(w.noWorlds);
     }
+    table?.replaceChildren(thead, tbody);
     apply();
   };
+
+  // A click on a column puts the list in order by it; a second one turns it round.
+  table?.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-sort]') : null;
+    if (!(button instanceof HTMLElement)) return;
+    const key = button.dataset.sort as ServerSort;
+    sort = { key, down: sort.key === key && !sort.down };
+    draw();
+    table.querySelector<HTMLElement>(`[data-sort="${key}"]`)?.focus();
+  });
 
   say(w.reading);
   fetch('/api/admin/worlds', {
@@ -271,7 +475,8 @@ export function startServersRoom(): void {
       }
       const body = (await answer.json()) as Answer;
       say(null);
-      draw(serverCards(body.machines, body.rows));
+      all = serverCards(body.machines, body.rows);
+      draw();
     })
     .catch(() => say(w.failed));
 }

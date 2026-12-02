@@ -50,6 +50,10 @@ if (next) {
   data-community={community.id}
   data-search={searchText}
   data-places={community.places.join(' ')}
+  data-sort-name={community.name}
+  data-sort-kind={pick(community.kind, locale)}
+  data-sort-place={placesLine(community.places, locale)}
+  data-sort-next={next ? Date.parse(next.start) : undefined}
 >
   <Cover id={community.id} name={community.name} image={image} />
   <div class="cuerpo">

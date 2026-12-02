@@ -36,6 +36,14 @@ export interface ServersWords {
   readonly renews: string;
   readonly fits: string;
   readonly missing: string;
+  readonly unconfirmed: string;
+  readonly monthly: string;
+  readonly monthlyOn: string;
+  readonly colServer: string;
+  readonly colState: string;
+  readonly colWorld: string;
+  readonly colAddress: string;
+  readonly sortBy: string;
   readonly viewChart: string;
   readonly ais: string;
   readonly diskUsed: string;
@@ -81,10 +89,18 @@ const es: ServersWords = {
   diskOf: '{f} GB de {t} GB',
   diskLow: '{v} · queda poco',
   cost: 'Coste',
-  perMonth: '{n} € al mes',
+  perMonth: '{n} € al mes + IVA',
   renews: 'Renovación',
   fits: 'Caben en marcha',
   missing: 'Falta el dato',
+  unconfirmed: '{v} · sin confirmar',
+  monthly: 'Cada mes',
+  monthlyOn: 'Cada mes · próxima {d}',
+  colServer: 'Servidor',
+  colState: 'Estado',
+  colWorld: 'Mundo',
+  colAddress: 'Dirección',
+  sortBy: 'Ordenar por {c}',
   viewChart: 'Gráficas',
   ais: 'IA dentro',
   diskUsed: 'Disco usado',
@@ -137,10 +153,18 @@ const en: ServersWords = {
   diskOf: '{f} GB of {t} GB',
   diskLow: '{v} · running low',
   cost: 'Cost',
-  perMonth: '€{n} a month',
+  perMonth: '€{n} a month + VAT',
   renews: 'Renews',
   fits: 'Fit running',
   missing: 'Not written yet',
+  unconfirmed: '{v} · not confirmed',
+  monthly: 'Monthly',
+  monthlyOn: 'Monthly · next {d}',
+  colServer: 'Server',
+  colState: 'State',
+  colWorld: 'World',
+  colAddress: 'Address',
+  sortBy: 'Sort by {c}',
   viewChart: 'Charts',
   ais: 'AIs inside',
   diskUsed: 'Disk used',

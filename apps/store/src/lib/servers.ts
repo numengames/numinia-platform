@@ -23,6 +23,8 @@ import {
  */
 export interface ServerFacts {
   readonly provider: string | null;
+  /** The provider's own site. */
+  readonly providerUrl?: string;
   /** ISO 3166-1 alpha-2. */
   readonly country: string | null;
   readonly model: string | null;
@@ -31,6 +33,10 @@ export interface ServerFacts {
   readonly eurMonth: number | null;
   /** The day its rent renews, `YYYY-MM-DD`. */
   readonly renewsOn: string | null;
+  /** Its rent renews every month; the day of the month is `renewsOn`'s to say. */
+  readonly monthly?: true;
+  /** Its model is a guess still waiting for a yes. */
+  readonly unconfirmed?: true;
 }
 
 const UNKNOWN: ServerFacts = {
@@ -43,11 +49,31 @@ const UNKNOWN: ServerFacts = {
   renewsOn: null,
 };
 
-/** The house's servers. The provider and the country are known; the model, its size and its price are not written yet. */
+const OVH = 'https://www.ovhcloud.com/';
+
+/** The smallest machine of the provider's 2027 range, as its public page says. */
+const VPS_1 = { model: 'VPS-1', vcores: 2, ramGb: 4, eurMonth: 3.81, monthly: true } as const;
+
+/**
+ * The house's servers, as the Oracle says: the two of the fleet are VPS-1;
+ * the old one is thought to be a VPS-2 and waits for his word. What each
+ * costs a month is the provider's public price for its model, net of VAT,
+ * as the Oracle gave it; all three renew monthly, the day not written yet.
+ */
 export const SERVER_FACTS: Readonly<Record<string, ServerFacts>> = {
-  'open-1': { ...UNKNOWN, provider: 'OVH', country: 'FR' },
-  'bronte-xs-ca-003': { ...UNKNOWN, provider: 'OVH', country: 'CA' },
-  'vps-76aa7afe': { ...UNKNOWN, provider: 'OVH' },
+  'open-1': { ...UNKNOWN, ...VPS_1, provider: 'OVH', providerUrl: OVH, country: 'FR' },
+  'bronte-xs-ca-003': { ...UNKNOWN, ...VPS_1, provider: 'OVH', providerUrl: OVH, country: 'CA' },
+  'vps-76aa7afe': {
+    ...UNKNOWN,
+    provider: 'OVH',
+    providerUrl: OVH,
+    model: 'VPS-2',
+    vcores: 4,
+    ramGb: 8,
+    eurMonth: 7.21,
+    monthly: true,
+    unconfirmed: true,
+  },
 };
 
 /** The memory every world's order reserves today (`limits.memory: 2g`). */
@@ -196,4 +222,62 @@ export function serverSearch(card: ServerCard): string {
   return [card.id, ...card.worlds.flatMap((world) => [world.id, world.title, world.domain])]
     .join(' ')
     .toLowerCase();
+}
+
+/** What the list of servers can be put in order by. */
+export const SERVER_SORTS = [
+  'id',
+  'state',
+  'running',
+  'people',
+  'disk',
+  'provider',
+  'model',
+  'cost',
+] as const;
+export type ServerSort = (typeof SERVER_SORTS)[number];
+
+const STATE_ORDER: Readonly<Record<ServerState, number>> = { open: 0, hand: 1, closed: 2 };
+
+function sortValue(card: ServerCard, key: ServerSort): string | number | null {
+  switch (key) {
+    case 'id':
+      return card.id;
+    case 'state':
+      return STATE_ORDER[card.state];
+    case 'running':
+      return card.running;
+    case 'people':
+      return card.people;
+    case 'disk':
+      return card.disk === null ? null : card.disk.freeBytes;
+    case 'provider':
+      return card.facts.provider;
+    case 'model':
+      return card.facts.model;
+    case 'cost':
+      return card.facts.eurMonth;
+  }
+}
+
+/**
+ * The servers in order by one of their columns, upwards or downwards. A
+ * server that does not say goes last either way; a tie keeps the order of
+ * their names.
+ */
+export function sortServers(
+  cards: readonly ServerCard[],
+  key: ServerSort,
+  down = false,
+): readonly ServerCard[] {
+  const turn = down ? -1 : 1;
+  return [...cards].sort((a, b) => {
+    const [x, y] = [sortValue(a, key), sortValue(b, key)];
+    if (x === null || y === null) {
+      if (x !== y) return x === null ? 1 : -1;
+    } else if (x !== y) {
+      return turn * (typeof x === 'number' ? x - Number(y) : x.localeCompare(String(y)));
+    }
+    return a.id.localeCompare(b.id);
+  });
 }

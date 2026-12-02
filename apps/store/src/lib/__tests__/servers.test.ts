@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { SERVER_FACTS, serverCards, serverSearch, worldsThatFit } from '../servers';
+import {
+  SERVER_FACTS,
+  SERVER_SORTS,
+  serverCards,
+  serverSearch,
+  sortServers,
+  worldsThatFit,
+} from '../servers';
 import type { MachineSummary, WorldRow } from '../worlds';
 
 const machine = (alias: string, over: Partial<MachineSummary> = {}): MachineSummary =>
@@ -112,11 +119,12 @@ describe('what a server says of itself and what is written of it', () => {
     expect(cards[2]).toMatchObject({ running: 1, disk: null, fits: null });
   });
 
-  it('knows who rents out each of the house servers, and guesses no model or price', () => {
+  it('knows who rents out each of the house servers, and guesses no renewal day', () => {
     const [card] = serverCards([machine('open-1')], []);
     expect(card?.facts).toEqual(SERVER_FACTS['open-1']);
     expect(card?.facts.provider).toBe('OVH');
-    expect(Object.values(SERVER_FACTS).every((own) => own.eurMonth === null)).toBe(true);
+    expect(card?.facts.eurMonth).toBe(3.81);
+    expect(Object.values(SERVER_FACTS).every((own) => own.renewsOn === null)).toBe(true);
   });
 
   it('adds up what its running worlds reserve by their orders, and the AIs inside', () => {
@@ -145,5 +153,66 @@ describe('serverSearch', () => {
   it('holds the server and each of its worlds, lower case', () => {
     const [card] = serverCards([machine('One')], [row('a', 'One')]);
     expect(serverSearch(card!)).toBe('one a a a.example');
+  });
+});
+
+describe('sortServers', () => {
+  const facts = {
+    b: {
+      provider: 'OVH',
+      country: 'FR',
+      model: 'VPS-2',
+      vcores: 4,
+      ramGb: 8,
+      eurMonth: 7.21,
+      renewsOn: null,
+    },
+    a: {
+      provider: 'Acme',
+      country: null,
+      model: 'VPS-1',
+      vcores: 2,
+      ramGb: 4,
+      eurMonth: 3.81,
+      renewsOn: null,
+    },
+  };
+  const cards = serverCards(
+    [
+      machine('b', { disk: { freeBytes: 30, totalBytes: 40 } }),
+      machine('a', { open: false, reason: 'timeout', disk: { freeBytes: 5, totalBytes: 40 } }),
+    ],
+    [row('w1', 'b'), row('w2', 'b'), row('w3', 'a', { probe: null }), row('w4', 'old')],
+    facts,
+  );
+  const order = (key: (typeof SERVER_SORTS)[number], down = false) =>
+    sortServers(cards, key, down).map((card) => card.id);
+
+  it('puts them in order by each column, upwards and downwards', () => {
+    expect(order('id')).toEqual(['a', 'b', 'old']);
+    expect(order('id', true)).toEqual(['old', 'b', 'a']);
+    expect(order('state')).toEqual(['b', 'old', 'a']);
+    expect(order('running', true)).toEqual(['b', 'a', 'old']);
+    expect(order('people')).toEqual(['a', 'old', 'b']);
+    expect(SERVER_SORTS).toHaveLength(8);
+  });
+
+  it('leaves the ones that do not say last, either way', () => {
+    expect(order('disk')).toEqual(['a', 'b', 'old']);
+    expect(order('disk', true)).toEqual(['b', 'a', 'old']);
+    expect(order('provider')).toEqual(['a', 'b', 'old']);
+    expect(order('model', true)).toEqual(['b', 'a', 'old']);
+    expect(order('cost')).toEqual(['a', 'b', 'old']);
+    expect(sortServers([...cards].reverse(), 'cost').map((card) => card.id)).toEqual([
+      'a',
+      'b',
+      'old',
+    ]);
+  });
+
+  it('keeps the order of their names on a tie, and of two that do not say', () => {
+    const twins = serverCards([machine('z'), machine('y')], []);
+    expect(sortServers(twins, 'running').map((card) => card.id)).toEqual(['y', 'z']);
+    expect(sortServers(twins, 'cost', true).map((card) => card.id)).toEqual(['y', 'z']);
   });
 });

@@ -55,6 +55,7 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
     </ListBar>
     <p class="small texto-2" data-servers-note aria-live="polite">{w.reading}</p>
     <div class="rejilla" id="servers" data-view="grid"></div>
+    <div class="srv-tabla"><table data-servers-table></table></div>
     <p class="small texto-2 srv-carga">{w.loadNote}</p>
     <p class="small texto-2" data-servers-none hidden>{w.none}</p>
   </div>
@@ -87,6 +88,22 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
     padding: 0;
     display: flex;
     flex-direction: column;
+  }
+  :global(.srv-servidor) {
+    position: relative;
+  }
+  :global(.srv-servidor .srv-abre) {
+    color: inherit;
+    text-decoration: none;
+  }
+  :global(.srv-servidor .srv-abre)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  :global(.srv-servidor .srv-fuera) {
+    position: relative;
+    z-index: 1;
   }
   :global(.tarjeta.srv .srv-estado) {
     margin: 0;
@@ -191,27 +208,76 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
     border-color: var(--enlace);
     background: var(--enlace);
   }
-  /* The list: the same cards as rows, one under another. */
+  /* The list: a table, a column a fact, its head the way to put it in order. */
+  .srv-tabla {
+    display: none;
+    overflow-x: auto;
+  }
   :global(#servers[data-view='list']) {
-    grid-template-columns: 1fr;
-    gap: var(--s2);
+    display: none;
   }
-  :global(#servers[data-view='list'] .cuerpo) {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--s2) var(--s4);
-    padding: var(--s3) var(--s4);
+  :global(#servers[data-view='list']) ~ .srv-tabla {
+    display: block;
   }
-  :global(#servers[data-view='list'] .srv-datos) {
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2) var(--s4);
-    flex: 1;
+  .srv-tabla table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    white-space: nowrap;
   }
-  :global(#servers[data-view='list'] .srv-nota),
-  :global(#servers[data-view='list'] .srv-enlace) {
-    margin: 0;
+  .srv-tabla :global(th),
+  .srv-tabla :global(td) {
+    padding: var(--s2) var(--s3);
+    text-align: left;
+    border-bottom: 1px solid var(--linea-f);
+    font-variant-numeric: tabular-nums;
+  }
+  .srv-tabla :global(thead th) {
+    color: var(--texto-2);
+    font-weight: 400;
+  }
+  .srv-tabla :global(tbody th) {
+    font-weight: 600;
+  }
+  .srv-tabla :global(td[data-warn]) {
+    font-weight: 700;
+    color: var(--numinia-color-danger);
+  }
+  .srv-tabla :global(.srv-estado) {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--texto-2);
+  }
+  .srv-tabla :global(.srv-estado[data-state='open']) {
+    color: var(--enlace);
+  }
+  .srv-tabla :global(.srv-orden) {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .srv-tabla :global(.srv-orden:hover),
+  .srv-tabla :global([aria-sort] .srv-orden) {
+    color: var(--texto);
+    text-decoration: underline;
+  }
+  /* Which way it is in order: a small triangle drawn with borders. */
+  .srv-tabla :global([aria-sort] .srv-orden)::after {
+    content: '';
+    display: inline-block;
+    margin-left: 6px;
+    border: 4px solid transparent;
+  }
+  .srv-tabla :global([aria-sort='ascending'] .srv-orden)::after {
+    border-bottom-color: currentColor;
+    transform: translateY(-2px);
+  }
+  .srv-tabla :global([aria-sort='descending'] .srv-orden)::after {
+    border-top-color: currentColor;
+    transform: translateY(2px);
   }
 </style>
