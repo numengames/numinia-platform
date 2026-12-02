@@ -14,6 +14,8 @@ import type { SupportedLocale } from '@numinia/domain';
 import type { PanelMessages } from '../../i18n/panel';
 import type { PanelSettingsMessages } from '../../i18n/panel-settings';
 import type { PanelTermsMessages } from '../../i18n/panel-terms';
+import type { PeopleMessages } from '../../i18n/panel-people';
+import type { SaldoMessages } from '../../i18n/saldo';
 import { fill, type DeskSettings, type DeskSettingsChange } from '../../lib/accounts';
 import { PIECES, type BuiltPiece } from '../../lib/panel';
 import {
@@ -28,6 +30,8 @@ import { LunaEspera } from '../chrome/LunaEspera';
 import { PanelFrame, type PanelContext } from './PanelFrame';
 import { PanelGlyph } from './PanelGlyph';
 import { PanelNormas } from './PanelNormas';
+import { PanelRegistro } from './PanelRegistro';
+import { PeopleRoles } from './PeopleRoles';
 
 type Read = { readonly at: 'loading' } | { readonly at: 'failed' } | { readonly at: 'ready' };
 type Saving = 'idle' | 'saving' | 'saved' | 'failed';
@@ -42,6 +46,7 @@ function Settings({
   terms,
   termsVersion,
   locale,
+  tab,
 }: {
   readonly org: string;
   /** The panel's own words, before any preset: what «Mixto» says. */
@@ -51,6 +56,8 @@ function Settings({
   readonly terms: PanelTermsMessages;
   readonly termsVersion: string;
   readonly locale: SupportedLocale;
+  /** The part of the settings drawn: its tabs are the screen's (see PanelAjustes). */
+  readonly tab: 'general' | 'terms' | 'ai';
 }) {
   const { update } = panel;
   const [read, setRead] = useState<Read>({ at: 'loading' });
@@ -127,136 +134,143 @@ function Settings({
         </p>
       )}
 
-      <section className="tarjeta ajustes-tarjeta" aria-labelledby="settings-pieces-t">
-        <h2 className="ajustes-h2" id="settings-pieces-t">
-          <PanelGlyph name="squares-four" size={18} />
-          {ui.pieces.title}
-        </h2>
-        <p className="saldo-nota">{ui.pieces.note}</p>
-        <ul className="ajustes-piezas">
-          {BUILT.map((piece) => {
-            const name = panel.words.names[piece.id];
-            const fixed = !isSwitchable(piece.id);
-            const on = isOn(piece.id, mine.off);
-            return (
-              <li
-                key={piece.id}
-                className="ajustes-pieza"
-                data-settings-piece={piece.id}
-                data-on={on ? 'true' : 'false'}
-              >
-                <PanelGlyph name={piece.icon} size={18} />
-                <span className="ajustes-pieza-cuerpo">
-                  <b>{name}</b>
-                  <span>{fixed ? ui.pieces.always : on ? ui.pieces.on : ui.pieces.off}</span>
-                </span>
-                {!fixed && (
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={on}
-                    aria-label={fill(ui.pieces.switchLabel, { piece: name })}
-                    className="gente-interruptor"
-                    disabled={!editable || saving === 'saving'}
-                    onClick={() => flip(piece.id)}
-                    data-metric={`panel-settings-piece-${piece.id}`}
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      {tab === 'general' && (
+        <>
+          <section className="tarjeta ajustes-tarjeta" aria-labelledby="settings-pieces-t">
+            <h2 className="ajustes-h2" id="settings-pieces-t">
+              <PanelGlyph name="squares-four" size={18} />
+              {ui.pieces.title}
+            </h2>
+            <p className="saldo-nota">{ui.pieces.note}</p>
+            <ul className="ajustes-piezas">
+              {BUILT.map((piece) => {
+                const name = panel.words.names[piece.id];
+                const fixed = !isSwitchable(piece.id);
+                const on = isOn(piece.id, mine.off);
+                return (
+                  <li
+                    key={piece.id}
+                    className="ajustes-pieza"
+                    data-settings-piece={piece.id}
+                    data-on={on ? 'true' : 'false'}
+                  >
+                    <PanelGlyph name={piece.icon} size={18} />
+                    <span className="ajustes-pieza-cuerpo">
+                      <b>{name}</b>
+                      <span>{fixed ? ui.pieces.always : on ? ui.pieces.on : ui.pieces.off}</span>
+                    </span>
+                    {!fixed && (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={on}
+                        aria-label={fill(ui.pieces.switchLabel, { piece: name })}
+                        className="gente-interruptor"
+                        disabled={!editable || saving === 'saving'}
+                        onClick={() => flip(piece.id)}
+                        data-metric={`panel-settings-piece-${piece.id}`}
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
 
-      <section className="tarjeta ajustes-tarjeta" aria-labelledby="settings-words-t">
-        <h2 className="ajustes-h2" id="settings-words-t">
-          <PanelGlyph name="scroll" size={18} />
-          {ui.words.title}
-        </h2>
-        <p className="saldo-nota">{ui.words.note}</p>
-        <div className="gente-seg" role="group" aria-label={ui.words.label}>
-          {VOCABULARIES.map((vocabulary) => (
-            <button
-              key={vocabulary}
-              type="button"
-              aria-pressed={mine.vocabulary === vocabulary}
-              disabled={!editable || saving === 'saving'}
-              onClick={() => choose(vocabulary)}
-              data-metric={`panel-settings-words-${vocabulary}`}
-            >
-              {ui.words.presets[vocabulary]}
-            </button>
-          ))}
-        </div>
-        <p className="saldo-nota" data-settings-now>
-          {fill(ui.words.now, {
-            venues: panel.words.names.venues,
-            gatherings: panel.words.names.gatherings,
-            owner: panel.words.standing.as.owner,
-          })}
-        </p>
-      </section>
-
-      <section
-        className="tarjeta ajustes-tarjeta"
-        aria-labelledby="settings-house-t"
-        data-settings-house
-      >
-        <h2 className="ajustes-h2" id="settings-house-t">
-          <PanelGlyph name="shield-check" size={18} />
-          {ui.house.title}
-        </h2>
-        <p>{ui.house.text}</p>
-        <p className="saldo-nota">{ui.house.alpha}</p>
-      </section>
-
-      <section
-        className="tarjeta ajustes-tarjeta"
-        aria-labelledby="settings-ai-agent-t"
-        data-settings-ai-agent
-        data-ai-agent-enabled={mine.aiAgent.enabled ? 'true' : 'false'}
-      >
-        <h2 className="ajustes-h2" id="settings-ai-agent-t">
-          <PanelGlyph name="robot" size={18} />
-          {ui.aiAgent.title}
-        </h2>
-        <div className="ajustes-pieza">
-          <span className="ajustes-pieza-cuerpo">
-            <p data-ai-agent-line>
-              {fill(mine.aiAgent.enabled ? ui.aiAgent.lineOn : ui.aiAgent.lineOff, {
-                model: mine.aiAgent.model,
-                cap: formatUsdCents(mine.aiAgent.trialCapCents, locale),
+          <section className="tarjeta ajustes-tarjeta" aria-labelledby="settings-words-t">
+            <h2 className="ajustes-h2" id="settings-words-t">
+              <PanelGlyph name="scroll" size={18} />
+              {ui.words.title}
+            </h2>
+            <p className="saldo-nota">{ui.words.note}</p>
+            <div className="gente-seg" role="group" aria-label={ui.words.label}>
+              {VOCABULARIES.map((vocabulary) => (
+                <button
+                  key={vocabulary}
+                  type="button"
+                  aria-pressed={mine.vocabulary === vocabulary}
+                  disabled={!editable || saving === 'saving'}
+                  onClick={() => choose(vocabulary)}
+                  data-metric={`panel-settings-words-${vocabulary}`}
+                >
+                  {ui.words.presets[vocabulary]}
+                </button>
+              ))}
+            </div>
+            <p className="saldo-nota" data-settings-now>
+              {fill(ui.words.now, {
+                venues: panel.words.names.venues,
+                gatherings: panel.words.names.gatherings,
+                owner: panel.words.standing.as.owner,
               })}
             </p>
-            <p className="saldo-nota" data-ai-agent-spend>
-              {mine.aiAgent.spentCents >= mine.aiAgent.trialCapCents
-                ? fill(ui.aiAgent.exhausted, {
-                    cap: formatUsdCents(mine.aiAgent.trialCapCents, locale),
-                  })
-                : fill(ui.aiAgent.remaining, {
-                    left: formatUsdCents(
-                      mine.aiAgent.trialCapCents - mine.aiAgent.spentCents,
-                      locale,
-                    ),
-                    cap: formatUsdCents(mine.aiAgent.trialCapCents, locale),
-                  })}
-            </p>
-            <p className="saldo-nota">{ui.aiAgent.note}</p>
-          </span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={mine.aiAgent.enabled}
-            aria-label={ui.aiAgent.switchLabel}
-            className="gente-interruptor"
-            disabled={!editable || saving === 'saving'}
-            onClick={toggleAiAgent}
-            data-metric="panel-settings-ai-agent-toggle"
-          />
-        </div>
-      </section>
+          </section>
 
-      <PanelNormas org={org} ui={terms} locale={locale} termsVersion={termsVersion} />
+          <section
+            className="tarjeta ajustes-tarjeta"
+            aria-labelledby="settings-house-t"
+            data-settings-house
+          >
+            <h2 className="ajustes-h2" id="settings-house-t">
+              <PanelGlyph name="shield-check" size={18} />
+              {ui.house.title}
+            </h2>
+            <p>{ui.house.text}</p>
+            <p className="saldo-nota">{ui.house.alpha}</p>
+          </section>
+        </>
+      )}
+      {tab === 'ai' && (
+        <section
+          className="tarjeta ajustes-tarjeta"
+          aria-labelledby="settings-ai-agent-t"
+          data-settings-ai-agent
+          data-ai-agent-enabled={mine.aiAgent.enabled ? 'true' : 'false'}
+        >
+          <h2 className="ajustes-h2" id="settings-ai-agent-t">
+            <PanelGlyph name="robot" size={18} />
+            {ui.aiAgent.title}
+          </h2>
+          <div className="ajustes-pieza">
+            <span className="ajustes-pieza-cuerpo">
+              <p data-ai-agent-line>
+                {fill(mine.aiAgent.enabled ? ui.aiAgent.lineOn : ui.aiAgent.lineOff, {
+                  model: mine.aiAgent.model,
+                  cap: formatUsdCents(mine.aiAgent.trialCapCents, locale),
+                })}
+              </p>
+              <p className="saldo-nota" data-ai-agent-spend>
+                {mine.aiAgent.spentCents >= mine.aiAgent.trialCapCents
+                  ? fill(ui.aiAgent.exhausted, {
+                      cap: formatUsdCents(mine.aiAgent.trialCapCents, locale),
+                    })
+                  : fill(ui.aiAgent.remaining, {
+                      left: formatUsdCents(
+                        mine.aiAgent.trialCapCents - mine.aiAgent.spentCents,
+                        locale,
+                      ),
+                      cap: formatUsdCents(mine.aiAgent.trialCapCents, locale),
+                    })}
+              </p>
+              <p className="saldo-nota">{ui.aiAgent.note}</p>
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={mine.aiAgent.enabled}
+              aria-label={ui.aiAgent.switchLabel}
+              className="gente-interruptor"
+              disabled={!editable || saving === 'saving'}
+              onClick={toggleAiAgent}
+              data-metric="panel-settings-ai-agent-toggle"
+            />
+          </div>
+        </section>
+      )}
+
+      {tab === 'terms' && (
+        <PanelNormas org={org} ui={terms} locale={locale} termsVersion={termsVersion} />
+      )}
 
       <p className="saldo-nota" role="status" data-settings-status={saving}>
         {saving === 'saving' && ui.saving}
@@ -267,6 +281,23 @@ function Settings({
   );
 }
 
+type Tab = 'general' | 'roles' | 'terms' | 'ai' | 'log';
+/** Each tab's address (`#roles`), so a link lands on it and back returns to the last one. */
+const TAB_OF: Readonly<Record<string, Tab>> = {
+  '#general': 'general',
+  '#roles': 'roles',
+  '#normas': 'terms',
+  '#agente': 'ai',
+  '#registro': 'log',
+};
+const HASH_OF: Readonly<Record<Tab, string>> = {
+  general: '#general',
+  roles: '#roles',
+  terms: '#normas',
+  ai: '#agente',
+  log: '#registro',
+};
+
 export function PanelAjustes({
   locale,
   words,
@@ -275,6 +306,8 @@ export function PanelAjustes({
   termsVersion,
   signIn,
   saldoHref,
+  saldo,
+  people,
 }: {
   readonly locale: SupportedLocale;
   readonly words: PanelMessages;
@@ -283,20 +316,71 @@ export function PanelAjustes({
   readonly termsVersion: string;
   readonly signIn: string;
   readonly saldoHref: string;
+  /** The desk's words and the people's: the roles and the record are tabs of this screen. */
+  readonly saldo: SaldoMessages;
+  readonly people: PeopleMessages;
 }) {
+  const [tab, setTab] = useState<Tab>('general');
+  useEffect(() => {
+    const read = (): void => setTab(TAB_OF[window.location.hash] ?? 'general');
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
+  const choose = (next: Tab): void => {
+    window.history.replaceState(null, '', `${window.location.search}${HASH_OF[next]}`);
+    setTab(next);
+  };
+  const tabs: readonly (readonly [Tab, string])[] = [
+    ['general', ui.tabs.general],
+    ['roles', ui.tabs.roles],
+    ['terms', ui.tabs.terms],
+    ['ai', ui.tabs.aiAgent],
+    ['log', ui.tabs.log],
+  ];
   return (
     <PanelFrame locale={locale} face="settings" words={words} signIn={signIn} saldoHref={saldoHref}>
       {(team, panel) => (
-        <Settings
-          key={team.id}
-          org={team.id}
-          base={words}
-          panel={panel}
-          ui={ui}
-          terms={terms}
-          termsVersion={termsVersion}
-          locale={locale}
-        />
+        <>
+          <div className="ajustes-pestanas" role="tablist" aria-label={ui.tabs.label}>
+            {tabs.map(([id, name]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`ajustes-pestana-${id}`}
+                aria-selected={tab === id}
+                aria-controls="ajustes-parte"
+                onClick={() => choose(id)}
+                data-settings-tab={id}
+                data-metric="panel-settings-tab"
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <div id="ajustes-parte" role="tabpanel" aria-labelledby={`ajustes-pestana-${tab}`}>
+            {tab === 'roles' && (
+              <PeopleRoles key={team.id} org={team.id} locale={locale} ui={saldo} words={people} />
+            )}
+            {tab === 'log' && (
+              <PanelRegistro key={team.id} org={team.id} locale={locale} ui={saldo} />
+            )}
+            {tab !== 'roles' && tab !== 'log' && (
+              <Settings
+                key={team.id}
+                org={team.id}
+                base={words}
+                panel={panel}
+                ui={ui}
+                terms={terms}
+                termsVersion={termsVersion}
+                locale={locale}
+                tab={tab}
+              />
+            )}
+          </div>
+        </>
       )}
     </PanelFrame>
   );

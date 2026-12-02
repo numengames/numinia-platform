@@ -146,18 +146,25 @@ describe('a community', () => {
     expect(view).toMatchObject({ kind: 'org', community: null, managing: true, current: 'venues' });
     expect(view.items.find((entry) => entry.id === 'venues')?.label).toBe('Mundos');
     expect(placeOf('es', '/panel/sedes/una/').current).toBe('venues');
-    expect(
-      view.items
-        .filter((entry) => entry.group === 'house')
-        .every((entry) => entry.ranks !== undefined),
-    ).toBe(true);
+    // Seven lines: the people are one screen; the roles and the record are settings.
+    expect(view.items.map((entry) => entry.id)).toEqual([
+      'summary',
+      'people',
+      'encounters',
+      'venues',
+      'agents',
+      'balance',
+      'settings',
+    ]);
+    expect(placeOf('es', '/panel/miembros/').current).toBe('people');
+    expect(placeOf('es', '/panel/roles/').current).toBe('settings');
   });
 
-  it('keeps the house’s rooms as the house’s management', () => {
+  it('keeps the platform’s rooms out of a community: they are an Oracle’s own', () => {
     expect(placeOf('es', '/lap/admin/census/')).toMatchObject({
-      kind: 'org',
-      community: HOUSE_ID,
-      managing: true,
+      kind: 'you',
+      community: null,
+      managing: false,
       current: 'house-census',
     });
   });

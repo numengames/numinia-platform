@@ -91,19 +91,19 @@ function shared(locale: SupportedLocale) {
 
 export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
   es: {
-    railLabel: 'Piezas de la organización',
+    railLabel: 'Piezas de la comunidad',
     piecesLabel: 'Piezas',
     roomsLabel: 'Salas del Oráculo',
     building: shared('es').building,
     switcher: 'Panel de',
-    loading: 'Leyendo tus organizaciones…',
+    loading: 'Leyendo tus comunidades…',
     signedOut: {
-      title: 'Entra para ver el panel de tu organización',
-      text: 'El panel de cada organización de la que formas parte va con tu cuenta. Inicia sesión y lo verás aquí.',
+      title: 'Entra para ver el panel de tu comunidad',
+      text: 'El panel de cada comunidad de la que formas parte va con tu cuenta. Inicia sesión y lo verás aquí.',
       cta: 'Iniciar sesión',
     },
     none: {
-      text: 'Todavía no estás en ninguna organización. Crea una desde Saldo y aquí tendrás su panel.',
+      text: 'Todavía no estás en ninguna comunidad. Crea una desde Saldo y aquí tendrás su panel.',
       cta: 'Ir a Saldo',
     },
     desk: shared('es').desk,
@@ -132,21 +132,20 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
         'Los encuentros de la comunidad: los próximos y los ya celebrados, cada uno con su página.',
       agents:
         'Las IAs que han traído las personas de tu comunidad: cuáles hay y si están encendidas.',
-      summary: 'Lo que hay en el panel de esta organización, de un vistazo.',
-      venues: 'Los mundos de la organización: los que la casa le ha asignado.',
+      summary: 'La comunidad hoy: cuánta gente, qué viene y cuánto saldo queda.',
+      venues: 'Los mundos de la comunidad: los que la casa le ha asignado.',
       members:
         'Quién está dentro, su rango en la ciudad (es suyo, viaja con la persona) y sus roles aquí.',
-      gente:
-        'La gente de la organización en grupos: los Oráculos, cada rol con su propio nombre y el resto.',
+      gente: 'Quién está en la comunidad y qué rol tiene aquí.',
       roles:
-        'Cada organización crea sus roles, los ordena y decide qué puede hacer cada uno. Arriba manda más.',
+        'Cada comunidad crea sus roles, los ordena y decide qué puede hacer cada uno. Arriba manda más.',
       balance:
-        'El saldo de la organización: no caduca, se recarga cuando haga falta y se ve en qué se gasta.',
+        'El saldo de la comunidad: no caduca, se recarga cuando haga falta y se ve en qué se gasta.',
       settings: 'Cada comunidad enciende solo las piezas que usa y decide cómo se llama cada cosa.',
     },
     notes: {
-      memory: 'El archivo de la organización: sus ficheros, en su repositorio.',
-      bazaar: 'Los objetos que la organización sube al Bazar.',
+      memory: 'El archivo de la comunidad: sus ficheros, en su repositorio.',
+      bazaar: 'Los objetos que la comunidad sube al Bazar.',
     },
     rooms: shared('es').rooms,
     standing: {
@@ -159,7 +158,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       says: {
         owner: shared('es').standing.ownerSays,
         house: shared('es').standing.houseSays,
-        member: 'Eres miembro de esta organización: ves y haces lo que tus roles te dejan.',
+        member: 'Eres miembro de esta comunidad: ves y haces lo que tus roles te dejan.',
       },
       roles: 'Tus roles',
       noRoles: shared('es').standing.noRoles,

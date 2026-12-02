@@ -23,7 +23,7 @@ import { PANEL_TERMS_UI } from '../../i18n/panel-terms';
 import { LEGAL_DOC_VERSION } from '../../lib/legal';
 import { MUNDOS_UI } from '../../i18n/mundos';
 import { PEOPLE_UI } from '../../i18n/panel-people';
-import { GENTE_UI } from '../../i18n/panel-gente';
+import { LIST_HEAD_UI } from '../../i18n/list-head';
 import { AGENTES_UI } from '../../i18n/panel-agentes';
 import { SALDO_UI } from '../../i18n/saldo';
 import { COMMUNITY_REQUESTS_UI } from '../../i18n/community-requests';
@@ -32,7 +32,6 @@ import { REGISTER } from '../communities/register';
 import { localeHref, signInHref } from '../../lib/app-nav';
 import { PIECES, type BuiltPiece } from '../../lib/panel';
 import { PanelMiembros } from './PanelMiembros';
-import { PanelGente } from './PanelGente';
 import { PanelAgentes } from './PanelAgentes';
 import { PanelAjustes } from './PanelAjustes';
 import { PanelRoles } from './PanelRoles';
@@ -43,6 +42,8 @@ import { PanelSaldo } from './PanelSaldo';
 import '../saldo/saldo.css';
 // The invitation dialog is the world page's own (its rules, not a copy).
 import '../mundos/mundo.css';
+import '../../styles/list-bar.css';
+import '../../styles/list-head.css';
 import './panel.css';
 
 interface Props {
@@ -62,7 +63,7 @@ const saldoHref = localeHref(locale, '/saldo/');
 // The panel's door: where leaving an organization lands.
 const homeHref = localeHref(locale, '/panel/');
 // Which community each organization is of, for Members' «Peticiones».
-const communities = face === 'members' ? await communityOfAccount(REGISTER) : {};
+const communities = face === 'members' || face === 'gente' ? await communityOfAccount(REGISTER) : {};
 ---
 
 <BaseLayout
@@ -95,9 +96,11 @@ const communities = face === 'members' ? await communityOfAccount(REGISTER) : {}
     )
   }
   {
-    face === 'members' && (
+    (face === 'members' || face === 'gente') && (
       <PanelMiembros
         client:load
+        face={face}
+        list={LIST_HEAD_UI[locale]}
         locale={locale}
         words={words}
         signIn={signIn}
@@ -107,20 +110,6 @@ const communities = face === 'members' ? await communityOfAccount(REGISTER) : {}
         people={PEOPLE_UI[locale]}
         communities={communities}
         requests={COMMUNITY_REQUESTS_UI[locale].list}
-      />
-    )
-  }
-  {
-    face === 'gente' && (
-      <PanelGente
-        client:load
-        locale={locale}
-        words={words}
-        signIn={signIn}
-        saldoHref={saldoHref}
-        ui={SALDO_UI[locale]}
-        people={PEOPLE_UI[locale]}
-        gente={GENTE_UI[locale]}
       />
     )
   }
@@ -173,6 +162,8 @@ const communities = face === 'members' ? await communityOfAccount(REGISTER) : {}
         ui={PANEL_SETTINGS_UI[locale]}
         terms={PANEL_TERMS_UI[locale]}
         termsVersion={LEGAL_DOC_VERSION.terms}
+        saldo={SALDO_UI[locale]}
+        people={PEOPLE_UI[locale]}
         signIn={signIn}
         saldoHref={saldoHref}
       />

@@ -317,21 +317,30 @@ function communityItems(w: Words, id: string): readonly MenuItem[] {
   ];
 }
 
+/**
+ * A community's management, seven lines (2026-12-02): the day's work first — its people, its
+ * encounters, its worlds —, then its AIs and its money, and its settings at the foot. Its
+ * roles and its record are settings (tabs of that screen); the old members' page is the people's.
+ * The platform's rooms are not a community's: they hang from an Oracle's own menu.
+ */
 function manageItems(w: Words): readonly MenuItem[] {
   const org = { keepsOrg: true };
   return [
     item('summary', '/panel/', 'house', w.summary, 'main', org),
-    item('members', '/panel/miembros/', 'users-three', w.members, 'main', org),
-    item('roles', '/panel/roles/', 'shield-check', w.roles, 'main', org),
-    item('people', '/panel/gente/', 'users', w.people, 'main', org),
+    item('people', '/panel/gente/', 'users-three', w.people, 'main', org),
     item('encounters', '/panel/encuentros/', 'calendar-blank', w.encounters, 'main', org),
-    item('venues', '/panel/sedes/', 'buildings', w.venues, 'main', org),
+    item('venues', '/panel/sedes/', 'planet', w.venues, 'main', org),
     item('agents', '/panel/agentes/', 'robot', w.agents, 'own', org),
     item('balance', '/panel/saldo/', 'coins', w.balance, 'own', org),
-    ...houseItems(w),
     item('settings', '/panel/ajustes/', 'gear', w.settings, 'foot', org),
   ];
 }
+
+/** The management's pages with no line of their own: the line they are lit under. */
+const MANAGE_UNDER: Readonly<Record<string, string>> = {
+  '/panel/miembros/': 'people',
+  '/panel/roles/': 'settings',
+};
 
 function createItems(w: Words): readonly MenuItem[] {
   return [
@@ -363,16 +372,12 @@ export function placeOf(locale: SupportedLocale, path: string): PlaceView {
   const w = placeWords(locale);
   if (path.startsWith('/panel/')) {
     const items = manageItems(w);
-    return { kind: 'org', community: null, managing: true, items, current: currentOf(items, path) };
-  }
-  if (path.startsWith('/lap/admin/')) {
-    const items = manageItems(w);
     return {
       kind: 'org',
-      community: HOUSE_ID,
+      community: null,
       managing: true,
       items,
-      current: currentOf(items, path),
+      current: MANAGE_UNDER[path] ?? currentOf(items, path),
     };
   }
   // The game and the house belong to the city: its pages keep the city's menu. The

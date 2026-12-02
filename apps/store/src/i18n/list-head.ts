@@ -41,6 +41,11 @@ export interface ListHeadWords {
   readonly viewList: string;
   readonly withCommunity: string;
   readonly withoutCommunity: string;
+  readonly roleHere: string;
+  readonly cityRank: string;
+  readonly noRole: string;
+  readonly others: string;
+  readonly ownersOnly: string;
 }
 
 const es: ListHeadWords = {
@@ -77,6 +82,11 @@ const es: ListHeadWords = {
   viewList: 'Lista',
   withCommunity: 'Con comunidad',
   withoutCommunity: 'Sin comunidad',
+  roleHere: 'Rol aquí',
+  cityRank: 'Rango en la ciudad',
+  noRole: 'Sin rol',
+  others: 'Otros',
+  ownersOnly: 'Solo titulares',
 };
 
 const en: ListHeadWords = {
@@ -113,6 +123,11 @@ const en: ListHeadWords = {
   viewList: 'List',
   withCommunity: 'In a community',
   withoutCommunity: 'In no community',
+  roleHere: 'Role here',
+  cityRank: 'Rank in the city',
+  noRole: 'No role',
+  others: 'Others',
+  ownersOnly: 'Owners only',
 };
 
 export const LIST_HEAD_UI: Readonly<Record<SupportedLocale, ListHeadWords>> = {

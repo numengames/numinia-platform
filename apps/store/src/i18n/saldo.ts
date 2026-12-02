@@ -291,7 +291,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
   es: {
     nav: 'Saldo',
     title: 'Saldo',
-    lead: 'Tu cuenta y la de tus organizaciones: el saldo no caduca, recargas cuando quieras y ves en qué se gasta.',
+    lead: 'Tu cuenta y la de tus comunidades: el saldo no caduca, recargas cuando quieras y ves en qué se gasta.',
     tabs: {
       label: 'Secciones de Saldo',
       saldo: 'Saldo',
@@ -300,7 +300,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
     },
     signedOut: {
       title: 'Entra para ver tu saldo',
-      text: 'Tu saldo y el de tus organizaciones van con tu cuenta. Inicia sesión y lo verás aquí.',
+      text: 'Tu saldo y el de tus comunidades van con tu cuenta. Inicia sesión y lo verás aquí.',
       cta: 'Iniciar sesión',
     },
     loading: 'Leyendo tu saldo…',
@@ -310,8 +310,8 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
     switcher: {
       label: 'Cuenta',
       personal: 'Tu cuenta',
-      newTeam: 'Nueva organización',
-      newTeamName: 'Nombre de la organización',
+      newTeam: 'Nueva comunidad',
+      newTeamName: 'Nombre de la comunidad',
       newTeamNote: 'Abrirla es gratis. Solo pagas cuando le des un mundo que esté en marcha.',
       create: 'Crear',
       cancel: 'Cancelar',
@@ -411,17 +411,17 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       personal: 'Es tu cuenta personal: solo tú recargas y ves estos datos.',
       whoTopsUp: 'Recargan las personas titulares y estos roles: {roles}.',
       whoTopsUpOwners: 'Solo recargan las personas titulares.',
-      everyone: 'Recargan todos los miembros de la organización.',
+      everyone: 'Recargan todos los miembros de la comunidad.',
       since: 'Tarifa en vigor desde el {date}.',
     },
     membersLink: {
-      text: 'Quién está en esta organización y qué deja hacer cada rol, en {link}.',
+      text: 'Quién está en esta comunidad y qué deja hacer cada rol, en {link}.',
       link: 'Miembros y roles',
     },
     team: {
       title: 'Equipo',
       rename: 'Cambiar nombre',
-      renameLabel: 'Nombre de la organización',
+      renameLabel: 'Nombre de la comunidad',
       save: 'Guardar',
       members: 'Miembros',
       wallet: 'Cartera',
@@ -440,20 +440,19 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       perMemberEmpty: 'Cuando cada mundo tenga dueño veréis aquí cuánto gasta cada uno.',
     },
     problems: {
-      notMember: 'No eres miembro de esta organización.',
-      lastOwner: 'Una organización necesita al menos una persona titular.',
-      ownRoles: 'No puedes cambiar tus propios roles: solo puedes salir de la organización.',
+      notMember: 'No eres miembro de esta comunidad.',
+      lastOwner: 'Una comunidad necesita al menos una persona titular.',
+      ownRoles: 'No puedes cambiar tus propios roles: solo puedes salir de la comunidad.',
       notBelow:
         'Solo puedes actuar sobre roles y personas que estén por debajo de tu rol más alto.',
       ownerOnly: 'Solo una persona titular puede nombrar o quitar a otra titular.',
-      noAdminRole: 'Todavía no hay en esta organización ningún rol con el permiso de administrar.',
+      noAdminRole: 'Todavía no hay en esta comunidad ningún rol con el permiso de administrar.',
       baseRole: 'Todo el mundo tiene el rol de base: no se da ni se quita.',
       grantExceeds: 'Solo puedes dar o quitar los permisos que tú tienes.',
-      roleLimit: 'Ya no caben más roles en esta organización.',
-      ownersOnly: 'Esto solo lo hacen las personas titulares de la organización.',
-      alpha: 'Durante la alfa, ninguna organización cambia el acceso de la casa.',
-      meanwhile:
-        'La organización ha cambiado mientras tanto. Vuelve a mirarla e inténtalo otra vez.',
+      roleLimit: 'Ya no caben más roles en esta comunidad.',
+      ownersOnly: 'Esto solo lo hacen las personas titulares de la comunidad.',
+      alpha: 'Durante la alfa, ninguna comunidad cambia el acceso de la casa.',
+      meanwhile: 'La comunidad ha cambiado mientras tanto. Vuelve a mirarla e inténtalo otra vez.',
       needs:
         'Para hacerlo hace falta el permiso «{act}», que tienen las personas titulares y estos roles: {holders}.',
       needsOwners:
@@ -467,10 +466,10 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
     },
     panel: {
       title: 'Miembros y roles',
-      lead: 'Quién está en la organización y qué deja hacer cada rol. Cada cambio queda escrito en el registro.',
+      lead: 'Quién está en la comunidad y qué deja hacer cada rol. Cada cambio queda escrito en el registro.',
       noOrganization:
-        'Todavía no estás en ninguna organización. Crea una desde Saldo y aquí podrás repartir roles.',
-      organization: 'Organización',
+        'Todavía no estás en ninguna comunidad. Crea una desde Saldo y aquí podrás repartir roles.',
+      organization: 'Comunidad',
       house:
         'Entras como la casa: ves y actúas con el permiso que la alfa le da a Numen Games. Cada paso queda en el registro.',
       ownerStrip: 'Eres titular: puedes todo menos lo que la casa se reserva.',
@@ -515,8 +514,8 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       hideLog: 'Ocultar el registro',
       logEmpty: 'Todavía no hay cambios escritos.',
       logAct: {
-        'organization-created': 'Organización creada',
-        'organization-renamed': 'Organización renombrada',
+        'organization-created': 'Comunidad creada',
+        'organization-renamed': 'Comunidad renombrada',
         'member-added': 'Persona añadida',
         'member-removed': 'Persona quitada',
         'member-left': 'Persona que se va',

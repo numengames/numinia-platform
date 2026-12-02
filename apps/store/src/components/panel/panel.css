@@ -2997,3 +2997,226 @@
     display: none;
   }
 }
+
+/* «Gente»: the people of a community under the bar every list of the site wears — the
+   search box, one filter with its groups, the grid and the list — and a card a person. */
+.gente-lista .lista-barra .vista button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: var(--texto-2);
+  font: 400 0.85rem var(--sans);
+  cursor: pointer;
+}
+.gente-lista .lista-barra .vista button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--enlace) 14%, transparent);
+  color: var(--texto);
+}
+.gente-lista .filtro-opciones button {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--s3);
+  border: 1px solid transparent;
+  border-radius: var(--radio-control);
+  background: none;
+  color: var(--texto);
+  font: 400 0.95rem var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.gente-lista .filtro-opciones button:hover,
+.gente-lista .filtro-opciones button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--enlace) 12%, transparent);
+}
+.gente-lista .filtro-grupo {
+  margin: var(--s2) var(--s3) 2px;
+  color: var(--texto-2);
+  font-size: 0.75rem;
+}
+.gente-lista .filtro-grupo:not(:first-child) {
+  padding-top: var(--s2);
+  border-top: 1px solid var(--linea);
+}
+.gente-lista .lista-cuenta {
+  margin: 0 0 var(--s3);
+  color: var(--texto-2);
+  font-size: 0.875rem;
+}
+.gente-lista .gente-anadir {
+  margin-bottom: var(--s4);
+}
+.gente-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gente-rejilla > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+  padding: var(--s4);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-marco);
+  background: var(--superficie);
+}
+.gente-rejilla-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-width: 0;
+}
+.gente-rejilla-marcas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 26px;
+  margin: 0;
+}
+.gente-rejilla [data-rank]:not(.gente-tenue) {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--linea-f);
+  border-radius: 999px;
+  color: var(--texto-2);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.gente-rejilla-desde {
+  display: flex;
+  justify-content: space-between;
+  margin: auto 0 0;
+  padding-top: var(--s2);
+  color: var(--texto-2);
+  font-size: 0.875rem;
+}
+.gente-rejilla .gente-detalle {
+  padding-top: var(--s2);
+  border-top: 1px solid var(--linea);
+}
+.gente-lista .gente-tabla th .lista-orden {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.gente-lista .gente-tabla th[aria-sort] .lista-orden,
+.gente-lista .gente-tabla th .lista-orden:hover {
+  color: var(--texto);
+  text-decoration: underline;
+}
+@media (max-width: 40rem) {
+  .gente-lista .lista-barra .vista {
+    margin-left: 0;
+  }
+  .gente-lista .lista-barra > .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* «Ajustes»: its parts as tabs — one line under the title, scrolled sideways on a phone. */
+.ajustes-pestanas {
+  display: flex;
+  gap: var(--s1);
+  margin-bottom: var(--s5);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--linea);
+  scrollbar-width: none;
+}
+.ajustes-pestanas button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--s4);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--texto-2);
+  font: 400 0.95rem var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ajustes-pestanas button:hover {
+  color: var(--texto);
+}
+.ajustes-pestanas button[aria-selected='true'] {
+  border-bottom-color: var(--texto);
+  color: var(--texto);
+  font-weight: 600;
+}
+.ajustes-pestanas button:focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: -2px;
+}
+
+/* «Por hacer», in the Summary: what asks for a hand today, a row each with its one button. */
+.resumen-hacer h2 {
+  margin: 0 0 var(--s3);
+  font: 500 1.2rem var(--sans);
+}
+.resumen-hacer ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.resumen-hacer li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-marco);
+  background: var(--superficie);
+}
+.resumen-hacer li > span:not(.icono) {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  min-width: 0;
+}
+.resumen-hacer strong {
+  font-weight: 500;
+}
+.resumen-hacer small {
+  color: var(--texto-2);
+  font-size: 0.875rem;
+}
+.resumen-hacer li > .icono {
+  flex: none;
+}
+.resumen-hacer .btn {
+  text-decoration: none;
+}
+/* The Summary's four figures: one row where the screen has room for it. */
+[data-face='summary'] .saldo-resumen {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+/* The community's name is the crumb's and the switcher's: over the title only a reader hears it. */
+.panel-titulo [data-org-name] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

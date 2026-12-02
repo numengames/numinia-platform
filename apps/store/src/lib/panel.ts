@@ -106,6 +106,30 @@ export const PIECES: readonly OrgEntry[] = [
 ];
 
 /**
+ * The lines of a community's management, in the menu's order (lib/place-menu.ts says the
+ * same seven): the people are one screen — «Gente» —, and the roles are settings, so
+ * «Miembros» and «Roles» keep their addresses with no line of their own.
+ */
+const RAIL_ORDER: readonly BuiltPiece[] = [
+  'summary',
+  'gente',
+  'gatherings',
+  'venues',
+  'agents',
+  'balance',
+  'settings',
+];
+export const RAIL: readonly OrgEntry[] = RAIL_ORDER.flatMap((id) =>
+  PIECES.filter((piece) => piece.id === id),
+);
+
+/** The line a screen is lit under: its own, or the one that took it in. */
+export function railOf(face: BuiltPiece): BuiltPiece {
+  if (face === 'members') return 'gente';
+  return face === 'roles' ? 'settings' : face;
+}
+
+/**
  * The Oracle's rooms: the LAP's own, signposted from here and shown only to
  * the Oracle (the endpoint behind each one is the lock). They belong to the
  * city, not to an organization, so their addresses carry no `?org=`.

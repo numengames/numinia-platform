@@ -34,8 +34,7 @@ import {
   type DeskRoles,
   type DeskStatement,
 } from '../../lib/accounts';
-import { PIECES, ROOMS, pieceHref, standingIn, type Standing } from '../../lib/panel';
-import { isOn } from '../../lib/panel-settings';
+import { PIECES, pieceHref } from '../../lib/panel';
 import {
   chargedWorlds,
   nextEncounter,
@@ -45,7 +44,6 @@ import {
 } from '../../lib/panel-summary';
 import { runwayOf } from '../../lib/saldo-view';
 import { styleRef } from '../../lib/style-ref';
-import { LunaEspera } from '../chrome/LunaEspera';
 import { PanelFrame, type PanelContext } from './PanelFrame';
 import { PanelGlyph } from './PanelGlyph';
 import { PanelPasado } from './PanelPasado';
@@ -77,49 +75,9 @@ function readSheet(json: unknown): Sheet | null {
   return statement === null ? null : { statement, access: readAccess(json) };
 }
 
-const MEMBERS = PIECES.find((piece) => piece.id === 'members');
+const PEOPLE = PIECES.find((piece) => piece.id === 'gente');
+const SETTINGS = PIECES.find((piece) => piece.id === 'settings');
 const BALANCE = PIECES.find((piece) => piece.id === 'balance');
-
-function YouAre({ read, words }: { readonly read: Load<Standing>; readonly words: PanelMessages }) {
-  const { standing } = words;
-  return (
-    <section className="tarjeta panel-tu" data-org-you aria-labelledby="org-you-t">
-      <h2 className="etiqueta" id="org-you-t">
-        {standing.label}
-      </h2>
-      {read.at === 'loading' && (
-        <div className="saldo-estado" role="status">
-          <LunaEspera /> {words.loading}
-        </div>
-      )}
-      {read.at === 'failed' && <p className="saldo-nota">{words.desk.failed}</p>}
-      {read.at === 'ready' && (
-        <>
-          <p className="panel-tu-linea">
-            <span className="saldo-chip" data-org-as={read.value.as}>
-              {standing.as[read.value.as]}
-            </span>
-            <span>{standing.says[read.value.as]}</span>
-          </p>
-          {(read.value.as === 'member' || read.value.roles.length > 0) && (
-            <div className="saldo-fichas">
-              <span className="saldo-nota">{standing.roles}</span>
-              {read.value.roles.length === 0 ? (
-                <span className="saldo-nota">{standing.noRoles}</span>
-              ) : (
-                read.value.roles.map((role) => (
-                  <span key={role.id} className="saldo-chip" data-org-role>
-                    {role.name}
-                  </span>
-                ))
-              )}
-            </div>
-          )}
-        </>
-      )}
-    </section>
-  );
-}
 
 function nextWhen(summary: PanelSummaryMessages, next: NextEncounter): string {
   if (next.when === 'now') return summary.next.now;
@@ -174,46 +132,62 @@ function Glance({
     };
   }, [team.id]);
 
-  const standing: Load<Standing> =
-    roles.at === 'ready'
-      ? { at: 'ready', value: standingIn(roles.value.roles, roles.value.you) }
-      : roles;
   const settled = roles.at !== 'loading' && sheet.at !== 'loading';
   const people = roles.at === 'ready' ? peopleOf(roles.value.roles) : null;
   const statement = sheet.at === 'ready' ? sheet.value.statement : null;
   const charged = statement === null ? null : chargedWorlds(statement.worlds);
   const next = nextEncounter(encounters, team.id, now);
-  const membersHref = MEMBERS === undefined ? null : pieceHref(locale, MEMBERS, team.id);
+  const peopleHref = PEOPLE === undefined ? null : pieceHref(locale, PEOPLE, team.id);
+  const settingsHref = SETTINGS === undefined ? null : pieceHref(locale, SETTINGS, team.id);
+  // The record is a tab of the settings.
+  const logHref = settingsHref === null ? null : `${settingsHref}#registro`;
+  const runway = statement === null ? null : runwayOf(statement.balanceCents, statement.pace);
+  const low =
+    statement !== null &&
+    hasCosts(statement) &&
+    runway !== null &&
+    (runway.kind === 'empty' || (runway.kind === 'days' && runway.days <= 3));
   const balanceHref = BALANCE === undefined ? null : pieceHref(locale, BALANCE, team.id);
   const lasts = statement === null ? null : lastsText(summary, statement);
 
   return (
     <>
-      <YouAre read={standing} words={words} />
       {settled && (
         <div className="saldo-resumen-zona">
           <div className="saldo-resumen" data-summary-cards>
-            {charged !== null && (
+            {people !== null && (
               <section
                 className="tarjeta saldo-kpi"
-                aria-labelledby="summary-venues-t"
-                data-summary-card="venues"
+                aria-labelledby="summary-people-t"
+                data-summary-card="people"
               >
-                <h2 className="etiqueta" id="summary-venues-t">
-                  {summary.venues.title}
+                <h2 className="etiqueta" id="summary-people-t">
+                  {summary.people.title}
                 </h2>
-                {charged === 0 ? (
-                  <>
-                    <p className="saldo-kpi-texto">{summary.venues.none}</p>
-                    <p className="saldo-nota">{summary.venues.noneNote}</p>
-                  </>
-                ) : (
-                  <>
-                    <p className="saldo-kpi-valor mono">{charged}</p>
-                    <p className="saldo-nota">
-                      {charged === 1 ? summary.venues.chargedOne : summary.venues.charged}
-                    </p>
-                  </>
+                <p className="saldo-kpi-valor mono">
+                  {people.members}
+                  <small>
+                    {people.members === 1 ? summary.people.membersOne : summary.people.members}
+                  </small>
+                </p>
+                {people.hoisted.length > 0 && (
+                  <p className="saldo-chips">
+                    {people.hoisted.map((role) => (
+                      <span key={role.id} className="saldo-chip" data-summary-role>
+                        <span
+                          className="saldo-punto-rol"
+                          ref={styleRef({ background: role.color })}
+                          aria-hidden="true"
+                        />
+                        {role.name} · {role.members}
+                      </span>
+                    ))}
+                  </p>
+                )}
+                {peopleHref !== null && (
+                  <a href={peopleHref} data-metric="panel-summary-people">
+                    {words.names.gente} <span aria-hidden="true">→</span>
+                  </a>
                 )}
               </section>
             )}
@@ -246,39 +220,27 @@ function Glance({
                 </>
               )}
             </section>
-            {people !== null && (
+            {charged !== null && (
               <section
                 className="tarjeta saldo-kpi"
-                aria-labelledby="summary-people-t"
-                data-summary-card="people"
+                aria-labelledby="summary-venues-t"
+                data-summary-card="venues"
               >
-                <h2 className="etiqueta" id="summary-people-t">
-                  {summary.people.title}
+                <h2 className="etiqueta" id="summary-venues-t">
+                  {summary.venues.title}
                 </h2>
-                <p className="saldo-kpi-valor mono">
-                  {people.members}
-                  <small>
-                    {people.members === 1 ? summary.people.membersOne : summary.people.members}
-                  </small>
-                </p>
-                {people.hoisted.length > 0 && (
-                  <p className="saldo-chips">
-                    {people.hoisted.map((role) => (
-                      <span key={role.id} className="saldo-chip" data-summary-role>
-                        <span
-                          className="saldo-punto-rol"
-                          ref={styleRef({ background: role.color })}
-                          aria-hidden="true"
-                        />
-                        {role.name} · {role.members}
-                      </span>
-                    ))}
-                  </p>
-                )}
-                {membersHref !== null && (
-                  <a href={membersHref} data-metric="panel-summary-people">
-                    {words.names.members} <span aria-hidden="true">→</span>
-                  </a>
+                {charged === 0 ? (
+                  <>
+                    <p className="saldo-kpi-texto">{summary.venues.none}</p>
+                    <p className="saldo-nota">{summary.venues.noneNote}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="saldo-kpi-valor mono">{charged}</p>
+                    <p className="saldo-nota">
+                      {charged === 1 ? summary.venues.chargedOne : summary.venues.charged}
+                    </p>
+                  </>
                 )}
               </section>
             )}
@@ -303,98 +265,33 @@ function Glance({
               </section>
             )}
           </div>
-          <PanelPasado org={team.id} locale={locale} words={summary.latest} logHref={membersHref} />
+          {low && lasts !== null && (
+            <section className="resumen-hacer" aria-labelledby="summary-todo-t" data-summary-todo>
+              <h2 id="summary-todo-t">{summary.todo.title}</h2>
+              <ul>
+                <li>
+                  <PanelGlyph name="coins" size={20} />
+                  <span>
+                    <strong>{summary.todo.topUp}</strong>
+                    <small>{lasts}</small>
+                  </span>
+                  {balanceHref !== null && (
+                    <a
+                      className="btn btn-primario"
+                      href={balanceHref}
+                      data-metric="panel-summary-top-up"
+                    >
+                      {summary.todo.topUpGo}
+                    </a>
+                  )}
+                </li>
+              </ul>
+            </section>
+          )}
+          <PanelPasado org={team.id} locale={locale} words={summary.latest} logHref={logHref} />
         </div>
       )}
     </>
-  );
-}
-
-/** A card of the Summary: a link, or — while the piece is not built — a place that says so. */
-function Cards({
-  locale,
-  words,
-  off,
-  org,
-  ready,
-}: {
-  readonly locale: SupportedLocale;
-  readonly words: PanelMessages;
-  readonly off: readonly string[];
-  readonly org: string | null;
-  readonly ready: boolean;
-}) {
-  return (
-    <div className="panel-zona" data-org-cards hidden={!ready}>
-      <section aria-labelledby="org-cards-t">
-        <h2 className="etiqueta" id="org-cards-t">
-          {words.piecesLabel}
-        </h2>
-        <ul className="panel-cartas">
-          {PIECES.filter((piece) => piece.id !== 'summary' && isOn(piece.id, off)).map((piece) => {
-            const name = words.names[piece.id];
-            const note = piece.kind === 'built' ? words.leads[piece.id] : words.notes[piece.id];
-            const body = (
-              <>
-                <PanelGlyph name={piece.icon} size={20} />
-                <h3>{name}</h3>
-                <p>{note}</p>
-              </>
-            );
-            return (
-              <li key={piece.id}>
-                {piece.kind === 'built' ? (
-                  <a
-                    className="tarjeta panel-carta"
-                    href={pieceHref(locale, piece, org) ?? undefined}
-                    data-org-card={piece.id}
-                    data-metric={`panel-card-${piece.id}`}
-                  >
-                    {body}
-                  </a>
-                ) : (
-                  <div className="tarjeta panel-carta" data-org-card={piece.id} data-building="">
-                    {body}
-                    <span className="obra">
-                      <PanelGlyph name="crane-tower" size={14} />
-                      <span>{words.building}</span>
-                    </span>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-      <section
-        className="panel-salas-cartas"
-        aria-labelledby="org-rooms-t"
-        data-org-rooms
-        data-session-ranks="oracle"
-        hidden
-        suppressHydrationWarning
-      >
-        <h2 className="etiqueta" id="org-rooms-t">
-          {words.roomsLabel}
-        </h2>
-        <ul className="panel-cartas">
-          {ROOMS.map((room) => (
-            <li key={room.id}>
-              <a
-                className="tarjeta panel-carta"
-                href={pieceHref(locale, room, org) ?? undefined}
-                data-org-card={room.id}
-                data-metric={`panel-room-card-${room.id}`}
-              >
-                <PanelGlyph name={room.icon} size={20} />
-                <h3>{words.rooms[room.id].name}</h3>
-                <p>{words.rooms[room.id].note}</p>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </div>
   );
 }
 
@@ -416,16 +313,7 @@ export function PanelResumen({
   readonly saldoHref: string;
 }) {
   return (
-    <PanelFrame
-      locale={locale}
-      face="summary"
-      words={words}
-      signIn={signIn}
-      saldoHref={saldoHref}
-      footer={({ org, ready, words: shown, off }) => (
-        <Cards locale={locale} words={shown} off={off} org={org} ready={ready} />
-      )}
-    >
+    <PanelFrame locale={locale} face="summary" words={words} signIn={signIn} saldoHref={saldoHref}>
       {(team, panel: PanelContext) => (
         <Glance
           key={team.id}

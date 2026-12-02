@@ -14,16 +14,24 @@
 
 import { Fragment, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import type { Rank, SupportedLocale } from '@numinia/domain';
+import type { ListHeadWords } from '../../i18n/list-head';
 import type { CommunityRequestsMessages } from '../../i18n/community-requests';
 import type { PeopleMessages } from '../../i18n/panel-people';
 import type { SaldoMessages } from '../../i18n/saldo';
-import { fill, formatAt, readLog, shortWallet, type DeskLogLine } from '../../lib/accounts';
+import {
+  fill,
+  formatAt,
+  readLog,
+  shortWallet,
+  type DeskLogLine,
+  type DeskMemberDetail,
+} from '../../lib/accounts';
+import { inOrder, type OrderValue } from '../../lib/list-order';
 import {
   dotOf,
   matchesSearch,
   monthOf,
   peopleAccess,
-  plural,
   readRanks,
   removalOf,
   rolesToGive,
@@ -58,6 +66,8 @@ export function PeopleMembers({
   words,
   community = null,
   requests,
+  list,
+  log: withLog = true,
 }: {
   readonly org: string;
   readonly locale: SupportedLocale;
@@ -70,6 +80,10 @@ export function PeopleMembers({
   readonly homeHref: string;
   readonly ui: SaldoMessages;
   readonly words: PeopleMessages;
+  /** The words every list of the site shares: its bar, its views, its head. */
+  readonly list: ListHeadWords;
+  /** Whether the record is drawn under the people (the settings carry it as a tab). */
+  readonly log?: boolean;
 }) {
   const desk = usePeopleDesk(org, ui, words, locale);
   const said = words.members;
@@ -83,6 +97,24 @@ export function PeopleMembers({
   const [chosen, setChosen] = useState('');
   const [ranks, setRanks] = useState<Ranks>({ at: 'loading' });
   const [log, setLog] = useState<LogState>({ at: 'closed' });
+  // The bar of every list: it opens as a grid, one filter with its groups, a head that orders.
+  const [layout, setLayout] = useState<'grid' | 'list'>('grid');
+  const [byRole, setByRole] = useState('');
+  const [byRank, setByRank] = useState('');
+  const [ownersOnly, setOwnersOnly] = useState(false);
+  type SortKey = 'person' | 'rank' | 'roles' | 'since';
+  const [sort, setSort] = useState<{ key: SortKey; down: boolean } | null>(null);
+  const fold = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const away = (event: MouseEvent): void => {
+      const here = fold.current;
+      if (here?.open && event.target instanceof Node && !here.contains(event.target)) {
+        here.open = false;
+      }
+    };
+    document.addEventListener('click', away);
+    return () => document.removeEventListener('click', away);
+  }, []);
   // The ranks already read: a person they do not name asks for them again.
   const known = useRef<Readonly<Record<string, Rank | null>> | null>(null);
 
@@ -167,8 +199,31 @@ export function PeopleMembers({
   const organization = desk.sheet.view;
   const people = peopleAccess(organization, you);
   const mayInvite = people.access.permissions.includes('invite-members');
-  const shown = organization.members.filter((member) => matchesSearch(member, query));
   const roleOf = (id: string) => organization.roles.find((role) => role.id === id);
+  const rankOf = (member: DeskMemberDetail): Rank | null =>
+    ranks.at === 'ready' ? (ranks.ranks[member.wallet.toLowerCase()] ?? null) : null;
+  const ranksHere = [
+    ...new Set(organization.members.map(rankOf).filter((rank): rank is Rank => rank !== null)),
+  ];
+  const kept = organization.members.filter(
+    (member) =>
+      matchesSearch(member, query) &&
+      (byRole === '' ||
+        (byRole === 'none' ? member.roleIds.length === 0 : member.roleIds.includes(byRole))) &&
+      (byRank === '' || rankOf(member) === byRank) &&
+      (!ownersOnly || member.owner),
+  );
+  const sortValue = (member: DeskMemberDetail, key: SortKey): OrderValue =>
+    key === 'person'
+      ? whoOf(member).toLowerCase()
+      : key === 'rank'
+        ? rankOf(member)
+        : key === 'roles'
+          ? member.roleIds.map((id) => roleOf(id)?.name ?? '').join(' ') || null
+          : member.addedAt;
+  const shown =
+    sort === null ? kept : inOrder(kept, (member) => sortValue(member, sort.key), sort.down);
+  const narrowed = [byRole !== '', byRank !== '', ownersOnly].filter(Boolean).length;
 
   const add = async (event: SyntheticEvent): Promise<void> => {
     event.preventDefault();
@@ -209,6 +264,191 @@ export function PeopleMembers({
     if (now !== null) setGivingTo(null);
   };
 
+  /** What a row and a card share of a person: who they are and what may be done with them. */
+  const bitsOf = (member: DeskMemberDetail, index: number) => {
+    const wallet = member.wallet;
+    return {
+      member,
+      index,
+      wallet,
+      who: whoOf(member),
+      rank: rankOf(member),
+      free: rolesToGive(member, organization.roles),
+      removal: removalOf(people, organization, member),
+      menuId: `gente-menu-${index}`,
+      isOpen: open === wallet,
+    };
+  };
+  type Bits = ReturnType<typeof bitsOf>;
+  const rankCell = ({ rank }: Bits) => (
+    <>
+      {ranks.at === 'loading' ? (
+        <span className="gente-tenue" data-rank title={said.loadingRanks}>
+          …
+        </span>
+      ) : (
+        <span
+          className={rank === null ? 'gente-tenue' : undefined}
+          title={rank === null ? said.rankUnknown : undefined}
+          data-rank
+        >
+          {rank === null ? '—' : said.ranks[rank]}
+        </span>
+      )}
+    </>
+  );
+  const rolesCell = ({ member, index, wallet, who, free }: Bits) => (
+    <div className="gente-roles">
+      {member.roleIds.map((id) => {
+        const role = roleOf(id);
+        if (role === undefined) return null;
+        return (
+          <span key={id} className="saldo-chip gente-chip">
+            <RoleDot color={role.color} />
+            <span data-role-chip>{role.name}</span>
+            {member.assignable.includes(id) && (
+              <button
+                type="button"
+                className="gente-chip-x"
+                disabled={desk.busy}
+                aria-label={fill(ui.panel.take, { role: role.name, who })}
+                onClick={() => void desk.act({ action: 'take-role', wallet, roleId: id })}
+                data-metric="panel-member-role-take"
+              >
+                <PeopleGlyph name="x" size={12} />
+              </button>
+            )}
+          </span>
+        );
+      })}
+      {free.length > 0 && givingTo !== wallet && (
+        <button
+          type="button"
+          className="gente-mas"
+          aria-label={fill(said.giveMore, { who })}
+          onClick={() => {
+            setGivingTo(wallet);
+            setChosen(free[0]?.id ?? '');
+          }}
+          data-metric="panel-member-role-more"
+        >
+          <PeopleGlyph name="plus" size={14} />
+        </button>
+      )}
+      {free.length > 0 && givingTo === wallet && (
+        <span className="gente-dar">
+          <label className="sr-only" htmlFor={`gente-dar-${index}`}>
+            {fill(ui.panel.giveLabel, { who })}
+          </label>
+          <select
+            id={`gente-dar-${index}`}
+            value={chosen}
+            onChange={(event) => setChosen(event.target.value)}
+            data-metric="panel-member-role-choose"
+          >
+            {free.map((role) => (
+              <option key={role.id} value={role.id}>
+                {role.name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn btn-fantasma gente-pequeno"
+            disabled={desk.busy}
+            onClick={() => void give(wallet, chosen)}
+            data-metric="panel-member-role-give"
+          >
+            {ui.panel.give}
+          </button>
+          <button
+            type="button"
+            className="gente-chip-x"
+            aria-label={ui.panel.cancel}
+            onClick={() => setGivingTo(null)}
+            data-metric="panel-member-role-cancel"
+          >
+            <PeopleGlyph name="x" size={12} />
+          </button>
+        </span>
+      )}
+    </div>
+  );
+  const menuButton = ({ wallet, who, isOpen, menuId }: Bits) => (
+    <button
+      type="button"
+      className="gente-menu-btn"
+      aria-label={fill(said.menu, { who })}
+      aria-expanded={isOpen}
+      aria-controls={isOpen ? menuId : undefined}
+      onClick={() => {
+        setOpen(isOpen ? null : wallet);
+        setConfirming(false);
+      }}
+      data-metric="panel-member-menu"
+    >
+      <PeopleGlyph name="dots-three" size={20} />
+    </button>
+  );
+  const menuBody = ({ wallet, who, removal }: Bits) => (
+    <>
+      {confirming && removal !== null ? (
+        <div
+          className="saldo-confirmar"
+          role="group"
+          aria-label={removal === 'leave' ? said.leave : said.remove}
+          data-person-confirm
+        >
+          <p>{removal === 'leave' ? said.leaveConfirm : fill(said.removeConfirm, { who })}</p>
+          <div className="saldo-botones">
+            <button
+              type="button"
+              className="btn btn-destructivo"
+              disabled={desk.busy}
+              onClick={() => void remove(wallet, removal === 'leave')}
+              data-metric="panel-member-remove-confirm"
+            >
+              {removal === 'leave' ? said.leaveYes : said.removeYes}
+            </button>
+            <button
+              type="button"
+              className="btn btn-silencioso"
+              onClick={() => setConfirming(false)}
+              data-metric="panel-member-remove-cancel"
+            >
+              {ui.panel.cancel}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <ul className="gente-menu">
+          {removal !== null && (
+            <li>
+              <button
+                type="button"
+                className="btn btn-silencioso gente-peligro"
+                onClick={() => setConfirming(true)}
+                data-metric="panel-member-remove"
+              >
+                {removal === 'leave' ? said.leave : said.remove}
+              </button>
+            </li>
+          )}
+          <li>
+            <button
+              type="button"
+              className="btn btn-silencioso"
+              onClick={() => void copy(wallet)}
+              data-metric="panel-member-copy"
+            >
+              {said.copy}
+            </button>
+          </li>
+        </ul>
+      )}
+    </>
+  );
+
   return (
     <div className="saldo-panel gente" data-people-members>
       {organization.as === 'house' && <HouseStrip ui={ui} />}
@@ -223,13 +463,13 @@ export function PeopleMembers({
         />
       )}
 
-      <div className="saldo-marco gente-tarjeta">
-        <div className="gente-barra">
-          <div className="gente-buscar">
+      <div className="gente-lista">
+        <div className="lista-barra" data-list-bar>
+          <form className="busca" role="search" onSubmit={(event) => event.preventDefault()}>
             <label className="sr-only" htmlFor="gente-buscar">
               {said.search}
             </label>
-            <PeopleGlyph name="magnifying-glass" size={16} />
+            <PeopleGlyph name="magnifying-glass" size={20} />
             <input
               id="gente-buscar"
               type="search"
@@ -240,14 +480,107 @@ export function PeopleMembers({
               onChange={(event) => setQuery(event.target.value)}
               data-metric="panel-people-search"
             />
+          </form>
+          <details className="filtro-plegado" ref={fold}>
+            <summary data-metric="panel-people-filter-open">
+              <PeopleGlyph name="funnel" size={16} />
+              <span>{narrowed === 0 ? list.filterLabel : `${list.filterLabel} · ${narrowed}`}</span>
+              <PeopleGlyph name="caret-down" size={14} />
+            </summary>
+            <div className="filtro-opciones" role="group" aria-label={list.filterLabel}>
+              <p className="filtro-grupo">{list.roleHere}</p>
+              <button
+                type="button"
+                aria-pressed={byRole === ''}
+                data-by-role=""
+                onClick={() => setByRole('')}
+                data-metric="panel-people-filter"
+              >
+                {list.filterAll}
+              </button>
+              {organization.roles.map((role) => (
+                <button
+                  key={role.id}
+                  type="button"
+                  aria-pressed={byRole === role.id}
+                  data-by-role={role.id}
+                  onClick={() => setByRole(role.id)}
+                  data-metric="panel-people-filter"
+                >
+                  {role.name}
+                </button>
+              ))}
+              <button
+                type="button"
+                aria-pressed={byRole === 'none'}
+                data-by-role="none"
+                onClick={() => setByRole('none')}
+                data-metric="panel-people-filter"
+              >
+                {list.noRole}
+              </button>
+              {ranksHere.length > 0 && (
+                <>
+                  <p className="filtro-grupo">{list.cityRank}</p>
+                  <button
+                    type="button"
+                    aria-pressed={byRank === ''}
+                    data-by-rank=""
+                    onClick={() => setByRank('')}
+                    data-metric="panel-people-filter"
+                  >
+                    {list.filterAll}
+                  </button>
+                  {ranksHere.map((rank) => (
+                    <button
+                      key={rank}
+                      type="button"
+                      aria-pressed={byRank === rank}
+                      data-by-rank={rank}
+                      onClick={() => setByRank(rank)}
+                      data-metric="panel-people-filter"
+                    >
+                      {said.ranks[rank]}
+                    </button>
+                  ))}
+                </>
+              )}
+              <p className="filtro-grupo">{list.others}</p>
+              <button
+                type="button"
+                aria-pressed={ownersOnly}
+                data-owners-only
+                onClick={() => setOwnersOnly(!ownersOnly)}
+                data-metric="panel-people-filter"
+              >
+                {list.ownersOnly}
+              </button>
+            </div>
+          </details>
+          <div className="vista" role="group" aria-label={list.viewLabel}>
+            {(
+              [
+                ['grid', list.viewGrid, 'squares-four'],
+                ['list', list.viewList, 'list'],
+              ] as const
+            ).map(([key, name, glyph]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={layout === key}
+                data-view={key}
+                onClick={() => setLayout(key)}
+                data-metric="panel-people-view"
+              >
+                <PeopleGlyph name={glyph} size={16} />
+                {name}
+              </button>
+            ))}
           </div>
-          <span className="gente-cuenta" data-people-count aria-live="polite">
-            {plural(shown.length, said.count, locale)}
-          </span>
           {mayInvite && !adding && (
             <button
               type="button"
-              className="btn btn-fantasma gente-anadir-btn"
+              className="btn btn-primario gente-anadir-btn"
               onClick={() => setAdding(true)}
               data-metric="panel-member-add"
             >
@@ -256,6 +589,11 @@ export function PeopleMembers({
             </button>
           )}
         </div>
+        <p className="lista-cuenta" data-people-count aria-live="polite">
+          {list.countOf
+            .replace('{n}', String(shown.length))
+            .replace('{m}', String(organization.members.length))}
+        </p>
 
         {mayInvite && adding && (
           <form className="gente-anadir" onSubmit={(event) => void add(event)} data-people-add>
@@ -291,227 +629,117 @@ export function PeopleMembers({
           </form>
         )}
 
-        <div className="gente-tabla" role="region" aria-label={label} tabIndex={0}>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{said.columns.person}</th>
-                <th scope="col">{said.columns.rank}</th>
-                <th scope="col">{said.columns.roles}</th>
-                <th scope="col">{said.columns.since}</th>
-                <th scope="col">
-                  <span className="sr-only">{said.columns.actions}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((member, index) => {
-                const wallet = member.wallet;
-                const who = whoOf(member);
-                const rank =
-                  ranks.at === 'ready' ? (ranks.ranks[wallet.toLowerCase()] ?? null) : null;
-                const free = rolesToGive(member, organization.roles);
-                const removal = removalOf(people, organization, member);
-                const menuId = `gente-menu-${index}`;
-                const isOpen = open === wallet;
-                return (
-                  <Fragment key={wallet}>
-                    <tr data-person={wallet}>
-                      <td>
-                        <span className="gente-celda-persona">
-                          <Person
-                            member={member}
-                            you={you}
-                            ui={ui}
-                            dot={dotOf(member, organization.roles)}
-                          />
-                          {member.owner && <OwnerChip ui={ui} />}
-                        </span>
-                      </td>
-                      <td>
-                        {ranks.at === 'loading' ? (
-                          <span className="gente-tenue" data-rank title={said.loadingRanks}>
-                            …
+        {layout === 'grid' && (
+          <ul className="gente-rejilla" data-people-grid>
+            {shown.map((member, index) => {
+              const bits = bitsOf(member, index);
+              return (
+                <li key={bits.wallet} data-person={bits.wallet}>
+                  <div className="gente-rejilla-cabeza">
+                    <Person
+                      member={member}
+                      you={you}
+                      ui={ui}
+                      dot={dotOf(member, organization.roles)}
+                    />
+                    {menuButton(bits)}
+                  </div>
+                  <p className="gente-rejilla-marcas">
+                    {member.owner && <OwnerChip ui={ui} />}
+                    {rankCell(bits)}
+                  </p>
+                  {rolesCell(bits)}
+                  <p className="gente-rejilla-desde">
+                    <span>{said.columns.since}</span>
+                    <span data-since>{monthOf(member.addedAt, locale) ?? '—'}</span>
+                  </p>
+                  {bits.isOpen && (
+                    <div
+                      className="gente-detalle"
+                      id={bits.menuId}
+                      data-person-detail={bits.wallet}
+                    >
+                      {menuBody(bits)}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {layout === 'list' && (
+          <div className="gente-tabla" role="region" aria-label={label} tabIndex={0}>
+            <table>
+              <thead>
+                <tr>
+                  {(
+                    [
+                      ['person', said.columns.person],
+                      ['rank', said.columns.rank],
+                      ['roles', said.columns.roles],
+                      ['since', said.columns.since],
+                    ] as const
+                  ).map(([key, name]) => (
+                    <th
+                      key={key}
+                      scope="col"
+                      aria-sort={
+                        sort?.key === key ? (sort.down ? 'descending' : 'ascending') : undefined
+                      }
+                    >
+                      <button
+                        type="button"
+                        className="lista-orden"
+                        title={list.sortBy.replace('{c}', name.toLowerCase())}
+                        onClick={() => setSort({ key, down: sort?.key === key && !sort.down })}
+                        data-metric="panel-people-sort"
+                      >
+                        {name}
+                      </button>
+                    </th>
+                  ))}
+                  <th scope="col">
+                    <span className="sr-only">{said.columns.actions}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((member, index) => {
+                  const bits = bitsOf(member, index);
+                  const { wallet, menuId, isOpen } = bits;
+                  return (
+                    <Fragment key={wallet}>
+                      <tr data-person={wallet}>
+                        <td>
+                          <span className="gente-celda-persona">
+                            <Person
+                              member={member}
+                              you={you}
+                              ui={ui}
+                              dot={dotOf(member, organization.roles)}
+                            />
+                            {member.owner && <OwnerChip ui={ui} />}
                           </span>
-                        ) : (
-                          <span
-                            className={rank === null ? 'gente-tenue' : undefined}
-                            title={rank === null ? said.rankUnknown : undefined}
-                            data-rank
-                          >
-                            {rank === null ? '—' : said.ranks[rank]}
-                          </span>
-                        )}
-                      </td>
-                      <td>
-                        <div className="gente-roles">
-                          {member.roleIds.map((id) => {
-                            const role = roleOf(id);
-                            if (role === undefined) return null;
-                            return (
-                              <span key={id} className="saldo-chip gente-chip">
-                                <RoleDot color={role.color} />
-                                <span data-role-chip>{role.name}</span>
-                                {member.assignable.includes(id) && (
-                                  <button
-                                    type="button"
-                                    className="gente-chip-x"
-                                    disabled={desk.busy}
-                                    aria-label={fill(ui.panel.take, { role: role.name, who })}
-                                    onClick={() =>
-                                      void desk.act({ action: 'take-role', wallet, roleId: id })
-                                    }
-                                    data-metric="panel-member-role-take"
-                                  >
-                                    <PeopleGlyph name="x" size={12} />
-                                  </button>
-                                )}
-                              </span>
-                            );
-                          })}
-                          {free.length > 0 && givingTo !== wallet && (
-                            <button
-                              type="button"
-                              className="gente-mas"
-                              aria-label={fill(said.giveMore, { who })}
-                              onClick={() => {
-                                setGivingTo(wallet);
-                                setChosen(free[0]?.id ?? '');
-                              }}
-                              data-metric="panel-member-role-more"
-                            >
-                              <PeopleGlyph name="plus" size={14} />
-                            </button>
-                          )}
-                          {free.length > 0 && givingTo === wallet && (
-                            <span className="gente-dar">
-                              <label className="sr-only" htmlFor={`gente-dar-${index}`}>
-                                {fill(ui.panel.giveLabel, { who })}
-                              </label>
-                              <select
-                                id={`gente-dar-${index}`}
-                                value={chosen}
-                                onChange={(event) => setChosen(event.target.value)}
-                                data-metric="panel-member-role-choose"
-                              >
-                                {free.map((role) => (
-                                  <option key={role.id} value={role.id}>
-                                    {role.name}
-                                  </option>
-                                ))}
-                              </select>
-                              <button
-                                type="button"
-                                className="btn btn-fantasma gente-pequeno"
-                                disabled={desk.busy}
-                                onClick={() => void give(wallet, chosen)}
-                                data-metric="panel-member-role-give"
-                              >
-                                {ui.panel.give}
-                              </button>
-                              <button
-                                type="button"
-                                className="gente-chip-x"
-                                aria-label={ui.panel.cancel}
-                                onClick={() => setGivingTo(null)}
-                                data-metric="panel-member-role-cancel"
-                              >
-                                <PeopleGlyph name="x" size={12} />
-                              </button>
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="gente-desde" data-since>
-                        {monthOf(member.addedAt, locale) ?? '—'}
-                      </td>
-                      <td className="gente-acciones">
-                        <button
-                          type="button"
-                          className="gente-menu-btn"
-                          aria-label={fill(said.menu, { who })}
-                          aria-expanded={isOpen}
-                          aria-controls={isOpen ? menuId : undefined}
-                          onClick={() => {
-                            setOpen(isOpen ? null : wallet);
-                            setConfirming(false);
-                          }}
-                          data-metric="panel-member-menu"
-                        >
-                          <PeopleGlyph name="dots-three" size={20} />
-                        </button>
-                      </td>
-                    </tr>
-                    {isOpen && (
-                      <tr className="gente-detalle" id={menuId} data-person-detail={wallet}>
-                        <td colSpan={5}>
-                          {confirming && removal !== null ? (
-                            <div
-                              className="saldo-confirmar"
-                              role="group"
-                              aria-label={removal === 'leave' ? said.leave : said.remove}
-                              data-person-confirm
-                            >
-                              <p>
-                                {removal === 'leave'
-                                  ? said.leaveConfirm
-                                  : fill(said.removeConfirm, { who })}
-                              </p>
-                              <div className="saldo-botones">
-                                <button
-                                  type="button"
-                                  className="btn btn-destructivo"
-                                  disabled={desk.busy}
-                                  onClick={() => void remove(wallet, removal === 'leave')}
-                                  data-metric="panel-member-remove-confirm"
-                                >
-                                  {removal === 'leave' ? said.leaveYes : said.removeYes}
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-silencioso"
-                                  onClick={() => setConfirming(false)}
-                                  data-metric="panel-member-remove-cancel"
-                                >
-                                  {ui.panel.cancel}
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <ul className="gente-menu">
-                              {removal !== null && (
-                                <li>
-                                  <button
-                                    type="button"
-                                    className="btn btn-silencioso gente-peligro"
-                                    onClick={() => setConfirming(true)}
-                                    data-metric="panel-member-remove"
-                                  >
-                                    {removal === 'leave' ? said.leave : said.remove}
-                                  </button>
-                                </li>
-                              )}
-                              <li>
-                                <button
-                                  type="button"
-                                  className="btn btn-silencioso"
-                                  onClick={() => void copy(wallet)}
-                                  data-metric="panel-member-copy"
-                                >
-                                  {said.copy}
-                                </button>
-                              </li>
-                            </ul>
-                          )}
                         </td>
+                        <td>{rankCell(bits)}</td>
+                        <td>{rolesCell(bits)}</td>
+                        <td className="gente-desde" data-since>
+                          {monthOf(member.addedAt, locale) ?? '—'}
+                        </td>
+                        <td className="gente-acciones">{menuButton(bits)}</td>
                       </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      {isOpen && (
+                        <tr className="gente-detalle" id={menuId} data-person-detail={wallet}>
+                          <td colSpan={5}>{menuBody(bits)}</td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
         {shown.length === 0 && (
           <p className="saldo-nota" data-people-none>
             {fill(said.none, { q: query.trim() })}
@@ -519,46 +747,48 @@ export function PeopleMembers({
         )}
       </div>
 
-      <section className="saldo-seccion" aria-labelledby="gente-registro-t" data-panel-log>
-        <div className="saldo-cabeza">
-          <h2 className="etiqueta" id="gente-registro-t">
-            {ui.panel.logTitle}
-          </h2>
-          <button
-            type="button"
-            className="btn btn-silencioso"
-            aria-expanded={log.at !== 'closed'}
-            onClick={() => void toggleLog()}
-            data-metric="panel-log-toggle"
-          >
-            {log.at === 'closed' ? ui.panel.showLog : ui.panel.hideLog}
-          </button>
-        </div>
-        {log.at === 'loading' && (
-          <div className="saldo-estado" role="status">
-            <LunaEspera /> {ui.loading}
+      {withLog && (
+        <section className="saldo-seccion" aria-labelledby="gente-registro-t" data-panel-log>
+          <div className="saldo-cabeza">
+            <h2 className="etiqueta" id="gente-registro-t">
+              {ui.panel.logTitle}
+            </h2>
+            <button
+              type="button"
+              className="btn btn-silencioso"
+              aria-expanded={log.at !== 'closed'}
+              onClick={() => void toggleLog()}
+              data-metric="panel-log-toggle"
+            >
+              {log.at === 'closed' ? ui.panel.showLog : ui.panel.hideLog}
+            </button>
           </div>
-        )}
-        {log.at === 'failed' && <p className="saldo-nota">{log.text}</p>}
-        {log.at === 'ready' && log.lines.length === 0 && (
-          <p className="saldo-nota">{ui.panel.logEmpty}</p>
-        )}
-        {log.at === 'ready' && log.lines.length > 0 && (
-          <ol className="saldo-registro">
-            {log.lines.map((line) => (
-              <li key={line.seq}>
-                <span className="mono saldo-fecha">{formatAt(line.at, locale)}</span>
-                <span>
-                  {ui.panel.logAct[line.act] ?? line.act}
-                  {line.detail?.['name'] !== undefined && ` · ${line.detail['name']}`}
-                  {line.subject !== null && ` → ${shortWallet(line.subject)}`}
-                </span>
-                <span className="mono saldo-fecha">{shortWallet(line.actor)}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+          {log.at === 'loading' && (
+            <div className="saldo-estado" role="status">
+              <LunaEspera /> {ui.loading}
+            </div>
+          )}
+          {log.at === 'failed' && <p className="saldo-nota">{log.text}</p>}
+          {log.at === 'ready' && log.lines.length === 0 && (
+            <p className="saldo-nota">{ui.panel.logEmpty}</p>
+          )}
+          {log.at === 'ready' && log.lines.length > 0 && (
+            <ol className="saldo-registro">
+              {log.lines.map((line) => (
+                <li key={line.seq}>
+                  <span className="mono saldo-fecha">{formatAt(line.at, locale)}</span>
+                  <span>
+                    {ui.panel.logAct[line.act] ?? line.act}
+                    {line.detail?.['name'] !== undefined && ` · ${line.detail['name']}`}
+                    {line.subject !== null && ` → ${shortWallet(line.subject)}`}
+                  </span>
+                  <span className="mono saldo-fecha">{shortWallet(line.actor)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      )}
     </div>
   );
 }

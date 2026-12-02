@@ -7,6 +7,7 @@
  */
 
 import type { SupportedLocale } from '@numinia/domain';
+import type { ListHeadWords } from '../../i18n/list-head';
 import type { CommunityRequestsMessages } from '../../i18n/community-requests';
 import type { PanelMessages } from '../../i18n/panel';
 import type { PeopleMessages } from '../../i18n/panel-people';
@@ -24,6 +25,8 @@ export function PanelMiembros({
   people,
   communities,
   requests,
+  list,
+  face = 'members',
 }: {
   readonly locale: SupportedLocale;
   readonly words: PanelMessages;
@@ -36,15 +39,20 @@ export function PanelMiembros({
   /** The community of each organization the register names, by the organization's account id. */
   readonly communities: Readonly<Record<string, string>>;
   readonly requests: CommunityRequestsMessages['list'];
+  readonly list: ListHeadWords;
+  /** The screen it is drawn as: «Gente» is the menu's line, «Miembros» the address it had. */
+  readonly face?: 'members' | 'gente';
 }) {
   return (
-    <PanelFrame locale={locale} face="members" words={words} signIn={signIn} saldoHref={saldoHref}>
+    <PanelFrame locale={locale} face={face} words={words} signIn={signIn} saldoHref={saldoHref}>
       {(team) => (
         <PeopleMembers
           key={team.id}
           org={team.id}
           locale={locale}
-          label={words.names.members}
+          label={words.names[face]}
+          list={list}
+          log={face === 'members'}
           homeHref={homeHref}
           ui={ui}
           words={people}
