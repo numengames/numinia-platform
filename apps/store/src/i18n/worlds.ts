@@ -905,7 +905,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       deleteTitle: 'Borrar {t}',
       downloadTitle: 'Descargar {t}',
       stopIntro:
-        'La máquina apaga el mundo. Sus datos se quedan: puedes volver a arrancarlo cuando quieras.',
+        'La máquina apaga el mundo. Sus datos se quedan: puedes volver a encenderlo cuando quieras.',
       startIntro: 'La máquina lo vuelve a encender, con sus datos.',
       deleteWarning: 'Esto no se puede deshacer.',
       deleteSteps: [

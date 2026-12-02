@@ -287,7 +287,7 @@ test('an organization with nothing that costs shows no low-balance warning: the 
   await expect(page.locator('[data-saldo-low]')).toHaveCount(0);
   await expect(page.locator('[data-saldo-runway]')).toHaveCount(0);
   await expect(page.locator('[data-saldo-free]')).toHaveText(
-    'Esta comunidad no gasta nada todavía. Pagarás solo cuando tenga un mundo en marcha.',
+    'Esta comunidad no gasta nada todavía. Pagarás solo cuando tenga un mundo encendido.',
   );
   await expect(page.locator('[data-saldo-topup]')).toHaveAttribute('data-saldo-topup', 'secondary');
   await expect(page.locator('[data-saldo-optional]')).toBeVisible();
@@ -313,7 +313,7 @@ test('«Nueva organización» says opening one is free, with no price and no top
   await page.goto('/es/saldo/');
   await page.locator('[data-metric="saldo-new-team"]').click();
   await expect(page.locator('#saldo-nueva-nota')).toHaveText(
-    'Abrirla es gratis. Solo pagas cuando le des un mundo que esté en marcha.',
+    'Abrirla es gratis. Solo pagas cuando le des un mundo que esté encendido.',
   );
   await expect(page.locator('.saldo-nueva')).not.toContainText('€');
   await expect(page.locator('.saldo-nueva a')).toHaveCount(0);
