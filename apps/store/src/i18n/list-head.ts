@@ -21,6 +21,21 @@ export interface ListHeadWords {
   readonly encounter: string;
   readonly community: string;
   readonly mode: string;
+  /** The house's rooms: their bar's words. */
+  readonly search: string;
+  readonly filterLabel: string;
+  readonly filterAll: string;
+  readonly noneFound: string;
+  readonly countOf: string;
+  readonly visibility: string;
+  readonly person: string;
+  readonly firstSeen: string;
+  readonly lastSeen: string;
+  readonly communities: string;
+  readonly server: string;
+  readonly charts: string;
+  readonly byServer: string;
+  readonly serversRoom: string;
 }
 
 const es: ListHeadWords = {
@@ -38,6 +53,20 @@ const es: ListHeadWords = {
   encounter: 'Encuentro',
   community: 'Comunidad',
   mode: 'Cómo',
+  search: 'Buscar',
+  filterLabel: 'Filtro',
+  filterAll: 'Todas',
+  noneFound: 'Nada coincide con lo que buscas.',
+  countOf: '{n} de {m}',
+  visibility: 'Visibilidad',
+  person: 'Persona',
+  firstSeen: 'Primera vez',
+  lastSeen: 'Última vez',
+  communities: 'Comunidades',
+  server: 'Servidor',
+  charts: 'Gráficas',
+  byServer: 'En marcha, por servidor',
+  serversRoom: 'Abrir la sala de servidores',
 };
 
 const en: ListHeadWords = {
@@ -55,6 +84,20 @@ const en: ListHeadWords = {
   encounter: 'Encounter',
   community: 'Community',
   mode: 'How',
+  search: 'Search',
+  filterLabel: 'Filter',
+  filterAll: 'All',
+  noneFound: 'Nothing matches your search.',
+  countOf: '{n} of {m}',
+  visibility: 'Visibility',
+  person: 'Person',
+  firstSeen: 'First time',
+  lastSeen: 'Last time',
+  communities: 'Communities',
+  server: 'Server',
+  charts: 'Charts',
+  byServer: 'Running, by server',
+  serversRoom: 'Open the servers room',
 };
 
 export const LIST_HEAD_UI: Readonly<Record<SupportedLocale, ListHeadWords>> = {

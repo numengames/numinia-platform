@@ -12,6 +12,7 @@ import { useState } from 'react';
 import type { PlacementMessages } from '../../../i18n/mundos';
 import type { WorldsRoomMessages } from '../../../i18n/worlds';
 import { formatSize } from '../../../lib/fleet';
+import { inOrder, type OrderValue } from '../../../lib/list-order';
 import { enterWorldInNewTab } from '../../../lib/mundos';
 import { styleRef } from '../../../lib/style-ref';
 import {
@@ -21,7 +22,6 @@ import {
   engineVersion,
   type EngineRelease,
   fill,
-  groupByServer,
   rowPlace,
   worldUrl,
   type WorldRow,
@@ -112,8 +112,6 @@ interface ViewProps {
   /** What the cards need for their «Versiones» block; absent: they show none. */
   readonly versions?: VersionsView | undefined;
 }
-
-const PER_GROUP = 6;
 
 /** The page's language, for sizes and numbers; none = the browser's. */
 export function pageLang(): string | undefined {
@@ -811,130 +809,156 @@ export function ListView({
   transfers,
   onTransfer,
   placement,
-}: Omit<ViewProps, 'onCode' | 'onRename'>) {
+  heads,
+}: Omit<ViewProps, 'onCode' | 'onRename'> & {
+  /** The names of the columns the room's own words do not have. */
+  readonly heads: { readonly community: string; readonly server: string };
+}) {
+  // The head's names put the list in order, as on every list of the site.
+  type SortKey = 'world' | 'state' | 'community' | 'server';
+  const [sort, setSort] = useState<{ key: SortKey; down: boolean } | null>(null);
+  const homeOf = (row: WorldRow): string | null =>
+    placement?.homes?.get(row.id)?.accountName ?? null;
+  const valueOf = (row: WorldRow, key: SortKey): OrderValue =>
+    key === 'world'
+      ? row.title
+      : key === 'state'
+        ? row.status
+        : key === 'community'
+          ? homeOf(row)
+          : (rowPlace(row)?.server ?? null);
+  const ordered = sort === null ? rows : inOrder(rows, (row) => valueOf(row, sort.key), sort.down);
+  const columns: readonly (readonly [SortKey, string])[] = [
+    ['world', room.fields.world],
+    ['state', room.fields.state],
+    ...(placement === undefined ? [] : [['community', heads.community] as const]),
+    ['server', heads.server],
+  ];
   return (
     <div className="tabla-envoltura">
       <table>
         <thead>
           <tr>
-            <th scope="col">{room.fields.world}</th>
-            <th scope="col">{room.fields.state}</th>
-            <th scope="col">{room.fields.address}</th>
+            {placement !== undefined && <td />}
+            {columns.map(([key, label]) => (
+              <th
+                key={key}
+                scope="col"
+                aria-sort={sort?.key === key ? (sort.down ? 'descending' : 'ascending') : undefined}
+              >
+                <button
+                  type="button"
+                  className="lista-orden"
+                  onClick={() => setSort({ key, down: sort?.key === key && !sort.down })}
+                  data-metric="worlds-sort"
+                >
+                  {label}
+                </button>
+              </th>
+            ))}
             <th scope="col">
               <span className="visually-hidden">{room.actions.open}</span>
             </th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => {
+          {ordered.map((row) => {
             const place = rowPlace(row);
             const transfer = transfers?.get(row.id);
             const reason = reasonOf(row, transfer, room);
+            const can = placement?.canPlace(row) === true;
+            const home = homeOf(row);
             return (
               <tr key={row.id} data-world={row.id} data-transfer={transfer?.state}>
+                {placement !== undefined && (
+                  <td className="elegir">
+                    {can && (
+                      <label className="casa-elegir">
+                        <input
+                          type="checkbox"
+                          checked={placement.selected.has(row.id)}
+                          onChange={() => placement.onToggle(row)}
+                          data-metric="worlds-select"
+                        />
+                        <span className="visually-hidden">
+                          {fill(placement.words.select, { w: row.title })}
+                        </span>
+                      </label>
+                    )}
+                  </td>
+                )}
                 <td>
                   <div className="fila-mundo">
                     <Cover src={rowCover(row, placement)} title={row.title} room={room} />
                     <span>
-                      <span className="nombre">{row.title}</span>
-                      <span className="id mono">{row.id}</span>
-                      <Badges row={row} room={room} />
+                      <span className="nombre">
+                        {row.title}
+                        <Badges row={row} room={room} />
+                      </span>
+                      <span className="id mono">{place?.domain ?? row.id}</span>
                     </span>
                   </div>
-                  {placement !== undefined && <HomeLine row={row} placement={placement} />}
                 </td>
-                <td>
+                <td title={reason ?? undefined}>
                   <StatusPill row={row} room={room} transfer={transfer} />
-                  {reason !== null && <span className="motivo">{reason}</span>}
                 </td>
-                <td className="mono secundario">
-                  {place ? (
-                    <>
-                      <span className="direccion">{place.domain}</span>
-                      <span className="detalle">
-                        {row.order
-                          ? `${place.server} · ${engineTag(row.order.image)} · ${row.order.limits.memory} · ${row.order.limits.cpus} CPU · ${row.order.limits.maxUploadMb} MB`
-                          : place.server}
-                      </span>
-                    </>
-                  ) : (
-                    '—'
-                  )}
+                {placement !== undefined && (
+                  <td
+                    data-home-of={can ? row.id : undefined}
+                    data-placed={home === null ? 'no' : 'yes'}
+                  >
+                    <span data-home-name>{home ?? placement.words.unplaced}</span>
+                  </td>
+                )}
+                <td
+                  className="mono secundario"
+                  title={
+                    row.order
+                      ? `${engineTag(row.order.image)} · ${row.order.limits.memory} · ${row.order.limits.cpus} CPU · ${row.order.limits.maxUploadMb} MB`
+                      : undefined
+                  }
+                >
+                  {place?.server ?? '—'}
                 </td>
                 <td>
-                  <Foot
-                    row={row}
-                    room={room}
-                    onAction={onAction}
-                    transfer={transfer}
-                    onTransfer={onTransfer}
-                  />
+                  <div className="fila-acciones">
+                    {placement !== undefined && can && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-fantasma btn-icono"
+                          aria-label={fill(placement.words.assignLabel, { w: row.title })}
+                          data-tip={placement.words.assign}
+                          onClick={() => placement.onAssign(row)}
+                          data-metric="worlds-assign"
+                        >
+                          <WorldGlyph name="user-plus" />
+                        </button>
+                        <a
+                          className="btn btn-fantasma btn-icono"
+                          href={placement.pageHref(row.id)}
+                          aria-label={`${placement.words.openPage}: ${row.title}`}
+                          data-tip={placement.words.openPage}
+                          data-metric="worlds-page-link"
+                        >
+                          <WorldGlyph name="eye" />
+                        </a>
+                      </>
+                    )}
+                    <Foot
+                      row={row}
+                      room={room}
+                      onAction={onAction}
+                      transfer={transfer}
+                      onTransfer={onTransfer}
+                    />
+                  </div>
                 </td>
               </tr>
             );
           })}
         </tbody>
       </table>
-    </div>
-  );
-}
-
-export function ServersView({
-  rows,
-  room,
-  onAction,
-  onCode,
-  onRename,
-  transfers,
-  onTransfer,
-  placement,
-  versions,
-}: ViewProps) {
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const toggle = (key: string): void =>
-    setOpen((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  return (
-    <div className="grupos">
-      {groupByServer(rows).map((group) => {
-        const key = group.server ?? '';
-        const expanded = open.has(key);
-        const visible = expanded ? group.rows : group.rows.slice(0, PER_GROUP);
-        const hidden = group.rows.length - visible.length;
-        return (
-          <section key={key} className="grupo" aria-label={group.server ?? room.unplaced}>
-            <h2 className="cabeza-grupo">
-              <span className="mono">{group.server ?? room.unplaced}</span>
-              <span className="cuenta mono">{group.rows.length}</span>
-            </h2>
-            <CardsView
-              rows={visible}
-              room={room}
-              onAction={onAction}
-              onCode={onCode}
-              onRename={onRename}
-              transfers={transfers}
-              onTransfer={onTransfer}
-              placement={placement}
-              versions={versions}
-            />
-            {group.rows.length > PER_GROUP && (
-              <button
-                type="button"
-                className="btn btn-fantasma mas"
-                onClick={() => toggle(key)}
-                data-metric="worlds-more"
-              >
-                {expanded ? room.actions.less : fill(room.actions.more, { n: hidden })}
-              </button>
-            )}
-          </section>
-        );
-      })}
     </div>
   );
 }

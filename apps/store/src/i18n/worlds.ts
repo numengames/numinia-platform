@@ -617,7 +617,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
     serverFilter: 'Servidor',
     allHomes: 'Todas las comunidades',
     homeFilter: 'Comunidad',
-    views: { label: 'Vista', cards: 'Tarjetas', list: 'Lista', servers: 'Por servidor' },
+    views: { label: 'Vista', cards: 'Cuadrícula', list: 'Lista', servers: 'Por servidor' },
     status: {
       running: 'En marcha',
       stopped: 'Parado',
@@ -1188,7 +1188,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
     serverFilter: 'Server',
     allHomes: 'All communities',
     homeFilter: 'Community',
-    views: { label: 'View', cards: 'Cards', list: 'List', servers: 'By server' },
+    views: { label: 'View', cards: 'Grid', list: 'List', servers: 'By server' },
     status: {
       running: 'Running',
       stopped: 'Stopped',

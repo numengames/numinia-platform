@@ -19,7 +19,17 @@
  * code) lives in the tab's own history entry.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from 'react';
+import { WorldGlyph } from './WorldGlyph';
+import type { ListHeadWords } from '../../../i18n/list-head';
 import type { SupportedLocale } from '@numinia/domain';
 import type { PlacementMessages } from '../../../i18n/mundos';
 import type { WorldsRoomMessages } from '../../../i18n/worlds';
@@ -90,7 +100,6 @@ import { useVersionJobs } from './version-follow';
 import {
   CardsView,
   ListView,
-  ServersView,
   pageLang,
   type CodeMode,
   type PlacementView,
@@ -125,7 +134,7 @@ type Panel =
   | { readonly at: 'error'; readonly detail: string }
   | { readonly at: 'ready'; readonly fleet: Fleet };
 
-type View = 'cards' | 'list' | 'servers';
+type View = 'cards' | 'list' | 'charts';
 
 /** A zip this tab is bringing back as a world: its slot, its file, and how far it got. */
 interface Transfer {
@@ -143,7 +152,12 @@ interface Transfer {
   readonly told: boolean;
 }
 
-const VIEWS: readonly View[] = ['cards', 'list', 'servers'];
+const VIEWS: readonly View[] = ['cards', 'list', 'charts'];
+const VIEW_GLYPH = {
+  cards: 'squares-four',
+  list: 'list',
+  charts: 'chart-bar',
+} as const;
 const STATUS_ORDER: readonly WorldStatus[] = [
   'running',
   'unreachable',
@@ -652,6 +666,44 @@ function Machines({ fleet, room }: { readonly fleet: Fleet; readonly room: World
   );
 }
 
+/** The bar's filter as a fold: what it is set to, its groups inside; a press elsewhere closes it. */
+function Fold({
+  label,
+  chosen,
+  metric,
+  children,
+}: {
+  readonly label: string;
+  readonly chosen: string;
+  readonly metric: string;
+  readonly children: ReactNode;
+}) {
+  const fold = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const away = (event: MouseEvent): void => {
+      const here = fold.current;
+      if (here?.open && event.target instanceof Node && !here.contains(event.target)) {
+        here.open = false;
+      }
+    };
+    document.addEventListener('click', away);
+    return () => document.removeEventListener('click', away);
+  }, []);
+  return (
+    <details className="filtro-plegado" ref={fold}>
+      <summary data-metric={metric}>
+        <WorldGlyph name="funnel" />
+        <span className="visually-hidden">{label}:</span>
+        <span>{chosen}</span>
+        <WorldGlyph name="caret-down" />
+      </summary>
+      <div className="filtro-opciones" role="group" aria-label={label}>
+        {children}
+      </div>
+    </details>
+  );
+}
+
 export function WorldsPanel({
   labels,
   room,
@@ -659,7 +711,13 @@ export function WorldsPanel({
   locale,
   sessionHref,
   covers,
+  list,
+  serversHref,
 }: {
+  /** The words every list of the site shares: its bar, its count, its columns. */
+  list: ListHeadWords;
+  /** The servers room, where a machine's own figures are. */
+  serversHref: string;
   labels: WorldsLabels;
   room: WorldsRoomMessages;
   /** The words of each world's organization and of the house's placement (cut 4). */
@@ -1237,7 +1295,7 @@ export function WorldsPanel({
   const viewName: Readonly<Record<View, string>> = {
     cards: room.views.cards,
     list: room.views.list,
-    servers: room.views.servers,
+    charts: list.charts,
   };
   // Before signing for a machine that is not obeying, say so: the request will wait in its queue.
   const notObeying = (alias: string): string | null => {
@@ -1337,6 +1395,8 @@ export function WorldsPanel({
     pageHref: (worldId) => worldHref(locale, worldId),
     covers,
   };
+  // How many of the filter's groups are narrowing the list.
+  const narrowed = [status !== 'all', server !== '', home !== ''].filter(Boolean).length;
   const lang = pageLang();
   const zipMax = Math.max(0, ...importers.map((importer) => importer.zipMaxBytes));
   const noticeRow =
@@ -1346,37 +1406,127 @@ export function WorldsPanel({
 
   return (
     <div data-worlds-panel>
-      <div className="barra-sala">
-        <p className="sesion">
-          <span className="etiqueta">{labels.signedAs}</span>{' '}
-          <span className="mono" data-wallet>
-            {fleet.wallet === null ? fleet.rank : `${shortWallet(fleet.wallet)} · ${fleet.rank}`}
-          </span>
-        </p>
-        <div className="botones-sala">
-          <button
-            type="button"
-            className="btn btn-fantasma"
-            disabled={importers.length === 0}
-            onClick={() => {
-              pickFor.current = null;
-              pickVersion.current = null;
-              picker.current?.click();
-            }}
-            data-metric="worlds-import"
+      <div className="lista-barra" data-list-bar>
+        <form className="busca" role="search" onSubmit={(event) => event.preventDefault()}>
+          <WorldGlyph name="magnifying-glass" size={20} />
+          <input
+            type="search"
+            aria-label={room.search}
+            placeholder={list.search}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            data-metric="worlds-search"
+          />
+        </form>
+        {/* One filter, as on every list: what it narrows by is inside, a group each. */}
+        {rows.length > 0 && (
+          <Fold
+            label={list.filterLabel}
+            chosen={narrowed === 0 ? list.filterLabel : `${list.filterLabel} · ${narrowed}`}
+            metric="worlds-filter-open"
           >
-            {room.actions.importZip}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primario"
-            disabled={machines.length === 0}
-            onClick={() => setWizard(true)}
-            data-metric="worlds-new"
-          >
-            + {room.actions.newWorld}
-          </button>
+            <p className="filtro-grupo">{list.state}</p>
+            <button
+              type="button"
+              aria-pressed={status === 'all'}
+              onClick={() => setStatus('all')}
+              data-metric="worlds-filter"
+            >
+              {room.allStates} ({rows.length})
+            </button>
+            {present.map((candidate) => (
+              <button
+                key={candidate}
+                type="button"
+                aria-pressed={status === candidate}
+                data-status={candidate}
+                onClick={() => setStatus(candidate)}
+                data-metric="worlds-filter"
+              >
+                {room.status[candidate]} ({rows.filter((row) => row.status === candidate).length})
+              </button>
+            ))}
+            {servers.length > 1 && (
+              <>
+                <p className="filtro-grupo">{list.server}</p>
+                {['', ...servers].map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={server === name}
+                    data-server={name}
+                    onClick={() => setServer(name)}
+                    data-metric="worlds-server"
+                  >
+                    {name === '' ? room.allServers : name}
+                  </button>
+                ))}
+              </>
+            )}
+            {homeOptions.length > 0 && (
+              <>
+                <p className="filtro-grupo">{list.community}</p>
+                <button
+                  type="button"
+                  aria-pressed={home === ''}
+                  onClick={() => setHome('')}
+                  data-metric="worlds-home-filter"
+                >
+                  {room.allHomes}
+                </button>
+                {homeOptions.map((option) => (
+                  <button
+                    key={option.accountId}
+                    type="button"
+                    aria-pressed={home === option.accountId}
+                    data-home={option.accountId}
+                    onClick={() => setHome(option.accountId)}
+                    data-metric="worlds-home-filter"
+                  >
+                    {option.accountName}
+                  </button>
+                ))}
+              </>
+            )}
+          </Fold>
+        )}
+        <div className="vista" role="group" aria-label={room.views.label}>
+          {VIEWS.map((candidate) => (
+            <button
+              key={candidate}
+              type="button"
+              aria-pressed={view === candidate}
+              onClick={() => setView(candidate)}
+              data-view={candidate}
+              data-metric="worlds-view"
+            >
+              <WorldGlyph name={VIEW_GLYPH[candidate]} />
+              {viewName[candidate]}
+            </button>
+          ))}
         </div>
+        <button
+          type="button"
+          className="btn btn-fantasma"
+          disabled={importers.length === 0}
+          onClick={() => {
+            pickFor.current = null;
+            pickVersion.current = null;
+            picker.current?.click();
+          }}
+          data-metric="worlds-import"
+        >
+          {room.actions.importZip}
+        </button>
+        <button
+          type="button"
+          className="btn btn-primario"
+          disabled={machines.length === 0}
+          onClick={() => setWizard(true)}
+          data-metric="worlds-new"
+        >
+          + {room.actions.newWorld}
+        </button>
         <input
           ref={picker}
           type="file"
@@ -1393,173 +1543,77 @@ export function WorldsPanel({
         </p>
       )}
 
-      <dl className="cifras">
-        {(
-          [
-            ['total', room.stats.total, stats.total],
-            ['running', room.stats.running, stats.running],
-            ['stopped', room.stats.stopped, stats.stopped],
-            ['problems', room.stats.problems, stats.problems],
-          ] as const
-        ).map(([key, label, value]) => (
-          <div key={key} className="cifra" data-figure={key}>
-            <dt className="etiqueta">{label}</dt>
-            <dd className="mono">{value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <FleetEngineBanner fleet={fleet} room={room} onAction={onAction} />
-      <Machines fleet={fleet} room={room} />
-
-      <div className="controles">
-        <label className="buscar">
-          <span className="visually-hidden">{room.search}</span>
-          <input
-            type="search"
-            placeholder={room.search}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            data-metric="worlds-search"
-          />
-        </label>
-        {servers.length > 1 && (
-          <label className="servidor">
-            <span className="visually-hidden">{room.serverFilter}</span>
-            <select
-              value={server}
-              onChange={(event) => setServer(event.target.value)}
-              data-metric="worlds-server"
-            >
-              <option value="">{room.allServers}</option>
-              {servers.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {homeOptions.length > 0 && (
-          <label className="organizacion">
-            <span className="visually-hidden">{room.homeFilter}</span>
-            <select
-              value={home}
-              onChange={(event) => setHome(event.target.value)}
-              data-metric="worlds-home-filter"
-            >
-              <option value="">{room.allHomes}</option>
-              {homeOptions.map((option) => (
-                <option key={option.accountId} value={option.accountId}>
-                  {option.accountName}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <div className="vistas" role="group" aria-label={room.views.label}>
-          {VIEWS.map((candidate) => (
-            <button
-              key={candidate}
-              type="button"
-              aria-pressed={view === candidate}
-              onClick={() => setView(candidate)}
-              data-metric="worlds-view"
-            >
-              {viewName[candidate]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {rows.length > 0 && (
-        <div className="filtros">
-          <button
-            type="button"
-            aria-pressed={status === 'all'}
-            onClick={() => setStatus('all')}
-            data-metric="worlds-filter"
-          >
-            {room.allStates} ({rows.length})
-          </button>
-          {present.map((candidate) => (
-            <button
-              key={candidate}
-              type="button"
-              aria-pressed={status === candidate}
-              data-status={candidate}
-              onClick={() => setStatus(candidate)}
-              data-metric="worlds-filter"
-            >
-              {room.status[candidate]} ({rows.filter((row) => row.status === candidate).length})
-            </button>
-          ))}
-        </div>
-      )}
-
-      {fleetReady && (
-        <div className="casas-barra" data-open-all-bar>
-          <button
-            type="button"
-            className="btn btn-fantasma"
-            onClick={() => void openAll()}
-            disabled={openingAll}
-            data-espera={openingAll ? '' : undefined}
-            title={mundos.openAllTip}
-            data-metric="worlds-open-all-communities"
-          >
-            {mundos.openAll}
-          </button>
-          {openedNote !== null && (
-            <span
-              className={openedNote.ok ? 'nota exito' : 'nota fallo'}
-              role={openedNote.ok ? 'status' : 'alert'}
-              data-opened-all
-            >
-              {openedNote.text}
-            </span>
+      {/* One quiet line under the bar: how many are shown, then what is done with several at once. */}
+      <div className="casas-barra" data-place-bar>
+        <p className="lista-cuenta" aria-live="polite" data-shown-count>
+          {list.countOf.replace('{n}', String(shown.length)).replace('{m}', String(rows.length))}
+          {' · '}
+          {room.stats.running} {stats.running}
+          {' · '}
+          {room.stats.stopped} {stats.stopped}
+          {stats.problems > 0 && (
+            <>
+              {' · '}
+              <span className="fallo">
+                {room.stats.problems} {stats.problems}
+              </span>
+            </>
           )}
-        </div>
-      )}
-      {shown.length > 0 && (
-        <div className="casas-barra" data-place-bar>
+        </p>
+        {shown.length > 0 && view !== 'charts' && (
           <button
             type="button"
-            className="btn btn-fantasma"
+            className="btn btn-silencioso"
             onClick={() => setPicked(allShownPicked ? new Set() : new Set(shownIds))}
             data-metric="worlds-select-shown"
           >
             {allShownPicked ? mundos.clear : fill(mundos.selectShown, { n: shownIds.length })}
           </button>
-          {chosenRows.length > 0 && (
-            <>
-              <span className="nota" role="status" data-picked-count>
-                {fill(counted(mundos.chosen, chosenRows.length), { n: chosenRows.length })}
-              </span>
-              <button
-                type="button"
-                className="btn btn-primario"
-                onClick={() => {
-                  setPlacedNote(null);
-                  setPlacing({
-                    worlds: chosenRows.map((row) => ({ id: row.id, title: row.title })),
-                  });
-                }}
-                data-metric="worlds-assign-chosen"
-              >
-                {fill(mundos.assignChosen, { n: chosenRows.length })}
-              </button>
-              <button
-                type="button"
-                className="btn btn-silencioso"
-                onClick={() => setPicked(new Set())}
-                data-metric="worlds-select-clear"
-              >
-                {mundos.clear}
-              </button>
-            </>
-          )}
-        </div>
+        )}
+        {chosenRows.length > 0 && (
+          <>
+            <span className="nota" role="status" data-picked-count>
+              {fill(counted(mundos.chosen, chosenRows.length), { n: chosenRows.length })}
+            </span>
+            <button
+              type="button"
+              className="btn btn-primario"
+              onClick={() => {
+                setPlacedNote(null);
+                setPlacing({
+                  worlds: chosenRows.map((row) => ({ id: row.id, title: row.title })),
+                });
+              }}
+              data-metric="worlds-assign-chosen"
+            >
+              {fill(mundos.assignChosen, { n: chosenRows.length })}
+            </button>
+          </>
+        )}
+        {fleetReady && (
+          <span className="al-final" data-open-all-bar>
+            <button
+              type="button"
+              className="btn btn-silencioso"
+              onClick={() => void openAll()}
+              disabled={openingAll}
+              data-espera={openingAll ? '' : undefined}
+              title={mundos.openAllTip}
+              data-metric="worlds-open-all-communities"
+            >
+              {mundos.openAll}
+            </button>
+          </span>
+        )}
+      </div>
+      {openedNote !== null && (
+        <p
+          className={openedNote.ok ? 'nota exito' : 'nota fallo'}
+          role={openedNote.ok ? 'status' : 'alert'}
+          data-opened-all
+        >
+          {openedNote.text}
+        </p>
       )}
       {homesFailed && (
         <p className="nota fallo" data-homes-failed>
@@ -1577,7 +1631,9 @@ export function WorldsPanel({
         </p>
       )}
       {shown.length === 0 && rows.length === 0 && <p className="estado vacio">{room.empty}</p>}
-      {shown.length === 0 && rows.length > 0 && <p className="estado vacio">{room.noMatch}</p>}
+      {shown.length === 0 && rows.length > 0 && view !== 'charts' && (
+        <p className="estado vacio">{room.noMatch}</p>
+      )}
       {shown.length > 0 && view === 'cards' && (
         <CardsView
           rows={shown}
@@ -1599,61 +1655,116 @@ export function WorldsPanel({
           transfers={transferViews}
           onTransfer={onTransfer}
           placement={placement}
-        />
-      )}
-      {shown.length > 0 && view === 'servers' && (
-        <ServersView
-          rows={shown}
-          room={room}
-          onAction={onAction}
-          onCode={onCode}
-          onRename={onRename}
-          transfers={transferViews}
-          onTransfer={onTransfer}
-          placement={placement}
-          versions={versions}
+          heads={{ community: list.community, server: list.server }}
         />
       )}
 
-      <section className="historial" aria-label={room.history.title}>
-        <h2 className="etiqueta">{room.history.title}</h2>
-        {fleet.history.length === 0 ? (
-          <p className="estado">{room.history.empty}</p>
-        ) : (
-          <ol>
-            {fleet.history.map((entry) => {
-              // The world sits where each language puts it (`{w}`), or after the verb.
-              const [before, after] = slot(room.history.kinds[entry.type], 'w');
-              return (
-                <li
-                  key={`${entry.machine}-${entry.at}-${entry.type}-${entry.world ?? ''}`}
-                  data-state={entry.state}
-                >
-                  <time className="mono" dateTime={entry.at}>
-                    {localTime(entry.at)}
-                  </time>
-                  <span>
-                    <span className="mono">{entry.machine}</span> {before}
-                    {entry.world !== null && <span className="mono">{entry.world}</span>}
-                    {after}
-                    {entry.took !== null && (
-                      <> {fill(room.history.took, { t: formatAgo(entry.took) })}</>
-                    )}
-                    {entry.state === 'failed' && <> — {room.history.failed}</>}
-                    {entry.rule !== null && (
-                      <>
-                        {' '}
-                        <span className="mono regla">«{entry.rule}»</span>
-                      </>
-                    )}
+      {/* The charts: the fleet's figures, each server's share, its engine and its machines. */}
+      {view === 'charts' && (
+        <div data-worlds-charts>
+          <dl className="cifras">
+            {(
+              [
+                ['total', room.stats.total, stats.total],
+                ['running', room.stats.running, stats.running],
+                ['stopped', room.stats.stopped, stats.stopped],
+                ['problems', room.stats.problems, stats.problems],
+              ] as const
+            ).map(([key, label, value]) => (
+              <div key={key} className="cifra" data-figure={key}>
+                <dt className="etiqueta">{label}</dt>
+                <dd className="mono">
+                  {value}
+                  <span className="barra-g" aria-hidden="true">
+                    <span
+                      style={{ width: `${stats.total === 0 ? 0 : (100 * value) / stats.total}%` }}
+                    />
                   </span>
-                  {entry.by !== null && <span className="autor mono">{entry.by}</span>}
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <section className="por-servidor" aria-label={list.byServer}>
+            <h2 className="etiqueta">{list.byServer}</h2>
+            <ul>
+              {servers.map((name) => {
+                const there = rows.filter((row) => rowPlace(row)?.server === name);
+                const running = there.filter((row) => row.status === 'running').length;
+                return (
+                  <li key={name} data-chart-server={name}>
+                    <span>{name}</span>
+                    <span className="barra-g" aria-hidden="true">
+                      <span
+                        style={{
+                          width: `${there.length === 0 ? 0 : (100 * running) / there.length}%`,
+                        }}
+                      />
+                    </span>
+                    <span className="mono">
+                      {running} / {there.length}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <a className="btn btn-fantasma" href={serversHref} data-metric="worlds-servers-room">
+              {list.serversRoom}
+            </a>
+          </section>
+          <FleetEngineBanner fleet={fleet} room={room} onAction={onAction} />
+          <Machines fleet={fleet} room={room} />
+        </div>
+      )}
+
+      {view === 'charts' && (
+        <>
+          <section className="historial" aria-label={room.history.title}>
+            <h2 className="etiqueta">{room.history.title}</h2>
+            {fleet.history.length === 0 ? (
+              <p className="estado">{room.history.empty}</p>
+            ) : (
+              <ol>
+                {fleet.history.map((entry) => {
+                  // The world sits where each language puts it (`{w}`), or after the verb.
+                  const [before, after] = slot(room.history.kinds[entry.type], 'w');
+                  return (
+                    <li
+                      key={`${entry.machine}-${entry.at}-${entry.type}-${entry.world ?? ''}`}
+                      data-state={entry.state}
+                    >
+                      <time className="mono" dateTime={entry.at}>
+                        {localTime(entry.at)}
+                      </time>
+                      <span>
+                        <span className="mono">{entry.machine}</span> {before}
+                        {entry.world !== null && <span className="mono">{entry.world}</span>}
+                        {after}
+                        {entry.took !== null && (
+                          <> {fill(room.history.took, { t: formatAgo(entry.took) })}</>
+                        )}
+                        {entry.state === 'failed' && <> — {room.history.failed}</>}
+                        {entry.rule !== null && (
+                          <>
+                            {' '}
+                            <span className="mono regla">«{entry.rule}»</span>
+                          </>
+                        )}
+                      </span>
+                      {entry.by !== null && <span className="autor mono">{entry.by}</span>}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
+          <p className="pie-sesion">
+            <span>{labels.signedAs}</span>{' '}
+            <span className="mono" data-wallet>
+              {fleet.wallet === null ? fleet.rank : `${shortWallet(fleet.wallet)} · ${fleet.rank}`}
+            </span>
+          </p>
+        </>
+      )}
 
       {drag !== null && (
         <div className="capa-zip" aria-hidden="true" data-drop={drag > 1 ? 'several' : 'one'}>

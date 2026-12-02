@@ -13,6 +13,12 @@ import type { SupportedLocale } from '@numinia/domain';
 import { LAP_UI } from '../../../i18n/lap';
 import { HOUSE_COMMUNITIES_UI } from '../../../i18n/house-communities';
 import { localeHref } from '../../../lib/app-nav';
+import { COMMUNITIES_UI } from '../../../i18n/communities';
+import { LIST_HEAD_UI } from '../../../i18n/list-head';
+import FilterFold from '../../chrome/FilterFold.astro';
+import Icon from '../../chrome/Icon.astro';
+import ListBar from '../../chrome/ListBar.astro';
+import ListHead from '../../chrome/ListHead.astro';
 import LapShell from '../LapShell.astro';
 
 interface Props {
@@ -22,6 +28,8 @@ interface Props {
 const { locale } = Astro.props;
 const t = LAP_UI[locale];
 const w = HOUSE_COMMUNITIES_UI[locale];
+const h = LIST_HEAD_UI[locale];
+const cu = COMMUNITIES_UI[locale];
 const local = import.meta.env.DEV;
 const api = JSON.stringify(
   local
@@ -41,9 +49,43 @@ const hrefs = JSON.stringify({
     {local && <p class="nota-local">{w.localOnly}</p>}
   </header>
   <section class="comunidades" data-house-communities data-hrefs={hrefs} data-api={api} data-session-ranks="oracle" hidden>
-    <button type="button" class="nueva" data-hc-new data-metric="house-community-new">+ {w.add}</button>
-    <p class="estado" data-hc-state aria-live="polite">{t.admin.loading}</p>
-    <ul class="lista" data-hc-list></ul>
+    {/* The same bar as every list of the site: the box, the filter, grid or list. */}
+    <ListBar id="hc-q" label={h.search} placeholder={h.search} metric="house-communities-search">
+      <FilterFold label={h.filterLabel} chosen={h.filterAll} metric="house-communities-filter-open">
+        <button type="button" class="chip" data-hc-filter="" data-label={h.filterAll} aria-pressed="true" data-metric="house-communities-filter">{h.filterAll}</button>
+        <button type="button" class="chip" data-hc-filter="published" data-label={w.published} aria-pressed="false" data-metric="house-communities-filter">{w.published}</button>
+        <button type="button" class="chip" data-hc-filter="prepared" data-label={w.prepared} aria-pressed="false" data-metric="house-communities-filter">{w.prepared}</button>
+      </FilterFold>
+      <div class="vista" role="group" aria-label={cu.viewLabel} data-hc-views>
+        <button type="button" aria-pressed="true" data-hc-view="grid" data-metric="house-communities-view">
+          <Icon name="squares-four" size={16} />
+          {cu.viewGrid}
+        </button>
+        <button type="button" aria-pressed="false" data-hc-view="list" data-metric="house-communities-view">
+          <Icon name="list" size={16} />
+          {cu.viewList}
+        </button>
+      </div>
+      <button type="button" class="nueva" data-hc-new data-metric="house-community-new">+ {w.add}</button>
+    </ListBar>
+    <p class="small texto-2 estado" data-hc-state aria-live="polite">{t.admin.loading}</p>
+    <p class="small texto-2 cuenta" data-hc-count data-template={h.countOf} aria-live="polite"></p>
+    <ListHead
+      rows="[data-hc-list]"
+      label={h.label}
+      sortBy={h.sortBy}
+      metric="house-communities-sort"
+      template="56px minmax(0, 1.4fr) minmax(0, 1.6fr) 8rem 11rem"
+      columns={[
+        { key: null, label: '' },
+        { key: 'name', label: h.name },
+        { key: 'kind', label: h.kind },
+        { key: 'visibility', label: h.visibility },
+        { key: null, label: '' },
+      ]}
+    />
+    <ul class="lista" data-hc-list data-view="grid"></ul>
+    <p class="small texto-2" data-hc-none hidden>{h.noneFound}</p>
   </section>
 
   <dialog class="ficha" data-hc-dialog>
@@ -112,6 +154,11 @@ const hrefs = JSON.stringify({
   function row(entry: Entry): HTMLLIElement {
     const li = document.createElement('li');
     li.id = `c-${entry.id}`;
+    li.dataset['sortName'] = entry.name;
+    li.dataset['sortKind'] = entry.kind.es;
+    li.dataset['sortVisibility'] = entry.published ? words['published']! : words['prepared']!;
+    li.dataset['state'] = entry.published ? 'published' : 'prepared';
+    li.dataset['search'] = `${entry.id} ${entry.name} ${entry.kind.es} ${entry.kind.en}`.toLowerCase();
     const pic = document.createElement('span');
     pic.className = 'foto';
     if (entry.image) pic.style.backgroundImage = `url(${entry.image})`;
@@ -123,7 +170,12 @@ const hrefs = JSON.stringify({
     tag.textContent = entry.published ? words['published']! : words['prepared']!;
     const kind = document.createElement('small');
     kind.textContent = entry.kind.es;
-    body.append(title, ' ', tag, document.createElement('br'), kind);
+    const state = document.createElement('span');
+    state.className = 'visibilidad';
+    state.append(tag);
+    body.className = 'nombre';
+    body.append(title);
+    kind.className = 'tipo';
     const actions = document.createElement('div');
     actions.className = 'acciones';
     const edit = document.createElement('button');
@@ -139,9 +191,54 @@ const hrefs = JSON.stringify({
       view.dataset['metric'] = 'house-community-view';
       actions.append(view);
     }
-    li.append(pic, body, actions);
+    li.append(pic, body, kind, state, actions);
     return li;
   }
+
+  // The bar: the box and one filter narrow the cards; the switch draws them as a grid or as rows.
+  const list = root?.querySelector<HTMLElement>('[data-hc-list]');
+  const box = document.querySelector<HTMLInputElement>('#hc-q');
+  let wantedState = '';
+  function narrow(): void {
+    const query = box?.value.trim().toLowerCase() ?? '';
+    const rows = [...(list?.children ?? [])] as HTMLElement[];
+    let shown = 0;
+    for (const item of rows) {
+      const ok =
+        (query === '' || (item.dataset['search'] ?? '').includes(query)) &&
+        (wantedState === '' || item.dataset['state'] === wantedState);
+      item.hidden = !ok;
+      if (ok) shown += 1;
+    }
+    const count = root?.querySelector<HTMLElement>('[data-hc-count]');
+    if (count) {
+      count.textContent = (count.dataset['template'] ?? '')
+        .replace('{n}', String(shown))
+        .replace('{m}', String(rows.length));
+    }
+    const none = root?.querySelector<HTMLElement>('[data-hc-none]');
+    if (none) none.hidden = shown > 0 || rows.length === 0;
+  }
+  box?.addEventListener('input', narrow);
+  box?.form?.addEventListener('submit', (event) => event.preventDefault());
+  for (const chip of document.querySelectorAll<HTMLElement>('[data-hc-filter]')) {
+    chip.addEventListener('click', () => {
+      wantedState = chip.dataset['hcFilter'] ?? '';
+      for (const other of document.querySelectorAll('[data-hc-filter]')) {
+        other.setAttribute('aria-pressed', String(other === chip));
+      }
+      narrow();
+    });
+  }
+  const views = document.querySelector<HTMLElement>('[data-hc-views]');
+  views?.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-hc-view]') : null;
+    if (!button || !list) return;
+    list.dataset['view'] = button.dataset['hcView'] ?? 'grid';
+    for (const other of views.querySelectorAll('[data-hc-view]')) {
+      other.setAttribute('aria-pressed', String(other === button));
+    }
+  });
 
   async function load(): Promise<void> {
     if (!root) return;
@@ -155,6 +252,7 @@ const hrefs = JSON.stringify({
     state.textContent = '';
     state.hidden = true;
     root.querySelector('[data-hc-list]')!.replaceChildren(...register.communities.map(row));
+    narrow();
     const box = form?.querySelector('[data-hc-places]');
     box?.replaceChildren(
       ...register.places.map((place) => {
@@ -295,40 +393,64 @@ const hrefs = JSON.stringify({
   .nueva {
     border-color: var(--enlace);
     color: var(--enlace);
-    margin-bottom: var(--s4);
+    margin-left: auto;
+  }
+  .estado,
+  .cuenta {
+    margin: 0 0 var(--s3);
+  }
+  .estado[hidden] {
+    display: none;
+  }
+  /* The head stands only over the rows. */
+  :global(.lista-cabecera:not(:has(~ [data-view='list']))) {
+    display: none;
   }
   .lista {
     list-style: none;
-    margin: 0;
+    margin: 0 0 var(--s6);
     padding: 0;
     display: grid;
-    gap: var(--s2);
+    gap: var(--s4);
+    grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   }
+  .lista :global(li[hidden]) {
+    display: none;
+  }
+  /* The grid: a card a community — its picture, its name, what it is, whether it shows, what to do. */
   .lista :global(li) {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-    gap: var(--s3);
-    align-items: center;
-    padding: var(--s2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding: 0 0 var(--s3);
     border: 1px solid var(--linea);
-    border-radius: var(--radio-control);
+    border-radius: var(--radio-marco);
+    background: var(--superficie);
+    overflow: hidden;
+    min-width: 0;
   }
   .lista :global(li:target) {
     border-color: var(--enlace);
   }
-  .lista :global(.foto) {
-    width: 56px;
-    height: 56px;
-    border-radius: 8px;
-    background: var(--superficie) center / cover;
+  .lista :global(li > :not(.foto)) {
+    margin-inline: var(--s3);
   }
-  .lista :global(small) {
+  .lista :global(.foto) {
+    aspect-ratio: 16 / 9;
+    background: color-mix(in srgb, var(--texto) 8%, transparent) center / cover;
+  }
+  .lista :global(.nombre strong) {
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+  .lista :global(.tipo) {
     color: var(--texto-2);
+    font-size: 0.875rem;
   }
   .lista :global(.chip) {
     font-size: 0.75rem;
     padding: 1px 8px;
-    border-radius: 99px;
+    border-radius: var(--radio-completo);
     border: 1px solid var(--enlace);
     color: var(--enlace);
   }
@@ -339,6 +461,57 @@ const hrefs = JSON.stringify({
   .lista :global(.acciones) {
     display: flex;
     gap: var(--s2);
+    margin-top: auto;
+    padding-top: var(--s2);
+  }
+  /* The list: the same cards as rows, a column a fact, under the head that orders them. */
+  .lista[data-view='list'] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--linea);
+  }
+  .lista[data-view='list'] :global(li) {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1.4fr) minmax(0, 1.6fr) 8rem 11rem;
+    align-items: center;
+    gap: var(--s4);
+    padding: var(--s2) var(--s3);
+    border: 0;
+    border-bottom: 1px solid var(--linea);
+    border-radius: 0;
+    background: none;
+  }
+  .lista[data-view='list'] :global(li > *) {
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  .lista[data-view='list'] :global(.foto) {
+    width: 56px;
+    aspect-ratio: 1;
+    border-radius: var(--radio-control);
+  }
+  @media (max-width: 767px) {
+    .lista[data-view='list'] :global(li) {
+      grid-template-columns: 48px minmax(0, 1fr) auto;
+      gap: 2px var(--s3);
+      padding: var(--s3) var(--s2);
+    }
+    .lista[data-view='list'] :global(.foto) {
+      width: 48px;
+      grid-row: 1 / span 2;
+    }
+    .lista[data-view='list'] :global(.tipo) {
+      grid-column: 2;
+      grid-row: 2;
+    }
+    .lista[data-view='list'] :global(.visibilidad) {
+      grid-column: 3;
+      grid-row: 1;
+    }
+    .lista[data-view='list'] :global(.acciones) {
+      grid-column: 1 / -1;
+    }
   }
   .ficha {
     width: min(640px, 94vw);

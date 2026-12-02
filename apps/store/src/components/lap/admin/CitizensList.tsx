@@ -15,7 +15,7 @@
  * (POST /api/saldo `set-member`). The till decides.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SupportedLocale } from '@numinia/domain';
 import type { CensusListMessages } from '../../../i18n/census-list';
 import type { SaldoMessages } from '../../../i18n/saldo';
@@ -28,12 +28,25 @@ import {
   seenAt,
   type CitizensSheet,
 } from '../../../lib/census-list';
+import { inOrder, type OrderValue } from '../../../lib/list-order';
 import { pageSessionClient } from '../../../lib/island-session';
 import { LunaEspera } from '../../chrome/LunaEspera';
 import { PeopleGlyph } from '../../panel/PeopleGlyph';
 import { accountOf, choicesNotJoined } from '../../../lib/org-choices';
 import { OrgOptions } from './OrgOptions';
 import { readTeams, type Teams } from './org-teams';
+
+/** What the list is put in order by, from its head. */
+type SortKey = 'person' | 'first' | 'last' | 'organizations';
+
+const sortValue = (person: Citizen, key: SortKey): OrderValue =>
+  key === 'person'
+    ? personLines(person).title
+    : key === 'first'
+      ? Date.parse(person.firstSeenAt)
+      : key === 'last'
+        ? Date.parse(person.lastSeenAt)
+        : person.organizations;
 
 type Sheet = { readonly at: 'waiting' } | { readonly at: 'loading' } | CitizensSheet;
 
@@ -77,15 +90,22 @@ export function CitizensList({
   locale,
   words,
   problems,
+  sortBy,
+  children,
 }: {
   readonly locale: SupportedLocale;
   readonly words: CensusListMessages;
   /** The Saldo panel's sentences for the till's refusals: an add that is refused says why. */
   readonly problems: SaldoMessages['problems'];
+  /** «Ordenar por {c}», the same words as every list's head. */
+  readonly sortBy: string;
+  /** The search box's glyph, drawn by the page. */
+  readonly children?: ReactNode;
 }) {
   const [house, setHouse] = useState(false);
   const [sheet, setSheet] = useState<Sheet>({ at: 'waiting' });
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<{ key: SortKey; down: boolean } | null>(null);
   const [more, setMore] = useState(false);
   const [status, setStatus] = useState('');
   const [adding, setAdding] = useState<Citizen | null>(null);
@@ -237,19 +257,22 @@ export function CitizensList({
 
   return (
     <div className="censo-lista" data-citizens-list>
-      <div className="censo-buscar">
-        <label htmlFor="censo-buscar">{words.searchLabel}</label>
-        <input
-          id="censo-buscar"
-          type="search"
-          value={query}
-          placeholder={words.searchPlaceholder}
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={100}
-          onChange={(event) => setQuery(event.target.value)}
-          data-metric="census-citizens-search"
-        />
+      <div className="lista-barra">
+        <form className="busca" role="search" onSubmit={(event) => event.preventDefault()}>
+          {children}
+          <input
+            aria-label={words.searchLabel}
+            id="censo-buscar"
+            type="search"
+            value={query}
+            placeholder={words.searchPlaceholder}
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={100}
+            onChange={(event) => setQuery(event.target.value)}
+            data-metric="census-citizens-search"
+          />
+        </form>
       </div>
 
       <p className="censo-estado" role="status" data-citizens-status>
@@ -287,17 +310,42 @@ export function CitizensList({
             <table>
               <thead>
                 <tr>
-                  <th scope="col">{words.columns.person}</th>
-                  <th scope="col">{words.columns.first}</th>
-                  <th scope="col">{words.columns.last}</th>
-                  <th scope="col">{words.columns.organizations}</th>
+                  {(
+                    [
+                      ['person', words.columns.person],
+                      ['first', words.columns.first],
+                      ['last', words.columns.last],
+                      ['organizations', words.columns.organizations],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <th
+                      key={key}
+                      scope="col"
+                      aria-sort={
+                        sort?.key === key ? (sort.down ? 'descending' : 'ascending') : undefined
+                      }
+                    >
+                      <button
+                        type="button"
+                        className="lista-orden"
+                        title={sortBy.replace('{c}', label.toLowerCase())}
+                        onClick={() => setSort({ key, down: sort?.key === key && !sort.down })}
+                        data-metric="census-citizens-sort"
+                      >
+                        {label}
+                      </button>
+                    </th>
+                  ))}
                   <th scope="col">
                     <span className="sr-only">{words.columns.actions}</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {sheet.people.map((person) => {
+                {(sort === null
+                  ? sheet.people
+                  : inOrder(sheet.people, (person) => sortValue(person, sort.key), sort.down)
+                ).map((person) => {
                   const lines = personLines(person);
                   return (
                     <tr key={person.wallet} data-citizen={person.wallet}>
