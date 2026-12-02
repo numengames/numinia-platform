@@ -17,7 +17,6 @@ interface Bookmark {
   readonly updatedAt: string;
 }
 
-const MODE_KEY = 'numinia-codex-modo';
 const SIZE_KEY = 'numinia-codex-tam';
 const MARK_KEY = 'numinia-codex-marca';
 
@@ -66,28 +65,22 @@ function initReader(codex: HTMLElement): void {
   const prefix = codex.dataset.prefix ?? '';
   const ui = codexClientUi(codex);
 
-  /* ── Modo del manual (D13) ── */
-  const modeButton = codex.querySelector<HTMLButtonElement>('[data-codex-modo]');
-  const syncMode = (): void => {
-    const night = codex.classList.contains('nocturno');
-    modeButton?.setAttribute('aria-pressed', String(night));
-    const label = modeButton?.querySelector('.lbl');
-    const visible = night ? ui.day : ui.night;
-    if (label) label.textContent = visible;
-    // WCAG 2.5.3 (axe `label-content-name-mismatch`): the accessible name
-    // starts with the words the button shows, then says what it switches.
-    modeButton?.setAttribute('aria-label', `${visible}, ${ui.mode}`);
+  /* ── The paper follows the site's Day/Night (2026-12-02): one switch, the
+     menu's. The book no longer keeps a mode of its own. ── */
+  const followSite = (): void => {
+    codex.classList.toggle('nocturno', document.documentElement.dataset['modo'] === 'nocturno');
   };
-  modeButton?.addEventListener('click', () => {
-    const night = codex.classList.toggle('nocturno');
-    try {
-      localStorage.setItem(MODE_KEY, night ? 'nocturno' : 'diurno');
-    } catch {
-      /* private mode: the choice just does not persist */
-    }
-    syncMode();
+  new MutationObserver(followSite).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-modo'],
   });
-  syncMode();
+  followSite();
+  try {
+    // The mode the book once kept for itself: nothing reads it any more.
+    localStorage.removeItem('numinia-codex-modo');
+  } catch {
+    /* private mode: nothing was kept */
+  }
 
   /* ── Tamaño de letra ── */
   codex.querySelectorAll<HTMLButtonElement>('.tams button').forEach((button) => {

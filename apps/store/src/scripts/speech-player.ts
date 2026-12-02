@@ -30,6 +30,7 @@ import {
   clock,
   duration,
   estimate,
+  lacksVoice,
   locate,
   nextRate,
   parseRate,
@@ -39,6 +40,7 @@ import {
   sentences,
   spokenWeight,
   toggleName,
+  voiceSystem,
   type Section,
 } from '../lib/speech-position';
 
@@ -105,11 +107,14 @@ function initPlayer(root: HTMLElement): void {
   const peekWhen = q<HTMLElement>(peek, 'b');
   const peekText = q<HTMLElement>(peek, 'span');
   const live = q<HTMLElement>(root, '.sp-live');
+  const voices = q<HTMLElement>(root, '.sp-voices');
+  const voicesClose = q<HTMLButtonElement>(voices, '.sp-voices-close');
 
   const seam = (window as SynthWindow).__speechSynth;
   if (!seam && !('speechSynthesis' in window)) {
     toggle.hidden = true;
     dock.remove();
+    voices.remove();
     return;
   }
   const synth: SpeechSynthesis = seam ?? window.speechSynthesis;
@@ -206,11 +211,13 @@ function initPlayer(root: HTMLElement): void {
     // A cover, an index or a veiled chapter: nothing to read, no button.
     toggle.hidden = true;
     dock.remove();
+    voices.remove();
     return;
   }
   // The dock is position: fixed, but an ancestor with a transform or a
   // filter would trap it; it belongs to the body.
   document.body.appendChild(dock);
+  document.body.appendChild(voices);
 
   // ---- the queue: one sentence per utterance ----------------------------
   let chunks: string[] = sentences(text);
@@ -587,6 +594,16 @@ function initPlayer(root: HTMLElement): void {
   let follow = true;
   let programmatic = 0;
   const bar = root.dataset.bar ?? 'nav';
+  // The dock and the no-voice card sit under the reading column, not under
+  // the window: the host's bar spans that column, whatever stands beside it.
+  const place = (): void => {
+    const column = document.querySelector(bar)?.getBoundingClientRect();
+    if (!column || !column.width) return;
+    for (const el of [dock, voices]) {
+      el.style.setProperty('--sp-x', `${column.left + column.width / 2}px`);
+      el.style.setProperty('--sp-w', `${column.width}px`);
+    }
+  };
   const band = (): [number, number] => {
     const top = document.querySelector(bar)?.getBoundingClientRect().height ?? 56;
     const dockH = dock.classList.contains('is-on') ? dock.getBoundingClientRect().height + 40 : 40;
@@ -823,6 +840,7 @@ function initPlayer(root: HTMLElement): void {
     const wasOn = dock.classList.contains('is-on');
     dock.classList.toggle('is-on', on);
     document.body.classList.toggle('sp-on', on);
+    if (on) place();
     if (on && !wasOn) requestAnimationFrame(drawRuler);
     document.body.style.paddingBottom = on ? dock.getBoundingClientRect().height + 34 + 'px' : '';
     if (!on) {
@@ -834,6 +852,33 @@ function initPlayer(root: HTMLElement): void {
   const say = (msg: string): void => {
     live.textContent = msg;
   };
+
+  // ---- no voice to read with: say so, and where to get one ----------------
+  // A browser with the engine but no voice installed fails every utterance
+  // (or stays silent): instead of a button that does nothing, a card in the
+  // dock's place names the reader's system and where its voices are added.
+  let heard = false;
+  let silence: number | undefined;
+  const closeVoices = (): void => {
+    if (voices.hidden) return;
+    voices.hidden = true;
+    document.body.classList.remove('sp-voiceless');
+    toggle.focus();
+  };
+  const inviteVoices = (): void => {
+    const system = voiceSystem(navigator.userAgent, navigator.maxTouchPoints);
+    for (const how of voices.querySelectorAll<HTMLElement>('.sp-voices-how'))
+      how.hidden = how.dataset['system'] !== system;
+    place();
+    voices.hidden = false;
+    document.body.classList.add('sp-voiceless');
+    voicesClose.focus();
+    say(voices.getAttribute('aria-label') ?? '');
+  };
+  voicesClose.addEventListener('click', closeVoices);
+  voices.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeVoices();
+  });
 
   const speakFrom = (i: number, offset = 0): void => {
     if (i >= chunks.length) {
@@ -863,7 +908,9 @@ function initPlayer(root: HTMLElement): void {
     utterRate = rate;
     u.onstart = () => {
       // Engines queue; the clock starts when sound actually starts.
-      if (g === gen) utterStart = performance.now();
+      if (g !== gen) return;
+      utterStart = performance.now();
+      heard = true;
     };
     u.onboundary = (e) => {
       if (g === gen && typeof e.charIndex === 'number' && e.charIndex > 0)
@@ -880,7 +927,9 @@ function initPlayer(root: HTMLElement): void {
       if (e.error === 'interrupted' || e.error === 'canceled') return;
       state = 'idle';
       stopKeepalive();
+      clearTimeout(silence);
       render();
+      if (!heard && lacksVoice(e.error, synth.getVoices().length)) inviteVoices();
     };
     synth.speak(u);
   };
@@ -911,6 +960,7 @@ function initPlayer(root: HTMLElement): void {
     }
     gen++;
     synth.cancel(); // never stack on a previous run
+    closeVoices();
     state = 'speaking';
     follow = true;
     curWord = -1;
@@ -918,6 +968,15 @@ function initPlayer(root: HTMLElement): void {
     startKeepalive();
     speakFrom(queueIndex, charOffset);
     say(T('Reading', 'Reading'));
+    // An engine with no voice may not even report a failure: silence, with
+    // no voice in its list, is the same answer.
+    clearTimeout(silence);
+    const g = gen;
+    silence = window.setTimeout(() => {
+      if (g !== gen || state !== 'speaking' || heard || synth.getVoices().length > 0) return;
+      stopAll();
+      inviteVoices();
+    }, 2500);
   };
 
   // Pausing cancels the engine outright; the place lives in queueIndex +
@@ -972,7 +1031,9 @@ function initPlayer(root: HTMLElement): void {
     dropMarker();
     dry(0);
     dock.remove();
-    document.body.classList.remove('sp-lost', 'sp-on');
+    voices.remove();
+    clearTimeout(silence);
+    document.body.classList.remove('sp-lost', 'sp-on', 'sp-voiceless');
     document.body.style.paddingBottom = '';
   };
 
@@ -1039,6 +1100,7 @@ function initPlayer(root: HTMLElement): void {
   // Layout can move under the reading: redraw the ruler; the marker re-reads
   // its range every frame.
   addEventListener('resize', () => {
+    place();
     if (state !== 'idle') drawRuler();
   });
 

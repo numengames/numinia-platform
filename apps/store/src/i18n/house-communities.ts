@@ -37,7 +37,8 @@ export interface HouseCommunitiesMessages {
 export const HOUSE_COMMUNITIES_UI: Record<SupportedLocale, HouseCommunitiesMessages> = {
   es: {
     title: 'Comunidades',
-    intro: 'Todas las comunidades del registro, publicadas o preparadas. Aquí se edita su ficha y se abre una nueva.',
+    intro:
+      'Todas las comunidades del registro, publicadas o preparadas. Aquí se edita su ficha y se abre una nueva.',
     add: 'Nueva comunidad',
     edit: 'Editar',
     view: 'Ver',
@@ -60,12 +61,14 @@ export const HOUSE_COMMUNITIES_UI: Record<SupportedLocale, HouseCommunitiesMessa
     save: 'Guardar',
     cancel: 'Cancelar',
     saved: 'Guardado.',
-    localOnly: 'Solo en la web local: guardar escribe la ficha en el registro y sale en el próximo PR.',
+    localOnly:
+      'Solo en la web local: guardar escribe la ficha en el registro y sale en el próximo PR.',
     empty: 'No se pudo leer el registro.',
   },
   en: {
     title: 'Communities',
-    intro: 'Every community of the register, published or prepared. Edit its card here, or open a new one.',
+    intro:
+      'Every community of the register, published or prepared. Edit its card here, or open a new one.',
     add: 'New community',
     edit: 'Edit',
     view: 'View',
@@ -88,12 +91,14 @@ export const HOUSE_COMMUNITIES_UI: Record<SupportedLocale, HouseCommunitiesMessa
     save: 'Save',
     cancel: 'Cancel',
     saved: 'Saved.',
-    localOnly: 'Local site only: saving writes the card into the register and ships with the next PR.',
+    localOnly:
+      'Local site only: saving writes the card into the register and ships with the next PR.',
     empty: 'The register could not be read.',
   },
   ja: {
     title: 'コミュニティ',
-    intro: '登録されたすべてのコミュニティ（公開・準備中）。ここでカードを編集し、新しいコミュニティを開きます。',
+    intro:
+      '登録されたすべてのコミュニティ（公開・準備中）。ここでカードを編集し、新しいコミュニティを開きます。',
     add: '新しいコミュニティ',
     edit: '編集',
     view: '見る',
@@ -149,7 +154,8 @@ export const HOUSE_COMMUNITIES_UI: Record<SupportedLocale, HouseCommunitiesMessa
   },
   'pt-br': {
     title: 'Comunidades',
-    intro: 'Todas as comunidades do registro, publicadas ou preparadas. Aqui se edita a ficha e se abre uma nova.',
+    intro:
+      'Todas as comunidades do registro, publicadas ou preparadas. Aqui se edita a ficha e se abre uma nova.',
     add: 'Nova comunidade',
     edit: 'Editar',
     view: 'Ver',

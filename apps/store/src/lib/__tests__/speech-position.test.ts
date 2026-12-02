@@ -8,11 +8,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   RATES,
+  VOICE_SYSTEMS,
   charAtSpoken,
   chunkStarts,
   clock,
   duration,
   estimate,
+  lacksVoice,
   locate,
   nextRate,
   parseRate,
@@ -22,6 +24,7 @@ import {
   sentences,
   spokenWeight,
   toggleName,
+  voiceSystem,
 } from '../speech-position';
 
 const TEXT =
@@ -240,5 +243,46 @@ describe('restorePosition', () => {
     expect(restorePosition(save({ i: 3, n: 3 }), chunks)).toBe('stale');
     expect(restorePosition(save({ i: -1, n: 3 }), chunks)).toBe('stale');
     expect(restorePosition(save({ i: 0, o: 0, n: 3 }), chunks)).toBe('stale');
+  });
+});
+
+describe('voiceSystem', () => {
+  it('names the system whose voices the reader would install', () => {
+    expect(voiceSystem('Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/120 Mobile')).toBe(
+      'android',
+    );
+    expect(voiceSystem('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari')).toBe(
+      'ios',
+    );
+    expect(voiceSystem('Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) Chrome/120')).toBe('chromeos');
+    expect(voiceSystem('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120')).toBe('windows');
+    expect(voiceSystem('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari')).toBe('mac');
+    expect(voiceSystem('Mozilla/5.0 (X11; Linux x86_64) Chrome/120')).toBe('linux');
+    expect(voiceSystem('Mozilla/5.0 (X11; FreeBSD amd64) Firefox/120')).toBe('linux');
+    expect(voiceSystem('')).toBe('other');
+  });
+  it('tells an iPad from the Mac it calls itself', () => {
+    const ipad = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari';
+    expect(voiceSystem(ipad, 5)).toBe('ios');
+    expect(voiceSystem(ipad, 0)).toBe('mac');
+  });
+  it('has a line for every system', () => {
+    expect(VOICE_SYSTEMS).toContain(voiceSystem('anything'));
+  });
+});
+
+describe('lacksVoice', () => {
+  it('is a failure with no voice installed', () => {
+    expect(lacksVoice('synthesis-failed', 0)).toBe(true);
+    expect(lacksVoice('', 0)).toBe(true);
+  });
+  it('is an engine that says so, whatever the list holds', () => {
+    expect(lacksVoice('voice-unavailable', 3)).toBe(true);
+    expect(lacksVoice('language-unavailable', 3)).toBe(true);
+    expect(lacksVoice('synthesis-unavailable', 3)).toBe(true);
+  });
+  it('is not a browser that refused to speak, nor any failure with voices', () => {
+    expect(lacksVoice('not-allowed', 0)).toBe(false);
+    expect(lacksVoice('synthesis-failed', 2)).toBe(false);
   });
 });

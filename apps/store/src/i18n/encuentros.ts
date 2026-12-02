@@ -15,6 +15,12 @@ export interface EncuentrosMessages {
   readonly viewsLabel: string;
   readonly viewList: string;
   readonly viewMonth: string;
+  /** The list's bar (2026-12-02): the search box and the filter by how it is held. */
+  readonly searchPlaceholder: string;
+  readonly searchLabel: string;
+  readonly filterLabel: string;
+  readonly filterAll: string;
+  readonly noneFound: string;
   /** When there is nothing coming. */
   readonly empty: string;
   /** Under the list: each community has its own feed. */
@@ -30,6 +36,11 @@ const ES: EncuentrosMessages = {
   viewsLabel: 'Cómo verlos',
   viewList: 'Lista',
   viewMonth: 'Mes',
+  searchPlaceholder: 'Nombre, comunidad o lugar',
+  searchLabel: 'Buscar un encuentro',
+  filterLabel: 'Filtrar por cómo se celebra',
+  filterAll: 'Todos',
+  noneFound: 'Ningún encuentro con esa búsqueda.',
   empty: 'No hay encuentros anunciados por ahora.',
   note: 'Los encuentros con hora se guardan en UTC. Los de día entero se ven igual en todo el mundo. Cada comunidad tiene también el suyo, para suscribirse desde su página.',
   subscribeLive: 'Con los publicados desde la ciudad',
@@ -43,6 +54,11 @@ const EN: EncuentrosMessages = {
   viewsLabel: 'How to see them',
   viewList: 'List',
   viewMonth: 'Month',
+  searchPlaceholder: 'Name, community or place',
+  searchLabel: 'Search for an encounter',
+  filterLabel: 'Filter by how it is held',
+  filterAll: 'All',
+  noneFound: 'No encounter matches that search.',
   empty: 'No gatherings announced for now.',
   note: 'Timed gatherings are kept in UTC. Whole-day ones look the same everywhere. Each community also has its own, to subscribe to from its page.',
   subscribeLive: 'With the ones published from the city',
@@ -56,6 +72,11 @@ const JA: EncuentrosMessages = {
   viewsLabel: '表示方法',
   viewList: '一覧',
   viewMonth: '月',
+  searchPlaceholder: '名前、コミュニティ、場所',
+  searchLabel: '集まりを検索',
+  filterLabel: '開催方法で絞り込む',
+  filterAll: 'すべて',
+  noneFound: '該当する集まりはありません。',
   empty: '今のところ告知された集まりはありません。',
   note: '時刻のある集まりは UTC で保存されます。終日の集まりはどこでも同じ日に見えます。各コミュニティにも独自のカレンダーがあり、そのページから購読できます。',
   subscribeLive: '都市から公開された集まりも含めて',
@@ -68,6 +89,11 @@ const KO: EncuentrosMessages = {
   viewsLabel: '보는 방법',
   viewList: '목록',
   viewMonth: '월',
+  searchPlaceholder: '이름, 커뮤니티, 장소',
+  searchLabel: '모임 검색',
+  filterLabel: '진행 방식으로 필터',
+  filterAll: '전체',
+  noneFound: '해당하는 모임이 없습니다.',
   empty: '지금은 공지된 모임이 없습니다.',
   note: '시간이 있는 모임은 UTC로 저장됩니다. 종일 모임은 어디서나 같은 날로 보입니다. 각 커뮤니티에도 자체 달력이 있어 그 페이지에서 구독할 수 있습니다.',
   subscribeLive: '도시에서 공개한 모임 포함',
@@ -80,6 +106,11 @@ const PT_BR: EncuentrosMessages = {
   viewsLabel: 'Como vê-los',
   viewList: 'Lista',
   viewMonth: 'Mês',
+  searchPlaceholder: 'Nome, comunidade ou lugar',
+  searchLabel: 'Buscar um encontro',
+  filterLabel: 'Filtrar por como acontece',
+  filterAll: 'Todos',
+  noneFound: 'Nenhum encontro com essa busca.',
   empty: 'Nenhum encontro anunciado por enquanto.',
   note: 'Encontros com horário são guardados em UTC. Os de dia inteiro aparecem iguais no mundo todo. Cada comunidade também tem o seu, para assinar na página dela.',
   subscribeLive: 'Com os publicados pela cidade',

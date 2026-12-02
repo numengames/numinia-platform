@@ -14,7 +14,7 @@
 import type { SupportedLocale } from '@numinia/domain';
 
 export type PlaceKind = 'city' | 'you' | 'org' | 'create';
-export type MenuGroup = 'main' | 'own' | 'house' | 'foot';
+export type MenuGroup = 'main' | 'own' | 'game' | 'house' | 'foot';
 export type MenuIcon =
   | 'broadcast'
   | 'users-three'
@@ -29,6 +29,7 @@ export type MenuIcon =
   | 'gear'
   | 'scroll'
   | 'book-open'
+  | 'game-controller'
   | 'users'
   | 'shield-check'
   | 'robot'
@@ -37,7 +38,7 @@ export type MenuIcon =
   | 'calendar-plus'
   | 'sign-out';
 
-/** The house's community: where the Codex and the Oracle's rooms live. */
+/** The house's community: the team behind the city, and the Oracle's rooms. */
 export const HOUSE_ID = 'numen-games';
 
 export interface MenuItem {
@@ -62,6 +63,8 @@ export interface PlaceView {
   readonly items: readonly MenuItem[];
   /** The id of the item the page is, or null (a detail page, a step). */
   readonly current: string | null;
+  /** The screen's name for the breadcrumb when no item of the menu is the page. */
+  readonly crumb?: string;
 }
 
 interface Words {
@@ -72,6 +75,7 @@ interface Words {
   readonly manage: string;
   readonly managing: string;
   readonly house: string;
+  readonly game: string;
   readonly now: string;
   readonly communities: string;
   readonly encounters: string;
@@ -89,7 +93,10 @@ interface Words {
   readonly cover: string;
   readonly people: string;
   readonly terms: string;
-  readonly codex: string;
+  readonly rpg: string;
+  readonly videogame: string;
+  /** The search box's visible word; its full name stays in the shell's messages. */
+  readonly search: string;
   readonly members: string;
   readonly roles: string;
   readonly venues: string;
@@ -113,6 +120,7 @@ const ES: Words = {
   manage: 'Gestionar',
   managing: 'Gestionar',
   house: 'La casa · solo Oráculos',
+  game: 'El juego',
   now: 'Ahora',
   communities: 'Comunidades',
   encounters: 'Encuentros',
@@ -130,10 +138,12 @@ const ES: Words = {
   cover: 'Portada',
   people: 'Gente',
   terms: 'Normas',
-  codex: 'Códice',
+  rpg: 'Juego de rol',
+  videogame: 'Videojuego',
+  search: 'Buscar',
   members: 'Miembros',
   roles: 'Roles',
-  venues: 'Sedes',
+  venues: 'Mundos',
   agents: 'Agentes',
   census: 'Censo',
   prices: 'Precios',
@@ -154,6 +164,7 @@ const EN: Words = {
   manage: 'Manage',
   managing: 'Manage',
   house: 'The house · Oracles only',
+  game: 'The game',
   now: 'Now',
   communities: 'Communities',
   encounters: 'Encounters',
@@ -171,7 +182,9 @@ const EN: Words = {
   cover: 'Cover',
   people: 'People',
   terms: 'Rules',
-  codex: 'Codex',
+  rpg: 'Role-playing game',
+  videogame: 'Video game',
+  search: 'Search',
   members: 'Members',
   roles: 'Roles',
   venues: 'Venues',
@@ -201,14 +214,40 @@ const item = (
   extra: Partial<Pick<MenuItem, 'ranks' | 'keepsOrg'>> = {},
 ): MenuItem => ({ id, path, icon, label, group, ...extra });
 
+/**
+ * The city's menu, top to bottom (2026-12-02): what is going on in every
+ * community, then the game. What is about the site itself (its updates, the
+ * house that makes it) hangs from the footer's signature. One line per piece: add,
+ * move or drop an entry and the menu, the lit item and the breadcrumb follow.
+ */
 function cityItems(w: Words): readonly MenuItem[] {
   return [
     item('now', '/', 'broadcast', w.now),
     item('communities', '/communities/', 'users-three', w.communities),
     item('encounters', '/calendar/', 'calendar-blank', w.encounters),
     item('worlds', '/mundos/', 'planet', w.worlds),
-    item('updates', '/updates/', 'info', w.updates, 'own'),
+    item('codex', '/lap/codex/', 'book-open', w.rpg, 'game'),
+    // The video game: its season today; what comes of the game hangs here.
+    item('videogame', '/lap/seasons/', 'game-controller', w.videogame, 'game'),
   ];
+}
+
+/**
+ * The city's pages with no line in the menu (2026-12-02): the footer's signature opens them —
+ * «Numen Games» the house's page, the version the updates. They keep the city's menu and their crumb.
+ */
+function quietShelves(w: Words): readonly MenuItem[] {
+  return [
+    item('updates', '/updates/', 'info', w.updates, 'foot'),
+    item('house', `/communities/${HOUSE_ID}/`, 'buildings', 'Numen Games', 'foot'),
+  ];
+}
+
+/** The city's pieces that live outside the four places: a page under one of them keeps the city's menu. */
+function cityShelfOf(w: Words, path: string): MenuItem | undefined {
+  return [...cityItems(w), ...quietShelves(w)].find(
+    (entry) => entry.group !== 'main' && path.startsWith(entry.path),
+  );
 }
 
 function youItems(w: Words): readonly MenuItem[] {
@@ -229,15 +268,9 @@ function communityItems(w: Words, id: string): readonly MenuItem[] {
   return [
     item('cover', home, 'house', w.cover),
     item('people', `${home}#gente`, 'users', w.people),
-    item(
-      'encounters',
-      `${home}#${id === HOUSE_ID ? 'citas' : 'encuentros'}`,
-      'calendar-blank',
-      w.encounters,
-    ),
+    item('encounters', `${home}#encuentros`, 'calendar-blank', w.encounters),
     item('worlds', `${home}#sede`, 'planet', w.worlds),
     item('terms', `${home}normas/`, 'scroll', w.terms, 'own'),
-    ...(id === HOUSE_ID ? [item('codex', '/lap/codex/', 'book-open', w.codex, 'own')] : []),
     item('manage', '/panel/', 'gear', w.manage, 'foot', { keepsOrg: true }),
   ];
 }
@@ -310,13 +343,21 @@ export function placeOf(locale: SupportedLocale, path: string): PlaceView {
       current: currentOf(items, path),
     };
   }
-  if (path.startsWith('/lap/codex/')) {
+  // The game and the house belong to the city: its pages keep the city's menu. The
+  // house's own pages still name their community, so whoever runs it finds
+  // «Gestionar» at the foot.
+  const shelf = cityShelfOf(w, path);
+  if (shelf !== undefined) {
+    const ofHouse = shelf.id === 'house';
     return {
-      kind: 'org',
-      community: HOUSE_ID,
+      kind: 'city',
+      community: ofHouse ? HOUSE_ID : null,
       managing: false,
-      items: communityItems(w, HOUSE_ID),
-      current: 'codex',
+      items: ofHouse
+        ? [...cityItems(w), item('manage', '/panel/', 'gear', w.manage, 'foot', { keepsOrg: true })]
+        : cityItems(w),
+      current: shelf.id,
+      ...(cityItems(w).some((entry) => entry.id === shelf.id) ? {} : { crumb: shelf.label }),
     };
   }
   const community = COMMUNITY_PAGE.exec(path)?.[1];

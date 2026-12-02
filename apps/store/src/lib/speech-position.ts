@@ -28,6 +28,52 @@ export interface SpeechStrings {
   readonly reading: string;
   readonly paused: string;
   readonly stopped: string;
+  /** The card shown when the browser has no voice to read with: its title, why, and what to do. */
+  readonly noVoices: string;
+  readonly noVoicesWhy: string;
+  readonly noVoicesHow: Readonly<Record<VoiceSystem, string>>;
+  readonly noVoicesClose: string;
+}
+
+/** The systems whose way to install a voice the player can name. */
+export const VOICE_SYSTEMS = [
+  'windows',
+  'mac',
+  'ios',
+  'android',
+  'chromeos',
+  'linux',
+  'other',
+] as const;
+export type VoiceSystem = (typeof VOICE_SYSTEMS)[number];
+
+/**
+ * The reader's system, from the browser's user agent — only to show the one
+ * line that tells where its voices are installed. An iPad calls itself a Mac:
+ * its touch points give it away.
+ */
+export function voiceSystem(userAgent: string, touchPoints = 0): VoiceSystem {
+  const ua = userAgent.toLowerCase();
+  if (ua.includes('android')) return 'android';
+  if (/iphone|ipad|ipod/.test(ua) || (ua.includes('macintosh') && touchPoints > 1)) return 'ios';
+  if (ua.includes('cros')) return 'chromeos';
+  if (ua.includes('windows')) return 'windows';
+  if (ua.includes('macintosh')) return 'mac';
+  if (ua.includes('linux') || ua.includes('x11')) return 'linux';
+  return 'other';
+}
+
+/** Engine errors that mean «no voice to speak with», whatever the voice list says. */
+const VOICELESS = ['synthesis-unavailable', 'voice-unavailable', 'language-unavailable'];
+
+/**
+ * Did the engine fail for want of a voice? Then the player invites the reader
+ * to install one instead of going quiet. A browser that refused to speak
+ * (`not-allowed`) has voices: nothing to install.
+ */
+export function lacksVoice(error: string, voices: number): boolean {
+  if (error === 'not-allowed') return false;
+  return voices === 0 || VOICELESS.includes(error);
 }
 
 /** Sentence-ending marks. A seek never starts the voice after anything else. */

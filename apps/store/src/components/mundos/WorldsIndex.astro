@@ -2,18 +2,23 @@
 /**
  * «Mundos» (/mundos/ in five locales, v3 cut C): every public world the
  * site knows — the fleet's worlds the house has placed in a community —
- * with the one world card (WorldCard.astro) and filters as chips: Todos,
+ * with the one world card (WorldCard.astro), a search box and one filter: Todos,
  * Con gente ahora, De la ciudad, De comunidades — each only when some world
  * answers to it. Rendered on demand like a world's own page (/mundos/<id>/):
  * the fleet is read now, not at build.
  *
- * Without JavaScript every card shows and the chips stay away; «Entrar»
+ * Without JavaScript every card shows and the bar stays away; «Entrar»
  * then needs the world's own page («Su página»).
  */
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { AHORA_UI } from '../../i18n/ahora';
 import { worldFilters } from '../../lib/world-index';
+import { discoverWords } from '../../i18n/discover';
+import { worldHref } from '../../lib/mundos';
+import FilterFold from '../chrome/FilterFold.astro';
+import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
+import ListBar from '../chrome/ListBar.astro';
 import { loadWorldIndex } from './world-index-data';
 import WorldCard from './WorldCard.astro';
 import '../../styles/communities.css';
@@ -28,6 +33,20 @@ const prefix = locale === 'en' ? '' : `/${locale}`;
 const index = await loadWorldIndex();
 const cards = index.ok ? index.cards : [];
 const chips = worldFilters(cards);
+const dw = discoverWords(locale);
+// The «discover» corner: the same sphere as the other lists. The page is rendered on demand, so
+// the draw is made here: at most two dozen worlds, any of them, and the browser shows one.
+const DISCOVER_MAX = 24;
+const drawn = cards
+  .map((card) => ({ card, at: Math.random() }))
+  .sort((x, y) => x.at - y.at)
+  .slice(0, DISCOVER_MAX);
+const discover: DiscoverItem[] = drawn.map(({ card }) => ({
+  id: card.id,
+  name: card.name,
+  href: worldHref(locale, card.id),
+  image: card.cover ? { src: card.cover, alt: '' } : undefined,
+}));
 const chipName = {
   all: a.filterAll,
   people: a.filterPeople,
@@ -37,33 +56,46 @@ const chipName = {
 ---
 
 <BaseLayout locale={locale} title={`${a.worldsTitle} — Numinia`} description={a.worldsLead} wide>
-  <header class="titulo-vista">
-    <p class="migas"><a href={`${prefix}/`} data-metric="worlds-crumb">{a.crumbHome}</a> / {a.worldsTitle}</p>
-    <h1 class="display-m">{a.worldsTitle}</h1>
-    <p class="lead">{a.worldsLead}</p>
-  </header>
+  <div class="lista-cab">
+    <div class="cabeza">
+      <h1 class="display-m">{a.worldsTitle}</h1>
+      <p class="desc">{a.worldsLead}</p>
+    </div>
+    <div class="lista-cab-lado">
+      <Discover
+        label={dw.world}
+        open={dw.openWorld}
+        items={discover}
+        metric="worlds-discover"
+        family="world"
+      />
+    </div>
+  </div>
 
   {
     cards.length > 0 && (
-      <div class="filtros" role="group" aria-label={a.filterLabel} data-world-filters>
-        {chips.map((chip) => (
-          <button
-            type="button"
-            class="chip"
-            aria-pressed={chip.id === 'all' ? 'true' : 'false'}
-            data-world-filter={chip.id}
-            data-metric={`worlds-filter-${chip.id}`}
-          >
-            {chipName[chip.id]} · {chip.count}
-          </button>
-        ))}
-      </div>
+      <ListBar id="world-q" label={a.worldsSearchLabel} placeholder={a.worldsSearchPlaceholder} metric="worlds-search">
+        <FilterFold label={a.filterLabel} chosen={a.filterAll} metric="worlds-filter-open">
+          {chips.map((chip) => (
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={chip.id === 'all' ? 'true' : 'false'}
+              data-world-filter={chip.id}
+              data-label={chipName[chip.id]}
+              data-metric={`worlds-filter-${chip.id}`}
+            >
+              {chipName[chip.id]} · {chip.count}
+            </button>
+          ))}
+        </FilterFold>
+      </ListBar>
     )
   }
 
   {
     cards.length > 0 ? (
-      <div class="mundos-rejilla" data-world-grid>
+      <div class="mundos-rejilla" id="mundos" data-world-grid>
         {cards.map((card) => (
           <WorldCard card={card} locale={locale} />
         ))}
@@ -81,21 +113,35 @@ const chipName = {
 <script>
   import { enterWorldInTab } from '../../lib/mundos';
 
-  // The chips: one filter at a time, «all» by default.
+  // The bar: the box and one filter at a time («all» by default) narrow the cards.
   const grid = document.querySelector<HTMLElement>('[data-world-grid]');
   const empty = document.querySelector<HTMLElement>('[data-world-filter-empty]');
+  const box = document.querySelector<HTMLInputElement>('#world-q');
   const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-world-filter]')];
+  let wanted = 'all';
+  const plain = (text: string): string =>
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  const narrow = (): void => {
+    const query = plain(box?.value.trim() ?? '');
+    let shown = 0;
+    for (const card of grid?.querySelectorAll<HTMLElement>('[data-world-card]') ?? []) {
+      const words = plain(`${card.querySelector('.mt-nombre')?.textContent ?? ''} ${card.querySelector('.de')?.textContent ?? ''}`);
+      const match = (card.dataset.filters ?? '').split(' ').includes(wanted) && (query === '' || words.includes(query));
+      card.hidden = !match;
+      if (match) shown += 1;
+    }
+    if (empty) empty.hidden = shown > 0;
+  };
+  box?.addEventListener('input', narrow);
+  box?.form?.addEventListener('submit', (event) => event.preventDefault());
   for (const chip of chips) {
     chip.addEventListener('click', () => {
-      const wanted = chip.dataset.worldFilter ?? 'all';
+      wanted = chip.dataset.worldFilter ?? 'all';
       for (const other of chips) other.setAttribute('aria-pressed', String(other === chip));
-      let shown = 0;
-      for (const card of grid?.querySelectorAll<HTMLElement>('[data-world-card]') ?? []) {
-        const match = (card.dataset.filters ?? '').split(' ').includes(wanted);
-        card.hidden = !match;
-        if (match) shown += 1;
-      }
-      if (empty) empty.hidden = shown > 0;
+      narrow();
     });
   }
 
@@ -138,29 +184,6 @@ const chipName = {
 </script>
 
 <style>
-  .titulo-vista {
-    margin-bottom: var(--s5);
-  }
-  .titulo-vista h1 {
-    margin: var(--s2) 0 var(--s3);
-  }
-  .titulo-vista .lead {
-    color: var(--texto-2);
-    max-width: 62ch;
-    margin: 0;
-  }
-  .filtros {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-    margin: 0 0 var(--s5);
-  }
-  .filtros .chip {
-    min-height: 32px;
-  }
-  :global(html:not([data-js='on'])) .filtros {
-    display: none;
-  }
   .mundos-rejilla {
     display: grid;
     gap: var(--s4);

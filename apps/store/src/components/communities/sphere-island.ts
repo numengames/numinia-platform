@@ -53,13 +53,18 @@ const FRAGMENT = [
   '}',
 ].join('\n');
 
-interface Painter {
+export interface Painter {
   draw(turn: Turn): void;
   resize(): void;
+  /** Wrap this picture on the sphere (the discover corner changes it; discover-island.ts). */
+  paint(image: TexImageSource): void;
 }
 
-/** The WebGL painter, or null when the browser cannot draw it (the CSS sphere stays). */
-function webglPainter(canvas: HTMLCanvasElement, onReady: () => void): Painter | null {
+/**
+ * The WebGL painter, or null when the browser cannot draw it (the CSS sphere stays).
+ * It loads the canvas's `data-src` when it names one; `paint` wraps any other picture.
+ */
+export function webglPainter(canvas: HTMLCanvasElement, onReady: () => void): Painter | null {
   let gl: WebGLRenderingContext | null;
   try {
     gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true });
@@ -124,23 +129,27 @@ function webglPainter(canvas: HTMLCanvasElement, onReady: () => void): Painter |
       context.viewport(0, 0, canvas.width, canvas.height);
       painter.draw(last);
     },
+    paint(image) {
+      context.bindTexture(context.TEXTURE_2D, texture);
+      context.texImage2D(
+        context.TEXTURE_2D,
+        0,
+        context.RGBA,
+        context.RGBA,
+        context.UNSIGNED_BYTE,
+        image,
+      );
+      ready = true;
+      painter.resize();
+    },
   };
   const picture = new Image();
   picture.onload = () => {
-    context.bindTexture(context.TEXTURE_2D, texture);
-    context.texImage2D(
-      context.TEXTURE_2D,
-      0,
-      context.RGBA,
-      context.RGBA,
-      context.UNSIGNED_BYTE,
-      picture,
-    );
-    ready = true;
-    painter.resize();
+    painter.paint(picture);
     onReady();
   };
-  picture.src = canvas.dataset['src'] ?? '';
+  const source = canvas.dataset['src'] ?? '';
+  if (source !== '') picture.src = source;
   return painter;
 }
 

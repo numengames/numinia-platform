@@ -1,0 +1,213 @@
+---
+/**
+ * The «discover» corner over a list of the city (2026-12-02): one of the
+ * list's things — a community, an encounter — in a sphere, with its name
+ * alone, picked at random on each visit. What a click does is said in a tooltip, not in words on the page.
+ *
+ * Layer 0 is the built page: the first one shows and is a plain link. The
+ * random pick is a small script; nothing is stored. Once in
+ * view, the island (discover-island.ts) wraps the picture on a sphere that
+ * follows a drag: a long drag spins it round to another one.
+ */
+import { monogram } from '../../lib/communities';
+import type { CoverFamily } from '../../lib/cover-art';
+import CoverArt from '../communities/CoverArt.astro';
+
+export interface DiscoverItem {
+  readonly id: string;
+  readonly name: string;
+  readonly href: string;
+  readonly image?: { readonly src: string; readonly alt: string } | undefined;
+  /** The seed of the drawn scene when there is no picture. */
+  readonly seed?: string | undefined;
+}
+
+interface Props {
+  /** For a screen reader: what the corner is. */
+  label: string;
+  /** The sphere's tooltip: what a click does. */
+  open: string;
+  items: readonly DiscoverItem[];
+  /** Metric prefix: `<metric>-open` on the link. */
+  metric: string;
+  family?: CoverFamily;
+}
+
+const { label, open, items, metric, family = 'place' } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <aside class="descubre" aria-label={label} data-discover>
+      {items.map((entry, index) => (
+        <a
+          class="descubre-uno"
+          href={entry.href}
+          title={open}
+          hidden={index > 0}
+          data-discover-item
+          data-metric={`${metric}-open`}
+        >
+          <span class="descubre-bola">
+            {entry.image ? (
+              <img src={entry.image.src} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />
+            ) : (
+              <>
+                <CoverArt id={entry.seed ?? entry.id} family={family} />
+                <b aria-hidden="true">{monogram(entry.name)}</b>
+              </>
+            )}
+          </span>
+          <strong>{entry.name}</strong>
+        </a>
+      ))}
+    </aside>
+  )
+}
+
+<script>
+  for (const corner of document.querySelectorAll<HTMLElement>('[data-discover]')) {
+    const items = Array.from(corner.querySelectorAll<HTMLElement>('[data-discover-item]'));
+    let shown = items.length > 1 ? Math.floor(Math.random() * items.length) : 0;
+    const show = (index: number): void => {
+      shown = index;
+      items.forEach((entry, at) => {
+        entry.hidden = at !== shown;
+      });
+    };
+    // Another one, never the same twice in a row.
+    const pick = (): number => (shown + 1 + Math.floor(Math.random() * (items.length - 1))) % items.length;
+    show(shown);
+    // The sphere and its turning: only once the corner is in view.
+    if (!('IntersectionObserver' in window)) continue;
+    const watcher = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        watcher.disconnect();
+        void import('./discover-island').then((island) => {
+          island.mountDiscover({ corner, items, shown: () => shown, pick, show });
+        });
+      },
+      { rootMargin: '160px' },
+    );
+    watcher.observe(corner);
+  }
+</script>
+
+<style>
+  .descubre {
+    --bola: min(200px, 60vw);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+    text-align: center;
+  }
+  .descubre-uno {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    color: var(--texto);
+    text-decoration: none;
+  }
+  .descubre-uno[hidden] {
+    display: none;
+  }
+  .descubre-bola {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--bola);
+    aspect-ratio: 1 / 1;
+    margin-bottom: var(--s3);
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--elevada);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ambar) 30%, transparent);
+    transition: transform 160ms var(--ciclo);
+  }
+  /* The shading that makes the disc a sphere: over the picture, under nothing. */
+  .descubre-bola::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow:
+      inset -22px -28px 52px rgba(0, 0, 0, 0.55),
+      inset 10px 12px 26px rgba(255, 236, 200, 0.16);
+    pointer-events: none;
+  }
+  .descubre-bola :global(img),
+  .descubre-bola :global(.arte) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* The sphere awake (discover-island.ts): the WebGL one lights itself and follows a drag. */
+  .descubre-bola :global(.descubre-gl) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .descubre-bola:global(.viva) {
+    background: transparent;
+    box-shadow: none;
+    cursor: grab;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .descubre-bola:global(.viva)::after {
+    display: none;
+  }
+  .descubre-bola:global(.viva) :global(img) {
+    visibility: hidden;
+  }
+  .descubre:global(.arrastrando) .descubre-bola {
+    cursor: grabbing;
+    transform: none;
+  }
+  .descubre-bola b {
+    position: relative;
+    color: #fff;
+    font: 400 3rem var(--serif);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+  }
+  .descubre-uno:hover .descubre-bola,
+  .descubre-uno:focus-visible .descubre-bola {
+    transform: scale(1.03);
+  }
+  .descubre-uno:focus-visible {
+    outline: 2px solid var(--enlace);
+    outline-offset: 6px;
+    border-radius: var(--radio-control);
+  }
+  .descubre-uno strong {
+    font: 400 1.25rem var(--serif);
+    text-wrap: balance;
+  }
+  /* On a phone the corner is smaller: the list must stay close. */
+  @media (max-width: 960px) {
+    .descubre {
+      --bola: 132px;
+    }
+    .descubre-bola {
+      margin-bottom: var(--s2);
+    }
+    .descubre-bola b {
+      font-size: 2.2rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .descubre-bola {
+      transition: none;
+    }
+  }
+</style>

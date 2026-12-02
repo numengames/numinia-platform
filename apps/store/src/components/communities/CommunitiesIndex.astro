@@ -4,24 +4,35 @@
  * by place. The list renders whole without JavaScript; the box and the
  * chips filter the cards already on the page (inline script, no fetch).
  *
- * v3 «La esfera y la casa»: Numen Games is not one more card. It leaves
- * the grid and sits at the head's top right, in its sphere — one dot per
- * community on the ring (lib/house-sphere.ts) — with a line and a door to
- * its own page; under 960 px the card lies down (sphere left, text right).
+ * The head's top right is the «discover» corner (chrome/Discover.astro,
+ * 2026-12-02): one community in a sphere, picked at random on each visit.
+ * The house is not presented here: it hangs from the menu's signature.
+ *
+ * Under the head, the list's bar (chrome/ListBar.astro): the search box, the
+ * place filter (a fold holding the buttons overlay-client.ts keeps in step)
+ * and the grid-or-list switch, in one row; the count under it.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { discoverWords } from '../../i18n/discover';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
-import { HOUSE_UI } from '../../i18n/house';
-import { PLACE_IDS, countForm, placeShort, searchText, type PlaceId } from '../../lib/communities';
+import {
+  PLACE_IDS,
+  countForm,
+  pick,
+  placeShort,
+  searchText,
+  type PlaceId,
+} from '../../lib/communities';
 import { communityFromCard } from '../../lib/community-cards';
-import { communityActivity, ringChoice } from '../../lib/house-sphere';
 import { COMMUNITIES, rituals } from './register';
+import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
+import FilterFold from '../chrome/FilterFold.astro';
 import Icon from '../chrome/Icon.astro';
+import ListBar from '../chrome/ListBar.astro';
 import CommunityCard from './CommunityCard.astro';
 import CommunityOverlay from './CommunityOverlay.astro';
 import Countdown from './Countdown.astro';
-import HouseSphere from './HouseSphere.astro';
 
 /** Settled at render (register.ts): never at module scope. */
 const RITUALS = rituals();
@@ -33,13 +44,19 @@ interface Props {
 
 const { locale } = Astro.props;
 const ui = COMMUNITIES_UI[locale];
-const hui = HOUSE_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 
 // The house brings the others together: it is not one of them on this page.
 const house = COMMUNITIES.find((community) => community.state === 'founder');
 const others = COMMUNITIES.filter((community) => community !== house);
-const ring = ringChoice(others, (community) => communityActivity(community, RITUALS));
+const dw = discoverWords(locale);
+// The «discover» corner: any of them, one at random on each visit (the browser picks).
+const discover: DiscoverItem[] = others.map((community) => ({
+  id: community.id,
+  name: community.name,
+  href: `${prefix}/communities/${community.id}/`,
+  image: community.image ? { src: community.image.src, alt: pick(community.image.alt, locale) } : undefined,
+}));
 
 const counts = new Map<PlaceId, number>();
 for (const community of others) {
@@ -50,62 +67,23 @@ const placesWithSomeone = places.filter((place) => place !== 'tba').length;
 ---
 
 <BaseLayout locale={locale} title={`${ui.indexTitle} — Numinia`} description={ui.indexLead}>
-  <div class="com-cab">
-  <div class="cabeza com-cab-txt">
-    <p class="migas"><a href={`${prefix}/`}>Numinia</a> / {ui.crumbCommunities}</p>
-    <p class="etiqueta entrada">{ui.indexEyebrow}</p>
-    <h1 class="display-m entrada-1">{ui.indexTitle}</h1>
-    <p class="desc entrada-2">{ui.indexLead}</p>
+  <div class="lista-cab">
+    <div class="cabeza">
+      <h1 class="display-m entrada-1">{ui.indexTitle}</h1>
+      <p class="desc entrada-2">{ui.indexLead}</p>
+    </div>
+    <div class="lista-cab-lado">
+      <Discover label={dw.community} open={dw.openCommunity} items={discover} metric="communities-discover" />
+    </div>
   </div>
-  {
-    house && (
-      <figure class="casa-card" data-house-figure data-community={house.id}>
-        <div class="casa-visual">
-          <HouseSphere locale={locale} dots={ring.shown} rest={ring.rest.length} restHref="#communities" />
-        </div>
-        <figcaption>
-          <h2>
-            <a href={`${prefix}/communities/${house.id}/`} data-card="name" data-metric="communities-house-title">
-              {house.name}
-            </a>
-          </h2>
-          <p class="sub">{hui.cardLine}</p>
-          <p class="casa-txt">{hui.cardText}</p>
-          <a class="casa-entra" href={`${prefix}/communities/${house.id}/`} data-metric="communities-house-enter">
-            {hui.cardCta} <span aria-hidden="true">→</span>
-          </a>
-        </figcaption>
-      </figure>
-    )
-  }
-  <div class="com-cab-busca">
-    <form class="busca entrada-3" role="search" action={`${prefix}/communities/`} method="get">
-      <Icon name="magnifying-glass" size={20} />
-      <input
-        id="q"
-        name="q"
-        type="search"
-        placeholder={ui.searchPlaceholder}
-        aria-label={ui.searchLabel}
-        autocomplete="off"
-        data-metric="communities-search"
-      />
-    </form>
-    <p class="small texto-2 cuenta">
-      <span
-        id="count"
-        aria-live="polite"
-        data-one-one={ui.countLine.oneOne}
-        data-one-many={ui.countLine.oneMany}
-        data-many-one={ui.countLine.manyOne}
-        data-many-many={ui.countLine.manyMany}
-        >{fill(countForm(ui.countLine, others.length, placesWithSomeone), {
-          n: others.length,
-          m: placesWithSomeone,
-        })}</span
-      >{house && <span>{hui.countHouse}</span>}
-    </p>
-  <div class="filtros" role="group" aria-label={ui.filterLabel} data-filters>
+  <ListBar
+    label={ui.searchLabel}
+    placeholder={ui.searchPlaceholder}
+    metric="communities-search"
+    action={`${prefix}/communities/`}
+  >
+  <FilterFold label={ui.filterLabel} chosen={ui.filterAll} metric="communities-filter-open">
+  <div class="lugares" data-filters>
     <button
       type="button"
       class="chip"
@@ -131,8 +109,33 @@ const placesWithSomeone = places.filter((place) => place !== 'tba').length;
       ))
     }
   </div>
+  </FilterFold>
+  {/* The same switch as the encounters' «Lista | Mes»: a pill, an icon and a word each. */}
+  <div class="vista" role="group" aria-label={ui.viewLabel} data-view-switch>
+    <button type="button" aria-pressed="true" data-view="grid" data-metric="communities-view">
+      <Icon name="squares-four" size={16} />
+      {ui.viewGrid}
+    </button>
+    <button type="button" aria-pressed="false" data-view="list" data-metric="communities-view">
+      <Icon name="list" size={16} />
+      {ui.viewList}
+    </button>
   </div>
-  </div>
+  </ListBar>
+    <p class="small texto-2 cuenta">
+      <span
+        id="count"
+        aria-live="polite"
+        data-one-one={ui.countLine.oneOne}
+        data-one-many={ui.countLine.oneMany}
+        data-many-one={ui.countLine.manyOne}
+        data-many-many={ui.countLine.manyMany}
+        >{fill(countForm(ui.countLine, others.length, placesWithSomeone), {
+          n: others.length,
+          m: placesWithSomeone,
+        })}</span
+      >
+    </p>
   <div class="rejilla" id="communities">
     {
       others.map((community) => (
@@ -187,6 +190,8 @@ const placesWithSomeone = places.filter((place) => place !== 'tba').length;
       var none = document.getElementById('none');
       var count = document.getElementById('count');
       if (!box || !grid || !none || !count) return;
+      /* Without the search dialog, «Buscar» lands here (…/communities/#q): the keyboard goes to the box. */
+      if (location.hash === '#q') box.focus();
       var filters = document.querySelector('[data-filters]');
       var place = '';
       function apply() {
@@ -234,6 +239,18 @@ const placesWithSomeone = places.filter((place) => place !== 'tba').length;
           apply();
         });
       }
+      /* Grid or list: the same cards, drawn as rows. Not kept: a visit starts on the grid. */
+      var views = document.querySelector('[data-view-switch]');
+      if (views) {
+        views.addEventListener('click', function (event) {
+          var button = event.target && event.target.closest ? event.target.closest('[data-view]') : null;
+          if (!button) return;
+          grid.setAttribute('data-view', button.getAttribute('data-view'));
+          Array.prototype.forEach.call(views.querySelectorAll('[data-view]'), function (other) {
+            other.setAttribute('aria-pressed', String(other === button));
+          });
+        });
+      }
       document.addEventListener('communities:changed', apply);
       var seed = new URLSearchParams(location.search).get('q');
       if (seed) {
@@ -245,172 +262,66 @@ const placesWithSomeone = places.filter((place) => place !== 'tba').length;
 </BaseLayout>
 
 <style>
-  .busca {
-    position: relative;
-    max-width: 560px;
-  }
-  .busca input {
-    font: 1.05rem var(--sans);
-    color: var(--texto);
-    background: var(--superficie);
-    border: 1px solid var(--linea-f);
-    border-radius: var(--radio-control);
-    padding: 12px 16px 12px 46px;
-    width: 100%;
-    transition: border-color 120ms var(--ciclo);
-  }
-  .busca input::placeholder {
-    color: var(--texto-2);
-  }
-  .busca input:focus {
-    border-color: var(--turquesa);
-    outline: none;
-  }
-  .busca :global(.icono) {
-    position: absolute;
-    left: 16px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--texto-2);
-    pointer-events: none;
-  }
   .cuenta {
-    margin: var(--s3) 0;
+    margin: 0 0 var(--s4);
   }
-  /* The head: the words left, the house's sphere top right, the search under the words. */
-  .com-cab {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
-    grid-template-areas: 'txt casa' 'busca casa';
-    gap: var(--s4) var(--s7);
-    align-items: end;
-    margin-bottom: var(--s5);
+  .lugares {
+    display: contents;
   }
-  .com-cab-txt {
-    grid-area: txt;
-    margin-bottom: 0;
+  /* The list: one row per community — name, kind, place, next encounter; no picture, no summary. */
+  :global(.rejilla[data-view='list']) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--linea);
   }
-  .com-cab-busca {
-    grid-area: busca;
-    align-self: start;
-    min-width: 0;
+  :global(.rejilla[data-view='list'] > .tarjeta.com) {
+    display: block;
+    border: 0;
+    border-bottom: 1px solid var(--linea);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
   }
-  .casa-card {
-    grid-area: casa;
-    align-self: center;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--s2);
-    text-align: center;
-    min-width: 0;
+  :global(.rejilla[data-view='list'] > .tarjeta.com:hover) {
+    background: color-mix(in srgb, var(--enlace) 7%, transparent);
   }
-  .casa-visual {
-    width: 100%;
-  }
-  .casa-card h2 {
-    margin: var(--s2) 0 0;
-    font-size: 1.55rem;
-    letter-spacing: -0.02em;
-  }
-  .casa-card h2 a {
-    color: inherit;
-    text-decoration: none;
-  }
-  .casa-card h2 a:hover {
-    color: var(--enlace);
-  }
-  .sub {
-    font: 500 0.7rem var(--mono);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--ambar);
-    margin: 4px 0 var(--s3);
-  }
-  .casa-txt {
-    color: var(--texto-2);
-    margin: 0 auto var(--s3);
-    max-width: 34ch;
-    font-size: 0.95rem;
-  }
-  .casa-entra {
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
-    min-height: 24px;
-    font-weight: 500;
-    color: var(--enlace);
-  }
-  @media (max-width: 1180px) {
-    .com-cab {
-      grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
-      gap: var(--s4) var(--s5);
-    }
-  }
-  /* Under 960 px the house's card lies down: the small sphere left, its words right. */
-  @media (max-width: 960px) {
-    .com-cab {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'txt' 'casa' 'busca';
-      align-items: start;
-    }
-    .casa-card {
-      display: grid;
-      grid-template-columns: 150px minmax(0, 1fr);
-      align-items: center;
-      gap: var(--s3);
-      text-align: left;
-      padding: var(--s3) var(--s4) var(--s3) var(--s2);
-      border: 1px solid color-mix(in srgb, var(--ambar) 35%, transparent);
-      border-radius: var(--radio-marco);
-      background: color-mix(in srgb, var(--ambar) 5%, transparent);
-    }
-    .casa-card :global(.esfera-gira) {
-      display: none;
-    }
-    .casa-card h2 {
-      margin: 0;
-      font-size: 1.25rem;
-    }
-    .casa-card .sub {
-      margin: 2px 0 var(--s2);
-    }
-    .casa-txt {
-      margin: 0 0 var(--s2);
-      font-size: 0.9rem;
-    }
-  }
-  .filtros {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-    margin-bottom: 0;
-  }
-  /* On a phone the place chips are one row that slides, never four lines.
-     The row is the positioned ancestor, so nothing inside escapes its
-     scroll and widens the page. */
-  @media (max-width: 767px) {
-    .filtros {
-      position: relative;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
-      scroll-snap-type: x proximity;
-      -webkit-overflow-scrolling: touch;
-      padding-bottom: 2px;
-    }
-    .filtros::-webkit-scrollbar {
-      display: none;
-    }
-    .filtros .chip {
-      flex: none;
-      scroll-snap-align: start;
-    }
-  }
-  /* Without JavaScript the chips could filter nothing. */
-  :global(html:not([data-js='on'])) .filtros {
+  :global(.rejilla[data-view='list'] > .tarjeta.com > :not(.cuerpo)),
+  :global(.rejilla[data-view='list'] .cuerpo > .desc),
+  :global(.rejilla[data-view='list'] .cuerpo > .marcas) {
     display: none;
+  }
+  :global(.rejilla[data-view='list'] .cuerpo) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.6fr);
+    align-items: center;
+    gap: var(--s4);
+    min-height: 56px;
+    padding: var(--s2) var(--s3);
+  }
+  :global(.rejilla[data-view='list'] .cuerpo > h3) {
+    order: -1;
+    margin: 0;
+    font-size: 1rem;
+  }
+  :global(.rejilla[data-view='list'] .cuerpo > .pie) {
+    margin: 0;
+    padding: 0;
+    align-items: center;
+  }
+  :global(.rejilla[data-view='list'] .cuerpo > .pie .icono) {
+    flex: none;
+    margin: 0;
+  }
+  @media (max-width: 767px) {
+    :global(.rejilla[data-view='list'] .cuerpo) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+      padding: var(--s3) var(--s2);
+    }
+    :global(.rejilla[data-view='list'] .cuerpo > .tipo) {
+      display: none;
+    }
   }
   .nada {
     margin-top: var(--s4);

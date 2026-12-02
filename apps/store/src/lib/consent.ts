@@ -38,7 +38,6 @@ export const STORED_KEYS = [
   'numinia-modo',
   'numinia-lap-nav',
   'numinia-lap-hidden',
-  'numinia-codex-modo',
   'numinia-codex-tam',
   'numinia-codex-marca',
   'numinia-codex-ritmo',

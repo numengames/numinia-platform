@@ -116,7 +116,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
     },
     names: {
       summary: shared('es').summary,
-      venues: 'Sedes',
+      venues: 'Mundos',
       gatherings: 'Encuentros',
       members: 'Miembros',
       gente: 'Gente',
@@ -133,7 +133,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       agents:
         'Las IAs que han traído las personas de tu comunidad: cuáles hay y si están encendidas.',
       summary: 'Lo que hay en el panel de esta organización, de un vistazo.',
-      venues: 'Las sedes de la organización: los mundos que la casa le ha asignado.',
+      venues: 'Los mundos de la organización: los que la casa le ha asignado.',
       members:
         'Quién está dentro, su rango en la ciudad (es suyo, viaja con la persona) y sus roles aquí.',
       gente:

@@ -9,7 +9,7 @@
  * English document lands in the archive the English edition carries the
  * Spanish one — never an empty page.
  */
-import type { CodexLang } from './source.js';
+import { codexFixtureForced, type CodexLang } from './source.js';
 
 const loreFiles = import.meta.glob('../../../.lore/codex/*.md', {
   query: '?raw',
@@ -47,7 +47,7 @@ function pick(files: Record<string, string>, name: string): string | undefined {
 }
 
 export function loadCodexDoc(name: CodexDocName, lang: CodexLang = 'es'): string {
-  const fixture = process.env.DATA_SOURCE === 'fixture';
+  const fixture = codexFixtureForced;
   // English first when asked for; the Spanish document is its fallback.
   const english =
     lang === 'en' ? pick(fixture ? fixtureFilesEn : loreFilesEn, CODEX_DOC_EN[name]) : undefined;

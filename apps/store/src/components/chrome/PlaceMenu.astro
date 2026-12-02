@@ -11,7 +11,7 @@
 import type { SupportedLocale } from '@numinia/domain';
 import { APP_SHELL_UI } from '../../i18n/app-shell';
 import { CHROME_MESSAGES } from '../../i18n/messages';
-import { HOW_PATH, localeHref, signInHref, signOutHref } from '../../lib/app-nav';
+import { HOW_PATH, SEARCH_PATH, localeHref, signInHref, signOutHref } from '../../lib/app-nav';
 import { communityAccountId } from '../../lib/communities';
 import { communityOfAccount } from '../../lib/community-accounts';
 import { HOUSE_ID, placeName, placeWords, type MenuItem, type PlaceView } from '../../lib/place-menu';
@@ -83,9 +83,28 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
     }
   </div>
 
+  {
+    /* The city's search (2026-12-02): back at the head of the city's menu; «/» opens it (RailScript). */
+    view.kind === 'city' && (
+      <a
+        href={`${localeHref(locale, SEARCH_PATH)}#q`}
+        class="rail-caja"
+        aria-keyshortcuts="/"
+        aria-label={ui.search}
+        data-search
+        data-search-open
+        data-metric="menu-search"
+      >
+        <Icon name="magnifying-glass" size={20} use />
+        <span class="rail-t">{w.search}</span>
+        <kbd aria-hidden="true">/</kbd>
+      </a>
+    )
+  }
+
   <nav class="rail-nav" aria-label={name}>
     {
-      (['main', 'own', 'house'] as const).map((group) => {
+      (['main', 'own', 'game', 'house'] as const).map((group) => {
         const list = groups(group);
         if (list.length === 0) return null;
         return (
@@ -95,6 +114,7 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
             hidden={group === 'house' && view.community !== HOUSE_ID}
           >
             {group === 'house' && <p class="rail-eti">{w.house}</p>}
+            {group === 'game' && <p class="rail-eti">{w.game}</p>}
             <ul>
               {list.map((entry) => (
                 <li data-session-ranks={entry.ranks} hidden={entry.ranks !== undefined}>
@@ -142,10 +162,15 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
       <Icon name="user-circle" size={20} use />
       <span class="rail-t">{ui.enter}</span>
     </a>
-    <a href={signOutHref(locale)} class="pie-link" data-session-in hidden data-metric="menu-sign-out">
-      <Icon name="sign-out" size={20} use />
-      <span class="rail-t">{ui.face.signOut}</span>
-    </a>
+    {
+      /* Signing out belongs to what is yours: only your own menu offers it (2026-12-02). */
+      view.kind === 'you' && (
+        <a href={signOutHref(locale)} class="pie-link" data-session-in hidden data-metric="menu-sign-out">
+          <Icon name="sign-out" size={20} use />
+          <span class="rail-t">{ui.face.signOut}</span>
+        </a>
+      )
+    }
     <div class="pie-seg menu-aspecto">
       <div class="seg" role="group" aria-label={`${ui.appearance} · ${t.modeToggle}`}>
         <button type="button" aria-pressed="false" data-mode-set="system" data-metric="menu-mode-system">

@@ -149,9 +149,11 @@ html[data-rail-city='collapsed'] {
   gap: var(--s2);
 }
 .menu-aspecto .seg button {
-  gap: 4px;
-  padding-inline: 6px;
-  font-size: 0.75rem;
+  /* Each as wide as its word: «Sistema» is the long one. */
+  flex: 1 1 auto;
+  gap: 3px;
+  padding-inline: 5px;
+  font-size: 0.72rem;
 }
 /* Everything lives on the left: the band at the page's top right is gone. */
 .app .app-centro > .cabeza-tu {
@@ -1187,7 +1189,9 @@ html[data-js='on'] .pop-fijo:not([data-placed]) {
 .pie-firma {
   margin: 0;
   color: var(--texto-3);
-  font: 400 0.7rem var(--mono);
+  font: 400 0.66rem var(--mono);
+  /* One line: the signature and the version side by side. */
+  white-space: nowrap;
 }
 .pie-firma a {
   color: var(--texto-2);
@@ -1392,7 +1396,7 @@ html[data-js='on'] .bocadillo:not([data-placed]) {
     border-radius: var(--radio-control);
     background: none;
     color: var(--texto-2);
-    font: 500 0.66rem var(--sans);
+    font: 500 0.62rem var(--sans);
     text-decoration: none;
     cursor: pointer;
   }

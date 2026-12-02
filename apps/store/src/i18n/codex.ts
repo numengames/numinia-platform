@@ -230,6 +230,21 @@ export const CODEX_UI: Readonly<Record<CodexUiLang, CodexUi>> = {
       reading: 'Leyendo',
       paused: 'En pausa',
       stopped: 'Detenido',
+      noVoices: 'Este navegador no tiene voces',
+      noVoicesWhy:
+        'Escuchar usa las voces de tu equipo, así el texto no sale de él. Instala una y vuelve a pulsar Escuchar.',
+      noVoicesHow: {
+        windows: 'En Windows: Configuración › Hora e idioma › Voz › Agregar voces.',
+        mac: 'En Mac: Ajustes del Sistema › Accesibilidad › Contenido leído › Voz del sistema.',
+        ios: 'En iPhone o iPad: Ajustes › Accesibilidad › Contenido leído › Voces.',
+        android:
+          'En Android: Ajustes › Accesibilidad › Síntesis de voz, e instala los datos de voz de tu idioma.',
+        chromeos: 'En Chromebook: Configuración › Accesibilidad › Texto a voz.',
+        linux:
+          'En Linux: instala speech-dispatcher con una voz (espeak-ng o Piper). Firefox la usa tal cual; Chrome y Brave hay que abrirlos con la opción --enable-speech-dispatcher, y sus versiones Flatpak pueden no traerla.',
+        other: 'Busca «voz» o «texto a voz» en los ajustes de tu sistema.',
+      },
+      noVoicesClose: 'Entendido',
     },
     downloads: {
       bookFile: '.md',
@@ -361,6 +376,21 @@ export const CODEX_UI: Readonly<Record<CodexUiLang, CodexUi>> = {
       reading: 'Reading',
       paused: 'Paused',
       stopped: 'Stopped',
+      noVoices: 'This browser has no voices',
+      noVoicesWhy:
+        'Listen uses the voices on your device, so the text never leaves it. Install one and press Listen again.',
+      noVoicesHow: {
+        windows: 'On Windows: Settings › Time & language › Speech › Add voices.',
+        mac: 'On a Mac: System Settings › Accessibility › Spoken Content › System voice.',
+        ios: 'On iPhone or iPad: Settings › Accessibility › Spoken Content › Voices.',
+        android:
+          'On Android: Settings › Accessibility › Text-to-speech output, and install the voice data for your language.',
+        chromeos: 'On a Chromebook: Settings › Accessibility › Text-to-Speech.',
+        linux:
+          'On Linux: install speech-dispatcher with a voice (espeak-ng or Piper). Firefox uses it as is; Chrome and Brave must be opened with the --enable-speech-dispatcher option, and their Flatpak builds may lack it.',
+        other: 'Look for “speech” or “text-to-speech” in your system settings.',
+      },
+      noVoicesClose: 'Got it',
     },
     downloads: {
       bookFile: '.md',

@@ -70,6 +70,10 @@ export interface CommunitiesMessages {
   readonly searchLabel: string;
   readonly filterLabel: string;
   readonly filterAll: string;
+  /** The grid-or-list switch (2026-12-02). */
+  readonly viewLabel: string;
+  readonly viewGrid: string;
+  readonly viewList: string;
   /**
    * «{n} comunidades en {m} lugares» in the four forms a count needs: one
    * community or several, one place or several. A language without plurals
@@ -313,11 +317,14 @@ const ES: CommunitiesMessages = {
   indexEyebrow: 'La ciudad',
   indexTitle: 'Las comunidades',
   indexLead:
-    'Las que tienen sede en Numinia. A una comunidad oculta se llega con su enlace; una privada solo la ven sus miembros.',
+    'Todas las comunidades de la ciudad. Entra en una para ver sus encuentros y sus mundos.',
   searchPlaceholder: 'Nombre, ciudad o encuentro',
   searchLabel: 'Buscar una comunidad',
   filterLabel: 'Filtrar por lugar',
   filterAll: 'Todas',
+  viewLabel: 'Vista',
+  viewGrid: 'Cuadrícula',
+  viewList: 'Lista',
   countLine: {
     oneOne: '{n} comunidad en {m} lugar',
     oneMany: '{n} comunidad en {m} lugares',
@@ -554,6 +561,9 @@ const EN: CommunitiesMessages = {
   searchLabel: 'Search for a community',
   filterLabel: 'Filter by place',
   filterAll: 'All',
+  viewLabel: 'View',
+  viewGrid: 'Grid',
+  viewList: 'List',
   countLine: {
     oneOne: '{n} community in {m} place',
     oneMany: '{n} community in {m} places',
@@ -814,6 +824,9 @@ const JA: CommunitiesMessages = {
   searchLabel: 'コミュニティを検索',
   filterLabel: '場所で絞り込む',
   filterAll: 'すべて',
+  viewLabel: '表示',
+  viewGrid: 'グリッド',
+  viewList: 'リスト',
   countLine: {
     oneOne: '{m} か所に {n} のコミュニティ',
     oneMany: '{m} か所に {n} のコミュニティ',
@@ -1039,6 +1052,9 @@ const KO: CommunitiesMessages = {
   searchLabel: '커뮤니티 검색',
   filterLabel: '장소로 필터',
   filterAll: '전체',
+  viewLabel: '보기',
+  viewGrid: '격자',
+  viewList: '목록',
   countLine: {
     oneOne: '{m}곳의 {n}개 커뮤니티',
     oneMany: '{m}곳의 {n}개 커뮤니티',
@@ -1264,6 +1280,9 @@ const PT_BR: CommunitiesMessages = {
   searchLabel: 'Buscar uma comunidade',
   filterLabel: 'Filtrar por lugar',
   filterAll: 'Todas',
+  viewLabel: 'Visualização',
+  viewGrid: 'Grade',
+  viewList: 'Lista',
   countLine: {
     oneOne: '{n} comunidade em {m} lugar',
     oneMany: '{n} comunidade em {m} lugares',

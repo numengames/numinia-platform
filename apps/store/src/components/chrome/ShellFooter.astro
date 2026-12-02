@@ -5,10 +5,12 @@
  * upright the rails are gone and the footer closes the page instead
  * (BaseLayout draws a second copy there, hidden on a desktop).
  *
- *   Numen Games ▾          the house's three sites, this one marked
  *   Términos y políticas ▾ the four legal texts, the cookie choice, a
  *                          coffee, help, then licence · telemetry · commit
  *   by Numen Games · v0.83.0                                  skull
+ *
+ * «Numen Games» in the signature is the one door to the house on the rail
+ * (2026-12-02): it opens the house's own page here, not the company's site.
  *
  * NWOS, GitHub and Discord left the footer with the app shell. The
  * signature is brand voice and never translated; the skull shows the
@@ -19,8 +21,8 @@ import { CHROME_MESSAGES } from '../../i18n/messages';
 import { APP_SHELL_UI } from '../../i18n/app-shell';
 import { VERSION, COMMIT_SHA, COMMIT_URL, LICENSE_URL } from '../../lib/build-info';
 import { EPITAPH } from '../../lib/canon';
-import { HOUSE_LINKS, THIS_SITE } from '../../lib/house-links';
 import { localeHref } from '../../lib/app-nav';
+import { HOUSE_ID } from '../../lib/place-menu';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -46,35 +48,6 @@ const LEGAL = [
 ---
 
 <footer class="pie-app">
-  <details class="pie-pliegue">
-    <summary data-metric="footer-house">{ui.footerSites}</summary>
-    <ul>
-      {
-        HOUSE_LINKS.map((site) =>
-          site.id === THIS_SITE ? (
-            <li>
-              <span class="pie-aqui" aria-current="page">
-                {site.label} <small>{t.footerThisSite}</small>
-              </span>
-            </li>
-          ) : (
-            <li>
-              <a
-                href={site.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={site.what}
-                data-metric={`footer-house-${site.id}`}
-              >
-                {site.id === 'archive' ? ui.archive : site.label}
-                <Icon name="arrow-square-out" size={12} use />
-              </a>
-            </li>
-          ),
-        )
-      }
-    </ul>
-  </details>
   <details class="pie-pliegue">
     <summary data-metric="footer-legal">{ui.footerLegal}</summary>
     <ul>
@@ -137,11 +110,8 @@ const LEGAL = [
     {/* Explicit string expressions: Astro collapses template whitespace
         around inline elements, which once glued "by" to the link. */}
     <p class="pie-firma">
-      {'by '}<a
-        href="https://numen.games"
-        target="_blank"
-        rel="noopener noreferrer"
-        data-metric="footer-numen-signature">Numen Games</a
+      {'by '}<a href={localeHref(locale, `/communities/${HOUSE_ID}/`)} data-metric="footer-numen-signature"
+        >Numen Games</a
       >{' · '}<a
         href={localeHref(locale, '/updates/')}
         title={t.footerVersionTitle}

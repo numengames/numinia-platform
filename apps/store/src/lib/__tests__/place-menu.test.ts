@@ -1,0 +1,163 @@
+/**
+ * The one menu: a path in, the place and its menu out. The city, you, a
+ * community (its pages and its management), «+», and the game's shelf at
+ * the bottom of the city's menu, where the house and the Codex live.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { HOUSE_ID, placeName, placeOf, placeWords } from '../place-menu';
+
+const ids = (path: string, group?: string): string[] =>
+  placeOf('es', path)
+    .items.filter((entry) => group === undefined || entry.group === group)
+    .map((entry) => entry.id);
+
+describe('the words', () => {
+  it('speaks Spanish in Spanish and English everywhere else', () => {
+    expect(placeWords('es').worlds).toBe('Mundos');
+    expect(placeWords('es').venues).toBe('Mundos');
+    expect(placeWords('en').worlds).toBe('Worlds');
+    expect(placeWords('ja')).toBe(placeWords('en'));
+  });
+});
+
+describe('the city', () => {
+  it('lists its four places, then the game', () => {
+    expect(ids('/')).toEqual(['now', 'communities', 'encounters', 'worlds', 'codex', 'videogame']);
+    expect(ids('/', 'main')).toEqual(['now', 'communities', 'encounters', 'worlds']);
+    expect(ids('/', 'game')).toEqual(['codex', 'videogame']);
+    expect(placeOf('es', '/lap/seasons/')).toMatchObject({ kind: 'city', current: 'videogame' });
+    expect(ids('/', 'foot')).toEqual([]);
+    // The updates and the house hang from the footer's signature, yet keep the city's menu and a crumb.
+    expect(placeOf('es', '/updates/')).toMatchObject({
+      kind: 'city',
+      current: 'updates',
+      crumb: 'Novedades',
+    });
+    expect(placeOf('es', '/lap/codex/').crumb).toBeUndefined();
+    expect(placeOf('es', '/').items.find((entry) => entry.id === 'codex')?.label).toBe(
+      'Juego de rol',
+    );
+    expect(placeOf('es', '/updates/').current).toBe('updates');
+  });
+
+  it('lights the page you are on, or the section a page sits under, or nothing', () => {
+    expect(placeOf('es', '/').current).toBe('now');
+    expect(placeOf('es', '/mundos/').current).toBe('worlds');
+    expect(placeOf('es', '/mundos/una-sala/').current).toBe('worlds');
+    expect(placeOf('es', '/live/').current).toBe('now');
+    expect(placeOf('es', '/rituals/uno/').current).toBe('encounters');
+    expect(placeOf('es', '/legal/privacy/').current).toBeNull();
+    expect(placeOf('es', '/lap/session/').kind).toBe('city');
+  });
+});
+
+describe('the game and the house', () => {
+  it('keeps the house inside the city, with «Gestionar» at the foot for whoever runs it', () => {
+    const view = placeOf('es', `/communities/${HOUSE_ID}/`);
+    expect(view.kind).toBe('city');
+    expect(view.community).toBe(HOUSE_ID);
+    expect(view.managing).toBe(false);
+    expect(view.current).toBe('house');
+    expect(view.crumb).toBe('Numen Games');
+    expect(view.items.find((entry) => entry.id === 'manage')).toMatchObject({
+      group: 'foot',
+      path: '/panel/',
+      keepsOrg: true,
+    });
+    expect(placeOf('es', `/communities/${HOUSE_ID}/normas/`).current).toBe('house');
+  });
+
+  it('opens the Codex under the city’s menu, with no community and no «Gestionar»', () => {
+    const view = placeOf('es', '/lap/codex/manual/');
+    expect(view.kind).toBe('city');
+    expect(view.community).toBeNull();
+    expect(view.current).toBe('codex');
+    expect(view.items.some((entry) => entry.id === 'manage')).toBe(false);
+  });
+});
+
+describe('you', () => {
+  it('lists what is yours and lights the screen, the summary only on its own page', () => {
+    expect(ids('/lap/')).toEqual([
+      'summary',
+      'your-communities',
+      'agenda',
+      'your-worlds',
+      'notices',
+      'character',
+      'balance',
+      'settings',
+    ]);
+    expect(placeOf('es', '/lap/').current).toBe('summary');
+    expect(placeOf('es', '/lap/character/').current).toBe('character');
+    expect(placeOf('es', '/saldo/recarga/').current).toBe('balance');
+    expect(placeOf('es', '/lap/quiet-room/').current).toBeNull();
+  });
+});
+
+describe('a community', () => {
+  it('lists its pages; the cover is lit unless the address is another page of it', () => {
+    const view = placeOf('es', '/communities/active-inference/');
+    expect(view).toMatchObject({
+      kind: 'org',
+      community: 'active-inference',
+      managing: false,
+      current: 'cover',
+    });
+    expect(view.items.map((entry) => entry.id)).toEqual([
+      'cover',
+      'people',
+      'encounters',
+      'worlds',
+      'terms',
+      'manage',
+    ]);
+    expect(view.items.find((entry) => entry.id === 'worlds')?.path).toBe(
+      '/communities/active-inference/#sede',
+    );
+    expect(placeOf('es', '/communities/active-inference/normas/').current).toBe('terms');
+  });
+
+  it('shows its management in the panel, where the address names no community', () => {
+    const view = placeOf('es', '/panel/sedes/');
+    expect(view).toMatchObject({ kind: 'org', community: null, managing: true, current: 'venues' });
+    expect(view.items.find((entry) => entry.id === 'venues')?.label).toBe('Mundos');
+    expect(placeOf('es', '/panel/sedes/una/').current).toBe('venues');
+    expect(
+      view.items
+        .filter((entry) => entry.group === 'house')
+        .every((entry) => entry.ranks !== undefined),
+    ).toBe(true);
+  });
+
+  it('keeps the house’s rooms as the house’s management', () => {
+    expect(placeOf('es', '/lap/admin/census/')).toMatchObject({
+      kind: 'org',
+      community: HOUSE_ID,
+      managing: true,
+      current: 'house-census',
+    });
+  });
+});
+
+describe('«+»', () => {
+  it('lists what can be created and lights the first step by default', () => {
+    expect(ids('/crear/')).toEqual(['what', 'community', 'encounter', 'world']);
+    expect(placeOf('es', '/crear/').current).toBe('what');
+    expect(placeOf('es', '/crear/encuentro/').current).toBe('encounter');
+    expect(placeOf('es', '/crear/otra-cosa/').current).toBe('what');
+  });
+});
+
+describe('the place’s name', () => {
+  it('names the city, you and «+» by their word, a community by its own name', () => {
+    expect(placeName('es', placeOf('es', '/'), null)).toBe('La ciudad');
+    expect(placeName('es', placeOf('es', '/lap/'), null)).toBe('Tú');
+    expect(placeName('es', placeOf('es', '/crear/'), null)).toBe('Crear');
+    expect(
+      placeName('es', placeOf('es', '/communities/active-inference/'), 'Active Inference'),
+    ).toBe('Active Inference');
+    expect(placeName('en', placeOf('en', '/panel/'), null)).toBe('Community');
+  });
+});

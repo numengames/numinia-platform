@@ -12,7 +12,6 @@ import { localeHref } from '../../lib/app-nav';
 import { symbolId } from '../../lib/svg-sprite';
 import Icon from './Icon.astro';
 import { communityOfAccount } from '../../lib/community-accounts';
-import { initialsOf } from '../../lib/panel';
 import { REGISTER } from '../communities/register';
 
 interface Props {
@@ -25,7 +24,6 @@ interface Props {
 
 const { locale, place, community } = Astro.props;
 const HOUSE = 'numen-games';
-const houseName = REGISTER.find((entry) => entry.id === HOUSE)?.name ?? 'Numen Games';
 const accounts = JSON.stringify(await communityOfAccount(REGISTER));
 const ui = APP_SHELL_UI[locale];
 const panelHref = localeHref(locale, '/panel/');
@@ -55,18 +53,7 @@ const panelHref = localeHref(locale, '/panel/');
     </svg>
   </a>
   <span class="tira-sep"></span>
-  {/* The house is everyone's community: its square shows signed out too, and the Codex lives in it. */}
-  <a
-    href={localeHref(locale, `/communities/${HOUSE}/`)}
-    class="tira-sitio tira-org"
-    aria-current={place === 'org' && community === HOUSE ? 'true' : undefined}
-    aria-label={houseName}
-    data-rail-tip={houseName}
-    data-strip-house
-    data-metric="strip-house"
-  >
-    {initialsOf(houseName)}
-  </a>
+  {/* The house has no square (2026-12-02): it sits inside the city, on the game's shelf of the city's menu. */}
   <div class="tira-orgs" data-strip-orgs data-place={place}></div>
   <a
     href={localeHref(locale, '/crear/')}
@@ -145,9 +132,6 @@ const panelHref = localeHref(locale, '/panel/');
     const accounts = JSON.parse(strip?.dataset['accounts'] ?? '{}') as Record<string, string>;
     const house = strip?.dataset['house'] ?? '';
     const pageCommunity = strip?.dataset['community'] || (here === null ? '' : (accounts[here] ?? ''));
-    if (pageCommunity === house && box.dataset['place'] === 'org') {
-      strip?.querySelector('[data-strip-house]')?.setAttribute('aria-current', 'true');
-    }
     const coverHref = strip?.dataset['coverHref'] ?? '/communities/';
     box.replaceChildren(
       ...list
