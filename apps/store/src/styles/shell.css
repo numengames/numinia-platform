@@ -113,7 +113,7 @@ html[data-rail-city='collapsed'] {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 8px;
+  border-radius: var(--radio-marco);
   color: var(--texto-2);
 }
 .menu-campana:hover,
@@ -216,7 +216,7 @@ html[data-rail-city='collapsed'] {
   flex: none;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--radio-marco);
   border: 1px solid var(--linea);
   color: var(--texto-2);
   font-size: 0.8rem;
@@ -236,7 +236,7 @@ html[data-rail-city='collapsed'] {
 .tira-sitio:focus-visible {
   color: var(--texto);
   border-color: var(--linea-f);
-  border-radius: 10px;
+  border-radius: var(--radio-control);
 }
 .tira-sitio[aria-current='true'] {
   color: var(--enlace);
@@ -249,7 +249,7 @@ html[data-rail-city='collapsed'] {
   top: 8px;
   bottom: 8px;
   width: 4px;
-  border-radius: 0 4px 4px 0;
+  border-radius: 0;
   background: var(--enlace);
 }
 .tira-ciudad {
