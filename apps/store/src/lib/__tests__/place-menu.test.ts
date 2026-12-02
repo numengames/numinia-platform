@@ -92,9 +92,20 @@ describe('you', () => {
       'your-communities',
       'agenda',
       'your-worlds',
+      'house-worlds',
+      'house-communities',
+      'house-census',
+      'house-prices',
+      'house-assets',
       'balance',
       'settings',
     ]);
+    // The platform's rooms are an Oracle's and an Archon's alone: each line names its ranks.
+    expect(
+      placeOf('es', '/lap/')
+        .items.filter((entry) => entry.group === 'house')
+        .every((entry) => entry.ranks !== undefined),
+    ).toBe(true);
     expect(placeOf('es', '/lap/').current).toBe('summary');
     // The character is the role game's: the city's menu carries it.
     expect(placeOf('es', '/lap/character/').kind).toBe('city');

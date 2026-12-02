@@ -68,6 +68,26 @@ const externalLinksNewTab = {
   },
 };
 
+/**
+ * The dev server only: `cloudflare:workers` exists on workerd alone, and
+ * Vite's import analysis stops a browser module that reaches
+ * src/lib/runtime-env.ts (the worlds room does, through worlds-source) with
+ * «Failed to resolve import». An empty stand-in answers it here; the build
+ * never sees this plugin, and runtime-env falls back to process.env as it
+ * does off workerd.
+ */
+const workerdStandIn = {
+  name: 'workerd-stand-in',
+  apply: 'serve',
+  enforce: 'pre',
+  resolveId(id) {
+    return id === 'cloudflare:workers' ? '\0workerd-stand-in' : null;
+  },
+  load(id) {
+    return id === '\0workerd-stand-in' ? 'export const env = undefined;' : null;
+  },
+};
+
 export default defineConfig({
   site: env.publicSiteUrl,
   output: 'static',
@@ -80,7 +100,7 @@ export default defineConfig({
   redirects: { ...REDIRECTS },
   vite: {
     define: publicDefines,
-    plugins: [licenseManifest()],
+    plugins: [licenseManifest(), workerdStandIn],
     // Never inline a bundled script into the HTML: CSP script-src is 'self'.
     build: { assetsInlineLimit: 0 },
   },

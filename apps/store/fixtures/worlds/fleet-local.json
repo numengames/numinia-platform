@@ -1,0 +1,245 @@
+{
+  "$comment": "The local twin's fleet (FLEET_FIXTURE=local, with DATA_SOURCE=fixture): the house's three servers as written data, never read from them. The old OVH machine with the worlds run by hand (src/data/legacy-worlds.json), open-1 with the orders of numinia-assets open-worlds/ as of 2026-10-29, and bronte-xs-ca-003 with no world listed (its worlds were not known when this was written). Phases, heartbeats, probes and builds are invented: what is true here is only which machine and which world exist. Never read in CI or production.",
+  "machines": [
+    {
+      "alias": "open-1",
+      "open": true,
+      "worlds": [
+        {
+          "id": "pablofm",
+          "phase": "running",
+          "domain": "pablofm.numinia.com",
+          "order": {
+            "id": "pablofm",
+            "card": "pablofm",
+            "state": "running",
+            "server": "open-1",
+            "domain": "pablofm.numinia.com",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 50
+            }
+          }
+        },
+        {
+          "id": "prueba",
+          "phase": "running",
+          "domain": "prueba.numinia.com",
+          "order": {
+            "id": "prueba",
+            "card": "prueba",
+            "state": "running",
+            "server": "open-1",
+            "domain": "prueba.numinia.com",
+            "image": "ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3",
+            "limits": {
+              "memory": "2g",
+              "cpus": "1.5",
+              "maxUploadMb": 50
+            }
+          }
+        }
+      ],
+      "log": [
+        {
+          "machine": "open-1",
+          "at": "2026-10-12T09:44:00Z",
+          "type": "CreateWorld",
+          "world": "prueba",
+          "by": "0x42e6…ca26",
+          "state": "done",
+          "rule": null,
+          "took": 41
+        }
+      ],
+      "heartbeat": {
+        "at": "2026-10-12T09:45:00Z",
+        "lastRun": {
+          "at": "2026-10-12T09:44:30Z",
+          "ok": true,
+          "rule": null
+        },
+        "waiting": {
+          "requests": 1,
+          "since": "2026-10-12T09:44:50Z"
+        }
+      },
+      "listens": [
+        "events"
+      ],
+      "recipe": "4d2a9c0e7b18f3a65c90d1e2b7a4f86c3e05d9b1",
+      "recipeUpdate": {
+        "installed": "4d2a9c0e7b18f3a65c90d1e2b7a4f86c3e05d9b1",
+        "upToDate": true,
+        "target": null,
+        "targetWhy": null,
+        "restUntil": null,
+        "canary": true,
+        "pin": null,
+        "halted": false,
+        "haltedReason": null,
+        "refused": null,
+        "lastPass": {
+          "at": "2026-10-19T09:50:00Z",
+          "action": "same"
+        }
+      },
+      "imports": {
+        "zipMaxBytes": 2147483648
+      }
+    },
+    {
+      "alias": "bronte-xs-ca-003",
+      "open": true,
+      "worlds": [],
+      "log": [],
+      "heartbeat": {
+        "at": "2026-10-12T09:45:00Z",
+        "lastRun": {
+          "at": "2026-10-12T09:44:40Z",
+          "ok": true,
+          "rule": null
+        },
+        "waiting": {
+          "requests": 0,
+          "since": null
+        }
+      },
+      "listens": [
+        "events",
+        "pin"
+      ],
+      "recipe": "4d2a9c0e7b18f3a65c90d1e2b7a4f86c3e05d9b1",
+      "recipeUpdate": {
+        "installed": "4d2a9c0e7b18f3a65c90d1e2b7a4f86c3e05d9b1",
+        "upToDate": true,
+        "target": "4d2a9c0e7b18f3a65c90d1e2b7a4f86c3e05d9b1",
+        "targetWhy": null,
+        "restUntil": null,
+        "canary": false,
+        "pin": null,
+        "halted": false,
+        "haltedReason": null,
+        "refused": null,
+        "lastPass": {
+          "at": "2026-10-19T09:52:00Z",
+          "action": "up-to-date"
+        }
+      },
+      "imports": {
+        "zipMaxBytes": 2147483648
+      },
+      "engines": [
+        "numinia-hyperfy2",
+        "numinia-engine"
+      ],
+      "updates": true,
+      "release": {
+        "target": "ghcr.io/numengames/numinia-engine:sha-0d15ea5e0d15ea5e0d15ea5e0d15ea5e0d15ea5e",
+        "commit": "0d15ea5e0d15ea5e0d15ea5e0d15ea5e0d15ea5e",
+        "halted": false,
+        "haltedReason": null,
+        "lastPass": {
+          "at": "2026-10-12T09:40:30Z",
+          "action": "up-to-date"
+        }
+      }
+    }
+  ],
+  "legacy": [
+    {
+      "id": "demo",
+      "domain": "demo.numinia.com",
+      "server": "vps-76aa7afe"
+    },
+    {
+      "id": "portfolio",
+      "domain": "portfolio.numinia.com",
+      "server": "vps-76aa7afe"
+    },
+    {
+      "id": "test",
+      "domain": "test.numinia.com",
+      "server": "vps-76aa7afe"
+    },
+    {
+      "id": "theculturalcyberhive",
+      "domain": "theculturalcyberhive.numinia.com",
+      "server": "vps-76aa7afe"
+    },
+    {
+      "id": "vic",
+      "domain": "vic.numinia.com",
+      "server": "vps-76aa7afe"
+    }
+  ],
+  "faces": {},
+  "cards": [],
+  "probes": {
+    "pablofm": {
+      "ok": true,
+      "users": 0,
+      "uptime": 12000,
+      "commit": "0e20453"
+    },
+    "prueba": {
+      "ok": true,
+      "users": 0,
+      "uptime": 12000,
+      "commit": "0e20453"
+    },
+    "demo": {
+      "ok": true,
+      "users": 0,
+      "uptime": 12000,
+      "commit": "0e20453"
+    },
+    "portfolio": {
+      "ok": true,
+      "users": 0,
+      "uptime": 12000,
+      "commit": "0e20453"
+    },
+    "test": {
+      "ok": true,
+      "users": 0,
+      "uptime": 12000,
+      "commit": "0e20453"
+    },
+    "theculturalcyberhive": {
+      "ok": true,
+      "users": 0,
+      "uptime": 12000,
+      "commit": "0e20453"
+    },
+    "vic": {
+      "ok": true,
+      "users": 0,
+      "uptime": 12000,
+      "commit": "0e20453"
+    }
+  },
+  "engine": {
+    "image": "ghcr.io/numengames/numinia-engine:sha-0d15ea5e0d15ea5e0d15ea5e0d15ea5e0d15ea5e",
+    "commit": "0d15ea5e0d15ea5e0d15ea5e0d15ea5e0d15ea5e",
+    "build": "0d15ea5 2026-10-16",
+    "digest": "sha256:5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed5eed",
+    "version": "0.106.0",
+    "notes": [
+      {
+        "kind": "minor",
+        "title": "Art Gallery template",
+        "text": "A new public template: the stoa with its curator and its visitors.",
+        "date": "2026-11-07"
+      },
+      {
+        "kind": "patch",
+        "title": "Blows have weight",
+        "text": "A blow you land now has weight on your page.",
+        "date": "2026-11-07"
+      }
+    ]
+  }
+}

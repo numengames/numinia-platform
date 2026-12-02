@@ -124,9 +124,17 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
           <div
             class={`menu-grupo menu-${group}`}
             data-menu-house={group === 'house' ? '' : undefined}
-            hidden={group === 'house' && view.community !== HOUSE_ID}
+            hidden={group === 'house' && view.kind !== 'you' && view.community !== HOUSE_ID}
           >
-            {group === 'house' && <p class="rail-eti">{w.house}</p>}
+            {group === 'house' && view.kind !== 'you' && <p class="rail-eti">{w.house}</p>}
+            {
+              /* From your own menu: the label too waits for the rank, so nobody else sees a bare title. */
+              group === 'house' && view.kind === 'you' && (
+                <p class="rail-eti" data-session-ranks="archon oracle" hidden>
+                  {w.platform}
+                </p>
+              )
+            }
             {group === 'game' && <p class="rail-eti">{w.game}</p>}
             <ul>
               {list.map((entry) => (

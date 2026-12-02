@@ -6,6 +6,7 @@
  */
 
 import legacyBook from '../../../data/legacy-worlds.json';
+import localFleet from '../../../../fixtures/worlds/fleet-local.json';
 import fixtureFleet from '../../../../fixtures/worlds/fleet.json';
 import { accountsFrom } from '../../../lib/accounts-source';
 import { readMachine, type MachineView } from '../../../lib/fleet';
@@ -22,6 +23,17 @@ type Legacy = readonly { readonly id: string; readonly domain?: string }[];
 
 // The worlds the old machine runs by hand: watched, never changed.
 const LEGACY = (legacyBook as unknown as { readonly worlds: Legacy }).worlds;
+/**
+ * The fleet the Oracle's worlds room reads under the fixture: the hermetic
+ * one CI and the screenshots read, or — with FLEET_FIXTURE=local, the local
+ * twin — the house's own three servers as written data
+ * (fixtures/worlds/fleet-local.json). Neither reads a machine. The city's
+ * own list (below) keeps the hermetic fleet, whose worlds the fixture's
+ * communities hold.
+ */
+export const fixtureFleetData = (): unknown =>
+  process.env.FLEET_FIXTURE === 'local' ? localFleet : fixtureFleet;
+
 const FIXTURE = fixtureFleet as unknown as {
   readonly machines: readonly MachineView[];
   readonly legacy: Legacy;

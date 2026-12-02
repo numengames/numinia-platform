@@ -76,6 +76,8 @@ interface Words {
   readonly manage: string;
   readonly managing: string;
   readonly house: string;
+  /** The same rooms, named from your own menu. */
+  readonly platform: string;
   readonly game: string;
   readonly now: string;
   readonly communities: string;
@@ -122,6 +124,7 @@ const ES: Words = {
   manage: 'Gestionar',
   managing: 'Gestionar',
   house: 'La casa · solo Oráculos',
+  platform: 'La plataforma · solo Oráculos',
   game: 'El juego',
   now: 'Ahora',
   communities: 'Comunidades',
@@ -167,6 +170,7 @@ const EN: Words = {
   manage: 'Manage',
   managing: 'Manage',
   house: 'The house · Oracles only',
+  platform: 'The platform · Oracles only',
   game: 'The game',
   now: 'Now',
   communities: 'Communities',
@@ -269,8 +273,27 @@ function youItems(w: Words): readonly MenuItem[] {
     item('your-communities', '/belong/', 'users-three', w.yourCommunities, 'own'),
     item('agenda', '/agenda/', 'calendar-blank', w.agenda, 'own'),
     item('your-worlds', '/mis-mundos/', 'planet', w.yourWorlds, 'own'),
+    // The platform's own rooms, a step from an Oracle's own screen (each line names its ranks).
+    ...houseItems(w),
     item('balance', '/saldo/', 'coins', w.balance, 'foot'),
     item('settings', '/lap/settings/', 'gear', w.settings, 'foot'),
+  ];
+}
+
+/** The house's rooms: the fleet's machines and worlds, every community, the census, the prices, the assets. */
+function houseItems(w: Words): readonly MenuItem[] {
+  return [
+    item('house-worlds', '/lap/admin/worlds/', 'planet', w.allWorlds, 'house', { ranks: 'oracle' }),
+    item('house-communities', '/lap/admin/communities/', 'users-three', w.allCommunities, 'house', {
+      ranks: 'oracle',
+    }),
+    item('house-census', '/lap/admin/census/', 'users', w.census, 'house', {
+      ranks: 'archon oracle',
+    }),
+    item('house-prices', '/lap/admin/prices/', 'coins', w.prices, 'house', { ranks: 'oracle' }),
+    item('house-assets', '/lap/admin/assets/', 'package', w.assets, 'house', {
+      ranks: 'archon oracle',
+    }),
   ];
 }
 
@@ -297,17 +320,7 @@ function manageItems(w: Words): readonly MenuItem[] {
     item('venues', '/panel/sedes/', 'buildings', w.venues, 'main', org),
     item('agents', '/panel/agentes/', 'robot', w.agents, 'own', org),
     item('balance', '/panel/saldo/', 'coins', w.balance, 'own', org),
-    item('house-communities', '/lap/admin/communities/', 'users-three', w.allCommunities, 'house', {
-      ranks: 'oracle',
-    }),
-    item('house-census', '/lap/admin/census/', 'users', w.census, 'house', {
-      ranks: 'archon oracle',
-    }),
-    item('house-worlds', '/lap/admin/worlds/', 'planet', w.allWorlds, 'house', { ranks: 'oracle' }),
-    item('house-prices', '/lap/admin/prices/', 'coins', w.prices, 'house', { ranks: 'oracle' }),
-    item('house-assets', '/lap/admin/assets/', 'package', w.assets, 'house', {
-      ranks: 'archon oracle',
-    }),
+    ...houseItems(w),
     item('settings', '/panel/ajustes/', 'gear', w.settings, 'foot', org),
   ];
 }
