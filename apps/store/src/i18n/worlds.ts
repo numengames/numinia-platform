@@ -863,7 +863,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       create: 'Firmar y crear',
       resultTitle: '{t} está naciendo',
       resultNote:
-        '{m} ha creado el mundo. Se abre en {d} en cuanto arranque, en menos de un minuto.',
+        '{m} ha creado el mundo. Se abre en {d} en cuanto se encienda, en menos de un minuto.',
       done: 'Hecho',
       close: 'Cerrar',
     },
@@ -878,13 +878,13 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       rotateIntro:
         'La máquina hace un código nuevo para {t} y reinicia el mundo: quien esté dentro se desconecta unos segundos. El código de ahora deja de valer, pero quien ya se hizo administrador con él lo sigue siendo: el mundo lo recuerda.',
       rotateStopped:
-        '{t} está parado: el código nuevo valdrá en cuanto arranque. El de ahora deja de valer, pero quien ya se hizo administrador con él lo sigue siendo: el mundo lo recuerda.',
+        '{t} está apagado: el código nuevo valdrá en cuanto se encienda. El de ahora deja de valer, pero quien ya se hizo administrador con él lo sigue siendo: el mundo lo recuerda.',
       showConfirm: 'Firmar y ver',
       rotateConfirm: 'Firmar y cambiar',
       shown: 'Código de administración de {t}:',
       rotated: 'Código nuevo de {t}:',
       rotatedNote: '{m} reinicia {t} en menos de un minuto; desde entonces solo vale este código.',
-      rotatedStopped: '{t} está parado: este código valdrá en cuanto arranque.',
+      rotatedStopped: '{t} está apagado: este código valdrá en cuanto se encienda.',
       chat: 'En el chat del mundo escribe /admin {code} y quedarás como administrador en ese navegador.',
       notYet:
         '{m} todavía no da un código por mundo: relanza su línea (en Máquinas) y vuelve a intentarlo.',
@@ -901,7 +901,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
     },
     change: {
       stopTitle: 'Apagar {t}',
-      startTitle: 'Arrancar {t}',
+      startTitle: 'Encender {t}',
       deleteTitle: 'Borrar {t}',
       downloadTitle: 'Descargar {t}',
       stopIntro:
@@ -1002,7 +1002,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       elsewhere:
         'Lo está subiendo otra pestaña, o la subida quedó a medias: si nadie la termina, {m} la descarta en menos de una hora.',
       failedPill: 'No se pudo traer',
-      landed: '{w} ya está en {m}, parado.',
+      landed: '{w} ya está en {m}, apagado.',
       landedClose: 'Cerrar',
       fromZip: 'traído de un zip',
       engineWorld: 'Mundo del Numinia Engine ({v}) · {n} archivos · {s}',
@@ -1053,7 +1053,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
           'En el zip no hay un mundo: falta db.sqlite (Hyperfy) o mundo.json (Numinia Engine).',
         unexpected: 'El zip trae algo que un mundo no lleva.',
         'db-open':
-          'La base de datos se copió con el mundo en marcha: descárgalo con Descargar o páralo antes de comprimirlo.',
+          'La base de datos se copió con el mundo encendido: descárgalo con Descargar o apágalo antes de comprimirlo.',
         manifest:
           'Un archivo no coincide con su huella en world.json: el zip se estropeó o lo cambiaron. Descárgalo otra vez.',
         'db-broken': 'La base de datos del zip está dañada: no pasa la comprobación.',
@@ -1128,7 +1128,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
         'only-version': 'Es la única versión del mundo: no se puede borrar.',
         full: 'El mundo ya tiene dos versiones, que es el máximo. Borra una antes de añadir otra.',
         'switch-stuck':
-          'El cambio de versión se quedó a medias; el mundo sigue apagado para no arrancar con datos equivocados. Avisa a la casa.',
+          'El cambio de versión se quedó a medias; el mundo sigue apagado para no encenderse con datos equivocados. Avisa a la casa.',
         'not-a-folder': 'La carpeta de esa versión no está como debería estar. Avisa a la casa.',
         'versions-unreadable':
           'La máquina {m} no puede leer las versiones de este mundo. Avisa a la casa.',
