@@ -162,7 +162,7 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
       copyFailed: 'No se ha podido copiar. La cartera es {wallet}.',
     },
     roles: {
-      owners: 'Titulares',
+      owners: 'Superadministradores',
       ownersNote: 'No es un rol: lo pueden todo.',
       listLabel: 'Roles, de arriba abajo',
       people: { one: '{n} persona', other: '{n} personas' },
@@ -200,7 +200,7 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
         'manage-rituals': 'Gestionar encuentros',
       },
       descriptions: {
-        administrator: 'Todo lo de esta lista. Lo de titulares, no. Dalo con cuidado.',
+        administrator: 'Todo lo de esta lista. Lo de superadministradores, no. Dalo con cuidado.',
         'manage-organization':
           'Ficha, portada, enlaces, visibilidad, cómo se entra y cómo se llama cada cosa.',
         'view-organization-log': 'Quién hizo qué y cuándo dentro de la comunidad.',
@@ -219,14 +219,14 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
         'top-up': 'Pagar recargas para la comunidad.',
         'manage-balance': 'Cambiar los datos de facturación.',
       },
-      ownersOnly: 'Solo titulares · no se puede dar',
+      ownersOnly: 'Solo superadministradores · no se puede dar',
       ownerActs: {
         'delete-world': 'Borrar un mundo.',
         'see-world-code': 'Ver o cambiar el código de un mundo.',
         'download-world': 'Descargar un mundo.',
         'close-organization': 'Cerrar la comunidad.',
         'hand-over-organization': 'Pasar la comunidad a otra persona.',
-        'manage-owners': 'Nombrar o quitar a otras personas titulares.',
+        'manage-owners': 'Nombrar o quitar a otros superadministradores.',
         'set-house-access': 'Dejar entrar a la casa (después de la alfa).',
       },
       byAdmin: 'Lo da Administrador',
@@ -234,9 +234,9 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
       savePermissions: 'Guardar los permisos',
       undo: 'Deshacer los cambios',
       readOnly:
-        'Solo puedes mirar: cambiar los roles pide el permiso «{act}», que tienen las personas titulares y estos roles: {holders}.',
+        'Solo puedes mirar: cambiar los roles pide el permiso «{act}», que tienen los superadministradores y estos roles: {holders}.',
       readOnlyOwners:
-        'Solo puedes mirar: cambiar los roles pide el permiso «{act}», que solo tienen las personas titulares.',
+        'Solo puedes mirar: cambiar los roles pide el permiso «{act}», que solo tienen los superadministradores.',
       giveTo: 'Persona a la que dar el rol',
       add: 'Añadir',
     },

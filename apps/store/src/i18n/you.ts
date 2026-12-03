@@ -166,7 +166,8 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
       leave: 'Salir',
       leaveSure: '¿Seguro? Salir',
       left: 'Has salido de la comunidad.',
-      leaveFailed: 'No se ha podido salir. Si eres su único titular, antes tiene que haber otro.',
+      leaveFailed:
+        'No se ha podido salir. Si eres su único superadministrador, antes tiene que haber otro.',
     },
     own: {
       switchLabel: 'Cuáles ver',

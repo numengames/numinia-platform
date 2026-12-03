@@ -103,7 +103,7 @@ const es: ListHeadWords = {
   cityRank: 'Rango en la ciudad',
   noRole: 'Sin rol',
   others: 'Otros',
-  ownersOnly: 'Solo titulares',
+  ownersOnly: 'Solo superadministradores',
   searchEncounters: 'Encuentro o lugar',
   searchWorlds: 'Nombre del mundo',
   upcoming: 'Próximos',

@@ -95,7 +95,7 @@ export const NOTIFICATIONS_UI: Readonly<Record<SupportedLocale, NotificationsMes
       toJoin: 'entrar en',
       toClaim: 'reclamar',
       accepted: '{subject} te ha aceptado. Ya eres {role}.',
-      titular: 'Titular',
+      titular: 'Superadministrador',
       member: 'miembro',
       declined: '{subject} no ha aceptado tu petición por ahora.',
     },
