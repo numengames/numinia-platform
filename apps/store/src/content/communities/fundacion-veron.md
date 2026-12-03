@@ -44,4 +44,35 @@ image:
   alt:
     en: An alchemist’s workshop glowing amber
     es: Un taller de alquimista que brilla en ámbar
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Memoria anual 2024 de la Asociación de Amigos de la Escuela del Vidrio"
+    href: "https://www.escueladelvidrio.org/wp-content/uploads/2025/10/Memoria-Anual-AAEV-2024.pdf"
+    kind: "informe"
+    year: 2024
+  - title: "Memoria anual 2023 de la Asociación de Amigos de la Escuela del Vidrio"
+    href: "https://www.escueladelvidrio.org/wp-content/uploads/2024/05/AAEV-2023-Annual-Report.pdf"
+    kind: "informe"
+    year: 2023
+  - title: "Memoria anual 2022 de la Asociación de Amigos de la Escuela del Vidrio"
+    href: "https://www.escueladelvidrio.org/wp-content/uploads/2023/05/2022-Annual-Report-AEV.pdf"
+    kind: "informe"
+    year: 2022
+  - title: "Memoria anual 2021 de la Asociación de Amigos de la Escuela del Vidrio"
+    href: "https://www.escueladelvidrio.org/wp-content/uploads/2023/05/2021-Annual-Report-AEV.pdf"
+    kind: "informe"
+    year: 2021
+  - title: "Memoria anual 2020 de la Asociación de Amigos de la Escuela del Vidrio"
+    href: "https://www.escueladelvidrio.org/wp-content/uploads/2023/05/REPORT-AEV-2020-ENG.pdf"
+    kind: "informe"
+    year: 2020
+  - title: "Memoria anual 2019 de la Asociación de Amigos de la Escuela del Vidrio"
+    href: "https://www.escueladelvidrio.org/wp-content/uploads/2023/05/Memoria-AEV-2019.pdf"
+    kind: "informe"
+    year: 2019
+  - title: "Memoria anual 2018 de la Asociación de Amigos de la Escuela del Vidrio"
+    href: "https://www.escueladelvidrio.org/wp-content/uploads/2023/05/2018-School-of-Glass-Report.pdf"
+    kind: "informe"
+    year: 2018
+# local-data:end
 ---

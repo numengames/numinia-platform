@@ -38,4 +38,35 @@ image:
   alt:
     en: A library of the city with tall windows, in sea-green light
     es: Una biblioteca de la ciudad con grandes ventanales, en luz verdemar
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Así ha sido Startup School 27 de Tetuan Valley"
+    href: "https://tetuanvalley.com/startup-school-27-demo-day/"
+    kind: "blog"
+    year: 2026
+  - title: "7 pasos para validar una idea de negocio"
+    href: "https://tetuanvalley.com/como-validar-una-idea-de-negocio/"
+    kind: "blog"
+    year: 2026
+  - title: "Termina la W4C Startup School V con 11 startups graduadas"
+    href: "https://tetuanvalley.com/w4c-startup-school-5-demo-day/"
+    kind: "blog"
+    year: 2026
+  - title: "Startup School 27: 12 startups y el regreso al formato original"
+    href: "https://tetuanvalley.com/startup-school-27-kickoff/"
+    kind: "blog"
+    year: 2026
+  - title: "W4C Startup School V arranca con 11 startups de ciberseguridad lideradas por mujeres"
+    href: "https://tetuanvalley.com/kickoff-w4c-startup-school-5/"
+    kind: "blog"
+    year: 2026
+  - title: "Go-to-market: guía práctica para el emprendedor"
+    href: "https://tetuanvalley.com/go-to-market-guia-para-fundadores/"
+    kind: "blog"
+    year: 2026
+  - title: "Startup School (programa)"
+    href: "https://tetuanvalley.com/startup-school/"
+    kind: "programa"
+    year: 2026
+# local-data:end
 ---

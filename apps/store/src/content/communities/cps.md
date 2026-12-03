@@ -41,4 +41,15 @@ image:
   alt:
     en: An archive hall of the city, teal-toned
     es: Una sala de archivo de la ciudad, en tonos turquesa
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Vídeo con entrevistas a asistentes del #CPSLive anterior"
+    href: "https://youtu.be/wc0mDS9jUO8"
+    kind: "vídeo"
+    year: 2025
+  - title: "Página de #CPSLive 2026 con programa"
+    href: "https://www.comunidadcps.es/cps-live-2026/"
+    kind: "página web"
+    year: 2026
+# local-data:end
 ---

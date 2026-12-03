@@ -89,4 +89,43 @@ people:
 # desk's (DATA_SOURCE=fixture): in production the till has no such account,
 # so the list stays hidden until the real id of Numen Games is written here.
 team: acc_t_2e2dd18c880ba974da1512dc7cde2431
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Nerdearla 2025 — espacio jugable (caza del tesoro)"
+    href: "https://numen.games/en"
+    kind: "experiencia diseñada"
+    year: 2025
+  - title: "AII Symposium 2025 — escape room de Active Inference"
+    href: "https://numen.games/en"
+    kind: "experiencia diseñada"
+    year: 2025
+  - title: "Merge 2025 — gemelo digital del recinto"
+    href: "https://numen.games/en"
+    kind: "experiencia diseñada"
+    year: 2025
+  - title: "Misterio en la imprenta (Día del Dominio Público)"
+    href: "https://numen.games/en"
+    kind: "aventura jugable"
+  - title: "La aventura de la curiosidad (con Active Inference Institute)"
+    href: "https://numen.games/en"
+    kind: "experiencia diseñada"
+  - title: "Manifiesto de Numen Games: Dream without limits"
+    href: "https://numen.games/en/manifesto"
+    kind: "manifiesto"
+  - title: "El archivo de Numinia (La Summa): libros, informes, estándares"
+    href: "https://numinia.org"
+    kind: "archivo público"
+  - title: "Informe RPT-019: Semana 37"
+    href: "https://numinia.org/reports/rpt-019-2026-w37"
+    kind: "informe"
+    year: 2026
+  - title: "Informe RPT-024: Semana 39"
+    href: "https://numinia.org/reports/rpt-024-2026-w39"
+    kind: "informe"
+    year: 2026
+  - title: "Informe RPT-026: Semana 34"
+    href: "https://numinia.org/reports/rpt-026-2026-w34"
+    kind: "informe"
+    year: 2026
+# local-data:end
 ---

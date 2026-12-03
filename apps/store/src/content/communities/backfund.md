@@ -37,4 +37,16 @@ image:
   alt:
     en: A business quarter of the city in dark red light
     es: Una zona de negocios de la ciudad en luz roja oscura
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Cartera: 16 startups (Nester, QSimov, QCentroid, Dolfin, Imageryst, Gelpiu, Emocional, Cober.io, 1forAll.ai, Ordatic, AirCO2, Balio, Witsound, Nuwe, Venped, eYard)"
+    href: "https://www.backfund.vc/portfolio"
+    kind: "cartera"
+  - title: "Lista pública de backers (Notion)"
+    href: "https://backfund.notion.site/520b24d66a704706b4b5c5b6dd9f53da?v=efe4159992524be189560623d780995e&source=copy_link"
+    kind: "lista"
+  - title: "Ecosistema: backers, instituciones científicas, corporaciones y socios"
+    href: "https://www.backfund.vc/partners"
+    kind: "página"
+# local-data:end
 ---

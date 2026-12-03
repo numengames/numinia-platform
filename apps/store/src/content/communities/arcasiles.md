@@ -39,4 +39,22 @@ image:
   alt:
     en: A bohemian street of the city, red-toned, with its facades lit
     es: Una calle bohemia de la ciudad, en tonos rojos y con las fachadas encendidas
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "No te fíes de tu agente de IA. Fíate de tus gates."
+    href: "https://arcasiles.com/es/blog/dont-trust-your-ai-agent-trust-your-gates"
+    kind: "artículo"
+    year: 2026
+  - title: "Del evento aislado al ecosistema: cómo construimos comunidad desde la raíz"
+    href: "https://arcasiles.com/es/blog/from-one-off-event-to-ecosystem"
+    kind: "artículo"
+    year: 2026
+  - title: "Así producimos Fintech CONF 2026: 180 inscritos en Celonis"
+    href: "https://arcasiles.com/es/blog/how-we-produced-fintech-conf-2026"
+    kind: "artículo"
+    year: 2026
+  - title: "Arcasiles Community Madrid (grupo en Meetup)"
+    href: "https://www.meetup.com/es-ES/arcasiles-community-madrid"
+    kind: "agenda"
+# local-data:end
 ---

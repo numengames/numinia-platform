@@ -48,4 +48,46 @@ people:
     Asistentes, ponentes, voluntarios y los mecenas de su «Senado», que ayudan
     a decidir cómo es cada edición. Entre edición y edición se juntan en el
     Slack de la conferencia.
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "#TRG26 · Ari Font · «Fue la IA, señoría» como excusa no valdría"
+    href: "https://www.trgcon.com/blog/trg26-ari-font-ia-compliance/"
+    kind: "charla y diapositivas"
+    year: 2026
+  - title: "#TRG26 · Nuria Mediavilla · El diseño post-ChatGPT"
+    href: "https://speakerdeck.com/tarugoconf/diseno-sin-permiso"
+    kind: "diapositivas"
+    year: 2026
+  - title: "#TRG26 · Mai Giménez · Cómo programan quienes programan la IA"
+    href: "https://speakerdeck.com/tarugoconf/trg26-maigimenez"
+    kind: "diapositivas"
+    year: 2026
+  - title: "#TRG26 · Andrés Torrubia · La odisea del programador"
+    href: "https://speakerdeck.com/tarugoconf/trg26-andres"
+    kind: "diapositivas"
+    year: 2026
+  - title: "#TRG26 · Cristian Córdova · Quemar tokens sin quemar tu empresa"
+    href: "https://speakerdeck.com/tarugoconf/quemar-tokens-helmcode-trg26"
+    kind: "diapositivas"
+    year: 2026
+  - title: "#TRG24 · David Cuartielles · Post Open Source"
+    href: "https://www.trgcon.com/blog/trg24-david-cuartielles-post-open-source/"
+    kind: "charla y diapositivas"
+    year: 2024
+  - title: "#TRG24 · Daniel Sánchez-Crespo · Cómo cargarte una industria..."
+    href: "https://www.trgcon.com/blog/trg24-daniel-sanchez-crespo-como-cargarte-una-industria/"
+    kind: "charla y diapositivas"
+    year: 2024
+  - title: "TRG23 · Pablo Santos · Cómo sobrevivir en la empresa que fundaste y te acaban de comprar"
+    href: "https://www.trgcon.com/blog/pablo-santos-en-la-trg23-como-sobrevivir-en-la-empresa-que-fundaste-y-te-acaban-de-comprar/"
+    kind: "charla"
+    year: 2023
+  - title: "Canal de Vimeo de TRGCON (72 vídeos)"
+    href: "https://vimeo.com/trgcon"
+    kind: "vídeos"
+  - title: "Organización tarugoconf en GitHub (webs de ediciones, tema Lume «top», badge eInk)"
+    href: "https://github.com/tarugoconf"
+    kind: "repositorios"
+    year: 2026
+# local-data:end
 ---

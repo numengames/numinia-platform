@@ -36,4 +36,23 @@ image:
   alt:
     en: An old quarter of the city, lanes in coral light
     es: Un barrio viejo de la ciudad, con callejones en luz coral
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "DATAP3 · primer videoclip (animación en Unreal Engine)"
+    href: "https://www.r3s3t.xyz/datap3"
+    kind: "vídeo"
+    year: 2024
+  - title: "DATAP3 · música publicada en Sound.xyz (sencillo OG y tres temas más)"
+    href: "https://www.r3s3t.xyz/datap3"
+    kind: "música"
+    year: 2023
+  - title: "R3S3T Sessions · sets en directo en el club de OnCyber"
+    href: "https://www.r3s3t.xyz/r3s3tsessions"
+    kind: "sesiones en directo"
+    year: 2023
+  - title: "R3S3T Club · espacio virtual con música tokenizada y galería"
+    href: "https://www.r3s3t.xyz/r3s3tclub"
+    kind: "mundo virtual"
+    year: 2023
+# local-data:end
 ---

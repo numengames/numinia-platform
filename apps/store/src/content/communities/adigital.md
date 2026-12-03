@@ -44,4 +44,42 @@ image:
   alt:
     en: A historical society building in sea-green light
     es: Un edificio de sociedad histórica en luz verdemar
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Economía digital en España 2026"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "informe"
+    year: 2026
+  - title: "IA y gestión del cambio en las organizaciones"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "estudio"
+  - title: "Estudio de Mercado CEX 2024"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "estudio"
+    year: 2024
+  - title: "Sandboxes in artificial intelligence and other strategic technologies"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "estudio"
+  - title: "Digitalización sostenible: medición y gestión de emisiones de CO₂ en la economía digital"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "informe"
+  - title: "Propuesta para impulsar la simplificación normativa en la agenda digital de la UE"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "posicionamiento"
+  - title: "Plan Nacional de Escalabilidad"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "informe"
+  - title: "Guía para marketplaces sobre el Reglamento de Servicios Digitales (DSA)"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "guía legal"
+    year: 2024
+  - title: "Informe Black Friday 2024"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "informe"
+    year: 2024
+  - title: "European E-commerce Report 2024"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "informe"
+    year: 2024
+# local-data:end
 ---

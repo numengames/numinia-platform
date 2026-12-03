@@ -41,4 +41,41 @@ image:
   alt:
     en: A tree-lined city street in soft teal light
     es: Una calle arbolada de la ciudad, en una luz suave turquesa
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Canal de YouTube del Instituto (694 sesiones de vídeo indexadas)"
+    href: "https://www.youtube.com/@ActiveInference/"
+    kind: "vídeo"
+  - title: "Podcast Active Inference (Podbean)"
+    href: "https://activeinference.podbean.com/"
+    kind: "podcast"
+  - title: "Active Inference Journal"
+    href: "https://activeinference.institute/projects/active-inference-journal/"
+    kind: "publicación/videoteca"
+    year: 2021
+  - title: "Active Inference Ontology"
+    href: "https://activeinference.institute/projects/active-inference-ontology/"
+    kind: "publicación"
+    year: 2021
+  - title: "Applied Active Inference Symposium: grabaciones y programa"
+    href: "https://activeinference.institute/projects/symposium/"
+    kind: "vídeo/evento"
+    year: 2026
+  - title: "Programa de ponentes 2026 (v3.4.0)"
+    href: "https://zenodo.org/records/24409077"
+    kind: "informe"
+    year: 2026
+  - title: "Organización GitHub ActiveInferenceInstitute (35 repos públicos indexados)"
+    href: "https://github.com/ActiveInferenceInstitute"
+    kind: "repositorio"
+  - title: "Repositorio del Symposium"
+    href: "https://github.com/ActiveInferenceInstitute/Symposium"
+    kind: "repositorio"
+  - title: "Active InferAnts (modelado multiagente)"
+    href: "https://github.com/ActiveInferenceInstitute/Active_InferAnts"
+    kind: "repositorio"
+  - title: "Boletín mensual del Instituto"
+    href: "https://newsletter.activeinference.institute/"
+    kind: "boletín"
+# local-data:end
 ---
