@@ -8,11 +8,13 @@
  * create it, bring it from a zip) stays in the worlds room, a link away.
  */
 import type { SupportedLocale } from '@numinia/domain';
+import { CARD_UI } from '../../../i18n/card';
 import { SERVERS_UI } from '../../../i18n/servers';
 import Icon from '../../chrome/Icon.astro';
 import ListBar from '../../chrome/ListBar.astro';
 import LapShell from '../LapShell.astro';
 import '../../../styles/communities.css';
+import '../../../styles/card.css';
 
 interface Props {
   locale: SupportedLocale;
@@ -20,6 +22,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const w = SERVERS_UI[locale];
+const words = { ...w, kindServer: CARD_UI[locale].server, kindWorld: CARD_UI[locale].world };
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 ---
@@ -59,7 +62,9 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
     <p class="small texto-2 srv-carga">{w.loadNote}</p>
     <p class="small texto-2" data-servers-none hidden>{w.none}</p>
   </div>
-  <script is:inline type="application/json" data-servers-words set:html={json(w)} />
+  <script is:inline type="application/json" data-servers-words set:html={json(words)} />
+  <template data-srv-icon="planet"><Icon name="planet" size={14} /></template>
+  <template data-srv-icon="users"><Icon name="users" size={14} /></template>
   <script>
     import { startServersRoom } from '../../../scripts/servers-room';
     startServersRoom();
@@ -83,65 +88,35 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
     align-items: center;
     gap: 4px;
   }
-  /* A world's card is not a link: it takes the same frame as the ones that are. */
+  /* The platform's one card (styles/card.css). A server has no picture: its two
+     bars and its worlds, one square each, take the picture's place. */
   :global(article.tarjeta.srv) {
     padding: 0;
     display: flex;
     flex-direction: column;
   }
-  :global(.srv-servidor) {
-    position: relative;
+  :global(.tarjeta.srv .srv-portada) {
+    aspect-ratio: 16 / 9;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 44px 18px 14px;
+    border-bottom: 1px solid var(--linea);
+    background: color-mix(in srgb, var(--texto) 4%, transparent);
   }
-  :global(.srv-servidor .srv-abre) {
-    color: inherit;
-    text-decoration: none;
-  }
-  :global(.srv-servidor .srv-abre)::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-  }
-  :global(.srv-servidor .srv-fuera) {
+  :global(.tarjeta.srv .srv-fuera) {
     position: relative;
     z-index: 1;
-  }
-  :global(.tarjeta.srv .srv-estado) {
-    margin: 0;
-    font-size: 0.75rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--texto-2);
+    color: inherit;
   }
   :global(.tarjeta.srv .srv-estado[data-state='open']) {
     color: var(--enlace);
+    border-color: color-mix(in srgb, var(--enlace) 45%, transparent);
   }
-  :global(.tarjeta.srv .srv-datos) {
-    margin: var(--s2) 0 0;
-    display: grid;
-    gap: 2px;
-  }
-  :global(.tarjeta.srv .srv-dato) {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--s3);
-    font-size: 0.875rem;
-  }
-  :global(.tarjeta.srv .srv-dato dt) {
-    color: var(--texto-2);
-  }
-  :global(.tarjeta.srv .srv-dato[data-warn] dd) {
-    font-weight: 700;
-  }
-  :global(.tarjeta.srv .srv-dato dd) {
-    margin: 0;
-    text-align: right;
-  }
-  :global(.tarjeta.srv .srv-nota) {
-    margin: var(--s2) 0 0;
-  }
-  :global(.tarjeta.srv .srv-enlace) {
-    margin-top: var(--s2);
-    align-self: flex-start;
+  /* A world of a server has no picture either: its state stands in the card, not over one. */
+  :global(.tarjeta.srv.corta > .marcas) {
+    position: static;
+    padding: var(--s3) 14px 0;
   }
   /* The charts: the same cards, their facts swapped for bars and a row of squares, one per world. */
   .srv-carga {
@@ -149,14 +124,14 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
   }
   :global(.tarjeta.srv .srv-graf) {
     display: grid;
-    gap: var(--s3);
-    margin-top: var(--s3);
+    gap: var(--s2);
   }
   /* A card draws the two that matter most and its worlds; the charts view, all of them and no words. */
+  :global(#servers[data-view='chart'] .srv-portada) {
+    aspect-ratio: auto;
+  }
   :global(#servers:not([data-view='chart']) .srv-medida:not([data-core])),
-  :global(#servers[data-view='chart'] .srv-datos),
-  :global(#servers[data-view='chart'] .srv-nota),
-  :global(#servers[data-view='grid'] .srv-dato[data-row]),
+  :global(#servers[data-view='chart'] .desc),
   :global(#servers[data-view='list'] .srv-graf) {
     display: none;
   }

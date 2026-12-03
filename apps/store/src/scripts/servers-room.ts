@@ -5,7 +5,7 @@
  * with `?s=<server>`, one server and the worlds on it. The search box
  * filters whatever is drawn. Text is only ever set as text.
  */
-import type { ServersWords } from '../i18n/servers';
+import type { ServersWords as RoomWords } from '../i18n/servers';
 import {
   serverCards,
   serverSearch,
@@ -15,6 +15,9 @@ import {
   type ServerWorld,
 } from '../lib/servers';
 import type { MachineSummary, WorldRow } from '../lib/worlds';
+
+/** The room's words, with what the platform's one card calls a server and a world. */
+type ServersWords = RoomWords & { readonly kindServer: string; readonly kindWorld: string };
 
 interface Answer {
   readonly machines: readonly MachineSummary[];
@@ -30,12 +33,6 @@ function el<K extends keyof HTMLElementTagNameMap>(
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
-}
-
-function line(label: string, value: string): HTMLElement {
-  const row = el('div', 'srv-dato');
-  row.append(el('dt', '', label), el('dd', '', value));
-  return row;
 }
 
 const gigas = (bytes: number): string => String(Math.round(bytes / 1e9));
@@ -247,13 +244,59 @@ function serverChart(card: ServerCard, w: ServersWords): HTMLElement {
   return box;
 }
 
-function serverCard(card: ServerCard, w: ServersWords): HTMLElement {
+/** An icon of the house, cloned from the templates the page carries (a script draws none of its own). */
+function icon(name: string): Node {
+  const mould = document.querySelector<HTMLTemplateElement>(`template[data-srv-icon="${name}"]`);
+  return mould ? mould.content.cloneNode(true) : document.createTextNode('');
+}
+
+interface Piece {
+  readonly classes: string;
+  readonly cover: HTMLElement | null;
+  readonly state: HTMLElement;
+  readonly kind: (string | HTMLElement)[];
+  readonly name: HTMLElement;
+  readonly factIcon: string;
+  readonly fact: string;
+  readonly text: string;
+  readonly inside: string;
+  readonly act: HTMLElement | null;
+  /** What the state means, said on the state itself (its title): never a row more. */
+  readonly note: string | null;
+}
+
+/**
+ * The platform's one card (chrome/Card.astro, styles/card.css), built in the
+ * browser: the same parts in the same order as a card the page is built with.
+ */
+function piece(p: Piece): HTMLElement {
+  const card = el('article', `tarjeta pieza srv ${p.classes}`.trim());
+  if (p.cover) card.append(p.cover);
+  const marks = el('span', 'fila marcas');
+  marks.append(p.state);
   const body = el('div', 'cuerpo');
-  const state = el('p', 'srv-estado', w.state[card.state]);
+  const kind = el('span', 'tipo');
+  kind.append(...p.kind);
+  const name = el('h3', 'nombre');
+  name.append(p.name);
+  const fact = el('span', 'dato');
+  fact.append(icon(p.factIcon), el('span', '', p.fact));
+  const foot = el('span', 'pie');
+  const live = el('span', 'pie-vivo');
+  live.append(icon('users'), el('span', '', p.inside));
+  foot.append(live);
+  if (p.act) foot.append(p.act);
+  body.append(kind, name, fact, el('p', 'desc', p.text));
+  if (p.note !== null) p.state.title = p.note;
+  body.append(foot);
+  card.append(marks, body);
+  return card;
+}
+
+function serverCard(card: ServerCard, w: ServersWords): HTMLElement {
+  const state = el('span', 'chip srv-estado', w.state[card.state]);
   state.dataset.state = card.state;
-  const facts = el('dl', 'srv-datos');
-  const gb = (bytes: number): string => String(Math.round(bytes / 1e9));
-  const { facts: own, disk } = card;
+  const { facts: own } = card;
   const place = [own.provider, own.country].filter((part) => part !== null).join(' · ');
   const size =
     own.model === null
@@ -266,79 +309,67 @@ function serverCard(card: ServerCard, w: ServersWords): HTMLElement {
           .filter((part) => part !== null)
           .join(' · ');
   // The card is not one link: its name opens the server (and stretches over the card), its provider goes out.
-  const link = el('article', 'tarjeta srv srv-servidor');
-  link.dataset.search = serverSearch(card);
-  const name = el('h3', '');
-  const open = el('a', 'srv-abre', card.id);
+  const open = el('a', 'srv-abre pieza-enlace', card.id);
   open.href = `?s=${encodeURIComponent(card.id)}`;
   open.dataset.metric = 'servers-open';
-  name.append(open);
-  const provider = line(w.provider, place === '' ? w.missing : place);
-  if (own.providerUrl !== undefined && place !== '') {
-    const out = el('a', 'srv-fuera', place);
-    out.href = own.providerUrl;
-    out.target = '_blank';
-    out.rel = 'noopener';
-    out.dataset.metric = 'servers-provider';
-    provider.lastElementChild?.replaceChildren(out);
+  const kind: (string | HTMLElement)[] = [w.kindServer];
+  if (place !== '') {
+    kind.push(' · ');
+    if (own.providerUrl !== undefined) {
+      const out = el('a', 'srv-fuera', place);
+      out.href = own.providerUrl;
+      out.target = '_blank';
+      out.rel = 'noopener';
+      out.dataset.metric = 'servers-provider';
+      kind.push(out);
+    } else kind.push(place);
   }
-  // Less than 15 % free: the line says so in words and with weight.
-  const low = disk !== null && disk.freeBytes / disk.totalBytes < 0.15;
-  const room =
-    disk === null
-      ? w.missing
-      : w.diskOf.replace('{f}', gb(disk.freeBytes)).replace('{t}', gb(disk.totalBytes));
-  const free = line(w.disk, low ? w.diskLow.replace('{v}', room) : room);
-  if (low) free.dataset.warn = '';
-  // Drawn as bars on the card; kept as words for the list.
-  free.dataset.row = '';
-  const runs = line(
-    w.running,
-    w.runningOf.replace('{n}', String(card.running)).replace('{m}', String(card.worlds.length)),
-  );
-  runs.dataset.row = '';
-  facts.append(
-    runs,
-    line(w.fits, card.fits === null ? w.missing : String(card.fits)),
-    line(w.people, String(card.people)),
-    free,
-    provider,
-    line(
-      w.model,
-      size === null ? w.missing : own.unconfirmed ? w.unconfirmed.replace('{v}', size) : size,
-    ),
-    line(w.cost, costOf(card, w)),
-    line(w.renews, renewalOf(card, w)),
-    line(w.engine, card.engines.length > 0 ? card.engines.join(', ') : w.engineUnknown),
-  );
-  body.append(state, name, serverChart(card, w), facts);
-  if (card.state === 'hand') body.append(el('p', 'small texto-2 srv-nota', w.handNote));
-  if (card.reason !== null) body.append(el('p', 'small texto-2 srv-nota', card.reason));
-  link.append(body);
+  const model =
+    size === null ? w.missing : own.unconfirmed ? w.unconfirmed.replace('{v}', size) : size;
+  const cover = el('div', 'srv-portada');
+  cover.append(serverChart(card, w));
+  const link = piece({
+    classes: 'srv-servidor',
+    cover,
+    state,
+    kind,
+    name: open,
+    factIcon: 'planet',
+    // How many are on is drawn above, as a bar: the fact is how many more fit.
+    fact: `${w.fits}: ${card.fits === null ? w.missing : String(card.fits)}`,
+    text: [card.reason, model, costOf(card, w), `${w.renews}: ${renewalOf(card, w)}`]
+      .filter((part) => part !== null)
+      .join(' · '),
+    inside: `${w.people}: ${card.people}`,
+    act: null,
+    note: card.state === 'hand' ? w.handNote : null,
+  });
+  link.dataset.search = serverSearch(card);
   return link;
 }
 
 function worldCard(world: ServerWorld, w: ServersWords): HTMLElement {
-  const card = el('article', 'tarjeta srv');
-  card.dataset.search = `${world.id} ${world.title} ${world.domain}`.toLowerCase();
-  const body = el('div', 'cuerpo');
-  const state = el('p', 'srv-estado', w.status[world.status]);
+  const state = el('span', 'chip srv-estado', w.status[world.status]);
   state.dataset.state = world.status === 'running' ? 'open' : 'closed';
-  const facts = el('dl', 'srv-datos');
-  facts.append(line(w.people, world.people === null ? w.engineUnknown : String(world.people)));
-  const enter = el('a', 'srv-enlace', w.open);
+  const enter = el('a', 'srv-enlace btn btn-fantasma btn-sm', w.open);
   enter.href = `https://${world.domain}/`;
   enter.target = '_blank';
   enter.rel = 'noopener';
   enter.dataset.metric = 'servers-world-open';
-  body.append(
+  const card = piece({
+    classes: 'corta',
+    cover: null,
     state,
-    el('h3', '', world.title),
-    el('p', 'small texto-2', world.domain),
-    facts,
-    enter,
-  );
-  card.append(body);
+    kind: [w.kindWorld],
+    name: el('span', '', world.title),
+    factIcon: 'planet',
+    fact: world.domain,
+    text: '',
+    inside: `${w.people}: ${world.people === null ? w.engineUnknown : String(world.people)}`,
+    act: enter,
+    note: null,
+  });
+  card.dataset.search = `${world.id} ${world.title} ${world.domain}`.toLowerCase();
   return card;
 }
 
