@@ -151,6 +151,11 @@ a.casa-ficha:hover {
   color: var(--texto-2);
   white-space: nowrap;
 }
+/* A mark over a card's cover (its own photo, or the scene) sits on solid ground to stay readable. */
+.marcas .casa-chip {
+  background: var(--superficie);
+  color: var(--texto);
+}
 .casa-chip::before {
   content: '';
   inline-size: 7px;

@@ -13,11 +13,18 @@ import { filaPropia, piezasDe } from '../../../components/casa/casa-hardware';
 import { SESSION_COOKIE } from '../../../lib/auth/server';
 import { sessionAsker } from '../../../lib/auth/session-wallet';
 import { houseOf, isHouse, writableHome, type HouseData } from '../../../lib/house-data';
-import { AccionInvalida, aplicar, type Accion, type Datos } from '../../../lib/inventario';
+import {
+  AccionInvalida,
+  MASCOTA,
+  aplicar,
+  filaDeObjeto,
+  type Accion,
+  type Datos,
+} from '../../../lib/inventario';
 
 export const prerender = false;
 
-const ACCIONES = new Set(['objeto', 'cuidado', 'hecho', 'renovacion', 'papel']);
+const ACCIONES = new Set(['objeto', 'cuidado', 'hecho', 'renovacion', 'papel', 'animal', 'sexado']);
 const COPIAS = 30;
 
 const json = (status: number, body: unknown): Response =>
@@ -61,8 +68,11 @@ export const POST: APIRoute = async ({ cookies, request }) => {
     hecho = aplicar(
       actual,
       body as unknown as Accion,
+      // An animal's address names its row among the pets; any other, the inventory's.
       (datos, objeto) =>
-        filaPropia(datos as unknown as HouseData, objeto) as Record<string, unknown> | null,
+        objeto.startsWith(MASCOTA)
+          ? filaDeObjeto(datos, objeto)
+          : (filaPropia(datos as unknown as HouseData, objeto) as Record<string, unknown> | null),
     );
   } catch (e) {
     if (e instanceof AccionInvalida)
@@ -83,6 +93,12 @@ export const POST: APIRoute = async ({ cookies, request }) => {
   await fs.rename(tmp, file);
 
   const base = `/es/communities/${id}/inventario/`;
+  const raiz = `/es/communities/${id}/`;
+  if (body.accion === 'animal')
+    return json(200, { ok: true, id: hecho.id, href: `${raiz}${MASCOTA}${hecho.id}/` });
+  const objeto = String(body['objeto'] ?? '');
+  if (objeto.startsWith(MASCOTA))
+    return json(200, { ok: true, id: hecho.id, href: `${raiz}${objeto}/` });
   if (body.accion === 'objeto') {
     const nueva = hecho.datos.inventario?.[hecho.datos.inventario.length - 1];
     const pieza = piezasDe(hecho.datos as unknown as HouseData).find((p) => p.row === nueva);
@@ -92,5 +108,5 @@ export const POST: APIRoute = async ({ cookies, request }) => {
       href: `${base}${pieza?.id ?? hecho.id}/`,
     });
   }
-  return json(200, { ok: true, id: hecho.id, href: `${base}${String(body['objeto'] ?? '')}/` });
+  return json(200, { ok: true, id: hecho.id, href: `${base}${objeto}/` });
 };

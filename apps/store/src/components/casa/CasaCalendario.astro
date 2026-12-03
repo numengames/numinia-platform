@@ -7,6 +7,7 @@
 import type { Community } from '../../lib/communities';
 import type { HouseData } from '../../lib/house-data';
 import { cuidadosDe, proximaDe, renovacionesDe } from '../../lib/inventario';
+import { animalesDe } from '../../lib/mascotas';
 import { piezasDe } from './casa-hardware';
 import CasaPage from './CasaPage.astro';
 
@@ -29,13 +30,23 @@ const cuidados = cosas.flatMap((p) =>
 const renovaciones = cosas.flatMap((p) =>
   renovacionesDe(p.inventario ?? p.row).map((r) => ({ objeto: p.name, href: `${inventario}${p.id}/#renovaciones`, que: r.que, fecha: r.fecha })),
 );
+// The animals' care falls here too, each linking to its card.
+const mascotas = `/es/communities/${community.id}/mascotas/`;
+for (const a of animalesDe(house)) {
+  for (const c of cuidadosDe(a.row)) {
+    const proxima = proximaDe(c);
+    if (proxima) cuidados.push({ objeto: a.name, href: `${mascotas}${a.id}/#cuidados`, tarea: c.tarea, cada: c.cada ?? 0, proxima });
+  }
+  for (const r of renovacionesDe(a.row))
+    renovaciones.push({ objeto: a.name, href: `${mascotas}${a.id}/#renovaciones`, que: r.que, fecha: r.fecha });
+}
 ---
 
 <CasaPage
   community={community}
   eyebrow="Encuentros"
   title="El calendario de la casa"
-  desc="Los cumpleaños, que vuelven cada año, los días que la casa se reúne para algo y los cuidados y renovaciones de lo que hay en ella. Todo vive en casa."
+  desc="Los cumpleaños, que vuelven cada año, los días que la casa se reúne para algo y los cuidados y renovaciones de lo que hay en ella y de sus animales. Todo vive en casa."
 >
   <ul class="casa-cuenta" aria-label="El calendario en cifras" data-cal-cuenta>
     <li><b data-cal-n="30">·</b><span>en los próximos 30 días</span></li>

@@ -53,7 +53,8 @@ export interface HomePieces {
   readonly items: readonly {
     readonly id: HomePiece;
     readonly name: string;
-    readonly icon: 'squares-four' | 'desktop' | 'package' | 'key' | 'scroll' | 'share-network';
+    readonly icon:
+      'squares-four' | 'desktop' | 'package' | 'key' | 'scroll' | 'share-network' | 'paw-print';
     readonly href: string;
   }[];
 }

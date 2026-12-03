@@ -33,9 +33,19 @@ interface Props {
   row: HouseRow;
   papeles: readonly Papel[];
   escribible: boolean;
+  /** Said when it has no care yet (what care means for this kind of thing). */
+  vacio?: string;
 }
 
-const { community, objeto, name, row, papeles, escribible } = Astro.props;
+const {
+  community,
+  objeto,
+  name,
+  row,
+  papeles,
+  escribible,
+  vacio = 'Nada apuntado todavía. Una limpieza de la tela, la revisión de la caldera, deshollinar la chimenea: lo que pida, cada cuánto, y cae solo en el calendario.',
+} = Astro.props;
 const hoy = hoyIso();
 const archivo = `/es/communities/${community.id}/archivo/papeles/`;
 const TONO: Readonly<Record<EstadoCuidado, Tono>> = { vencido: 'terracota', pronto: 'ocre', 'al-dia': 'salvia', 'sin-fecha': 'azul' };
@@ -61,10 +71,7 @@ const comun = { comunidad: community.id, objeto };
   <h2 id="cuidados-t"><Icon name="wrench" size={18} />Cuidados <span class="detalle-n">{cuidados.length}</span></h2>
   {
     cuidados.length === 0 ? (
-      <p class="casa-nota">
-        Nada apuntado todavía. Una limpieza de la tela, la revisión de la caldera, deshollinar la chimenea: lo que
-        pida, cada cuánto, y cae solo en el calendario.
-      </p>
+      <p class="casa-nota">{vacio}</p>
     ) : (
       <ul class="casa-cuid-lista">
         {cuidados.map(({ c, proxima, estado }) => (

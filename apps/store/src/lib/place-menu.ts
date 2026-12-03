@@ -45,7 +45,8 @@ export type MenuIcon =
   | 'squares-four'
   | 'desktop'
   | 'key'
-  | 'share-network';
+  | 'share-network'
+  | 'paw-print';
 
 /** The house's community: the team behind the city, and the Oracle's rooms. */
 export const HOUSE_ID = 'numen-games';
@@ -139,6 +140,7 @@ interface Words {
   readonly hardware: string;
   readonly keys: string;
   readonly plans: string;
+  readonly pets: string;
 }
 
 const ES: Words = {
@@ -153,6 +155,7 @@ const ES: Words = {
   hardware: 'Inventario',
   keys: 'Llaves',
   plans: 'Planos',
+  pets: 'Mascotas',
   house: 'La casa · solo Oráculos',
   platform: 'La plataforma · solo Oráculos',
   platformName: 'Numinia',
@@ -206,6 +209,7 @@ const EN: Words = {
   hardware: 'Inventory',
   keys: 'Keys',
   plans: 'Plans',
+  pets: 'Pets',
   house: 'The house · Oracles only',
   platform: 'The platform · Oracles only',
   platformName: 'Numinia',
@@ -410,6 +414,8 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
     open('keys', 'llaves/', 'key', w.keys),
     // How it is built and how its information moves (2026-12-03).
     open('plans', 'planos/', 'share-network', w.plans),
+    // The animals that live with it: each one's card, photos and care (2026-12-03).
+    open('pets', 'mascotas/', 'paw-print', w.pets),
     open('archive', id !== null && isHouse(id) ? 'archivo/' : '#archivo', 'archive', w.archive),
     open('terms', 'normas/', 'scroll', w.terms),
     item('summary', '/panel/', 'chart-bar', w.summary, 'own', runs),

@@ -198,6 +198,8 @@ export interface Datos {
   inventario?: Row[];
   panteon?: Row[];
   papeles?: Papel[];
+  /** The animals that live with it (lib/mascotas.ts). */
+  mascotas?: Row[];
   [k: string]: unknown;
 }
 
@@ -243,6 +245,25 @@ export type Accion =
       readonly nota?: string;
     }
   | {
+      readonly accion: 'animal';
+      readonly n: string;
+      readonly especie?: string;
+      readonly grupo?: string;
+      readonly color?: string;
+      readonly sexo?: string;
+      readonly seguridad?: number;
+      readonly nacimiento?: string;
+      readonly nota?: string;
+    }
+  | {
+      readonly accion: 'sexado';
+      readonly objeto: string;
+      readonly fecha: string;
+      readonly sexo: string;
+      readonly seguridad?: number;
+      readonly nota?: string;
+    }
+  | {
       readonly accion: 'papel';
       readonly objeto: string;
       readonly tipo: string;
@@ -263,7 +284,7 @@ const fechaO = (v: unknown, campo: string): string | undefined => {
   if (!esFecha(v)) throw new AccionInvalida(`${campo}: una fecha AAAA-MM-DD`);
   return v;
 };
-const slugDe = (s: string): string =>
+export const slugDe = (s: string): string =>
   s
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -280,11 +301,39 @@ function nuevoId(base: string, usados: Iterable<string>): string {
   return id;
 }
 
+/** An animal's address among a community's things: «mascotas/<its id>». */
+export const MASCOTA = 'mascotas/';
+
+/** The sexes an animal's card may say; «dudoso» is handled as a male until checked. */
+export const SEXOS = ['macho', 'hembra', 'dudoso', 'sin-saber'] as const;
+export type Sexo = (typeof SEXOS)[number];
+
+/** Each animal's id, in list order: its name as a slug, «-2», «-3»… when repeated. */
+export function idsDeAnimales(lista: readonly Row[]): string[] {
+  const vistos = new Map<string, number>();
+  return lista.map((a) => {
+    const base = slugDe(texto(a['n'])) || 'animal';
+    const n = (vistos.get(base) ?? 0) + 1;
+    vistos.set(base, n);
+    return n > 1 ? `${base}-${n}` : base;
+  });
+}
+
+export function filaDeAnimal(lista: readonly Row[], id: string): Row | null {
+  const i = idsDeAnimales(lista).indexOf(id);
+  return i < 0 ? null : (lista[i] ?? null);
+}
+
+const porcentaje = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100 ? Math.round(v) : undefined;
+
 /**
  * Which row a thing's address names: the same address the pages give it (the
  * pantheon's alias first, then the inventory's name), compared as slugs.
  */
 export function filaDeObjeto(datos: Datos, objeto: string): Row | null {
+  if (objeto.startsWith(MASCOTA))
+    return filaDeAnimal(datos.mascotas ?? [], objeto.slice(MASCOTA.length));
   const inv = datos.inventario ?? [];
   const pan = datos.panteon ?? [];
   const machine = pan.find((m) => slugDe(texto(m['alias'])) === objeto);
@@ -412,6 +461,53 @@ export function aplicar(
       const nota = texto(a.nota, 600);
       row['renovaciones'] = [...lista, { id, que, fecha, ...(nota ? { nota } : {}) }];
       return { datos, id };
+    }
+    case 'animal': {
+      const n = texto(a.n, 80);
+      if (!n) throw new AccionInvalida('n: su nombre');
+      const sexo = (SEXOS as readonly string[]).includes(a.sexo ?? '') ? a.sexo : 'sin-saber';
+      const row: Row = { n, especie: texto(a.especie, 60) || 'Sin especie', sexo };
+      const grupo = texto(a.grupo, 80);
+      const color = texto(a.color, 80);
+      const seguridad = porcentaje(a.seguridad);
+      const nacimiento = fechaO(a.nacimiento, 'nacimiento');
+      const nota = texto(a.nota, 1000);
+      if (grupo) row['grupo'] = grupo;
+      if (color) row['color'] = color;
+      if (seguridad !== undefined) row['seguridad'] = seguridad;
+      if (nacimiento) row['nacimiento'] = nacimiento;
+      if (nota) row['nota'] = nota;
+      row['estado'] = 'en casa';
+      row['alta'] = hoyIso();
+      datos.mascotas = [...(datos.mascotas ?? []), row];
+      const ids = idsDeAnimales(datos.mascotas);
+      return { datos, id: ids[ids.length - 1]! };
+    }
+    case 'sexado': {
+      const row = resolver(datos, a.objeto);
+      if (!row || !a.objeto.startsWith(MASCOTA))
+        throw new AccionInvalida('objeto: no es un animal de la casa');
+      if (!(SEXOS as readonly string[]).includes(a.sexo))
+        throw new AccionInvalida('sexo: macho, hembra, dudoso o sin saber');
+      const fecha = fechaO(a.fecha, 'fecha');
+      if (!fecha) throw new AccionInvalida('fecha: el día de la revisión');
+      const seguridad = porcentaje(a.seguridad);
+      const nota = texto(a.nota, 600);
+      const linea = {
+        fecha,
+        sexo: a.sexo,
+        ...(seguridad !== undefined ? { seguridad } : {}),
+        ...(nota ? { nota } : {}),
+      };
+      const antes = Array.isArray(row['sexado']) ? (row['sexado'] as { fecha: string }[]) : [];
+      const sexado = [...antes, linea].sort((x, y) => x.fecha.localeCompare(y.fecha));
+      // The card says the latest review.
+      const ultima = sexado[sexado.length - 1] as typeof linea;
+      row['sexado'] = sexado;
+      row['sexo'] = ultima.sexo;
+      if (ultima.seguridad !== undefined) row['seguridad'] = ultima.seguridad;
+      else delete row['seguridad'];
+      return { datos, id: a.objeto.slice(MASCOTA.length) };
     }
     case 'papel': {
       if (!resolver(datos, a.objeto)) throw new AccionInvalida('objeto: no está en el inventario');

@@ -8,6 +8,7 @@
 import type { Community } from '../../lib/communities';
 import type { HouseData } from '../../lib/house-data';
 import { FAMILIAS, familia, familiaDe, tipoPapel } from '../../lib/inventario';
+import { animalesDe } from '../../lib/mascotas';
 import { piezasDe } from './casa-hardware';
 import CasaLista, { type CasaItem } from './CasaLista.astro';
 import CasaPage from './CasaPage.astro';
@@ -24,7 +25,22 @@ const papeles = house.papeles ?? [];
 const largo = (iso: string | undefined) =>
   iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
+const animales = animalesDe(house);
 const items: CasaItem[] = papeles.map((p) => {
+  // An animal's paper (its health card, a vet's report) links to its card.
+  const animal = animales.find((a) => a.objeto === p.objeto);
+  if (animal)
+    return {
+      id: `papel-${p.id}`,
+      href: `/es/communities/${community.id}/${animal.objeto}/#papeles`,
+      kind: tipoPapel(p.tipo),
+      name: p.t,
+      icon: 'file-text' as const,
+      fact: animal.name,
+      text: [largo(p.fecha), p.fichero ? `En el ordenador: ${p.fichero}` : '', p.nota ?? ''].filter(Boolean).join(' · '),
+      chips: [{ label: 'Mascotas' }],
+      f: { tipo: p.tipo, familia: 'mascotas' },
+    };
   const pieza = piezas.find((x) => x.id === p.objeto);
   const fam = pieza ? familia(familiaDe(pieza.inventario ?? pieza.row)) : null;
   return {
@@ -48,7 +64,7 @@ const grupos = [
     label: 'Familia',
     opciones: opciones(
       items.map((i) => i.f['familia'] ?? 'otros'),
-      (v) => FAMILIAS.find((f) => f.id === v)?.label ?? 'Otros',
+      (v) => (v === 'mascotas' ? 'Mascotas' : (FAMILIAS.find((f) => f.id === v)?.label ?? 'Otros')),
     ),
   },
 ];

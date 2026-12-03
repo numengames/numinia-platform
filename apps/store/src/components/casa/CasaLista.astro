@@ -31,6 +31,8 @@ export interface CasaItem {
   readonly kind: string;
   readonly name: string;
   readonly icon: ComponentProps<typeof Icon>['name'];
+  /** Its own photo; none: the generated scene. */
+  readonly image?: { readonly src: string; readonly alt: string } | undefined;
   readonly fact: string;
   readonly text?: string | undefined;
   /** Over the picture: its state. */
@@ -174,7 +176,7 @@ const sueltos = cifras.flatMap((c) =>
             {...filters}
             {...sorts}
           >
-            <Cover slot="cover" id={`${id}-${item.id}`} name={item.name} />
+            <Cover slot="cover" id={`${id}-${item.id}`} name={item.name} image={item.image} />
             {item.mark && (
               <span slot="marks" class="fila marcas">
                 <span class="casa-chip" data-tono={item.mark.tono}>
