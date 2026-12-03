@@ -1,52 +1,117 @@
 /**
- * The strip keeps each person's order of their communities.
+ * The strip keeps each person's order of their communities, and their folders.
  */
 
 import { describe, expect, it } from 'vitest';
-import { STRIP_ORDER_KEY, inStripOrder, readStripOrder, stepInStrip } from '../strip-order';
+import {
+  STRIP_FOLDER_NAME_MAX,
+  STRIP_KEYS_MAX,
+  STRIP_ORDER_KEY,
+  arrangeStrip,
+  cleanFolderName,
+  newFolderId,
+  readSavedStrip,
+  readStripLayout,
+  stepInStrip,
+  tidyStrip,
+} from '../strip-order';
 
-describe('readStripOrder', () => {
-  it('reads a saved list of keys', () => {
-    expect(readStripOrder('["b","a"]')).toEqual(['b', 'a']);
+const folder = (
+  id: string,
+  items: string[],
+  name = '',
+): { folder: string; name: string; items: string[] } => ({
+  folder: id,
+  name,
+  items,
+});
+
+describe('readStripLayout', () => {
+  it('reads squares and folders', () => {
+    const layout = ['a', folder('f-1', ['b', 'c'], 'Madrid')];
+    expect(readStripLayout(layout)).toEqual(layout);
+    expect(readStripLayout([])).toEqual([]);
   });
 
-  it('drops what is not a key', () => {
-    expect(readStripOrder('["b",3,null,"a"]')).toEqual(['b', 'a']);
+  it('takes the till’s bound of squares and no more', () => {
+    const keys = (n: number): string[] => Array.from({ length: n }, (_, index) => `k${index}`);
+    expect(readStripLayout(keys(STRIP_KEYS_MAX))).toHaveLength(STRIP_KEYS_MAX);
+    expect(readStripLayout(keys(STRIP_KEYS_MAX + 1))).toBeUndefined();
   });
 
-  it('nothing saved, broken or not a list: no order', () => {
-    expect(readStripOrder(null)).toEqual([]);
-    expect(readStripOrder('{not json')).toEqual([]);
-    expect(readStripOrder('{"a":1}')).toEqual([]);
-  });
-
-  it('keeps its own key on this browser', () => {
-    expect(STRIP_ORDER_KEY).toBe('numinia:strip-order');
+  it('refuses what is out of shape', () => {
+    for (const bad of [
+      'a',
+      ['a b'],
+      ['a', 'a'],
+      ['a', folder('f-1', ['a'])],
+      [folder('f-1', [])],
+      [{ folder: 'f-1', name: '', items: 'a' }],
+      [folder('F-1', ['a'])],
+      [{ folder: 1, name: '', items: ['a'] }],
+      [folder('f-1', ['a']), folder('f-1', ['b'])],
+      [folder('f-1', ['a'], ' Madrid')],
+      [folder('f-1', ['a'], 'x'.repeat(STRIP_FOLDER_NAME_MAX + 1))],
+      [{ folder: 'f-1', name: 2, items: ['a'] }],
+      [['a']],
+      [3],
+    ]) {
+      expect(readStripLayout(bad)).toBeUndefined();
+    }
   });
 });
 
-describe('inStripOrder', () => {
-  const items = [{ id: 'house' }, { id: 'a' }, { id: 'b' }, { id: 'c' }];
-  const ids = (list: readonly { id: string }[]): string[] => list.map((item) => item.id);
-
-  it('no order saved: the default order', () => {
-    expect(ids(inStripOrder(items, (item) => item.id, []))).toEqual(['house', 'a', 'b', 'c']);
+describe('cleanFolderName', () => {
+  it('drops control characters, trims and cuts to the bound', () => {
+    expect(cleanFolderName('  Ma\u0007drid ')).toBe('Madrid');
+    expect(cleanFolderName('x'.repeat(50))).toHaveLength(STRIP_FOLDER_NAME_MAX);
   });
+});
 
-  it('the saved order first, the ones it does not name after, in default order', () => {
-    expect(ids(inStripOrder(items, (item) => item.id, ['c', 'house']))).toEqual([
-      'c',
-      'house',
-      'a',
-      'b',
+describe('readSavedStrip', () => {
+  it('reads this browser’s copy, the old plain order too', () => {
+    expect(STRIP_ORDER_KEY).toBe('numinia-strip-order');
+    expect(readSavedStrip('["b","a"]')).toEqual(['b', 'a']);
+    expect(readSavedStrip(JSON.stringify([folder('f-1', ['a', 'b'])]))).toEqual([
+      folder('f-1', ['a', 'b']),
     ]);
   });
 
-  it('a saved key with no square is ignored', () => {
-    expect(ids(inStripOrder(items, (item) => item.id, ['gone', 'b']))).toEqual([
+  it('nothing saved, broken or out of shape: nothing', () => {
+    expect(readSavedStrip(null)).toEqual([]);
+    expect(readSavedStrip('{not json')).toEqual([]);
+    expect(readSavedStrip('["a","a"]')).toEqual([]);
+  });
+});
+
+describe('tidyStrip', () => {
+  it('a folder of one square is that square; an empty one goes', () => {
+    expect(
+      tidyStrip(['a', folder('f-1', ['b']), folder('f-2', []), folder('f-3', ['c', 'd'])]),
+    ).toEqual(['a', 'b', folder('f-3', ['c', 'd'])]);
+  });
+});
+
+describe('arrangeStrip', () => {
+  const keys = ['house', 'a', 'b', 'c'];
+
+  it('nothing saved: the default order', () => {
+    expect(arrangeStrip(keys, [])).toEqual(keys);
+  });
+
+  it('the saved layout first, the squares it does not name after, in default order', () => {
+    expect(arrangeStrip(keys, [folder('f-1', ['c', 'house'], 'Casa'), 'b'])).toEqual([
+      folder('f-1', ['c', 'house'], 'Casa'),
       'b',
-      'house',
       'a',
+    ]);
+  });
+
+  it('a square no longer had goes, and a folder it leaves alone with one opens', () => {
+    expect(arrangeStrip(keys, ['gone', folder('f-1', ['b', 'gone']), 'b', 'a'])).toEqual([
+      'b',
+      'a',
+      'house',
       'c',
     ]);
   });
@@ -67,5 +132,13 @@ describe('stepInStrip', () => {
 
   it('an unknown key changes nothing', () => {
     expect(stepInStrip(keys, 'z', 1)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('newFolderId', () => {
+  it('a folder id the till takes', () => {
+    expect(newFolderId(0)).toBe('f-0');
+    expect(newFolderId(0.5)).toMatch(/^f-[a-z0-9]{1,16}$/);
+    expect(readStripLayout([folder(newFolderId(0.999999), ['a', 'b'])])).toBeDefined();
   });
 });

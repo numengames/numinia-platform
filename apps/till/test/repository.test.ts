@@ -137,6 +137,7 @@ describe('the migration', () => {
       '0026_agent_presence.sql',
       '0027_organization_repositories.sql',
       '0028_community_cards.sql',
+      '0029_wallet_strip_layouts.sql',
     ]);
     const { db, sqlite } = migratedTill();
     const tables = rows(
@@ -175,6 +176,7 @@ describe('the migration', () => {
         'team_roles',
         'wallet_profiles',
         'wallet_sign_ins',
+        'wallet_strip_layouts',
         'world_names',
         'world_placement_log',
         'world_placements',

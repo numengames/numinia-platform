@@ -57,6 +57,10 @@ export interface AppShellMessages {
     readonly later: string;
     readonly account: string;
     readonly house: string;
+    /** A folder of squares with no name of its own (2026-12-03). */
+    readonly folder: string;
+    /** The question a folder's rename asks. */
+    readonly folderName: string;
   };
   /** The door's full name (pages reuse it). */
   readonly signIn: string;
@@ -143,6 +147,8 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
       later: 'más adelante',
       account: 'Tu cuenta',
       house: 'Numen Games · la casa',
+      folder: 'Carpeta',
+      folderName: 'Nombre de la carpeta (vacío: sin nombre)',
     },
     signIn: 'Iniciar sesión',
     signInSheet: 'Entrar · sin contraseña',
@@ -234,6 +240,8 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
       later: 'later',
       account: 'Your account',
       house: 'Numen Games · the house',
+      folder: 'Folder',
+      folderName: 'Folder name (empty: no name)',
     },
     signIn: 'Sign in',
     signInSheet: 'Sign in · no password',
@@ -326,6 +334,8 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
       later: '近日',
       account: 'アカウント',
       house: 'Numen Games・ハウス',
+      folder: 'フォルダー',
+      folderName: 'フォルダー名（空欄で名前なし）',
     },
     signIn: 'ログイン',
     signInSheet: 'ログイン・パスワード不要',
@@ -418,6 +428,8 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
       later: '곧',
       account: '내 계정',
       house: 'Numen Games · 하우스',
+      folder: '폴더',
+      folderName: '폴더 이름 (비우면 이름 없음)',
     },
     signIn: '로그인',
     signInSheet: '로그인 · 비밀번호 없이',
@@ -504,6 +516,8 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
       later: 'mais adiante',
       account: 'Sua conta',
       house: 'Numen Games · a casa',
+      folder: 'Pasta',
+      folderName: 'Nome da pasta (vazio: sem nome)',
     },
     signIn: 'Entrar',
     signInSheet: 'Entrar · sem senha',

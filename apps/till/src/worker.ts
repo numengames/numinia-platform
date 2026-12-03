@@ -165,6 +165,7 @@ import {
   type PublishAnswer,
 } from './db/fleet-release';
 import { changeProfile, profileAnswer, type ProfileAnswer } from './db/profiles';
+import { setStripLayout, stripLayout, type StripLayoutAnswer } from './db/strip-layouts';
 import {
   assignRole,
   createRole,
@@ -633,6 +634,18 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
   /** How many people follow each of up to 100 communities: public, who they are told to nobody. */
   async followCounts(communityIds: unknown): Promise<FollowCountsAnswer> {
     return followCounts(this.env.TILL_DB, communityIds);
+  }
+
+  // ---- The strip of each person (2026-12-03): its order and folders ----
+
+  /** The wallet's own strip of communities, to the wallet itself; null while never sorted. */
+  async stripLayout(wallet: unknown): Promise<StripLayoutAnswer> {
+    return stripLayout(this.env.TILL_DB, wallet);
+  }
+
+  /** The wallet's strip, replaced whole. */
+  async setStripLayout(wallet: unknown, layout: unknown): Promise<StripLayoutAnswer> {
+    return setStripLayout(this.env.TILL_DB, wallet, layout, new Date());
   }
 
   // ---- «Una comunidad ES una organización» (2026-10-16): the house opens a community's account ----

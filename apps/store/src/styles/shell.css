@@ -1003,8 +1003,72 @@ html[data-rail-city='collapsed'] .rail-ciudad [data-live-n] {
 }
 
 /* A square of the strip being dragged to its new place. */
-.tira-sitio.tira-arrastra {
+.tira-sitio.tira-arrastra,
+.tira-carpeta.tira-arrastra {
   opacity: 0.4;
+}
+/* Where it lands: a line above or below, or a ring when it makes or joins a folder. */
+.tira-sitio.tira-antes {
+  box-shadow: 0 -6px 0 -4px var(--enlace);
+}
+.tira-sitio.tira-despues {
+  box-shadow: 0 6px 0 -4px var(--enlace);
+}
+.tira-sitio.tira-junta {
+  border-color: var(--enlace);
+  border-radius: var(--radio-control);
+  background: color-mix(in srgb, var(--enlace) 14%, transparent);
+}
+
+/* A folder of squares (2026-12-03): closed, a head with four small initials;
+   open, a tinted column with its squares under the head. */
+.tira-carpeta {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--radio-marco);
+}
+.tira-carpeta-abierta {
+  padding-bottom: 6px;
+  background: color-mix(in srgb, var(--texto) 6%, transparent);
+}
+.tira-carpeta-items {
+  display: contents;
+}
+.tira-carpeta-items[hidden] {
+  display: none;
+}
+.tira-carpeta-cab {
+  grid-template-columns: repeat(2, 14px);
+  grid-auto-rows: 14px;
+  gap: 3px;
+  place-content: center;
+  padding: 0;
+  background: color-mix(in srgb, var(--texto) 6%, transparent);
+  font: inherit;
+  font-size: 0.6rem;
+  cursor: pointer;
+}
+.tira-carpeta-cab span {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radio-control);
+  background: color-mix(in srgb, var(--texto) 10%, transparent);
+  line-height: 1;
+}
+.tira-carpeta-abierta > .tira-carpeta-cab {
+  border-color: transparent;
+  background: none;
+}
+.tira-carpeta-abierta > .tira-carpeta-cab::after {
+  content: '';
+  width: 18px;
+  height: 14px;
+  grid-column: 1 / -1;
+  border: 1.5px solid currentColor;
+  clip-path: polygon(0 0, 40% 0, 50% 20%, 100% 20%, 100% 100%, 0 100%);
 }
 
 /* ---- Menus: an elevated panel, 40 px rows ------------------------------ */

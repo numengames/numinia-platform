@@ -52,6 +52,11 @@ export const STORED_KEYS = [
   // «Avisos» (v0.120.0): the newest notice you saw, so the bell's dot
   // shows only for what is newer.
   'numinia-notices-seen',
+  // The strip of places (2026-12-03): this browser's copy of your order of
+  // communities and folders (your account keeps it too), and which folders
+  // you left open.
+  'numinia-strip-order',
+  'numinia-strip-open',
 ] as const;
 
 export interface ConsentRecord {
