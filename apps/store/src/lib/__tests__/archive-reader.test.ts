@@ -316,6 +316,45 @@ describe('resolveLink', () => {
   });
 });
 
+describe('an archive kept only in the forge', () => {
+  const FORGE_ONLY = {
+    forge: 'http://127.0.0.1:3300',
+    repo: 'numen-games-nwos-orgs/org-vic',
+    ref: 'main',
+  };
+  const index = {
+    documents: [
+      { url: '/canon/c-001', title: 'Mission', series: 'canon', source: 'canon/C-001.md' },
+    ],
+    views: [{ url: '/' }, { url: '/canon', sources: ['canon/'] }],
+  };
+  const made = readerFrom('vic', tree({ index, source: FORGE_ONLY }));
+  if (made === null) throw new Error('the forge-only archive must read');
+
+  it('reads with no site of its own', () => {
+    expect(made.source.site).toBeUndefined();
+    expect(parentOf(made, 'canon/c-001')).toBe('canon');
+  });
+
+  it('sends an unknown address to the file in the forge, and opens the pages it has', () => {
+    expect(resolveLink(made, '/canon/c-001')).toEqual({
+      href: '/es/communities/vic/archivo/canon/c-001/',
+      external: false,
+    });
+    expect(resolveLink(made, '/worlds/vic/mundo.json')).toEqual({
+      href: 'http://127.0.0.1:3300/numen-games-nwos-orgs/org-vic/src/branch/main/worlds/vic/mundo.json',
+      external: true,
+    });
+    expect(resolveLink(made, 'C-002.md', 'canon/C-001.md').href).toBe(
+      'http://127.0.0.1:3300/numen-games-nwos-orgs/org-vic/src/branch/main/canon/C-002.md',
+    );
+  });
+
+  it('still refuses a site that is not one', () => {
+    expect(readerFrom('vic', tree({ index, source: { ...FORGE_ONLY, site: 3 } }))).toBeNull();
+  });
+});
+
 describe('cleanText', () => {
   it('drops the front matter, the licence header and the title the page already carries', () => {
     expect(

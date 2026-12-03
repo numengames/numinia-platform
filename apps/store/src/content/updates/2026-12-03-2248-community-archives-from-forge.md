@@ -1,0 +1,1 @@
+- NEW — Each community's Archivo page now reads its own archive in the forge (its repository org-<id>): the home from its README with every document listed by folder, one page per document and per folder, and a link to each file in the forge.

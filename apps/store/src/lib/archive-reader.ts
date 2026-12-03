@@ -8,6 +8,12 @@
  * one per composed view, each with where it comes from. The text is the
  * file's own; nothing is copied by hand.
  *
+ * A community whose archive is only a repository of the forge (each one's
+ * org-<id> in numen-games-nwos-orgs) has no site and no index of its own: the
+ * fetch script draws the index from the repository's tree, one document per
+ * markdown file, and writes the home and one view per top folder that list
+ * them. Its source then names no site.
+ *
  * Same two-source pattern as the Codex and the shelves on the cover:
  * scripts/fetch-archive-reader.mjs writes the real archive into the
  * gitignored apps/store/.lore/archive-reader/<community>/ (index.json,
@@ -29,8 +35,11 @@ import { archiveFixtureForced } from './community-archive';
 
 /** Where the archive is published and where its files live. */
 export interface ReaderSource {
-  /** The site that publishes it, without a trailing slash. */
-  readonly site: string;
+  /**
+   * The site that publishes it, without a trailing slash; none for an archive
+   * kept only in the forge (a community's org-<id>), whose pages are its files.
+   */
+  readonly site: string | undefined;
   /** The forge that holds the files, without a trailing slash. */
   readonly forge: string;
   /** `owner/name` of the repository. */
@@ -142,7 +151,8 @@ export function readerFrom(community: string, tree: ArchiveTree): ArchiveReader 
   const { index, source } = tree;
   if (!isRaw(index) || !isRaw(source)) return null;
   const { site, forge, repo, ref } = source;
-  if (typeof site !== 'string' || !/^https:\/\/[^/]+$/.test(site)) return null;
+  if (site !== undefined && (typeof site !== 'string' || !/^https:\/\/[^/]+$/.test(site)))
+    return null;
   if (typeof forge !== 'string' || !/^https?:\/\/[^/]+$/.test(forge)) return null;
   if (typeof repo !== 'string' || !/^[\w.-]+\/[\w.-]+$/.test(repo)) return null;
   if (typeof ref !== 'string' || !/^[\w.-]+$/.test(ref)) return null;
@@ -262,7 +272,10 @@ function viaPath(reader: ArchiveReader, href: string): Link {
   if (reader.pages.has(slug)) {
     return { href: `${pageHref(reader, slug)}${anchorOf(tail)}`, external: false };
   }
-  return { href: `${reader.source.site}${href}`, external: true };
+  const { site } = reader.source;
+  // An archive with no site of its own: the address is a path of its repository.
+  if (site === undefined) return { href: forgeHref(reader, path), external: true };
+  return { href: `${site}${href}`, external: true };
 }
 
 /** A file of the repository → its page when it is a document, else the forge. */
@@ -289,8 +302,10 @@ export function resolveLink(reader: ArchiveReader, href: string, from?: string):
     const { path, tail } = splitTail(found[1] as string);
     return viaSource(reader, safeDecode(path), tail);
   }
-  if (href === site) return viaPath(reader, '/');
-  if (href.startsWith(`${site}/`)) return viaPath(reader, href.slice(site.length));
+  if (site !== undefined && href === site) return viaPath(reader, '/');
+  if (site !== undefined && href.startsWith(`${site}/`)) {
+    return viaPath(reader, href.slice(site.length));
+  }
   if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) return { href, external: true };
   if (href.startsWith('/')) return viaPath(reader, href);
   if (from === undefined) return viaPath(reader, `/${href}`);

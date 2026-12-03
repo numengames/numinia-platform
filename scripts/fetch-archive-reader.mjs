@@ -17,8 +17,17 @@
 // file named by FORGE_TOKEN_FILE and is never printed. Limited concurrency,
 // and any failure stops the script loud: a half-fetched archive must not be
 // mistaken for the whole one. Only counts are printed.
+//
+// Every other community keeps its archive only in the forge: the repository
+// org-<id> of FORGE_ARCHIVES_OWNER (numen-games-nwos-orgs), made from the NWOS
+// mould. It publishes no site and no index, so this script draws them from
+// the repository's tree: one document per markdown file (a file or folder
+// whose name starts with `_` is the mould's template, not a document), the
+// home from its README with a list of every document by folder, and one view
+// per top folder. Its source.json names no site. A repository whose id has no
+// file in the communities register is left alone.
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 /** Community id → where its archive is published and where its files live. */
@@ -112,3 +121,167 @@ for (const [community, source] of Object.entries(SOURCES)) {
       `(${index.documents.length} documents, ${index.views.length} views).`,
   );
 }
+
+const FORGE = process.env.FORGE_URL ?? 'http://127.0.0.1:3300';
+const FORGE_OWNER = process.env.FORGE_ARCHIVES_OWNER ?? 'numen-games-nwos-orgs';
+const REGISTER = join('apps/store', 'src', 'content', 'communities');
+
+async function forgeJson(path) {
+  return JSON.parse(await text(`${FORGE}/api/v1${path}`, forgeHeaders));
+}
+
+/** Every repository of the owner, page by page until one comes back empty. */
+async function reposOf(owner) {
+  const all = [];
+  for (let page = 1; ; page++) {
+    const batch = await forgeJson(`/orgs/${owner}/repos?limit=50&page=${page}`);
+    if (!Array.isArray(batch) || batch.length === 0) return all;
+    all.push(...batch);
+  }
+}
+
+/** The few front-matter lines a page shows, read plainly: `key: value`. */
+function frontMatter(raw) {
+  const block = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(raw);
+  const out = {};
+  if (block === null) return out;
+  for (const line of block[1].split(/\r?\n/)) {
+    const pair = /^([a-z_]+):\s*(.+?)\s*$/i.exec(line);
+    if (pair !== null) out[pair[1].toLowerCase()] = pair[2].replace(/^['"]|['"]$/g, '');
+  }
+  return out;
+}
+
+const firstHeading = (raw) =>
+  /^#\s+(.+?)\s*#*\s*$/m.exec(raw.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, ''))?.[1];
+
+/** The community's name, from its file in the register. */
+function nameOf(id) {
+  const raw = readFileSync(join(REGISTER, `${id}.md`), 'utf8');
+  return (frontMatter(raw).name ?? id).trim();
+}
+
+/** `canon/C-001-x.md` → `canon/C-001-x`: the page keeps the file's own name, so links to it resolve. */
+const slugOfPath = (path) => path.replace(/\.md$/i, '');
+
+const isTemplate = (path) => path.split('/').some((part) => part.startsWith('_'));
+
+function listOf(rows) {
+  return rows.map((row) => `- [${row.title}](/${row.url.replace(/^\//, '')})`).join('\n');
+}
+
+/** Rows of one shelf, grouped by the folder they sit in under it. */
+function shelfBody(rows, shelf) {
+  const byFolder = new Map();
+  for (const row of rows) {
+    const folder = row.source.split('/').slice(0, -1).join('/');
+    if (!byFolder.has(folder)) byFolder.set(folder, []);
+    byFolder.get(folder).push(row);
+  }
+  return [...byFolder.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([folder, list]) => (folder === shelf ? listOf(list) : `### ${folder}\n\n${listOf(list)}`))
+    .join('\n\n');
+}
+
+let forgeArchives = 0;
+for (const repo of await reposOf(FORGE_OWNER)) {
+  const found = /^org-([a-z0-9][a-z0-9-]*)$/.exec(String(repo.name));
+  if (found === null) continue;
+  const community = found[1];
+  if (community in SOURCES || !existsSync(join(REGISTER, `${community}.md`))) continue;
+  const ref = String(repo.default_branch || 'main');
+  const full = `${FORGE_OWNER}/${repo.name}`;
+  const tree = await forgeJson(
+    `/repos/${full}/git/trees/${encodeURIComponent(ref)}?recursive=true&per_page=10000`,
+  );
+  if (tree.truncated === true) throw new Error(`${full}: the tree came back cut short.`);
+  const paths = tree.tree
+    .filter(
+      (entry) => entry.type === 'blob' && /\.md$/i.test(entry.path) && !isTemplate(entry.path),
+    )
+    .map((entry) => entry.path)
+    .sort();
+  const raws = new Map();
+  await pool(
+    paths.map((path) => async () => {
+      raws.set(
+        path,
+        await text(`${FORGE}/api/v1/repos/${full}/raw/${encodeURI(path)}?ref=${ref}`, forgeHeaders),
+      );
+    }),
+  );
+
+  const readme = paths.find((path) => /^readme\.md$/i.test(path));
+  const documents = paths
+    .filter((path) => path !== readme)
+    .map((path) => {
+      const raw = raws.get(path);
+      const meta = frontMatter(raw);
+      const file = path.split('/').pop().replace(/\.md$/i, '');
+      const top = path.includes('/') ? path.split('/')[0] : undefined;
+      // C-001-…, P-001-…: the mould names its numbered documents by their id.
+      const id = meta.id ?? /^([A-Z]+-\d+)\b/.exec(file)?.[1];
+      return {
+        kind: 'document',
+        url: `/${safe(slugOfPath(path))}`,
+        title: meta.title ?? firstHeading(raw) ?? file,
+        ...(id !== undefined ? { id } : {}),
+        ...(top !== undefined ? { series: top } : {}),
+        ...(meta.status !== undefined ? { status: meta.status } : {}),
+        ...(meta.updated !== undefined ? { updated: meta.updated } : {}),
+        ...(meta.license !== undefined ? { license: meta.license } : {}),
+        source: path,
+      };
+    });
+  const shelves = [...new Set(documents.flatMap((row) => (row.series ? [row.series] : [])))].sort();
+  const loose = documents.filter((row) => row.series === undefined);
+
+  const name = nameOf(community);
+  const intro =
+    readme === undefined
+      ? ''
+      : raws.get(readme).replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+  const homeTitle = (readme && firstHeading(raws.get(readme))) || `Archivo de ${name}`;
+  const introBody = intro.replace(/^\s*#\s+.+\r?\n/, '').trim();
+  const home = [
+    `# ${homeTitle}`,
+    introBody,
+    '---',
+    '## Lo que guarda este archivo',
+    loose.length > 0 ? listOf(loose) : '',
+    ...shelves.map(
+      (shelf) =>
+        `### [${shelf}](/${shelf})\n\n${listOf(documents.filter((row) => row.series === shelf))}`,
+    ),
+  ]
+    .filter((part) => part !== '')
+    .join('\n\n');
+
+  const dir = join(OUT, community);
+  rmSync(dir, { recursive: true, force: true });
+  const views = [
+    { kind: 'view', url: '/', sources: readme === undefined ? [] : [readme] },
+    ...shelves.map((shelf) => ({ kind: 'view', url: `/${safe(shelf)}`, sources: [`${shelf}/`] })),
+  ];
+  write(
+    join(dir, 'index.json'),
+    `${JSON.stringify({ about: { forge: `${FORGE}/${full}`, generated: 'fetch-archive-reader.mjs' }, documents, views }, null, 2)}\n`,
+  );
+  write(
+    join(dir, 'source.json'),
+    `${JSON.stringify({ forge: FORGE, repo: full, ref }, null, 2)}\n`,
+  );
+  write(join(dir, 'views', 'index.md'), `${home}\n`);
+  for (const shelf of shelves) {
+    const rows = documents.filter((row) => row.series === shelf);
+    write(join(dir, 'views', `${safe(shelf)}.md`), `# ${shelf}\n\n${shelfBody(rows, shelf)}\n`);
+  }
+  for (const row of documents)
+    write(join(dir, 'docs', `${row.url.slice(1)}.md`), raws.get(row.source));
+  forgeArchives++;
+  console.log(
+    `fetch-archive-reader: ${community} ← ${FORGE}/${full} (${documents.length} documents, ${views.length} views).`,
+  );
+}
+console.log(`fetch-archive-reader: ${forgeArchives} archives read from ${FORGE_OWNER}.`);
