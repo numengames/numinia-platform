@@ -118,7 +118,10 @@ const followWords = JSON.stringify({
           {pick(community.kind, locale)}
         </span>
         {founder && <span class="chip ambar">{ui.founder}</span>}
-        {!founder && <span class="chip">{ui.openedByHouse}</span>}
+        {/* A home was opened by its owner, not by the city's house. */}
+        {!founder && (
+          <span class="chip">{house?.abiertaPor ? `La abrió ${house.abiertaPor}` : ui.openedByHouse}</span>
+        )}
         {community.operator && <span class="chip turquesa">{fill(ui.runBy, { x: community.operator })}</span>}
       </div>
       <h1 class="display-m" data-community-field="name" data-card="name">{community.name}</h1>

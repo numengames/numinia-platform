@@ -1,14 +1,15 @@
 ---
 /**
- * «Software» of a home: what it serves (its services) and every piece it runs, by
- * machine, with its licence and its way out. A piece without its way out written
- * is a lock-in nobody chose.
+ * «Software» of a home: what it serves (its services) and every piece it runs, with
+ * where it runs, its licence and its way out. A piece without its way out written
+ * is a lock-in nobody chose. Drawn as the city's list (CasaLista).
  */
 import type { Community } from '../../lib/communities';
 import { txt, type HouseData } from '../../lib/house-data';
-import Icon from '../chrome/Icon.astro';
+import { cuenta, slug } from './casa-lista';
+import CasaLista, { type CasaItem } from './CasaLista.astro';
 import CasaPage from './CasaPage.astro';
-import { TIPO_LICENCIA, tonoEstado } from './tonos';
+import { TIPO_LICENCIA, tonoEstado, type Tono } from './tonos';
 
 interface Props {
   community: Community;
@@ -18,11 +19,69 @@ interface Props {
 const { community, house } = Astro.props;
 const piezas = house.software;
 const lic = (id: string) => house.licencias[id] ?? null;
-const tipos = piezas.map((p) => lic(txt(p, 'lic'))?.tipo ?? (txt(p, 'lic') === 'propia' ? 'propia' : 'mixta'));
-const libres = tipos.filter((t) => t === 'copyleft' || t === 'permisiva').length;
-const propietarias = tipos.filter((t) => t === 'propietaria').length;
+const tipoDe = (p: Record<string, unknown>): string =>
+  lic(txt(p, 'lic'))?.tipo ?? (txt(p, 'lic') === 'propia' ? 'propia' : 'mixta');
+const libre = (tipo: string): boolean => tipo === 'copyleft' || tipo === 'permisiva';
+const tipos = piezas.map(tipoDe);
 const sinVer = piezas.filter((p) => p['ver'] !== true).length;
-const maquinas = [...new Set(piezas.map((p) => txt(p, 'donde')))];
+const ocre: Tono = 'ocre';
+
+const items: CasaItem[] = [
+  ...house.servicios.map((s, i) => ({
+    id: `s${i}`,
+    href: txt(s, 'url') || undefined,
+    kind: 'Servicio',
+    name: txt(s, 'n'),
+    icon: 'house' as const,
+    fact: txt(s, 'donde'),
+    text: [txt(s, 'que'), txt(s, 'motivo')].filter(Boolean).join(' '),
+    mark: { label: txt(s, 'estado'), tono: tonoEstado(txt(s, 'estado')) },
+    chips: txt(s, 'url') ? [{ label: txt(s, 'url').replace(/^https?:\/\//, '') }] : [],
+    f: { clase: 'servicio', maquina: slug(txt(s, 'donde')), estado: slug(txt(s, 'estado')) },
+  })),
+  ...piezas.map((p, i) => {
+    const tipo = tipoDe(p);
+    const l = lic(txt(p, 'lic'));
+    return {
+      id: `p${i}`,
+      href: txt(p, 'fuente') || undefined,
+      kind: `Pieza · ${tipo}`,
+      name: txt(p, 'n'),
+      icon: 'squares-four' as const,
+      fact: txt(p, 'donde'),
+      text: [txt(p, 'f'), txt(p, 'salida') && `Salida: ${txt(p, 'salida')}`, txt(p, 'nota')]
+        .filter(Boolean)
+        .join(' '),
+      mark: { label: txt(p, 'estado'), tono: tonoEstado(txt(p, 'estado')) },
+      chips: [
+        { label: l?.n ?? txt(p, 'lic'), tono: TIPO_LICENCIA[tipo] ?? 'pino' },
+        ...(p['ver'] !== true ? [{ label: 'licencia sin verificar', tono: ocre }] : []),
+      ],
+      f: {
+        clase: 'pieza',
+        licencia: slug(tipo),
+        libre: libre(tipo) ? 'si' : 'no',
+        maquina: slug(txt(p, 'donde')),
+        estado: slug(txt(p, 'estado')),
+        ver: p['ver'] === true ? 'si' : 'no',
+      },
+    };
+  }),
+];
+
+const grupos = [
+  {
+    id: 'clase',
+    label: 'Qué es',
+    opciones: [
+      { valor: 'servicio', label: 'Servicios', n: house.servicios.length },
+      { valor: 'pieza', label: 'Piezas', n: piezas.length },
+    ],
+  },
+  { id: 'licencia', label: 'Licencia', opciones: cuenta(piezas, tipoDe) },
+  { id: 'maquina', label: 'Dónde corre', opciones: cuenta([...house.servicios, ...piezas], (x) => txt(x, 'donde')) },
+  { id: 'estado', label: 'Estado', opciones: cuenta([...house.servicios, ...piezas], (x) => txt(x, 'estado')) },
+];
 ---
 
 <CasaPage
@@ -31,76 +90,23 @@ const maquinas = [...new Set(piezas.map((p) => txt(p, 'donde')))];
   title="Con qué funciona la casa"
   desc="Cada servicio que la casa se sirve a sí misma y cada pieza que lo hace posible: dónde corre, con qué licencia y cómo se sale de ella."
 >
-  <ul class="casa-cuenta" aria-label="El software en cifras">
-    <li><b>{house.servicios.length}</b><span>servicios</span></li>
-    <li><b>{piezas.length}</b><span>piezas</span></li>
-    <li><b>{libres}</b><span>libres</span></li>
-    <li><b>{propietarias}</b><span>propietarias</span></li>
-    <li><b>{sinVer}</b><span>licencias sin verificar</span></li>
-  </ul>
-
-  <section aria-labelledby="servicios">
-    <h2 id="servicios"><Icon name="house" size={20} />Lo que la casa se sirve</h2>
-    <div class="casa-rejilla">
+  <CasaLista
+    id="software"
+    items={items}
+    grupos={grupos}
+    placeholder="Busca un servicio, una pieza, una máquina…"
+    cosas="servicios y piezas"
+    dato="Dónde corre"
+    cifras={[
+      { n: house.servicios.length, label: 'servicios', filtro: { grupo: 'clase', valor: 'servicio' } },
+      { n: piezas.length, label: 'piezas', filtro: { grupo: 'clase', valor: 'pieza' } },
+      { n: tipos.filter(libre).length, label: 'libres', filtro: { grupo: 'libre', valor: 'si' } },
       {
-        house.servicios.map((s) => (
-          <article class="casa-ficha">
-            <h3>{txt(s, 'n')}</h3>
-            <p>{txt(s, 'que')}</p>
-            {txt(s, 'motivo') && <p class="casa-nota">{txt(s, 'motivo')}</p>}
-            <div class="pie">
-              <span class="casa-chip" data-tono={tonoEstado(txt(s, 'estado'))}>{txt(s, 'estado')}</span>
-              <span class="casa-chip liso">{txt(s, 'donde')}</span>
-              {txt(s, 'url') && <span class="casa-mono">{txt(s, 'url').replace(/^https?:\/\//, '')}</span>}
-            </div>
-          </article>
-        ))
-      }
-    </div>
-  </section>
-
-  {
-    maquinas.map((donde) => (
-      <section aria-label={donde}>
-        <h2>
-          <Icon name="desktop" size={20} />
-          {donde}
-        </h2>
-        <div class="casa-rejilla">
-          {piezas
-            .filter((p) => txt(p, 'donde') === donde)
-            .map((p) => {
-              const l = lic(txt(p, 'lic'));
-              const tipo = l?.tipo ?? 'mixta';
-              return (
-                <article class="casa-ficha">
-                  <h3>{txt(p, 'n')}</h3>
-                  <p>{txt(p, 'f')}</p>
-                  {txt(p, 'salida') && (
-                    <p>
-                      <b>Salida:</b> {txt(p, 'salida')}
-                    </p>
-                  )}
-                  {txt(p, 'nota') && <p class="casa-nota">{txt(p, 'nota')}</p>}
-                  <div class="pie">
-                    <span class="casa-chip" data-tono={TIPO_LICENCIA[tipo] ?? 'pino'}>
-                      {l?.n ?? txt(p, 'lic')}
-                    </span>
-                    <span class="casa-chip" data-tono={tonoEstado(txt(p, 'estado'))}>{txt(p, 'estado')}</span>
-                    {p['ver'] !== true && (
-                      <span class="casa-chip" data-tono="ocre">licencia sin verificar</span>
-                    )}
-                    {txt(p, 'fuente') && (
-                      <a href={txt(p, 'fuente')} rel="noopener noreferrer" target="_blank" class="casa-mono">
-                        código
-                      </a>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-        </div>
-      </section>
-    ))
-  }
+        n: tipos.filter((t) => t === 'propietaria').length,
+        label: 'propietarias',
+        filtro: { grupo: 'licencia', valor: 'propietaria' },
+      },
+      { n: sinVer, label: 'licencias sin verificar', filtro: { grupo: 'ver', valor: 'no' } },
+    ]}
+  />
 </CasaPage>

@@ -15,6 +15,7 @@ import PlaceTabs from '../components/chrome/PlaceTabs.astro';
 import PlaceMenu from '../components/chrome/PlaceMenu.astro';
 import { placeName, placeOf } from '../lib/place-menu';
 import { isHouse } from '../lib/house-data';
+import { SOLO_COMMUNITY } from '../components/communities/register';
 import '../styles/paletas.css';
 import { REGISTER } from '../components/communities/register';
 import PlaceStrip from '../components/chrome/PlaceStrip.astro';
@@ -80,7 +81,13 @@ const urlFor = (target: SupportedLocale): string =>
 // the line that says where you are (place › screen).
 const view = placeOf(locale, basePath);
 // A home brings its own colours (local trial «Tessera»): the city's shape, the home's skin.
-const paleta = view.community !== null && isHouse(view.community) ? view.community : undefined;
+// A platform downloaded for one home wears the home's colours everywhere (its panel and settings too).
+const paleta =
+  view.community !== null && isHouse(view.community)
+    ? view.community
+    : SOLO_COMMUNITY !== null && isHouse(SOLO_COMMUNITY)
+      ? SOLO_COMMUNITY
+      : undefined;
 const place = view.kind;
 const placeLabel = placeName(locale, view, REGISTER.find((entry) => entry.id === view.community)?.name ?? null);
 const here = view.items.find((entry) => entry.id === view.current);

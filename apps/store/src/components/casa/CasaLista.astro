@@ -1,0 +1,381 @@
+---
+/**
+ * A home's list (local trial «Tessera»), the way the city draws its lists: its
+ * figures first (each figure is also a filter: the statistics live inside their
+ * numbers), then the bar — search, one «Filtrar» fold, the Cuadrícula | Lista
+ * switch — then the column head and the cards. Every card is the platform's one
+ * card (chrome/Card.astro) with its picture, so all of them measure the same
+ * whatever they hold. Drawn as rows, the same cards read across.
+ */
+import type { ComponentProps } from 'astro/types';
+import Card from '../chrome/Card.astro';
+import FilterFold from '../chrome/FilterFold.astro';
+import Icon from '../chrome/Icon.astro';
+import ListBar from '../chrome/ListBar.astro';
+import ListHead from '../chrome/ListHead.astro';
+import Cover from '../communities/Cover.astro';
+import type { Grupo } from './casa-lista';
+import type { Tono } from './tonos';
+
+export interface Chip {
+  readonly label: string;
+  /** A colour by meaning; none: a plain chip. */
+  readonly tono?: Tono | undefined;
+}
+
+export interface CasaItem {
+  readonly id: string;
+  /** Its own page or address; none: the card points at itself. */
+  readonly href?: string | undefined;
+  readonly kind: string;
+  readonly name: string;
+  readonly icon: ComponentProps<typeof Icon>['name'];
+  readonly fact: string;
+  readonly text?: string | undefined;
+  /** Over the picture: its state. */
+  readonly mark?: Chip | undefined;
+  /** At the foot. */
+  readonly chips: readonly Chip[];
+  /** One entry per filter group: its values, space-separated. */
+  readonly f: Readonly<Record<string, string>>;
+  /** What the column head orders by (state is the mark's word unless given). */
+  readonly sort?: Readonly<Record<string, string | number>>;
+}
+
+export interface Cifra {
+  readonly n: string | number;
+  readonly label: string;
+  /** The figure filters by this group's value when pressed. */
+  readonly filtro?: { readonly grupo: string; readonly valor: string } | undefined;
+}
+
+interface Props {
+  id: string;
+  items: readonly CasaItem[];
+  grupos: readonly Grupo[];
+  cifras?: readonly Cifra[];
+  placeholder: string;
+  /** What a card is called, plural («servicios y piezas»). */
+  cosas: string;
+  /** The third column's name: what the card's fact says. */
+  dato: string;
+}
+
+const { id, items, grupos, cifras = [], placeholder, cosas, dato } = Astro.props;
+const conMarca = items.some((item) => item.mark !== undefined);
+---
+
+<div class="casa-lista" data-casa-filtro={id}>
+  {
+    cifras.length > 0 && (
+      <ul class="casa-cuenta" aria-label={`${cosas} en cifras`}>
+        {cifras.map((c) => (
+          <li data-casa-f={c.filtro?.grupo} data-valor={c.filtro?.valor}>
+            <b>{c.n}</b>
+            <span>{c.label}</span>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  <ListBar id={`${id}-q`} label={`Buscar ${cosas}`} placeholder={placeholder} metric={`casa-${id}-search`}>
+    {
+      grupos.length > 0 && (
+        <FilterFold label="Filtrar" chosen="Filtrar" metric={`casa-${id}-filter-open`} many>
+          {grupos.map((g) => (
+            <div class="casa-filtro-grupo">
+              <p class="filtro-grupo">{g.label}</p>
+              <div class="lugares">
+                {g.opciones.map((o) => (
+                  <button
+                    type="button"
+                    class="chip"
+                    data-casa-f={g.id}
+                    data-valor={o.valor}
+                    data-label={o.label}
+                    aria-pressed="false"
+                    data-metric={`casa-${id}-filter`}
+                  >
+                    {o.label} · {o.n}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <button type="button" class="chip casa-filtro-limpiar" data-casa-limpiar data-label="Todo">
+            Quitar filtros
+          </button>
+        </FilterFold>
+      )
+    }
+    <div class="vista" role="group" aria-label="Vista" data-casa-vistas>
+      <button type="button" aria-pressed="true" data-casa-vista="grid" data-metric={`casa-${id}-view`}>
+        <Icon name="squares-four" size={16} />
+        Cuadrícula
+      </button>
+      <button type="button" aria-pressed="false" data-casa-vista="list" data-metric={`casa-${id}-view`}>
+        <Icon name="list" size={16} />
+        Lista
+      </button>
+    </div>
+  </ListBar>
+
+  <p class="casa-filtro-linea" aria-live="polite">
+    <span data-casa-visibles>{items.length}</span> de {items.length} {cosas}
+  </p>
+
+  <ListHead
+    rows={`#casa-${id}`}
+    label="Columnas"
+    sortBy="Ordenar por {c}"
+    metric={`casa-${id}-sort`}
+    template="minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.4fr)"
+    columns={[
+      { key: 'name', label: 'Nombre' },
+      { key: 'kind', label: 'Qué es' },
+      { key: 'fact', label: dato },
+      { key: 'state', label: conMarca ? 'Estado' : 'Detalle' },
+    ]}
+  />
+  <div class="rejilla casa-rejilla-lista" id={`casa-${id}`} data-casa-rejilla>
+    {
+      items.map((item) => {
+        const filters = Object.fromEntries(Object.entries(item.f).map(([k, v]) => [`data-f-${k}`, v]));
+        const sorts = {
+          'data-sort-name': item.sort?.['name'] ?? item.name,
+          'data-sort-kind': item.sort?.['kind'] ?? item.kind,
+          'data-sort-fact': item.sort?.['fact'] ?? item.fact,
+          'data-sort-state': item.sort?.['state'] ?? item.mark?.label ?? item.chips[0]?.label ?? '',
+        };
+        return (
+          <Card
+            href={item.href ?? `#casa-${id}`}
+            data-casa-id={item.id}
+            kind={item.kind}
+            name={item.name}
+            factIcon={item.icon}
+            fact={item.fact}
+            text={item.text ?? ''}
+            class="casa-tarjeta"
+            data-casa-item
+            {...filters}
+            {...sorts}
+          >
+            <Cover slot="cover" id={`${id}-${item.id}`} name={item.name} />
+            {item.mark && (
+              <span slot="marks" class="fila marcas">
+                <span class="casa-chip" data-tono={item.mark.tono}>
+                  {item.mark.label}
+                </span>
+              </span>
+            )}
+            <span slot="foot" class="casa-pie">
+              {item.mark && (
+                <span class="casa-chip casa-solo-fila" data-tono={item.mark.tono}>
+                  {item.mark.label}
+                </span>
+              )}
+              {item.chips.map((c) => (
+                <span class:list={['casa-chip', { liso: c.tono === undefined }]} data-tono={c.tono}>
+                  {c.label}
+                </span>
+              ))}
+            </span>
+          </Card>
+        );
+      })
+    }
+  </div>
+  <p class="vacio casa-vacio" data-casa-vacio hidden>Nada coincide con lo que buscas.</p>
+</div>
+
+<script>
+  for (const raiz of document.querySelectorAll<HTMLElement>('[data-casa-filtro]')) {
+    const caja = raiz.querySelector<HTMLInputElement>('input[type="search"]');
+    const visibles = raiz.querySelector<HTMLElement>('[data-casa-visibles]');
+    const resumen = raiz.querySelector<HTMLElement>('[data-fold-chosen]');
+    const vacio = raiz.querySelector<HTMLElement>('[data-casa-vacio]');
+    const rejilla = raiz.querySelector<HTMLElement>('[data-casa-rejilla]');
+    const elegidos = new Map<string, Set<string>>();
+    const sinAcentos = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+    // A figure that names a facet becomes a button that filters by it.
+    for (const cifra of raiz.querySelectorAll<HTMLElement>('.casa-cuenta [data-casa-f]')) {
+      cifra.setAttribute('role', 'button');
+      cifra.tabIndex = 0;
+      cifra.setAttribute('aria-pressed', 'false');
+      cifra.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          cifra.click();
+        }
+      });
+    }
+
+    const aplicar = (): void => {
+      const q = sinAcentos(caja?.value.trim() ?? '');
+      let n = 0;
+      for (const item of raiz.querySelectorAll<HTMLElement>('[data-casa-item]')) {
+        const texto = item.dataset['texto'] ?? sinAcentos(item.textContent ?? '');
+        item.dataset['texto'] = texto;
+        let ok = q === '' || q.split(/\s+/).every((p) => texto.includes(p));
+        for (const [grupo, valores] of elegidos) {
+          if (!ok || valores.size === 0) continue;
+          const suyos = (item.getAttribute(`data-f-${grupo}`) ?? '').split(' ');
+          ok = suyos.some((v) => valores.has(v));
+        }
+        item.hidden = !ok;
+        if (ok) n++;
+      }
+      if (visibles) visibles.textContent = String(n);
+      if (vacio) vacio.hidden = n > 0;
+      const cuantos = [...elegidos.values()].reduce((s, v) => s + v.size, 0);
+      if (resumen) resumen.textContent = cuantos === 0 ? 'Filtrar' : `Filtrar · ${cuantos}`;
+      for (const b of raiz.querySelectorAll<HTMLElement>('[data-casa-f]')) {
+        const on = elegidos.get(b.dataset['casaF'] ?? '')?.has(b.dataset['valor'] ?? '') ?? false;
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    };
+
+    raiz.addEventListener('click', (e) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (t?.closest('[data-casa-limpiar]')) {
+        elegidos.clear();
+        aplicar();
+        return;
+      }
+      const vista = t?.closest<HTMLElement>('[data-casa-vista]');
+      if (vista && rejilla) {
+        rejilla.dataset['view'] = vista.dataset['casaVista'] ?? 'grid';
+        for (const otro of raiz.querySelectorAll('[data-casa-vista]')) {
+          otro.setAttribute('aria-pressed', String(otro === vista));
+        }
+        return;
+      }
+      const b = t?.closest<HTMLElement>('[data-casa-f]');
+      if (!b) return;
+      const grupo = b.dataset['casaF'] ?? '';
+      const valor = b.dataset['valor'] ?? '';
+      const set = elegidos.get(grupo) ?? new Set<string>();
+      if (set.has(valor)) set.delete(valor);
+      else set.add(valor);
+      elegidos.set(grupo, set);
+      aplicar();
+    });
+    caja?.addEventListener('input', aplicar);
+    caja?.closest('form')?.addEventListener('submit', (e) => e.preventDefault());
+  }
+</script>
+
+<style>
+  .casa-lista {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+  }
+  .casa-filtro-grupo + .casa-filtro-grupo {
+    margin-top: var(--s3);
+  }
+  .casa-filtro-limpiar {
+    margin-top: var(--s3);
+  }
+  .casa-filtro-linea {
+    margin: 0;
+    color: var(--texto-2);
+    font-size: 0.85rem;
+  }
+  .casa-vacio[hidden] {
+    display: none;
+  }
+  .casa-rejilla-lista > :global([hidden]) {
+    display: none;
+  }
+  .casa-pie {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .casa-pie > :global(*) {
+    flex: none;
+  }
+  .casa-solo-fila {
+    display: none;
+  }
+  /* The head stands only over the rows. */
+  :global(.casa-lista .lista-cabecera:not(:has(~ [data-view='list']))) {
+    display: none;
+  }
+  /* The rows: name, what it is, its fact, its state — no picture, no text. */
+  :global(.casa-rejilla-lista[data-view='list']) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--linea);
+  }
+  :global(.casa-rejilla-lista[data-view='list'] .tarjeta.pieza) {
+    display: block;
+    border: 0;
+    border-bottom: 1px solid var(--linea);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+  }
+  :global(.casa-rejilla-lista[data-view='list'] .tarjeta.pieza:hover) {
+    background: color-mix(in srgb, var(--enlace) 7%, transparent);
+  }
+  :global(.casa-rejilla-lista[data-view='list'] .tarjeta.pieza > :not(.cuerpo)),
+  :global(.casa-rejilla-lista[data-view='list'] .cuerpo > .desc) {
+    display: none;
+  }
+  :global(.casa-rejilla-lista[data-view='list'] .cuerpo) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.4fr);
+    align-items: center;
+    gap: var(--s4);
+    min-height: 56px;
+    padding: var(--s2) var(--s3);
+  }
+  :global(.casa-rejilla-lista[data-view='list'] .cuerpo > .nombre) {
+    order: -1;
+    margin: 0;
+    font-size: 1rem;
+    min-height: 0;
+  }
+  :global(.casa-rejilla-lista[data-view='list'] .cuerpo > .pie) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-height: 0;
+  }
+  :global(.casa-rejilla-lista[data-view='list'] .casa-solo-fila) {
+    display: inline-flex;
+  }
+  @media (max-width: 767px) {
+    :global(.casa-rejilla-lista[data-view='list'] .cuerpo) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+      padding: var(--s3) var(--s2);
+    }
+    :global(.casa-rejilla-lista[data-view='list'] .cuerpo > .tipo) {
+      display: none;
+    }
+  }
+  :global(.casa-cuenta [data-casa-f]) {
+    cursor: pointer;
+    border-radius: 8px;
+    padding: 4px 8px;
+    margin: -4px -8px;
+    transition: background 0.2s var(--ciclo);
+  }
+  :global(.casa-cuenta [data-casa-f]:hover),
+  :global(.casa-cuenta [data-casa-f][aria-pressed='true']) {
+    background: var(--interactivo-hover, color-mix(in srgb, var(--texto) 8%, transparent));
+  }
+  :global(.casa-cuenta [data-casa-f][aria-pressed='true'] b) {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+</style>

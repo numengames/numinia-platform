@@ -45,6 +45,30 @@ export interface HouseData {
   readonly lecturas: Readonly<Record<string, HouseReading>>;
   readonly documentos: Readonly<Record<string, HouseDoc>>;
   readonly iconos: Readonly<Record<string, HouseIcon>>;
+  /** The home's people as the fixture desk seeds them: its team, their names, their sign-ins. */
+  readonly equipo?: HouseTeam;
+  /** The home's calendar: birthdays (every year) and its own encounters. */
+  readonly calendario?: HouseCalendar;
+  /** Who opened the home (its owner): the cover says it instead of the city's house. */
+  readonly abiertaPor?: string;
+}
+
+export interface HouseCalendar {
+  readonly cumpleanos: readonly { readonly quien: string; readonly fecha: string }[];
+  readonly encuentros: readonly {
+    readonly fecha: string;
+    readonly hora?: string;
+    readonly titulo: string;
+    readonly donde?: string;
+    readonly mision?: string;
+    readonly nota?: string;
+  }[];
+}
+
+export interface HouseTeam {
+  readonly team: { readonly id: string; readonly name: string } & Readonly<Record<string, unknown>>;
+  readonly profiles: readonly unknown[];
+  readonly signIns: readonly unknown[];
 }
 
 const files = import.meta.glob<{ default: HouseData }>('../data/casa/*.json', { eager: true });
@@ -57,6 +81,18 @@ const HOUSES: Readonly<Record<string, HouseData>> = Object.fromEntries(
       .replace(/\.json$/, ''),
     module.default,
   ]),
+);
+
+/** The homes' teams, for the fixture desk. */
+export const HOUSE_TEAMS: readonly HouseTeam[] = Object.values(HOUSES).flatMap((house) =>
+  house.equipo ? [house.equipo] : [],
+);
+
+/** The till account of each home, for the panel's pages: account id → community id. */
+export const HOUSE_ACCOUNTS: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(HOUSES).flatMap(([id, house]) =>
+    house.equipo ? [[house.equipo.team.id, id]] : [],
+  ),
 );
 
 /** The communities that are a home on this machine. */

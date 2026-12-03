@@ -33,7 +33,8 @@ import { localeHref, signInHref } from '../../lib/app-nav';
 import { PIECES, type BuiltPiece } from '../../lib/panel';
 import { PanelMiembros } from './PanelMiembros';
 import { PanelAgentes } from './PanelAgentes';
-import { PanelAjustes } from './PanelAjustes';
+import { PanelAjustes, type HomePieces } from './PanelAjustes';
+import { HOUSE_ACCOUNTS } from '../../lib/house-data';
 import { PanelRoles } from './PanelRoles';
 import { PanelSedes } from './PanelSedes';
 import PanelSummary from './PanelSummary.astro';
@@ -64,6 +65,28 @@ const saldoHref = localeHref(locale, '/saldo/');
 const homeHref = localeHref(locale, '/panel/');
 // Which community each organization is of, for Members' «Peticiones».
 const communities = face === 'members' || face === 'gente' ? await communityOfAccount(REGISTER) : {};
+// The homes on this machine (src/data/casa/): their own pieces, switched in Ajustes like the rest.
+// The home's rooms speak Spanish only for now: their names here are the menu's.
+const homes: Record<string, HomePieces> = Object.fromEntries(
+  Object.entries(HOUSE_ACCOUNTS).map(([account, community]) => {
+    const name = REGISTER.find((entry) => entry.id === community)?.name ?? community;
+    const room = (path: string): string => `/es/communities/${community}/${path}`;
+    return [
+      account,
+      {
+        community,
+        title: `Piezas de ${name}`,
+        note: 'Las salas propias de la casa. Lo que apagues sale del menú de la comunidad; sus datos siguen en casa.',
+        items: [
+          { id: 'software', name: 'Software', icon: 'squares-four', href: room('software/') },
+          { id: 'hardware', name: 'Hardware', icon: 'desktop', href: room('hardware/') },
+          { id: 'keys', name: 'Llaves', icon: 'key', href: room('llaves/') },
+          { id: 'archive', name: 'Archivo', icon: 'scroll', href: room('archivo/') },
+        ],
+      },
+    ] as const;
+  }),
+);
 ---
 
 <BaseLayout
@@ -167,6 +190,7 @@ const communities = face === 'members' || face === 'gente' ? await communityOfAc
         people={PEOPLE_UI[locale]}
         signIn={signIn}
         saldoHref={saldoHref}
+        homes={homes}
       />
     )
   }

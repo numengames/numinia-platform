@@ -31,7 +31,16 @@ const ritualModules = import.meta.glob<MarkdownModule>('../../content/communitie
 });
 
 /** Every community on file, the founder first, then by name — prepared ones included. */
+/**
+ * A platform downloaded for one community (a home: «Tessera» on its own machine) carries
+ * the whole platform and only that community: PUBLIC_SOLO_COMMUNITY names it. Unset, the
+ * city's register as ever.
+ */
+export const SOLO_COMMUNITY: string | null =
+  (import.meta.env['PUBLIC_SOLO_COMMUNITY'] as string | undefined)?.trim() || null;
+
 export const REGISTER: readonly Community[] = Object.entries(communityModules)
+  .filter(([path]) => SOLO_COMMUNITY === null || idFromPath(path) === SOLO_COMMUNITY)
   .map(([path, module]) => parseCommunity(idFromPath(path), module.frontmatter))
   .sort(byName);
 
@@ -45,12 +54,13 @@ const publishedIds = new Set(COMMUNITIES.map((community) => community.id));
 const FILED: readonly Ritual[] = Object.entries(ritualModules)
   .map(([path, module]) => {
     const ritual = parseRitual(idFromPath(path), module.frontmatter);
+    if (SOLO_COMMUNITY !== null && ritual.community !== SOLO_COMMUNITY) return null;
     if (!knownIds.has(ritual.community)) {
       throw new Error(`rituals/${ritual.id}.md: no community "${ritual.community}" on file`);
     }
     return ritual;
   })
-  .filter((ritual) => publishedIds.has(ritual.community))
+  .filter((ritual): ritual is Ritual => ritual !== null && publishedIds.has(ritual.community))
   .sort(byStart);
 
 /**

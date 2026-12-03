@@ -1,12 +1,14 @@
 ---
 /**
- * The missions of a home, as its own board: one column per state (to do, under
- * way, done, on ice), each mission with its guild, priority and effort.
+ * The missions of a home: under way first, then to do, done and on ice, each by
+ * priority; each with its guild, priority and effort. The city's list (CasaLista).
  */
 import type { Community } from '../../lib/communities';
 import { txt, type HouseData } from '../../lib/house-data';
+import { cuenta, slug } from './casa-lista';
+import CasaLista, { type CasaItem } from './CasaLista.astro';
 import CasaPage from './CasaPage.astro';
-import { ESTADO_MISION, tonoPrioridad } from './tonos';
+import { ESTADO_MISION, tonoPrioridad, type Tono } from './tonos';
 
 interface Props {
   community: Community;
@@ -14,13 +16,57 @@ interface Props {
 }
 
 const { community, house } = Astro.props;
-const orden = ['doing', 'todo', 'done', 'ice'] as const;
+const orden = ['doing', 'todo', 'done', 'ice'];
 const prio: Readonly<Record<string, number>> = { 'crítica': 0, alta: 1, media: 2, baja: 3 };
-const de = (estado: string) =>
-  house.misiones
-    .filter((m) => m['est'] === estado)
-    .sort((a, b) => (prio[txt(a, 'pri')] ?? 9) - (prio[txt(b, 'pri')] ?? 9));
+const misiones = [...house.misiones].sort(
+  (a, b) =>
+    orden.indexOf(txt(a, 'est')) - orden.indexOf(txt(b, 'est')) ||
+    (prio[txt(a, 'pri')] ?? 9) - (prio[txt(b, 'pri')] ?? 9),
+);
 const hechas = house.misiones.filter((m) => m['est'] === 'done');
+const salvia: Tono = 'salvia';
+const ocre: Tono = 'ocre';
+const items: CasaItem[] = misiones.map((m) => {
+  const estado = ESTADO_MISION[txt(m, 'est')] ?? { label: txt(m, 'est'), tono: 'pino' as const };
+  const hecha = m['est'] === 'done';
+  return {
+    id: txt(m, 'id'),
+    kind: `${txt(m, 'id')} · ${txt(m, 'area')}`,
+    name: `${txt(m, 'tipo')} ${txt(m, 't')}`.trim(),
+    icon: 'clipboard-text' as const,
+    fact: [txt(m, 'gremio'), txt(m, 'esf')].filter(Boolean).join(' · '),
+    text: [txt(m, 'nota'), txt(m, 'bloq') && `Bloqueada: ${txt(m, 'bloq')}`, txt(m, 'dep') && `Depende de ${txt(m, 'dep')}`]
+      .filter(Boolean)
+      .join(' '),
+    mark: { label: estado.label, tono: estado.tono },
+    chips: [
+      ...(txt(m, 'pri') ? [{ label: txt(m, 'pri'), tono: tonoPrioridad(txt(m, 'pri')) }] : []),
+      ...(hecha ? [m['ver'] === true ? { label: 'verificada', tono: salvia } : { label: 'sin verificar', tono: ocre }] : []),
+    ],
+    f: {
+      estado: txt(m, 'est'),
+      prioridad: slug(txt(m, 'pri') || '—'),
+      gremio: slug(txt(m, 'gremio') || '—'),
+      area: slug(txt(m, 'area') || '—'),
+      ver: hecha && m['ver'] === true ? 'si' : 'no',
+    },
+    sort: { state: orden.indexOf(txt(m, 'est')) },
+  };
+});
+const grupos = [
+  {
+    id: 'estado',
+    label: 'Estado',
+    opciones: orden.map((e) => ({
+      valor: e,
+      label: ESTADO_MISION[e]?.label ?? e,
+      n: house.misiones.filter((m) => m['est'] === e).length,
+    })),
+  },
+  { id: 'prioridad', label: 'Prioridad', opciones: cuenta(house.misiones, (m) => txt(m, 'pri')) },
+  { id: 'gremio', label: 'Gremio', opciones: cuenta(house.misiones, (m) => txt(m, 'gremio')) },
+  { id: 'area', label: 'Área', opciones: cuenta(house.misiones, (m) => txt(m, 'area')) },
+];
 ---
 
 <CasaPage
@@ -30,47 +76,22 @@ const hechas = house.misiones.filter((m) => m['est'] === 'done');
   desc="Lo que la casa se ha propuesto hacer. Una misión se cierra cuando está hecha y comprobada."
   back={{ href: `/es/communities/${community.id}/archivo/`, label: 'Archivo' }}
 >
-  <ul class="casa-cuenta" aria-label="Las misiones en cifras">
-    <li><b>{house.misiones.length}</b><span>misiones</span></li>
-    <li><b>{hechas.length}</b><span>cerradas</span></li>
-    <li><b>{hechas.filter((m) => m['ver'] === true).length}</b><span>verificadas</span></li>
-    <li><b>{de('doing').length}</b><span>en marcha</span></li>
-  </ul>
-  <div class="casa-tablero">
-    {
-      orden.map((estado) => {
-        const e = ESTADO_MISION[estado]!;
-        const lista = de(estado);
-        return (
-          <section class="casa-columna" data-tono={e.tono} aria-label={e.label}>
-            <h2>
-              {e.label} <small>{lista.length}</small>
-            </h2>
-            {lista.map((m) => (
-              <article class="casa-ficha casa-mision" id={txt(m, 'id')}>
-                <span class="casa-mono">
-                  {txt(m, 'id')} · {txt(m, 'area')}
-                </span>
-                <h3>{txt(m, 'tipo')} {txt(m, 't')}</h3>
-                {txt(m, 'nota') && <p>{txt(m, 'nota')}</p>}
-                {txt(m, 'bloq') && <p class="casa-nota">Bloqueada: {txt(m, 'bloq')}</p>}
-                {txt(m, 'dep') && <p class="casa-mono">Depende de {txt(m, 'dep')}</p>}
-                <div class="pie">
-                  <span class="casa-chip liso">{txt(m, 'gremio')}</span>
-                  <span class="casa-chip" data-tono={tonoPrioridad(txt(m, 'pri'))}>{txt(m, 'pri')}</span>
-                  <span class="casa-chip liso">{txt(m, 'esf')}</span>
-                  {estado === 'done' &&
-                    (m['ver'] === true ? (
-                      <span class="casa-chip" data-tono="salvia">verificada</span>
-                    ) : (
-                      <span class="casa-chip" data-tono="ocre">sin verificar</span>
-                    ))}
-                </div>
-              </article>
-            ))}
-          </section>
-        );
-      })
-    }
-  </div>
+  <CasaLista
+    id="misiones"
+    items={items}
+    grupos={grupos}
+    placeholder="Busca una misión, un área, un gremio…"
+    cosas="misiones"
+    dato="Gremio y esfuerzo"
+    cifras={[
+      { n: house.misiones.length, label: 'misiones' },
+      { n: hechas.length, label: 'cerradas', filtro: { grupo: 'estado', valor: 'done' } },
+      { n: hechas.filter((m) => m['ver'] === true).length, label: 'verificadas', filtro: { grupo: 'ver', valor: 'si' } },
+      {
+        n: house.misiones.filter((m) => m['est'] === 'doing').length,
+        label: 'en marcha',
+        filtro: { grupo: 'estado', valor: 'doing' },
+      },
+    ]}
+  />
 </CasaPage>

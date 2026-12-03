@@ -379,7 +379,14 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
     open('cover', '', 'house', w.cover),
     // Who, when, where — the city's order — then what is the community's own.
     open('members', '#miembros', 'users-three', w.members, '/panel/gente/'),
-    open('encounters', '#encuentros', 'calendar-blank', w.encounters, '/panel/encuentros/'),
+    // A home's encounters are its calendar: birthdays and its own days, all at home.
+    open(
+      'encounters',
+      id !== null && isHouse(id) ? 'calendario/' : '#encuentros',
+      'calendar-blank',
+      w.encounters,
+      '/panel/encuentros/',
+    ),
     open('worlds', '#mundos', 'planet', w.worlds, '/panel/sedes/'),
     // A home (local trial «Tessera»): what it runs on, what it is built of and where its keys live;
     // its archive is a room of its own, with missions, decisions and its books inside.

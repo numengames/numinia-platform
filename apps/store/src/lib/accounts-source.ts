@@ -45,6 +45,9 @@ import {
 } from '@numinia/domain';
 import deskSeed from '../../fixtures/accounts/desk.json';
 import homesSeed from '../../fixtures/worlds/homes.json';
+import { HOUSE_TEAMS } from './house-data';
+
+const SOLO = Boolean((import.meta.env['PUBLIC_SOLO_COMMUNITY'] as string | undefined)?.trim());
 import { FRESH_SIGNATURE_WORDS } from '../i18n/fresh-signature';
 import {
   DESK_METHODS,
@@ -329,8 +332,24 @@ let fixture: AccountDesk | null = null;
 
 /** The fixture desk, one per server process, so a top-up stays until it stops. */
 export function fixtureAccounts(): AccountDesk {
+  const seed = deskSeed as unknown as AccountsSeed;
   fixture ??= createAccountsFixtureDesk({
-    ...(deskSeed as unknown as AccountsSeed),
+    ...seed,
+    // A home's own people (local trial «Tessera»): its team comes from its file under
+    // src/data/casa/, which stays on the machine that runs the home.
+    // A platform downloaded for one community keeps only that community's team.
+    teams: [
+      ...(SOLO ? [] : seed.teams),
+      ...HOUSE_TEAMS.map((house) => house.team as unknown as AccountsSeed['teams'][number]),
+    ],
+    profiles: [
+      ...(seed.profiles ?? []),
+      ...HOUSE_TEAMS.flatMap((house) => house.profiles as NonNullable<AccountsSeed['profiles']>),
+    ],
+    signIns: [
+      ...(seed.signIns ?? []),
+      ...HOUSE_TEAMS.flatMap((house) => house.signIns as NonNullable<AccountsSeed['signIns']>),
+    ],
     // «Mundos ↔ organizaciones»: where the fleet's worlds belong when the build is a fixture.
     homes: (homesSeed as unknown as Pick<AccountsSeed, 'homes'>).homes,
   });

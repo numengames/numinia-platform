@@ -23,6 +23,8 @@ import {
   formatUsdCents,
   isOn,
   isSwitchable,
+  type HomePiece,
+  type SwitchablePiece,
   type Vocabulary,
 } from '../../lib/panel-settings';
 import { loadSettings, saveSettings } from '../../lib/panel-settings-client';
@@ -36,7 +38,25 @@ import { PeopleRoles } from './PeopleRoles';
 type Read = { readonly at: 'loading' } | { readonly at: 'failed' } | { readonly at: 'ready' };
 type Saving = 'idle' | 'saving' | 'saved' | 'failed';
 
-const BUILT = PIECES.filter((piece) => piece.kind === 'built');
+// «Miembros» is one piece to whoever reads the settings: the older screen (members) goes
+// with the one the menu opens (gente), switched together.
+const BUILT = PIECES.filter(
+  (piece): piece is Extract<(typeof PIECES)[number], { kind: 'built' }> =>
+    piece.kind === 'built' && piece.id !== 'members',
+);
+
+/** A home's own pieces as its settings draw them (PanelPage reads them from src/data/casa/). */
+export interface HomePieces {
+  readonly community: string;
+  readonly title: string;
+  readonly note: string;
+  readonly items: readonly {
+    readonly id: HomePiece;
+    readonly name: string;
+    readonly icon: 'squares-four' | 'desktop' | 'key' | 'scroll';
+    readonly href: string;
+  }[];
+}
 
 function Settings({
   org,
@@ -47,8 +67,11 @@ function Settings({
   termsVersion,
   locale,
   tab,
+  home,
 }: {
   readonly org: string;
+  /** The home's own pieces, when this organization is a home's. */
+  readonly home?: HomePieces | undefined;
   /** The panel's own words, before any preset: what «Mixto» says. */
   readonly base: PanelMessages;
   readonly panel: PanelContext;
@@ -116,10 +139,11 @@ function Settings({
   const choose = (vocabulary: Vocabulary): void => {
     if (vocabulary !== mine.vocabulary) void save({ vocabulary });
   };
-  const flip = (piece: BuiltPiece): void => {
+  const flip = (piece: BuiltPiece | SwitchablePiece): void => {
+    const together: readonly string[] = piece === 'gente' ? ['gente', 'members'] : [piece];
     const off = isOn(piece, mine.off)
-      ? [...mine.off, piece]
-      : mine.off.filter((candidate) => candidate !== piece);
+      ? [...mine.off.filter((candidate) => !together.includes(candidate)), ...together]
+      : mine.off.filter((candidate) => !together.includes(candidate));
     void save({ off });
   };
   const toggleAiAgent = (): void => {
@@ -176,6 +200,51 @@ function Settings({
               })}
             </ul>
           </section>
+
+          {home && (
+            <section
+              className="tarjeta ajustes-tarjeta"
+              aria-labelledby="settings-home-t"
+              data-settings-home={home.community}
+            >
+              <h2 className="ajustes-h2" id="settings-home-t">
+                <PanelGlyph name="house" size={18} />
+                {home.title}
+              </h2>
+              <p className="saldo-nota">{home.note}</p>
+              <ul className="ajustes-piezas">
+                {home.items.map((piece) => {
+                  const on = isOn(piece.id, mine.off);
+                  return (
+                    <li
+                      key={piece.id}
+                      className="ajustes-pieza"
+                      data-settings-piece={piece.id}
+                      data-on={on ? 'true' : 'false'}
+                    >
+                      <PanelGlyph name={piece.icon} size={18} />
+                      <span className="ajustes-pieza-cuerpo">
+                        <b>
+                          <a href={piece.href}>{piece.name}</a>
+                        </b>
+                        <span>{on ? ui.pieces.on : ui.pieces.off}</span>
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={on}
+                        aria-label={fill(ui.pieces.switchLabel, { piece: piece.name })}
+                        className="gente-interruptor"
+                        disabled={!editable || saving === 'saving'}
+                        onClick={() => flip(piece.id)}
+                        data-metric={`panel-settings-piece-${piece.id}`}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
 
           <section className="tarjeta ajustes-tarjeta" aria-labelledby="settings-words-t">
             <h2 className="ajustes-h2" id="settings-words-t">
@@ -308,9 +377,12 @@ export function PanelAjustes({
   saldoHref,
   saldo,
   people,
+  homes = {},
 }: {
   readonly locale: SupportedLocale;
   readonly words: PanelMessages;
+  /** The homes on this machine, by their organization: their own pieces. */
+  readonly homes?: Readonly<Record<string, HomePieces>>;
   readonly ui: PanelSettingsMessages;
   readonly terms: PanelTermsMessages;
   readonly termsVersion: string;
@@ -377,6 +449,7 @@ export function PanelAjustes({
                 termsVersion={termsVersion}
                 locale={locale}
                 tab={tab}
+                home={homes[team.id]}
               />
             )}
           </div>

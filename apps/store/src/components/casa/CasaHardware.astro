@@ -1,13 +1,15 @@
 ---
 /**
  * «Hardware» of a home: its pantheon (each machine with its name, role and
- * specifications), the whole inventory by zone and what is still to buy.
+ * specifications), the whole inventory by zone and what is still to buy — one list,
+ * the city's (CasaLista).
  */
 import type { Community } from '../../lib/communities';
 import { txt, type HouseData } from '../../lib/house-data';
-import Icon from '../chrome/Icon.astro';
+import { cuenta, slug } from './casa-lista';
+import CasaLista, { type CasaItem } from './CasaLista.astro';
 import CasaPage from './CasaPage.astro';
-import { tonoEstado, tonoHex, tonoPrioridad } from './tonos';
+import { tonoEstado, tonoHex, tonoPrioridad, type Tono } from './tonos';
 
 interface Props {
   community: Community;
@@ -15,11 +17,86 @@ interface Props {
 }
 
 const { community, house } = Astro.props;
-const zonas = [...new Set(house.inventario.map((i) => txt(i, 'zona')))];
 const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-const total = house.compras.reduce((sum, c) => sum + (typeof c['coste'] === 'number' ? c['coste'] : 0), 0);
+const coste = (c: Record<string, unknown>): number | null => (typeof c['coste'] === 'number' ? c['coste'] : null);
+const total = house.compras.reduce((sum, c) => sum + (coste(c) ?? 0), 0);
+const conPrecio = house.compras.filter((c) => coste(c) !== null).length;
 const specs = (row: Record<string, unknown>): readonly [string, string][] =>
   Array.isArray(row['specs']) ? (row['specs'] as [string, string][]) : [];
+const ocre: Tono = 'ocre';
+
+const items: CasaItem[] = [
+  ...house.panteon.map((m, i) => ({
+    id: `m${i}`,
+    href: txt(m, 'url') || undefined,
+    kind: 'Máquina',
+    name: txt(m, 'alias'),
+    icon: 'desktop' as const,
+    fact: txt(m, 'pieza'),
+    text: [
+      txt(m, 'rol'),
+      specs(m)
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(' · '),
+      txt(m, 'ip') && `Dirección: ${txt(m, 'ip')}`,
+      txt(m, 'nota'),
+    ]
+      .filter(Boolean)
+      .join('. '),
+    mark: { label: txt(m, 'estado'), tono: tonoEstado(txt(m, 'estado')) },
+    chips: [
+      { label: txt(m, 'rol').split(/[.,·]/)[0] ?? '', tono: tonoHex(txt(m, 'color')) },
+      ...(m['ver'] !== true ? [{ label: 'por completar', tono: ocre }] : []),
+    ],
+    f: { clase: 'maquina', estado: slug(txt(m, 'estado') || '—') },
+  })),
+  ...house.inventario.map((a, i) => ({
+    id: `a${i}`,
+    kind: `Aparato · ${txt(a, 'zona') || 'sin zona'}`,
+    name: txt(a, 'n'),
+    icon: 'package' as const,
+    fact: txt(a, 'modelo'),
+    text: txt(a, 'papel'),
+    mark: { label: txt(a, 'estado') || '—', tono: tonoEstado(txt(a, 'estado')) },
+    chips: [{ label: txt(a, 'zona') || 'sin zona' }],
+    f: { clase: 'aparato', zona: slug(txt(a, 'zona') || '—'), estado: slug(txt(a, 'estado') || '—') },
+  })),
+  ...house.compras.map((c, i) => {
+    const precio = coste(c);
+    return {
+      id: `c${i}`,
+      kind: 'Compra',
+      name: txt(c, 'concepto'),
+      icon: 'coins' as const,
+      fact: precio === null ? 'sin precio' : euros.format(precio),
+      text: [txt(c, 'para'), txt(c, 'nota')].filter(Boolean).join(' '),
+      mark: { label: txt(c, 'estado') || '—', tono: tonoEstado(txt(c, 'estado')) },
+      chips: txt(c, 'prioridad') ? [{ label: txt(c, 'prioridad'), tono: tonoPrioridad(txt(c, 'prioridad')) }] : [],
+      f: {
+        clase: 'compra',
+        estado: slug(txt(c, 'estado') || '—'),
+        prioridad: slug(txt(c, 'prioridad') || '—'),
+        precio: precio === null ? 'no' : 'si',
+      },
+      sort: precio === null ? {} : { fact: precio },
+    };
+  }),
+];
+const todos = [...house.panteon, ...house.inventario, ...house.compras];
+const grupos = [
+  {
+    id: 'clase',
+    label: 'Qué es',
+    opciones: [
+      { valor: 'maquina', label: 'Máquinas con nombre', n: house.panteon.length },
+      { valor: 'aparato', label: 'Inventario', n: house.inventario.length },
+      { valor: 'compra', label: 'Compras', n: house.compras.length },
+    ],
+  },
+  { id: 'zona', label: 'Zona', opciones: cuenta(house.inventario, (i) => txt(i, 'zona')) },
+  { id: 'estado', label: 'Estado', opciones: cuenta(todos, (x) => txt(x, 'estado')) },
+  { id: 'prioridad', label: 'Prioridad de compra', opciones: cuenta(house.compras, (c) => txt(c, 'prioridad')) },
+];
 ---
 
 <CasaPage
@@ -28,99 +105,18 @@ const specs = (row: Record<string, unknown>): readonly [string, string][] =>
   title="De qué está hecha la casa"
   desc="Las máquinas con nombre propio, todo lo que hay enchufado y lo que falta por comprar."
 >
-  <ul class="casa-cuenta" aria-label="El hardware en cifras">
-    <li><b>{house.panteon.length}</b><span>máquinas con nombre</span></li>
-    <li><b>{house.inventario.length}</b><span>aparatos en el inventario</span></li>
-    <li><b>{house.compras.length}</b><span>compras</span></li>
-    <li><b>{euros.format(total)}</b><span>en compras con precio</span></li>
-  </ul>
-
-  <section aria-labelledby="panteon">
-    <h2 id="panteon"><Icon name="desktop" size={20} />El panteón</h2>
-    <div class="casa-rejilla">
-      {
-        house.panteon.map((m) => (
-          <article class="casa-ficha" data-tono={tonoHex(txt(m, 'color'))}>
-            <span class="casa-mono">{txt(m, 'pieza')}</span>
-            <h3>{txt(m, 'alias')}</h3>
-            <p>{txt(m, 'rol')}</p>
-            <dl>
-              {txt(m, 'ip') && (
-                <>
-                  <dt>Dirección</dt>
-                  <dd>{txt(m, 'ip')}</dd>
-                </>
-              )}
-              {specs(m).map(([k, v]) => (
-                <>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </>
-              ))}
-            </dl>
-            {txt(m, 'nota') && <p class="casa-nota">{txt(m, 'nota')}</p>}
-            <div class="pie">
-              <span class="casa-chip" data-tono={tonoEstado(txt(m, 'estado'))}>{txt(m, 'estado')}</span>
-              {m['ver'] !== true && <span class="casa-chip" data-tono="ocre">por completar</span>}
-            </div>
-          </article>
-        ))
-      }
-    </div>
-  </section>
-
-  <section aria-labelledby="inventario">
-    <h2 id="inventario"><Icon name="package" size={20} />Inventario</h2>
-    <div class="casa-tabla">
-      <table>
-        <thead>
-          <tr><th>Zona</th><th>Nombre</th><th>Modelo</th><th>Papel</th><th>Estado</th></tr>
-        </thead>
-        <tbody>
-          {
-            zonas.flatMap((zona) =>
-              house.inventario
-                .filter((i) => txt(i, 'zona') === zona)
-                .map((i) => (
-                  <tr>
-                    <td>{zona}</td>
-                    <td><b>{txt(i, 'n')}</b></td>
-                    <td>{txt(i, 'modelo')}</td>
-                    <td>{txt(i, 'papel')}</td>
-                    <td><span class="casa-chip" data-tono={tonoEstado(txt(i, 'estado'))}>{txt(i, 'estado')}</span></td>
-                  </tr>
-                )),
-            )
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section aria-labelledby="compras">
-    <h2 id="compras"><Icon name="coins" size={20} />Compras</h2>
-    <div class="casa-tabla">
-      <table>
-        <thead>
-          <tr><th>Qué</th><th>Para qué</th><th>Prioridad</th><th>Estado</th><th>Coste</th></tr>
-        </thead>
-        <tbody>
-          {
-            house.compras.map((c) => (
-              <tr>
-                <td>
-                  <b>{txt(c, 'concepto')}</b>
-                  {txt(c, 'nota') && <><br /><span class="casa-mono">{txt(c, 'nota')}</span></>}
-                </td>
-                <td>{txt(c, 'para')}</td>
-                <td><span class="casa-chip" data-tono={tonoPrioridad(txt(c, 'prioridad'))}>{txt(c, 'prioridad')}</span></td>
-                <td><span class="casa-chip" data-tono={tonoEstado(txt(c, 'estado'))}>{txt(c, 'estado')}</span></td>
-                <td>{typeof c['coste'] === 'number' ? euros.format(c['coste']) : '—'}</td>
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
+  <CasaLista
+    id="hardware"
+    items={items}
+    grupos={grupos}
+    placeholder="Busca una máquina, un modelo, una zona…"
+    cosas="máquinas, aparatos y compras"
+    dato="Modelo o precio"
+    cifras={[
+      { n: house.panteon.length, label: 'máquinas con nombre', filtro: { grupo: 'clase', valor: 'maquina' } },
+      { n: house.inventario.length, label: 'aparatos en el inventario', filtro: { grupo: 'clase', valor: 'aparato' } },
+      { n: house.compras.length, label: 'compras', filtro: { grupo: 'clase', valor: 'compra' } },
+      { n: euros.format(total), label: `en ${conPrecio} compras con precio`, filtro: { grupo: 'precio', valor: 'si' } },
+    ]}
+  />
 </CasaPage>

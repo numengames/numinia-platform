@@ -1,8 +1,8 @@
 ---
-/** The library of a home: its long documents, each opened inside the community. */
+/** The library of a home: its long documents, each opened inside the community. The city's list (CasaLista). */
 import type { Community } from '../../lib/communities';
 import type { HouseData } from '../../lib/house-data';
-import Icon from '../chrome/Icon.astro';
+import CasaLista, { type CasaItem } from './CasaLista.astro';
 import CasaPage from './CasaPage.astro';
 
 interface Props {
@@ -12,6 +12,22 @@ interface Props {
 
 const { community, house } = Astro.props;
 const home = `/es/communities/${community.id}/archivo/`;
+const palabras = (html: string): number => html.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+const items: CasaItem[] = Object.entries(house.documentos).map(([slug, doc]) => {
+  const n = palabras(String((doc as { html?: unknown }).html ?? ''));
+  return {
+    id: slug,
+    href: `${home}biblioteca/${slug}/`,
+    kind: 'Documento',
+    name: doc.t,
+    icon: 'file-text' as const,
+    fact: `${n.toLocaleString('es-ES')} palabras · ${Math.max(1, Math.round(n / 230))} min de lectura`,
+    text: doc.que,
+    chips: [],
+    f: {},
+    sort: { fact: n },
+  };
+});
 ---
 
 <CasaPage
@@ -21,17 +37,12 @@ const home = `/es/communities/${community.id}/archivo/`;
   desc="Los documentos largos de la casa: planes, investigaciones y análisis, completos."
   back={{ href: home, label: 'Archivo' }}
 >
-  <div class="casa-rejilla">
-    {
-      Object.entries(house.documentos).map(([slug, doc]) => (
-        <a class="casa-ficha" href={`${home}biblioteca/${slug}/`}>
-          <h3>
-            <Icon name="book-open" size={20} />
-            {doc.t}
-          </h3>
-          <p>{doc.que}</p>
-        </a>
-      ))
-    }
-  </div>
+  <CasaLista
+    id="biblioteca"
+    items={items}
+    grupos={[]}
+    placeholder="Busca un documento…"
+    cosas="documentos"
+    dato="Extensión"
+  />
 </CasaPage>

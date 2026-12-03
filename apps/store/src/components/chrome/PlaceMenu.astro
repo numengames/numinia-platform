@@ -298,5 +298,20 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
     const label = menu.querySelector<HTMLElement>('[data-runs-label]');
     if (run === undefined && label) label.textContent = label.dataset['asOracle'] ?? label.textContent;
     document.querySelectorAll<HTMLElement>('[data-menu-runs]').forEach((line) => (line.hidden = false));
+    // A home's own rooms that its Ajustes turned off leave its menu (data stays at home).
+    if (menu.querySelector('[data-metric$="-software"]') === null) return;
+    void fetch(`/api/saldo/settings?cuenta=${encodeURIComponent(org)}`, { headers: { accept: 'application/json' } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((json: unknown) => {
+        const settings = (json as { settings?: { off?: unknown } } | null)?.settings;
+        const off = Array.isArray(settings?.off) ? (settings.off as unknown[]) : [];
+        for (const piece of ['software', 'hardware', 'keys', 'archive']) {
+          if (!off.includes(piece)) continue;
+          menu.querySelectorAll<HTMLElement>(`[data-metric$="-${piece}"]`).forEach((line) => {
+            (line.closest('li') ?? line).hidden = true;
+          });
+        }
+      })
+      .catch(() => undefined);
   });
 </script>

@@ -6,7 +6,9 @@
  */
 import type { Community } from '../../lib/communities';
 import { txt, type HouseData } from '../../lib/house-data';
+import Card from '../chrome/Card.astro';
 import Icon from '../chrome/Icon.astro';
+import Cover from '../communities/Cover.astro';
 import '../../styles/casa.css';
 
 interface Props {
@@ -19,10 +21,10 @@ const base = `/es/communities/${community.id}/`;
 const puertas = house.servicios.filter((s) => txt(s, 'url'));
 const icono = (n: string) => house.iconos[n] ?? null;
 const salas = [
-  { href: `${base}software/`, icon: 'squares-four' as const, t: 'Software', d: `${house.software.length} piezas, de dónde vienen y cómo se sale.` },
-  { href: `${base}hardware/`, icon: 'desktop' as const, t: 'Hardware', d: `${house.panteon.length} máquinas con nombre y ${house.compras.length} compras.` },
-  { href: `${base}llaves/`, icon: 'key' as const, t: 'Llaves', d: `${house.secretos.length} llaves y dónde vive cada una.` },
-  { href: `${base}archivo/`, icon: 'archive' as const, t: 'Archivo', d: `${house.misiones.length} misiones, ${house.decisiones.length} decisiones, el Libro y la Biblioteca.` },
+  { href: `${base}software/`, icon: 'squares-four' as const, t: 'Software', f: `${house.servicios.length} servicios · ${house.software.length} piezas`, d: `${house.software.length} piezas, de dónde vienen y cómo se sale.` },
+  { href: `${base}hardware/`, icon: 'desktop' as const, t: 'Hardware', f: `${house.panteon.length + house.inventario.length} aparatos`, d: `${house.panteon.length} máquinas con nombre y ${house.compras.length} compras.` },
+  { href: `${base}llaves/`, icon: 'key' as const, t: 'Llaves', f: `${house.secretos.length} llaves`, d: `${house.secretos.length} llaves y dónde vive cada una.` },
+  { href: `${base}archivo/`, icon: 'archive' as const, t: 'Archivo', f: `${house.misiones.length} misiones · ${house.decisiones.length} decisiones`, d: `${house.misiones.length} misiones, ${house.decisiones.length} decisiones, el Libro y la Biblioteca.` },
 ];
 ---
 
@@ -49,16 +51,12 @@ const salas = [
     }
   </div>
   <p class="casa-nota">Estas puertas solo se abren desde dentro de casa: fuera no responden, y así debe ser.</p>
-  <div class="casa-rejilla">
+  <div class="rejilla">
     {
       salas.map((s) => (
-        <a class="casa-ficha" href={s.href}>
-          <h3>
-            <Icon name={s.icon} size={20} />
-            {s.t}
-          </h3>
-          <p>{s.d}</p>
-        </a>
+        <Card href={s.href} kind="Sala de la casa" name={s.t} factIcon={s.icon} fact={s.f} text={s.d}>
+          <Cover slot="cover" id={`sala-${s.t}`} name={s.t} />
+        </Card>
       ))
     }
   </div>
