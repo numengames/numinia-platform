@@ -1,0 +1,127 @@
+---
+/**
+ * A list's figures, over its bar: how many there are and of what kind. A figure
+ * that names one of the list's filters presses that filter when pressed (and
+ * lights while it is on), so the statistics live inside their numbers and every
+ * list filters the same way. It drives the list's own chips: no second filter.
+ */
+
+export interface Figure {
+  readonly n: string | number;
+  readonly label: string;
+  /** The chip this figure presses (a selector inside the list), if any. */
+  readonly press?: string | undefined;
+  /** For a single-choice filter: the chip that clears it, pressed when the figure is pressed again. */
+  readonly reset?: string | undefined;
+}
+
+interface Props {
+  label: string;
+  figures: readonly Figure[];
+  metric: string;
+}
+
+const { label, figures, metric } = Astro.props;
+---
+
+<ul class="cifras" aria-label={label} data-list-figures>
+  {
+    figures.map((f) =>
+      f.press ? (
+        <li>
+          <button
+            type="button"
+            aria-pressed="false"
+            data-figure-press={f.press}
+            data-figure-reset={f.reset}
+            data-metric={metric}
+          >
+            <b>{f.n}</b>
+            <span>{f.label}</span>
+          </button>
+        </li>
+      ) : (
+        <li>
+          <b>{f.n}</b>
+          <span>{f.label}</span>
+        </li>
+      ),
+    )
+  }
+</ul>
+
+<script>
+  for (const list of document.querySelectorAll<HTMLElement>('[data-list-figures]')) {
+    const scope: ParentNode = list.closest('[data-list-scope]') ?? document;
+    for (const figure of list.querySelectorAll<HTMLButtonElement>('[data-figure-press]')) {
+      const chip = scope.querySelector<HTMLElement>(figure.dataset['figurePress'] ?? '');
+      if (!chip) {
+        figure.disabled = true;
+        continue;
+      }
+      const mirror = (): void => figure.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') ?? 'false');
+      new MutationObserver(mirror).observe(chip, { attributes: true, attributeFilter: ['aria-pressed'] });
+      mirror();
+      figure.addEventListener('click', () => {
+        const reset = figure.dataset['figureReset'];
+        const back = reset ? scope.querySelector<HTMLElement>(reset) : null;
+        if (back && chip.getAttribute('aria-pressed') === 'true') back.click();
+        else chip.click();
+      });
+    }
+  }
+</script>
+
+<style>
+  .cifras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cifras li {
+    display: flex;
+  }
+  .cifras li > :is(button, b) {
+    font: inherit;
+  }
+  .cifras li,
+  .cifras button {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .cifras button {
+    display: flex;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 8px;
+    padding: 4px 8px;
+    margin: -4px -8px;
+    transition: background 0.2s var(--ciclo);
+  }
+  .cifras button:hover,
+  .cifras button[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--texto) 8%, transparent);
+  }
+  .cifras button[aria-pressed='true'] b {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .cifras button:disabled {
+    cursor: default;
+  }
+  .cifras b {
+    font-size: 1.8rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .cifras span {
+    color: var(--texto-2);
+    font-size: 0.85rem;
+  }
+</style>

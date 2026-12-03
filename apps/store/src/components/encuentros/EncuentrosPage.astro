@@ -35,6 +35,8 @@ import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
 import FilterFold from '../chrome/FilterFold.astro';
 import Icon from '../chrome/Icon.astro';
 import ListBar from '../chrome/ListBar.astro';
+import ListFigures from '../chrome/ListFigures.astro';
+import { LIST_FIGURES_UI } from '../../i18n/list-figures';
 import Countdown from '../communities/Countdown.astro';
 import RitualsLive from './RitualsLive.astro';
 import EncounterMonths from './EncounterMonths.astro';
@@ -90,6 +92,22 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
       <Discover label={dw.encounter} open={dw.openEncounter} items={discover} metric="encuentros-discover" />
     </div>
   </div>
+
+  <ListFigures
+    label={LIST_FIGURES_UI[locale].label.replace('{list}', t.title)}
+    metric="encuentros-figure"
+    figures={[
+      { n: coming.length, label: LIST_FIGURES_UI[locale].encounters, press: modes.length > 1 ? '[data-enc-mode=""]' : undefined },
+      ...(modes.length > 1
+        ? modes.map((mode) => ({
+            n: coming.filter((ritual) => ritual.mode === mode).length,
+            label: ui.modes[mode].toLowerCase(),
+            press: `[data-enc-mode="${mode}"]`,
+            reset: '[data-enc-mode=""]',
+          }))
+        : []),
+    ]}
+  />
 
   <ListBar id="enc-q" label={t.searchLabel} placeholder={t.searchPlaceholder} metric="encuentros-search">
     <OwnSwitch

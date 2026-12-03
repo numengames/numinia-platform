@@ -34,7 +34,7 @@ import { PIECES, type BuiltPiece } from '../../lib/panel';
 import { PanelMiembros } from './PanelMiembros';
 import { PanelAgentes } from './PanelAgentes';
 import { PanelAjustes, type HomePieces } from './PanelAjustes';
-import { HOUSE_ACCOUNTS } from '../../lib/house-data';
+import { HOUSE_ACCOUNTS, isHouse } from '../../lib/house-data';
 import { PanelRoles } from './PanelRoles';
 import { PanelSedes } from './PanelSedes';
 import PanelSummary from './PanelSummary.astro';
@@ -65,23 +65,27 @@ const saldoHref = localeHref(locale, '/saldo/');
 const homeHref = localeHref(locale, '/panel/');
 // Which community each organization is of, for Members' «Peticiones».
 const communities = face === 'members' || face === 'gente' ? await communityOfAccount(REGISTER) : {};
-// The homes on this machine (src/data/casa/): their own pieces, switched in Ajustes like the rest.
-// The home's rooms speak Spanish only for now: their names here are the menu's.
+// Every community's own rooms (Software, Hardware, Llaves; a home's Archivo too),
+// switched in Ajustes like the panel's pieces. They speak Spanish only for now.
+const roomsOf: Record<string, string> =
+  face === 'settings' ? { ...(await communityOfAccount(REGISTER)), ...HOUSE_ACCOUNTS } : {};
 const homes: Record<string, HomePieces> = Object.fromEntries(
-  Object.entries(HOUSE_ACCOUNTS).map(([account, community]) => {
+  Object.entries(roomsOf).map(([account, community]) => {
     const name = REGISTER.find((entry) => entry.id === community)?.name ?? community;
     const room = (path: string): string => `/es/communities/${community}/${path}`;
     return [
       account,
       {
         community,
-        title: `Piezas de ${name}`,
-        note: 'Las salas propias de la casa. Lo que apagues sale del menú de la comunidad; sus datos siguen en casa.',
+        title: `Salas de ${name}`,
+        note: 'Las salas de la comunidad. Lo que apagues sale de su menú; lo apuntado se guarda.',
         items: [
           { id: 'software', name: 'Software', icon: 'squares-four', href: room('software/') },
           { id: 'hardware', name: 'Hardware', icon: 'desktop', href: room('hardware/') },
           { id: 'keys', name: 'Llaves', icon: 'key', href: room('llaves/') },
-          { id: 'archive', name: 'Archivo', icon: 'scroll', href: room('archivo/') },
+          ...(isHouse(community)
+            ? [{ id: 'archive' as const, name: 'Archivo', icon: 'scroll' as const, href: room('archivo/') }]
+            : []),
         ],
       },
     ] as const;

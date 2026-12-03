@@ -1,12 +1,13 @@
 ---
 import CasaLlaves from '../../../../components/casa/CasaLlaves.astro';
 import { COMMUNITIES } from '../../../../components/communities/register';
-import { HOUSE_IDS, houseOf } from '../../../../lib/house-data';
+import { inventoryOf } from '../../../../lib/house-data';
 
+// A piece of every community: one with nothing written yet shows an empty room.
 export function getStaticPaths() {
-  return COMMUNITIES.filter((c) => HOUSE_IDS.includes(c.id)).map((community) => ({
+  return COMMUNITIES.map((community) => ({
     params: { id: community.id },
-    props: { community, house: houseOf(community.id)! },
+    props: { community, house: inventoryOf(community.id) },
   }));
 }
 

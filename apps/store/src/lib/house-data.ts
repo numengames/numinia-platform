@@ -106,6 +106,35 @@ export function houseOf(id: string): HouseData | null {
   return HOUSES[id] ?? null;
 }
 
+/**
+ * Software, Hardware and Keys are pieces every community has: one without its own
+ * file on this machine reads an empty inventory, and its rooms say so.
+ */
+export const EMPTY_HOUSE: HouseData = {
+  meta: {},
+  valores: [],
+  principios: [],
+  paleta: [],
+  panteon: [],
+  compras: [],
+  servicios: [],
+  licencias: {},
+  software: [],
+  secretos: [],
+  misiones: [],
+  decisiones: [],
+  inventario: [],
+  biblioteca: [],
+  lecturas: {},
+  documentos: {},
+  iconos: {},
+};
+
+/** A community's inventory: its home file's, or an empty one. */
+export function inventoryOf(id: string): HouseData {
+  return HOUSES[id] ?? EMPTY_HOUSE;
+}
+
 /** A field as text: the JSON is the home's own, so a missing field reads as empty. */
 export function txt(row: HouseRow, field: string): string {
   const value = row[field];

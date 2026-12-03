@@ -388,16 +388,13 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
       '/panel/encuentros/',
     ),
     open('worlds', '#mundos', 'planet', w.worlds, '/panel/sedes/'),
-    // A home (local trial «Tessera»): what it runs on, what it is built of and where its keys live;
-    // its archive is a room of its own, with missions, decisions and its books inside.
-    ...(id !== null && isHouse(id)
-      ? [
-          open('software', 'software/', 'squares-four', w.software),
-          open('hardware', 'hardware/', 'desktop', w.hardware),
-          open('keys', 'llaves/', 'key', w.keys),
-          open('archive', 'archivo/', 'archive', w.archive),
-        ]
-      : [open('archive', '#archivo', 'archive', w.archive)]),
+    // Every community: what it runs on, what it is built of and where its keys live
+    // (pieces its Ajustes may turn off). A home's archive is a room of its own, with
+    // missions, decisions and its books inside; the rest keep theirs on the cover.
+    open('software', 'software/', 'squares-four', w.software),
+    open('hardware', 'hardware/', 'desktop', w.hardware),
+    open('keys', 'llaves/', 'key', w.keys),
+    open('archive', id !== null && isHouse(id) ? 'archivo/' : '#archivo', 'archive', w.archive),
     open('terms', 'normas/', 'scroll', w.terms),
     item('summary', '/panel/', 'chart-bar', w.summary, 'own', runs),
     item('agents', '/panel/agentes/', 'robot', w.agents, 'own', runs),

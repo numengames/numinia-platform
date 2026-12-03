@@ -12,6 +12,7 @@ import Card from '../chrome/Card.astro';
 import FilterFold from '../chrome/FilterFold.astro';
 import Icon from '../chrome/Icon.astro';
 import ListBar from '../chrome/ListBar.astro';
+import ListFigures from '../chrome/ListFigures.astro';
 import ListHead from '../chrome/ListHead.astro';
 import Cover from '../communities/Cover.astro';
 import type { Grupo } from './casa-lista';
@@ -63,20 +64,31 @@ interface Props {
 
 const { id, items, grupos, cifras = [], placeholder, cosas, dato } = Astro.props;
 const conMarca = items.some((item) => item.mark !== undefined);
+const enPliegue = new Set(grupos.flatMap((g) => g.opciones.map((o) => `${g.id}=${o.valor}`)));
+const sueltos = cifras.flatMap((c) =>
+  c.filtro && !enPliegue.has(`${c.filtro.grupo}=${c.filtro.valor}`) ? [c.filtro] : [],
+);
 ---
 
-<div class="casa-lista" data-casa-filtro={id}>
+<div class="casa-lista" data-casa-filtro={id} data-list-scope>
   {
     cifras.length > 0 && (
-      <ul class="casa-cuenta" aria-label={`${cosas} en cifras`}>
-        {cifras.map((c) => (
-          <li data-casa-f={c.filtro?.grupo} data-valor={c.filtro?.valor}>
-            <b>{c.n}</b>
-            <span>{c.label}</span>
-          </li>
-        ))}
-      </ul>
+      <ListFigures
+        label={`${cosas} en cifras`}
+        metric={`casa-${id}-figure`}
+        figures={cifras.map((c) => ({
+          n: c.n,
+          label: c.label,
+          press: c.filtro && `[data-casa-f="${c.filtro.grupo}"][data-valor="${c.filtro.valor}"]`,
+        }))}
+      />
     )
+  }
+  {/* A figure's filter that the fold does not offer still needs its chip to press. */}
+  {
+    sueltos.map((c) => (
+      <button type="button" hidden data-casa-f={c.grupo} data-valor={c.valor} aria-pressed="false" />
+    ))
   }
 
   <ListBar id={`${id}-q`} label={`Buscar ${cosas}`} placeholder={placeholder} metric={`casa-${id}-search`}>
@@ -187,7 +199,9 @@ const conMarca = items.some((item) => item.mark !== undefined);
       })
     }
   </div>
-  <p class="vacio casa-vacio" data-casa-vacio hidden>Nada coincide con lo que buscas.</p>
+  <p class="vacio casa-vacio" data-casa-vacio hidden={items.length > 0}>
+    {items.length > 0 ? 'Nada coincide con lo que buscas.' : `Esta comunidad aún no ha apuntado ${cosas}.`}
+  </p>
 </div>
 
 <script>
@@ -199,19 +213,6 @@ const conMarca = items.some((item) => item.mark !== undefined);
     const rejilla = raiz.querySelector<HTMLElement>('[data-casa-rejilla]');
     const elegidos = new Map<string, Set<string>>();
     const sinAcentos = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-
-    // A figure that names a facet becomes a button that filters by it.
-    for (const cifra of raiz.querySelectorAll<HTMLElement>('.casa-cuenta [data-casa-f]')) {
-      cifra.setAttribute('role', 'button');
-      cifra.tabIndex = 0;
-      cifra.setAttribute('aria-pressed', 'false');
-      cifra.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          cifra.click();
-        }
-      });
-    }
 
     const aplicar = (): void => {
       const q = sinAcentos(caja?.value.trim() ?? '');
@@ -362,20 +363,5 @@ const conMarca = items.some((item) => item.mark !== undefined);
     :global(.casa-rejilla-lista[data-view='list'] .cuerpo > .tipo) {
       display: none;
     }
-  }
-  :global(.casa-cuenta [data-casa-f]) {
-    cursor: pointer;
-    border-radius: 8px;
-    padding: 4px 8px;
-    margin: -4px -8px;
-    transition: background 0.2s var(--ciclo);
-  }
-  :global(.casa-cuenta [data-casa-f]:hover),
-  :global(.casa-cuenta [data-casa-f][aria-pressed='true']) {
-    background: var(--interactivo-hover, color-mix(in srgb, var(--texto) 8%, transparent));
-  }
-  :global(.casa-cuenta [data-casa-f][aria-pressed='true'] b) {
-    text-decoration: underline;
-    text-underline-offset: 4px;
   }
 </style>

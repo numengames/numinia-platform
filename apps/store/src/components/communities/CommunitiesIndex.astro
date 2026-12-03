@@ -43,6 +43,8 @@ import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
 import FilterFold from '../chrome/FilterFold.astro';
 import Icon from '../chrome/Icon.astro';
 import ListBar from '../chrome/ListBar.astro';
+import ListFigures from '../chrome/ListFigures.astro';
+import { LIST_FIGURES_UI } from '../../i18n/list-figures';
 import ListHead from '../chrome/ListHead.astro';
 import { LIST_HEAD_UI } from '../../i18n/list-head';
 import CommunityCard from './CommunityCard.astro';
@@ -83,6 +85,8 @@ for (const community of others) {
 }
 const places = PLACE_IDS.filter((place) => (counts.get(place) ?? 0) > 0);
 const placesWithSomeone = places.filter((place) => place !== 'tba').length;
+const lf = LIST_FIGURES_UI[locale];
+const comingCount = RITUALS.filter((ritual) => Date.parse(ritual.start) > Date.now()).length;
 
 const you = YOU_UI[locale];
 const lh = LIST_HEAD_UI[locale];
@@ -131,6 +135,19 @@ const lead = mine ? ui.belongLead : ui.indexLead;
     )
   }
   <div class="lista-cuerpo" data-session-in={mine ? '' : undefined} hidden={mine}>
+  {
+    !mine && (
+      <ListFigures
+        label={lf.label.replace('{list}', title)}
+        metric="communities-figure"
+        figures={[
+          { n: others.length, label: lf.communities, press: '[data-filters] [data-place=""]' },
+          { n: placesWithSomeone, label: lf.places },
+          { n: comingCount, label: lf.comingEncounters },
+        ]}
+      />
+    )
+  }
   <ListBar
     label={ui.searchLabel}
     placeholder={ui.searchPlaceholder}

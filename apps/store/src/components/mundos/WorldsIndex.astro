@@ -37,6 +37,8 @@ import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
 import ListHead from '../chrome/ListHead.astro';
 import { LIST_HEAD_UI } from '../../i18n/list-head';
 import ListBar from '../chrome/ListBar.astro';
+import ListFigures from '../chrome/ListFigures.astro';
+import { LIST_FIGURES_UI } from '../../i18n/list-figures';
 import { loadWorldIndex } from './world-index-data';
 import WorldCard from './WorldCard.astro';
 import '../../styles/communities.css';
@@ -122,6 +124,20 @@ const chipName = {
     )
   }
 
+  {
+    cards.length > 0 && (
+      <ListFigures
+        label={LIST_FIGURES_UI[locale].label.replace('{list}', title)}
+        metric="worlds-figure"
+        figures={chips.map((chip) => ({
+          n: chip.count,
+          label: chip.id === 'all' ? LIST_FIGURES_UI[locale].worlds : chipName[chip.id].toLowerCase(),
+          press: `[data-world-filter="${chip.id}"]`,
+          reset: chip.id === 'all' ? undefined : '[data-world-filter="all"]',
+        }))}
+      />
+    )
+  }
   {
     (cards.length > 0 || own === 'ok') && (
       <ListBar id="world-q" label={a.worldsSearchLabel} placeholder={a.worldsSearchPlaceholder} metric="worlds-search">
