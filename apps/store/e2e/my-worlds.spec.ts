@@ -138,7 +138,7 @@ test.describe('signed in', () => {
     await expect(name).toHaveAttribute('href', '/es/communities/numen-games/');
     await expect(group.locator('[data-world-card]')).toHaveCount(3);
     await expect(group.locator('[data-metric="worlds-card-enter"]').first()).toBeVisible();
-    await expect(group.locator('[data-metric="worlds-card-page"]').first()).toHaveAttribute(
+    await expect(group.locator('[data-metric="worlds-card-title"]').first()).toHaveAttribute(
       'href',
       /\/es\/mundos\/[a-z-]+\/$/,
     );

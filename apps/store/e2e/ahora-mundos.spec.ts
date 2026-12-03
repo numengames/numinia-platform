@@ -96,7 +96,7 @@ test.describe('Mundos, the index of worlds', () => {
       page.locator('[data-world-card="alchemists-tower"] [data-metric="worlds-card-title"]'),
     ).toHaveText('Alchemists Tower');
     await expect(
-      page.locator('[data-world-card="agora-plaza"] [data-metric="worlds-card-page"]'),
+      page.locator('[data-world-card="agora-plaza"] [data-metric="worlds-card-title"]'),
     ).toHaveAttribute('href', '/es/mundos/agora-plaza/');
     // Every card's community leads to its page.
     await expect(
