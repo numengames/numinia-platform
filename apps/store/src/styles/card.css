@@ -1,0 +1,142 @@
+/*
+ * The one card of the platform (2026-12-03): a community, an encounter, a
+ * world or a server is drawn with the same parts in the same order — picture
+ * (the state over it), what it is, name, one fact with its icon, text, and a
+ * foot pinned to the bottom: your part in it and a live fact on the left, one
+ * action on the right. Name and text are cut to a fixed number of lines, so
+ * every card of a row measures the same. Two sizes: the list's, and the short
+ * one (no text) of the Oracle's rooms and the rows that slide.
+ * Global on purpose: a card a script builds in the browser is drawn alike.
+ */
+.tarjeta.pieza .cuerpo {
+  padding: var(--s4) 18px 14px;
+  gap: 6px;
+}
+.tarjeta.pieza .tipo {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--texto-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tarjeta.pieza h3 {
+  line-height: 1.25;
+  min-height: 2.5em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.tarjeta.pieza .dato {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  color: var(--texto-2);
+  font-size: 0.9rem;
+}
+.tarjeta.pieza .dato > .icono {
+  flex: none;
+}
+.tarjeta.pieza .dato > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tarjeta.pieza .desc {
+  margin: var(--s1) 0 0;
+  color: var(--texto-2);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  min-height: 4.5em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+/* The state, over the picture: it never adds a row, so no card grows by it. */
+.tarjeta.pieza {
+  position: relative;
+}
+.tarjeta.pieza > .marcas {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  margin: 0;
+}
+.tarjeta.pieza > .marcas .chip {
+  background: var(--superficie);
+}
+.tarjeta.pieza .pie {
+  margin-top: auto;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--linea);
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  font-size: 0.85rem;
+  color: var(--texto-2);
+}
+.tarjeta.pieza .pie-vivo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.tarjeta.pieza .pie-vivo > .icono {
+  flex: none;
+}
+.tarjeta.pieza .pie-vivo > span {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+}
+/* The short size: no text, the name on one line. */
+.tarjeta.pieza.corta .cuerpo {
+  padding: var(--s3) 14px 10px;
+  gap: 4px;
+}
+.tarjeta.pieza.corta h3 {
+  font-size: 1rem;
+  min-height: 0;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+.tarjeta.pieza.corta .desc {
+  display: none;
+}
+.tarjeta.pieza.corta .pie {
+  min-height: 44px;
+  padding-top: var(--s2);
+}
+/* Drawn as a row of a list, a card keeps no fixed heights and no foot line. */
+.rejilla[data-view='list'] .tarjeta.pieza h3,
+.rejilla[data-view='list'] .tarjeta.pieza .pie {
+  min-height: 0;
+  border-top: 0;
+}
+/* Your part in a thing of yours, under its card: the same chip everywhere. */
+.franja-tuya .papel {
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--verdemar) 60%, transparent);
+  border-radius: 9999px;
+  color: var(--verdemar);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}

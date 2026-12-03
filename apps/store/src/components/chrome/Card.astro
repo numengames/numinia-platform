@@ -1,0 +1,66 @@
+---
+/**
+ * The one card of the platform (2026-12-03): whatever the thing is — a
+ * community, an encounter, a world, a server — it is drawn with the same
+ * parts in the same order, and the whole card leads to its page. Each kind
+ * only fills the holes: the picture (slot `cover`) and the state over it (slot `marks`), what it is, its name, one
+ * fact with its icon, its text, and the foot (slot `foot`: a live fact; slot
+ * `act`: one action). `marks` names the fields a script may rewrite
+ * (`data-card`). The look lives in styles/card.css.
+ */
+import type { ComponentProps, HTMLAttributes } from 'astro/types';
+import Icon from './Icon.astro';
+import '../../styles/card.css';
+
+interface Marks {
+  readonly kind?: string;
+  readonly name?: string;
+  readonly fact?: string;
+  readonly text?: string;
+}
+
+interface Props extends HTMLAttributes<'a'> {
+  href: string;
+  kind: string;
+  name: string;
+  factIcon: ComponentProps<typeof Icon>['name'];
+  fact: string;
+  text?: string | undefined;
+  /** The language the kind and the text are written in, when it is not the page's. */
+  kindLang?: string | undefined;
+  textLang?: string | undefined;
+  /** list — the size of the lists; short — no text, for rooms and rows that slide. */
+  size?: 'list' | 'short';
+  marks?: Marks;
+}
+
+const {
+  href,
+  kind,
+  name,
+  factIcon,
+  fact,
+  text,
+  kindLang,
+  textLang,
+  size = 'list',
+  marks = {},
+  class: extra,
+  ...rest
+} = Astro.props;
+---
+
+<a class:list={['tarjeta', 'pieza', { corta: size === 'short' }, extra]} href={href} {...rest}>
+  <slot name="cover" />
+  <slot name="marks" />
+  <div class="cuerpo">
+    <span class="tipo" data-card={marks.kind} data-card-lang={kindLang}>{kind}</span>
+    <h3 data-card={marks.name}>{name}</h3>
+    <span class="dato"><Icon name={factIcon} size={14} /><span data-card={marks.fact}>{fact}</span></span>
+    {text !== undefined && <p class="desc" data-card={marks.text} data-card-lang={textLang}>{text}</p>}
+    <span class="pie">
+      <span class="pie-vivo"><slot name="foot" /></span>
+      <slot name="act" />
+    </span>
+  </div>
+</a>

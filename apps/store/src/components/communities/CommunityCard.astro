@@ -1,12 +1,14 @@
 ---
 /**
- * A community as a card: its picture or monogram, what it is, its name,
- * where it is from, a line about it, its marks, and its next ritual.
+ * A community as a card: it fills the platform's one card (chrome/Card.astro)
+ * with its picture or monogram, what it is, its name, where it is from, a
+ * line about it, its marks and, at the foot, its next encounter.
  */
 import type { Community, Ritual } from '../../lib/communities';
 import { nextRitualOf, pick, placesLine, ritualEndMs, ritualsOf, held, whenShort, yearOf } from '../../lib/communities';
 import { fill, type CommunitiesMessages } from '../../i18n/communities';
 import { cardLang } from '../../lib/community-overlay';
+import Card from '../chrome/Card.astro';
 import Icon from '../chrome/Icon.astro';
 import Cover from './Cover.astro';
 
@@ -43,9 +45,17 @@ if (next) {
 }
 ---
 
-<a
-  class="tarjeta com"
+<Card
+  class="com"
   href={href ?? `${prefix}/communities/${community.id}/`}
+  kind={pick(community.kind, locale)}
+  kindLang={cardLang(community.kind, locale)}
+  name={community.name}
+  factIcon="map-pin"
+  fact={placesLine(community.places, locale)}
+  text={pick(community.summary, locale)}
+  textLang={cardLang(community.summary, locale)}
+  marks={{ kind: 'kind', name: 'name', fact: 'places', text: 'summary' }}
   data-metric="community-card"
   data-community={community.id}
   data-search={searchText}
@@ -55,67 +65,23 @@ if (next) {
   data-sort-place={placesLine(community.places, locale)}
   data-sort-next={next ? Date.parse(next.start) : undefined}
 >
-  <Cover id={community.id} name={community.name} image={image} />
-  <div class="cuerpo">
-    <span class="tipo" data-card="kind" data-card-lang={cardLang(community.kind, locale)}>
-      {pick(community.kind, locale)}
-    </span>
-    <h3 data-card="name">{community.name}</h3>
-    <span class="lugar"><Icon name="map-pin" size={14} /><span data-card="places">{placesLine(community.places, locale)}</span></span>
-    <p class="desc" data-card="summary" data-card-lang={cardLang(community.summary, locale)}>
-      {pick(community.summary, locale)}
-    </p>
-    {
-      (community.state === 'founder' || community.operator) && (
-        <span class="fila marcas">
-          {community.state === 'founder' && <span class="chip ambar">{ui.founder}</span>}
-          {community.operator && <span class="chip turquesa">{fill(ui.runBy, { x: community.operator })}</span>}
-        </span>
-      )
-    }
-    <span class="pie">
-      <Icon name="calendar-blank" size={14} />
-      <span>{footLine}<span class="falta" data-countdown={footCountdown} data-countdown-end={footEnd}></span></span>
-    </span>
-  </div>
-</a>
+  <Cover slot="cover" id={community.id} name={community.name} image={image} />
+  {
+    (community.state === 'founder' || community.operator) && (
+      <span slot="marks" class="fila marcas">
+        {community.state === 'founder' && <span class="chip ambar">{ui.founder}</span>}
+        {community.operator && <span class="chip turquesa">{fill(ui.runBy, { x: community.operator })}</span>}
+      </span>
+    )
+  }
+  <Fragment slot="foot">
+    <Icon name="calendar-blank" size={14} />
+    <span title={footLine}>{footLine}<span class="falta" data-countdown={footCountdown} data-countdown-end={footEnd}></span></span>
+  </Fragment>
+</Card>
 
 <style>
-  .tipo {
-    font-family: var(--mono);
-    font-size: 0.7rem;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--texto-2);
-  }
-  .lugar {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    color: var(--texto-2);
-    font-size: 0.9rem;
-  }
-  .desc {
-    color: var(--texto-2);
-    font-size: 0.95rem;
-    margin: var(--s1) 0 0;
-  }
-  .marcas {
-    margin-top: var(--s2);
-  }
-  .pie {
-    margin-top: auto;
-    padding-top: var(--s3);
-    font-size: 0.875rem;
-    color: var(--texto-2);
-    display: flex;
-    gap: 6px;
-    align-items: flex-start;
-  }
-  .pie .icono {
-    margin-top: 3px;
-  }
-  .falta:not(:empty)::before {
+  :global(.tarjeta.com .falta:not(:empty))::before {
     content: ' · ';
   }
 </style>
