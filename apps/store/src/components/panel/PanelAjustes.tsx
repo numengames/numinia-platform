@@ -54,7 +54,14 @@ export interface HomePieces {
     readonly id: HomePiece;
     readonly name: string;
     readonly icon:
-      'squares-four' | 'desktop' | 'package' | 'key' | 'scroll' | 'share-network' | 'paw-print';
+      | 'squares-four'
+      | 'desktop'
+      | 'package'
+      | 'key'
+      | 'scroll'
+      | 'share-network'
+      | 'paw-print'
+      | 'car';
     readonly href: string;
   }[];
 }

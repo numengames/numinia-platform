@@ -16,6 +16,7 @@ import { houseOf, isHouse, writableHome, type HouseData } from '../../../lib/hou
 import {
   AccionInvalida,
   MASCOTA,
+  VEHICULO,
   aplicar,
   filaDeObjeto,
   type Accion,
@@ -24,7 +25,17 @@ import {
 
 export const prerender = false;
 
-const ACCIONES = new Set(['objeto', 'cuidado', 'hecho', 'renovacion', 'papel', 'animal', 'sexado']);
+const ACCIONES = new Set([
+  'objeto',
+  'cuidado',
+  'hecho',
+  'renovacion',
+  'papel',
+  'animal',
+  'sexado',
+  'vehiculo',
+  'kilometros',
+]);
 const COPIAS = 30;
 
 const json = (status: number, body: unknown): Response =>
@@ -70,7 +81,7 @@ export const POST: APIRoute = async ({ cookies, request }) => {
       body as unknown as Accion,
       // An animal's address names its row among the pets; any other, the inventory's.
       (datos, objeto) =>
-        objeto.startsWith(MASCOTA)
+        objeto.startsWith(MASCOTA) || objeto.startsWith(VEHICULO)
           ? filaDeObjeto(datos, objeto)
           : (filaPropia(datos as unknown as HouseData, objeto) as Record<string, unknown> | null),
     );
@@ -96,8 +107,10 @@ export const POST: APIRoute = async ({ cookies, request }) => {
   const raiz = `/es/communities/${id}/`;
   if (body.accion === 'animal')
     return json(200, { ok: true, id: hecho.id, href: `${raiz}${MASCOTA}${hecho.id}/` });
+  if (body.accion === 'vehiculo')
+    return json(200, { ok: true, id: hecho.id, href: `${raiz}${VEHICULO}${hecho.id}/` });
   const objeto = String(body['objeto'] ?? '');
-  if (objeto.startsWith(MASCOTA))
+  if (objeto.startsWith(MASCOTA) || objeto.startsWith(VEHICULO))
     return json(200, { ok: true, id: hecho.id, href: `${raiz}${objeto}/` });
   if (body.accion === 'objeto') {
     const nueva = hecho.datos.inventario?.[hecho.datos.inventario.length - 1];

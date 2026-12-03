@@ -85,6 +85,7 @@ const homes: Record<string, HomePieces> = Object.fromEntries(
           { id: 'keys', name: 'Llaves', icon: 'key', href: room('llaves/') },
           { id: 'plans', name: 'Planos', icon: 'share-network', href: room('planos/') },
           { id: 'pets', name: 'Mascotas', icon: 'paw-print', href: room('mascotas/') },
+          { id: 'vehicles', name: 'Vehículos', icon: 'car', href: room('vehiculos/') },
           ...(isHouse(community)
             ? [{ id: 'archive' as const, name: 'Archivo', icon: 'scroll' as const, href: room('archivo/') }]
             : []),

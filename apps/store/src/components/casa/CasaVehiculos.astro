@@ -1,0 +1,119 @@
+---
+/**
+ * «Vehículos» of a community: one card each with its own photo (or the scene), its
+ * make and model, its plate and odometer, and the state of its care and renewals
+ * (inspection, insurance, servicing). One list, the city's (CasaLista); each figure
+ * is a filter. A member adds vehicles here; they are written to the community's own
+ * file on this machine, never uploaded.
+ */
+import type { Community } from '../../lib/communities';
+import { txt, type HouseData } from '../../lib/house-data';
+import {
+  ESTADO_CUIDADO,
+  cuidadosDe,
+  estadoFecha,
+  hoyIso,
+  peorEstado,
+  proximaDe,
+  renovacionesDe,
+  type EstadoCuidado,
+} from '../../lib/inventario';
+import { TIPO, fotosVehiculo, kmLinea, modeloLinea, tipoDe, vehiculosDe } from '../../lib/vehiculos';
+import { cuenta } from './casa-lista';
+import CasaAltaVehiculo from './CasaAltaVehiculo.astro';
+import CasaLista, { type CasaItem } from './CasaLista.astro';
+import CasaPage from './CasaPage.astro';
+import type { Tono } from './tonos';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+  escribible?: boolean;
+}
+
+const { community, house, escribible = false } = Astro.props;
+const base = `/es/communities/${community.id}/vehiculos/`;
+const hoy = hoyIso();
+const TONO_CUIDADO: Readonly<Record<EstadoCuidado, Tono>> = {
+  vencido: 'terracota',
+  pronto: 'ocre',
+  'al-dia': 'salvia',
+  'sin-fecha': 'azul',
+};
+const vehiculos = vehiculosDe(house);
+
+const items: CasaItem[] = vehiculos.map((v, i) => {
+  const r = v.row;
+  const foto = fotosVehiculo(r)[0];
+  const renov = renovacionesDe(r);
+  const estadoC = peorEstado([
+    ...cuidadosDe(r).map((c) => estadoFecha(proximaDe(c), hoy)),
+    ...renov.map((x) => estadoFecha(x.fecha, hoy)),
+  ]);
+  // The nearest renewal (its inspection, its insurance) is what the card says.
+  const proxima = [...renov].sort((a, b) => a.fecha.localeCompare(b.fecha)).find((x) => x.fecha >= hoy);
+  const largo = (iso: string) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+  return {
+    id: `v${i}`,
+    href: `${base}${v.id}/`,
+    kind: TIPO[tipoDe(r)],
+    name: v.name,
+    icon: 'car' as const,
+    image: foto ? { src: foto.src, alt: foto.t || v.name } : undefined,
+    fact: txt(r, 'matricula'),
+    text: [modeloLinea(r), kmLinea(r), proxima ? `${proxima.que}: ${largo(proxima.fecha)}` : ''].filter(Boolean).join(' · '),
+    ...(estadoC
+      ? { mark: { label: estadoC === 'al-dia' ? 'Al día' : ESTADO_CUIDADO[estadoC], tono: TONO_CUIDADO[estadoC] } }
+      : {}),
+    chips: [...(txt(r, 'conductor') ? [{ label: txt(r, 'conductor') }] : [])],
+    f: { tipo: tipoDe(r), cuidado: estadoC ?? 'ninguno' },
+  };
+});
+
+const porCuidado = (e: string) => items.filter((i) => i.f['cuidado'] === e).length;
+const grupos = [
+  { id: 'tipo', label: 'Tipo', opciones: cuenta(vehiculos.map((v) => v.row), (r) => TIPO[tipoDe(r)]) },
+  {
+    id: 'cuidado',
+    label: 'Revisiones y papeles',
+    opciones: [
+      { valor: 'vencido', label: 'Toca ya', n: porCuidado('vencido') },
+      { valor: 'pronto', label: 'Toca en 30 días', n: porCuidado('pronto') },
+      { valor: 'al-dia', label: 'Al día', n: porCuidado('al-dia') },
+      { valor: 'ninguno', label: 'Nada apuntado', n: porCuidado('ninguno') },
+    ].filter((o) => o.n > 0),
+  },
+];
+---
+
+<CasaPage
+  community={community}
+  eyebrow="Vehículos"
+  title={`Los vehículos de ${community.name}`}
+  desc="Cada vehículo con su ficha, sus kilómetros y sus papeles. La ITV, el seguro y las revisiones caen en el Calendario."
+>
+  {escribible && <CasaAltaVehiculo community={community} />}
+  {
+    items.length === 0 ? (
+      <p class="casa-nota">Todavía no hay ningún vehículo apuntado.</p>
+    ) : (
+      <CasaLista
+        id="vehiculos"
+        items={items}
+        grupos={grupos}
+        placeholder="Busca un vehículo, una matrícula, un modelo…"
+        cosas="vehículos"
+        dato="Matrícula"
+        cifras={[
+          { n: items.length, label: items.length === 1 ? 'vehículo' : 'vehículos' },
+          {
+            n: porCuidado('vencido') + porCuidado('pronto'),
+            label: 'con algo que hacer pronto',
+            filtro: { grupo: 'cuidado', valor: porCuidado('vencido') > 0 ? 'vencido' : 'pronto' },
+          },
+        ]}
+      />
+    )
+  }
+</CasaPage>

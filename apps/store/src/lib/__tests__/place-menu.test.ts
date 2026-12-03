@@ -120,6 +120,7 @@ const LINES = [
   'keys',
   'plans',
   'pets',
+  'vehicles',
   'archive',
   'terms',
   'summary',

@@ -200,6 +200,8 @@ export interface Datos {
   papeles?: Papel[];
   /** The animals that live with it (lib/mascotas.ts). */
   mascotas?: Row[];
+  /** Its vehicles (lib/vehiculos.ts). */
+  vehiculos?: Row[];
   [k: string]: unknown;
 }
 
@@ -256,6 +258,28 @@ export type Accion =
       readonly nota?: string;
     }
   | {
+      readonly accion: 'vehiculo';
+      readonly n: string;
+      readonly tipo?: string;
+      readonly marca?: string;
+      readonly modelo?: string;
+      readonly matricula?: string;
+      readonly año?: number;
+      readonly combustible?: string;
+      readonly km?: number;
+      readonly itv?: string;
+      readonly seguro?: string;
+      readonly compania?: string;
+      readonly nota?: string;
+    }
+  | {
+      readonly accion: 'kilometros';
+      readonly objeto: string;
+      readonly fecha: string;
+      readonly km: number;
+      readonly nota?: string;
+    }
+  | {
       readonly accion: 'sexado';
       readonly objeto: string;
       readonly fecha: string;
@@ -303,12 +327,27 @@ function nuevoId(base: string, usados: Iterable<string>): string {
 
 /** An animal's address among a community's things: «mascotas/<its id>». */
 export const MASCOTA = 'mascotas/';
+/** A vehicle's address among a community's things: «vehiculos/<its id>». */
+export const VEHICULO = 'vehiculos/';
+
+/** The kinds of vehicle a card may say. */
+export const TIPOS_VEHICULO = [
+  'coche',
+  'moto',
+  'furgoneta',
+  'bici',
+  'patinete',
+  'caravana',
+  'remolque',
+  'barco',
+  'otro',
+] as const;
 
 /** The sexes an animal's card may say; «dudoso» is handled as a male until checked. */
 export const SEXOS = ['macho', 'hembra', 'dudoso', 'sin-saber'] as const;
 export type Sexo = (typeof SEXOS)[number];
 
-/** Each animal's id, in list order: its name as a slug, «-2», «-3»… when repeated. */
+/** Each row's id (an animal's, a vehicle's), in list order: its name as a slug, «-2», «-3»… when repeated. */
 export function idsDeAnimales(lista: readonly Row[]): string[] {
   const vistos = new Map<string, number>();
   return lista.map((a) => {
@@ -334,6 +373,8 @@ const porcentaje = (v: unknown): number | undefined =>
 export function filaDeObjeto(datos: Datos, objeto: string): Row | null {
   if (objeto.startsWith(MASCOTA))
     return filaDeAnimal(datos.mascotas ?? [], objeto.slice(MASCOTA.length));
+  if (objeto.startsWith(VEHICULO))
+    return filaDeAnimal(datos.vehiculos ?? [], objeto.slice(VEHICULO.length));
   const inv = datos.inventario ?? [];
   const pan = datos.panteon ?? [];
   const machine = pan.find((m) => slugDe(texto(m['alias'])) === objeto);
@@ -482,6 +523,54 @@ export function aplicar(
       datos.mascotas = [...(datos.mascotas ?? []), row];
       const ids = idsDeAnimales(datos.mascotas);
       return { datos, id: ids[ids.length - 1]! };
+    }
+    case 'vehiculo': {
+      const n = texto(a.n, 80);
+      if (!n) throw new AccionInvalida('n: su nombre');
+      const tipo = (TIPOS_VEHICULO as readonly string[]).includes(a.tipo ?? '') ? a.tipo! : 'otro';
+      const row: Row = { n, tipo };
+      for (const [k, v] of [
+        ['marca', texto(a.marca, 60)],
+        ['modelo', texto(a.modelo, 80)],
+        ['matricula', texto(a.matricula, 20).toUpperCase()],
+        ['combustible', texto(a.combustible, 40)],
+        ['compania', texto(a.compania, 80)],
+        ['nota', texto(a.nota, 1000)],
+      ] as const)
+        if (v) row[k] = v;
+      const año = numero(a.año);
+      if (año && año >= 1900 && año <= 2100) row['año'] = Math.round(año);
+      const km = numero(a.km);
+      const hoy = hoyIso();
+      if (km !== undefined && km >= 0) row['km'] = [{ fecha: hoy, km: Math.round(km) }];
+      // Its inspection and its insurance are renewals: they fall in the calendar.
+      const renovaciones: Row[] = [];
+      const itv = fechaO(a.itv, 'itv');
+      const seguro = fechaO(a.seguro, 'seguro');
+      if (itv) renovaciones.push({ id: 'itv', que: 'ITV', fecha: itv });
+      if (seguro) renovaciones.push({ id: 'seguro', que: 'Renovar el seguro', fecha: seguro });
+      if (renovaciones.length) row['renovaciones'] = renovaciones;
+      row['estado'] = 'en uso';
+      row['alta'] = hoy;
+      datos.vehiculos = [...(datos.vehiculos ?? []), row];
+      const ids = idsDeAnimales(datos.vehiculos);
+      return { datos, id: ids[ids.length - 1]! };
+    }
+    case 'kilometros': {
+      const row = resolver(datos, a.objeto);
+      if (!row || !a.objeto.startsWith(VEHICULO))
+        throw new AccionInvalida('objeto: no es un vehículo de la casa');
+      const fecha = fechaO(a.fecha, 'fecha');
+      if (!fecha) throw new AccionInvalida('fecha: el día de la lectura');
+      const km = numero(a.km);
+      if (km === undefined || km < 0)
+        throw new AccionInvalida('km: los kilómetros del cuentakilómetros');
+      const nota = texto(a.nota, 300);
+      const antes = Array.isArray(row['km']) ? (row['km'] as { fecha: string }[]) : [];
+      row['km'] = [...antes, { fecha, km: Math.round(km), ...(nota ? { nota } : {}) }].sort(
+        (x, y) => x.fecha.localeCompare(y.fecha),
+      );
+      return { datos, id: a.objeto.slice(VEHICULO.length) };
     }
     case 'sexado': {
       const row = resolver(datos, a.objeto);

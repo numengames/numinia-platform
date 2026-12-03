@@ -59,6 +59,8 @@ export interface HouseData {
   readonly planos?: Planos;
   /** The animals that live with it (lib/mascotas.ts). */
   readonly mascotas?: readonly HouseRow[];
+  /** Its vehicles (lib/vehiculos.ts). */
+  readonly vehiculos?: readonly HouseRow[];
 }
 
 export interface HouseCalendar {
