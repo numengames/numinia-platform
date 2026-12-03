@@ -3,13 +3,14 @@
  * One piece of a community's hardware, whole (the second level of its card): what it
  * is, every line of its sheet, its place in the inventory and, gathered from the rest
  * of the community, what runs on it, the missions and decisions that touch it, the
- * keys it holds and what is bought for it.
+ * keys it holds and what is bought for it. Drawn with the rooms' one detail page.
  */
 import type { Community } from '../../lib/communities';
 import { txt, type HouseData, type HouseRow } from '../../lib/house-data';
-import Icon from '../chrome/Icon.astro';
 import { relacionDe, type Pieza } from './casa-hardware';
-import CasaPage from './CasaPage.astro';
+import { llaveDeFila, llavesDe } from './casa-llaves';
+import { elementoDeFila, elementosDe } from './casa-software';
+import CasaDetalle, { type DetalleChip, type DetalleGrupo } from './CasaDetalle.astro';
 import { tonoEstado, tonoHex, tonoPrioridad } from './tonos';
 
 interface Props {
@@ -23,11 +24,13 @@ const r = pieza.row;
 const base = `/es/communities/${community.id}`;
 const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const rel = relacionDe(house, pieza);
+const elementos = elementosDe(house);
+const llaves = llavesDe(house);
 
 const specs: readonly [string, string][] = Array.isArray(r['specs']) ? (r['specs'] as [string, string][]) : [];
 type Linea = readonly [string, string];
 const ficha: readonly Linea[] = (
-  (pieza.clase === 'maquina'
+  pieza.clase === 'maquina'
     ? [
         ['Pieza', txt(r, 'pieza')],
         ['Papel', txt(r, 'rol')],
@@ -50,253 +53,95 @@ const ficha: readonly Linea[] = (
           ['Precio', typeof r['coste'] === 'number' ? euros.format(r['coste']) : 'sin precio'],
           ['Para', txt(r, 'para')],
           ['Prioridad', txt(r, 'prioridad')],
-        ]) as Linea[]
-).filter(([, v]) => v !== '');
+        ]
+) as Linea[];
 const estado = txt(r, 'estado') || txt(pieza.inventario ?? {}, 'estado');
 const papel = pieza.clase === 'maquina' ? txt(r, 'rol') : pieza.clase === 'aparato' ? txt(r, 'modelo') : txt(r, 'para');
 const panel = txt(r, 'url');
-const eyebrow = { maquina: 'Hardware · Máquina', aparato: 'Hardware · Aparato', compra: 'Hardware · Compra' }[pieza.clase];
 const color = txt(r, 'color');
+const kind = { maquina: 'Máquina', aparato: 'Aparato', compra: 'Compra' }[pieza.clase];
 
-const grupos: readonly {
-  id: string;
-  title: string;
-  icon: 'squares-four' | 'clipboard-text' | 'scroll' | 'key' | 'coins';
-  rows: readonly HouseRow[];
-  line: (row: HouseRow) => { name: string; fact: string; href?: string | undefined; chip?: string };
-}[] = [
+const chips: DetalleChip[] = [
+  ...(estado ? [{ label: estado, tono: tonoEstado(estado) }] : []),
+  ...(pieza.clase === 'compra' && txt(r, 'prioridad')
+    ? [{ label: txt(r, 'prioridad'), tono: tonoPrioridad(txt(r, 'prioridad')) }]
+    : []),
+  ...(color ? [{ label: txt(r, 'rol').split(/[.,·:]/)[0] ?? '', tono: tonoHex(color) }] : []),
+  ...(r['ver'] === false ? [{ label: 'por completar', tono: 'ocre' as const }] : []),
+];
+
+const enSoftware = (row: HouseRow) => {
+  const e = elementoDeFila(elementos, row);
+  return e ? `${base}/software/${e.id}/` : `${base}/software/`;
+};
+const grupos: DetalleGrupo[] = [
   {
     id: 'servicios',
     title: 'Lo que corre aquí',
     icon: 'squares-four',
-    rows: [...rel.servicios, ...rel.software],
-    line: (row) => ({
+    lines: [...rel.servicios, ...rel.software].map((row) => ({
       name: txt(row, 'n'),
       fact: txt(row, 'que') || txt(row, 'f'),
-      href: `${base}/software/`,
-      chip: txt(row, 'estado'),
-    }),
+      href: enSoftware(row),
+      chip: { label: txt(row, 'estado'), tono: tonoEstado(txt(row, 'estado')) },
+    })),
   },
   {
     id: 'misiones',
     title: 'Misiones que la tocan',
     icon: 'clipboard-text',
-    rows: rel.misiones,
-    line: (row) => ({
+    lines: rel.misiones.map((row) => ({
       name: `${txt(row, 'id')} · ${txt(row, 't')}`,
       fact: txt(row, 'nota'),
       href: `${base}/archivo/misiones/`,
-      chip: txt(row, 'est'),
-    }),
+      chip: { label: txt(row, 'est'), tono: tonoEstado(txt(row, 'est')) },
+    })),
   },
   {
     id: 'decisiones',
     title: 'Decisiones que la nombran',
     icon: 'scroll',
-    rows: rel.decisiones,
-    line: (row) => ({
+    lines: rel.decisiones.map((row) => ({
       name: `${txt(row, 'id')} · ${txt(row, 't')}`,
       fact: txt(row, 'dec'),
       href: `${base}/archivo/decisiones/${txt(row, 'id')}/`,
-      chip: txt(row, 'estado'),
-    }),
+      chip: { label: txt(row, 'estado'), tono: tonoEstado(txt(row, 'estado')) },
+    })),
   },
   {
     id: 'llaves',
     title: 'Llaves que guarda o abre',
     icon: 'key',
-    rows: rel.llaves,
-    line: (row) => ({ name: txt(row, 's'), fact: txt(row, 'trabajo'), href: `${base}/llaves/` }),
+    lines: rel.llaves.map((row) => {
+      const l = llaveDeFila(llaves, row);
+      return { name: txt(row, 's'), fact: txt(row, 'trabajo'), href: l ? `${base}/llaves/${l.id}/` : `${base}/llaves/` };
+    }),
   },
   {
     id: 'compras',
     title: 'Lo que se compra para ella',
     icon: 'coins',
-    rows: rel.compras,
-    line: (row) => ({
+    lines: rel.compras.map((row) => ({
       name: txt(row, 'concepto'),
       fact: typeof row['coste'] === 'number' ? euros.format(row['coste']) : 'sin precio',
       href: `${base}/hardware/`,
-      chip: txt(row, 'prioridad'),
-    }),
+      chip: { label: txt(row, 'prioridad'), tono: tonoPrioridad(txt(row, 'prioridad')) },
+    })),
   },
 ];
-const conAlgo = grupos.filter((g) => g.rows.length > 0);
 ---
 
-<CasaPage
+<CasaDetalle
   community={community}
-  eyebrow={eyebrow}
+  room={{ name: 'Hardware', href: `${base}/hardware/` }}
+  kind={kind}
+  id={pieza.id}
   title={pieza.name}
   desc={papel}
-  back={{ href: `${base}/hardware/`, label: 'Hardware' }}
->
-  <div class="pieza" data-pieza={pieza.id} data-clase={pieza.clase}>
-    <p class="pieza-datos">
-      {estado && <span class="casa-chip" data-tono={tonoEstado(estado)}>{estado}</span>}
-      {
-        pieza.clase === 'compra' && txt(r, 'prioridad') && (
-          <span class="casa-chip" data-tono={tonoPrioridad(txt(r, 'prioridad'))}>
-            {txt(r, 'prioridad')}
-          </span>
-        )
-      }
-      {color && <span class="casa-chip" data-tono={tonoHex(color)}>{txt(r, 'rol').split(/[.,·:]/)[0]}</span>}
-      {r['ver'] === false && <span class="casa-chip" data-tono="ocre">por completar</span>}
-      {
-        panel && (
-          <a class="pieza-panel" href={panel} rel="noopener" data-metric="casa-pieza-panel">
-            <Icon name="arrow-square-out" size={16} />
-            Abrir su panel
-          </a>
-        )
-      }
-    </p>
-
-    <section class="tarjeta pieza-ficha" aria-labelledby="pieza-ficha-t">
-      <h2 id="pieza-ficha-t">Ficha</h2>
-      <dl>
-        {
-          ficha.map(([k, v]) => (
-            <div>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))
-        }
-      </dl>
-      {txt(r, 'nota') && <p class="pieza-nota">{txt(r, 'nota')}</p>}
-    </section>
-
-    {
-      conAlgo.length === 0 ? (
-        <p class="pieza-solo">Nada más de la comunidad la nombra todavía: ni servicios, ni misiones, ni llaves.</p>
-      ) : (
-        conAlgo.map((g) => (
-          <section class="pieza-grupo" aria-labelledby={`pieza-${g.id}-t`} data-pieza-grupo={g.id}>
-            <h2 id={`pieza-${g.id}-t`}>
-              <Icon name={g.icon} size={18} />
-              {g.title}
-              <span class="pieza-n">{g.rows.length}</span>
-            </h2>
-            <ul>
-              {g.rows.map((row) => {
-                const l = g.line(row);
-                return (
-                  <li>
-                    <a href={l.href}>
-                      <b>{l.name}</b>
-                      {l.fact && <span>{l.fact}</span>}
-                    </a>
-                    {l.chip && (
-                      <span class="casa-chip" data-tono={tonoEstado(l.chip)}>
-                        {l.chip}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))
-      )
-    }
-  </div>
-</CasaPage>
-
-<style>
-  .pieza {
-    display: grid;
-    gap: var(--s5);
-    max-width: 72rem;
-  }
-  .pieza-datos {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s2);
-    margin: 0;
-  }
-  .pieza-panel {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s1);
-    margin-left: auto;
-  }
-  .pieza-ficha {
-    padding: var(--s4) var(--s5);
-  }
-  .pieza h2 {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    font-size: 1.1rem;
-    margin: 0 0 var(--s3);
-  }
-  dl {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-    gap: var(--s3) var(--s5);
-    margin: 0;
-  }
-  dt {
-    color: var(--texto-2);
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-  dd {
-    margin: var(--s1) 0 0;
-    line-height: 1.45;
-  }
-  .pieza-nota {
-    margin: var(--s4) 0 0;
-    padding-top: var(--s3);
-    border-top: 1px solid var(--linea);
-    color: var(--texto-2);
-    line-height: 1.55;
-  }
-  .pieza-n {
-    color: var(--texto-2);
-    font-weight: 400;
-    font-size: 0.9rem;
-  }
-  .pieza-grupo ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: var(--s2);
-  }
-  .pieza-grupo li {
-    display: flex;
-    align-items: center;
-    gap: var(--s3);
-    padding: var(--s3) var(--s4);
-    border: 1px solid var(--linea);
-    border-radius: var(--radio, 12px);
-    background: var(--superficie);
-  }
-  .pieza-grupo li a {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 2px;
-    color: inherit;
-    text-decoration: none;
-  }
-  .pieza-grupo li a:hover b {
-    text-decoration: underline;
-  }
-  .pieza-grupo li a span {
-    color: var(--texto-2);
-    font-size: 0.9rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .pieza-solo {
-    color: var(--texto-2);
-    margin: 0;
-  }
-</style>
+  chips={chips}
+  door={panel ? { href: panel, label: 'Abrir su panel' } : undefined}
+  ficha={ficha}
+  nota={txt(r, 'nota')}
+  grupos={grupos}
+  solo="Nada más de la comunidad la nombra todavía: ni servicios, ni misiones, ni llaves."
+/>

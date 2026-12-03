@@ -1,0 +1,136 @@
+---
+/**
+ * One service or piece of a community's software, whole (the second level of its
+ * card): its sheet (where it runs, its licence and its way out) and what the rest of
+ * the community says about it. Drawn with the rooms' one detail page.
+ */
+import type { Community } from '../../lib/communities';
+import { txt, type HouseData } from '../../lib/house-data';
+import { llaveDeFila, llavesDe } from './casa-llaves';
+import { relacionSoftware, type Elemento } from './casa-software';
+import CasaDetalle, { type DetalleChip, type DetalleGrupo } from './CasaDetalle.astro';
+import { TIPO_LICENCIA, tonoEstado } from './tonos';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+  elemento: Elemento;
+}
+
+const { community, house, elemento } = Astro.props;
+const r = elemento.row;
+const base = `/es/communities/${community.id}`;
+const rel = relacionSoftware(house, elemento);
+const llaves = llavesDe(house);
+const lic = house.licencias[txt(r, 'lic')] ?? null;
+const tipo = lic?.tipo ?? (txt(r, 'lic') === 'propia' ? 'propia' : txt(r, 'lic') ? 'mixta' : '');
+const estado = txt(r, 'estado');
+const servicio = elemento.clase === 'servicio';
+
+const ficha: readonly (readonly [string, string])[] = servicio
+  ? [
+      ['Qué hace', txt(r, 'que')],
+      ['Dónde corre', txt(r, 'donde')],
+      ['Dirección', txt(r, 'url').replace(/^https?:\/\//, '')],
+      ['Por qué', txt(r, 'motivo')],
+    ]
+  : [
+      ['Qué hace', txt(r, 'f')],
+      ['Dónde corre', txt(r, 'donde')],
+      ['Licencia', lic ? `${lic.n}${tipo ? ` · ${tipo}` : ''}` : txt(r, 'lic')],
+      ['Cómo se sale de ella', txt(r, 'salida') || 'Sin escribir: un encierro que nadie ha elegido'],
+      ['Licencia comprobada', r['ver'] === true ? 'Sí' : 'Todavía no'],
+    ];
+
+const chips: DetalleChip[] = [
+  ...(estado ? [{ label: estado, tono: tonoEstado(estado) }] : []),
+  ...(!servicio && tipo ? [{ label: tipo, tono: TIPO_LICENCIA[tipo] ?? 'pino' }] : []),
+  ...(!servicio && r['ver'] !== true ? [{ label: 'licencia sin verificar', tono: 'ocre' as const }] : []),
+];
+const door = servicio
+  ? txt(r, 'url')
+    ? { href: txt(r, 'url'), label: 'Abrir el servicio' }
+    : undefined
+  : txt(r, 'fuente')
+    ? { href: txt(r, 'fuente'), label: 'Su código' }
+    : undefined;
+
+const grupos: DetalleGrupo[] = [
+  {
+    id: 'ligados',
+    title: servicio ? 'La pieza que lo hace posible' : 'Los servicios que sostiene',
+    icon: 'squares-four',
+    lines: rel.ligados.map((e) => ({
+      name: e.name,
+      fact: txt(e.row, 'que') || txt(e.row, 'f'),
+      href: `${base}/software/${e.id}/`,
+      chip: { label: txt(e.row, 'estado'), tono: tonoEstado(txt(e.row, 'estado')) },
+    })),
+  },
+  {
+    id: 'maquinas',
+    title: 'Dónde corre',
+    icon: 'desktop',
+    lines: rel.maquinas.map((p) => ({
+      name: p.name,
+      fact: txt(p.row, 'rol') || txt(p.row, 'modelo'),
+      href: `${base}/hardware/${p.id}/`,
+    })),
+  },
+  {
+    id: 'llaves',
+    title: 'Llaves que lo abren',
+    icon: 'key',
+    lines: rel.llaves.map((row) => {
+      const l = llaveDeFila(llaves, row);
+      return { name: txt(row, 's'), fact: txt(row, 'trabajo'), href: l ? `${base}/llaves/${l.id}/` : `${base}/llaves/` };
+    }),
+  },
+  {
+    id: 'guarda',
+    title: 'Copias maestras que guarda',
+    icon: 'shield-check',
+    lines: rel.guarda.map((row) => {
+      const l = llaveDeFila(llaves, row);
+      return { name: txt(row, 's'), fact: txt(row, 'maestra'), href: l ? `${base}/llaves/${l.id}/` : `${base}/llaves/` };
+    }),
+  },
+  {
+    id: 'misiones',
+    title: 'Misiones que lo nombran',
+    icon: 'clipboard-text',
+    lines: rel.misiones.map((row) => ({
+      name: `${txt(row, 'id')} · ${txt(row, 't')}`,
+      fact: txt(row, 'nota'),
+      href: `${base}/archivo/misiones/`,
+      chip: { label: txt(row, 'est'), tono: tonoEstado(txt(row, 'est')) },
+    })),
+  },
+  {
+    id: 'decisiones',
+    title: 'Decisiones que lo nombran',
+    icon: 'scroll',
+    lines: rel.decisiones.map((row) => ({
+      name: `${txt(row, 'id')} · ${txt(row, 't')}`,
+      fact: txt(row, 'dec'),
+      href: `${base}/archivo/decisiones/${txt(row, 'id')}/`,
+      chip: { label: txt(row, 'estado'), tono: tonoEstado(txt(row, 'estado')) },
+    })),
+  },
+];
+---
+
+<CasaDetalle
+  community={community}
+  room={{ name: 'Software', href: `${base}/software/` }}
+  kind={servicio ? 'Servicio' : 'Pieza'}
+  id={elemento.id}
+  title={elemento.name}
+  desc={servicio ? txt(r, 'que') : txt(r, 'f')}
+  chips={chips}
+  door={door}
+  ficha={ficha}
+  nota={servicio ? undefined : (lic?.nota ?? undefined)}
+  grupos={grupos}
+  solo="Nada más de la comunidad lo nombra todavía: ni máquinas, ni misiones, ni llaves."
+/>

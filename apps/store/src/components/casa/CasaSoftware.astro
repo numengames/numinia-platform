@@ -7,6 +7,7 @@
 import type { Community } from '../../lib/communities';
 import { txt, type HouseData } from '../../lib/house-data';
 import { cuenta, slug } from './casa-lista';
+import { elementoDeFila, elementosDe } from './casa-software';
 import CasaLista, { type CasaItem } from './CasaLista.astro';
 import CasaPage from './CasaPage.astro';
 import { TIPO_LICENCIA, tonoEstado, type Tono } from './tonos';
@@ -25,11 +26,16 @@ const libre = (tipo: string): boolean => tipo === 'copyleft' || tipo === 'permis
 const tipos = piezas.map(tipoDe);
 const sinVer = piezas.filter((p) => p['ver'] !== true).length;
 const ocre: Tono = 'ocre';
+const elementos = elementosDe(house);
+const pagina = (row: Record<string, unknown>): string | undefined => {
+  const e = elementoDeFila(elementos, row);
+  return e ? `/es/communities/${community.id}/software/${e.id}/` : undefined;
+};
 
 const items: CasaItem[] = [
   ...house.servicios.map((s, i) => ({
     id: `s${i}`,
-    href: txt(s, 'url') || undefined,
+    href: pagina(s),
     kind: 'Servicio',
     name: txt(s, 'n'),
     icon: 'house' as const,
@@ -44,7 +50,7 @@ const items: CasaItem[] = [
     const l = lic(txt(p, 'lic'));
     return {
       id: `p${i}`,
-      href: txt(p, 'fuente') || undefined,
+      href: pagina(p),
       kind: `Pieza · ${tipo}`,
       name: txt(p, 'n'),
       icon: 'squares-four' as const,

@@ -5,6 +5,7 @@
  */
 import type { Community } from '../../lib/communities';
 import { txt, type HouseData } from '../../lib/house-data';
+import { llaveDeFila, llavesDe } from './casa-llaves';
 import CasaLista, { type CasaItem } from './CasaLista.astro';
 import CasaPage from './CasaPage.astro';
 import type { Tono } from './tonos';
@@ -18,10 +19,13 @@ const { community, house } = Astro.props;
 const flojas = house.secretos.filter((s) => s['ok'] !== true).length;
 const salvia: Tono = 'salvia';
 const terracota: Tono = 'terracota';
+const llaves = llavesDe(house);
 const items: CasaItem[] = house.secretos.map((s, i) => {
   const ok = s['ok'] === true;
+  const l = llaveDeFila(llaves, s);
   return {
     id: `k${i}`,
+    href: l ? `/es/communities/${community.id}/llaves/${l.id}/` : undefined,
     kind: 'Llave',
     name: txt(s, 's'),
     icon: 'key' as const,

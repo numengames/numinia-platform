@@ -1,0 +1,248 @@
+---
+/**
+ * The second level of any card of a community's rooms (hardware, software, keys…):
+ * what the thing is, its sheet, a note, and — gathered from the rest of the
+ * community — everything that names it, each group linking to its own page. One
+ * page shape for every room, so a card always opens the same way.
+ */
+import type { ComponentProps } from 'astro/types';
+import type { Community } from '../../lib/communities';
+import Icon from '../chrome/Icon.astro';
+import CasaPage from './CasaPage.astro';
+import type { Tono } from './tonos';
+
+type IconName = ComponentProps<typeof Icon>['name'];
+
+export interface DetalleChip {
+  readonly label: string;
+  readonly tono?: Tono | undefined;
+}
+
+export interface DetalleLinea {
+  readonly name: string;
+  readonly fact?: string | undefined;
+  readonly href?: string | undefined;
+  readonly chip?: DetalleChip | undefined;
+}
+
+export interface DetalleGrupo {
+  readonly id: string;
+  readonly title: string;
+  readonly icon: IconName;
+  readonly lines: readonly DetalleLinea[];
+}
+
+interface Props {
+  community: Community;
+  /** The room it belongs to: the eyebrow and the way back. */
+  room: { readonly name: string; readonly href: string };
+  /** What kind of thing it is inside its room (Máquina, Servicio, Llave…). */
+  kind: string;
+  id: string;
+  title: string;
+  desc?: string | undefined;
+  chips?: readonly DetalleChip[];
+  /** Its own door outside the platform (a device's panel, a project's page). */
+  door?: { readonly href: string; readonly label: string } | undefined;
+  ficha: readonly (readonly [string, string])[];
+  nota?: string | undefined;
+  grupos: readonly DetalleGrupo[];
+  /** Said when nothing else of the community names it. */
+  solo: string;
+}
+
+const { community, room, kind, id, title, desc, chips = [], door, ficha, nota, grupos, solo } = Astro.props;
+const lineas = ficha.filter(([, v]) => v !== '');
+const conAlgo = grupos.filter((g) => g.lines.length > 0);
+---
+
+<CasaPage
+  community={community}
+  eyebrow={`${room.name} · ${kind}`}
+  title={title}
+  desc={desc ?? ''}
+  back={{ href: room.href, label: room.name }}
+>
+  <div class="detalle" data-detalle={id}>
+    {
+      (chips.length > 0 || door) && (
+        <p class="detalle-datos">
+          {chips.map((c) => (
+            <span class="casa-chip" data-tono={c.tono}>
+              {c.label}
+            </span>
+          ))}
+          {door && (
+            <a class="detalle-puerta" href={door.href} rel="noopener" data-metric="casa-detalle-puerta">
+              <Icon name="arrow-square-out" size={16} />
+              {door.label}
+            </a>
+          )}
+        </p>
+      )
+    }
+
+    {
+      (lineas.length > 0 || nota) && (
+        <section class="tarjeta detalle-ficha" aria-labelledby="detalle-ficha-t">
+          <h2 id="detalle-ficha-t">Ficha</h2>
+          {lineas.length > 0 && (
+            <dl>
+              {lineas.map(([k, v]) => (
+                <div>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {nota && <p class="detalle-nota">{nota}</p>}
+        </section>
+      )
+    }
+
+    {
+      conAlgo.length === 0 ? (
+        <p class="detalle-solo">{solo}</p>
+      ) : (
+        conAlgo.map((g) => (
+          <section class="detalle-grupo" aria-labelledby={`detalle-${g.id}-t`} data-detalle-grupo={g.id}>
+            <h2 id={`detalle-${g.id}-t`}>
+              <Icon name={g.icon} size={18} />
+              {g.title}
+              <span class="detalle-n">{g.lines.length}</span>
+            </h2>
+            <ul>
+              {g.lines.map((l) => (
+                <li>
+                  {l.href ? (
+                    <a href={l.href}>
+                      <b>{l.name}</b>
+                      {l.fact && <span>{l.fact}</span>}
+                    </a>
+                  ) : (
+                    <div>
+                      <b>{l.name}</b>
+                      {l.fact && <span>{l.fact}</span>}
+                    </div>
+                  )}
+                  {l.chip && l.chip.label && (
+                    <span class="casa-chip" data-tono={l.chip.tono}>
+                      {l.chip.label}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )
+    }
+  </div>
+</CasaPage>
+
+<style>
+  .detalle {
+    display: grid;
+    gap: var(--s5);
+    max-width: 72rem;
+  }
+  .detalle-datos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+    margin: 0;
+  }
+  .detalle-puerta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    margin-left: auto;
+  }
+  .detalle-ficha {
+    padding: var(--s4) var(--s5);
+  }
+  .detalle h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    font-size: 1.1rem;
+    margin: 0 0 var(--s3);
+  }
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+    gap: var(--s3) var(--s5);
+    margin: 0;
+  }
+  dt {
+    color: var(--texto-2);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  dd {
+    margin: var(--s1) 0 0;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .detalle-nota {
+    margin: var(--s4) 0 0;
+    padding-top: var(--s3);
+    border-top: 1px solid var(--linea);
+    color: var(--texto-2);
+    line-height: 1.55;
+  }
+  dl + .detalle-nota {
+    margin-top: var(--s4);
+  }
+  .detalle-ficha h2 + .detalle-nota {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .detalle-n {
+    color: var(--texto-2);
+    font-weight: 400;
+    font-size: 0.9rem;
+  }
+  .detalle-grupo ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s2);
+  }
+  .detalle-grupo li {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    padding: var(--s3) var(--s4);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio, 12px);
+    background: var(--superficie);
+  }
+  .detalle-grupo li > :is(a, div) {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .detalle-grupo li a:hover b {
+    text-decoration: underline;
+  }
+  .detalle-grupo li span:not(.casa-chip) {
+    color: var(--texto-2);
+    font-size: 0.9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .detalle-solo {
+    color: var(--texto-2);
+    margin: 0;
+  }
+</style>

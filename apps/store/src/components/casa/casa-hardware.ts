@@ -62,11 +62,11 @@ export function piezaDeFila(piezas: readonly Pieza[], row: HouseRow): Pieza | un
 }
 
 /** Every text field of a row, joined: what a mention is searched in. */
-const textOf = (row: HouseRow, fields: readonly string[]): string =>
+export const textOf = (row: HouseRow, fields: readonly string[]): string =>
   fields.map((f) => txt(row, f)).join(' \n ');
 
 /** Does the text name the piece? Whole words, no accents, any case. */
-function names(text: string, piece: string): boolean {
+export function names(text: string, piece: string): boolean {
   return `-${slug(text)}-`.includes(`-${slug(piece)}-`);
 }
 

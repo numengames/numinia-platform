@@ -1,0 +1,99 @@
+---
+/**
+ * One key of a community, whole (the second level of its card): where it works,
+ * where its master copy is kept, what it opens and the missions and decisions about
+ * what it opens. Places only, never a value. Drawn with the rooms' one detail page.
+ */
+import type { Community } from '../../lib/communities';
+import { txt, type HouseData } from '../../lib/house-data';
+import { relacionLlave, type Llave } from './casa-llaves';
+import CasaDetalle, { type DetalleGrupo } from './CasaDetalle.astro';
+import { tonoEstado } from './tonos';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+  llave: Llave;
+}
+
+const { community, house, llave } = Astro.props;
+const r = llave.row;
+const base = `/es/communities/${community.id}`;
+const rel = relacionLlave(house, llave);
+const ok = r['ok'] === true;
+
+const grupos: DetalleGrupo[] = [
+  {
+    id: 'maquinas',
+    title: 'Máquinas que abre o donde vive',
+    icon: 'desktop',
+    lines: rel.maquinas.map((p) => ({
+      name: p.name,
+      fact: txt(p.row, 'rol') || txt(p.row, 'modelo'),
+      href: `${base}/hardware/${p.id}/`,
+    })),
+  },
+  {
+    id: 'software',
+    title: 'Software que abre',
+    icon: 'squares-four',
+    lines: rel.software.map((e) => ({
+      name: e.name,
+      fact: txt(e.row, 'que') || txt(e.row, 'f'),
+      href: `${base}/software/${e.id}/`,
+      chip: { label: txt(e.row, 'estado'), tono: tonoEstado(txt(e.row, 'estado')) },
+    })),
+  },
+  {
+    id: 'guardan',
+    title: 'Dónde se guarda su copia maestra',
+    icon: 'shield-check',
+    lines: rel.guardan.map((g) =>
+      'clase' in g && (g.clase === 'maquina' || g.clase === 'aparato')
+        ? { name: g.name, fact: txt(g.row, 'rol') || txt(g.row, 'modelo'), href: `${base}/hardware/${g.id}/` }
+        : { name: g.name, fact: txt(g.row, 'f'), href: `${base}/software/${g.id}/` },
+    ),
+  },
+  {
+    id: 'misiones',
+    title: 'Misiones de lo que abre',
+    icon: 'clipboard-text',
+    lines: rel.misiones.map((row) => ({
+      name: `${txt(row, 'id')} · ${txt(row, 't')}`,
+      fact: txt(row, 'nota'),
+      href: `${base}/archivo/misiones/`,
+      chip: { label: txt(row, 'est'), tono: tonoEstado(txt(row, 'est')) },
+    })),
+  },
+  {
+    id: 'decisiones',
+    title: 'Decisiones de lo que abre',
+    icon: 'scroll',
+    lines: rel.decisiones.map((row) => ({
+      name: `${txt(row, 'id')} · ${txt(row, 't')}`,
+      fact: txt(row, 'dec'),
+      href: `${base}/archivo/decisiones/${txt(row, 'id')}/`,
+      chip: { label: txt(row, 'estado'), tono: tonoEstado(txt(row, 'estado')) },
+    })),
+  },
+];
+---
+
+<CasaDetalle
+  community={community}
+  room={{ name: 'Llaves', href: `${base}/llaves/` }}
+  kind="Llave"
+  id={llave.id}
+  title={llave.name}
+  desc="Dónde trabaja y dónde está su copia maestra. Aquí solo hay lugares, nunca un valor."
+  chips={[ok ? { label: 'a salvo', tono: 'salvia' } : { label: 'por asegurar', tono: 'terracota' }]}
+  ficha={[
+    ['Dónde trabaja', txt(r, 'trabajo')],
+    ['Copia maestra', txt(r, 'maestra')],
+    ['Dónde vive', txt(r, 'donde')],
+  ]}
+  nota={txt(r, 'nota') ||
+    (ok ? undefined : 'Hoy depende de una sola copia. Mientras siga así, perderla es perder lo que abre.')}
+  grupos={grupos}
+  solo="Nada más de la comunidad la nombra todavía."
+/>
