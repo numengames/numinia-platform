@@ -328,3 +328,16 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   link to the person's communities, when there is none to add an AI to),
 //   `connect-ai-return` (the way back to the AI after «Listo») and
 //   `connect-ai-panel` («Ver mis IAs en el panel»).
+// ---- A community's archive, read in the platform (2026-12-03): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`.
+// - A community's page: `community-archive-open` («Abrir el archivo», the card's
+//   way into the archive's own room); its shelves and documents keep
+//   `community-archive-shelf` / `community-archive-document`.
+// - The room /communities/<id>/archivo/: `archive-crumb` (the way back to its
+//   shelf or home), `archive-forge` («Ver en la forja», the file in the forge),
+//   `archive-source` (a file a composed view is read from, in the forge),
+//   `archive-source-page` (the same file when it is a page here),
+//   `archive-text-link` (a link inside a text that stays in the platform),
+//   `archive-text-external` (one that leaves, in a new tab). A community with
+//   no archive shows `archive-empty-back` (the way back to its cover). The
+//   reading player keeps `listen-*`.

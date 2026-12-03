@@ -39,6 +39,15 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2026 Numen Games S.L."
 SPDX-License-Identifier = "CC0-1.0"
 
+# The archive reader's snapshot: a handful of documents and views of numinia.org
+# (numengames/numinia-archive), kept so a hermetic build has something to read.
+# CC0 at source — every document included here declares CC0-1.0 in its header.
+[[annotations]]
+path = "apps/store/fixtures/archive-reader/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Numen Games S.L."
+SPDX-License-Identifier = "CC0-1.0"
+
 # Site content prose: the legacy changelog (the /docs/ pages it also covered
 # went out to numinia.org in v0.83.0).
 [[annotations]]

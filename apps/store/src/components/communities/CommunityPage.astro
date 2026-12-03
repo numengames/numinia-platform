@@ -13,6 +13,7 @@ import { COMMUNITIES_UI, fill } from '../../i18n/communities';
 import { COMMUNITY_TERMS_PAGE_UI } from '../../i18n/community-terms-page';
 import { COMMUNITY_ARCHIVE_UI } from '../../i18n/community-archive';
 import { communityArchive, onArchive } from '../../lib/community-archive';
+import { archiveReader, coverLink } from '../../lib/archive-reader';
 import { signInHref } from '../../lib/app-nav';
 import { placeWords } from '../../lib/place-menu';
 import { cardLang } from '../../lib/community-overlay';
@@ -64,6 +65,9 @@ const aui = COMMUNITY_ARCHIVE_UI[locale];
 // A community that publishes an index of its files shows them by shelves;
 // the hand-listed pieces that live on that same site are then already there.
 const shelved = communityArchive(community.id);
+/* Its files read inside the platform, when it keeps them: a line opens its page here. */
+const reading = archiveReader(community.id);
+const archiveRoom = `/es/communities/${community.id}/archivo/`;
 const pieces = shelved
   ? community.archiveItems.filter((piece) => !onArchive(shelved, piece.href))
   : community.archiveItems;
@@ -357,23 +361,31 @@ const followWords = JSON.stringify({
                           <span class="pieza-a">{shelf.count}</span>
                         </summary>
                         <ul class="piezas">
-                          {shelf.documents.map((doc) => (
-                            <li>
-                              <a href={doc.href} target="_blank" rel="noopener noreferrer" data-metric="community-archive-document">
-                                <span class="pieza-t">
-                                  <b>{doc.title}</b>
-                                  {doc.id && <small>{doc.id}</small>}
-                                </span>
-                                {doc.updated && <span class="pieza-a">{doc.updated}</span>}
-                                <Icon name="arrow-square-out" size={16} />
-                              </a>
-                            </li>
-                          ))}
+                          {shelf.documents.map((doc) => {
+                            const link = coverLink(reading, doc.href);
+                            return (
+                              <li>
+                                <a
+                                  href={link.href}
+                                  target={link.external ? '_blank' : undefined}
+                                  rel={link.external ? 'noopener noreferrer' : undefined}
+                                  data-metric="community-archive-document"
+                                >
+                                  <span class="pieza-t">
+                                    <b>{doc.title}</b>
+                                    {doc.id && <small>{doc.id}</small>}
+                                  </span>
+                                  {doc.updated && <span class="pieza-a">{doc.updated}</span>}
+                                  {link.external && <Icon name="arrow-square-out" size={16} />}
+                                </a>
+                              </li>
+                            );
+                          })}
                           {shelf.count > shelf.documents.length && (
                             <li>
-                              <a class="estante-todo" href={shelf.href} target="_blank" rel="noopener noreferrer" data-metric="community-archive-shelf-all">
+                              <a class="estante-todo" href={coverLink(reading, shelf.href).href} target={coverLink(reading, shelf.href).external ? '_blank' : undefined} rel={coverLink(reading, shelf.href).external ? 'noopener noreferrer' : undefined} data-metric="community-archive-shelf-all">
                                 <span class="pieza-t">{fill(aui.all, { n: shelf.count, x: name })}</span>
-                                <Icon name="arrow-square-out" size={16} />
+                                {coverLink(reading, shelf.href).external && <Icon name="arrow-square-out" size={16} />}
                               </a>
                             </li>
                           )}
@@ -382,6 +394,11 @@ const followWords = JSON.stringify({
                     );
                   })}
                 </div>
+                {reading && (
+                  <p class="u-m0 estantes-pie">
+                    <a class="btn btn-fantasma" href={archiveRoom} data-metric="community-archive-open">{aui.open}</a>
+                  </p>
+                )}
                 <p class="u-m0 estantes-pie">
                   <a href={shelved.site} target="_blank" rel="noopener noreferrer" data-metric="community-archive-whole">
                     {fill(aui.whole, { x: shelved.host })}

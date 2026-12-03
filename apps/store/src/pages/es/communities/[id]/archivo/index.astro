@@ -1,16 +1,34 @@
 ---
+import ArchiveEmpty from '../../../../../components/archive/ArchiveEmpty.astro';
+import ArchivePage from '../../../../../components/archive/ArchivePage.astro';
 import CasaArchivo from '../../../../../components/casa/CasaArchivo.astro';
 import { COMMUNITIES } from '../../../../../components/communities/register';
-import { HOUSE_IDS, houseOf } from '../../../../../lib/house-data';
+import { archiveReader } from '../../../../../lib/archive-reader';
+import { houseOf } from '../../../../../lib/house-data';
 
+/*
+ * The archive is a room of its own for every community (2026-12-03): a home's,
+ * with its missions and books (CasaArchivo); one that publishes its files, read
+ * like its own site (ArchivePage); any other says it has none yet.
+ */
 export function getStaticPaths() {
-  return COMMUNITIES.filter((c) => HOUSE_IDS.includes(c.id)).map((community) => ({
+  return COMMUNITIES.map((community) => ({
     params: { id: community.id },
-    props: { community, house: houseOf(community.id)! },
+    props: { community },
   }));
 }
 
-const { community, house } = Astro.props;
+const { community } = Astro.props;
+const house = houseOf(community.id);
+const reader = house === null ? archiveReader(community.id) : null;
 ---
 
-<CasaArchivo community={community} house={house} />
+{
+  house !== null ? (
+    <CasaArchivo community={community} house={house} />
+  ) : reader !== null ? (
+    <ArchivePage community={community} slug="" />
+  ) : (
+    <ArchiveEmpty community={community} />
+  )
+}

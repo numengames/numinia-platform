@@ -1,0 +1,35 @@
+---
+/**
+ * The archive room of a community that has published none (2026-12-03): it
+ * says so and gives one way back to the community's cover. Nothing is
+ * invented to fill it.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { COMMUNITY_ARCHIVE_UI } from '../../i18n/community-archive';
+import type { Community } from '../../lib/communities';
+import '../../styles/communities.css';
+import '../../styles/casa.css';
+import '../../styles/archive.css';
+
+interface Props {
+  community: Community;
+}
+
+const { community } = Astro.props;
+const ui = COMMUNITY_ARCHIVE_UI.es.room;
+---
+
+<BaseLayout locale="es" title={`${ui.emptyTitle} · ${community.name} — Numinia`} description={ui.emptyText}>
+  <div class="columna casa">
+    <div class="casa-cabeza">
+      <h1 class="display-m">{ui.emptyTitle}</h1>
+      <p class="desc">{ui.emptyText}</p>
+    </div>
+    <p class="casa-volver">
+      <a
+        class="btn btn-fantasma"
+        href={`/es/communities/${community.id}/`}
+        data-metric="archive-empty-back">{ui.backToCover}</a>
+    </p>
+  </div>
+</BaseLayout>

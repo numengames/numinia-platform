@@ -1,0 +1,148 @@
+---
+/**
+ * A page of a community's archive, read inside the platform (2026-12-03): its
+ * home («the archive, by section», with its Books), one document or one
+ * composed view. The text is the archive's own file; the page adds only what
+ * says where it is from: the way back, one metadata line, the toolbar
+ * (Listen, the file in the forge) and, for a composed view, the files it is
+ * read from. Frame, palette and menus are the community's, as in its other
+ * rooms.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SpeechPlayer from '../speech/SpeechPlayer.astro';
+import { CODEX_UI } from '../../i18n/codex';
+import { COMMUNITY_ARCHIVE_UI } from '../../i18n/community-archive';
+import type { Community } from '../../lib/communities';
+import { pageHref, pageOf, resolveLink, trailOf } from '../../lib/archive-reader';
+import { archiveReaderWithTexts } from '../../lib/archive-texts';
+import { renderArchive } from '../../lib/archive-render';
+import '../../styles/communities.css';
+import '../../styles/casa.css';
+import '../../styles/archive.css';
+
+interface Props {
+  community: Community;
+  /** The page's slug in the archive; empty for its home. */
+  slug: string;
+}
+
+const { community, slug } = Astro.props;
+const reader = archiveReaderWithTexts(community.id);
+if (reader === null) throw new Error(`${community.id} keeps no archive.`);
+const ui = COMMUNITY_ARCHIVE_UI.es.room;
+/* The page speaks Spanish; the archive's texts are written in English, so Listen reads in that voice. */
+const listen = CODEX_UI.es;
+const page = await pageOf(reader, slug);
+if (page === null) throw new Error(`The archive of ${community.id} has no page "${slug}".`);
+const html = renderArchive(page.markdown, (href) => resolveLink(reader, href, page.from));
+/* One way back: the shelf the page sits under, else the archive's home (the home has none). */
+const above = await trailOf(reader, slug);
+const trail = above.length > 0 || slug === '' ? above : [{ href: pageHref(reader, ''), label: ui.backToArchive }];
+const meta = [page.id, page.series, page.status, page.updated, page.license]
+  .filter((part): part is string => part !== undefined);
+---
+
+<BaseLayout locale="es" title={`${page.title} · ${community.name} — Numinia`} description={page.title}>
+  <div class="columna casa archivo-doc">
+    <div class="archivo-banda" aria-hidden="true"></div>
+    <div class="casa-cabeza">
+      {
+        trail.length > 0 && (
+          <nav class="archivo-migas" aria-label={ui.backToArchive}>
+            {trail.map((crumb) => (
+              <a href={crumb.href} data-metric="archive-crumb">← {crumb.label}</a>
+            ))}
+          </nav>
+        )
+      }
+      <h1 class="display-m">{page.title}</h1>
+      {
+        meta.length > 0 && (
+          <p class="archivo-meta mono">
+            {page.id !== undefined && <span>{page.id}</span>}
+            {page.series !== undefined && <span>{page.series}</span>}
+            {page.status !== undefined && <span>{page.status}</span>}
+            {page.updated !== undefined && <span>{ui.updated} {page.updated}</span>}
+            {page.license !== undefined && <span>{ui.license} {page.license}</span>}
+          </p>
+        )
+      }
+      <div class="archivo-barra">
+        <SpeechPlayer
+          textSelector=".archivo-doc .prosa"
+          lang={CODEX_UI.en.chrome.voice}
+          htmlLang="es"
+          title={page.title}
+          bar=".archivo-banda"
+          toggleClass="btn btn-fantasma"
+          t={listen.listen}
+        />
+        {
+          page.forge !== undefined && (
+            <a
+              class="btn btn-fantasma"
+              href={page.forge}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-metric="archive-forge">{ui.forge}</a>
+          )
+        }
+      </div>
+    </div>
+    <article class="prosa"><Fragment set:html={html} /></article>
+    {
+      page.sources.length > 0 && (
+        <details class="archivo-fuentes">
+          <summary>
+            {ui.composedFrom} <span class="mono">{page.sources.length}</span>
+          </summary>
+          <p class="archivo-nota">{ui.composedNote}</p>
+          <ul>
+            {page.sources.map((source) => (
+              <li>
+                {source.page !== undefined && (
+                  <a href={source.page} data-metric="archive-source-page">{source.path}</a>
+                )}
+                {source.page === undefined && <span class="mono">{source.path}</span>}
+                <a
+                  class="archivo-forja"
+                  href={source.forge}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-metric="archive-source">{ui.forge}</a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style is:global>
+  /* The reading player's colours: the site's day and night (set on <body>,
+     where the dock and the light live). */
+  body:has(.archivo-doc) {
+    --sp-text: 20 17 15;
+    --sp-text-dim: 110 98 89;
+    --sp-accent: 1 110 125;
+    --sp-teal: 1 110 125;
+    --sp-bg-card: 253 246 238;
+    --sp-border: 196 181 166;
+    --sp-font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+    --sp-font-sans: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  html[data-modo='nocturno'] body:has(.archivo-doc) {
+    --sp-text: 249 235 220;
+    --sp-text-dim: 138 125 114;
+    --sp-accent: 166 218 213;
+    --sp-teal: 1 142 161;
+    --sp-bg-card: 30 26 23;
+    --sp-border: 58 51 45;
+  }
+  @media (max-width: 767px) and (min-height: 541px) {
+    body:has(.archivo-doc) {
+      --sp-bottom: calc(var(--barra-movil, 64px) + env(safe-area-inset-bottom, 0px));
+    }
+  }
+</style>

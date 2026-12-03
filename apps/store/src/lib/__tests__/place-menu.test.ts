@@ -80,6 +80,18 @@ describe('the game and the house', () => {
     expect(placeOf('es', `/communities/${HOUSE_ID}/normas/`).current).toBe('terms');
   });
 
+  it('opens the archive as a room of its own for every community, and lights it on every page inside', () => {
+    for (const id of [HOUSE_ID, 'numen-games', 'active-inference']) {
+      const view = placeOf('es', `/communities/${id}/`);
+      expect(view.items.find((entry) => entry.id === 'archive')).toMatchObject({
+        path: `/communities/${id}/archivo/`,
+        rel: 'archivo/',
+      });
+      expect(placeOf('es', `/communities/${id}/archivo/`).current).toBe('archive');
+      expect(placeOf('es', `/communities/${id}/archivo/missions/mis-161/`).current).toBe('archive');
+    }
+  });
+
   it('opens the Codex under the city’s menu, with no community and nothing to run', () => {
     const view = placeOf('es', '/lap/codex/manual/');
     expect(view.kind).toBe('city');
@@ -168,8 +180,8 @@ describe('a community', () => {
       keepsOrg: true,
     });
     expect(view.items.find((entry) => entry.id === 'archive')).toMatchObject({
-      path: '/communities/#archivo',
-      rel: '#archivo',
+      path: '/communities/archivo/',
+      rel: 'archivo/',
     });
     expect(placeOf('es', '/panel/').current).toBe('summary');
     expect(placeOf('es', '/panel/miembros/').current).toBe('members');

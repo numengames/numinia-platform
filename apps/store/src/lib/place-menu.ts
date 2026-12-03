@@ -418,8 +418,7 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
     ),
     open('worlds', '#mundos', 'planet', w.worlds, '/panel/sedes/'),
     // Every community: what it runs on, what it is built of and where its keys live
-    // (pieces its Ajustes may turn off). A home's archive is a room of its own, with
-    // missions, decisions and its books inside; the rest keep theirs on the cover.
+    // (pieces its Ajustes may turn off).
     open('software', 'software/', 'squares-four', w.software),
     // Everything the community has, by family, with its care (was «Hardware», 2026-12-03).
     open('hardware', 'inventario/', 'package', w.hardware),
@@ -430,7 +429,10 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
     open('pets', 'mascotas/', 'paw-print', w.pets),
     // Its vehicles: each one's card, its readings, its inspection and insurance (2026-12-03).
     open('vehicles', 'vehiculos/', 'car', w.vehicles),
-    open('archive', id !== null && isHouse(id) ? 'archivo/' : '#archivo', 'archive', w.archive),
+    // Its archive is a room of its own for every community (2026-12-03): a home's with its
+    // missions and books, one that publishes its files read like the Suma, any other says
+    // there is none yet.
+    open('archive', 'archivo/', 'archive', w.archive),
     open('terms', 'normas/', 'scroll', w.terms),
     item('summary', '/panel/', 'chart-bar', w.summary, 'own', runs),
     item('agents', '/panel/agentes/', 'robot', w.agents, 'own', runs),

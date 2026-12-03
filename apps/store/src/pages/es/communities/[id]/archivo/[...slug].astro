@@ -1,0 +1,25 @@
+---
+import ArchivePage from '../../../../../components/archive/ArchivePage.astro';
+import { COMMUNITIES } from '../../../../../components/communities/register';
+import { archiveReader, archiveSlugs, routeOf } from '../../../../../lib/archive-reader';
+import { isHouse } from '../../../../../lib/house-data';
+
+/*
+ * One page per document and per composed view of a community's archive,
+ * prerendered: the texts are read at build, so the Worker never carries them.
+ */
+export function getStaticPaths() {
+  return COMMUNITIES.filter((community) => !isHouse(community.id)).flatMap((community) => {
+    const reader = archiveReader(community.id);
+    if (reader === null) return [];
+    return archiveSlugs(reader).map((slug) => ({
+      params: { id: community.id, slug: routeOf(slug) },
+      props: { community, slug },
+    }));
+  });
+}
+
+const { community, slug } = Astro.props;
+---
+
+<ArchivePage community={community} slug={slug} />
