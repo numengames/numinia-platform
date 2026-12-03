@@ -12,6 +12,7 @@ import { localeHref } from '../../lib/app-nav';
 import { symbolId } from '../../lib/svg-sprite';
 import Icon from './Icon.astro';
 import { communityOfAccount } from '../../lib/community-accounts';
+import { pick } from '../../lib/communities';
 import { REGISTER } from '../communities/register';
 
 interface Props {
@@ -25,6 +26,10 @@ interface Props {
 const { locale, place, community } = Astro.props;
 const HOUSE = 'numen-games';
 const accounts = JSON.stringify(await communityOfAccount(REGISTER));
+// What each community is («Productora de eventos»), for the square's tooltip under its name.
+const kinds = JSON.stringify(
+  Object.fromEntries(REGISTER.map((entry) => [entry.id, pick(entry.kind, locale)])),
+);
 const ui = APP_SHELL_UI[locale];
 const panelHref = localeHref(locale, '/panel/');
 ---
@@ -37,6 +42,7 @@ const panelHref = localeHref(locale, '/panel/');
   data-house-href={localeHref(locale, '/lap/admin/communities/#nueva')}
   data-cover-href={localeHref(locale, '/communities/')}
   data-accounts={accounts}
+  data-kinds={kinds}
   data-community={community ?? ''}
   data-house={HOUSE}
 >
@@ -90,6 +96,7 @@ const panelHref = localeHref(locale, '/panel/');
   import { readBelongOrgs } from '../../lib/belong';
   import { initialsOf, orgFromSearch } from '../../lib/panel';
   import { pageSession } from '../../lib/session-client';
+  import { STRIP_ORDER_KEY, inStripOrder, readStripOrder, stepInStrip } from '../../lib/strip-order';
 
   interface Square {
     readonly account: string;
@@ -136,9 +143,12 @@ const panelHref = localeHref(locale, '/panel/');
     // Numen Games is one community among them (2026-12-03): it keeps its square, first, as the
     // community that founded the city.
     const isHouse = (square: Square): boolean => (square.community ?? accounts[square.account]) === house;
+    const kinds = JSON.parse(strip?.dataset['kinds'] ?? '{}') as Record<string, string>;
+    const byDefault = [...list.filter(isHouse), ...list.filter((square) => !isHouse(square))];
+    // Each person's own order, once they have dragged a square (2026-12-03).
+    const saved = readStripOrder(safeRead());
     box.replaceChildren(
-      ...[...list.filter(isHouse), ...list.filter((square) => !isHouse(square))]
-        .map((square) => {
+      ...inStripOrder(byDefault, (square) => square.account, saved).map((square) => {
         const of = square.community ?? accounts[square.account] ?? null;
         const link = document.createElement('a');
         link.className = 'tira-sitio tira-org';
@@ -147,7 +157,11 @@ const panelHref = localeHref(locale, '/panel/');
         link.textContent = initialsOf(square.name);
         link.setAttribute('aria-label', square.name);
         link.dataset['railTip'] = square.name;
+        const kind = of === null ? undefined : kinds[of];
+        if (kind) link.dataset['railTipSub'] = kind;
         link.dataset['metric'] = 'strip-org';
+        link.dataset['stripKey'] = square.account;
+        link.draggable = true;
         if (box.dataset['place'] === 'org' && (square.account === here || (of !== null && of === pageCommunity))) {
           link.setAttribute('aria-current', 'true');
         }
@@ -155,6 +169,64 @@ const panelHref = localeHref(locale, '/panel/');
       }),
     );
   }
+
+  /* Sorting the squares: drag one to its new place, or Alt+↑/↓ on a focused
+     square. The order lives on this browser (localStorage). */
+  function safeRead(): string | null {
+    try {
+      return localStorage.getItem(STRIP_ORDER_KEY);
+    } catch {
+      return null;
+    }
+  }
+  function keys(): string[] {
+    return [...(box?.querySelectorAll<HTMLElement>('[data-strip-key]') ?? [])].map(
+      (square) => square.dataset['stripKey'] ?? '',
+    );
+  }
+  function save(): void {
+    try {
+      localStorage.setItem(STRIP_ORDER_KEY, JSON.stringify(keys()));
+    } catch {
+      /* A browser that keeps nothing still sorts for this page. */
+    }
+  }
+  let dragged: HTMLElement | null = null;
+  box?.addEventListener('dragstart', (event) => {
+    const square = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-strip-key]') : null;
+    if (!square || !event.dataTransfer) return;
+    dragged = square;
+    square.classList.add('tira-arrastra');
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', square.dataset['stripKey'] ?? '');
+  });
+  box?.addEventListener('dragover', (event) => {
+    if (!dragged) return;
+    event.preventDefault();
+    const over = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-strip-key]') : null;
+    if (!over || over === dragged) return;
+    const rect = over.getBoundingClientRect();
+    over.before(dragged);
+    if (event.clientY > rect.top + rect.height / 2) over.after(dragged);
+  });
+  box?.addEventListener('drop', (event) => event.preventDefault());
+  box?.addEventListener('dragend', () => {
+    if (!dragged) return;
+    dragged.classList.remove('tira-arrastra');
+    dragged = null;
+    save();
+  });
+  box?.addEventListener('keydown', (event) => {
+    if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+    const square = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-strip-key]') : null;
+    if (!square || !box) return;
+    event.preventDefault();
+    const order = stepInStrip(keys(), square.dataset['stripKey'] ?? '', event.key === 'ArrowUp' ? -1 : 1);
+    const byKey = new Map([...box.querySelectorAll<HTMLElement>('[data-strip-key]')].map((el) => [el.dataset['stripKey'], el]));
+    box.replaceChildren(...order.map((key) => byKey.get(key)).filter((el): el is HTMLElement => el !== undefined));
+    square.focus();
+    save();
+  });
 
   pageSession().subscribe((session) => {
     if (session.status !== 'in') return;

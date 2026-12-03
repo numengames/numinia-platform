@@ -1,0 +1,2 @@
+- NEW — The squares of your communities, in the strip at the far left, can be put in your own order: drag one to its place (or Alt+↑/↓ on a focused square). This browser remembers it.
+- FIX — Pointing at a square of the strip now shows its tooltip, with the community's name and what it is.

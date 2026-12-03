@@ -28,13 +28,24 @@
     timer = window.setTimeout(hide, 300);
   };
   const show = (element: HTMLElement): void => {
-    const side = element.closest<HTMLElement>('[data-rail]')?.dataset['rail'];
+    // The strip of places sits at the far left: its tooltip floats to its right, as the city rail's.
+    const side = element.closest('[data-place-strip]')
+      ? 'city'
+      : element.closest<HTMLElement>('[data-rail]')?.dataset['rail'];
     if (!tip || (side !== 'city' && side !== 'you')) {
       return hide();
     }
     clearTimeout(timer);
     owner = element;
-    tip.textContent = element.dataset['railTip'] ?? '';
+    // The name, and under it what the place is when the item says it (a community's kind).
+    tip.replaceChildren(element.dataset['railTip'] ?? '');
+    const sub = element.dataset['railTipSub'];
+    if (sub) {
+      const line = document.createElement('span');
+      line.className = 'tip-sub';
+      line.textContent = sub;
+      tip.append(line);
+    }
     tip.hidden = false;
     const place = placeTip(
       element.getBoundingClientRect(),
@@ -46,7 +57,9 @@
     tip.style.left = `${place.left}px`;
   };
   const tipped = (target: EventTarget | null): HTMLElement | null =>
-    target instanceof Element ? target.closest<HTMLElement>('[data-rail] [data-rail-tip]') : null;
+    target instanceof Element
+      ? target.closest<HTMLElement>('[data-rail] [data-rail-tip], [data-place-strip] [data-rail-tip]')
+      : null;
   document.addEventListener('pointerover', (event) => {
     if (event.pointerType === 'touch') return;
     if (tip && event.target instanceof Node && tip.contains(event.target)) return clearTimeout(timer);

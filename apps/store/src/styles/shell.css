@@ -996,6 +996,16 @@ html[data-rail-city='collapsed'] .rail-ciudad [data-live-n] {
 .tip[hidden] {
   display: none;
 }
+.tip-sub {
+  display: block;
+  font-weight: 400;
+  opacity: 0.72;
+}
+
+/* A square of the strip being dragged to its new place. */
+.tira-sitio.tira-arrastra {
+  opacity: 0.4;
+}
 
 /* ---- Menus: an elevated panel, 40 px rows ------------------------------ */
 .pop {
