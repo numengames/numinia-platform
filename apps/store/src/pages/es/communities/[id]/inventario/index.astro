@@ -1,7 +1,7 @@
 ---
-import CasaHardware from '../../../../../components/casa/CasaHardware.astro';
+import CasaInventario from '../../../../../components/casa/CasaInventario.astro';
 import { COMMUNITIES } from '../../../../../components/communities/register';
-import { inventoryOf } from '../../../../../lib/house-data';
+import { inventoryOf, writableHome } from '../../../../../lib/house-data';
 
 // A piece of every community: one with nothing written yet shows an empty room.
 export function getStaticPaths() {
@@ -14,4 +14,4 @@ export function getStaticPaths() {
 const { community, house } = Astro.props;
 ---
 
-<CasaHardware community={community} house={house} />
+<CasaInventario community={community} house={house} escribible={writableHome(community.id)} />

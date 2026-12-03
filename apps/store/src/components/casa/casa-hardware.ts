@@ -11,7 +11,7 @@ import { slug } from './casa-lista';
 export type PiezaClase = 'maquina' | 'aparato' | 'compra';
 
 export interface Pieza {
-  /** Its address under hardware/. */
+  /** Its address under inventario/. */
   readonly id: string;
   readonly clase: PiezaClase;
   readonly name: string;
@@ -54,6 +54,16 @@ export function piezasDe(house: HouseData): readonly Pieza[] {
       row: c,
     })),
   ];
+}
+
+/**
+ * The row where a thing's own fields live (its care, its renewals): a named
+ * machine keeps them on its inventory line when it has one. Purchases have none.
+ */
+export function filaPropia(house: HouseData, id: string): HouseRow | null {
+  const pieza = piezasDe(house).find((p) => p.id === id);
+  if (!pieza || pieza.clase === 'compra') return null;
+  return pieza.inventario ?? pieza.row;
 }
 
 /** The address of a piece of the inventory: its machine's when it is one. */

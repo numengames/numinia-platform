@@ -30,7 +30,7 @@ const grupos: DetalleGrupo[] = [
     lines: rel.maquinas.map((p) => ({
       name: p.name,
       fact: txt(p.row, 'rol') || txt(p.row, 'modelo'),
-      href: `${base}/hardware/${p.id}/`,
+      href: `${base}/inventario/${p.id}/`,
     })),
   },
   {
@@ -50,7 +50,7 @@ const grupos: DetalleGrupo[] = [
     icon: 'shield-check',
     lines: rel.guardan.map((g) =>
       'clase' in g && (g.clase === 'maquina' || g.clase === 'aparato')
-        ? { name: g.name, fact: txt(g.row, 'rol') || txt(g.row, 'modelo'), href: `${base}/hardware/${g.id}/` }
+        ? { name: g.name, fact: txt(g.row, 'rol') || txt(g.row, 'modelo'), href: `${base}/inventario/${g.id}/` }
         : { name: g.name, fact: txt(g.row, 'f'), href: `${base}/software/${g.id}/` },
     ),
   },

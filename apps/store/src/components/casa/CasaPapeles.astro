@@ -1,0 +1,98 @@
+---
+/**
+ * «Papeles», a shelf of a community's archive: the manuals, invoices, warranties and
+ * certificates of the things in its inventory. Each paper names its thing and links
+ * to it; the thing's page lists its papers and links back. The files themselves stay
+ * where they are on the home's computer; here is only where to find them.
+ */
+import type { Community } from '../../lib/communities';
+import type { HouseData } from '../../lib/house-data';
+import { FAMILIAS, familia, familiaDe, tipoPapel } from '../../lib/inventario';
+import { piezasDe } from './casa-hardware';
+import CasaLista, { type CasaItem } from './CasaLista.astro';
+import CasaPage from './CasaPage.astro';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+}
+
+const { community, house } = Astro.props;
+const piezas = piezasDe(house);
+const inventario = `/es/communities/${community.id}/inventario/`;
+const papeles = house.papeles ?? [];
+const largo = (iso: string | undefined) =>
+  iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
+const items: CasaItem[] = papeles.map((p) => {
+  const pieza = piezas.find((x) => x.id === p.objeto);
+  const fam = pieza ? familia(familiaDe(pieza.inventario ?? pieza.row)) : null;
+  return {
+    id: `papel-${p.id}`,
+    href: pieza ? `${inventario}${pieza.id}/#papeles` : undefined,
+    kind: tipoPapel(p.tipo),
+    name: p.t,
+    icon: 'file-text' as const,
+    fact: pieza?.name ?? 'cosa que ya no está',
+    text: [largo(p.fecha), p.fichero ? `En el ordenador: ${p.fichero}` : '', p.nota ?? ''].filter(Boolean).join(' · '),
+    chips: fam ? [{ label: fam.label }] : [],
+    f: { tipo: p.tipo, familia: fam?.id ?? 'otros' },
+  };
+});
+const opciones = (valores: readonly string[], label: (v: string) => string) =>
+  [...new Set(valores)].map((v) => ({ valor: v, label: label(v), n: valores.filter((x) => x === v).length }));
+const grupos = [
+  { id: 'tipo', label: 'Qué papel', opciones: opciones(papeles.map((p) => p.tipo), tipoPapel) },
+  {
+    id: 'familia',
+    label: 'Familia',
+    opciones: opciones(
+      items.map((i) => i.f['familia'] ?? 'otros'),
+      (v) => FAMILIAS.find((f) => f.id === v)?.label ?? 'Otros',
+    ),
+  },
+];
+const conFichero = papeles.filter((p) => p.fichero).length;
+---
+
+<CasaPage
+  community={community}
+  eyebrow="Archivo · Papeles"
+  title="Los papeles de lo que hay en casa"
+  desc="Manuales, facturas, garantías y certificados, cada uno con la cosa del inventario a la que pertenece. Los ficheros se quedan en el ordenador de casa; aquí está dónde encontrarlos."
+  back={{ href: `/es/communities/${community.id}/archivo/`, label: 'Archivo' }}
+>
+  {
+    items.length === 0 ? (
+      <p class="casa-nota">
+        Todavía no hay papeles. Se añaden desde la página de cada cosa del inventario, en «Papeles».
+      </p>
+    ) : (
+      <CasaLista
+        id="papeles"
+        items={items}
+        grupos={grupos}
+        placeholder="Busca un papel, una cosa, un fichero…"
+        cosas="papeles"
+        dato="De qué cosa"
+        cifras={[
+          { n: papeles.length, label: 'papeles' },
+          { n: conFichero, label: 'con su fichero localizado' },
+        ]}
+      />
+    )
+  }
+</CasaPage>
+
+<script>
+  // Arriving from a thing's page: the paper it pointed at, in view.
+  const objetivo = decodeURIComponent(location.hash.slice(1));
+  if (objetivo) {
+    const tarjeta = document.querySelector<HTMLElement>(`[data-casa-id="${CSS.escape(objetivo)}"]`);
+    if (tarjeta) {
+      tarjeta.scrollIntoView({ block: 'center' });
+      tarjeta.style.outline = '2px solid var(--turquesa)';
+      tarjeta.style.outlineOffset = '4px';
+    }
+  }
+</script>

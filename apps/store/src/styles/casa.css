@@ -567,3 +567,155 @@ a.casa-ficha:hover {
   margin-top: 1em;
   padding-top: 0;
 }
+
+/* ── Writing to a home's own file: the inventory's forms (2026-12-03) ── */
+.casa-alta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+.casa-alta .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.casa-alta .casa-nota {
+  margin: 0;
+}
+.casa-dialogo {
+  width: min(40rem, calc(100% - 2rem));
+  padding: var(--s5);
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--linea-f, var(--linea));
+  border-radius: var(--radio-marco, 14px);
+}
+.casa-dialogo::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+.casa-dialogo h2 {
+  margin: 0 0 var(--s4);
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+.casa-form {
+  display: grid;
+  gap: var(--s3);
+}
+.casa-campos,
+.casa-form-linea {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  gap: var(--s3);
+}
+.casa-form label {
+  display: grid;
+  gap: var(--s1);
+  font-size: 0.85rem;
+  color: var(--texto-2);
+}
+.casa-form .ancho {
+  grid-column: 1 / -1;
+}
+.casa-form :is(input, select, textarea) {
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--texto);
+  background: var(--fondo);
+  border: 1px solid var(--linea-f, var(--linea));
+  border-radius: 8px;
+  padding: 0.5em 0.65em;
+  min-width: 0;
+}
+.casa-form :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--turquesa);
+  outline-offset: 1px;
+}
+.casa-form-linea > .btn {
+  justify-self: start;
+  align-self: end;
+}
+.casa-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+.casa-fallo {
+  margin: 0;
+  color: var(--casa-terracota, var(--grana));
+  font-size: 0.9rem;
+}
+.casa-form-linea .casa-fallo {
+  grid-column: 1 / -1;
+}
+.casa-cuidados {
+  padding: var(--s4) var(--s5);
+}
+.casa-cuidados h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 1.1rem;
+  margin: 0 0 var(--s3);
+}
+.casa-cuid-lista {
+  list-style: none;
+  margin: 0 0 var(--s3);
+  padding: 0;
+  display: grid;
+  gap: var(--s2);
+}
+.casa-cuid-lista > li {
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  border-inline-start: 3px solid var(--casa-salvia, var(--verdemar));
+  display: grid;
+  gap: var(--s1);
+}
+.casa-cuid-lista > li[data-estado='vencido'] {
+  border-inline-start-color: var(--casa-terracota, var(--grana));
+}
+.casa-cuid-lista > li[data-estado='pronto'] {
+  border-inline-start-color: var(--casa-ocre, #c9a66b);
+}
+.casa-cuid-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.casa-cuid-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  margin: 0;
+  color: var(--texto-2);
+  font-size: 0.9rem;
+}
+.casa-cuid-lista .casa-nota {
+  margin: 0;
+}
+.casa-historial,
+.casa-mini {
+  font-size: 0.9rem;
+}
+.casa-historial summary,
+.casa-mini summary {
+  cursor: pointer;
+  color: var(--texto-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.casa-mini[open] summary {
+  margin-bottom: var(--s3);
+}
+.casa-historial ol {
+  margin: var(--s2) 0 0;
+  padding-left: 1.3em;
+  color: var(--texto-2);
+}

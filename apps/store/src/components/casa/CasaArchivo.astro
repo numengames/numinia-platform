@@ -1,6 +1,6 @@
 ---
 /**
- * The archive of a home: its missions, its decisions and its books, with what guides
+ * The archive of a home: its missions, its decisions, the papers of its things and its books, with what guides
  * it (values and principles) at the foot.
  */
 import type { Community } from '../../lib/communities';
@@ -22,6 +22,7 @@ const activas = house.decisiones.filter((d) => d['estado'] === 'activa').length;
 const estantes = [
   { href: `${home}misiones/`, icon: 'clipboard-text' as const, t: 'Misiones', f: `${house.misiones.length} misiones`, d: `${house.misiones.length} misiones, ${abiertas} abiertas. Lo que la casa se ha propuesto hacer, por estado.` },
   { href: `${home}decisiones/`, icon: 'scroll' as const, t: 'Decisiones', f: `${house.decisiones.length} decisiones`, d: `${house.decisiones.length} decisiones, ${activas} activas. Qué se decidió, qué se descartó y lo que costó.` },
+  { href: `${home}papeles/`, icon: 'file-text' as const, t: 'Papeles', f: `${house.papeles?.length ?? 0} papeles`, d: 'Manuales, facturas, garantías y certificados de lo que hay en el inventario.' },
   { href: `${home}libro/`, icon: 'book-open' as const, f: 'De principio a fin', t: house.lecturas['libro']?.titulo.replace(/\.$/, '') ?? 'El Libro', d: 'Cómo está montada la casa y cómo se mantiene, de principio a fin.' },
   { href: `${home}como-funciona/`, icon: 'info' as const, t: 'Cómo funciona', f: 'Para toda la familia', d: 'La casa explicada sin tecnicismos, para toda la familia.' },
   { href: `${home}biblioteca/`, icon: 'archive' as const, t: 'Biblioteca', f: `${Object.keys(house.documentos).length} documentos`, d: `${Object.keys(house.documentos).length} documentos largos: planes, investigaciones y análisis.` },

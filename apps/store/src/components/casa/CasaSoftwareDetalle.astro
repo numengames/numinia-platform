@@ -74,7 +74,7 @@ const grupos: DetalleGrupo[] = [
     lines: rel.maquinas.map((p) => ({
       name: p.name,
       fact: txt(p.row, 'rol') || txt(p.row, 'modelo'),
-      href: `${base}/hardware/${p.id}/`,
+      href: `${base}/inventario/${p.id}/`,
     })),
   },
   {

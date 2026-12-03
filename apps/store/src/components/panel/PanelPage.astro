@@ -81,7 +81,7 @@ const homes: Record<string, HomePieces> = Object.fromEntries(
         note: 'Las salas de la comunidad. Lo que apagues sale de su menú; lo apuntado se guarda.',
         items: [
           { id: 'software', name: 'Software', icon: 'squares-four', href: room('software/') },
-          { id: 'hardware', name: 'Hardware', icon: 'desktop', href: room('hardware/') },
+          { id: 'hardware', name: 'Inventario', icon: 'package', href: room('inventario/') },
           { id: 'keys', name: 'Llaves', icon: 'key', href: room('llaves/') },
           { id: 'plans', name: 'Planos', icon: 'share-network', href: room('planos/') },
           ...(isHouse(community)

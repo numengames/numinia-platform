@@ -21,7 +21,7 @@ const planos = house.planos;
 const enlaces = Object.fromEntries(
   piezasDe(house)
     .filter((p) => p.clase !== 'compra')
-    .map((p) => [txt(p.row, p.clase === 'maquina' ? 'alias' : 'n'), `/es/communities/${community.id}/hardware/${p.id}/`]),
+    .map((p) => [txt(p.row, p.clase === 'maquina' ? 'alias' : 'n'), `/es/communities/${community.id}/inventario/${p.id}/`]),
 );
 ---
 

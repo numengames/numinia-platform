@@ -150,7 +150,7 @@ const ES: Words = {
   asOracle: 'Como Oráculo',
   archive: 'Archivo',
   software: 'Software',
-  hardware: 'Hardware',
+  hardware: 'Inventario',
   keys: 'Llaves',
   plans: 'Planos',
   house: 'La casa · solo Oráculos',
@@ -203,7 +203,7 @@ const EN: Words = {
   asOracle: 'As an Oracle',
   archive: 'Archive',
   software: 'Software',
-  hardware: 'Hardware',
+  hardware: 'Inventory',
   keys: 'Keys',
   plans: 'Plans',
   house: 'The house · Oracles only',
@@ -405,7 +405,8 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
     // (pieces its Ajustes may turn off). A home's archive is a room of its own, with
     // missions, decisions and its books inside; the rest keep theirs on the cover.
     open('software', 'software/', 'squares-four', w.software),
-    open('hardware', 'hardware/', 'desktop', w.hardware),
+    // Everything the community has, by family, with its care (was «Hardware», 2026-12-03).
+    open('hardware', 'inventario/', 'package', w.hardware),
     open('keys', 'llaves/', 'key', w.keys),
     // How it is built and how its information moves (2026-12-03).
     open('plans', 'planos/', 'share-network', w.plans),

@@ -7,6 +7,7 @@
 import type { Community } from '../../lib/communities';
 import { txt, type HouseData } from '../../lib/house-data';
 import Card from '../chrome/Card.astro';
+import { piezasDe } from './casa-hardware';
 import Icon from '../chrome/Icon.astro';
 import Cover from '../communities/Cover.astro';
 import '../../styles/casa.css';
@@ -22,7 +23,7 @@ const puertas = house.servicios.filter((s) => txt(s, 'url'));
 const icono = (n: string) => house.iconos[n] ?? null;
 const salas = [
   { href: `${base}software/`, icon: 'squares-four' as const, t: 'Software', f: `${house.servicios.length} servicios · ${house.software.length} piezas`, d: `${house.software.length} piezas, de dónde vienen y cómo se sale.` },
-  { href: `${base}hardware/`, icon: 'desktop' as const, t: 'Hardware', f: `${house.panteon.length + house.inventario.length} aparatos`, d: `${house.panteon.length} máquinas con nombre y ${house.compras.length} compras.` },
+  { href: `${base}inventario/`, icon: 'package' as const, t: 'Inventario', f: `${piezasDe(house).filter((p) => p.clase !== 'compra').length} cosas · ${house.compras.length} por comprar`, d: 'Todo lo que hay en casa, por familias, con los cuidados de cada cosa.' },
   { href: `${base}llaves/`, icon: 'key' as const, t: 'Llaves', f: `${house.secretos.length} llaves`, d: `${house.secretos.length} llaves y dónde vive cada una.` },
   ...(house.planos
     ? [{ href: `${base}planos/`, icon: 'share-network' as const, t: 'Planos', f: `${house.planos.segmentos.length} redes · ${house.planos.equipos.length} equipos`, d: 'Cómo está hecha la casa y por dónde se mueve su información.' }]
