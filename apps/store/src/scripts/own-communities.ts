@@ -3,9 +3,11 @@
  * same card, all of them or only yours. With a session this reads what the
  * till knows of you (GET /api/saldo, /api/follow, /api/mundos/mine — the
  * reads «Tus comunidades» always made), groups it with lib/belong.ts and,
- * for each community of yours, wraps its card in a cell with a strip under
- * it: your role and what you can do from here — manage it, leave it, stop
- * following it. Yours go first. On your own side (`data-own="mine"`) the
+ * for each community of yours, says your part in it at the card's foot and
+ * wraps the card in a cell with a strip: what you can do from here — manage
+ * it, leave it, stop following it. As cards the strip is drawn only where
+ * the community's own page has no such way (leaving one you are a member
+ * of); as rows of the list, always. Yours go first. On your own side (`data-own="mine"`) the
  * cards left unwrapped stay hidden (the index's filter reads the same mark).
  *
  * Text is only ever set as text. A read that fails leaves the list as built.
@@ -170,6 +172,13 @@ async function load(list: HTMLElement, known: readonly BelongFact[], w: Words): 
     const cell = document.createElement('div');
     cell.className = 'celda-tuya';
     cell.dataset['mine'] = card.role;
+    // Your part in it, at the card's foot — where a world of yours says «yours».
+    if (anchor.querySelector('.pie-vivo > .tuyo') === null) {
+      const part = document.createElement('span');
+      part.className = 'chip turquesa tuyo';
+      part.textContent = w.roles[card.role];
+      anchor.querySelector('.pie-vivo')?.prepend(part);
+    }
     cell.append(anchor, strip(card, w, cell));
     cells.push(cell);
   }

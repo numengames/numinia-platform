@@ -132,7 +132,31 @@
   min-height: 0;
   border-top: 0;
 }
-/* Your part in a thing of yours, under its card: the same chip everywhere. */
+/* Your part in a thing of yours: a chip at the card's foot, the same on a
+   community and on a world. */
+.tarjeta.pieza .pie-vivo > .tuyo {
+  flex: none;
+}
+/* Drawn as cards, a community of yours keeps no strip under it: managing it
+   and following it are on its own page. Only leaving one you are a member of
+   has no other place yet. Drawn as rows, the strip closes the row and says
+   your part, so the foot's chip goes. */
+.rejilla:not([data-view='list']) > .celda-tuya:not([data-mine='member']) > .franja-tuya {
+  display: none;
+}
+.rejilla:not([data-view='list']) > .celda-tuya:not([data-mine='member']) > .tarjeta {
+  border-bottom-left-radius: var(--radio-marco);
+  border-bottom-right-radius: var(--radio-marco);
+}
+.rejilla:not([data-view='list']) > .celda-tuya[data-mine='member'] > .franja-tuya {
+  justify-content: flex-end;
+}
+.rejilla:not([data-view='list']) > .celda-tuya[data-mine='member'] .papel:not(:empty) {
+  display: none;
+}
+.rejilla[data-view='list'] .pie-vivo > .tuyo {
+  display: none;
+}
 .franja-tuya .papel {
   padding: 3px 10px;
   border: 1px solid color-mix(in srgb, var(--verdemar) 60%, transparent);
