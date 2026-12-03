@@ -210,6 +210,12 @@ export function PanelFrame({
     };
   }, [org]);
   const off = useMemo(() => settings?.off ?? [], [settings]);
+  // The community's menu, outside this island, drops the lines of the pieces that are off — as
+  // they are read and each time Ajustes saves them, with no reload.
+  useEffect(() => {
+    if (settings === null) return;
+    document.dispatchEvent(new CustomEvent('numinia:community-pieces', { detail: settings.off }));
+  }, [settings]);
   const shown = useMemo(
     () => withVocabulary(words, settings?.vocabulary ?? DEFAULT_VOCABULARY, locale),
     [words, settings, locale],

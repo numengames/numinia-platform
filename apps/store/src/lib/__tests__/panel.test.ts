@@ -84,8 +84,7 @@ describe('the pieces of the panel', () => {
     expect(new Set(everyone.map((entry) => entry.id)).size).toBe(everyone.length);
     expect(new Set(everyone.map((entry) => entry.icon))).toEqual(
       new Set([
-        'house',
-        'buildings',
+        'chart-bar',
         'calendar-blank',
         'users-three',
         'shield-check',

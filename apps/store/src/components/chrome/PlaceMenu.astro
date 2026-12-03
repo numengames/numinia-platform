@@ -219,6 +219,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
      cover, every management link keeps it) and whether you run the community
      whose cover you are on (then what is theirs alone shows). */
   import { readBelongOrgs } from '../../lib/belong';
+  import { SWITCHED_LINES, linesOff } from '../../lib/menu-pieces';
   import { orgFromSearch } from '../../lib/panel';
   import { pageSession } from '../../lib/session-client';
 
@@ -252,6 +253,33 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
     });
   };
 
+  /**
+   * The pieces the community's Ajustes turned off leave its menu, and the strip of the phone, at
+   * once: the settings say it as they are read and each time they are saved
+   * (`numinia:community-pieces`), so nothing waits for the page to load again.
+   */
+  const applyPieces = (off: readonly string[]): void => {
+    const gone = linesOff(off);
+    for (const line of SWITCHED_LINES) {
+      document
+        .querySelectorAll<HTMLElement>(`[data-metric="menu-org-${line}"], [data-metric="tabs-org-${line}"]`)
+        .forEach((link) => ((link.closest('li') ?? link).hidden = gone.includes(line)));
+    }
+  };
+  const readPieces = (org: string): void => {
+    void fetch(`/api/saldo/settings?cuenta=${encodeURIComponent(org)}`, { headers: { accept: 'application/json' } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((json: unknown) => {
+        const settings = (json as { settings?: { off?: unknown } } | null)?.settings;
+        if (Array.isArray(settings?.off)) applyPieces(settings.off.filter((piece) => typeof piece === 'string'));
+      })
+      .catch(() => undefined);
+  };
+  document.addEventListener('numinia:community-pieces', (event) => {
+    const off = (event as CustomEvent<unknown>).detail;
+    if (Array.isArray(off)) applyPieces(off.filter((piece) => typeof piece === 'string'));
+  });
+
   if (menu && managing) {
     const community = data['community'] || (asked === null ? undefined : accounts[asked]);
     const org = asked ?? (data['ownAccount'] || null);
@@ -279,6 +307,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
         const of = accounts[own.id];
         if (of !== undefined) linkCommunity(of);
       }
+      if (org !== undefined) readPieces(org);
       return;
     }
     const community = data['community'];
@@ -298,20 +327,6 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
     const label = menu.querySelector<HTMLElement>('[data-runs-label]');
     if (run === undefined && label) label.textContent = label.dataset['asOracle'] ?? label.textContent;
     document.querySelectorAll<HTMLElement>('[data-menu-runs]').forEach((line) => (line.hidden = false));
-    // A home's own rooms that its Ajustes turned off leave its menu (data stays at home).
-    if (menu.querySelector('[data-metric$="-software"]') === null) return;
-    void fetch(`/api/saldo/settings?cuenta=${encodeURIComponent(org)}`, { headers: { accept: 'application/json' } })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((json: unknown) => {
-        const settings = (json as { settings?: { off?: unknown } } | null)?.settings;
-        const off = Array.isArray(settings?.off) ? (settings.off as unknown[]) : [];
-        for (const piece of ['software', 'hardware', 'keys', 'plans', 'archive']) {
-          if (!off.includes(piece)) continue;
-          menu.querySelectorAll<HTMLElement>(`[data-metric$="-${piece}"]`).forEach((line) => {
-            (line.closest('li') ?? line).hidden = true;
-          });
-        }
-      })
-      .catch(() => undefined);
+    readPieces(org);
   });
 </script>

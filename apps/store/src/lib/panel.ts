@@ -39,7 +39,8 @@ export type PieceIcon =
   | 'coins'
   | 'gear'
   | 'users'
-  | 'planet';
+  | 'planet'
+  | 'chart-bar';
 
 /** A screen of the panel, one of the rooms of the LAP, or a piece still to be built. */
 type PieceKind = 'built' | 'soon' | 'room';
@@ -92,12 +93,12 @@ export interface RoomEntry extends Piece {
  * last; two are drawn under construction and lead nowhere.
  */
 export const PIECES: readonly OrgEntry[] = [
-  { id: 'summary', kind: 'built', path: ROOT, icon: 'house' },
-  { id: 'venues', kind: 'built', path: `${ROOT}sedes/`, icon: 'buildings' },
+  { id: 'summary', kind: 'built', path: ROOT, icon: 'chart-bar' },
+  { id: 'venues', kind: 'built', path: `${ROOT}sedes/`, icon: 'planet' },
   { id: 'gatherings', kind: 'built', path: `${ROOT}encuentros/`, icon: 'calendar-blank' },
   { id: 'members', kind: 'built', path: `${ROOT}miembros/`, icon: 'users-three' },
   { id: 'roles', kind: 'built', path: `${ROOT}roles/`, icon: 'shield-check' },
-  { id: 'gente', kind: 'built', path: `${ROOT}gente/`, icon: 'users' },
+  { id: 'gente', kind: 'built', path: `${ROOT}gente/`, icon: 'users-three' },
   { id: 'agents', kind: 'built', path: `${ROOT}agentes/`, icon: 'robot' },
   { id: 'memory', kind: 'soon', path: null, icon: 'scroll' },
   { id: 'bazaar', kind: 'soon', path: null, icon: 'package' },
