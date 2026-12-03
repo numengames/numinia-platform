@@ -10,17 +10,20 @@ places: [madrid]
 summary:
   en: >-
     Friends who play, build, learn and spread the word. They keep the places
-    the city shares and they make the game.
+    the city shares and they make the game. It is a private community: for
+    now only its team comes in.
   es: >-
     Amigos que juegan, construyen, aprenden y divulgan. Cuidan los sitios que
-    la ciudad comparte y hacen el juego.
+    la ciudad comparte y hacen el juego. Es una comunidad privada: de momento
+    solo entra su equipo.
   ja: >-
-    遊び、つくり、学び、広める仲間たち。都市が共有する場所を守り、ゲームをつくっています。
+    遊び、つくり、学び、広める仲間たち。都市が共有する場所を守り、ゲームをつくっています。非公開のコミュニティで、今のところ入れるのはチームだけです。
   ko: >-
-    놀고, 짓고, 배우고, 알리는 친구들. 도시가 함께 쓰는 장소를 돌보고 게임을 만듭니다.
+    놀고, 짓고, 배우고, 알리는 친구들. 도시가 함께 쓰는 장소를 돌보고 게임을 만듭니다. 비공개 커뮤니티로, 지금은 팀만 들어옵니다.
   pt-br: >-
     Amigos que jogam, constroem, aprendem e divulgam. Cuidam dos lugares que
-    a cidade compartilha e fazem o jogo.
+    a cidade compartilha e fazem o jogo. É uma comunidade privada: por
+    enquanto só a equipe entra.
 links:
   - { label: numen.games, href: https://numen.games }
   - { label: The Summa, href: https://numinia.org }

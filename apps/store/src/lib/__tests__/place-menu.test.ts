@@ -177,10 +177,10 @@ describe('a community', () => {
       current: 'house-census',
     });
     expect(view.items.map((entry) => entry.id)).toEqual([
-      'house-servers',
-      'house-worlds',
       'house-communities',
       'house-census',
+      'house-worlds',
+      'house-servers',
       'house-prices',
       'house-assets',
     ]);

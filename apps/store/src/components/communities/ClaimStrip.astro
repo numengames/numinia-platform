@@ -112,7 +112,7 @@ const back = signInHref(locale, `/communities/${communityId}/`);
     is the titular; shown by the same script that paints the strip above.
   -->
   <div class="oraculo-ficha" data-oracle-panel hidden>
-    <p class="oraculo-titulo">{locale === 'es' ? 'Herramientas del Oráculo' : 'Oracle tools'}</p>
+    <p class="oraculo-titulo">{locale === 'es' ? 'Sin titular: la llevas tú, como Oráculo' : 'No titular: you run it, as an Oracle'}</p>
     <button
       type="button"
       class="btn btn-primario"
@@ -208,6 +208,11 @@ const back = signInHref(locale, `/communities/${communityId}/`);
         show(face.face);
       }
       oraclePanel.hidden = mine.standing.hasOwner || oraclePanel.dataset['house'] !== '1';
+      // A community nobody holds is the Oracle's to run: the strip does not ask them whether it is theirs.
+      if (!oraclePanel.hidden && face.face === 'claim') {
+        faces.forEach((p) => (p.hidden = true));
+        asks.forEach((button) => (button.hidden = true));
+      }
     };
 
     const answered = (sheet: MineSheet): void => {

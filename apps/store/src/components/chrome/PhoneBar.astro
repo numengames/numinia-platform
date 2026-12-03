@@ -29,6 +29,7 @@ import {
   signInHref,
   signOutHref,
 } from '../../lib/app-nav';
+import { placeWords } from '../../lib/place-menu';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -157,6 +158,27 @@ const mine = isPersonal(basePath);
         );
       })
     }
+    {/* The platform's rooms, for the ranks that hold them: the phone had no way there. */}
+    <a
+      href={localeHref(locale, '/lap/admin/communities/')}
+      aria-current={basePath.startsWith('/lap/admin/') ? 'page' : undefined}
+      data-session-ranks="oracle"
+      hidden
+      data-metric="sheet-platform"
+    >
+      <Icon name="buildings" size={22} use />
+      <span>{placeWords(locale).platformName}</span>
+    </a>
+    <a
+      href={localeHref(locale, '/lap/admin/census/')}
+      aria-current={basePath.startsWith('/lap/admin/') ? 'page' : undefined}
+      data-session-ranks="archon"
+      hidden
+      data-metric="sheet-platform"
+    >
+      <Icon name="buildings" size={22} use />
+      <span>{placeWords(locale).platformName}</span>
+    </a>
   </nav>
   <p class="pop-etiqueta ht-eti">{ui.create}</p>
   <div class="ht-crear">

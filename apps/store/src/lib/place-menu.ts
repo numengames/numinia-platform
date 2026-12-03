@@ -294,7 +294,7 @@ function youItems(w: Words): readonly MenuItem[] {
     item('your-worlds', '/mis-mundos/', 'planet', w.yourWorlds, 'own'),
     // The platform is a place of its own (2026-12-03): one line leads there, to the first room
     // each rank may open.
-    item('platform', '/lap/admin/servers/', 'buildings', w.platformName, 'house', {
+    item('platform', '/lap/admin/communities/', 'buildings', w.platformName, 'house', {
       ranks: 'oracle',
     }),
     item('platform-archon', '/lap/admin/census/', 'buildings', w.platformName, 'house', {
@@ -319,16 +319,16 @@ function houseItems(w: Words): readonly MenuItem[] {
     extra: { ranks: string },
   ): MenuItem => ({ id, path, icon, label, group: 'main', ...extra });
   return [
-    // The order the fleet is built in: a server, the worlds inside it.
-    item('house-servers', '/lap/admin/servers/', 'monitor', w.servers, 'house', {
-      ranks: 'oracle',
-    }),
-    item('house-worlds', '/lap/admin/worlds/', 'planet', w.allWorlds, 'house', { ranks: 'oracle' }),
+    // The order of every other menu — who, then where — and then what is the platform's own.
     item('house-communities', '/lap/admin/communities/', 'users-three', w.allCommunities, 'house', {
       ranks: 'oracle',
     }),
     item('house-census', '/lap/admin/census/', 'users', w.census, 'house', {
       ranks: 'archon oracle',
+    }),
+    item('house-worlds', '/lap/admin/worlds/', 'planet', w.allWorlds, 'house', { ranks: 'oracle' }),
+    item('house-servers', '/lap/admin/servers/', 'monitor', w.servers, 'house', {
+      ranks: 'oracle',
     }),
     item('house-prices', '/lap/admin/prices/', 'coins', w.prices, 'house', { ranks: 'oracle' }),
     item('house-assets', '/lap/admin/assets/', 'package', w.assets, 'house', {
