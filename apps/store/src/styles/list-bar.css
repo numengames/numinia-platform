@@ -94,6 +94,34 @@
   letter-spacing: 0;
   text-transform: none;
 }
+/* On a phone the options open under the whole bar, edge to edge: a fold in mid-row would push them off the screen. */
+@media (max-width: 767px) {
+  .lista-barra {
+    position: relative;
+  }
+  .lista-barra .filtro-plegado {
+    position: static;
+  }
+  .lista-barra .filtro-plegado .filtro-opciones {
+    right: 0;
+  }
+}
+.filtro-plegado .filtro-grupo {
+  margin: var(--s2) var(--s3) 2px;
+  color: var(--texto-2);
+  font-size: 0.75rem;
+}
+.filtro-plegado .filtro-grupo:not(:first-child) {
+  padding-top: var(--s2);
+  border-top: 1px solid var(--linea);
+}
+.filtro-plegado .filtro-grupo[hidden],
+.filtro-plegado .filtro-opciones .chip[hidden] {
+  display: none;
+}
+.filtro-plegado .filtro-opciones .chip[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--enlace) 12%, transparent);
+}
 .filtro-plegado .filtro-opciones .chip:hover {
   background: color-mix(in srgb, var(--enlace) 10%, transparent);
 }

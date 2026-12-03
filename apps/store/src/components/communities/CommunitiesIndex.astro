@@ -85,6 +85,7 @@ const places = PLACE_IDS.filter((place) => (counts.get(place) ?? 0) > 0);
 const placesWithSomeone = places.filter((place) => place !== 'tba').length;
 
 const you = YOU_UI[locale];
+const lh = LIST_HEAD_UI[locale];
 const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
 const facts = await belongFacts(COMMUNITIES, RITUALS, locale, prefix, commons, communityAccountId);
 const ownWords = {
@@ -144,9 +145,14 @@ const lead = mine ? ui.belongLead : ui.indexLead;
     metric="communities-own"
     always={mine}
   />
-  {!mine && (
-  <FilterFold label={ui.filterLabel} chosen={ui.filterAll} metric="communities-filter-open">
-  <div class="lugares" data-filters>
+  {/* One filter, as on every list: by place and, with a session, by what you are in each (2026-12-03). */}
+  <FilterFold label={lh.filterLabel} chosen={lh.filterLabel} metric="communities-filter-open" many>
+  <div class="lugares" data-filter-groups data-filter-word={lh.filterLabel}>
+    {/* By place on the whole list only: on your own side the counts would be the city's, not yours. */}
+    {!mine && <p class="filtro-grupo">{lh.place}</p>}
+    {/* Its own box: the cards' overlay adds and removes place chips in here (overlay-client.ts). */}
+    {!mine && (
+    <div class="lugares" data-filters>
     <button
       type="button"
       class="chip"
@@ -171,9 +177,27 @@ const lead = mine ? ui.belongLead : ui.indexLead;
         </button>
       ))
     }
+    </div>
+    )}
+    <p class="filtro-grupo" data-session-in hidden>{you.own.roleFilter}</p>
+    {
+      ([['', ui.filterAll], ['admin', you.overview.roles.admin], ['member', you.overview.roles.member], ['follow', you.overview.roles.follow]] as const).map(([role, word]) => (
+        <button
+          type="button"
+          class="chip"
+          data-role={role}
+          data-label={word}
+          aria-pressed={role === '' ? 'true' : 'false'}
+          data-metric="communities-filter-role"
+          data-session-in
+          hidden
+        >
+          {word}
+        </button>
+      ))
+    }
   </div>
   </FilterFold>
-  )}
   {/* The same switch as the encounters' «Lista | Mes»: a pill, an icon and a word each. */}
   <div class="vista" role="group" aria-label={ui.viewLabel} data-view-switch>
     <button type="button" aria-pressed="true" data-view="grid" data-metric="communities-view">
@@ -285,8 +309,10 @@ const lead = mine ? ui.belongLead : ui.indexLead;
       if (!box || !grid || !none || !count) return;
       /* Without the search dialog, «Buscar» lands here (…/communities/#q): the keyboard goes to the box. */
       if (location.hash === '#q') box.focus();
-      var filters = document.querySelector('[data-filters]');
+      var filters = document.querySelector('[data-filter-groups]');
       var place = '';
+      /* What you are in it: the cell the session's script wrapped the card in says so (data-mine). */
+      var role = '';
       /* Your own side: only the cards the session's script wrapped as yours (own-communities.ts). */
       var mineOnly = grid.getAttribute('data-own') === 'mine';
       var ownEmpty = document.querySelector('[data-own-empty]');
@@ -299,7 +325,7 @@ const lead = mine ? ui.belongLead : ui.indexLead;
         cards.forEach(function (card) {
           var text = card.getAttribute('data-search') || '';
           var own = (card.getAttribute('data-places') || '').split(' ');
-          var ok = (!q || text.indexOf(q) !== -1) && (!place || own.indexOf(place) !== -1) && (!mineOnly || card.parentNode !== grid);
+          var ok = (!q || text.indexOf(q) !== -1) && (!place || own.indexOf(place) !== -1) && (!mineOnly || card.parentNode !== grid) && (!role || card.parentNode.getAttribute('data-mine') === role);
           card.hidden = !ok;
           if (ok) {
             shown += 1;
@@ -309,10 +335,10 @@ const lead = mine ? ui.belongLead : ui.indexLead;
           }
         });
         var ready = !mineOnly || grid.hasAttribute('data-own-ready');
-        var bare = mineOnly && !q && shown === 0;
+        var bare = mineOnly && !q && !role && shown === 0;
         if (ownEmpty) ownEmpty.hidden = !(bare && ready);
         if (mineOnly && !ready) { count.textContent = ''; none.hidden = true; return; }
-        none.hidden = shown > 0 || bare;
+        none.hidden = shown > 0 || bare || !q;
         if (bare) { count.textContent = ''; return; }
         if (shown === 0) none.querySelector('[data-none-text]').textContent = none.getAttribute('data-template').replace('{q}', q);
         var found = Object.keys(places).length;
@@ -331,12 +357,19 @@ const lead = mine ? ui.belongLead : ui.indexLead;
       /* The chips are read at the click: the overlay may add some after load. */
       if (filters) {
         filters.addEventListener('click', function (event) {
-          var chip = event.target && event.target.closest ? event.target.closest('[data-place]') : null;
+          var chip = event.target && event.target.closest ? event.target.closest('[data-place], [data-role]') : null;
           if (!chip || !filters.contains(chip)) return;
-          place = chip.getAttribute('data-place') || '';
-          Array.prototype.forEach.call(filters.querySelectorAll('[data-place]'), function (other) {
+          var kind = chip.hasAttribute('data-role') ? 'data-role' : 'data-place';
+          if (kind === 'data-role') role = chip.getAttribute(kind) || '';
+          else place = chip.getAttribute(kind) || '';
+          Array.prototype.forEach.call(filters.querySelectorAll('[' + kind + ']'), function (other) {
             other.setAttribute('aria-pressed', String(other === chip));
           });
+          /* The fold says how many groups narrow the list: «Filtro · 2». */
+          var narrowed = (place ? 1 : 0) + (role ? 1 : 0);
+          var word = filters.getAttribute('data-filter-word') || '';
+          var chosen = document.querySelector('[data-fold] [data-fold-chosen]');
+          if (chosen) chosen.textContent = narrowed ? word + ' · ' + narrowed : word;
           apply();
         });
       }

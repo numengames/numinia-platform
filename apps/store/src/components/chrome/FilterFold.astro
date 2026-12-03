@@ -13,11 +13,13 @@ interface Props {
   /** What it says before anything is chosen. */
   chosen: string;
   metric: string;
+  /** More than one group inside: the page writes the summary (how many narrow), not the option. */
+  many?: boolean;
 }
-const { label, chosen, metric } = Astro.props;
+const { label, chosen, metric, many = false } = Astro.props;
 ---
 
-<details class="filtro-plegado" data-fold>
+<details class="filtro-plegado" data-fold data-fold-many={many ? '' : undefined}>
   <summary data-metric={metric}>
     <Icon name="funnel" size={16} />
     <span class="sr-solo">{label}:</span>
@@ -36,7 +38,7 @@ const { label, chosen, metric } = Astro.props;
     const fold = option?.closest<HTMLDetailsElement>('[data-fold]');
     if (option && fold) {
       const chosen = fold.querySelector('[data-fold-chosen]');
-      if (chosen) chosen.textContent = option.dataset['label'] ?? '';
+      if (chosen && fold.dataset['foldMany'] === undefined) chosen.textContent = option.dataset['label'] ?? '';
       fold.open = false;
       return;
     }

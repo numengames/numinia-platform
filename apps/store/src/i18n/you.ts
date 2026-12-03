@@ -85,6 +85,8 @@ export interface YouMessages {
     readonly mineWorlds: string;
     readonly manage: string;
     readonly yoursMark: string;
+    /** The filter's group that narrows a list by what you are in each community. */
+    readonly roleFilter: string;
     readonly emptyCommunities: string;
     readonly seeAllCommunities: string;
     readonly openOne: string;
@@ -172,8 +174,9 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
       mineCommunities: 'Tuyas',
       allWorlds: 'Todos',
       mineWorlds: 'Tuyos',
-      manage: 'Gestionar',
+      manage: 'Ajustes',
       yoursMark: 'Tuyo',
+      roleFilter: 'Tu papel',
       emptyCommunities: 'Todavía no tienes ninguna comunidad.',
       seeAllCommunities: 'Ver todas',
       openOne: 'Abrir una',
@@ -265,6 +268,7 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
       mineWorlds: 'Yours',
       manage: 'Manage',
       yoursMark: 'Yours',
+      roleFilter: 'Your role',
       emptyCommunities: 'You have no community yet.',
       seeAllCommunities: 'See all',
       openOne: 'Open one',
@@ -354,6 +358,7 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
       mineWorlds: 'あなたの',
       manage: '管理',
       yoursMark: 'あなたの',
+      roleFilter: 'あなたの役割',
       emptyCommunities: 'まだコミュニティがありません。',
       seeAllCommunities: 'すべて見る',
       openOne: '開設する',
@@ -443,6 +448,7 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
       mineWorlds: '내 것',
       manage: '관리',
       yoursMark: '내 것',
+      roleFilter: '내 역할',
       emptyCommunities: '아직 커뮤니티가 없습니다.',
       seeAllCommunities: '전체 보기',
       openOne: '새로 열기',
@@ -529,6 +535,7 @@ export const YOU_UI: Readonly<Record<SupportedLocale, YouMessages>> = {
       mineWorlds: 'Seus',
       manage: 'Gerenciar',
       yoursMark: 'Seu',
+      roleFilter: 'Seu papel',
       emptyCommunities: 'Você ainda não tem nenhuma comunidade.',
       seeAllCommunities: 'Ver todas',
       openOne: 'Abrir uma',
