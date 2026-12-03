@@ -1,0 +1,70 @@
+---
+/**
+ * The archive of a home: its missions, its decisions and its books, with what guides
+ * it (values and principles) at the foot.
+ */
+import type { Community } from '../../lib/communities';
+import type { HouseData } from '../../lib/house-data';
+import Icon from '../chrome/Icon.astro';
+import CasaPage from './CasaPage.astro';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+}
+
+const { community, house } = Astro.props;
+const home = `/es/communities/${community.id}/archivo/`;
+const abiertas = house.misiones.filter((m) => m['est'] === 'doing' || m['est'] === 'todo').length;
+const activas = house.decisiones.filter((d) => d['estado'] === 'activa').length;
+const estantes = [
+  { href: `${home}misiones/`, icon: 'list' as const, t: 'Misiones', d: `${house.misiones.length} misiones, ${abiertas} abiertas. Lo que la casa se ha propuesto hacer, por estado.` },
+  { href: `${home}decisiones/`, icon: 'scroll' as const, t: 'Decisiones', d: `${house.decisiones.length} decisiones, ${activas} activas. Qué se decidió, qué se descartó y lo que costó.` },
+  { href: `${home}libro/`, icon: 'book-open' as const, t: house.lecturas['libro']?.titulo.replace(/\.$/, '') ?? 'El Libro', d: 'Cómo está montada la casa y cómo se mantiene, de principio a fin.' },
+  { href: `${home}como-funciona/`, icon: 'info' as const, t: 'Cómo funciona', d: 'La casa explicada sin tecnicismos, para toda la familia.' },
+  { href: `${home}biblioteca/`, icon: 'archive' as const, t: 'Biblioteca', d: `${Object.keys(house.documentos).length} documentos largos: planes, investigaciones y análisis.` },
+];
+---
+
+<CasaPage
+  community={community}
+  eyebrow="Archivo"
+  title="El archivo de la casa"
+  desc="Lo que la casa se propone, lo que ha decidido y lo que ha escrito para no olvidarlo."
+>
+  <div class="casa-rejilla">
+    {
+      estantes.map((e) => (
+        <a class="casa-ficha" href={e.href}>
+          <h3>
+            <Icon name={e.icon} size={20} />
+            {e.t}
+          </h3>
+          <p>{e.d}</p>
+        </a>
+      ))
+    }
+  </div>
+
+  <section aria-labelledby="valores">
+    <h2 id="valores"><Icon name="shield-check" size={20} />Lo que guía la casa</h2>
+    <div class="casa-rejilla">
+      {
+        house.valores.map((v) => (
+          <article class="casa-ficha">
+            <h3>{v.n}</h3>
+            <p>{v.d}</p>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section aria-labelledby="principios">
+    <h2 id="principios"><Icon name="scroll" size={20} />Principios</h2>
+    <ol class="casa-ficha">
+      {house.principios.map((p) => <li>{p}</li>)}
+    </ol>
+  </section>
+  <p class="casa-mono">Custodia: {house.meta['custodia']} · versión {house.meta['version']} · {house.meta['fecha']}</p>
+</CasaPage>

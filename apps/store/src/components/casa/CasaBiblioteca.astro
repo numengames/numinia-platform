@@ -1,0 +1,37 @@
+---
+/** The library of a home: its long documents, each opened inside the community. */
+import type { Community } from '../../lib/communities';
+import type { HouseData } from '../../lib/house-data';
+import Icon from '../chrome/Icon.astro';
+import CasaPage from './CasaPage.astro';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+}
+
+const { community, house } = Astro.props;
+const home = `/es/communities/${community.id}/archivo/`;
+---
+
+<CasaPage
+  community={community}
+  eyebrow="Archivo · Biblioteca"
+  title="Biblioteca"
+  desc="Los documentos largos de la casa: planes, investigaciones y análisis, completos."
+  back={{ href: home, label: 'Archivo' }}
+>
+  <div class="casa-rejilla">
+    {
+      Object.entries(house.documentos).map(([slug, doc]) => (
+        <a class="casa-ficha" href={`${home}biblioteca/${slug}/`}>
+          <h3>
+            <Icon name="book-open" size={20} />
+            {doc.t}
+          </h3>
+          <p>{doc.que}</p>
+        </a>
+      ))
+    }
+  </div>
+</CasaPage>

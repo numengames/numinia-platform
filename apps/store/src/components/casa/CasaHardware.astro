@@ -1,0 +1,126 @@
+---
+/**
+ * «Hardware» of a home: its pantheon (each machine with its name, role and
+ * specifications), the whole inventory by zone and what is still to buy.
+ */
+import type { Community } from '../../lib/communities';
+import { txt, type HouseData } from '../../lib/house-data';
+import Icon from '../chrome/Icon.astro';
+import CasaPage from './CasaPage.astro';
+import { tonoEstado, tonoHex, tonoPrioridad } from './tonos';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+}
+
+const { community, house } = Astro.props;
+const zonas = [...new Set(house.inventario.map((i) => txt(i, 'zona')))];
+const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const total = house.compras.reduce((sum, c) => sum + (typeof c['coste'] === 'number' ? c['coste'] : 0), 0);
+const specs = (row: Record<string, unknown>): readonly [string, string][] =>
+  Array.isArray(row['specs']) ? (row['specs'] as [string, string][]) : [];
+---
+
+<CasaPage
+  community={community}
+  eyebrow="Hardware"
+  title="De qué está hecha la casa"
+  desc="Las máquinas con nombre propio, todo lo que hay enchufado y lo que falta por comprar."
+>
+  <ul class="casa-cuenta" aria-label="El hardware en cifras">
+    <li><b>{house.panteon.length}</b><span>máquinas con nombre</span></li>
+    <li><b>{house.inventario.length}</b><span>aparatos en el inventario</span></li>
+    <li><b>{house.compras.length}</b><span>compras</span></li>
+    <li><b>{euros.format(total)}</b><span>en compras con precio</span></li>
+  </ul>
+
+  <section aria-labelledby="panteon">
+    <h2 id="panteon"><Icon name="desktop" size={20} />El panteón</h2>
+    <div class="casa-rejilla">
+      {
+        house.panteon.map((m) => (
+          <article class="casa-ficha" data-tono={tonoHex(txt(m, 'color'))}>
+            <span class="casa-mono">{txt(m, 'pieza')}</span>
+            <h3>{txt(m, 'alias')}</h3>
+            <p>{txt(m, 'rol')}</p>
+            <dl>
+              {txt(m, 'ip') && (
+                <>
+                  <dt>Dirección</dt>
+                  <dd>{txt(m, 'ip')}</dd>
+                </>
+              )}
+              {specs(m).map(([k, v]) => (
+                <>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </>
+              ))}
+            </dl>
+            {txt(m, 'nota') && <p class="casa-nota">{txt(m, 'nota')}</p>}
+            <div class="pie">
+              <span class="casa-chip" data-tono={tonoEstado(txt(m, 'estado'))}>{txt(m, 'estado')}</span>
+              {m['ver'] !== true && <span class="casa-chip" data-tono="ocre">por completar</span>}
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section aria-labelledby="inventario">
+    <h2 id="inventario"><Icon name="package" size={20} />Inventario</h2>
+    <div class="casa-tabla">
+      <table>
+        <thead>
+          <tr><th>Zona</th><th>Nombre</th><th>Modelo</th><th>Papel</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+          {
+            zonas.flatMap((zona) =>
+              house.inventario
+                .filter((i) => txt(i, 'zona') === zona)
+                .map((i) => (
+                  <tr>
+                    <td>{zona}</td>
+                    <td><b>{txt(i, 'n')}</b></td>
+                    <td>{txt(i, 'modelo')}</td>
+                    <td>{txt(i, 'papel')}</td>
+                    <td><span class="casa-chip" data-tono={tonoEstado(txt(i, 'estado'))}>{txt(i, 'estado')}</span></td>
+                  </tr>
+                )),
+            )
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="compras">
+    <h2 id="compras"><Icon name="coins" size={20} />Compras</h2>
+    <div class="casa-tabla">
+      <table>
+        <thead>
+          <tr><th>Qué</th><th>Para qué</th><th>Prioridad</th><th>Estado</th><th>Coste</th></tr>
+        </thead>
+        <tbody>
+          {
+            house.compras.map((c) => (
+              <tr>
+                <td>
+                  <b>{txt(c, 'concepto')}</b>
+                  {txt(c, 'nota') && <><br /><span class="casa-mono">{txt(c, 'nota')}</span></>}
+                </td>
+                <td>{txt(c, 'para')}</td>
+                <td><span class="casa-chip" data-tono={tonoPrioridad(txt(c, 'prioridad'))}>{txt(c, 'prioridad')}</span></td>
+                <td><span class="casa-chip" data-tono={tonoEstado(txt(c, 'estado'))}>{txt(c, 'estado')}</span></td>
+                <td>{typeof c['coste'] === 'number' ? euros.format(c['coste']) : '—'}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</CasaPage>

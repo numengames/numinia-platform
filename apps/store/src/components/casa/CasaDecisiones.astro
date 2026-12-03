@@ -1,0 +1,56 @@
+---
+/**
+ * The decisions of a home, newest first: what was decided, the context, what was
+ * set aside and what it cost, with the values it serves. Each one opens in place.
+ */
+import type { Community } from '../../lib/communities';
+import { txt, type HouseData } from '../../lib/house-data';
+import CasaPage from './CasaPage.astro';
+import { tonoEstado } from './tonos';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+}
+
+const { community, house } = Astro.props;
+const lista = [...house.decisiones].reverse();
+const vals = (d: Record<string, unknown>): readonly string[] =>
+  Array.isArray(d['vals']) ? (d['vals'] as string[]) : [];
+---
+
+<CasaPage
+  community={community}
+  eyebrow="Archivo · Decisiones"
+  title="Decisiones"
+  desc="Cada decisión de la casa con su porqué: qué se eligió, qué se descartó y lo que costó. Ábrela para leerla entera."
+  back={{ href: `/es/communities/${community.id}/archivo/`, label: 'Archivo' }}
+>
+  <div class="casa-rejilla">
+    {
+      lista.map((d) => (
+        <details class="casa-ficha casa-decision" id={txt(d, 'id')}>
+          <summary>
+            <span class="casa-mono">
+              {txt(d, 'id')} · {txt(d, 'area')} · {txt(d, 'fecha')}
+            </span>
+            <h3>{txt(d, 't')}</h3>
+            <p>{txt(d, 'dec')}</p>
+            <div class="pie">
+              <span class="casa-chip" data-tono={tonoEstado(txt(d, 'estado'))}>{txt(d, 'estado')}</span>
+              {vals(d).map((v) => (
+                <span class="casa-chip liso">{v}</span>
+              ))}
+            </div>
+          </summary>
+          <h4>Contexto</h4>
+          <p>{txt(d, 'ctx')}</p>
+          <h4>Lo que se descartó</h4>
+          <p>{txt(d, 'alt')}</p>
+          <h4>Lo que cuesta</h4>
+          <p>{txt(d, 'coste')}</p>
+        </details>
+      ))
+    }
+  </div>
+</CasaPage>

@@ -1,0 +1,72 @@
+/*
+ * A community's own colours (local trial «Tessera», 2026-12-03). The city keeps its
+ * shape — strip, menu, header — and a home paints it with its palette, so whoever is
+ * inside knows at a glance which side they are on. Only the kit's tokens are
+ * re-pointed; no component carries a colour of its own. The values are Tessera's
+ * own palette (assets/tessera.css of its portal), night and day.
+ */
+
+/* Tessera · night (the city's default mode) */
+html[data-paleta='tessera'] {
+  --fondo: #0f1512;
+  --superficie: #18201b;
+  --elevada: #18201b;
+  --linea: #26302a;
+  --linea-f: #33403a;
+  --texto: #e8e9e3;
+  --texto-2: #a7b0a6;
+  --texto-3: #8a968e;
+  --turquesa: #9bbda2;
+  --verdemar: #a7c4a0;
+  --enlace: #a7c4a0;
+  --ambar: #d9bb80;
+  --coral: #e5a48d;
+  --grana: #e5a48d;
+  --interactivo-fondo: #5c7c6e;
+  --interactivo-hover: #4a5d54;
+  --interactivo-activo: #4a5d54;
+  --casa-salvia: #9bbda2;
+  --casa-pino: #7fa08f;
+  --casa-ocre: #d9bb80;
+  --casa-terracota: #e5a48d;
+  --casa-turquesa: #93c4c5;
+  --casa-lavanda: #c4a5c4;
+  --casa-azul: #8aa8c8;
+  --casa-sol: #e8d289;
+  --casa-sombra: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 40%);
+}
+
+/* Tessera · day: warm paper, sage accent, pine ink */
+html[data-paleta='tessera'][data-modo='diurno'] {
+  --fondo: #f5f3ed;
+  --superficie: #fbfaf6;
+  --elevada: #fbfaf6;
+  --linea: #e2ddd1;
+  --linea-f: #d4cdbd;
+  --texto: #2c3a33;
+  --texto-2: #5c6b62;
+  --texto-3: #5c6b62;
+  --turquesa: #5c7c6e;
+  --verdemar: #4a5d54;
+  --enlace: #4a5d54;
+  --ambar: #7a5100;
+  --coral: #d78e76;
+  --grana: #b02330;
+  --interactivo-fondo: #5c7c6e;
+  --interactivo-hover: #4a5d54;
+  --interactivo-activo: #4a5d54;
+  --casa-salvia: #84a98c;
+  --casa-pino: #5c7c6e;
+  --casa-ocre: #c9a66b;
+  --casa-terracota: #d78e76;
+  --casa-turquesa: #7fb2b3;
+  --casa-lavanda: #b08fb0;
+  --casa-azul: #6a8caf;
+  --casa-sol: #e0c56e;
+  --casa-sombra: 0 1px 2px rgb(44 58 51 / 4%), 0 4px 16px rgb(44 58 51 / 6%);
+}
+
+/* The relief texture is the city's stone: a home is paper, so it goes. */
+html[data-paleta='tessera'] [data-materia='relieve'] {
+  background-image: none;
+}

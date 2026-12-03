@@ -1,0 +1,106 @@
+---
+/**
+ * «Software» of a home: what it serves (its services) and every piece it runs, by
+ * machine, with its licence and its way out. A piece without its way out written
+ * is a lock-in nobody chose.
+ */
+import type { Community } from '../../lib/communities';
+import { txt, type HouseData } from '../../lib/house-data';
+import Icon from '../chrome/Icon.astro';
+import CasaPage from './CasaPage.astro';
+import { TIPO_LICENCIA, tonoEstado } from './tonos';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+}
+
+const { community, house } = Astro.props;
+const piezas = house.software;
+const lic = (id: string) => house.licencias[id] ?? null;
+const tipos = piezas.map((p) => lic(txt(p, 'lic'))?.tipo ?? (txt(p, 'lic') === 'propia' ? 'propia' : 'mixta'));
+const libres = tipos.filter((t) => t === 'copyleft' || t === 'permisiva').length;
+const propietarias = tipos.filter((t) => t === 'propietaria').length;
+const sinVer = piezas.filter((p) => p['ver'] !== true).length;
+const maquinas = [...new Set(piezas.map((p) => txt(p, 'donde')))];
+---
+
+<CasaPage
+  community={community}
+  eyebrow="Software"
+  title="Con qué funciona la casa"
+  desc="Cada servicio que la casa se sirve a sí misma y cada pieza que lo hace posible: dónde corre, con qué licencia y cómo se sale de ella."
+>
+  <ul class="casa-cuenta" aria-label="El software en cifras">
+    <li><b>{house.servicios.length}</b><span>servicios</span></li>
+    <li><b>{piezas.length}</b><span>piezas</span></li>
+    <li><b>{libres}</b><span>libres</span></li>
+    <li><b>{propietarias}</b><span>propietarias</span></li>
+    <li><b>{sinVer}</b><span>licencias sin verificar</span></li>
+  </ul>
+
+  <section aria-labelledby="servicios">
+    <h2 id="servicios"><Icon name="house" size={20} />Lo que la casa se sirve</h2>
+    <div class="casa-rejilla">
+      {
+        house.servicios.map((s) => (
+          <article class="casa-ficha">
+            <h3>{txt(s, 'n')}</h3>
+            <p>{txt(s, 'que')}</p>
+            {txt(s, 'motivo') && <p class="casa-nota">{txt(s, 'motivo')}</p>}
+            <div class="pie">
+              <span class="casa-chip" data-tono={tonoEstado(txt(s, 'estado'))}>{txt(s, 'estado')}</span>
+              <span class="casa-chip liso">{txt(s, 'donde')}</span>
+              {txt(s, 'url') && <span class="casa-mono">{txt(s, 'url').replace(/^https?:\/\//, '')}</span>}
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  {
+    maquinas.map((donde) => (
+      <section aria-label={donde}>
+        <h2>
+          <Icon name="desktop" size={20} />
+          {donde}
+        </h2>
+        <div class="casa-rejilla">
+          {piezas
+            .filter((p) => txt(p, 'donde') === donde)
+            .map((p) => {
+              const l = lic(txt(p, 'lic'));
+              const tipo = l?.tipo ?? 'mixta';
+              return (
+                <article class="casa-ficha">
+                  <h3>{txt(p, 'n')}</h3>
+                  <p>{txt(p, 'f')}</p>
+                  {txt(p, 'salida') && (
+                    <p>
+                      <b>Salida:</b> {txt(p, 'salida')}
+                    </p>
+                  )}
+                  {txt(p, 'nota') && <p class="casa-nota">{txt(p, 'nota')}</p>}
+                  <div class="pie">
+                    <span class="casa-chip" data-tono={TIPO_LICENCIA[tipo] ?? 'pino'}>
+                      {l?.n ?? txt(p, 'lic')}
+                    </span>
+                    <span class="casa-chip" data-tono={tonoEstado(txt(p, 'estado'))}>{txt(p, 'estado')}</span>
+                    {p['ver'] !== true && (
+                      <span class="casa-chip" data-tono="ocre">licencia sin verificar</span>
+                    )}
+                    {txt(p, 'fuente') && (
+                      <a href={txt(p, 'fuente')} rel="noopener noreferrer" target="_blank" class="casa-mono">
+                        código
+                      </a>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+        </div>
+      </section>
+    ))
+  }
+</CasaPage>

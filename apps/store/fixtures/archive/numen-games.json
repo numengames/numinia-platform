@@ -1,0 +1,30 @@
+{
+  "site": "https://numinia.org",
+  "read": "2026-12-03",
+  "documents": 7,
+  "shelves": [
+    {
+      "series": "reports",
+      "count": 3,
+      "documents": [
+        { "id": "RPT-024", "title": "Fixture report: week 39", "url": "/reports/rpt-024-2026-w39", "updated": "2026-09-28" },
+        { "id": "RPT-019", "title": "Fixture report: week 37", "url": "/reports/rpt-019-2026-w37", "updated": "2026-09-14" }
+      ]
+    },
+    {
+      "series": "principles",
+      "count": 2,
+      "documents": [
+        { "id": "PRI-012", "title": "Fixture principle: what is yours stays with you", "url": "/principles/pri-012", "updated": "2026-10-01" },
+        { "id": "PRI-009", "title": "Fixture principle: the archive is the organisation", "url": "/principles/pri-009" }
+      ]
+    },
+    {
+      "series": "decisions",
+      "count": 2,
+      "documents": [
+        { "id": "ADR-070", "title": "Fixture decision: a world is paid by the day", "url": "/decisions/adr-070", "updated": "2026-10-15" }
+      ]
+    }
+  ]
+}

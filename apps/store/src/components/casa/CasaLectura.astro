@@ -1,0 +1,61 @@
+---
+/**
+ * A reading of a home (its Book, «Cómo funciona», a document of its library):
+ * Tessera's own HTML, built from the home's files by its portal's converter (every
+ * text escaped, no inline style), drawn with its index at the side.
+ */
+import type { Community } from '../../lib/communities';
+import type { HouseReading } from '../../lib/house-data';
+import CasaPage from './CasaPage.astro';
+
+interface Props {
+  community: Community;
+  reading: HouseReading;
+  eyebrow: string;
+  title: string;
+  desc: string;
+  back: { href: string; label: string };
+}
+
+const { community, reading, eyebrow, title, desc, back } = Astro.props;
+---
+
+<CasaPage community={community} eyebrow={eyebrow} title={title} desc={desc} back={back}>
+  <Fragment set:html={reading.html} />
+</CasaPage>
+
+<script>
+  /* A copy button on each code block, and the index lights the section being read. */
+  document.querySelectorAll<HTMLElement>('.casa .prosa pre').forEach((pre) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'copy';
+    button.textContent = 'Copiar';
+    button.addEventListener('click', () => {
+      const text = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+      void navigator.clipboard?.writeText(text).then(() => {
+        button.textContent = 'Copiado';
+        setTimeout(() => (button.textContent = 'Copiar'), 1600);
+      });
+    });
+    pre.appendChild(button);
+  });
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.casa .toc a[href^="#"]')];
+  if (links.length > 0 && 'IntersectionObserver' in window) {
+    const byId = new Map(links.map((a) => [a.getAttribute('href')!.slice(1), a]));
+    const watch = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          links.forEach((a) => a.classList.remove('activa'));
+          byId.get(entry.target.id)?.classList.add('activa');
+        }
+      },
+      { rootMargin: '0px 0px -75% 0px' },
+    );
+    byId.forEach((_, id) => {
+      const heading = document.getElementById(id);
+      if (heading) watch.observe(heading);
+    });
+  }
+</script>

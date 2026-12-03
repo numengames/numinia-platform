@@ -12,9 +12,11 @@
  */
 
 import type { SupportedLocale } from '@numinia/domain';
+import { isHouse } from './house-data';
 
 export type PlaceKind = 'city' | 'you' | 'org' | 'create' | 'platform';
 export type MenuGroup = 'main' | 'own' | 'game' | 'house' | 'foot';
+
 export type MenuIcon =
   | 'broadcast'
   | 'users-three'
@@ -39,7 +41,10 @@ export type MenuIcon =
   | 'sign-out'
   | 'chart-bar'
   | 'monitor'
-  | 'archive';
+  | 'archive'
+  | 'squares-four'
+  | 'desktop'
+  | 'key';
 
 /** The house's community: the team behind the city, and the Oracle's rooms. */
 export const HOUSE_ID = 'numen-games';
@@ -128,6 +133,10 @@ interface Words {
   readonly aCommunity: string;
   readonly anEncounter: string;
   readonly aWorld: string;
+  /** A home's own rooms (local trial «Tessera», 2026-12-03). */
+  readonly software: string;
+  readonly hardware: string;
+  readonly keys: string;
 }
 
 const ES: Words = {
@@ -138,6 +147,9 @@ const ES: Words = {
   runs: 'La llevas tú',
   asOracle: 'Como Oráculo',
   archive: 'Archivo',
+  software: 'Software',
+  hardware: 'Hardware',
+  keys: 'Llaves',
   house: 'La casa · solo Oráculos',
   platform: 'La plataforma · solo Oráculos',
   platformName: 'Numinia',
@@ -187,6 +199,9 @@ const EN: Words = {
   runs: 'You run it',
   asOracle: 'As an Oracle',
   archive: 'Archive',
+  software: 'Software',
+  hardware: 'Hardware',
+  keys: 'Keys',
   house: 'The house · Oracles only',
   platform: 'The platform · Oracles only',
   platformName: 'Numinia',
@@ -366,7 +381,16 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
     open('members', '#miembros', 'users-three', w.members, '/panel/gente/'),
     open('encounters', '#encuentros', 'calendar-blank', w.encounters, '/panel/encuentros/'),
     open('worlds', '#mundos', 'planet', w.worlds, '/panel/sedes/'),
-    open('archive', '#archivo', 'archive', w.archive),
+    // A home (local trial «Tessera»): what it runs on, what it is built of and where its keys live;
+    // its archive is a room of its own, with missions, decisions and its books inside.
+    ...(id !== null && isHouse(id)
+      ? [
+          open('software', 'software/', 'squares-four', w.software),
+          open('hardware', 'hardware/', 'desktop', w.hardware),
+          open('keys', 'llaves/', 'key', w.keys),
+          open('archive', 'archivo/', 'archive', w.archive),
+        ]
+      : [open('archive', '#archivo', 'archive', w.archive)]),
     open('terms', 'normas/', 'scroll', w.terms),
     item('summary', '/panel/', 'chart-bar', w.summary, 'own', runs),
     item('agents', '/panel/agentes/', 'robot', w.agents, 'own', runs),

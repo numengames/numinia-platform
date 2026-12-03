@@ -45,6 +45,8 @@ import WorldDoors from '../mundos/WorldDoors.astro';
 /** Settled at render (register.ts): never at module scope. */
 const RITUALS = rituals();
 import '../../styles/communities.css';
+import { houseOf } from '../../lib/house-data';
+import CasaPuertas from '../casa/CasaPuertas.astro';
 
 interface Props {
   locale: SupportedLocale;
@@ -54,6 +56,8 @@ interface Props {
 }
 
 const { locale, community, prepared = false } = Astro.props;
+// A home (local trial «Tessera»): its doors on the cover, its archive a room of its own.
+const house = houseOf(community.id);
 const ui = COMMUNITIES_UI[locale];
 const tui = COMMUNITY_TERMS_PAGE_UI[locale];
 const aui = COMMUNITY_ARCHIVE_UI[locale];
@@ -152,8 +156,10 @@ const followWords = JSON.stringify({
         </div>
         <span class="small texto-2 siguen" data-follow-count={community.id} hidden></span>
       </div>
-      {!founder && <ClaimStrip locale={locale} communityId={community.id} />}
+      {!founder && !house && <ClaimStrip locale={locale} communityId={community.id} />}
     </div>
+
+    {house && <CasaPuertas community={community} house={house} />}
 
     {/* The cards in the lateral's order — who, when, where, then its own — also when the two columns stack on a phone. */}
     <div class="dos">
@@ -294,7 +300,7 @@ const followWords = JSON.stringify({
           }
         </section>
 
-        <section class="tarjeta" id="archivo">
+        {!house && <section class="tarjeta" id="archivo">
           <h2 class="card-h2"><Icon name="archive" size={20} />{ui.archive}</h2>
           {
             shelved ? (
@@ -373,7 +379,7 @@ const followWords = JSON.stringify({
               </ul>
             )
           }
-        </section>
+        </section>}
 
         <section class="tarjeta" data-terms-card>
           <h2 class="card-h2"><Icon name="scroll" size={20} />{tui.card.title}</h2>

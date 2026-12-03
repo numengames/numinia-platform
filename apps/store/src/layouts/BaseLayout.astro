@@ -14,6 +14,8 @@ import ChromeSprite from '../components/chrome/ChromeSprite.astro';
 import PlaceTabs from '../components/chrome/PlaceTabs.astro';
 import PlaceMenu from '../components/chrome/PlaceMenu.astro';
 import { placeName, placeOf } from '../lib/place-menu';
+import { isHouse } from '../lib/house-data';
+import '../styles/paletas.css';
 import { REGISTER } from '../components/communities/register';
 import PlaceStrip from '../components/chrome/PlaceStrip.astro';
 import YouRail from '../components/chrome/YouRail.astro';
@@ -77,6 +79,8 @@ const urlFor = (target: SupportedLocale): string =>
 // One skeleton (2026-12-01): the place this page belongs to, its menu, and
 // the line that says where you are (place › screen).
 const view = placeOf(locale, basePath);
+// A home brings its own colours (local trial «Tessera»): the city's shape, the home's skin.
+const paleta = view.community !== null && isHouse(view.community) ? view.community : undefined;
 const place = view.kind;
 const placeLabel = placeName(locale, view, REGISTER.find((entry) => entry.id === view.community)?.name ?? null);
 const here = view.items.find((entry) => entry.id === view.current);
@@ -84,7 +88,7 @@ const crumbScreen = here !== undefined && view.items.indexOf(here) > 0 ? here.la
 ---
 
 <!doctype html>
-<html lang={locale} data-modo="diurno">
+<html lang={locale} data-modo="diurno" data-paleta={paleta}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

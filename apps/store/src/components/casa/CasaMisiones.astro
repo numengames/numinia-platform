@@ -1,0 +1,76 @@
+---
+/**
+ * The missions of a home, as its own board: one column per state (to do, under
+ * way, done, on ice), each mission with its guild, priority and effort.
+ */
+import type { Community } from '../../lib/communities';
+import { txt, type HouseData } from '../../lib/house-data';
+import CasaPage from './CasaPage.astro';
+import { ESTADO_MISION, tonoPrioridad } from './tonos';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+}
+
+const { community, house } = Astro.props;
+const orden = ['doing', 'todo', 'done', 'ice'] as const;
+const prio: Readonly<Record<string, number>> = { 'crítica': 0, alta: 1, media: 2, baja: 3 };
+const de = (estado: string) =>
+  house.misiones
+    .filter((m) => m['est'] === estado)
+    .sort((a, b) => (prio[txt(a, 'pri')] ?? 9) - (prio[txt(b, 'pri')] ?? 9));
+const hechas = house.misiones.filter((m) => m['est'] === 'done');
+---
+
+<CasaPage
+  community={community}
+  eyebrow="Archivo · Misiones"
+  title="Misiones"
+  desc="Lo que la casa se ha propuesto hacer. Una misión se cierra cuando está hecha y comprobada."
+  back={{ href: `/es/communities/${community.id}/archivo/`, label: 'Archivo' }}
+>
+  <ul class="casa-cuenta" aria-label="Las misiones en cifras">
+    <li><b>{house.misiones.length}</b><span>misiones</span></li>
+    <li><b>{hechas.length}</b><span>cerradas</span></li>
+    <li><b>{hechas.filter((m) => m['ver'] === true).length}</b><span>verificadas</span></li>
+    <li><b>{de('doing').length}</b><span>en marcha</span></li>
+  </ul>
+  <div class="casa-tablero">
+    {
+      orden.map((estado) => {
+        const e = ESTADO_MISION[estado]!;
+        const lista = de(estado);
+        return (
+          <section class="casa-columna" data-tono={e.tono} aria-label={e.label}>
+            <h2>
+              {e.label} <small>{lista.length}</small>
+            </h2>
+            {lista.map((m) => (
+              <article class="casa-ficha casa-mision" id={txt(m, 'id')}>
+                <span class="casa-mono">
+                  {txt(m, 'id')} · {txt(m, 'area')}
+                </span>
+                <h3>{txt(m, 'tipo')} {txt(m, 't')}</h3>
+                {txt(m, 'nota') && <p>{txt(m, 'nota')}</p>}
+                {txt(m, 'bloq') && <p class="casa-nota">Bloqueada: {txt(m, 'bloq')}</p>}
+                {txt(m, 'dep') && <p class="casa-mono">Depende de {txt(m, 'dep')}</p>}
+                <div class="pie">
+                  <span class="casa-chip liso">{txt(m, 'gremio')}</span>
+                  <span class="casa-chip" data-tono={tonoPrioridad(txt(m, 'pri'))}>{txt(m, 'pri')}</span>
+                  <span class="casa-chip liso">{txt(m, 'esf')}</span>
+                  {estado === 'done' &&
+                    (m['ver'] === true ? (
+                      <span class="casa-chip" data-tono="salvia">verificada</span>
+                    ) : (
+                      <span class="casa-chip" data-tono="ocre">sin verificar</span>
+                    ))}
+                </div>
+              </article>
+            ))}
+          </section>
+        );
+      })
+    }
+  </div>
+</CasaPage>

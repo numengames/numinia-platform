@@ -1,0 +1,77 @@
+/**
+ * A home's own data (local trial «Tessera», 2026-12-03): one JSON per home under
+ * src/data/casa/, read at build time. Those files stay on the machine that runs the
+ * home and never reach a repository (they name machines, addresses and where keys
+ * live); with no file, no community is a home and the menu is the city's usual one.
+ */
+
+export interface HouseRow {
+  readonly [field: string]: unknown;
+}
+
+export interface HouseReading {
+  readonly titulo: string;
+  readonly entrada: string;
+  readonly html: string;
+}
+
+export interface HouseDoc extends HouseReading {
+  readonly t: string;
+  readonly que: string;
+}
+
+export interface HouseIcon {
+  readonly viewBox: string;
+  readonly d: readonly string[];
+}
+
+export interface HouseData {
+  readonly meta: Readonly<Record<string, string>>;
+  readonly valores: readonly { n: string; d: string }[];
+  readonly principios: readonly string[];
+  readonly paleta: readonly { n: string; hex: string; uso: string }[];
+  readonly panteon: readonly HouseRow[];
+  readonly compras: readonly HouseRow[];
+  readonly servicios: readonly HouseRow[];
+  readonly licencias: Readonly<
+    Record<string, { n: string; tipo: string; nota: string; url: string }>
+  >;
+  readonly software: readonly HouseRow[];
+  readonly secretos: readonly HouseRow[];
+  readonly misiones: readonly HouseRow[];
+  readonly decisiones: readonly HouseRow[];
+  readonly inventario: readonly HouseRow[];
+  readonly biblioteca: readonly HouseRow[];
+  readonly lecturas: Readonly<Record<string, HouseReading>>;
+  readonly documentos: Readonly<Record<string, HouseDoc>>;
+  readonly iconos: Readonly<Record<string, HouseIcon>>;
+}
+
+const files = import.meta.glob<{ default: HouseData }>('../data/casa/*.json', { eager: true });
+
+const HOUSES: Readonly<Record<string, HouseData>> = Object.fromEntries(
+  Object.entries(files).map(([path, module]) => [
+    path
+      .split('/')
+      .pop()!
+      .replace(/\.json$/, ''),
+    module.default,
+  ]),
+);
+
+/** The communities that are a home on this machine. */
+export const HOUSE_IDS: readonly string[] = Object.keys(HOUSES);
+
+export function isHouse(id: string): boolean {
+  return Object.hasOwn(HOUSES, id);
+}
+
+export function houseOf(id: string): HouseData | null {
+  return HOUSES[id] ?? null;
+}
+
+/** A field as text: the JSON is the home's own, so a missing field reads as empty. */
+export function txt(row: HouseRow, field: string): string {
+  const value = row[field];
+  return typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '';
+}

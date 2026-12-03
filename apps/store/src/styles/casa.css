@@ -1,0 +1,569 @@
+/*
+ * A home's own rooms (local trial «Tessera», 2026-12-03): software, hardware, keys and
+ * the archive. Built from the kit's tokens, which the home's palette re-points
+ * (styles/paletas.css); the reading pages keep Tessera's own reading styles,
+ * their variables pointed at the same tokens.
+ */
+.casa {
+  --ink: var(--texto);
+  --ink-soft: var(--texto-2);
+  --ink-faint: var(--texto-3);
+  --line: var(--linea);
+  --line-strong: var(--linea-f);
+  --bg-sunk: var(--fondo);
+  --bg-elev: var(--superficie);
+  --salvia: var(--casa-salvia, var(--verdemar));
+  --pino: var(--enlace);
+  --ocre: var(--casa-ocre, var(--ambar));
+  --radius: 8px;
+  --radius-sm: 6px;
+  --shadow: var(--casa-sombra, none);
+  --ease: var(--ciclo);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6);
+  padding-bottom: var(--s8);
+}
+.casa-cabeza {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  max-width: 72ch;
+}
+.casa-cabeza .desc {
+  color: var(--texto-2);
+  font-size: 1.05rem;
+  margin: 0;
+}
+.casa-volver {
+  font-size: 0.9rem;
+  margin: 0;
+}
+.casa-volver a {
+  color: var(--texto-2);
+}
+.casa h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 1.3rem;
+  margin: 0 0 var(--s4);
+}
+.casa-cuenta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.casa-cuenta li {
+  display: flex;
+  flex-direction: column;
+}
+.casa-cuenta b {
+  font-size: 1.8rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.casa-cuenta span {
+  color: var(--texto-2);
+  font-size: 0.85rem;
+}
+
+.casa-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: var(--s4);
+}
+.casa-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s4) var(--s5);
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  background: var(--superficie);
+  box-shadow: var(--casa-sombra, none);
+  color: var(--texto);
+  min-width: 0;
+}
+a.casa-ficha {
+  text-decoration: none;
+  transition: border-color 0.2s var(--ciclo);
+}
+a.casa-ficha:hover {
+  border-color: var(--linea-f);
+}
+.casa-ficha h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.casa-ficha p {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: 0.93rem;
+  line-height: 1.5;
+}
+.casa-ficha .pie {
+  margin-top: auto;
+  padding-top: var(--s2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
+}
+.casa-ficha[data-tono] {
+  border-top: 3px solid var(--tono);
+}
+.casa-mono {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--texto-3);
+}
+.casa-ficha dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px var(--s3);
+  margin: var(--s2) 0 0;
+  font-size: 0.85rem;
+}
+.casa-ficha dt {
+  color: var(--texto-3);
+}
+.casa-ficha dd {
+  margin: 0;
+  color: var(--texto);
+  overflow-wrap: anywhere;
+}
+
+.casa-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  border: 1px solid var(--linea-f);
+  color: var(--texto-2);
+  white-space: nowrap;
+}
+.casa-chip::before {
+  content: '';
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--tono, var(--texto-3));
+}
+.casa-chip.liso::before {
+  display: none;
+}
+[data-tono='salvia'] {
+  --tono: var(--casa-salvia);
+}
+[data-tono='pino'] {
+  --tono: var(--casa-pino);
+}
+[data-tono='ocre'] {
+  --tono: var(--casa-ocre);
+}
+[data-tono='terracota'] {
+  --tono: var(--casa-terracota);
+}
+[data-tono='turquesa'] {
+  --tono: var(--casa-turquesa);
+}
+[data-tono='lavanda'] {
+  --tono: var(--casa-lavanda);
+}
+[data-tono='azul'] {
+  --tono: var(--casa-azul);
+}
+[data-tono='sol'] {
+  --tono: var(--casa-sol);
+}
+
+.casa-tabla {
+  overflow-x: auto;
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  background: var(--superficie);
+}
+.casa-tabla table,
+.casa .prosa table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.casa-tabla th,
+.casa .prosa th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--texto-2);
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--linea-f);
+  white-space: nowrap;
+}
+.casa-tabla td,
+.casa .prosa td {
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--linea);
+  vertical-align: top;
+}
+.casa-tabla tr:last-child td {
+  border-bottom: 0;
+}
+.casa .prosa .tablewrap {
+  overflow-x: auto;
+}
+.casa-nota {
+  color: var(--texto-2);
+  font-size: 0.92rem;
+  border-left: 3px solid var(--casa-ocre);
+  padding-left: var(--s3);
+  margin: 0;
+  max-width: 72ch;
+}
+
+/* Missions: one column per state, like the house's own board */
+.casa-tablero {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s4);
+  align-items: start;
+}
+.casa-columna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.casa-columna > h2 {
+  font-size: 1rem;
+  margin: 0;
+  padding-bottom: var(--s2);
+  border-bottom: 2px solid var(--tono);
+}
+.casa-columna > h2 small {
+  color: var(--texto-3);
+  font-weight: 400;
+}
+.casa-mision {
+  padding: var(--s3) var(--s4);
+  gap: 6px;
+}
+.casa-mision h3 {
+  font-size: 0.95rem;
+}
+.casa-mision p {
+  font-size: 0.85rem;
+}
+
+/* Decisions */
+.casa-decision summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.casa-decision summary::-webkit-details-marker {
+  display: none;
+}
+.casa-decision[open] summary {
+  margin-bottom: var(--s2);
+}
+.casa-decision h4 {
+  margin: var(--s2) 0 2px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--texto-3);
+}
+
+/* Service doors on a home's cover */
+.casa-puertas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--s3);
+}
+.casa-puerta {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+}
+.casa-puerta svg {
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  color: var(--casa-pino);
+}
+.casa-puerta b {
+  display: block;
+  font-size: 0.95rem;
+}
+.casa-puerta span {
+  display: block;
+  color: var(--texto-3);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 1100px) {
+  .casa-tablero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .casa-tablero {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- Tessera's reading styles (Libro, Cómo funciona, documents) ---- */
+/* =============================================================
+   TESSERA · páginas de lectura (Libro, Cómo funciona, Biblioteca)
+   Solo usa las variables de tessera.css. Sin estilos en línea (CSP).
+   ============================================================= */
+
+.lectura {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 44px;
+  align-items: start;
+  padding: 8px 0 56px;
+}
+
+/* ---------------- índice ---------------- */
+.toc {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  font-size: 0.82rem;
+  border-left: 1px solid var(--line);
+  padding: 2px 0 2px 16px;
+}
+.toc-t {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-weight: 640;
+  color: var(--ink-faint);
+  margin: 0 0 10px;
+}
+.toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.toc li {
+  margin: 0 0 6px;
+  line-height: 1.35;
+}
+.toc li.n3 {
+  padding-left: 12px;
+  font-size: 0.78rem;
+}
+.toc a {
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+.toc a:hover,
+.toc a.activa {
+  color: var(--ink);
+}
+.toc a.activa {
+  font-weight: 600;
+}
+
+/* ---------------- prosa ---------------- */
+.prosa {
+  max-width: 78ch;
+  min-width: 0;
+  font-size: 1rem;
+  line-height: 1.68;
+  color: var(--ink);
+}
+.prosa h2 {
+  font-size: 1.45rem;
+  letter-spacing: -0.01em;
+  margin: 2.4em 0 0.6em;
+  padding-top: 0.5em;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 24px;
+}
+.prosa h2:first-child {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 0;
+}
+.prosa h3 {
+  font-size: 1.1rem;
+  margin: 1.8em 0 0.4em;
+  scroll-margin-top: 24px;
+}
+.prosa h4,
+.prosa h5,
+.prosa h6 {
+  font-size: 0.98rem;
+  margin: 1.4em 0 0.3em;
+  scroll-margin-top: 24px;
+}
+.prosa p {
+  margin: 0 0 1em;
+}
+.prosa ul,
+.prosa ol {
+  margin: 0 0 1.1em;
+  padding-left: 1.4em;
+}
+.prosa li {
+  margin: 0 0 0.35em;
+}
+.prosa ul.casillas {
+  list-style: none;
+  padding-left: 0.2em;
+}
+.prosa .casilla {
+  font-family: var(--mono);
+  color: var(--ink-faint);
+}
+.prosa .casilla.hecha {
+  color: var(--salvia);
+}
+.prosa a {
+  color: var(--pino);
+  text-underline-offset: 2px;
+}
+.prosa hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 2em 0;
+}
+.prosa blockquote {
+  margin: 0 0 1.4em;
+  padding: 12px 18px;
+  border-left: 3px solid var(--salvia);
+  background: var(--bg-sunk);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--ink-soft);
+}
+.prosa blockquote p:last-child {
+  margin-bottom: 0;
+}
+.prosa .tablewrap {
+  margin: 0 0 1.4em;
+}
+.prosa table {
+  font-size: 0.84rem;
+}
+.prosa td {
+  vertical-align: top;
+}
+.prosa .nota {
+  color: var(--ink-soft);
+  font-size: 0.93rem;
+  border-left: 3px solid var(--ocre);
+  padding-left: 12px;
+}
+.prosa .dim {
+  color: var(--ink-faint);
+}
+.prosa dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 18px;
+  margin: 0 0 1.2em;
+  font-size: 0.92rem;
+}
+.prosa dt {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.prosa dd {
+  margin: 0;
+}
+
+/* ---------------- código ---------------- */
+.prosa pre {
+  position: relative;
+  background: var(--bg-sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  overflow: auto;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  margin: 0 0 1.3em;
+}
+.prosa pre code {
+  background: none;
+  padding: 0;
+  font-family: var(--mono);
+  white-space: pre;
+}
+.casa .copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font: inherit;
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elev);
+  color: var(--ink-soft);
+  cursor: pointer;
+  opacity: 0.8;
+}
+.copy:hover {
+  opacity: 1;
+  color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .lectura {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .toc {
+    position: static;
+    max-height: none;
+    border-left: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .prosa dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .prosa dd {
+    margin-bottom: 6px;
+  }
+}
+@media print {
+  .toc,
+  .casa .copy {
+    display: none;
+  }
+  .lectura {
+    display: block;
+  }
+}
+.fuera {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  opacity: 0;
+}
+.prosa hr + h2,
+.prosa hr + h3 {
+  border-top: 0;
+  margin-top: 1em;
+  padding-top: 0;
+}

@@ -1,0 +1,16 @@
+---
+import CasaLlaves from '../../../../components/casa/CasaLlaves.astro';
+import { COMMUNITIES } from '../../../../components/communities/register';
+import { HOUSE_IDS, houseOf } from '../../../../lib/house-data';
+
+export function getStaticPaths() {
+  return COMMUNITIES.filter((c) => HOUSE_IDS.includes(c.id)).map((community) => ({
+    params: { id: community.id },
+    props: { community, house: houseOf(community.id)! },
+  }));
+}
+
+const { community, house } = Astro.props;
+---
+
+<CasaLlaves community={community} house={house} />

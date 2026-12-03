@@ -1,0 +1,58 @@
+---
+/**
+ * «Llaves» of a home: where each secret lives day to day and where its master copy
+ * is kept. Never a value: this page names places, not keys.
+ */
+import type { Community } from '../../lib/communities';
+import { txt, type HouseData } from '../../lib/house-data';
+import CasaPage from './CasaPage.astro';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+}
+
+const { community, house } = Astro.props;
+const flojas = house.secretos.filter((s) => s['ok'] !== true).length;
+---
+
+<CasaPage
+  community={community}
+  eyebrow="Llaves"
+  title="Dónde vive cada llave"
+  desc="Cada secreto de la casa, dónde se usa cada día y dónde está su copia maestra. Aquí solo hay lugares, nunca un valor."
+>
+  <ul class="casa-cuenta" aria-label="Las llaves en cifras">
+    <li><b>{house.secretos.length}</b><span>llaves</span></li>
+    <li><b>{house.secretos.length - flojas}</b><span>con copia maestra a salvo</span></li>
+    <li><b>{flojas}</b><span>por asegurar</span></li>
+  </ul>
+  <div class="casa-tabla">
+    <table>
+      <thead>
+        <tr><th>Llave</th><th>Dónde trabaja</th><th>Copia maestra</th><th>Estado</th></tr>
+      </thead>
+      <tbody>
+        {
+          house.secretos.map((s) => (
+            <tr>
+              <td><b>{txt(s, 's')}</b></td>
+              <td>{txt(s, 'trabajo')}</td>
+              <td>{txt(s, 'maestra')}</td>
+              <td>
+                {s['ok'] === true ? (
+                  <span class="casa-chip" data-tono="salvia">a salvo</span>
+                ) : (
+                  <span class="casa-chip" data-tono="terracota">por asegurar</span>
+                )}
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="casa-nota">
+    Una llave «por asegurar» es una que hoy depende de una sola copia. Mientras siga así, perderla es perder lo que abre.
+  </p>
+</CasaPage>

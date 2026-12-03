@@ -66,6 +66,7 @@ export const PLACES = {
   mesa: { en: 'Mesa, Arizona · USA', es: 'Mesa, Arizona · EE. UU.' },
   online: { en: 'Online, from anywhere', es: 'En línea, desde todo el mundo' },
   tba: { en: 'Place to be decided', es: 'Lugar por decir' },
+  home: { en: 'At home, no cloud', es: 'En casa, sin nube' },
 } as const satisfies Record<string, Localized>;
 
 export type PlaceId = keyof typeof PLACES;
