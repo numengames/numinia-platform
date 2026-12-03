@@ -129,6 +129,15 @@ export interface Sede {
   readonly world: string | undefined;
 }
 
+/** One piece the community has published, kept where it lives: the archive lists it and links out. */
+export interface ArchiveItem {
+  readonly title: string;
+  /** What it is, in the community's own word («informe», «charla»). */
+  readonly kind: string | undefined;
+  readonly href: string;
+  readonly year: number | undefined;
+}
+
 export interface Community {
   readonly id: string;
   readonly name: string;
@@ -150,6 +159,8 @@ export interface Community {
   /** Texts a founder page shows instead of the empty states. */
   readonly home: Localized | undefined;
   readonly archive: Localized | undefined;
+  /** The archive's pieces, newest first as the file lists them. */
+  readonly archiveItems: readonly ArchiveItem[];
   readonly people: Localized | undefined;
   /**
    * The id of the organization (a team of the till) whose people the page
@@ -340,6 +351,21 @@ function optSede(raw: Raw, where: string): Sede | undefined {
   };
 }
 
+function archiveItemsOf(raw: Raw, where: string): readonly ArchiveItem[] {
+  const list = raw['archiveItems'] ?? [];
+  if (!Array.isArray(list)) throw new Error(`${where}: "archiveItems" must be a list`);
+  return list.map((entry, index) => {
+    const at = `${where}.archiveItems[${index}]`;
+    const item = record(entry, at);
+    const href = str(item, 'href', at);
+    if (!/^https:\/\//.test(href)) throw new Error(`${at}: a piece links to an https address`);
+    const year = item['year'];
+    if (year !== undefined && (typeof year !== 'number' || !Number.isInteger(year)))
+      throw new Error(`${at}: the year is a whole number`);
+    return { title: str(item, 'title', at), kind: optStr(item, 'kind', at), href, year };
+  });
+}
+
 /** Parses one community file's front matter; throws naming the file. */
 export function parseCommunity(id: string, frontmatter: unknown): Community {
   const where = `communities/${id}.md`;
@@ -389,6 +415,7 @@ export function parseCommunity(id: string, frontmatter: unknown): Community {
     homeInProgress: bool(raw, 'homeInProgress', false, where),
     home: optLocalized(raw, 'home', where),
     archive: optLocalized(raw, 'archive', where),
+    archiveItems: archiveItemsOf(raw, where),
     people: optLocalized(raw, 'people', where),
     team: optTeam(raw, where),
   };

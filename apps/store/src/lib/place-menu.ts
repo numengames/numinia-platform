@@ -13,7 +13,7 @@
 
 import type { SupportedLocale } from '@numinia/domain';
 
-export type PlaceKind = 'city' | 'you' | 'org' | 'create';
+export type PlaceKind = 'city' | 'you' | 'org' | 'create' | 'platform';
 export type MenuGroup = 'main' | 'own' | 'game' | 'house' | 'foot';
 export type MenuIcon =
   | 'broadcast'
@@ -38,7 +38,8 @@ export type MenuIcon =
   | 'calendar-plus'
   | 'sign-out'
   | 'chart-bar'
-  | 'monitor';
+  | 'monitor'
+  | 'archive';
 
 /** The house's community: the team behind the city, and the Oracle's rooms. */
 export const HOUSE_ID = 'numen-games';
@@ -54,6 +55,12 @@ export interface MenuItem {
   readonly ranks?: string;
   /** A management screen: its link keeps the organization (`?org=`). */
   readonly keepsOrg?: boolean;
+  /** Shown only to whoever runs the community (signage; the endpoint is the lock). */
+  readonly runs?: boolean;
+  /** Where the line leads for whoever runs the community: the same thing with its tools. */
+  readonly runPath?: string;
+  /** A community's public page, as the rest of its address after the community's own. */
+  readonly rel?: string;
 }
 
 export interface PlaceView {
@@ -74,11 +81,16 @@ interface Words {
   readonly you: string;
   readonly create: string;
   readonly community: string;
-  readonly manage: string;
-  readonly managing: string;
+  /** Heads what only whoever runs the community sees. */
+  readonly runs: string;
+  /** The same lines for an Oracle on a community they do not run. */
+  readonly asOracle: string;
+  readonly archive: string;
   readonly house: string;
   /** The same rooms, named from your own menu. */
   readonly platform: string;
+  /** The platform as a place: the menu's head over the Oracle's rooms. */
+  readonly platformName: string;
   readonly game: string;
   readonly now: string;
   readonly communities: string;
@@ -123,10 +135,12 @@ const ES: Words = {
   you: 'Tú',
   create: 'Crear',
   community: 'Comunidad',
-  manage: 'Gestionar',
-  managing: 'Gestionar',
+  runs: 'La llevas tú',
+  asOracle: 'Como Oráculo',
+  archive: 'Archivo',
   house: 'La casa · solo Oráculos',
   platform: 'La plataforma · solo Oráculos',
+  platformName: 'Numinia',
   game: 'El juego',
   now: 'Ahora',
   communities: 'Comunidades',
@@ -156,9 +170,9 @@ const ES: Words = {
   census: 'Censo',
   prices: 'Precios',
   assets: 'Assets',
-  allCommunities: 'Las comunidades',
+  allCommunities: 'Comunidades',
   servers: 'Servidores',
-  allWorlds: 'Los mundos',
+  allWorlds: 'Mundos',
   createWhat: 'Qué quieres crear',
   aCommunity: 'Una comunidad',
   anEncounter: 'Un encuentro',
@@ -170,10 +184,12 @@ const EN: Words = {
   you: 'You',
   create: 'Create',
   community: 'Community',
-  manage: 'Manage',
-  managing: 'Manage',
+  runs: 'You run it',
+  asOracle: 'As an Oracle',
+  archive: 'Archive',
   house: 'The house · Oracles only',
   platform: 'The platform · Oracles only',
+  platformName: 'Numinia',
   game: 'The game',
   now: 'Now',
   communities: 'Communities',
@@ -203,9 +219,9 @@ const EN: Words = {
   census: 'Census',
   prices: 'Prices',
   assets: 'Assets',
-  allCommunities: 'Every community',
+  allCommunities: 'Communities',
   servers: 'Servers',
-  allWorlds: 'Every world',
+  allWorlds: 'Worlds',
   createWhat: 'What to create',
   aCommunity: 'A community',
   anEncounter: 'An encounter',
@@ -223,7 +239,7 @@ const item = (
   icon: MenuIcon,
   label: string,
   group: MenuGroup = 'main',
-  extra: Partial<Pick<MenuItem, 'ranks' | 'keepsOrg'>> = {},
+  extra: Partial<Pick<MenuItem, 'ranks' | 'keepsOrg' | 'runs' | 'runPath' | 'rel'>> = {},
 ): MenuItem => ({ id, path, icon, label, group, ...extra });
 
 /**
@@ -254,7 +270,6 @@ function quietShelves(w: Words): readonly MenuItem[] {
     item('updates', '/updates/', 'info', w.updates, 'foot'),
     // The city's figures: they count the whole city, so they are the city's, not yours.
     item('stats', '/lap/stats/', 'chart-bar', w.stats, 'foot'),
-    item('house', `/communities/${HOUSE_ID}/`, 'buildings', 'Numen Games', 'foot'),
   ];
 }
 
@@ -277,15 +292,32 @@ function youItems(w: Words): readonly MenuItem[] {
     item('your-communities', '/belong/', 'users-three', w.yourCommunities, 'own'),
     item('agenda', '/agenda/', 'calendar-blank', w.agenda, 'own'),
     item('your-worlds', '/mis-mundos/', 'planet', w.yourWorlds, 'own'),
-    // The platform's own rooms, a step from an Oracle's own screen (each line names its ranks).
-    ...houseItems(w),
+    // The platform is a place of its own (2026-12-03): one line leads there, to the first room
+    // each rank may open.
+    item('platform', '/lap/admin/servers/', 'buildings', w.platformName, 'house', {
+      ranks: 'oracle',
+    }),
+    item('platform-archon', '/lap/admin/census/', 'buildings', w.platformName, 'house', {
+      ranks: 'archon',
+    }),
     item('balance', '/saldo/', 'coins', w.balance, 'foot'),
     item('settings', '/lap/settings/', 'gear', w.settings, 'foot'),
   ];
 }
 
-/** The house's rooms: the fleet's machines and worlds, every community, the census, the prices, the assets. */
+/**
+ * The platform's rooms: the fleet's machines and worlds, every community, the census, the
+ * prices, the assets. A place of its own, neither yours nor a community's (2026-12-03).
+ */
 function houseItems(w: Words): readonly MenuItem[] {
+  const item = (
+    id: string,
+    path: string,
+    icon: MenuIcon,
+    label: string,
+    _group: MenuGroup,
+    extra: { ranks: string },
+  ): MenuItem => ({ id, path, icon, label, group: 'main', ...extra });
   return [
     // The order the fleet is built in: a server, the worlds inside it.
     item('house-servers', '/lap/admin/servers/', 'monitor', w.servers, 'house', {
@@ -305,40 +337,47 @@ function houseItems(w: Words): readonly MenuItem[] {
   ];
 }
 
-function communityItems(w: Words, id: string): readonly MenuItem[] {
-  const home = `/communities/${id}/`;
-  return [
-    item('cover', home, 'house', w.cover),
-    item('people', `${home}#gente`, 'users', w.people),
-    item('encounters', `${home}#encuentros`, 'calendar-blank', w.encounters),
-    item('worlds', `${home}#sede`, 'planet', w.worlds),
-    item('terms', `${home}normas/`, 'scroll', w.terms, 'own'),
-    item('manage', '/panel/', 'gear', w.manage, 'foot', { keepsOrg: true }),
-  ];
-}
-
 /**
- * A community's management, seven lines (2026-12-02): the day's work first — its people, its
- * encounters, its worlds —, then its AIs and its money, and its settings at the foot. Its
- * roles and its record are settings (tabs of that screen); the old members' page is the people's.
- * The platform's rooms are not a community's: they hang from an Oracle's own menu.
+ * A community's one menu (2026-12-02): its cover, its members, its encounters, its worlds, its
+ * archive and its rules, for anyone; below, for whoever runs it, its summary, its AIs and its
+ * money, and its settings at the foot. The panel's pages draw the same list (`id` null: the
+ * address names an account, the browser fills the community in). For whoever runs it, a line
+ * that has tools leads to them (`runPath`).
  */
-function manageItems(w: Words): readonly MenuItem[] {
+function communityItems(w: Words, id: string | null, managing: boolean): readonly MenuItem[] {
+  const home = `/communities/${id === null ? '' : `${id}/`}`;
   const org = { keepsOrg: true };
+  const open = (
+    name: string,
+    rel: string,
+    icon: MenuIcon,
+    label: string,
+    runPath?: string,
+  ): MenuItem =>
+    runPath === undefined
+      ? item(name, `${home}${rel}`, icon, label, 'main', { rel })
+      : managing
+        ? item(name, runPath, icon, label, 'main', org)
+        : item(name, `${home}${rel}`, icon, label, 'main', { rel, runPath });
+  const runs = { keepsOrg: true, runs: true };
   return [
-    item('summary', '/panel/', 'house', w.summary, 'main', org),
-    item('people', '/panel/gente/', 'users-three', w.people, 'main', org),
-    item('encounters', '/panel/encuentros/', 'calendar-blank', w.encounters, 'main', org),
-    item('venues', '/panel/sedes/', 'planet', w.venues, 'main', org),
-    item('agents', '/panel/agentes/', 'robot', w.agents, 'own', org),
-    item('balance', '/panel/saldo/', 'coins', w.balance, 'own', org),
-    item('settings', '/panel/ajustes/', 'gear', w.settings, 'foot', org),
+    open('cover', '', 'house', w.cover),
+    // Who, when, where — the city's order — then what is the community's own.
+    open('members', '#miembros', 'users-three', w.members, '/panel/gente/'),
+    open('encounters', '#encuentros', 'calendar-blank', w.encounters, '/panel/encuentros/'),
+    open('worlds', '#mundos', 'planet', w.worlds, '/panel/sedes/'),
+    open('archive', '#archivo', 'archive', w.archive),
+    open('terms', 'normas/', 'scroll', w.terms),
+    item('summary', '/panel/', 'chart-bar', w.summary, 'own', runs),
+    item('agents', '/panel/agentes/', 'robot', w.agents, 'own', runs),
+    item('balance', '/panel/saldo/', 'coins', w.balance, 'own', runs),
+    item('settings', '/panel/ajustes/', 'gear', w.settings, 'foot', runs),
   ];
 }
 
 /** The management's pages with no line of their own: the line they are lit under. */
 const MANAGE_UNDER: Readonly<Record<string, string>> = {
-  '/panel/miembros/': 'people',
+  '/panel/miembros/': 'members',
   '/panel/roles/': 'settings',
 };
 
@@ -371,7 +410,7 @@ function currentOf(items: readonly MenuItem[], path: string): string | null {
 export function placeOf(locale: SupportedLocale, path: string): PlaceView {
   const w = placeWords(locale);
   if (path.startsWith('/panel/')) {
-    const items = manageItems(w);
+    const items = communityItems(w, null, true);
     return {
       kind: 'org',
       community: null,
@@ -380,26 +419,21 @@ export function placeOf(locale: SupportedLocale, path: string): PlaceView {
       current: MANAGE_UNDER[path] ?? currentOf(items, path),
     };
   }
-  // The game and the house belong to the city: its pages keep the city's menu. The
-  // house's own pages still name their community, so whoever runs it finds
-  // «Gestionar» at the foot.
+  // The game belongs to the city: its pages keep the city's menu.
   const shelf = cityShelfOf(w, path);
   if (shelf !== undefined) {
-    const ofHouse = shelf.id === 'house';
     return {
       kind: 'city',
-      community: ofHouse ? HOUSE_ID : null,
+      community: null,
       managing: false,
-      items: ofHouse
-        ? [...cityItems(w), item('manage', '/panel/', 'gear', w.manage, 'foot', { keepsOrg: true })]
-        : cityItems(w),
+      items: cityItems(w),
       current: shelf.id,
       ...(cityItems(w).some((entry) => entry.id === shelf.id) ? {} : { crumb: shelf.label }),
     };
   }
   const community = COMMUNITY_PAGE.exec(path)?.[1];
   if (community !== undefined) {
-    const items = communityItems(w, community);
+    const items = communityItems(w, community, false);
     return {
       kind: 'org',
       community,
@@ -416,6 +450,16 @@ export function placeOf(locale: SupportedLocale, path: string): PlaceView {
       managing: false,
       items,
       current: currentOf(items, path) ?? 'what',
+    };
+  }
+  if (path.startsWith('/lap/admin/')) {
+    const items = houseItems(w);
+    return {
+      kind: 'platform',
+      community: null,
+      managing: false,
+      items,
+      current: currentOf(items, path),
     };
   }
   if (path !== '/lap/session/' && YOURS.some((prefix) => path.startsWith(prefix))) {
@@ -450,5 +494,6 @@ export function placeName(
   if (view.kind === 'city') return w.city;
   if (view.kind === 'you') return w.you;
   if (view.kind === 'create') return w.create;
+  if (view.kind === 'platform') return w.platformName;
   return communityName ?? w.community;
 }

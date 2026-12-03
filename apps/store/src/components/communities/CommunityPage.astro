@@ -12,12 +12,11 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
 import { COMMUNITY_TERMS_PAGE_UI } from '../../i18n/community-terms-page';
 import { signInHref } from '../../lib/app-nav';
+import { placeWords } from '../../lib/place-menu';
 import { cardLang } from '../../lib/community-overlay';
 import {
-  editHref,
   FOLLOWS_KEY,
   held,
-  newRitualHref,
   pick,
   placesLine,
   ritualsOf,
@@ -38,7 +37,6 @@ import RitualCard from './RitualCard.astro';
 import Countdown from './Countdown.astro';
 import InsideCount from './InsideCount.astro';
 import PeopleList from './PeopleList.astro';
-import SpaceUses from './SpaceUses.astro';
 import ClaimStrip from './ClaimStrip.astro';
 import WorldDoors from '../mundos/WorldDoors.astro';
 
@@ -68,7 +66,6 @@ const world = worldOf(community, commons, locale);
 // Only a home of the fleet answers who is inside; elsewhere the slot is not drawn.
 const counted = community.sede !== undefined && sedeDomain(community.sede.href) !== null;
 // The new ritual's draft starts on the day the page was built; the Oracle sets the real one.
-const today = new Date().toISOString().slice(0, 10);
 const followWords = JSON.stringify({
   off: ui.follow,
   on: ui.following,
@@ -139,17 +136,25 @@ const followWords = JSON.stringify({
       {!founder && <ClaimStrip locale={locale} communityId={community.id} />}
     </div>
 
-    <SpaceUses
-      community={community}
-      rituals={RITUALS}
-      commons={commons}
-      locale={locale}
-      ui={ui}
-      gatheringsAnchor="#encuentros"
-    />
-
+    {/* The cards in the lateral's order — who, when, where, then its own — also when the two columns stack on a phone. */}
     <div class="dos">
       <div class="pila">
+        <section class="tarjeta" id="miembros">
+          <h2 class="card-h2"><Icon name="users-three" size={20} />{ui.members}</h2>
+          {
+            community.people ? (
+              <p class="texto-2 u-m0">{pick(community.people, locale)}</p>
+            ) : (
+              <p class="vacio">
+                <Icon name="user" size={24} />
+                <span>{ui.membersEmpty}</span>
+              </p>
+            )
+          }
+          {community.team !== undefined && <PeopleList ui={ui} community={community.id} />}
+          <p class="small texto-2 u-m-t-s3">{ui.membersNote}</p>
+        </section>
+
         <section class="tarjeta" id="encuentros">
           <div class="fila entre u-mb-s4">
             <h2 class="card-h2 u-m0"><Icon name="calendar-blank" size={20} />{ui.rituals}</h2>
@@ -224,25 +229,11 @@ const followWords = JSON.stringify({
             )
           }
         </section>
-
-        <section class="tarjeta">
-          <h2 class="card-h2"><Icon name="archive" size={20} />{ui.archive}</h2>
-          {
-            community.archive ? (
-              <p class="texto-2 u-m0">{pick(community.archive, locale)}</p>
-            ) : (
-              <p class="vacio">
-                <Icon name="file-text" size={24} />
-                <span>{ui.archiveEmpty}</span>
-              </p>
-            )
-          }
-        </section>
       </div>
 
       <div class="pila">
-        <section class="tarjeta" id="sede">
-          <h2 class="card-h2"><Icon name="house" size={20} />{ui.home}</h2>
+        <section class="tarjeta" id="mundos">
+          <h2 class="card-h2"><Icon name="planet" size={20} />{placeWords(locale).worlds}</h2>
           {
             world ? (
               <>
@@ -284,20 +275,37 @@ const followWords = JSON.stringify({
           }
         </section>
 
-        <section class="tarjeta" id="gente">
-          <h2 class="card-h2"><Icon name="users" size={20} />{ui.members}</h2>
+        <section class="tarjeta" id="archivo">
+          <h2 class="card-h2"><Icon name="archive" size={20} />{ui.archive}</h2>
           {
-            community.people ? (
-              <p class="texto-2 u-m0">{pick(community.people, locale)}</p>
+            community.archive ? (
+              <p class="texto-2 u-m0">{pick(community.archive, locale)}</p>
             ) : (
               <p class="vacio">
-                <Icon name="user" size={24} />
-                <span>{ui.membersEmpty}</span>
+                <Icon name="file-text" size={24} />
+                <span>{ui.archiveEmpty}</span>
               </p>
             )
           }
-          {community.team !== undefined && <PeopleList ui={ui} community={community.id} />}
-          <p class="small texto-2 u-m-t-s3">{ui.membersNote}</p>
+          {
+            community.archiveItems.length > 0 && (
+              <ul class="piezas">
+                {community.archiveItems.map((piece) => (
+                  <li>
+                    <a href={piece.href} target="_blank" rel="noopener noreferrer" data-metric="community-archive-piece">
+                      <Icon name="file-text" size={18} />
+                      <span class="pieza-t">
+                        <b>{piece.title}</b>
+                        {piece.kind && <small>{piece.kind}</small>}
+                      </span>
+                      {piece.year !== undefined && <span class="pieza-a">{piece.year}</span>}
+                      <Icon name="arrow-square-out" size={16} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
         </section>
 
         <section class="tarjeta" data-terms-card>
@@ -315,33 +323,6 @@ const followWords = JSON.stringify({
             <div><dt>{ui.howToEnter}</dt><dd>{founder ? ui.byInvitation : ui.decidedByCommunity}</dd></div>
             <div><dt>{ui.district}</dt><dd>{ui.toChoose}</dd></div>
           </dl>
-        </section>
-
-        <section class="tarjeta oraculo" data-session-ranks="oracle" hidden>
-          <h2 class="card-h2"><Icon name="github-logo" size={20} />{ui.editLabel}</h2>
-          <p class="small texto-2 u-m-b-s4">{ui.editNote}</p>
-          <div class="fila acciones-com">
-            <a
-              class="btn btn-fantasma btn-sm"
-              href={editHref('community', community.id)}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-metric="community-edit"
-            >
-              <Icon name="arrow-square-out" size={16} />
-              {ui.editOpen}
-            </a>
-            <a
-              class="btn btn-fantasma btn-sm"
-              href={newRitualHref(community.id, today)}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-metric="community-add-ritual"
-            >
-              <Icon name="plus" size={16} />
-              {ui.addRitual}
-            </a>
-          </div>
         </section>
       </div>
     </div>
@@ -503,6 +484,39 @@ const followWords = JSON.stringify({
 </BaseLayout>
 
 <style>
+  /* The archive's pieces: one line each, the whole line the link out. */
+  .piezas {
+    list-style: none;
+    margin: var(--s3) 0 0;
+    padding: 0;
+  }
+  .piezas a {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    min-height: 44px;
+    padding: var(--s2) 0;
+    border-top: 1px solid var(--borde);
+    color: inherit;
+    text-decoration: none;
+  }
+  .piezas .pieza-t {
+    flex: 1;
+    min-width: 0;
+  }
+  .piezas b {
+    display: block;
+    font-weight: 500;
+  }
+  .piezas small,
+  .piezas .pieza-a {
+    color: var(--texto-2);
+    font-size: 0.82rem;
+  }
+  .piezas a:hover b {
+    text-decoration: underline;
+  }
+
   /* The page is wide for its cover; the text keeps the reading column. */
   :global(main[data-wide]) {
     padding: 0 0 var(--s7);

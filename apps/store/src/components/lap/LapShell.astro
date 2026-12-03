@@ -466,6 +466,10 @@ const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon:
   /* Mobile: the sidebar becomes a horizontal scrollable rail — thumb-first,
      44px touch targets, no fold button (nothing to fold). */
   @media (max-width: 49.99rem) {
+    /* The platform's rooms wear the place's strip under the header (PlaceTabs): no second rail. */
+    .lap[data-place='org'] > nav {
+      display: none;
+    }
     nav {
       position: sticky;
       top: 0;

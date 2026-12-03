@@ -193,6 +193,7 @@ export function communityFromCard(card: DeskCommunityCard): Community {
     homeInProgress: false,
     home: undefined,
     archive: undefined,
+    archiveItems: [],
     people: undefined,
     team: undefined,
   };
@@ -383,8 +384,7 @@ export async function answerHouseCommunities(
 
 /** A community served from a published card: what the on-demand page reads. */
 export type BornRead =
-  | { readonly status: 200; readonly community: Community }
-  | { readonly status: 404 | 502 | 503 };
+  { readonly status: 200; readonly community: Community } | { readonly status: 404 | 502 | 503 };
 
 /**
  * The community of a published card, for the page served on demand: a

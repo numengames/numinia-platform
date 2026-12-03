@@ -846,7 +846,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       powerOff: 'Apagado',
       powerHint:
         'Encendido gasta saldo desde ya: hace falta elegir qué organización lo paga y que tenga saldo. Apagado no comprueba ni gasta saldo.',
-      orgLabel: 'Organización que lo paga',
+      orgLabel: 'Comunidad que lo paga',
       orgNone: 'Elige una organización',
       orgLoading: 'Leyendo las organizaciones…',
       orgFailed: 'No se pudieron leer las organizaciones.',

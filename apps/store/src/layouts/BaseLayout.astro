@@ -11,6 +11,7 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type SupportedLocale } from '@numini
 // lib/app-nav.ts).
 import '../styles/shell.css';
 import ChromeSprite from '../components/chrome/ChromeSprite.astro';
+import PlaceTabs from '../components/chrome/PlaceTabs.astro';
 import PlaceMenu from '../components/chrome/PlaceMenu.astro';
 import { placeName, placeOf } from '../lib/place-menu';
 import { REGISTER } from '../components/communities/register';
@@ -180,10 +181,10 @@ const crumbScreen = here !== undefined && view.items.indexOf(here) > 0 ? here.la
           <div class="app-centro">
             <YouRail locale={locale} basePath={basePath} />
             <PhoneHeader locale={locale} basePath={basePath} />
+            {(view.kind === 'org' || view.kind === 'platform') && <PlaceTabs locale={locale} view={view} label={placeLabel} />}
             <main id="contenido" tabindex="-1" data-wide={wide ? '' : undefined}>
               <p class="miga" data-miga>
                 <span data-miga-place>{placeLabel}</span>
-                {view.managing && <span class="miga-paso">Gestionar</span>}
                 {crumbScreen && <span class="miga-paso">{crumbScreen}</span>}
               </p>
               <slot />

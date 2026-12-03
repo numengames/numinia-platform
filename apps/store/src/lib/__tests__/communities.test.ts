@@ -277,6 +277,35 @@ describe('parseCommunity', () => {
   });
 });
 
+describe("the archive's pieces", () => {
+  const piece = {
+    title: 'Annual report',
+    kind: 'report',
+    href: 'https://example.org/r.pdf',
+    year: 2024,
+  };
+
+  it('lists none when the file names none, and each one as the file says', () => {
+    expect(community().archiveItems).toEqual([]);
+    expect(
+      community({ archiveItems: [piece, { title: 'Talk', href: 'https://example.org/t' }] })
+        .archiveItems,
+    ).toEqual([
+      piece,
+      { title: 'Talk', kind: undefined, href: 'https://example.org/t', year: undefined },
+    ]);
+  });
+
+  it('refuses what is not a list, a plain-http link and a year that is not a whole number', () => {
+    expect(() => community({ archiveItems: 'x' })).toThrow('"archiveItems" must be a list');
+    expect(() => community({ archiveItems: [{ ...piece, href: 'http://example.org' }] })).toThrow(
+      'https address',
+    );
+    expect(() => community({ archiveItems: [{ ...piece, year: '2024' }] })).toThrow('whole number');
+    expect(() => community({ archiveItems: [{ ...piece, year: 2024.5 }] })).toThrow('whole number');
+  });
+});
+
 describe('teamOf: the organization of a published community', () => {
   const linked = parseCommunity('numen-games', {
     ...COMMUNITY,

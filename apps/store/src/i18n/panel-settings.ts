@@ -77,7 +77,7 @@ export const PANEL_SETTINGS_UI: Readonly<Record<SupportedLocale, PanelSettingsMe
     },
     words: {
       title: 'Cómo se llama cada cosa',
-      note: 'Sede, ritual, propietario… o sus palabras: sala, reunión, coordinación. Solo cambia lo que se lee en el panel.',
+      note: 'Sede, encuentro, propietario… o sus palabras: sala, reunión, coordinación. Solo cambia lo que se lee en el panel.',
       presets: { simple: 'Sencillo', mixed: 'Mixto', numinia: 'Numinia' },
       now: 'Ahora se lee: {venues} · {gatherings} · {owner}',
       label: 'Palabras del panel',

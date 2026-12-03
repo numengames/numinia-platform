@@ -61,27 +61,23 @@ describe('the city', () => {
 });
 
 describe('the game and the house', () => {
-  it('keeps the house inside the city, with «Gestionar» at the foot for whoever runs it', () => {
+  it('draws the house as any community: its own menu, not the city’s', () => {
     const view = placeOf('es', `/communities/${HOUSE_ID}/`);
-    expect(view.kind).toBe('city');
-    expect(view.community).toBe(HOUSE_ID);
-    expect(view.managing).toBe(false);
-    expect(view.current).toBe('house');
-    expect(view.crumb).toBe('Numen Games');
-    expect(view.items.find((entry) => entry.id === 'manage')).toMatchObject({
-      group: 'foot',
-      path: '/panel/',
-      keepsOrg: true,
+    expect(view).toMatchObject({
+      kind: 'org',
+      community: HOUSE_ID,
+      managing: false,
+      current: 'cover',
     });
-    expect(placeOf('es', `/communities/${HOUSE_ID}/normas/`).current).toBe('house');
+    expect(placeOf('es', `/communities/${HOUSE_ID}/normas/`).current).toBe('terms');
   });
 
-  it('opens the Codex under the city’s menu, with no community and no «Gestionar»', () => {
+  it('opens the Codex under the city’s menu, with no community and nothing to run', () => {
     const view = placeOf('es', '/lap/codex/manual/');
     expect(view.kind).toBe('city');
     expect(view.community).toBeNull();
     expect(view.current).toBe('codex');
-    expect(view.items.some((entry) => entry.id === 'manage')).toBe(false);
+    expect(view.items.some((entry) => entry.runs)).toBe(false);
   });
 });
 
@@ -92,12 +88,8 @@ describe('you', () => {
       'your-communities',
       'agenda',
       'your-worlds',
-      'house-servers',
-      'house-worlds',
-      'house-communities',
-      'house-census',
-      'house-prices',
-      'house-assets',
+      'platform',
+      'platform-archon',
       'balance',
       'settings',
     ]);
@@ -118,6 +110,19 @@ describe('you', () => {
   });
 });
 
+const LINES = [
+  'cover',
+  'members',
+  'encounters',
+  'worlds',
+  'archive',
+  'terms',
+  'summary',
+  'agents',
+  'balance',
+  'settings',
+];
+
 describe('a community', () => {
   it('lists its pages; the cover is lit unless the address is another page of it', () => {
     const view = placeOf('es', '/communities/active-inference/');
@@ -127,46 +132,63 @@ describe('a community', () => {
       managing: false,
       current: 'cover',
     });
-    expect(view.items.map((entry) => entry.id)).toEqual([
-      'cover',
-      'people',
-      'encounters',
-      'worlds',
-      'terms',
-      'manage',
-    ]);
-    expect(view.items.find((entry) => entry.id === 'worlds')?.path).toBe(
-      '/communities/active-inference/#sede',
-    );
-    expect(placeOf('es', '/communities/active-inference/normas/').current).toBe('terms');
-  });
-
-  it('shows its management in the panel, where the address names no community', () => {
-    const view = placeOf('es', '/panel/sedes/');
-    expect(view).toMatchObject({ kind: 'org', community: null, managing: true, current: 'venues' });
-    expect(view.items.find((entry) => entry.id === 'venues')?.label).toBe('Mundos');
-    expect(placeOf('es', '/panel/sedes/una/').current).toBe('venues');
-    // Seven lines: the people are one screen; the roles and the record are settings.
-    expect(view.items.map((entry) => entry.id)).toEqual([
+    expect(view.items.map((entry) => entry.id)).toEqual(LINES);
+    expect(view.items.find((entry) => entry.id === 'worlds')).toMatchObject({
+      path: '/communities/active-inference/#mundos',
+      rel: '#mundos',
+      runPath: '/panel/sedes/',
+    });
+    // What is theirs alone waits for whoever runs it; the rest is anyone's.
+    expect(view.items.filter((entry) => entry.runs).map((entry) => entry.id)).toEqual([
       'summary',
-      'people',
-      'encounters',
-      'venues',
       'agents',
       'balance',
       'settings',
     ]);
-    expect(placeOf('es', '/panel/miembros/').current).toBe('people');
+    expect(view.items.find((entry) => entry.id === 'settings')?.label).toBe('Ajustes');
+    expect(placeOf('es', '/communities/active-inference/normas/').current).toBe('terms');
+  });
+
+  it('draws the same lines in the panel, where the address names no community', () => {
+    const view = placeOf('es', '/panel/sedes/');
+    expect(view).toMatchObject({ kind: 'org', community: null, managing: true, current: 'worlds' });
+    expect(view.items.map((entry) => entry.id)).toEqual(LINES);
+    expect(placeOf('es', '/panel/sedes/una/').current).toBe('worlds');
+    // A line with tools is the tools; a public page waits for the browser to name the community.
+    expect(view.items.find((entry) => entry.id === 'members')).toMatchObject({
+      path: '/panel/gente/',
+      keepsOrg: true,
+    });
+    expect(view.items.find((entry) => entry.id === 'archive')).toMatchObject({
+      path: '/communities/#archivo',
+      rel: '#archivo',
+    });
+    expect(placeOf('es', '/panel/').current).toBe('summary');
+    expect(placeOf('es', '/panel/miembros/').current).toBe('members');
     expect(placeOf('es', '/panel/roles/').current).toBe('settings');
   });
 
-  it('keeps the platform’s rooms out of a community: they are an Oracle’s own', () => {
-    expect(placeOf('es', '/lap/admin/census/')).toMatchObject({
-      kind: 'you',
+  it('draws the platform as a place of its own, neither yours nor a community’s', () => {
+    const view = placeOf('es', '/lap/admin/census/');
+    expect(view).toMatchObject({
+      kind: 'platform',
       community: null,
       managing: false,
       current: 'house-census',
     });
+    expect(view.items.map((entry) => entry.id)).toEqual([
+      'house-servers',
+      'house-worlds',
+      'house-communities',
+      'house-census',
+      'house-prices',
+      'house-assets',
+    ]);
+    // Each room names its ranks, and the place its own name.
+    expect(view.items.every((entry) => entry.ranks !== undefined && entry.group === 'main')).toBe(
+      true,
+    );
+    expect(placeName('es', view, null)).toBe('Numinia');
   });
 });
 

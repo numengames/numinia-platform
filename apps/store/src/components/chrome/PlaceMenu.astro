@@ -34,7 +34,15 @@ const w = placeWords(locale);
 const community = REGISTER.find((entry) => entry.id === view.community) ?? null;
 const name = placeName(locale, view, community?.name ?? null);
 const sub =
-  view.kind === 'city' ? 'Numinia' : view.kind === 'you' ? ui.strip.account : view.kind === 'create' ? '' : w.community;
+  view.kind === 'city'
+    ? 'Numinia'
+    : view.kind === 'you'
+      ? ui.strip.account
+      : view.kind === 'create'
+        ? ''
+        : view.kind === 'platform'
+          ? w.platform
+          : w.community;
 // Which community each organization of the till is of, and each community's name:
 // the panel's address names an account, the menu names the community.
 const accounts = JSON.stringify(await communityOfAccount(REGISTER));
@@ -42,7 +50,6 @@ const names = JSON.stringify(Object.fromEntries(REGISTER.map((entry) => [entry.i
 const ownAccount = view.community === null ? '' : await communityAccountId(view.community);
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.filter((entry) => entry.group === group);
-const coverHref = view.community === null ? localeHref(locale, '/belong/') : localeHref(locale, `/communities/${view.community}/`);
 ---
 
 <aside
@@ -60,15 +67,7 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
 >
   <div class="menu-cab">
     {
-      view.managing ? (
-        <>
-          <a href={coverHref} class="menu-volver" data-menu-back data-metric="menu-back">
-            <Icon name="caret-left" size={16} />
-            <span data-menu-name>{name}</span>
-          </a>
-          <p class="rail-eti">{w.managing}</p>
-        </>
-      ) : (
+      (
         <>
           {view.kind === 'city' ? (
             <svg class="menu-palabra" fill="currentColor" role="img" aria-label="Numinia">
@@ -124,7 +123,11 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
           <div
             class={`menu-grupo menu-${group}`}
             data-menu-house={group === 'house' ? '' : undefined}
-            hidden={group === 'house' && view.kind !== 'you' && view.community !== HOUSE_ID}
+            data-menu-runs={group === 'own' && view.kind === 'org' ? '' : undefined}
+            hidden={
+              (group === 'house' && view.kind !== 'you' && view.community !== HOUSE_ID) ||
+              (group === 'own' && view.kind === 'org' && !view.managing)
+            }
           >
             {group === 'house' && view.kind !== 'you' && <p class="rail-eti">{w.house}</p>}
             {
@@ -136,6 +139,11 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
               )
             }
             {group === 'game' && <p class="rail-eti">{w.game}</p>}
+            {group === 'own' && view.kind === 'org' && (
+              <p class="rail-eti" data-runs-label data-as-oracle={w.asOracle}>
+                {w.runs}
+              </p>
+            )}
             <ul>
               {list.map((entry) => (
                 <li data-session-ranks={entry.ranks} hidden={entry.ranks !== undefined}>
@@ -144,6 +152,8 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
                     class="rail-item"
                     aria-current={entry.id === view.current ? 'page' : undefined}
                     data-keeps-org={entry.keepsOrg ? '' : undefined}
+                    data-community-rel={entry.rel}
+                    data-run-path={entry.runPath === undefined ? undefined : localeHref(locale, entry.runPath)}
                     data-metric={`menu-${view.kind}-${entry.id}`}
                   >
                     <Icon name={entry.icon} size={20} />
@@ -166,8 +176,8 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
           class="pie-link pie-rueda"
           aria-current={entry.id === view.current ? 'page' : undefined}
           data-keeps-org={entry.keepsOrg ? '' : undefined}
-          data-menu-manage={entry.id === 'manage' ? '' : undefined}
-          hidden={entry.id === 'manage'}
+          data-menu-runs={entry.runs ? '' : undefined}
+          hidden={entry.runs === true && !view.managing}
           data-metric={`menu-${view.kind}-${entry.id}`}
         >
           <Icon name={entry.icon} size={20} />
@@ -207,7 +217,7 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
   /* What only the browser knows: which organization the panel's address
      names (its community's name heads the menu, the arrow leads to its
      cover, every management link keeps it) and whether you run the community
-     whose cover you are on (then «Gestionar» shows). */
+     whose cover you are on (then what is theirs alone shows). */
   import { readBelongOrgs } from '../../lib/belong';
   import { orgFromSearch } from '../../lib/panel';
   import { pageSession } from '../../lib/session-client';
@@ -221,7 +231,7 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
   const asked = orgFromSearch(location.search);
 
   const keepOrg = (org: string): void => {
-    menu?.querySelectorAll<HTMLAnchorElement>('[data-keeps-org]').forEach((link) => {
+    document.querySelectorAll<HTMLAnchorElement>('[data-keeps-org]').forEach((link) => {
       const url = new URL(link.href);
       url.searchParams.set('org', org);
       link.href = url.pathname + url.search;
@@ -235,13 +245,20 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
     if (house) house.hidden = community !== data['house'];
   };
 
+  /** The panel's address names an account: its public lines lead to that account's community. */
+  const linkCommunity = (community: string): void => {
+    document.querySelectorAll<HTMLAnchorElement>('[data-community-rel]').forEach((link) => {
+      link.href = `${prefix}/communities/${community}/${link.dataset['communityRel'] ?? ''}`;
+    });
+  };
+
   if (menu && managing) {
     const community = data['community'] || (asked === null ? undefined : accounts[asked]);
     const org = asked ?? (data['ownAccount'] || null);
     if (org !== null) keepOrg(org);
     if (community !== undefined) {
       nameIt(names[community] ?? community);
-      menu.querySelector<HTMLAnchorElement>('[data-menu-back]')?.setAttribute('href', `${prefix}/communities/${community}/`);
+      linkCommunity(community);
       menu.dataset['community'] = community;
       document.dispatchEvent(new CustomEvent('numinia:place-community', { detail: community }));
     }
@@ -259,6 +276,8 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
       if (!menu.dataset['community'] && own) {
         nameIt(own.name);
         if (asked === null) keepOrg(own.id);
+        const of = accounts[own.id];
+        if (of !== undefined) linkCommunity(of);
       }
       return;
     }
@@ -267,8 +286,15 @@ const coverHref = view.community === null ? localeHref(locale, '/belong/') : loc
     const run = mine.find((entry) => accounts[entry.id] === community);
     const org = run?.id ?? (session.rank === 'oracle' ? data['ownAccount'] : undefined);
     if (!org) return;
+    // Whoever runs it: a line with tools leads to them, and the lines that are theirs alone show.
+    document.querySelectorAll<HTMLAnchorElement>('[data-run-path]').forEach((link) => {
+      link.href = link.dataset['runPath'] ?? link.href;
+      link.dataset['keepsOrg'] = '';
+    });
     keepOrg(org);
-    const manage = menu.querySelector<HTMLElement>('[data-menu-manage]');
-    if (manage) manage.hidden = false;
+    // An Oracle on a community that is not theirs holds the tools by rank: the label says so.
+    const label = menu.querySelector<HTMLElement>('[data-runs-label]');
+    if (run === undefined && label) label.textContent = label.dataset['asOracle'] ?? label.textContent;
+    document.querySelectorAll<HTMLElement>('[data-menu-runs]').forEach((line) => (line.hidden = false));
   });
 </script>

@@ -2992,10 +2992,15 @@
     grid-template-rows: auto;
     grid-template-areas: 'contenido';
   }
-  .panel .panel-cambia,
-  .panel .panel-riel {
+  .panel .panel-cambia {
     display: none;
   }
+}
+/* A phone upright wears the community's strip under the header (PlaceTabs): the panel's own
+   list is gone everywhere, and its switcher stays only where there is another to switch to. */
+.panel .panel-riel,
+.panel .panel-cambia:not(:has(select)) {
+  display: none;
 }
 
 /* «Gente»: the people of a community under the bar every list of the site wears — the

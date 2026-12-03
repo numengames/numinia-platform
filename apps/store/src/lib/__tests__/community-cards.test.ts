@@ -257,6 +257,7 @@ describe('a card over the register', () => {
       homeInProgress: false,
       home: undefined,
       archive: undefined,
+      archiveItems: [],
       people: undefined,
       team: undefined,
     });
@@ -531,7 +532,9 @@ describe('GET /api/admin/communities (the register with the till’s cards)', ()
     const out = await answerHouseCommunities(desk, HOUSE, [reset(), vic()], quiet);
     expect(out.status).toBe(200);
     expect(desk.communityCards).toHaveBeenCalledWith(true);
-    const read = (await json(out)) as { communities: { id: string; name: string; team: unknown }[] };
+    const read = (await json(out)) as {
+      communities: { id: string; name: string; team: unknown }[];
+    };
     expect(read.communities.map(({ id, name }) => [id, name])).toEqual([
       ['vic', 'Zeta'],
       ['prueba', 'Prueba'],

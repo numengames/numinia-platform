@@ -309,7 +309,7 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       openAllFailed: 'No se han podido abrir las comunidades.',
       titleOne: 'Asignar «{w}» a una organización',
       titleMany: 'Asignar {n} mundos a una organización',
-      orgLabel: 'Organización',
+      orgLabel: 'Comunidad',
       loading: 'Leyendo las organizaciones…',
       noOrgs: 'No hay organizaciones a las que asignar mundos.',
       save: 'Asignar',
@@ -357,7 +357,7 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         note: 'Formas parte de la comunidad de este mundo: la que lo paga es la que lo administra.',
         venues: 'Mundos de la comunidad',
         members: 'Miembros',
-        balance: 'Saldo y consumo',
+        balance: 'Saldo',
       },
       enters: {
         title: 'Quién entra',
@@ -569,7 +569,7 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         note: 'You are in this world’s community: the one that pays for it is the one that administers it.',
         venues: "The community's homes",
         members: 'Members',
-        balance: 'Balance and usage',
+        balance: 'Balance',
       },
       enters: {
         title: 'Who may enter',
