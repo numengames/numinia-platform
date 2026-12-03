@@ -8,7 +8,9 @@
 
 import { accountsFrom } from '../../lib/accounts-source';
 import type { Community } from '../../lib/communities';
+import { sessionAsker } from '../../lib/auth/session-wallet';
 import { readBornCommunity } from '../../lib/community-cards';
+import { readPreparedCommunity } from '../../lib/community-prepared';
 import { icsFeed } from '../../lib/communities';
 import { env } from '../../lib/env';
 import { runtimeBinding } from '../../lib/runtime-env';
@@ -18,7 +20,13 @@ import { COMMUNITIES, REGISTER } from './register';
 const BORN_CACHE = 'public, max-age=60';
 
 export type BornPageLoad =
-  | { readonly status: 200; readonly community: Community; readonly cache: string }
+  | {
+      readonly status: 200;
+      readonly community: Community;
+      readonly cache: string;
+      /** True for a prepared community, shown only to whoever runs it. */
+      readonly prepared?: true;
+    }
   | { readonly status: 404 | 502 | 503; readonly cache: string };
 
 /** The route's rest is one segment, an id: `a` — never `a/b`. */
@@ -26,13 +34,31 @@ function idOf(rest: string | undefined): string | undefined {
   return rest !== undefined && !rest.includes('/') ? rest : undefined;
 }
 
-export async function loadBornPage(rest: string | undefined): Promise<BornPageLoad> {
-  const read = await readBornCommunity(
-    accountsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE }),
-    REGISTER,
-    idOf(rest),
-  );
+/**
+ * `session` is the visitor's own signed cookie: with it, a prepared community
+ * (no card, not published) answers to whoever runs it — never from a cache.
+ */
+export async function loadBornPage(
+  rest: string | undefined,
+  session?: string,
+): Promise<BornPageLoad> {
+  const desk = accountsFrom({
+    binding: runtimeBinding('TILL_ACCOUNTS'),
+    dataSource: process.env.DATA_SOURCE,
+  });
+  const read = await readBornCommunity(desk, REGISTER, idOf(rest));
   if (read.status === 200) return { status: 200, community: read.community, cache: BORN_CACHE };
+  if (session !== undefined) {
+    const own = await readPreparedCommunity(
+      desk,
+      await sessionAsker(session),
+      REGISTER,
+      idOf(rest),
+    );
+    if (own.status === 200) {
+      return { status: 200, community: own.community, cache: 'private, no-store', prepared: true };
+    }
+  }
   return { status: read.status, cache: read.status === 404 ? 'public, max-age=10' : 'no-store' };
 }
 

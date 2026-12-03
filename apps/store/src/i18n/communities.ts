@@ -52,6 +52,8 @@ export interface CommunitiesMessages {
 
   // ── cards and marks
   readonly founder: string;
+  /** On the page of a prepared community, to whoever runs it. */
+  readonly preparedNote: string;
   readonly openedByHouse: string;
   /** "{x}" is the operator's name. */
   readonly runBy: string;
@@ -305,6 +307,7 @@ const ES: CommunitiesMessages = {
   openYourHome: 'Abre la sede de tu comunidad',
 
   founder: 'Fundó la ciudad',
+  preparedNote: 'Preparada, sin publicar: solo la ves tú y quien la lleva contigo.',
   openedByHouse: 'La abrió Numen Games',
   runBy: 'La lleva {x}',
   weekly: 'Cada semana',
@@ -544,6 +547,7 @@ const EN: CommunitiesMessages = {
   openYourHome: 'Open your community’s home',
 
   founder: 'Founded the city',
+  preparedNote: 'Prepared, not published: only you and those who run it with you see it.',
   openedByHouse: 'Opened by Numen Games',
   runBy: 'Run by {x}',
   weekly: 'Every week',
@@ -808,6 +812,7 @@ const JA: CommunitiesMessages = {
   howItWorks: '仕組み',
   openYourHome: 'コミュニティの拠点を開く',
   founder: '都市を創設',
+  preparedNote: '準備中・未公開：あなたと運営メンバーだけに表示されます。',
   openedByHouse: 'Numen Games が開設',
   runBy: '運営：{x}',
   weekly: '毎週',
@@ -1036,6 +1041,7 @@ const KO: CommunitiesMessages = {
   howItWorks: '작동 방식',
   openYourHome: '커뮤니티의 거점 열기',
   founder: '도시를 세움',
+  preparedNote: '준비 중, 미공개: 나와 함께 운영하는 사람만 볼 수 있습니다.',
   openedByHouse: 'Numen Games가 열었음',
   runBy: '운영: {x}',
   weekly: '매주',
@@ -1264,6 +1270,7 @@ const PT_BR: CommunitiesMessages = {
   howItWorks: 'Como funciona',
   openYourHome: 'Abra a sede da sua comunidade',
   founder: 'Fundou a cidade',
+  preparedNote: 'Preparada, sem publicar: só você e quem a lidera com você a veem.',
   openedByHouse: 'Aberta pela Numen Games',
   runBy: 'Conduzida por {x}',
   weekly: 'Toda semana',

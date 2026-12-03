@@ -49,9 +49,11 @@ import '../../styles/communities.css';
 interface Props {
   locale: SupportedLocale;
   community: Community;
+  /** Prepared, not published: the page says so to whoever runs it. */
+  prepared?: boolean;
 }
 
-const { locale, community } = Astro.props;
+const { locale, community, prepared = false } = Astro.props;
 const ui = COMMUNITIES_UI[locale];
 const tui = COMMUNITY_TERMS_PAGE_UI[locale];
 const aui = COMMUNITY_ARCHIVE_UI[locale];
@@ -95,6 +97,14 @@ const followWords = JSON.stringify({
   <CommunityOverlay locale={locale} community={community.id} />
   <Cover id={community.id} name={community.name} image={image} variant="cover" eager />
   <div class="columna">
+    {
+      prepared && (
+        <p class="preparada" role="status" data-prepared>
+          <Icon name="lock-key" size={16} />
+          <span>{ui.preparedNote}</span>
+        </p>
+      )
+    }
     <p class="migas">
       <a href={`${prefix}/`}>Numinia</a> / <a href={`${prefix}/communities/`}>{ui.crumbCommunities}</a> / <span data-card="name">{community.name}</span>
     </p>
@@ -704,6 +714,17 @@ const followWords = JSON.stringify({
     display: inline-flex;
   }
   /* Without JavaScript there is nowhere to keep the choice: no button. */
+  .preparada {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin: var(--s3) 0;
+    padding: var(--s2) var(--s3);
+    border: 1px dashed var(--linea);
+    border-radius: 8px;
+    color: var(--tinta-2);
+    font-size: 0.9rem;
+  }
   /* A member already belongs: following is for those outside (the mark is the place menu's). */
   :global(html[data-belongs]) .seguir {
     display: none;
