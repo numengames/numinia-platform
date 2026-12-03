@@ -31,11 +31,19 @@ describe('the city', () => {
       'codex',
       'character',
       'videogame',
+      'platform',
+      'platform-archon',
     ]);
     expect(ids('/', 'main')).toEqual(['now', 'communities', 'encounters', 'worlds']);
     expect(ids('/', 'game')).toEqual(['codex', 'character', 'videogame']);
     expect(placeOf('es', '/lap/seasons/')).toMatchObject({ kind: 'city', current: 'videogame' });
-    expect(ids('/', 'foot')).toEqual([]);
+    // The platform's management hangs at the city's foot, for the ranks that run it.
+    expect(ids('/', 'foot')).toEqual(['platform', 'platform-archon']);
+    expect(
+      placeOf('es', '/')
+        .items.filter((entry) => entry.group === 'foot')
+        .map((entry) => entry.ranks),
+    ).toEqual(['oracle', 'archon']);
     // The updates and the house hang from the footer's signature, yet keep the city's menu and a crumb.
     expect(placeOf('es', '/updates/')).toMatchObject({
       kind: 'city',
@@ -88,17 +96,11 @@ describe('you', () => {
       'your-communities',
       'agenda',
       'your-worlds',
-      'platform',
-      'platform-archon',
       'balance',
       'settings',
     ]);
-    // The platform's rooms are an Oracle's and an Archon's alone: each line names its ranks.
-    expect(
-      placeOf('es', '/lap/')
-        .items.filter((entry) => entry.group === 'house')
-        .every((entry) => entry.ranks !== undefined),
-    ).toBe(true);
+    // The platform's rooms left your menu for the city's foot.
+    expect(placeOf('es', '/lap/').items.some((entry) => entry.group === 'house')).toBe(false);
     expect(placeOf('es', '/lap/').current).toBe('summary');
     // The character is the role game's: the city's menu carries it.
     expect(placeOf('es', '/lap/character/').kind).toBe('city');

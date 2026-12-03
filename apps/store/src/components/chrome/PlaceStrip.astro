@@ -43,7 +43,7 @@ const panelHref = localeHref(locale, '/panel/');
   <a
     href={localeHref(locale, '/')}
     class="tira-sitio tira-ciudad"
-    aria-current={place === 'city' ? 'true' : undefined}
+    aria-current={place === 'city' || place === 'platform' ? 'true' : undefined}
     aria-label={ui.strip.city}
     data-rail-tip={ui.strip.city}
     data-metric="strip-city"
@@ -53,7 +53,7 @@ const panelHref = localeHref(locale, '/panel/');
     </svg>
   </a>
   <span class="tira-sep"></span>
-  {/* The house has no square (2026-12-02): it sits inside the city, on the game's shelf of the city's menu. */}
+  {/* Numen Games wears a square like any community it belongs to (2026-12-03). */}
   <div class="tira-orgs" data-strip-orgs data-place={place}></div>
   <a
     href={localeHref(locale, '/crear/')}
@@ -133,9 +133,11 @@ const panelHref = localeHref(locale, '/panel/');
     const house = strip?.dataset['house'] ?? '';
     const pageCommunity = strip?.dataset['community'] || (here === null ? '' : (accounts[here] ?? ''));
     const coverHref = strip?.dataset['coverHref'] ?? '/communities/';
+    // Numen Games is one community among them (2026-12-03): it keeps its square, first, as the
+    // community that founded the city.
+    const isHouse = (square: Square): boolean => (square.community ?? accounts[square.account]) === house;
     box.replaceChildren(
-      ...list
-        .filter((square) => (square.community ?? accounts[square.account]) !== house)
+      ...[...list.filter(isHouse), ...list.filter((square) => !isHouse(square))]
         .map((square) => {
         const of = square.community ?? accounts[square.account] ?? null;
         const link = document.createElement('a');

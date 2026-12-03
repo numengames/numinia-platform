@@ -99,6 +99,8 @@ interface Words {
   readonly platform: string;
   /** The platform as a place: the menu's head over the Oracle's rooms. */
   readonly platformName: string;
+  /** The city menu's foot line into the platform's rooms, for whoever runs the platform. */
+  readonly platformManage: string;
   readonly game: string;
   readonly now: string;
   readonly communities: string;
@@ -162,6 +164,7 @@ const ES: Words = {
   house: 'La casa · solo Oráculos',
   platform: 'La plataforma · solo Oráculos',
   platformName: 'Numinia',
+  platformManage: 'Gestión',
   game: 'El juego',
   now: 'Ahora',
   communities: 'Comunidades',
@@ -217,6 +220,7 @@ const EN: Words = {
   house: 'The house · Oracles only',
   platform: 'The platform · Oracles only',
   platformName: 'Numinia',
+  platformManage: 'Admin',
   game: 'The game',
   now: 'Now',
   communities: 'Communities',
@@ -285,6 +289,15 @@ function cityItems(w: Words): readonly MenuItem[] {
     item('character', '/lap/character/', 'user', w.character, 'game'),
     // The video game: its season today; what comes of the game hangs here.
     item('videogame', '/lap/seasons/', 'game-controller', w.videogame, 'game'),
+    // The platform's management hangs from the city it runs (2026-12-03): at the foot, for
+    // whoever runs the platform — an Oracle here, the owner of a downloaded install — and an
+    // Archon, who opens on the census.
+    item('platform', '/lap/admin/communities/', 'gear', w.platformManage, 'foot', {
+      ranks: 'oracle',
+    }),
+    item('platform-archon', '/lap/admin/census/', 'gear', w.platformManage, 'foot', {
+      ranks: 'archon',
+    }),
   ];
 }
 
@@ -300,10 +313,13 @@ function quietShelves(w: Words): readonly MenuItem[] {
   ];
 }
 
-/** The city's pieces that live outside the four places: a page under one of them keeps the city's menu. */
+/**
+ * The city's pieces that live outside the four places: a page under one of them keeps the city's menu.
+ * The ranked foot lines are doors to the platform, a place of its own: they are not shelves.
+ */
 function cityShelfOf(w: Words, path: string): MenuItem | undefined {
   return [...cityItems(w), ...quietShelves(w)].find(
-    (entry) => entry.group !== 'main' && path.startsWith(entry.path),
+    (entry) => entry.group !== 'main' && entry.ranks === undefined && path.startsWith(entry.path),
   );
 }
 
@@ -319,14 +335,6 @@ function youItems(w: Words): readonly MenuItem[] {
     item('your-communities', '/belong/', 'users-three', w.yourCommunities, 'own'),
     item('agenda', '/agenda/', 'calendar-blank', w.agenda, 'own'),
     item('your-worlds', '/mis-mundos/', 'planet', w.yourWorlds, 'own'),
-    // The platform is a place of its own (2026-12-03): one line leads there, to the first room
-    // each rank may open.
-    item('platform', '/lap/admin/communities/', 'buildings', w.platformName, 'house', {
-      ranks: 'oracle',
-    }),
-    item('platform-archon', '/lap/admin/census/', 'buildings', w.platformName, 'house', {
-      ranks: 'archon',
-    }),
     item('balance', '/saldo/', 'coins', w.balance, 'foot'),
     item('settings', '/lap/settings/', 'gear', w.settings, 'foot'),
   ];

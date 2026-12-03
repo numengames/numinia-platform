@@ -158,27 +158,6 @@ const mine = isPersonal(basePath);
         );
       })
     }
-    {/* The platform's rooms, for the ranks that hold them: the phone had no way there. */}
-    <a
-      href={localeHref(locale, '/lap/admin/communities/')}
-      aria-current={basePath.startsWith('/lap/admin/') ? 'page' : undefined}
-      data-session-ranks="oracle"
-      hidden
-      data-metric="sheet-platform"
-    >
-      <Icon name="buildings" size={22} use />
-      <span>{placeWords(locale).platformName}</span>
-    </a>
-    <a
-      href={localeHref(locale, '/lap/admin/census/')}
-      aria-current={basePath.startsWith('/lap/admin/') ? 'page' : undefined}
-      data-session-ranks="archon"
-      hidden
-      data-metric="sheet-platform"
-    >
-      <Icon name="buildings" size={22} use />
-      <span>{placeWords(locale).platformName}</span>
-    </a>
   </nav>
   <p class="pop-etiqueta ht-eti">{ui.create}</p>
   <div class="ht-crear">
@@ -195,6 +174,27 @@ const mine = isPersonal(basePath);
     <a href={localeHref(locale, SETTINGS_PATH)} class="pie-link" data-metric="sheet-settings">
       <Icon name="gear" size={20} use />
       <span>{ui.sheetSettings}</span>
+    </a>
+    {/* The platform's management, as at the foot of the city's menu: only for whoever runs it. */}
+    <a
+      href={localeHref(locale, '/lap/admin/communities/')}
+      class="pie-link"
+      data-session-ranks="oracle"
+      hidden
+      data-metric="sheet-platform"
+    >
+      <Icon name="gear" size={20} use />
+      <span>{placeWords(locale).platformManage}</span>
+    </a>
+    <a
+      href={localeHref(locale, '/lap/admin/census/')}
+      class="pie-link"
+      data-session-ranks="archon"
+      hidden
+      data-metric="sheet-platform"
+    >
+      <Icon name="gear" size={20} use />
+      <span>{placeWords(locale).platformManage}</span>
     </a>
     <a href={signOutHref(locale)} class="pie-link" data-session-in hidden data-metric="sheet-sign-out">
       <Icon name="sign-out" size={20} use />

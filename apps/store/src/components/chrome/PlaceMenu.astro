@@ -177,7 +177,8 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
           aria-current={entry.id === view.current ? 'page' : undefined}
           data-keeps-org={entry.keepsOrg ? '' : undefined}
           data-menu-runs={entry.runs ? '' : undefined}
-          hidden={entry.runs === true && !view.managing}
+          data-session-ranks={entry.ranks}
+          hidden={(entry.runs === true && !view.managing) || entry.ranks !== undefined}
           data-metric={`menu-${view.kind}-${entry.id}`}
         >
           <Icon name={entry.icon} size={20} />
