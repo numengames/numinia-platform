@@ -44,6 +44,7 @@ import copy from '../../../../../packages/ui/src/icons/copy.svg?raw';
 import desktop from '../../../../../packages/ui/src/icons/desktop.svg?raw';
 import ear from '../../../../../packages/ui/src/icons/ear.svg?raw';
 import lockKey from '../../../../../packages/ui/src/icons/lock-key.svg?raw';
+import shareNetwork from '../../../../../packages/ui/src/icons/share-network.svg?raw';
 import prohibit from '../../../../../packages/ui/src/icons/prohibit.svg?raw';
 import question from '../../../../../packages/ui/src/icons/question.svg?raw';
 import terminalWindow from '../../../../../packages/ui/src/icons/terminal-window.svg?raw';
@@ -62,6 +63,7 @@ const GLYPHS: Readonly<
     | 'desktop'
     | 'ear'
     | 'lock-key'
+    | 'share-network'
     | 'prohibit'
     | 'question'
     | 'terminal-window'
@@ -122,6 +124,7 @@ const GLYPHS: Readonly<
   desktop: desktop,
   ear: ear,
   'lock-key': lockKey,
+  'share-network': shareNetwork,
   prohibit: prohibit,
   question: question,
   'terminal-window': terminalWindow,

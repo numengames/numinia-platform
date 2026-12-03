@@ -4,6 +4,7 @@
  * home and never reach a repository (they name machines, addresses and where keys
  * live); with no file, no community is a home and the menu is the city's usual one.
  */
+import type { Planos } from './planos';
 
 export interface HouseRow {
   readonly [field: string]: unknown;
@@ -51,6 +52,8 @@ export interface HouseData {
   readonly calendario?: HouseCalendar;
   /** Who opened the home (its owner): the cover says it instead of the city's house. */
   readonly abiertaPor?: string;
+  /** How it is built and how its information moves (lib/planos.ts). */
+  readonly planos?: Planos;
 }
 
 export interface HouseCalendar {

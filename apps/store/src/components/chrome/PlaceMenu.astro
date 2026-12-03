@@ -305,7 +305,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
       .then((json: unknown) => {
         const settings = (json as { settings?: { off?: unknown } } | null)?.settings;
         const off = Array.isArray(settings?.off) ? (settings.off as unknown[]) : [];
-        for (const piece of ['software', 'hardware', 'keys', 'archive']) {
+        for (const piece of ['software', 'hardware', 'keys', 'plans', 'archive']) {
           if (!off.includes(piece)) continue;
           menu.querySelectorAll<HTMLElement>(`[data-metric$="-${piece}"]`).forEach((line) => {
             (line.closest('li') ?? line).hidden = true;

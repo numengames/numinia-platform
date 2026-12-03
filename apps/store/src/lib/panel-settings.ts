@@ -32,13 +32,14 @@ export const SWITCHABLE_PIECES = [
   'hardware',
   'keys',
   'archive',
+  'plans',
   // The installation's door (a one-community install): on, the platform asks you to sign in;
   // off, whoever opens it on this machine is its owner, signed in already.
   'login',
 ] as const;
 
 /** A home's own pieces, in the order its menu draws them. */
-export const HOME_PIECES = ['software', 'hardware', 'keys', 'archive'] as const;
+export const HOME_PIECES = ['software', 'hardware', 'keys', 'archive', 'plans'] as const;
 export type HomePiece = (typeof HOME_PIECES)[number];
 export type SwitchablePiece = (typeof SWITCHABLE_PIECES)[number];
 

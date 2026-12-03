@@ -34,7 +34,11 @@ describe('the next encounter of the organization’s community', () => {
       when: 'now',
     });
     expect(
-      nextEncounter(map, 'acc_t_2e2dd18c880ba974da1512dc7cde2431', new Date('2026-10-17T00:00:00.000Z')),
+      nextEncounter(
+        map,
+        'acc_t_2e2dd18c880ba974da1512dc7cde2431',
+        new Date('2026-10-17T00:00:00.000Z'),
+      ),
     ).toEqual({
       encounter: map['acc_t_2e2dd18c880ba974da1512dc7cde2431']?.[2],
       when: 'soon',
@@ -42,13 +46,21 @@ describe('the next encounter of the organization’s community', () => {
     });
     // Starting later today is «in 1 day» at the most, never «in 0 days».
     expect(
-      nextEncounter(map, 'acc_t_2e2dd18c880ba974da1512dc7cde2431', new Date('2026-10-16T08:00:00.000Z')),
+      nextEncounter(
+        map,
+        'acc_t_2e2dd18c880ba974da1512dc7cde2431',
+        new Date('2026-10-16T08:00:00.000Z'),
+      ),
     ).toMatchObject({ when: 'soon', days: 1 });
   });
 
   it('is nothing when every one is over, or the organization has no community', () => {
     expect(
-      nextEncounter(map, 'acc_t_2e2dd18c880ba974da1512dc7cde2431', new Date('2027-02-01T00:00:00.000Z')),
+      nextEncounter(
+        map,
+        'acc_t_2e2dd18c880ba974da1512dc7cde2431',
+        new Date('2027-02-01T00:00:00.000Z'),
+      ),
     ).toBeNull();
     expect(nextEncounter(map, 'acc_team_la_tarugo', NOW)).toBeNull();
   });

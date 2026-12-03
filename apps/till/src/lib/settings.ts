@@ -22,6 +22,7 @@ const SWITCHABLE_PIECES = [
   'hardware',
   'keys',
   'archive',
+  'plans',
   // The installation's door (store: lib/panel-settings.ts).
   'login',
 ] as const;

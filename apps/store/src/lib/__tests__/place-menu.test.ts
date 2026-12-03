@@ -118,6 +118,7 @@ const LINES = [
   'software',
   'hardware',
   'keys',
+  'plans',
   'archive',
   'terms',
   'summary',

@@ -32,6 +32,7 @@ describe('which pieces may be turned off', () => {
       'hardware',
       'keys',
       'archive',
+      'plans',
       'login',
     ]);
     // A home's rooms are switched like the panel's pieces but live in the community menu.

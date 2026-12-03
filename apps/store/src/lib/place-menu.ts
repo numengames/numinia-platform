@@ -44,7 +44,8 @@ export type MenuIcon =
   | 'archive'
   | 'squares-four'
   | 'desktop'
-  | 'key';
+  | 'key'
+  | 'share-network';
 
 /** The house's community: the team behind the city, and the Oracle's rooms. */
 export const HOUSE_ID = 'numen-games';
@@ -137,6 +138,7 @@ interface Words {
   readonly software: string;
   readonly hardware: string;
   readonly keys: string;
+  readonly plans: string;
 }
 
 const ES: Words = {
@@ -150,6 +152,7 @@ const ES: Words = {
   software: 'Software',
   hardware: 'Hardware',
   keys: 'Llaves',
+  plans: 'Planos',
   house: 'La casa · solo Oráculos',
   platform: 'La plataforma · solo Oráculos',
   platformName: 'Numinia',
@@ -202,6 +205,7 @@ const EN: Words = {
   software: 'Software',
   hardware: 'Hardware',
   keys: 'Keys',
+  plans: 'Plans',
   house: 'The house · Oracles only',
   platform: 'The platform · Oracles only',
   platformName: 'Numinia',
@@ -403,6 +407,8 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
     open('software', 'software/', 'squares-four', w.software),
     open('hardware', 'hardware/', 'desktop', w.hardware),
     open('keys', 'llaves/', 'key', w.keys),
+    // How it is built and how its information moves (2026-12-03).
+    open('plans', 'planos/', 'share-network', w.plans),
     open('archive', id !== null && isHouse(id) ? 'archivo/' : '#archivo', 'archive', w.archive),
     open('terms', 'normas/', 'scroll', w.terms),
     item('summary', '/panel/', 'chart-bar', w.summary, 'own', runs),
