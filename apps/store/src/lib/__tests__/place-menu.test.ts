@@ -186,11 +186,14 @@ describe('a community', () => {
       'house-servers',
       'house-prices',
       'house-assets',
+      'house-settings',
     ]);
-    // Each room names its ranks, and the place its own name.
-    expect(view.items.every((entry) => entry.ranks !== undefined && entry.group === 'main')).toBe(
-      true,
-    );
+    // Each room names its ranks, and the place its own name; its settings sit at the foot.
+    expect(view.items.every((entry) => entry.ranks !== undefined)).toBe(true);
+    expect(view.items.filter((entry) => entry.group === 'foot').map((entry) => entry.id)).toEqual([
+      'house-settings',
+    ]);
+    expect(placeOf('es', '/lap/admin/settings/').current).toBe('house-settings');
     expect(placeName('es', view, null)).toBe('Numinia');
   });
 });

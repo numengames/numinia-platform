@@ -9,6 +9,9 @@ import { defineMiddleware } from 'astro:middleware';
 import { applyScriptHashes, loadScriptHashes } from './lib/csp-inline';
 import type { AssetFetcher } from './lib/csp-inline';
 import { doorman } from './lib/rate-limit';
+import { openDoorSession } from './lib/auth/open-door';
+import { SESSION_COOKIE } from './lib/auth/server';
+import { accountsFrom } from './lib/accounts-source';
 import { primeFromWorkerd, runtimeBinding } from './lib/runtime-env';
 import { capMessage, logEvent } from './lib/telemetry';
 
@@ -119,6 +122,25 @@ export const onRequest = defineMiddleware(async (context, next) => {
     );
   }
   try {
+    // The platform's door (Ajustes de la plataforma): with sign-in off, on a machine that runs
+    // one community, its owner enters without signing in (lib/auth/open-door.ts).
+    const opened = await openDoorSession(
+      pathname,
+      context.cookies.get(SESSION_COOKIE)?.value,
+      accountsFrom({
+        binding: runtimeBinding('TILL_ACCOUNTS'),
+        dataSource: process.env.DATA_SOURCE,
+      }),
+    ).catch(() => null);
+    if (opened !== null) {
+      context.cookies.set(SESSION_COOKIE, opened, {
+        httpOnly: true,
+        sameSite: 'strict',
+        secure: !import.meta.env.DEV,
+        path: '/',
+        maxAge: 60 * 60,
+      });
+    }
     const response = await next();
     const contentType = response.headers.get('content-type');
     const hashes = contentType?.includes('text/html')

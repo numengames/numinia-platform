@@ -32,10 +32,11 @@ describe('which pieces may be turned off', () => {
       'hardware',
       'keys',
       'archive',
+      'login',
     ]);
     // A home's rooms are switched like the panel's pieces but live in the community menu.
     for (const id of SWITCHABLE_PIECES.filter(
-      (piece) => !(HOME_PIECES as readonly string[]).includes(piece),
+      (piece) => !(HOME_PIECES as readonly string[]).includes(piece) && piece !== 'login',
     )) {
       expect(PIECES.find((piece) => piece.id === id)?.kind).toBe('built');
     }

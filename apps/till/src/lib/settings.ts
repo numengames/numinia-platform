@@ -22,6 +22,8 @@ const SWITCHABLE_PIECES = [
   'hardware',
   'keys',
   'archive',
+  // The installation's door (store: lib/panel-settings.ts).
+  'login',
 ] as const;
 export type SwitchablePiece = (typeof SWITCHABLE_PIECES)[number];
 

@@ -32,6 +32,9 @@ export const SWITCHABLE_PIECES = [
   'hardware',
   'keys',
   'archive',
+  // The installation's door (a one-community install): on, the platform asks you to sign in;
+  // off, whoever opens it on this machine is its owner, signed in already.
+  'login',
 ] as const;
 
 /** A home's own pieces, in the order its menu draws them. */
@@ -66,7 +69,7 @@ export function isVocabulary(value: unknown): value is Vocabulary {
 }
 
 /** Whether a piece is on, given the ones that are off: a piece nobody may turn off always is. */
-export function isOn(piece: OrgPiece | HomePiece, off: readonly string[]): boolean {
+export function isOn(piece: OrgPiece | SwitchablePiece, off: readonly string[]): boolean {
   return !off.includes(piece);
 }
 

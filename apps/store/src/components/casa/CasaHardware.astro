@@ -7,6 +7,7 @@
 import type { Community } from '../../lib/communities';
 import { txt, type HouseData } from '../../lib/house-data';
 import { cuenta, slug } from './casa-lista';
+import { piezaDeFila, piezasDe } from './casa-hardware';
 import CasaLista, { type CasaItem } from './CasaLista.astro';
 import CasaPage from './CasaPage.astro';
 import { tonoEstado, tonoHex, tonoPrioridad, type Tono } from './tonos';
@@ -24,11 +25,16 @@ const conPrecio = house.compras.filter((c) => coste(c) !== null).length;
 const specs = (row: Record<string, unknown>): readonly [string, string][] =>
   Array.isArray(row['specs']) ? (row['specs'] as [string, string][]) : [];
 const ocre: Tono = 'ocre';
+const piezas = piezasDe(house);
+const page = (row: Record<string, unknown>): string | undefined => {
+  const pieza = piezaDeFila(piezas, row);
+  return pieza ? `/es/communities/${community.id}/hardware/${pieza.id}/` : undefined;
+};
 
 const items: CasaItem[] = [
   ...house.panteon.map((m, i) => ({
     id: `m${i}`,
-    href: txt(m, 'url') || undefined,
+    href: page(m),
     kind: 'Máquina',
     name: txt(m, 'alias'),
     icon: 'desktop' as const,
@@ -52,6 +58,7 @@ const items: CasaItem[] = [
   })),
   ...house.inventario.map((a, i) => ({
     id: `a${i}`,
+    href: page(a),
     kind: `Aparato · ${txt(a, 'zona') || 'sin zona'}`,
     name: txt(a, 'n'),
     icon: 'package' as const,
@@ -65,6 +72,7 @@ const items: CasaItem[] = [
     const precio = coste(c);
     return {
       id: `c${i}`,
+      href: page(c),
       kind: 'Compra',
       name: txt(c, 'concepto'),
       icon: 'coins' as const,

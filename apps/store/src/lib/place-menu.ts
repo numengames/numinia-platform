@@ -349,6 +349,15 @@ function houseItems(w: Words): readonly MenuItem[] {
     item('house-assets', '/lap/admin/assets/', 'package', w.assets, 'house', {
       ranks: 'archon oracle',
     }),
+    // The platform's own settings at the foot, as a community's and an account's (2026-12-03).
+    {
+      id: 'house-settings',
+      path: '/lap/admin/settings/',
+      icon: 'gear',
+      label: w.settings,
+      group: 'foot',
+      ranks: 'oracle',
+    },
   ];
 }
 

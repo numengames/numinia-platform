@@ -95,6 +95,22 @@ export const HOUSE_ACCOUNTS: Readonly<Record<string, string>> = Object.fromEntri
   ),
 );
 
+/** Who opened a home and its till account: the one a door without sign-in lets in. */
+export function houseOwner(
+  id: string,
+): { readonly wallet: string; readonly account: string } | null {
+  const team = HOUSES[id]?.equipo;
+  if (!team) return null;
+  const named = (team.profiles as readonly { wallet?: unknown; name?: unknown }[]).find(
+    (profile) => profile.name === HOUSES[id]?.abiertaPor,
+  );
+  const members = (team.team['members'] ?? []) as readonly { wallet?: unknown }[];
+  const wallet = named?.wallet ?? members[0]?.wallet;
+  return typeof wallet === 'string'
+    ? { wallet: wallet.toLowerCase(), account: team.team.id }
+    : null;
+}
+
 /** The communities that are a home on this machine. */
 export const HOUSE_IDS: readonly string[] = Object.keys(HOUSES);
 
