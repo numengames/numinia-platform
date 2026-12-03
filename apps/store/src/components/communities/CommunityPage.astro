@@ -215,7 +215,32 @@ const followWords = JSON.stringify({
           }
           <p class="etiqueta corta">{ui.upcomingLabel}</p>
           {
-            coming.length > 0 ? (
+            house?.calendario && house.calendario.encuentros.length > 0 ? (
+              <>
+                {/* A home's own encounters live with it; the past ones hide themselves on the visitor's day. */}
+                <ul class="linea-lista casa-encuentros">
+                  {[...house.calendario.encuentros]
+                    .sort((a, b) => a.fecha.localeCompare(b.fecha))
+                    .map((e) => (
+                      <li data-fecha={e.fecha}>
+                        <span>
+                          {e.titulo}
+                          {e.donde && <span class="texto-2 small"> · {e.donde}</span>}
+                        </span>
+                        <span class="small texto-2">
+                          {new Date(`${e.fecha}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          {e.hora && ` · ${e.hora}`}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+                <p class="small u-m-s2-s4">
+                  <a href={`${prefix}/communities/${community.id}/calendario/`} data-metric="community-house-calendar">
+                    Ver el calendario de la casa →
+                  </a>
+                </p>
+              </>
+            ) : coming.length > 0 ? (
               <ul class="lista-rit">
                 {coming.map((ritual) => (
                   <li>
@@ -231,6 +256,16 @@ const followWords = JSON.stringify({
             )
           }
           <RitualsLive locale={locale} metric="community-ritual" community={community.id} />
+          {
+            house?.calendario && (
+              <script>
+                const hoy = new Date().toISOString().slice(0, 10);
+                for (const li of document.querySelectorAll<HTMLElement>('.casa-encuentros li[data-fecha]')) {
+                  if ((li.dataset['fecha'] ?? '') < hoy) li.hidden = true;
+                }
+              </script>
+            )
+          }
           <p class="etiqueta corta u-mt-s5">{ui.heldLabel}</p>
           {
             past.length > 0 ? (

@@ -24,6 +24,10 @@ const salas = [
   { href: `${base}software/`, icon: 'squares-four' as const, t: 'Software', f: `${house.servicios.length} servicios · ${house.software.length} piezas`, d: `${house.software.length} piezas, de dónde vienen y cómo se sale.` },
   { href: `${base}hardware/`, icon: 'desktop' as const, t: 'Hardware', f: `${house.panteon.length + house.inventario.length} aparatos`, d: `${house.panteon.length} máquinas con nombre y ${house.compras.length} compras.` },
   { href: `${base}llaves/`, icon: 'key' as const, t: 'Llaves', f: `${house.secretos.length} llaves`, d: `${house.secretos.length} llaves y dónde vive cada una.` },
+  ...(house.planos
+    ? [{ href: `${base}planos/`, icon: 'share-network' as const, t: 'Planos', f: `${house.planos.segmentos.length} redes · ${house.planos.equipos.length} equipos`, d: 'Cómo está hecha la casa y por dónde se mueve su información.' }]
+    : []),
+  { href: `${base}calendario/`, icon: 'calendar-blank' as const, t: 'Calendario', f: `${house.calendario?.encuentros.length ?? 0} encuentros · ${house.calendario?.cumpleanos.length ?? 0} cumpleaños`, d: 'Los cumpleaños y los días que la casa se reúne para algo.' },
   { href: `${base}archivo/`, icon: 'archive' as const, t: 'Archivo', f: `${house.misiones.length} misiones · ${house.decisiones.length} decisiones`, d: `${house.misiones.length} misiones, ${house.decisiones.length} decisiones, el Libro y la Biblioteca.` },
 ];
 ---
