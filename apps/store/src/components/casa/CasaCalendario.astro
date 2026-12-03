@@ -6,6 +6,10 @@
  */
 import type { Community } from '../../lib/communities';
 import type { HouseData } from '../../lib/house-data';
+import { cuidadosDe, proximaDe, renovacionesDe } from '../../lib/inventario';
+import { animalesDe } from '../../lib/mascotas';
+import { vehiculosDe } from '../../lib/vehiculos';
+import { piezasDe } from './casa-hardware';
 import CasaPage from './CasaPage.astro';
 
 interface Props {
@@ -15,22 +19,50 @@ interface Props {
 
 const { community, house } = Astro.props;
 const calendario = house.calendario ?? { cumpleanos: [], encuentros: [] };
+// The inventory's care and renewals fall here on their own: each thing's next date.
+const inventario = `/es/communities/${community.id}/inventario/`;
+const cosas = piezasDe(house).filter((p) => p.clase !== 'compra');
+const cuidados = cosas.flatMap((p) =>
+  cuidadosDe(p.inventario ?? p.row).flatMap((c) => {
+    const proxima = proximaDe(c);
+    return proxima ? [{ objeto: p.name, href: `${inventario}${p.id}/#cuidados`, tarea: c.tarea, cada: c.cada ?? 0, proxima }] : [];
+  }),
+);
+const renovaciones = cosas.flatMap((p) =>
+  renovacionesDe(p.inventario ?? p.row).map((r) => ({ objeto: p.name, href: `${inventario}${p.id}/#renovaciones`, que: r.que, fecha: r.fecha })),
+);
+// The animals' care falls here too, each linking to its card.
+const mascotas = `/es/communities/${community.id}/mascotas/`;
+const vehiculos = `/es/communities/${community.id}/vehiculos/`;
+const suyos = [
+  ...animalesDe(house).map((a) => ({ ...a, sala: mascotas })),
+  ...vehiculosDe(house).map((v) => ({ ...v, sala: vehiculos })),
+];
+for (const a of suyos) {
+  for (const c of cuidadosDe(a.row)) {
+    const proxima = proximaDe(c);
+    if (proxima) cuidados.push({ objeto: a.name, href: `${a.sala}${a.id}/#cuidados`, tarea: c.tarea, cada: c.cada ?? 0, proxima });
+  }
+  for (const r of renovacionesDe(a.row))
+    renovaciones.push({ objeto: a.name, href: `${a.sala}${a.id}/#renovaciones`, que: r.que, fecha: r.fecha });
+}
 ---
 
 <CasaPage
   community={community}
   eyebrow="Encuentros"
   title="El calendario de la casa"
-  desc="Los cumpleaños, que vuelven cada año, y los días que la casa se reúne para algo. Todo vive en casa."
+  desc="Los cumpleaños, que vuelven cada año, los días que la casa se reúne para algo y los cuidados y renovaciones de lo que hay en ella, de sus animales y de sus vehículos. Todo vive en casa."
 >
   <ul class="casa-cuenta" aria-label="El calendario en cifras" data-cal-cuenta>
     <li><b data-cal-n="30">·</b><span>en los próximos 30 días</span></li>
     <li><b data-cal-n="mes">·</b><span>este mes</span></li>
     <li><b>{calendario.cumpleanos.length}</b><span>cumpleaños</span></li>
     <li><b>{calendario.encuentros.length}</b><span>encuentros apuntados</span></li>
+    <li><b data-cal-n="vencidos">·</b><span>cuidados que tocan ya</span></li>
   </ul>
 
-  <div class="cal" data-cal={JSON.stringify(calendario)}>
+  <div class="cal" data-cal={JSON.stringify({ ...calendario, cuidados, renovaciones })}>
     <section class="casa-ficha cal-mes" aria-labelledby="cal-titulo">
       <div class="cal-barra">
         <button type="button" class="btn btn-fantasma" data-cal-paso="-1" aria-label="Mes anterior">‹</button>
@@ -47,6 +79,8 @@ const calendario = house.calendario ?? { cumpleanos: [], encuentros: [] };
       <p class="cal-leyenda">
         <span class="casa-chip" style="--tono: var(--casa-terracota, var(--grana))">Cumpleaños</span>
         <span class="casa-chip" style="--tono: var(--casa-salvia, var(--verdemar))">Encuentro de la casa</span>
+        <span class="casa-chip" style="--tono: var(--casa-ocre, var(--oro, #c9a66b))">Cuidado</span>
+        <span class="casa-chip" style="--tono: var(--casa-lavanda, #b08fb0)">Renovación</span>
       </p>
     </section>
 
@@ -60,11 +94,24 @@ const calendario = house.calendario ?? { cumpleanos: [], encuentros: [] };
 <script>
   type Cumple = { quien: string; fecha: string };
   type Encuentro = { fecha: string; hora?: string; titulo: string; donde?: string; mision?: string; nota?: string };
-  type Dia = { fecha: string; tipo: 'cumple' | 'encuentro'; titulo: string; linea: string };
+  type Cuidado = { objeto: string; href: string; tarea: string; cada: number; proxima: string };
+  type Renovacion = { objeto: string; href: string; que: string; fecha: string };
+  type Dia = { fecha: string; tipo: 'cumple' | 'encuentro' | 'cuidado' | 'renovacion'; titulo: string; linea: string; href?: string; vencido?: boolean };
 
   const raiz = document.querySelector<HTMLElement>('[data-cal]');
   if (raiz) {
-    const datos = JSON.parse(raiz.dataset['cal'] ?? '{}') as { cumpleanos: Cumple[]; encuentros: Encuentro[] };
+    const datos = JSON.parse(raiz.dataset['cal'] ?? '{}') as {
+      cumpleanos: Cumple[];
+      encuentros: Encuentro[];
+      cuidados: Cuidado[];
+      renovaciones: Renovacion[];
+    };
+    /** A date plus some months, the day kept where the month allows. */
+    const masMeses = (f: string, meses: number): string => {
+      const [y = 0, m = 1, d = 1] = f.split('-').map(Number);
+      const ultimo = new Date(y, m - 1 + meses + 1, 0).getDate();
+      return iso(new Date(y, m - 1 + meses, Math.min(d, ultimo)));
+    };
     const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     const iso = (d: Date): string =>
       `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -89,8 +136,27 @@ const calendario = house.calendario ?? { cumpleanos: [], encuentros: [] };
         const linea = [e.hora, e.donde, e.mision].filter(Boolean).join(' · ');
         dias.push({ fecha: e.fecha, tipo: 'encuentro', titulo: e.titulo, linea: e.nota ? `${linea} — ${e.nota}` : linea });
       }
-      return dias.sort((a, b) => a.fecha.localeCompare(b.fecha));
+      // Care repeats every so many months from its next date; renewals fall once.
+      const de = iso(desde);
+      const a = iso(hasta);
+      for (const c of datos.cuidados ?? []) {
+        let f = c.proxima;
+        for (let n = 0; n < 400 && f <= a; n++) {
+          if (f >= de) dias.push({ fecha: f, tipo: 'cuidado', titulo: `${c.tarea} · ${c.objeto}`, linea: c.cada ? `Cada ${c.cada} ${c.cada === 1 ? 'mes' : 'meses'}` : 'Una vez', href: c.href });
+          if (!c.cada) break;
+          f = masMeses(c.proxima, c.cada * (n + 1));
+        }
+      }
+      for (const r of datos.renovaciones ?? []) {
+        if (r.fecha >= de && r.fecha <= a) dias.push({ fecha: r.fecha, tipo: 'renovacion', titulo: `${r.que} · ${r.objeto}`, linea: 'Vence', href: r.href });
+      }
+      return dias.sort((x, y) => x.fecha.localeCompare(y.fecha));
     };
+    /** Care whose date has passed: it is due now, whatever month is shown. */
+    const vencidos = (): Dia[] =>
+      (datos.cuidados ?? [])
+        .filter((c) => c.proxima < iso(hoy))
+        .map((c) => ({ fecha: c.proxima, tipo: 'cuidado' as const, titulo: `${c.tarea} · ${c.objeto}`, linea: 'Toca ya: tenía que hacerse', href: c.href, vencido: true }));
 
     let visto = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
     const titulo = raiz.querySelector<HTMLElement>('#cal-titulo')!;
@@ -115,7 +181,8 @@ const calendario = house.calendario ?? { cumpleanos: [], encuentros: [] };
         num.textContent = String(d);
         celda.append(num);
         for (const ev of delMes.filter((x) => x.fecha === fecha)) {
-          const marca = document.createElement('span');
+          const marca = document.createElement(ev.href ? 'a' : 'span');
+          if (ev.href) (marca as HTMLAnchorElement).href = ev.href;
           marca.className = 'cal-marca';
           marca.dataset['tipo'] = ev.tipo;
           marca.textContent = ev.titulo;
@@ -135,16 +202,22 @@ const calendario = house.calendario ?? { cumpleanos: [], encuentros: [] };
     const finAño = new Date(hoy);
     finAño.setFullYear(finAño.getFullYear() + 1);
     const lista = raiz.querySelector<HTMLElement>('[data-cal-lista]')!;
-    for (const ev of entre(hoy, finAño).slice(0, 8)) {
+    const atrasados = vencidos();
+    document.querySelector('[data-cal-n="vencidos"]')!.textContent = String(atrasados.length);
+    for (const ev of [...atrasados, ...entre(hoy, finAño)].slice(0, 10)) {
       const li = document.createElement('li');
       li.className = 'casa-ficha cal-item';
       li.dataset['tipo'] = ev.tipo;
+      if (ev.vencido) li.dataset['vencido'] = '';
       const f = new Date(`${ev.fecha}T00:00:00`);
       const cuando = document.createElement('span');
       cuando.className = 'cal-cuando';
       cuando.textContent = `${f.getDate()} de ${MESES[f.getMonth()]}${f.getFullYear() !== hoy.getFullYear() ? ` de ${f.getFullYear()}` : ''}`;
       const que = document.createElement('b');
-      que.textContent = ev.titulo;
+      if (ev.href) {
+        const enlace = Object.assign(document.createElement('a'), { href: ev.href, textContent: ev.titulo });
+        que.append(enlace);
+      } else que.textContent = ev.titulo;
       const linea = document.createElement('p');
       linea.textContent = ev.linea;
       li.append(cuando, que, linea);
@@ -234,6 +307,27 @@ const calendario = house.calendario ?? { cumpleanos: [], encuentros: [] };
     white-space: nowrap;
     background: color-mix(in srgb, var(--casa-salvia, var(--verdemar)) 22%, transparent);
     color: var(--texto);
+  }
+  :global(.cal-marca[data-tipo='cuidado']) {
+    background: color-mix(in srgb, var(--casa-ocre, #c9a66b) 30%, transparent);
+    text-decoration: none;
+  }
+  :global(.cal-marca[data-tipo='renovacion']) {
+    background: color-mix(in srgb, var(--casa-lavanda, #b08fb0) 30%, transparent);
+    text-decoration: none;
+  }
+  :global(.cal-item[data-tipo='cuidado']) {
+    border-inline-start-color: var(--casa-ocre, #c9a66b);
+  }
+  :global(.cal-item[data-tipo='renovacion']) {
+    border-inline-start-color: var(--casa-lavanda, #b08fb0);
+  }
+  :global(.cal-item[data-vencido]) {
+    border-inline-start-color: var(--casa-terracota, var(--grana));
+    background: color-mix(in srgb, var(--casa-terracota, var(--grana)) 8%, var(--superficie));
+  }
+  :global(.cal-item b a) {
+    color: inherit;
   }
   :global(.cal-marca[data-tipo='cumple']) {
     background: color-mix(in srgb, var(--casa-terracota, var(--grana)) 24%, transparent);

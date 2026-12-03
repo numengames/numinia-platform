@@ -18,6 +18,8 @@ const LINE_OF_PIECE: Readonly<Record<string, string>> = {
   hardware: 'hardware',
   keys: 'keys',
   plans: 'plans',
+  pets: 'pets',
+  vehicles: 'vehicles',
   archive: 'archive',
 };
 

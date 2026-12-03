@@ -5,6 +5,7 @@ describe('the lines of a community menu its settings switch', () => {
   it("turns a piece into its line: the worlds are the panel's «venues», the members its «gente»", () => {
     expect(linesOff(['venues', 'gente', 'members'])).toEqual(['worlds', 'members']);
     expect(linesOff(['software', 'plans'])).toEqual(['software', 'plans']);
+    expect(linesOff(['pets', 'vehicles'])).toEqual(['pets', 'vehicles']);
   });
 
   it('leaves the menu whole for a piece with no line, and for none', () => {
@@ -16,6 +17,6 @@ describe('the lines of a community menu its settings switch', () => {
     for (const fixed of ['cover', 'encounters', 'terms', 'summary', 'settings']) {
       expect(SWITCHED_LINES).not.toContain(fixed);
     }
-    expect(SWITCHED_LINES).toHaveLength(9);
+    expect(SWITCHED_LINES).toHaveLength(11);
   });
 });

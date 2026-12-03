@@ -119,6 +119,8 @@ const LINES = [
   'hardware',
   'keys',
   'plans',
+  'pets',
+  'vehicles',
   'archive',
   'terms',
   'summary',

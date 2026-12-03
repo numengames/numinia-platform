@@ -1,0 +1,162 @@
+---
+/**
+ * One vehicle of a community, whole (the second level of its card): its sheet, its
+ * photos, its odometer readings (with a form for a new one), and its care, renewals
+ * and papers as any inventory thing's. Drawn with the rooms' one detail page.
+ */
+import type { Community } from '../../lib/communities';
+import { txt, writableHome, type HouseData } from '../../lib/house-data';
+import { hoyIso } from '../../lib/inventario';
+import { TIPO, fotosVehiculo, kmLinea, lecturasDe, modeloLinea, tipoDe, type Vehiculo } from '../../lib/vehiculos';
+import Icon from '../chrome/Icon.astro';
+import CasaCuidados from './CasaCuidados.astro';
+import CasaDetalle, { type DetalleChip } from './CasaDetalle.astro';
+import { tonoEstado } from './tonos';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+  vehiculo: Vehiculo;
+}
+
+const { community, house, vehiculo } = Astro.props;
+const r = vehiculo.row;
+const base = `/es/communities/${community.id}`;
+const hoy = hoyIso();
+const largo = (iso: string) =>
+  iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+const fotos = fotosVehiculo(r);
+const lecturas = [...lecturasDe(r)].reverse();
+const papeles = (house.papeles ?? []).filter((p) => p.objeto === vehiculo.objeto);
+const escribible = writableHome(community.id);
+const estado = txt(r, 'estado');
+
+const ficha: readonly (readonly [string, string])[] = [
+  ['Tipo', TIPO[tipoDe(r)]],
+  ['Marca y modelo', modeloLinea(r)],
+  ['Matrícula', txt(r, 'matricula')],
+  ['Combustible', txt(r, 'combustible')],
+  ['Kilómetros', kmLinea(r)],
+  ['Quién lo lleva', txt(r, 'conductor')],
+  ['Aseguradora', txt(r, 'compania')],
+];
+const chips: DetalleChip[] = [...(estado ? [{ label: estado, tono: tonoEstado(estado) }] : [])];
+---
+
+<CasaDetalle
+  community={community}
+  room={{ name: 'Vehículos', href: `${base}/vehiculos/` }}
+  kind={TIPO[tipoDe(r)]}
+  id={vehiculo.id}
+  title={vehiculo.name}
+  desc={modeloLinea(r)}
+  chips={chips}
+  ficha={ficha}
+  nota={txt(r, 'nota')}
+  grupos={[]}
+  solo=""
+>
+  {
+    fotos.length > 0 && (
+      <section class="tarjeta casa-fotos" aria-labelledby="fotos-t">
+        <h2 id="fotos-t">
+          <Icon name="image-square" size={18} />
+          Fotos <span class="detalle-n">{fotos.length}</span>
+        </h2>
+        <ul>
+          {fotos.map((f) => (
+            <li>
+              <a href={f.src} target="_blank" rel="noopener">
+                <img src={f.src} alt={f.t || vehiculo.name} loading="lazy" decoding="async" />
+              </a>
+              {f.t && <p>{f.t}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <section class="tarjeta casa-cuidados" id="kilometros" aria-labelledby="km-t">
+    <h2 id="km-t">
+      <Icon name="speedometer" size={18} />
+      Kilómetros <span class="detalle-n">{lecturas.length}</span>
+    </h2>
+    {
+      lecturas.length === 0 ? (
+        <p class="casa-nota">Ninguna lectura apuntada todavía.</p>
+      ) : (
+        <ul class="casa-cuid-lista">
+          {lecturas.map((l) => (
+            <li>
+              <div class="casa-cuid-cabeza">
+                <b>{largo(l.fecha)}</b>
+                <span class="casa-chip liso">{l.km.toLocaleString('es-ES')} km</span>
+              </div>
+              {l.nota && <p class="casa-nota">{l.nota}</p>}
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    {
+      escribible && (
+        <details class="casa-mini">
+          <summary>
+            <Icon name="plus" size={16} />
+            Apuntar los kilómetros
+          </summary>
+          <form data-inv="kilometros" class="casa-form casa-form-linea" novalidate>
+            <input type="hidden" name="comunidad" value={community.id} />
+            <input type="hidden" name="objeto" value={vehiculo.objeto} />
+            <label>
+              El día <input name="fecha" type="date" value={hoy} max={hoy} required />
+            </label>
+            <label>
+              Kilómetros <input name="km" type="number" min="0" step="1" required />
+            </label>
+            <label class="ancho">
+              Nota <input name="nota" maxlength="300" placeholder="Al pasar la ITV, al cambiar el aceite…" />
+            </label>
+            <p class="casa-fallo" role="alert" data-inv-fallo hidden />
+            <button type="submit" class="btn btn-primario btn-sm">Guardar</button>
+          </form>
+        </details>
+      )
+    }
+  </section>
+
+  <CasaCuidados
+    community={community}
+    objeto={vehiculo.objeto}
+    name={vehiculo.name}
+    row={r}
+    papeles={papeles}
+    escribible={escribible}
+    vacio="Nada apuntado todavía. El cambio de aceite, las ruedas, la revisión del taller, el impuesto de circulación: lo que pida, cada cuánto, y cae solo en el calendario."
+  />
+</CasaDetalle>
+
+<style>
+  .casa-fotos ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 0.75rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .casa-fotos img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 8px;
+    background: var(--superficie);
+  }
+  .casa-fotos p {
+    margin: 0.35rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+  }
+</style>

@@ -4,6 +4,7 @@
  * home and never reach a repository (they name machines, addresses and where keys
  * live); with no file, no community is a home and the menu is the city's usual one.
  */
+import type { Papel } from './inventario';
 import type { Planos } from './planos';
 
 export interface HouseRow {
@@ -52,8 +53,14 @@ export interface HouseData {
   readonly calendario?: HouseCalendar;
   /** Who opened the home (its owner): the cover says it instead of the city's house. */
   readonly abiertaPor?: string;
+  /** The papers of its things (manuals, invoices, warranties, certificates): the archive keeps them. */
+  readonly papeles?: readonly Papel[];
   /** How it is built and how its information moves (lib/planos.ts). */
   readonly planos?: Planos;
+  /** The animals that live with it (lib/mascotas.ts). */
+  readonly mascotas?: readonly HouseRow[];
+  /** Its vehicles (lib/vehiculos.ts). */
+  readonly vehiculos?: readonly HouseRow[];
 }
 
 export interface HouseCalendar {
@@ -119,6 +126,15 @@ export const HOUSE_IDS: readonly string[] = Object.keys(HOUSES);
 
 export function isHouse(id: string): boolean {
   return Object.hasOwn(HOUSES, id);
+}
+
+/**
+ * Can its members write to it from the pages (add a thing, its care, its papers)?
+ * Only a home with its own file, and only where the home runs: the local server.
+ * A published build is read-only.
+ */
+export function writableHome(id: string): boolean {
+  return import.meta.env.DEV && isHouse(id);
 }
 
 export function houseOf(id: string): HouseData | null {

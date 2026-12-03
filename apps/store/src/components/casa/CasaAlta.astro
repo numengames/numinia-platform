@@ -1,0 +1,60 @@
+---
+/**
+ * «Añadir una cosa» to a community's inventory: a button and its form. What is
+ * written goes to the community's own file on this machine, never to the cloud.
+ */
+import type { Community } from '../../lib/communities';
+import type { FAMILIAS } from '../../lib/inventario';
+import { hoyIso } from '../../lib/inventario';
+import Icon from '../chrome/Icon.astro';
+
+interface Props {
+  community: Community;
+  familias: typeof FAMILIAS;
+}
+
+const { community, familias } = Astro.props;
+const hoy = hoyIso();
+---
+
+<div class="casa-alta">
+  <button type="button" class="btn btn-primario" data-inv-abre="casa-alta-dialogo" data-metric="casa-inventario-anadir">
+    <Icon name="plus" size={18} />Añadir una cosa
+  </button>
+  <p class="casa-nota">Se guarda en este ordenador, en el inventario de {community.name}. No sube a ninguna nube.</p>
+</div>
+
+<dialog id="casa-alta-dialogo" class="casa-dialogo" aria-labelledby="casa-alta-t">
+  <form data-inv="objeto" data-inv-va="nuevo" class="casa-form" novalidate>
+    <input type="hidden" name="comunidad" value={community.id} />
+    <h2 id="casa-alta-t">Una cosa nueva en el inventario</h2>
+    <div class="casa-campos">
+      <label class="ancho">Qué es <input name="n" required maxlength="120" placeholder="El sofá del salón, la caldera, el taladro…" /></label>
+      <label>Familia
+        <select name="familia" required>
+          {familias.map((f) => <option value={f.id}>{f.label}</option>)}
+        </select>
+      </label>
+      <label>Dónde está <input name="zona" maxlength="80" placeholder="Salón, cocina, garaje…" /></label>
+      <label>Marca y modelo <input name="modelo" maxlength="160" /></label>
+      <label>Estado <input name="estado" maxlength="40" placeholder="en uso" /></label>
+      <label class="ancho">Para qué sirve <input name="papel" maxlength="300" /></label>
+      <label>Comprada el <input name="compraFecha" type="date" max={hoy} /></label>
+      <label>Precio (€) <input name="compraPrecio" type="number" min="0" step="0.01" /></label>
+      <label>Tienda <input name="tienda" maxlength="120" /></label>
+      <label>Garantía hasta <input name="garantia" type="date" /></label>
+      <label class="ancho">Nota <textarea name="nota" rows="2" maxlength="1000"></textarea></label>
+    </div>
+    <p class="casa-nota">Sus cuidados (limpiezas, revisiones) y sus papeles se añaden después, en su propia página.</p>
+    <p class="casa-fallo" role="alert" data-inv-fallo hidden></p>
+    <div class="casa-acciones">
+      <button type="button" class="btn btn-fantasma" data-inv-cierra>Cancelar</button>
+      <button type="submit" class="btn btn-primario">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { cablearFormularios } from './casa-escribir';
+  cablearFormularios();
+</script>

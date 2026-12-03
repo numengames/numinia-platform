@@ -45,7 +45,9 @@ export type MenuIcon =
   | 'squares-four'
   | 'desktop'
   | 'key'
-  | 'share-network';
+  | 'share-network'
+  | 'paw-print'
+  | 'car';
 
 /** The house's community: the team behind the city, and the Oracle's rooms. */
 export const HOUSE_ID = 'numen-games';
@@ -139,6 +141,8 @@ interface Words {
   readonly hardware: string;
   readonly keys: string;
   readonly plans: string;
+  readonly pets: string;
+  readonly vehicles: string;
 }
 
 const ES: Words = {
@@ -150,9 +154,11 @@ const ES: Words = {
   asOracle: 'Como Oráculo',
   archive: 'Archivo',
   software: 'Software',
-  hardware: 'Hardware',
+  hardware: 'Inventario',
   keys: 'Llaves',
   plans: 'Planos',
+  pets: 'Mascotas',
+  vehicles: 'Vehículos',
   house: 'La casa · solo Oráculos',
   platform: 'La plataforma · solo Oráculos',
   platformName: 'Numinia',
@@ -203,9 +209,11 @@ const EN: Words = {
   asOracle: 'As an Oracle',
   archive: 'Archive',
   software: 'Software',
-  hardware: 'Hardware',
+  hardware: 'Inventory',
   keys: 'Keys',
   plans: 'Plans',
+  pets: 'Pets',
+  vehicles: 'Vehicles',
   house: 'The house · Oracles only',
   platform: 'The platform · Oracles only',
   platformName: 'Numinia',
@@ -405,10 +413,15 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
     // (pieces its Ajustes may turn off). A home's archive is a room of its own, with
     // missions, decisions and its books inside; the rest keep theirs on the cover.
     open('software', 'software/', 'squares-four', w.software),
-    open('hardware', 'hardware/', 'desktop', w.hardware),
+    // Everything the community has, by family, with its care (was «Hardware», 2026-12-03).
+    open('hardware', 'inventario/', 'package', w.hardware),
     open('keys', 'llaves/', 'key', w.keys),
     // How it is built and how its information moves (2026-12-03).
     open('plans', 'planos/', 'share-network', w.plans),
+    // The animals that live with it: each one's card, photos and care (2026-12-03).
+    open('pets', 'mascotas/', 'paw-print', w.pets),
+    // Its vehicles: each one's card, its readings, its inspection and insurance (2026-12-03).
+    open('vehicles', 'vehiculos/', 'car', w.vehicles),
     open('archive', id !== null && isHouse(id) ? 'archivo/' : '#archivo', 'archive', w.archive),
     open('terms', 'normas/', 'scroll', w.terms),
     item('summary', '/panel/', 'chart-bar', w.summary, 'own', runs),

@@ -101,9 +101,11 @@ const conAlgo = grupos.filter((g) => g.lines.length > 0);
       )
     }
 
+    <slot />
+
     {
       conAlgo.length === 0 ? (
-        <p class="detalle-solo">{solo}</p>
+        solo && <p class="detalle-solo">{solo}</p>
       ) : (
         conAlgo.map((g) => (
           <section class="detalle-grupo" aria-labelledby={`detalle-${g.id}-t`} data-detalle-grupo={g.id}>
