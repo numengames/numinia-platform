@@ -72,7 +72,7 @@ const sueltos = cifras.flatMap((c) =>
 
 <div class="casa-lista" data-casa-filtro={id} data-list-scope>
   {
-    cifras.length > 0 && (
+    cifras.length > 0 && items.length > 0 && (
       <ListFigures
         label={`${cosas} en cifras`}
         metric={`casa-${id}-figure`}
