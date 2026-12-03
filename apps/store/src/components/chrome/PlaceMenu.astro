@@ -284,6 +284,8 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
     const community = data['community'];
     if (!community) return;
     const run = mine.find((entry) => accounts[entry.id] === community);
+    // Whoever belongs to it has no use for «Seguir»: the community's page hides it on this mark.
+    if (run !== undefined) document.documentElement.dataset['belongs'] = community;
     const org = run?.id ?? (session.rank === 'oracle' ? data['ownAccount'] : undefined);
     if (!org) return;
     // Whoever runs it: a line with tools leads to them, and the lines that are theirs alone show.

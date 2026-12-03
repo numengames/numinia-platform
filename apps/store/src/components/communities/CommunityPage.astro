@@ -11,6 +11,8 @@ import { AGORA_PLAZA } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
 import { COMMUNITY_TERMS_PAGE_UI } from '../../i18n/community-terms-page';
+import { COMMUNITY_ARCHIVE_UI } from '../../i18n/community-archive';
+import { communityArchive, onArchive } from '../../lib/community-archive';
 import { signInHref } from '../../lib/app-nav';
 import { placeWords } from '../../lib/place-menu';
 import { cardLang } from '../../lib/community-overlay';
@@ -52,6 +54,13 @@ interface Props {
 const { locale, community } = Astro.props;
 const ui = COMMUNITIES_UI[locale];
 const tui = COMMUNITY_TERMS_PAGE_UI[locale];
+const aui = COMMUNITY_ARCHIVE_UI[locale];
+// A community that publishes an index of its files shows them by shelves;
+// the hand-listed pieces that live on that same site are then already there.
+const shelved = communityArchive(community.id);
+const pieces = shelved
+  ? community.archiveItems.filter((piece) => !onArchive(shelved, piece.href))
+  : community.archiveItems;
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const own = ritualsOf(community.id, RITUALS);
 const coming = upcoming(own);
@@ -278,7 +287,55 @@ const followWords = JSON.stringify({
         <section class="tarjeta" id="archivo">
           <h2 class="card-h2"><Icon name="archive" size={20} />{ui.archive}</h2>
           {
-            community.archive ? (
+            shelved ? (
+              <>
+                <p class="texto-2 u-m0">
+                  {fill(aui.lead, { n: shelved.documents, x: shelved.host })}
+                </p>
+                <div class="estantes">
+                  {shelved.shelves.map((shelf) => {
+                    const name = aui.shelves[shelf.series] ?? shelf.series;
+                    return (
+                      <details data-metric="community-archive-shelf">
+                        <summary>
+                          <Icon name="caret-down" size={16} />
+                          <b>{name}</b>
+                          <span class="pieza-a">{shelf.count}</span>
+                        </summary>
+                        <ul class="piezas">
+                          {shelf.documents.map((doc) => (
+                            <li>
+                              <a href={doc.href} target="_blank" rel="noopener noreferrer" data-metric="community-archive-document">
+                                <span class="pieza-t">
+                                  <b>{doc.title}</b>
+                                  {doc.id && <small>{doc.id}</small>}
+                                </span>
+                                {doc.updated && <span class="pieza-a">{doc.updated}</span>}
+                                <Icon name="arrow-square-out" size={16} />
+                              </a>
+                            </li>
+                          ))}
+                          {shelf.count > shelf.documents.length && (
+                            <li>
+                              <a class="estante-todo" href={shelf.href} target="_blank" rel="noopener noreferrer" data-metric="community-archive-shelf-all">
+                                <span class="pieza-t">{fill(aui.all, { n: shelf.count, x: name })}</span>
+                                <Icon name="arrow-square-out" size={16} />
+                              </a>
+                            </li>
+                          )}
+                        </ul>
+                      </details>
+                    );
+                  })}
+                </div>
+                <p class="u-m0 estantes-pie">
+                  <a href={shelved.site} target="_blank" rel="noopener noreferrer" data-metric="community-archive-whole">
+                    {fill(aui.whole, { x: shelved.host })}
+                  </a>
+                </p>
+                {pieces.length > 0 && <h3 class="estantes-h3">{aui.elsewhere}</h3>}
+              </>
+            ) : community.archive ? (
               <p class="texto-2 u-m0">{pick(community.archive, locale)}</p>
             ) : (
               <p class="vacio">
@@ -288,9 +345,9 @@ const followWords = JSON.stringify({
             )
           }
           {
-            community.archiveItems.length > 0 && (
+            pieces.length > 0 && (
               <ul class="piezas">
-                {community.archiveItems.map((piece) => (
+                {pieces.map((piece) => (
                   <li>
                     <a href={piece.href} target="_blank" rel="noopener noreferrer" data-metric="community-archive-piece">
                       <Icon name="file-text" size={18} />
@@ -517,6 +574,59 @@ const followWords = JSON.stringify({
     text-decoration: underline;
   }
 
+  /* The archive by shelves: one folding row per shelf, its newest documents inside. */
+  .estantes {
+    margin-top: var(--s3);
+    border-bottom: 1px solid var(--borde);
+  }
+  .estantes summary {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-height: 44px;
+    border-top: 1px solid var(--borde);
+    cursor: pointer;
+    list-style: none;
+  }
+  .estantes summary::-webkit-details-marker {
+    display: none;
+  }
+  .estantes summary b {
+    flex: 1;
+    font-weight: 500;
+  }
+  .estantes summary :global(svg) {
+    transform: rotate(-90deg);
+    transition: transform 0.15s;
+  }
+  .estantes details[open] summary :global(svg) {
+    transform: none;
+  }
+  .estantes .piezas {
+    margin: 0 0 var(--s2);
+    padding-left: calc(16px + var(--s2));
+  }
+  .estantes .piezas a {
+    border-top-style: dashed;
+  }
+  .estantes .estante-todo {
+    color: var(--texto-2);
+    font-size: 0.9rem;
+  }
+  .estantes-pie {
+    margin-top: var(--s3);
+  }
+  .estantes-h3 {
+    margin: var(--s4) 0 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .estantes summary :global(svg) {
+      transition: none;
+    }
+  }
+
   /* The page is wide for its cover; the text keeps the reading column. */
   :global(main[data-wide]) {
     padding: 0 0 var(--s7);
@@ -594,6 +704,10 @@ const followWords = JSON.stringify({
     display: inline-flex;
   }
   /* Without JavaScript there is nowhere to keep the choice: no button. */
+  /* A member already belongs: following is for those outside (the mark is the place menu's). */
+  :global(html[data-belongs]) .seguir {
+    display: none;
+  }
   :global(html:not([data-js='on'])) .seguir {
     display: none;
   }
