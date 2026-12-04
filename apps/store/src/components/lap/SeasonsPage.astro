@@ -26,6 +26,8 @@ import { LAP_UI } from '../../i18n/lap';
 import { formatEur, loadSeasonPass, onSale } from '../../lib/season-pass';
 import { doorStates, NOBODY } from '../../lib/season-progress';
 import Icon from '../chrome/Icon.astro';
+import LapBoard from './LapBoard.astro';
+import LapSeasonRuler from './LapSeasonRuler.astro';
 import LapShell from './LapShell.astro';
 
 interface Props {
@@ -43,6 +45,7 @@ const payable = onSale(pass);
 const intl = locale === 'pt-br' ? 'pt-BR' : locale;
 const total = doors.length;
 const price = formatEur(pass.priceEur, intl);
+const b = t.board;
 ---
 
 <LapShell
@@ -62,9 +65,34 @@ const price = formatEur(pass.priceEur, intl);
     {/* Progress first, money after (the Oracle, 2026-10-14: «esta parte
         debería ser la primera… y lo del dinero vendría abajo»): the title,
         the progress line and the doors, then the pass below the track. */}
-    <header class="cabeza">
+    {/* «Las Puertas de Numinia» (the Oracle, 2026-12-04): the video game's
+        front — a short entrance on how it is played today, the Session Zero
+        board and the season's road — then the season itself, unchanged. */}
+    <header class="portada">
       <p class="etiqueta">{t.sections.seasons}</p>
-      <h1>{season.name[locale]}</h1>
+      <h1 data-game-title>{b.title}</h1>
+      <p class="intro">{b.intro}</p>
+      <ol class="pasos" aria-label={b.stepsLabel}>
+        {
+          b.steps.map((step, index) => (
+            <li>
+              <span class="mono num">{index + 1}</span>
+              <div>
+                <h2>{step.title}</h2>
+                <p>{step.text}</p>
+                <span class:list={['pildora', 'cuando', { hoy: index === 0 }]}>{step.when}</span>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </header>
+
+    <LapBoard locale={locale} />
+    <LapSeasonRuler locale={locale} />
+
+    <header class="cabeza">
+      <h2 class="temporada">{season.name[locale]}</h2>
       <p class="intro">{s.intro}</p>
       <p class="letra">
         {`${total} ${s.doors.toLowerCase()}`} · {seasonMinutes(season)} min{season.startsAt === null && <> · {s.datesPending}</>}
@@ -202,6 +230,11 @@ const price = formatEur(pass.priceEur, intl);
 </LapShell>
 
 <script>
+  import { tecleo } from '../../scripts/tecleo';
+
+  const gameTitle = document.querySelector<HTMLElement>('[data-game-title]');
+  if (gameTitle) tecleo(gameTitle);
+
   interface Progress {
     signedIn: boolean;
     hasPass: boolean;
@@ -297,11 +330,73 @@ const price = formatEur(pass.priceEur, intl);
   .compra .oferta > :last-child {
     margin-bottom: 0;
   }
-  h1 {
+  h1,
+  .temporada {
     font-size: 2.074rem;
     font-weight: 400;
     letter-spacing: -0.025em;
     margin: var(--s1) 0 var(--s3);
+  }
+  h1 {
+    min-height: 1.2em;
+  }
+  .cabeza {
+    margin-top: var(--s7);
+  }
+  /* How it is played: three steps, each saying when it works. */
+  .pasos {
+    list-style: none;
+    margin: var(--s4) 0 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s3);
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  }
+  .pasos li {
+    display: flex;
+    gap: var(--s3);
+    align-items: flex-start;
+    padding: var(--s3) 0 0;
+    border-top: 1px solid var(--linea);
+  }
+  .num {
+    color: var(--texto-2);
+    font-size: 0.8rem;
+    padding-top: 2px;
+  }
+  .pasos h2 {
+    margin: 0 0 var(--s1);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--texto);
+  }
+  .pasos p {
+    margin: 0 0 var(--s2);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--texto-2);
+  }
+  .cuando {
+    font-size: 0.7rem;
+    color: var(--texto-2);
+  }
+  .cuando.hoy {
+    color: var(--enlace);
+  }
+  :global(.cursor-tecleo) {
+    display: inline-block;
+    width: 0.55em;
+    height: 1em;
+    vertical-align: -0.12em;
+    margin-left: 1px;
+    background: currentColor;
+    opacity: 0.7;
+    animation: parpadeo 1s steps(2, start) infinite;
+  }
+  @keyframes parpadeo {
+    to {
+      visibility: hidden;
+    }
   }
   .intro {
     color: var(--texto-2);

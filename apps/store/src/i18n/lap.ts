@@ -91,6 +91,33 @@ export interface LapMessages {
     readonly enter: string;
     readonly dashboardIntro: string;
   };
+  /** The game board on the LAP's front page («Las Puertas de Numinia», 2026-12-03). */
+  readonly board: {
+    readonly title: string;
+    readonly intro: string;
+    readonly stepsLabel: string;
+    /** How the game is played on the platform today: three steps, each with when it works. */
+    readonly steps: ReadonlyArray<{
+      readonly title: string;
+      readonly text: string;
+      readonly when: string;
+    }>;
+    readonly sceneLabel: string;
+    readonly sceneAria: string;
+    readonly hint: string;
+    readonly guide: string;
+    readonly guideText: string;
+    readonly chest: string;
+    readonly challenge: string;
+    readonly rulerTitle: string;
+    readonly rulerText: string;
+    /** `{m}` minutes, `{n}` adventures. */
+    readonly rulerTotal: string;
+    /** `{i}` order, `{name}` adventure, `{m}` minutes. */
+    readonly rulerStop: string;
+    readonly rulerDone: string;
+    readonly rulerNext: string;
+  };
   readonly stats: {
     readonly title: string;
     /** Under the title: where «La ciudad» comes from, and that no session is needed. */
@@ -434,6 +461,43 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       'Los portales se cartografían con la Fase 5. El mapa llegará antes que la niebla.',
     emptyLoot: 'El botín llega con las Temporadas (Fase 3). Lo que ganes, será tuyo.',
     emptySeasons: 'Temporada I: ocho puertas abiertas a todos y un pase con el botín premium.',
+    board: {
+      title: 'Las Puertas de Numinia',
+      intro:
+        'Un juego de enigmas, misiones y desafíos en mundos 3D que se abren en el navegador. Empieza en la Sesión Cero y sigue por las puertas de la temporada.',
+      stepsLabel: 'Cómo se juega',
+      steps: [
+        {
+          title: 'Entra',
+          text: 'Entra con tu cuenta y empiezas como Nómada, el primer rango.',
+          when: 'Hoy',
+        },
+        {
+          title: 'Cruza la Sesión Cero',
+          text: 'Cuatro umbrales, uno por gremio, con dos sellos cada uno. Con los ocho te haces Ciudadano.',
+          when: 'En construcción',
+        },
+        {
+          title: 'Juega la Temporada I',
+          text: 'Ocho aventuras, cada una en su mundo 3D. Cada puerta que cruzas te da su botín.',
+          when: 'Aún sin fechas',
+        },
+      ],
+      sceneLabel: 'Sesión Cero · cuatro umbrales, ocho sellos',
+      sceneAria: 'El tablero de la Sesión Cero',
+      hint: 'Arrastra para girar el tablero',
+      guide: 'Ocho sellos en cuatro umbrales',
+      guideText:
+        'Cada gremio guarda un umbral. Toca uno para ver su lema y sus dos sellos: uno está en un cofre y el otro tras un desafío.',
+      chest: 'en el cofre',
+      challenge: 'tras el desafío',
+      rulerTitle: 'El camino de la temporada',
+      rulerText: 'Cada tramo mide lo que dura su aventura.',
+      rulerTotal: '{m} minutos de juego en {n} aventuras',
+      rulerStop: '{i} · {name} — {m} minutos',
+      rulerDone: 'cruzada',
+      rulerNext: 'la siguiente',
+    },
     season: {
       intro:
         'Ocho puertas, ocho enigmas. Cada puerta que cruzas te da su botín y destapa la siguiente. La última solo se abre con el pase de temporada, que además suma el botín dorado de todas.',
@@ -657,6 +721,43 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     emptyPortals: 'Portals are charted in Phase 5. The map arrives before the fog.',
     emptyLoot: 'Loot arrives with the Seasons (Phase 3). What you earn will be yours.',
     emptySeasons: 'Season I: eight doors open to all, and a pass with the premium rewards.',
+    board: {
+      title: 'The Gates of Numinia',
+      intro:
+        'A game of riddles, quests and challenges in 3D worlds that open in your browser. It starts at Session Zero and goes on through the doors of the season.',
+      stepsLabel: 'How it is played',
+      steps: [
+        {
+          title: 'Enter',
+          text: 'Sign in with your account and you start as a Nomad, the first rank.',
+          when: 'Today',
+        },
+        {
+          title: 'Cross Session Zero',
+          text: 'Four thresholds, one per guild, with two seals each. All eight make you a Citizen.',
+          when: 'Under construction',
+        },
+        {
+          title: 'Play Season I',
+          text: 'Eight adventures, each in its own 3D world. Every door you cross gives you its loot.',
+          when: 'No dates yet',
+        },
+      ],
+      sceneLabel: 'Session Zero · four thresholds, eight seals',
+      sceneAria: 'The Session Zero board',
+      hint: 'Drag to turn the board',
+      guide: 'Eight seals in four thresholds',
+      guideText:
+        'Each guild keeps a threshold. Tap one to see its motto and its two seals: one is in a chest, the other behind a challenge.',
+      chest: 'in the chest',
+      challenge: 'behind the challenge',
+      rulerTitle: 'The road of the season',
+      rulerText: 'Each stretch is as long as its adventure.',
+      rulerTotal: '{m} minutes of play in {n} adventures',
+      rulerStop: '{i} · {name} — {m} minutes',
+      rulerDone: 'crossed',
+      rulerNext: 'next',
+    },
     season: {
       intro:
         'Eight doors, eight puzzles. Each door you cross gives you its reward and reveals the next. The last one opens only with the season pass, which also adds the gold reward of every door.',
@@ -876,6 +977,43 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     emptyPortals: 'ポータルはフェーズ5で地図化されます。',
     emptyLoot: '戦利品はシーズン(フェーズ3)とともに届きます。',
     emptySeasons: 'シーズンI:誰にでも開かれた8つの扉と、プレミアム報酬付きのパス。',
+    board: {
+      title: 'ヌミニアの門',
+      intro:
+        'ブラウザで開く3Dの世界で遊ぶ、謎とクエストと挑戦のゲーム。セッションゼロから始まり、シーズンの扉へと続きます。',
+      stepsLabel: '遊び方',
+      steps: [
+        {
+          title: '入る',
+          text: 'アカウントで入ると、最初のランク「放浪者」から始まります。',
+          when: '今日から',
+        },
+        {
+          title: 'セッションゼロを越える',
+          text: 'ギルドごとに一つ、四つの門。それぞれに二つの印章。八つ揃えば市民になります。',
+          when: '準備中',
+        },
+        {
+          title: 'シーズンIを遊ぶ',
+          text: '八つの冒険、それぞれが自分の3Dの世界に。越えた扉ごとに戦利品が手に入ります。',
+          when: '日程未定',
+        },
+      ],
+      sceneLabel: 'セッションゼロ · 四つの門、八つの印章',
+      sceneAria: 'セッションゼロの盤',
+      hint: 'ドラッグで盤を回す',
+      guide: '四つの門に八つの印章',
+      guideText:
+        '各ギルドが一つの門を守ります。門を選ぶと、その銘と二つの印章が見られます。一つは宝箱に、もう一つは挑戦の先に。',
+      chest: '宝箱の中',
+      challenge: '挑戦の先',
+      rulerTitle: 'シーズンの道のり',
+      rulerText: '各区間の長さは、その冒険にかかる時間です。',
+      rulerTotal: '{n}つの冒険で{m}分のプレイ',
+      rulerStop: '{i} · {name} — {m}分',
+      rulerDone: '通過済み',
+      rulerNext: '次',
+    },
     season: {
       intro:
         '8つの扉、8つの謎。扉をくぐるたびに報酬が手に入り、次の扉が現れる。最後の扉はシーズンパスでのみ開き、パスはすべての扉の金の報酬も加える。',
@@ -1088,6 +1226,39 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     emptyPortals: '포털은 5단계에서 지도화됩니다.',
     emptyLoot: '전리품은 시즌(3단계)과 함께 옵니다.',
     emptySeasons: '시즌 I: 누구에게나 열린 여덟 개의 문과 프리미엄 보상이 담긴 패스.',
+    board: {
+      title: '누미니아의 문',
+      intro:
+        '브라우저에서 열리는 3D 세계에서 즐기는 수수께끼, 퀘스트, 도전의 게임. 세션 제로에서 시작해 시즌의 문들로 이어진다.',
+      stepsLabel: '플레이 방법',
+      steps: [
+        { title: '들어가기', text: '계정으로 들어오면 첫 랭크인 유랑자로 시작한다.', when: '오늘' },
+        {
+          title: '세션 제로 건너기',
+          text: '길드마다 하나씩 네 개의 문, 문마다 두 개의 인장. 여덟 개를 모으면 시민이 된다.',
+          when: '준비 중',
+        },
+        {
+          title: '시즌 I 플레이',
+          text: '여덟 개의 모험, 각자의 3D 세계에서. 건넌 문마다 전리품을 얻는다.',
+          when: '일정 미정',
+        },
+      ],
+      sceneLabel: '세션 제로 · 네 개의 문, 여덟 개의 인장',
+      sceneAria: '세션 제로의 판',
+      hint: '드래그해서 판을 돌린다',
+      guide: '네 개의 문에 여덟 개의 인장',
+      guideText:
+        '길드마다 문 하나를 지킨다. 문을 고르면 그 문구와 두 개의 인장이 보인다. 하나는 보물 상자에, 다른 하나는 도전 너머에.',
+      chest: '보물 상자 안',
+      challenge: '도전 너머',
+      rulerTitle: '시즌의 길',
+      rulerText: '각 구간의 길이는 그 모험에 걸리는 시간이다.',
+      rulerTotal: '모험 {n}개, 플레이 {m}분',
+      rulerStop: '{i} · {name} — {m}분',
+      rulerDone: '건넘',
+      rulerNext: '다음',
+    },
     season: {
       intro:
         '여덟 개의 문, 여덟 개의 수수께끼. 문을 지날 때마다 보상을 받고 다음 문이 드러난다. 마지막 문은 시즌 패스로만 열리며, 패스는 모든 문의 황금 보상도 더한다.',
@@ -1342,6 +1513,43 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     emptyPortals: 'Os portais são cartografados na Fase 5.',
     emptyLoot: 'O espólio chega com as Temporadas (Fase 3). O que você ganhar será seu.',
     emptySeasons: 'Temporada I: oito portas abertas a todos e um passe com as recompensas premium.',
+    board: {
+      title: 'Os Portões de Numinia',
+      intro:
+        'Um jogo de enigmas, missões e desafios em mundos 3D que abrem no navegador. Começa na Sessão Zero e segue pelas portas da temporada.',
+      stepsLabel: 'Como se joga',
+      steps: [
+        {
+          title: 'Entre',
+          text: 'Entre com sua conta e você começa como Nômade, o primeiro rango.',
+          when: 'Hoje',
+        },
+        {
+          title: 'Atravesse a Sessão Zero',
+          text: 'Quatro umbrais, um por guilda, com dois selos cada. Com os oito você se torna Cidadão.',
+          when: 'Em construção',
+        },
+        {
+          title: 'Jogue a Temporada I',
+          text: 'Oito aventuras, cada uma em seu mundo 3D. Cada porta que você atravessa dá o seu espólio.',
+          when: 'Ainda sem datas',
+        },
+      ],
+      sceneLabel: 'Sessão Zero · quatro umbrais, oito selos',
+      sceneAria: 'O tabuleiro da Sessão Zero',
+      hint: 'Arraste para girar o tabuleiro',
+      guide: 'Oito selos em quatro umbrais',
+      guideText:
+        'Cada guilda guarda um umbral. Toque em um para ver seu lema e seus dois selos: um está num baú, o outro depois de um desafio.',
+      chest: 'no baú',
+      challenge: 'depois do desafio',
+      rulerTitle: 'O caminho da temporada',
+      rulerText: 'Cada trecho mede o que dura a sua aventura.',
+      rulerTotal: '{m} minutos de jogo em {n} aventuras',
+      rulerStop: '{i} · {name} — {m} minutos',
+      rulerDone: 'atravessada',
+      rulerNext: 'a próxima',
+    },
     season: {
       intro:
         'Oito portas, oito enigmas. Cada porta que você atravessa lhe dá sua recompensa e revela a seguinte. A última só se abre com o passe de temporada, que também soma a recompensa dourada de todas.',

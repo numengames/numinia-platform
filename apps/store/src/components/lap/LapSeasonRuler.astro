@@ -1,0 +1,298 @@
+---
+/**
+ * The road of the season, drawn as a 1920 printer's rule (STD-023 §22's
+ * timeline): fine marks, one long stroke per adventure, and the crossed part
+ * in a Verdemar dot screen. Each stretch is as long as its adventure takes,
+ * so the rule reads as time to play. A stop says its name, its minutes and
+ * its state on hover, focus or tap.
+ *
+ * It heads the video game's page (Temporadas), above the doors and the pass.
+ * The HTML is the newcomer's view; the script asks /api/seasons/progress
+ * (the same read as the doors below: what the wallet holds) and redraws it.
+ */
+import { SEASON_ONE, seasonMinutes, type SupportedLocale } from '@numinia/domain';
+import { LAP_UI } from '../../i18n/lap';
+import { rulerStops } from '../../lib/lap-board';
+import { doorStates, NOBODY } from '../../lib/season-progress';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+const lap = LAP_UI[locale];
+const b = lap.board;
+const season = SEASON_ONE;
+const doors = [...season.adventures].sort((a, b2) => a.order - b2.order);
+const states = doorStates(season, NOBODY);
+const stops = rulerStops(doors).map((stop, index) => {
+  const door = doors[index];
+  const name = door ? door.name[locale] : '';
+  return {
+    ...stop,
+    name,
+    state: states[index] ?? 'current',
+    label: b.rulerStop
+      .replace('{i}', String(stop.order))
+      .replace('{name}', name)
+      .replace('{m}', String(stop.minutes)),
+  };
+});
+const total = b.rulerTotal
+  .replace('{m}', String(seasonMinutes(season)))
+  .replace('{n}', String(doors.length));
+const words = JSON.stringify({
+  done: b.rulerDone,
+  next: b.rulerNext,
+  locked: lap.season.locked,
+  fog: lap.season.fog,
+});
+---
+
+<section class="regla-temporada" data-lap-ruler data-words={words} data-total={total}>
+  <header>
+    <div>
+      <p class="etiqueta">{season.name[locale]}</p>
+      <h2>{b.rulerTitle}</h2>
+      <p class="sub">{b.rulerText}</p>
+    </div>
+  </header>
+  <div class="regla" data-ruler>
+    <div class="linea" aria-hidden="true"></div>
+    <div class="finas" aria-hidden="true"></div>
+    <div class="trama" aria-hidden="true" data-ruler-done></div>
+    <div class="fin" aria-hidden="true"></div>
+    {
+      stops.map((stop, index) => (
+        <button
+          type="button"
+          class:list={['parada', index % 2 ? 'abajo' : 'arriba']}
+          style={{ left: `${stop.start}%`, width: `${stop.width}%` }}
+          data-stop={stop.id}
+          data-state={stop.state}
+          data-label={stop.label}
+          data-metric="lap-season-stop"
+          aria-label={stop.label}
+        >
+          <span class="n">
+            {stop.order}
+            <span class="nombre"> · {stop.name}</span>
+          </span>
+        </button>
+      ))
+    }
+  </div>
+  <p class="nota" aria-live="polite" data-ruler-note>{total}</p>
+</section>
+
+<script>
+  import { rulerDone, type RulerStop } from '../../lib/lap-board';
+
+  interface Progress {
+    signedIn: boolean;
+    doors: { id: string; state: string }[];
+  }
+  interface Words {
+    done: string;
+    next: string;
+    locked: string;
+    fog: string;
+  }
+
+  function mount(root: HTMLElement): void {
+    const words = JSON.parse(root.dataset['words'] ?? '{}') as Words;
+    const note = root.querySelector<HTMLElement>('[data-ruler-note]');
+    const done = root.querySelector<HTMLElement>('[data-ruler-done]');
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-stop]')];
+    if (!note || !done) return;
+    const rest = root.dataset['total'] ?? '';
+    let next = '';
+
+    const say = (button: HTMLButtonElement): void => {
+      const state = button.dataset['state'] ?? '';
+      const tail =
+        state === 'done'
+          ? words.done
+          : state === 'locked'
+            ? words.locked
+            : state === 'fog'
+              ? words.fog
+              : button.dataset['stop'] === next
+                ? words.next
+                : '';
+      note.textContent = tail ? `${button.dataset['label'] ?? ''} · ${tail}` : (button.dataset['label'] ?? '');
+    };
+    for (const button of buttons) {
+      button.addEventListener('mouseenter', () => say(button));
+      button.addEventListener('focus', () => say(button));
+      button.addEventListener('click', () => say(button));
+      button.addEventListener('mouseleave', () => (note.textContent = rest));
+      button.addEventListener('blur', () => (note.textContent = rest));
+    }
+
+    const draw = (progress: Progress): void => {
+      const states: Record<string, string> = {};
+      for (const door of progress.doors) states[door.id] = door.state;
+      const stops: RulerStop[] = buttons.map((button) => ({
+        id: button.dataset['stop'] ?? '',
+        order: 0,
+        minutes: 0,
+        start: 0,
+        width: parseFloat(button.style.width) || 0,
+      }));
+      const reach = rulerDone(stops, states);
+      done.style.width = `${reach}%`;
+      const crossed = progress.doors.some((door) => door.state === 'done');
+      next = crossed ? (progress.doors.find((door) => door.state === 'current')?.id ?? '') : '';
+      for (const button of buttons) {
+        const id = button.dataset['stop'] ?? '';
+        button.dataset['state'] = states[id] ?? button.dataset['state'] ?? '';
+        button.classList.toggle('ahora', id === next);
+      }
+    };
+
+    void fetch('/api/seasons/progress', { credentials: 'same-origin' })
+      .then((response) => (response.ok ? (response.json() as Promise<Progress>) : null))
+      .then((progress) => {
+        if (progress) draw(progress);
+      })
+      .catch(() => {
+        /* No API (static preview) or offline: the newcomer's view stays. */
+      });
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-lap-ruler]').forEach(mount);
+</script>
+
+<style>
+  .regla-temporada {
+    container-type: inline-size;
+    margin-top: var(--s6);
+  }
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s3);
+    flex-wrap: wrap;
+    margin-bottom: var(--s4);
+  }
+  header .etiqueta {
+    margin: 0;
+  }
+  h2 {
+    margin: 6px 0 0;
+    font-size: 1.3rem;
+    font-weight: 500;
+  }
+  .sub {
+    margin: 4px 0 0;
+    color: var(--texto-2);
+    font-size: 0.95rem;
+  }
+  .regla {
+    position: relative;
+    height: 92px;
+    margin: 0 4px;
+  }
+  .linea {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 46px;
+    height: 1px;
+    background: var(--texto-3);
+  }
+  .finas {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 41px;
+    height: 5px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--texto-3) 0 1px,
+      transparent 1px calc(100% / 125)
+    );
+    opacity: 0.6;
+  }
+  /* What is crossed: a Verdemar dot screen up to where the crossed doors reach. */
+  .trama {
+    position: absolute;
+    left: 0;
+    top: 36px;
+    height: 20px;
+    width: 0;
+    background: radial-gradient(circle, var(--verdemar) 1px, transparent 1.2px) 0 0 / 4px 4px;
+  }
+  .fin {
+    position: absolute;
+    right: 0;
+    top: 34px;
+    width: 1px;
+    height: 24px;
+    background: var(--texto-2);
+  }
+  .parada {
+    all: unset;
+    -webkit-tap-highlight-color: transparent;
+    display: block;
+    cursor: pointer;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+  }
+  .parada::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 34px;
+    width: 1px;
+    height: 24px;
+    background: var(--texto-2);
+  }
+  .n {
+    position: absolute;
+    left: 6px;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    color: var(--texto-2);
+    white-space: nowrap;
+  }
+  .arriba .n {
+    top: 8px;
+  }
+  .abajo .n {
+    top: 62px;
+  }
+  .parada[data-state='done'] .n {
+    color: var(--enlace);
+  }
+  .parada.ahora .n {
+    color: var(--texto);
+    font-weight: 600;
+  }
+  .parada:hover .n {
+    color: var(--texto);
+  }
+  .parada:focus-visible .n {
+    outline: 2px solid var(--turquesa);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  .nombre {
+    display: none;
+  }
+  @container (min-width: 36rem) {
+    .nombre {
+      display: inline;
+    }
+  }
+  .nota {
+    margin: 6px 4px 0;
+    font-size: 0.9rem;
+    color: var(--texto-2);
+    min-height: 1.4em;
+  }
+</style>
