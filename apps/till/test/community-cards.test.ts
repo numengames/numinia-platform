@@ -217,6 +217,12 @@ describe('the rules of a community card', () => {
         'links must be 0 to 8 { label, href }: a label of 1 to 80 characters and an https:// address of up to 300',
       published: 'published must be true or false',
       wallet: 'wallet must be a lowercase 0x wallet',
+      account: 'account must be a community account id',
+      does: 'does must be { es, en }, each a sentence of 1 to 160 characters or null',
+      logoKey: 'logo must be the key of a picture uploaded for this community, or null',
+      base: 'base must be { name, places, published }, as the register has them',
+      upload: 'a logo must be a PNG, JPEG or WebP picture of at most 200 KB, sent as base64',
+      noLogo: 'this community has no such logo',
     });
   });
 });
@@ -243,6 +249,10 @@ describe('migration 0028: one card per community, the house alone writes it', ()
       { name: 'published', type: 'INTEGER', notnull: 1, pk: 0 },
       { name: 'edited_by', type: 'TEXT', notnull: 1, pk: 0 },
       { name: 'edited_at', type: 'TEXT', notnull: 1, pk: 0 },
+      // Migration 0029 added the face: what the community does, and its logo.
+      { name: 'does_es', type: 'TEXT', notnull: 0, pk: 0 },
+      { name: 'does_en', type: 'TEXT', notnull: 0, pk: 0 },
+      { name: 'logo', type: 'TEXT', notnull: 0, pk: 0 },
     ]);
     expect(
       sqlite.prepare("SELECT strict FROM pragma_table_list WHERE name = 'community_cards'").get()?.[
@@ -445,7 +455,9 @@ describe('the account desk: the community cards', () => {
       sqlite.exec('DELETE FROM community_cards');
       sqlite
         .prepare(
-          `INSERT INTO community_cards VALUES ('a', 'A', 'k', 'k', 's', 's', ?, ?, 1, '${HOUSE}', '2026-12-01T09:30:00.000Z')`,
+          `INSERT INTO community_cards (community_id, name, kind_es, kind_en, summary_es, summary_en,
+             places, links, published, edited_by, edited_at)
+           VALUES ('a', 'A', 'k', 'k', 's', 's', ?, ?, 1, '${HOUSE}', '2026-12-01T09:30:00.000Z')`,
         )
         .run(places, links);
     };

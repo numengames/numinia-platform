@@ -137,6 +137,7 @@ describe('the migration', () => {
       '0026_agent_presence.sql',
       '0027_organization_repositories.sql',
       '0028_community_cards.sql',
+      '0029_community_card_face.sql',
     ]);
     const { db, sqlite } = migratedTill();
     const tables = rows(
@@ -152,6 +153,7 @@ describe('the migration', () => {
         'close_reports',
         'community_cards',
         'community_follows',
+        'community_logos',
         'community_requests',
         'community_terms',
         'fleet_releases',
