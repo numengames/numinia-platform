@@ -145,6 +145,7 @@ describe('the register on disk', () => {
     const housed = REGISTER.filter((entry) => entry.sede !== undefined);
     expect(housed.map((entry) => [entry.id, entry.sede?.href, entry.sede?.world])).toEqual([
       ['active-inference', 'https://lemuria-academy.numinia.com/', 'lemuria-academy'],
+      ['adigital', 'https://age-of-ai.numinia.com/', 'age-of-ai'],
       ['numen-games', 'https://portfolio.numinia.com/', 'portfolio'],
       ['trgcon', 'https://trgcon.numinia.com/', 'trgcon'],
       ['vic', 'https://vic.numinia.com/', 'vic'],

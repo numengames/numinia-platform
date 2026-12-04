@@ -39,6 +39,12 @@ people:
     ciudades.
 # Prepared, not published: the house asks the community first.
 visibility: house
+# Its world: Age of AI, rebuilt from its first version (Pablo, 2026-12-04). Address provisional
+# until it is in the fleet.
+sede:
+  href: https://age-of-ai.numinia.com/
+  world: age-of-ai
+  name: Age of AI
 image:
   src: /images/communities/adigital.webp
   alt:
