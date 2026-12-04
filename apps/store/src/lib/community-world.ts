@@ -1,7 +1,8 @@
 /**
- * «Mundos» of a community (/communities/<id>/mundos/, 2026-12-04): a community has ONE
- * world, its own, and its page shows that world and no other. Which world is whose is
- * Pablo's call, so it is read from one place only, in this order:
+ * «Mundos» of a community (/communities/<id>/mundos/, 2026-12-04): a community has its
+ * own world first — its home — and, when the register lists them, its other worlds after it
+ * (`worlds`, `otherWorldCards`); its page shows those and no other. Which world is the home
+ * is Pablo's call, so it is read from one place only, in this order:
  *
  *   1. the register's `sede.world` (a community with a home in the fleet);
  *   2. the founder's, which is the city's plaza (its commons);
@@ -32,6 +33,16 @@ export interface WorldlyCommunity {
   readonly state: 'founder' | 'opened';
   readonly sede?: { readonly world?: string | undefined } | undefined;
   readonly image?: { readonly src: string } | undefined;
+}
+
+/** One of a community's other worlds (the register's `worlds`), as the page hands it in. */
+export interface OtherWorld {
+  /** Its fleet id. */
+  readonly world: string;
+  /** Its name, already in the page's language; unset, read from the id. */
+  readonly name?: string | undefined;
+  /** Where it is entered when the index does not list it (as this install serves it). */
+  readonly href: string | null;
 }
 
 /** The fleet id of the community's one world, or null while it has none. */
@@ -76,4 +87,43 @@ export function communityWorldCard(
     community: owner,
     city,
   };
+}
+
+/**
+ * The cards of the community's other worlds (the register's `worlds`), after its home and in
+ * the file's order (Pablo, 2026-12-04: a community may have several — Active Inference has
+ * three). Each is worn as the index draws it when listed, under THIS community; otherwise it
+ * says only what the register says, like the home's card. A world already shown (its home)
+ * is not repeated.
+ */
+export function otherWorldCards(
+  community: WorldlyCommunity,
+  others: readonly OtherWorld[],
+  listed: readonly WorldCard[],
+): readonly WorldCard[] {
+  const owner = { id: community.id, name: community.name };
+  const home = worldIdOf(community);
+  const seen = new Set<string>(home === null ? [] : [home]);
+  const cards: WorldCard[] = [];
+  for (const other of others) {
+    if (seen.has(other.world)) continue;
+    seen.add(other.world);
+    const card = listed.find((candidate) => candidate.id === other.world);
+    cards.push(
+      card !== undefined
+        ? { ...card, community: owner, city: false }
+        : {
+            id: other.world,
+            name: other.name ?? readableWorldName(other.world),
+            state: null,
+            inside: null,
+            ais: null,
+            cover: null,
+            url: other.href,
+            community: owner,
+            city: false,
+          },
+    );
+  }
+  return cards;
 }

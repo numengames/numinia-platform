@@ -9,11 +9,11 @@ import { loadCommunityWorlds } from '../../../../components/communities/communit
 
 export const prerender = false;
 
-const loaded = await loadCommunityWorlds(Astro.params.id);
+const loaded = await loadCommunityWorlds(Astro.params.id, 'es');
 if (loaded.status === 404) {
   return new Response(null, { status: 404 });
 }
 Astro.response.headers.set('cache-control', loaded.cache);
 ---
 
-<CommunityWorldsPage locale="es" community={loaded.community} card={loaded.card} />
+<CommunityWorldsPage locale="es" community={loaded.community} card={loaded.card} others={loaded.others} />

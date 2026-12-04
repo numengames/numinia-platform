@@ -172,6 +172,11 @@ export interface Community {
   readonly weekly: readonly WeeklyRitual[];
   /** Its 3D home, once it has one. */
   readonly sede: Sede | undefined;
+  /**
+   * Its other worlds, after its home, in the order the file lists them (Pablo, 2026-12-04:
+   * a community may have several). Each names its fleet id; empty for most.
+   */
+  readonly worlds: readonly Sede[];
   /** True while the house is building the community its home. */
   readonly homeInProgress: boolean;
   /** Texts a founder page shows instead of the empty states. */
@@ -392,6 +397,18 @@ function optSede(raw: Raw, where: string): Sede | undefined {
   };
 }
 
+function worldsOf(raw: Raw, where: string): readonly Sede[] {
+  const list = raw['worlds'] ?? [];
+  if (!Array.isArray(list)) throw new Error(`${where}: "worlds" must be a list`);
+  return list.map((entry, index) => {
+    const at = `${where}.worlds[${index}]`;
+    const world = optSede({ sede: entry }, at);
+    if (world?.world === undefined)
+      throw new Error(`${at}: each of a community's other worlds names its fleet id ("world")`);
+    return world;
+  });
+}
+
 function archiveItemsOf(raw: Raw, where: string): readonly ArchiveItem[] {
   const list = raw['archiveItems'] ?? [];
   if (!Array.isArray(list)) throw new Error(`${where}: "archiveItems" must be a list`);
@@ -456,6 +473,7 @@ export function parseCommunity(id: string, frontmatter: unknown): Community {
     model: optModel(raw, where),
     weekly,
     sede: optSede(raw, where),
+    worlds: worldsOf(raw, where),
     homeInProgress: bool(raw, 'homeInProgress', false, where),
     home: optLocalized(raw, 'home', where),
     archive: optLocalized(raw, 'archive', where),

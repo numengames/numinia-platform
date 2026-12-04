@@ -45,6 +45,15 @@ sede:
   href: https://lemuria-academy.numinia.com/
   world: lemuria-academy
   name: Lemuria Academy
+# Its other worlds (Pablo, 2026-12-04: the community has three). Addresses provisional until
+# each is in the fleet.
+worlds:
+  - href: https://active-inference-symposium.numinia.com/
+    world: active-inference-symposium
+    name: Active Inference Symposium 2026
+  - href: https://active-inference-ecosystem.numinia.com/
+    world: active-inference-ecosystem
+    name: Active Inference Ecosystem
 image:
   src: /images/communities/active-inference.webp
   alt:

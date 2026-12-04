@@ -255,6 +255,7 @@ describe('a card over the register', () => {
       model: undefined,
       weekly: [],
       sede: undefined,
+      worlds: [],
       homeInProgress: false,
       home: undefined,
       archive: undefined,

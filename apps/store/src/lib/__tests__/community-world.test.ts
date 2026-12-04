@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PROPOSED_WORLDS,
   communityWorldCard,
+  otherWorldCards,
   worldIdOf,
   type WorldlyCommunity,
 } from '../community-world';
@@ -132,5 +133,37 @@ describe('the card of a community’s world', () => {
       cover: null,
       url: null,
     });
+  });
+});
+
+describe('the other worlds of a community', () => {
+  const others = [
+    { world: 'symposium', name: 'Symposium 2026', href: 'http://127.0.0.1:8871/' },
+    { world: 'ecosystem', href: null },
+  ];
+
+  it('come after its home, in the file’s order, under this community, with what the register says', () => {
+    const cards = otherWorldCards(community({ sede: { world: 'trgcon' } }), others, []);
+    expect(
+      cards.map((card) => [card.id, card.name, card.url, card.community.id, card.city]),
+    ).toEqual([
+      ['symposium', 'Symposium 2026', 'http://127.0.0.1:8871/', 'trgcon', false],
+      ['ecosystem', 'Ecosystem', null, 'trgcon', false],
+    ]);
+  });
+
+  it('wear the index’s card when it lists them, and never repeat the home or each other', () => {
+    const cards = otherWorldCards(
+      community({ sede: { world: 'trgcon' } }),
+      [{ world: 'trgcon', href: null }, ...others, { world: 'symposium', href: null }],
+      [listed('symposium')],
+    );
+    expect(cards.map((card) => card.id)).toEqual(['symposium', 'ecosystem']);
+    expect(cards[0]).toMatchObject({ name: 'La Nave', state: 'on', inside: 3, city: false });
+    expect(cards[0]?.community).toEqual({ id: 'trgcon', name: 'TRGCON' });
+  });
+
+  it('are none when the register lists none', () => {
+    expect(otherWorldCards(community(), [], [listed('trgcon')])).toEqual([]);
   });
 });

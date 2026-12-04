@@ -777,6 +777,27 @@ describe('the app shell pages (v0.83.0)', () => {
     );
   });
 
+  it('reads a community’s other worlds in order, each a fleet world at an https address', () => {
+    expect(community().worlds).toEqual([]);
+    const many = community({
+      worlds: [
+        { href: 'https://symposium.numinia.com/', world: 'symposium', name: 'Symposium' },
+        { href: 'https://ecosystem.numinia.com/', world: 'ecosystem' },
+      ],
+    });
+    expect(many.worlds.map((world) => [world.world, world.href, world.name?.es])).toEqual([
+      ['symposium', 'https://symposium.numinia.com/', 'Symposium'],
+      ['ecosystem', 'https://ecosystem.numinia.com/', undefined],
+    ]);
+    expect(() => community({ worlds: 'symposium' })).toThrow(/"worlds" must be a list/);
+    expect(() => community({ worlds: [{ href: 'https://x.numinia.com/' }] })).toThrow(
+      /worlds\[0\].*fleet id/,
+    );
+    expect(() => community({ worlds: [{ href: 'http://x.numinia.com/', world: 'x' }] })).toThrow(
+      /https address/,
+    );
+  });
+
   it('reads a home as an https address, failing closed on anything else', () => {
     expect(() => community({ sede: 'https://vic.numinia.com' })).toThrow(/expected a mapping/);
     expect(() => community({ sede: { href: 'http://vic.numinia.com' } })).toThrow(/https address/);

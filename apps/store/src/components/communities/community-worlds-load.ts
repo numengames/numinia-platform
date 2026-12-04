@@ -10,10 +10,10 @@ import { AGORA_PLAZA } from '@numinia/domain';
 import { accountsFrom } from '../../lib/accounts-source';
 import { readBornCommunity } from '../../lib/community-cards';
 import { readCommunityId } from '../../lib/community-teams';
-import { communityWorldCard } from '../../lib/community-world';
+import { communityWorldCard, otherWorldCards } from '../../lib/community-world';
 import { localHref } from '../../lib/local-worlds';
 import { runtimeBinding, runtimeEnv } from '../../lib/runtime-env';
-import type { Community } from '../../lib/communities';
+import { pick, type Community } from '../../lib/communities';
 import type { WorldCard } from '../../lib/world-index';
 import { loadWorldIndex } from '../mundos/world-index-data';
 import { COMMUNITIES, REGISTER } from './register';
@@ -23,15 +23,20 @@ export type CommunityWorldsLoad =
   | {
       readonly status: 200;
       readonly community: Community;
-      /** The community's one world, or null while it has none. */
+      /** The community's own world (its home), or null while it has none. */
       readonly card: WorldCard | null;
+      /** Its other worlds, after its home, in the register's order (often none). */
+      readonly others: readonly WorldCard[];
       readonly cache: string;
     };
 
 /** The index is kept 30 s per instance; the page is as fresh as that. */
 const CACHE = 'public, max-age=30';
 
-export async function loadCommunityWorlds(id: string | undefined): Promise<CommunityWorldsLoad> {
+export async function loadCommunityWorlds(
+  id: string | undefined,
+  locale = 'en',
+): Promise<CommunityWorldsLoad> {
   const communityId = readCommunityId(id);
   if (communityId === undefined) return { status: 404 };
   let community: Community | undefined = COMMUNITIES.find(
@@ -55,10 +60,23 @@ export async function loadCommunityWorlds(id: string | undefined): Promise<Commu
       : community.state === 'founder'
         ? AGORA_PLAZA.worldUrl
         : null;
+  const listed = index.ok ? index.cards : [];
+  const others = (community.worlds ?? []).flatMap((other) =>
+    other.world === undefined
+      ? []
+      : [
+          {
+            world: other.world,
+            name: other.name === undefined ? undefined : pick(other.name, locale),
+            href: localHref(other.href, runtimeEnv()),
+          },
+        ],
+  );
   return {
     status: 200,
     community,
-    card: communityWorldCard(community, index.ok ? index.cards : [], sedeHref),
+    card: communityWorldCard(community, listed, sedeHref),
+    others: otherWorldCards(community, others, listed),
     cache: CACHE,
   };
 }
