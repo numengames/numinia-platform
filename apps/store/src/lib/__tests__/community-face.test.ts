@@ -54,6 +54,8 @@ const REGISTER = [vic()];
 
 const faceBody = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
   community: 'vic',
+  name: 'Vic Lab',
+  places: ['madrid', 'online'],
   does: { es: 'Hacemos otra cosa.', en: 'We make something else.' },
   kind: { es: 'Estudio', en: 'Studio' },
   summary: { es: 'Un estudio.\nDe verdad.', en: 'A studio.' },
@@ -89,6 +91,8 @@ describe('reading a face', () => {
       ok: true,
       face: {
         community: 'vic',
+        name: 'Vic Lab',
+        places: ['madrid', 'online'],
         does: { es: null, en: 'Hi.' },
         kind: { es: 'Estudio', en: 'Studio' },
         summary: { es: 'S', en: 'S' },
@@ -107,6 +111,8 @@ describe('reading a face', () => {
       ok: false,
       problems: [
         FACE_PROBLEMS.community,
+        FACE_PROBLEMS.name,
+        FACE_PROBLEMS.places,
         FACE_PROBLEMS.does,
         FACE_PROBLEMS.kind,
         FACE_PROBLEMS.summary,
@@ -116,7 +122,16 @@ describe('reading a face', () => {
     });
     for (const [field, value, problem] of [
       ['community', 'Not An Id', FACE_PROBLEMS.community],
-      ['does', { es: 'a'.repeat(161), en: null }, FACE_PROBLEMS.does],
+      ['name', '', FACE_PROBLEMS.name],
+      ['name', 'a'.repeat(46), FACE_PROBLEMS.name],
+      ['name', 7, FACE_PROBLEMS.name],
+      ['places', [], FACE_PROBLEMS.places],
+      ['places', ['nowhere'], FACE_PROBLEMS.places],
+      ['places', ['madrid', 'madrid'], FACE_PROBLEMS.places],
+      ['does', { es: 'a'.repeat(111), en: null }, FACE_PROBLEMS.does],
+      ['kind', { es: 'a'.repeat(41), en: 'x' }, FACE_PROBLEMS.kind],
+      ['summary', { es: 'a'.repeat(601), en: 'x' }, FACE_PROBLEMS.summary],
+      ['links', [{ label: 'a'.repeat(31), href: 'https://vic.example' }], FACE_PROBLEMS.links],
       ['does', { es: null, en: 7 }, FACE_PROBLEMS.does],
       ['does', null, FACE_PROBLEMS.does],
       ['kind', { es: 'x' }, FACE_PROBLEMS.kind],
@@ -186,6 +201,7 @@ describe('the face as it shows now', () => {
     expect(faceView(vic(), [])).toEqual({
       communityId: 'vic',
       name: 'Vic',
+      places: ['madrid'],
       does: { es: 'Hacemos mundos.', en: 'We make worlds.' },
       kind: { es: 'Comunidad', en: 'Community' },
       summary: { es: 'Un buen sitio', en: 'A good place' },
@@ -375,13 +391,15 @@ describe('POST /api/community-face', () => {
     expect((await desk.communityCards(true)) as unknown).toEqual({ ok: true, cards: [] });
   });
 
-  it('lets the owner write it, shows it at once, and keeps what is not the face', async () => {
+  it('lets the owner write it, name and cities too, shows it at once, and keeps the publication', async () => {
     const desk = await scene();
     const out = await answerPutFace(desk, OWNER, REGISTER, post(faceBody()), quiet);
     expect(out.status).toBe(200);
     expect(await json(out)).toMatchObject({
       ok: true,
       face: {
+        name: 'Vic Lab',
+        places: ['madrid', 'online'],
         does: { es: 'Hacemos otra cosa.', en: 'We make something else.' },
         kind: { es: 'Estudio', en: 'Studio' },
         links: [{ label: 'Web', href: 'https://vic.example' }],
@@ -392,8 +410,8 @@ describe('POST /api/community-face', () => {
       cards: [
         {
           communityId: 'vic',
-          name: 'Vic',
-          places: ['madrid'],
+          name: 'Vic Lab',
+          places: ['madrid', 'online'],
           published: true,
           editedBy: OWNER.wallet,
         },
@@ -410,7 +428,7 @@ describe('POST /api/community-face', () => {
     expect(await json(again)).toMatchObject({ face: { does: { es: 'Hacemos mundos.' } } });
   });
 
-  it('writes a first card from the register’s name, places and publication; a community with no places gets «online»', async () => {
+  it('writes a first card with the name and the cities sent, and the register’s publication', async () => {
     const desk = await scene();
     const bare = parseCommunity('bare', {
       name: 'Bare',
@@ -423,12 +441,12 @@ describe('POST /api/community-face', () => {
       desk,
       HOUSE,
       [{ ...bare, places: [] }],
-      post(faceBody({ community: 'bare' })),
+      post(faceBody({ community: 'bare', name: 'Bare Club', places: ['mesa'] })),
       quiet,
     );
     expect(out.status).toBe(200);
     expect(await desk.communityCards(true)).toMatchObject({
-      cards: [{ communityId: 'bare', name: 'Bare', places: ['online'], published: false }],
+      cards: [{ communityId: 'bare', name: 'Bare Club', places: ['mesa'], published: false }],
     });
   });
 

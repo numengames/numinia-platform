@@ -1,0 +1,3 @@
+- NEW — Whoever runs a community can now edit its name and its cities, from the cover or from Settings.
+- NEW — Every text field of a community's cover has a counter («23/45») that turns to the warning colour in its last tenth.
+- NEW — The cover's «Edit» also edits the community's links: change, remove or add one.

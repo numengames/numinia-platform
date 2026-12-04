@@ -19,6 +19,7 @@
  */
 
 import { PLACE_IDS, monogram } from '../../lib/communities';
+import { renameMenu } from './menu-name';
 import { paintLogo } from './sphere-logo';
 import {
   cardDoes,
@@ -96,6 +97,7 @@ function apply(card: OverlayCard, scope: ParentNode, mount: Mount): void {
 function overlayPage(card: OverlayCard, mount: Mount): void {
   const before = marked(document, 'name')[0]?.textContent ?? '';
   apply(card, document, mount);
+  renameMenu(card.id, card.name);
   // The tab's title says the name too (a prefix the layout adds stays).
   if (before !== '') document.title = document.title.replace(before, () => card.name);
 }

@@ -19,6 +19,7 @@ import FilterFold from '../../chrome/FilterFold.astro';
 import Icon from '../../chrome/Icon.astro';
 import ListBar from '../../chrome/ListBar.astro';
 import ListHead from '../../chrome/ListHead.astro';
+import { COMMUNITY_LIMITS } from '../../../lib/community-limits';
 import LapShell from '../LapShell.astro';
 
 interface Props {
@@ -96,17 +97,17 @@ const hrefs = JSON.stringify({
         <input name="id" required pattern="[a-z0-9][a-z0-9-]{0,62}" autocomplete="off" />
         <small>{w.idHint}</small>
       </label>
-      <label><span>{w.name}</span><input name="name" required maxlength="80" /></label>
+      <label><span>{w.name}</span><input name="name" required maxlength={COMMUNITY_LIMITS.name} /></label>
       <div class="dos">
-        <label><span>{w.kindEs}</span><input name="kindEs" required maxlength="120" /></label>
-        <label><span>{w.kindEn}</span><input name="kindEn" required maxlength="120" /></label>
+        <label><span>{w.kindEs}</span><input name="kindEs" required maxlength={COMMUNITY_LIMITS.kind} /></label>
+        <label><span>{w.kindEn}</span><input name="kindEn" required maxlength={COMMUNITY_LIMITS.kind} /></label>
       </div>
       <fieldset>
         <legend>{w.places}</legend>
         <div class="lugares" data-hc-places></div>
       </fieldset>
-      <label><span>{w.summaryEs}</span><textarea name="summaryEs" required rows="4" maxlength="1200"></textarea></label>
-      <label><span>{w.summaryEn}</span><textarea name="summaryEn" required rows="4" maxlength="1200"></textarea></label>
+      <label><span>{w.summaryEs}</span><textarea name="summaryEs" required rows="4" maxlength={COMMUNITY_LIMITS.summary}></textarea></label>
+      <label><span>{w.summaryEn}</span><textarea name="summaryEn" required rows="4" maxlength={COMMUNITY_LIMITS.summary}></textarea></label>
       <label>
         <span>{w.links}</span>
         <textarea name="links" rows="3"></textarea>
@@ -125,6 +126,9 @@ const hrefs = JSON.stringify({
 <script is:inline type="application/json" id="hc-words" set:html={JSON.stringify(w)} />
 
 <script>
+  import { COMMUNITY_LIMITS } from '../../../lib/community-limits';
+  import { counterBeside } from '../../counter-dom';
+
   interface Entry {
     id: string;
     name: string;
@@ -150,6 +154,19 @@ const hrefs = JSON.stringify({
   let editing: Entry | null = null;
 
   const field = <T extends HTMLElement>(name: string): T => form!.elements.namedItem(name) as unknown as T;
+
+  // Each text field of the card tells how much of its limit it holds (one helper, the cover's and Ajustes' look).
+  const counted: [string, number][] = [
+    ['name', COMMUNITY_LIMITS.name],
+    ['kindEs', COMMUNITY_LIMITS.kind],
+    ['kindEn', COMMUNITY_LIMITS.kind],
+    ['summaryEs', COMMUNITY_LIMITS.summary],
+    ['summaryEn', COMMUNITY_LIMITS.summary],
+  ];
+  const repaint = counted.map(([name, max]) => {
+    const control = field<HTMLInputElement | HTMLTextAreaElement>(name);
+    return counterBeside(control, max, control.closest('label')?.querySelector('span') ?? control.parentElement!);
+  });
 
   function row(entry: Entry): HTMLLIElement {
     const li = document.createElement('li');
@@ -288,6 +305,7 @@ const hrefs = JSON.stringify({
     field<HTMLTextAreaElement>('summaryEs').value = entry?.summary.es ?? '';
     field<HTMLTextAreaElement>('summaryEn').value = entry?.summary.en ?? '';
     field<HTMLTextAreaElement>('links').value = (entry?.links ?? []).map((l) => `${l.label} | ${l.href}`).join('\n');
+    for (const again of repaint) again();
     field<HTMLInputElement>('published').checked = entry?.published ?? false;
     form.querySelectorAll<HTMLInputElement>('input[name="place"]').forEach((input) => {
       input.checked = entry?.places.includes(input.value) ?? false;

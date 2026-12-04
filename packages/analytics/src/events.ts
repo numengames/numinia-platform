@@ -367,5 +367,6 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   opens the fields in place; `community-face-save`, `community-face-cancel`.
 // - The same fields in Ajustes › General («La portada de la comunidad») and
 //   on the cover: `community-face-logo-upload`, `community-face-logo-remove`,
-//   `community-face-save`, `community-face-cancel`; in Ajustes also
-//   `community-face-link-add`, `community-face-link-remove`.
+//   `community-face-save`, `community-face-cancel`; the links are edited in both places
+//   (`community-face-link-add`, `community-face-link-remove`); in Ajustes also the cities,
+//   each a checkbox: `community-face-place-toggle`.

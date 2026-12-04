@@ -1,7 +1,8 @@
 /**
  * «Editar» on a community's cover (2026-12-04): whoever runs the community
- * turns the sentence on what it does, its kind and its summary into fields
- * right where they are, and the sphere into a logo picker, then saves — and
+ * turns its name, the sentence on what it does, its kind and its summary into
+ * fields right where they are, its links into a list to edit, and the sphere
+ * into a logo picker, each text with its counter, then saves — and
  * it shows at once, for everyone, without a build (the cards' overlay reads
  * the same card). The button is drawn only when the server says the session
  * may (GET /api/community-face); a visitor who may not never sees it, and the
@@ -10,12 +11,12 @@
  * The page's language decides which language is edited (Spanish on /es/,
  * English elsewhere); the other language of each text is kept as it was. A
  * text the page shows in its own language (ja, ko, pt-br of the register) is
- * left alone: Ajustes edits both languages. No framework.
+ * left alone: Ajustes edits both languages, and the cities. The name is one
+ * for every language. No framework.
  */
 
 import type { CommunityFaceWords } from '../../i18n/community-face';
 import {
-  DOES_MAX,
   faceSave,
   loadFace,
   refreshCards,
@@ -23,13 +24,14 @@ import {
   uploadLogo,
   type FaceView,
 } from '../../lib/community-face-client';
+import { COMMUNITY_LIMITS } from '../../lib/community-limits';
+import { counterInside, counterLabel } from '../counter-dom';
+import { renameMenu } from './menu-name';
 import { drawn, paintLogo, paintMonogram, restore } from './sphere-logo';
 
-const KIND_MAX = 120;
-const SUMMARY_MAX = 1200;
-
 type Lang = 'es' | 'en';
-type Field = 'does' | 'kind' | 'summary';
+type Field = 'name' | 'does' | 'kind' | 'summary';
+type Link = { label: string; href: string };
 
 interface Editing {
   readonly face: FaceView;
@@ -41,6 +43,11 @@ interface Editing {
   readonly sphereClass: string;
   readonly controls: Map<Field, HTMLInputElement | HTMLTextAreaElement>;
   readonly shown: Map<Field, HTMLElement>;
+  /** The labels (with their counters) drawn before the fields. */
+  readonly labels: readonly HTMLElement[];
+  /** The links as the editor holds them, and the box they are drawn in. */
+  readonly links: Link[];
+  readonly linksBox: HTMLElement;
   readonly bar: HTMLElement;
   readonly status: HTMLElement;
   readonly save: HTMLButtonElement;
@@ -74,6 +81,9 @@ function fieldsOf(lang: Lang): Map<Field, HTMLElement> {
     const el = document.querySelector<HTMLElement>(selector);
     if (el !== null && el.dataset['cardLang'] === lang) found.set(field, el);
   };
+  // The name is one for every language: the heading, whatever the page's.
+  const heading = document.querySelector<HTMLElement>('[data-community-field="name"]');
+  if (heading !== null) found.set('name', heading);
   pick('does', '[data-community-field="does"]');
   pick('kind', '[data-card="kind"]');
   pick('summary', '[data-community-field="summary"]');
@@ -83,29 +93,39 @@ function fieldsOf(lang: Lang): Map<Field, HTMLElement> {
 function begin(face: FaceView, lang: Lang, words: CommunityFaceWords, opener: HTMLElement): void {
   const shown = fieldsOf(lang);
   const controls = new Map<Field, HTMLInputElement | HTMLTextAreaElement>();
-  const limit: Record<Field, number> = { does: DOES_MAX, kind: KIND_MAX, summary: SUMMARY_MAX };
+  const limit: Record<Field, number> = {
+    name: COMMUNITY_LIMITS.name,
+    does: COMMUNITY_LIMITS.does,
+    kind: COMMUNITY_LIMITS.kind,
+    summary: COMMUNITY_LIMITS.summary,
+  };
   const label: Record<Field, string> = {
+    name: words.name,
     does: words.does,
     kind: words.kind,
     summary: words.summary,
   };
+  const labels: HTMLElement[] = [];
   for (const [field, el] of shown) {
     const control =
       field === 'summary' ? make('textarea', 'cara-edita') : make('input', 'cara-edita');
     if (control instanceof HTMLTextAreaElement) control.rows = 4;
-    control.value = face[field][lang];
-    control.maxLength = limit[field];
-    control.lang = lang;
-    control.setAttribute('aria-label', label[field]);
+    control.value = field === 'name' ? face.name : face[field][lang];
+    control.lang = field === 'name' ? '' : lang;
     control.placeholder = label[field];
     control.dataset['faceControl'] = field;
     control.classList.add(`cara-edita-${field}`);
+    // The visible label carries the counter, and sets the field's own limit.
+    const named = counterLabel(control, label[field], limit[field]);
     el.hidden = true;
-    el.after(control);
+    el.after(named, control);
+    labels.push(named);
     controls.set(field, control);
   }
 
   const sphere = document.querySelector<HTMLElement>('[data-face-sphere]');
+  const links: Link[] = face.links.map(({ label, href }) => ({ label, href }));
+  const linksBox = make('fieldset', 'cara-enlaces-edita');
   const bar = make('div', 'cara-barra');
   const save = button(words.save, 'community-face-save', true);
   const cancel = button(words.cancel, 'community-face-cancel', false);
@@ -114,7 +134,11 @@ function begin(face: FaceView, lang: Lang, words: CommunityFaceWords, opener: HT
   bar.append(save, cancel, status);
   const anchor =
     shown.get('summary') !== undefined ? controls.get('summary') : [...controls.values()].pop();
-  (anchor ?? opener).after(bar);
+  (anchor ?? opener).after(linksBox);
+  linksBox.after(bar);
+  // The links the page shows give way to the list being edited.
+  const enlaces = document.querySelector<HTMLElement>('[data-card="links"]');
+  if (enlaces !== null) enlaces.hidden = true;
 
   let logoBar: HTMLElement | null = null;
   if (sphere !== null) {
@@ -130,6 +154,9 @@ function begin(face: FaceView, lang: Lang, words: CommunityFaceWords, opener: HT
     sphereClass: sphere?.className ?? '',
     controls,
     shown,
+    labels,
+    links,
+    linksBox,
     bar,
     status,
     save,
@@ -138,8 +165,9 @@ function begin(face: FaceView, lang: Lang, words: CommunityFaceWords, opener: HT
   };
   opener.hidden = true;
   drawLogoBar(editing);
+  drawLinks(editing);
   const check = (): void => {
-    const ready = (['kind', 'summary'] as const).every((field) => {
+    const ready = (['name', 'kind', 'summary'] as const).every((field) => {
       const control = controls.get(field);
       return control === undefined || control.value.trim() !== '';
     });
@@ -149,6 +177,81 @@ function begin(face: FaceView, lang: Lang, words: CommunityFaceWords, opener: HT
   cancel.addEventListener('click', () => end(editing, opener, false));
   save.addEventListener('click', () => void commit(editing, opener));
   controls.values().next().value?.focus();
+}
+
+/** The links' list, drawn again whenever a row goes or comes: each row two fields with counters and a way to remove it. */
+function drawLinks(editing: Editing): void {
+  const { links, linksBox, words } = editing;
+  const legend = make('legend', 'cara-etiqueta', words.links);
+  const rows = links.map((link, at) => {
+    const label = make('input');
+    label.value = link.label;
+    label.placeholder = words.linkLabel;
+    label.setAttribute('aria-label', words.linkLabel);
+    label.autocomplete = 'off';
+    label.dataset['faceLinkLabel'] = '';
+    label.addEventListener('input', () => {
+      link.label = label.value;
+    });
+    const href = make('input');
+    href.type = 'url';
+    href.value = link.href;
+    href.placeholder = words.linkHref;
+    href.setAttribute('aria-label', words.linkHref);
+    href.autocomplete = 'off';
+    href.dataset['faceLinkHref'] = '';
+    href.addEventListener('input', () => {
+      link.href = href.value;
+    });
+    const away = button('×', 'community-face-link-remove', false);
+    away.setAttribute('aria-label', words.removeLink.replace('{label}', link.label));
+    away.classList.add('cara-quitar-edita');
+    away.addEventListener('click', () => {
+      links.splice(at, 1);
+      drawLinks(editing);
+    });
+    const row = make('div', 'cara-enlace-edita');
+    row.append(
+      counterInside(label, COMMUNITY_LIMITS.linkLabel),
+      counterInside(href, COMMUNITY_LIMITS.linkHref),
+      away,
+    );
+    return row;
+  });
+  const parts: HTMLElement[] = [legend, ...rows];
+  if (links.length < COMMUNITY_LIMITS.links) {
+    const add = button(words.addLink, 'community-face-link-add', false);
+    add.addEventListener('click', () => {
+      links.push({ label: '', href: 'https://' });
+      drawLinks(editing);
+    });
+    parts.push(add);
+  }
+  linksBox.replaceChildren(...parts);
+}
+
+/** The links of the editor as a save sends them: half-empty rows go. */
+function cleanLinks(links: readonly Link[]): Link[] {
+  return links
+    .map(({ label, href }) => ({ label: label.trim(), href: href.trim() }))
+    .filter(({ label, href }) => label !== '' || href !== '');
+}
+
+/** Puts the saved links where the page draws them: text and https addresses only, never markup. */
+function paintLinks(links: readonly Link[]): void {
+  const box = document.querySelector<HTMLElement>('[data-card="links"]');
+  if (box === null) return;
+  box.replaceChildren(
+    ...links.map(({ label, href }) => {
+      const a = make('a', undefined, label);
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.dataset['metric'] = 'community-link';
+      return a;
+    }),
+  );
+  box.hidden = links.length === 0;
 }
 
 /** The logo's two buttons under the sphere: pick one; take the uploaded one away (only when there is one). */
@@ -203,7 +306,12 @@ function drawLogoBar(editing: Editing): void {
 /** Leaves the editing: the fields go, the texts show again; unsaved, the sphere is put back as it was. */
 function end(editing: Editing, opener: HTMLElement, saved: boolean): void {
   for (const control of editing.controls.values()) control.remove();
+  for (const label of editing.labels) label.remove();
   for (const el of editing.shown.values()) el.hidden = el.textContent?.trim() === '';
+  editing.linksBox.remove();
+  // Unsaved, the page's own links come back; saved, `paintLinks` has set them.
+  const enlaces = document.querySelector<HTMLElement>('[data-card="links"]');
+  if (enlaces !== null) enlaces.hidden = enlaces.childElementCount === 0;
   editing.bar.remove();
   editing.logoBar?.remove();
   if (!saved && editing.sphere !== null) {
@@ -214,7 +322,8 @@ function end(editing: Editing, opener: HTMLElement, saved: boolean): void {
 
 async function commit(editing: Editing, opener: HTMLElement): Promise<void> {
   const { face, lang, words, controls } = editing;
-  const text = (field: Field): string => controls.get(field)?.value.trim() ?? face[field][lang];
+  const text = (field: 'does' | 'kind' | 'summary'): string =>
+    controls.get(field)?.value.trim() ?? face[field][lang];
   const other: Lang = lang === 'es' ? 'en' : 'es';
   const pair = (field: 'kind' | 'summary') =>
     ({ [lang]: text(field), [other]: face[field][other] }) as {
@@ -227,6 +336,8 @@ async function commit(editing: Editing, opener: HTMLElement): Promise<void> {
   const saved = await saveFace(
     fetch,
     faceSave(face, {
+      name: controls.get('name')?.value.trim() ?? face.name,
+      links: cleanLinks(editing.links),
       does: { [lang]: doesNow || null, [other]: face.does[other] || null } as {
         es: string | null;
         en: string | null;
@@ -244,13 +355,24 @@ async function commit(editing: Editing, opener: HTMLElement): Promise<void> {
   // The next load of any page reads the new card, not the minute-old list.
   await refreshCards(fetch);
   const now = saved.face;
-  for (const [field, el] of editing.shown) el.textContent = now[field][lang];
+  for (const [field, el] of editing.shown) {
+    el.textContent = field === 'name' ? now.name : now[field][lang];
+  }
+  // The name shows wherever the page says it (the path, the heading), and the links as saved.
+  for (const el of document.querySelectorAll<HTMLElement>('[data-card="name"]')) {
+    el.textContent = now.name;
+  }
+  renameMenu(now.communityId, now.name);
+  paintLinks(now.links);
   if (editing.sphere !== null) {
     if (now.uploaded && now.logo !== null) paintLogo(editing.sphere, now.logo, now.name);
     else if (editing.logoKey !== face.logoKey) {
       // The uploaded logo is gone: the page as it was built shows what the register has.
       window.location.reload();
       return;
+    } else if (!drawn(editing.sphere).some((el) => el.tagName !== 'B')) {
+      // The sphere wears the initials: they follow the name.
+      paintMonogram(editing.sphere, now.name);
     }
   }
   end(editing, opener, true);

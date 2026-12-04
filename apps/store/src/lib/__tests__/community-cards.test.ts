@@ -123,7 +123,7 @@ describe('reading a card', () => {
         published: false,
       },
     });
-    expect(readCardInput(input({ links: [], name: 'a'.repeat(80) })).ok).toBe(true);
+    expect(readCardInput(input({ links: [], name: 'a'.repeat(45) })).ok).toBe(true);
   });
 
   it('says every problem in words', () => {
@@ -148,7 +148,7 @@ describe('reading a card', () => {
       return out.ok ? [] : out.problems;
     };
     expect(problem({ communityId: 'Vic' })).toEqual([COMMUNITY_CARD_PROBLEMS.community]);
-    for (const name of ['', '  ', 7, 'a'.repeat(81), 'Vi\u0007c', 'Vi\nc']) {
+    for (const name of ['', '  ', 7, 'a'.repeat(46), 'Vi\u0007c', 'Vi\nc']) {
       expect(problem({ name })).toEqual([COMMUNITY_CARD_PROBLEMS.name]);
     }
     for (const kind of [
@@ -157,7 +157,7 @@ describe('reading a card', () => {
       { es: 'a' },
       { en: 'a' },
       { es: 'a', en: '' },
-      { es: 'a'.repeat(121), en: 'a' },
+      { es: 'a'.repeat(41), en: 'a' },
       { es: 'a', en: 'a\nb' },
     ]) {
       expect(problem({ kind })).toEqual([COMMUNITY_CARD_PROBLEMS.kind]);
@@ -165,7 +165,7 @@ describe('reading a card', () => {
     for (const summary of [
       null,
       { es: 'a', en: ' ' },
-      { es: 'a'.repeat(1201), en: 'a' },
+      { es: 'a'.repeat(601), en: 'a' },
       { es: 'a', en: 'a\u0000' },
     ]) {
       expect(problem({ summary })).toEqual([COMMUNITY_CARD_PROBLEMS.summary]);
@@ -197,6 +197,7 @@ describe('reading a card', () => {
       [{ label: 'Web' }],
       [{ href: 'https://vic.example' }],
       [{ label: '', href: 'https://vic.example' }],
+      [{ label: 'a'.repeat(31), href: 'https://vic.example' }],
       [{ label: 'Web', href: 'http://vic.example' }],
       [{ label: 'Web', href: 'https://vic .example' }],
       [{ label: 'Web', href: `https://${'a'.repeat(300)}` }],
@@ -334,7 +335,7 @@ describe('GET /api/admin/community-cards', () => {
       places: { id: string; label: string }[];
       communities: Record<string, unknown>[];
     };
-    expect(read.places).toHaveLength(8);
+    expect(read.places).toHaveLength(9);
     expect(read.places[0]).toEqual({ id: 'madrid', label: 'Madrid, España' });
     expect(read.communities).toEqual([
       {

@@ -27,18 +27,19 @@ import {
   type Localized,
   type PlaceId,
 } from './communities';
+import { COMMUNITY_LIMITS } from './community-limits';
 import { logoUrl } from './community-overlay';
 import { answerCommunities, readCommunityId } from './community-teams';
 import { logEvent } from './telemetry';
 import { answer, ask, bodyOf, forbidden, lowercase, notBound, type Log } from './worlds-homes';
 
-const NAME_MAX = 80;
-const KIND_MAX = 120;
-const SUMMARY_MAX = 1200;
-const PLACES_MAX = 8;
-const LINKS_MAX = 8;
-const LABEL_MAX = 80;
-const HREF_MAX = 300;
+const NAME_MAX = COMMUNITY_LIMITS.name;
+const KIND_MAX = COMMUNITY_LIMITS.kind;
+const SUMMARY_MAX = COMMUNITY_LIMITS.summary;
+const PLACES_MAX = COMMUNITY_LIMITS.places;
+const LINKS_MAX = COMMUNITY_LIMITS.links;
+const LABEL_MAX = COMMUNITY_LIMITS.linkLabel;
+const HREF_MAX = COMMUNITY_LIMITS.linkHref;
 
 /** The till's own words (apps/till src/lib/community-cards.ts), which the route reads. */
 export const COMMUNITY_CARD_PROBLEMS = {
@@ -82,7 +83,7 @@ export function cleanPair(
   return es === undefined || en === undefined ? undefined : { es, en };
 }
 
-function cleanPlaces(value: unknown): readonly string[] | undefined {
+export function cleanPlaces(value: unknown): readonly string[] | undefined {
   if (!Array.isArray(value) || value.length < 1 || value.length > PLACES_MAX) return undefined;
   const known = PLACE_IDS as readonly unknown[];
   if (!value.every((place) => known.includes(place))) return undefined;

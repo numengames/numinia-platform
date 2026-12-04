@@ -718,6 +718,48 @@ const followWords = JSON.stringify({
   :global(textarea.cara-edita) {
     resize: vertical;
   }
+  /* The links being edited: a name, an address, a way out; one column of rows. */
+  :global(.cara-enlaces-edita) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s2);
+    min-width: 0;
+    max-width: 44rem;
+    margin: var(--s3) 0 0;
+    padding: 0;
+    border: 0;
+  }
+  :global(.cara-enlace-edita) {
+    display: grid;
+    width: 100%;
+    gap: var(--s2);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  }
+  :global(.cara-enlace-edita input) {
+    width: 100%;
+    min-width: 0;
+    padding: 8px var(--s3);
+    padding-right: 4.2rem;
+    font: inherit;
+    color: inherit;
+    background: var(--fondo);
+    border: 1px solid var(--ambar);
+    border-radius: 8px;
+  }
+  @media (max-width: 40rem) {
+    :global(.cara-enlace-edita) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    :global(.cara-enlace-edita .cara-con-cuenta:nth-child(2)) {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    :global(.cara-enlace-edita .cara-quitar-edita) {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+    }
+  }
   :global(.cara-barra),
   :global(.cara-logo-barra) {
     display: flex;
