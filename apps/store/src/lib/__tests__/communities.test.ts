@@ -142,14 +142,28 @@ describe('the register on disk', () => {
     expect(published(REGISTER)).toHaveLength(11);
   });
 
-  it('gives Active Inference, Numen Games, TRGCON and VIC their homes in the fleet, and no other community a home yet', () => {
+  it('gives every community its world: the ported ones by name, the rest a world of its own id', () => {
     const housed = REGISTER.filter((entry) => entry.sede !== undefined);
     expect(housed.map((entry) => [entry.id, entry.sede?.href, entry.sede?.world])).toEqual([
       ['active-inference', 'https://lemuria-academy.numinia.com/', 'lemuria-academy'],
       ['adigital', 'https://age-of-ai.numinia.com/', 'age-of-ai'],
+      ...[
+        'arcasiles',
+        'backfund',
+        'commit-conf',
+        'cps',
+        'fundacion-veron',
+        'mad-tech-campus',
+        'merge',
+      ].map((id) => [id, `https://${id}.numinia.com/`, id]),
       ['numen-games', 'https://portfolio.numinia.com/', 'portfolio'],
+      ...['p1', 'reset', 'tetuan-valley'].map((id) => [id, `https://${id}.numinia.com/`, id]),
       ['trgcon', 'https://trgcon.numinia.com/', 'trgcon'],
       ['vic', 'https://vic.numinia.com/', 'vic'],
+    ]);
+    // City of Mesa's world is on its way (Pablo, 2026-12-04).
+    expect(REGISTER.filter((entry) => entry.sede === undefined).map((entry) => entry.id)).toEqual([
+      'city-of-mesa',
     ]);
   });
 

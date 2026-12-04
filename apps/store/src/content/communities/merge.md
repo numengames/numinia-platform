@@ -38,6 +38,11 @@ people:
     Asistentes y ponentes internacionales (la web cuenta más de 5.000 y más de
     200 por edición) de bancos, reguladores, fintechs, startups y patrocinadores,
     con un track de startups y reuniones 1:1 concertadas a través de MERGE.
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://merge.numinia.com/
+  world: merge
 image:
   src: /images/communities/merge.webp
   alt:

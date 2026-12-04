@@ -36,6 +36,11 @@ people:
 # Prepared, not published: the house asks the community first.
 visibility: house
 homeInProgress: true
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://cps.numinia.com/
+  world: cps
 image:
   src: /images/communities/cps.webp
   alt:

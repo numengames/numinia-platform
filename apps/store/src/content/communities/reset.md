@@ -34,6 +34,11 @@ people:
     Un estudio pequeño y los artistas y marcas con los que trabaja; su web
     cita clientes como Cupra, Mediapro, Code and Theory y València Innovation
     Capital.
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://reset.numinia.com/
+  world: reset
 image:
   src: /images/communities/reset.webp
   alt:

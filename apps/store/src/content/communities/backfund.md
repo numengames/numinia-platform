@@ -32,6 +32,11 @@ people:
     de corporaciones que se convierten en primeros clientes.
 # Prepared, not published: the house asks the community first.
 visibility: house
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://backfund.numinia.com/
+  world: backfund
 image:
   src: /images/communities/backfund.webp
   alt:

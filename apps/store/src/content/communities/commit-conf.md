@@ -38,6 +38,11 @@ people:
     Asistentes, ponentes, voluntarios, patrocinadores y las comunidades
     tecnológicas que aportan el contenido. En torno a cada edición siguen su
     canal de Telegram y su newsletter.
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://commit-conf.numinia.com/
+  world: commit-conf
 image:
   src: /images/communities/commit-conf.webp
   alt:

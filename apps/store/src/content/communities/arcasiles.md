@@ -38,6 +38,11 @@ people:
     La Arcasiles Community: vecinos de la Vega Baja y gente de encuentros
     tecnológicos que acude a sus eventos, con socios y colaboradores como
     Codemotion. Entre eventos siguen su newsletter y su LinkedIn.
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://arcasiles.numinia.com/
+  world: arcasiles
 image:
   src: /images/communities/arcasiles.webp
   alt:

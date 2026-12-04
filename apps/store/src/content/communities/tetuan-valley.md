@@ -36,6 +36,11 @@ people:
   es: >-
     Emprendedores de la Startup School y de la edición W4C, y los mentores que
     los acompañan. La comunidad tiene un servidor de Discord.
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://tetuan-valley.numinia.com/
+  world: tetuan-valley
 image:
   src: /images/communities/tetuan-valley.webp
   alt:

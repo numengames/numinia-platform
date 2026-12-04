@@ -42,6 +42,11 @@ people:
     aliadas, y la Asociación de Amigos de la Escuela del Vidrio, que gobierna
     la escuela en Honduras. Los donantes se encuentran en su desayuno anual
     CAFECITO.
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://fundacion-veron.numinia.com/
+  world: fundacion-veron
 image:
   src: /images/communities/fundacion-veron.webp
   alt:
