@@ -610,7 +610,12 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
     empty: 'Todavía no hay mundos en la flota. Crea el primero con «Nuevo mundo».',
     noMatch: 'Ningún mundo coincide con los filtros.',
     noMachine: 'Ninguna máquina responde ahora mismo: no se pueden crear mundos.',
-    stats: { total: 'Total', running: 'En marcha', stopped: 'Parados', problems: 'Con problemas' },
+    stats: {
+      total: 'Total',
+      running: 'Encendidos',
+      stopped: 'Apagados',
+      problems: 'Con problemas',
+    },
     search: 'Buscar por nombre, dirección o servidor…',
     allStates: 'Todos',
     allServers: 'Todos los servidores',
@@ -619,16 +624,16 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
     homeFilter: 'Comunidad',
     views: { label: 'Vista', cards: 'Tarjetas', list: 'Lista', servers: 'Por servidor' },
     status: {
-      running: 'En marcha',
-      stopped: 'Parado',
+      running: 'Encendido',
+      stopped: 'Apagado',
       unreachable: 'No responde',
       unknown: 'Sin comprobar',
       changing: 'En curso',
     },
     phases: {
       creating: 'Creando…',
-      stopping: 'Parando…',
-      starting: 'Arrancando…',
+      stopping: 'Apagando…',
+      starting: 'Encendiendo…',
       deleting: 'Borrando…',
       uploading: 'Subiendo…',
       importing: 'Revisando…',
@@ -644,10 +649,10 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       network: 'no se pudo conectar',
       http: 'respondió {s}',
       shape: 'contestó algo que no es un mundo',
-      stopped: 'parado',
+      stopped: 'apagado',
       creating: 'su máquina lo está creando',
-      stopping: 'su máquina lo está parando',
-      starting: 'su máquina lo está arrancando',
+      stopping: 'su máquina lo está apagando',
+      starting: 'su máquina lo está encendiendo',
       deleting: 'su máquina lo está borrando',
       uploading: 'su zip está llegando a su máquina',
       importing: 'su máquina está revisando su zip',
@@ -673,8 +678,8 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
     actions: {
       open: 'Abrir',
       enter: 'Entrar',
-      stop: 'Parar',
-      start: 'Arrancar',
+      stop: 'Apagar',
+      start: 'Encender',
       delete: 'Borrar',
       download: 'Descargar',
       newWorld: 'Nuevo mundo',
@@ -836,7 +841,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       uploadLabel: 'Subida máxima (MB)',
       confirmIntro:
         'Tu cartera te pedirá firmar esta petición. La máquina comprueba la firma y crea el mundo; nadie más tiene que aprobar nada.',
-      powerLabel: '¿Arranca al crearse?',
+      powerLabel: '¿Se enciende al crearse?',
       powerOn: 'Encendido',
       powerOff: 'Apagado',
       powerHint:
@@ -847,8 +852,8 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       orgFailed: 'No se pudieron leer las organizaciones.',
       balanceChecking: 'Comprobando el saldo…',
       balanceBlocked:
-        '«{org}» no tiene saldo suficiente para arrancar un mundo ahora. Recarga su saldo antes de encenderlo.',
-      balanceOk: 'Saldo suficiente: puede arrancar encendido.',
+        '«{org}» no tiene saldo suficiente para encender un mundo ahora. Recarga su saldo antes de encenderlo.',
+      balanceOk: 'Saldo suficiente: puede empezar encendido.',
       topUpLink: 'Recargar saldo',
       invalid: 'Revisa: {fields}.',
       next: 'Siguiente',
@@ -858,7 +863,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       create: 'Firmar y crear',
       resultTitle: '{t} está naciendo',
       resultNote:
-        '{m} ha creado el mundo. Se abre en {d} en cuanto arranque, en menos de un minuto.',
+        '{m} ha creado el mundo. Se abre en {d} en cuanto se encienda, en menos de un minuto.',
       done: 'Hecho',
       close: 'Cerrar',
     },
@@ -873,13 +878,13 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       rotateIntro:
         'La máquina hace un código nuevo para {t} y reinicia el mundo: quien esté dentro se desconecta unos segundos. El código de ahora deja de valer, pero quien ya se hizo administrador con él lo sigue siendo: el mundo lo recuerda.',
       rotateStopped:
-        '{t} está parado: el código nuevo valdrá en cuanto arranque. El de ahora deja de valer, pero quien ya se hizo administrador con él lo sigue siendo: el mundo lo recuerda.',
+        '{t} está apagado: el código nuevo valdrá en cuanto se encienda. El de ahora deja de valer, pero quien ya se hizo administrador con él lo sigue siendo: el mundo lo recuerda.',
       showConfirm: 'Firmar y ver',
       rotateConfirm: 'Firmar y cambiar',
       shown: 'Código de administración de {t}:',
       rotated: 'Código nuevo de {t}:',
       rotatedNote: '{m} reinicia {t} en menos de un minuto; desde entonces solo vale este código.',
-      rotatedStopped: '{t} está parado: este código valdrá en cuanto arranque.',
+      rotatedStopped: '{t} está apagado: este código valdrá en cuanto se encienda.',
       chat: 'En el chat del mundo escribe /admin {code} y quedarás como administrador en ese navegador.',
       notYet:
         '{m} todavía no da un código por mundo: relanza su línea (en Máquinas) y vuelve a intentarlo.',
@@ -895,12 +900,12 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       saved: 'Nombre guardado.',
     },
     change: {
-      stopTitle: 'Parar {t}',
-      startTitle: 'Arrancar {t}',
+      stopTitle: 'Apagar {t}',
+      startTitle: 'Encender {t}',
       deleteTitle: 'Borrar {t}',
       downloadTitle: 'Descargar {t}',
       stopIntro:
-        'La máquina apaga el mundo. Sus datos se quedan: puedes volver a arrancarlo cuando quieras.',
+        'La máquina apaga el mundo. Sus datos se quedan: puedes volver a encenderlo cuando quieras.',
       startIntro: 'La máquina lo vuelve a encender, con sus datos.',
       deleteWarning: 'Esto no se puede deshacer.',
       deleteSteps: [
@@ -913,8 +918,8 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       downloadIntro:
         'La máquina prepara un zip con el mundo entero: su base de datos y sus archivos, un docker-compose para abrirlo en tu ordenador (localhost:3000) con claves nuevas, y una guía. El enlace dura un día.',
       typeToConfirm: 'Para confirmar, escribe su dirección:',
-      stopConfirm: 'Firmar y parar',
-      startConfirm: 'Firmar y arrancar',
+      stopConfirm: 'Firmar y apagar',
+      startConfirm: 'Firmar y encender',
       deleteConfirm: 'Firmar y borrar',
       downloadConfirm: 'Firmar y preparar',
       updateTitle: 'Actualizar {t}',
@@ -997,7 +1002,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       elsewhere:
         'Lo está subiendo otra pestaña, o la subida quedó a medias: si nadie la termina, {m} la descarta en menos de una hora.',
       failedPill: 'No se pudo traer',
-      landed: '{w} ya está en {m}, parado.',
+      landed: '{w} ya está en {m}, apagado.',
       landedClose: 'Cerrar',
       fromZip: 'traído de un zip',
       engineWorld: 'Mundo del Numinia Engine ({v}) · {n} archivos · {s}',
@@ -1048,7 +1053,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
           'En el zip no hay un mundo: falta db.sqlite (Hyperfy) o mundo.json (Numinia Engine).',
         unexpected: 'El zip trae algo que un mundo no lleva.',
         'db-open':
-          'La base de datos se copió con el mundo en marcha: descárgalo con Descargar o páralo antes de comprimirlo.',
+          'La base de datos se copió con el mundo encendido: descárgalo con Descargar o apágalo antes de comprimirlo.',
         manifest:
           'Un archivo no coincide con su huella en world.json: el zip se estropeó o lo cambiaron. Descárgalo otra vez.',
         'db-broken': 'La base de datos del zip está dañada: no pasa la comprobación.',
@@ -1123,7 +1128,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
         'only-version': 'Es la única versión del mundo: no se puede borrar.',
         full: 'El mundo ya tiene dos versiones, que es el máximo. Borra una antes de añadir otra.',
         'switch-stuck':
-          'El cambio de versión se quedó a medias; el mundo sigue apagado para no arrancar con datos equivocados. Avisa a la casa.',
+          'El cambio de versión se quedó a medias; el mundo sigue apagado para no encenderse con datos equivocados. Avisa a la casa.',
         'not-a-folder': 'La carpeta de esa versión no está como debería estar. Avisa a la casa.',
         'versions-unreadable':
           'La máquina {m} no puede leer las versiones de este mundo. Avisa a la casa.',
@@ -1145,8 +1150,8 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       kinds: {
         CreateWorld: 'creó',
         DeleteWorld: 'borró',
-        StopWorld: 'paró',
-        StartWorld: 'arrancó',
+        StopWorld: 'apagó',
+        StartWorld: 'encendió',
         DownloadWorld: 'copió',
         ShowAdminCode: 'mostró el código de la máquina',
         ShowWorldCode: 'mostró el código de {w}',
