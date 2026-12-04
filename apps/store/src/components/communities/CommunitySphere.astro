@@ -7,6 +7,7 @@
  * under it: the image is the whole thing.
  */
 import { monogram } from '../../lib/communities';
+import type { CoverFamily } from '../../lib/cover-art';
 import { COMMUNITIES } from './register';
 import CoverArt from './CoverArt.astro';
 import ModelCanvas from './ModelCanvas.astro';
@@ -22,9 +23,11 @@ interface Props {
   image?: { readonly src: string; readonly alt: string } | undefined;
   /** Its mark in 3D (a GLB under /models/); unset, read from the community's own file. */
   model?: string | undefined;
+  /** The family of the drawn scene when there is neither logo nor picture (a world's page asks for `world`). */
+  family?: CoverFamily;
 }
 
-const { id, name, logo, image } = Astro.props;
+const { id, name, logo, image, family = 'place' } = Astro.props;
 // The register holds `model:` of each community's file: a cover that does not pass it still gets it.
 const model = Astro.props.model ?? COMMUNITIES.find((entry) => entry.id === id)?.model;
 // Likewise the ground under its logo: a logo drawn dark or in colour asks for the light one.
@@ -47,7 +50,7 @@ const ground = Astro.props.logoGround ?? COMMUNITIES.find((entry) => entry.id ==
         <img src={image.src} alt={image.alt} decoding="async" />
       ) : (
         <>
-          <CoverArt id={id} family="place" />
+          <CoverArt id={id} family={family} />
           <b aria-hidden="true">{monogram(name)}</b>
         </>
       )

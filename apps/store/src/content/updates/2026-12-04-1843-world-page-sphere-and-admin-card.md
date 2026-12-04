@@ -1,0 +1,3 @@
+- UPD — A world's page opens like the list you came from: its name, one line and its actions on the left, the world in a sphere on the right; under them, its cover as a card with the name and «Entrar».
+- UPD — Whoever runs a world finds one administration card: who enters, its IAs, its functions and the community's shortcuts, one under the other.
+- NEW — For the city's server keepers, that card also holds the world's server: download it as a zip, stop it, start it or move it to its engine's newer build, without leaving the page.

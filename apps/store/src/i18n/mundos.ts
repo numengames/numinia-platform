@@ -218,6 +218,14 @@ export interface WorldPageMessages {
     readonly venues: string;
     readonly members: string;
     readonly balance: string;
+    /** The section titles inside the one administration card. */
+    readonly shortcuts: string;
+    /** The world on its machine: what the house's server room does, for this world alone. */
+    readonly server: string;
+    readonly serverNote: string;
+    /** `{m}`: the machine; `{s}`: its state in words. */
+    readonly serverRuns: string;
+    readonly serverRoom: string;
   };
   /** «Quién entra»: read from the organization's roles, for people in it and the house. */
   readonly enters: {
@@ -358,6 +366,12 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         venues: 'Mundos de la comunidad',
         members: 'Miembros',
         balance: 'Saldo',
+        shortcuts: 'Atajos de la comunidad',
+        server: 'Servidor',
+        serverNote:
+          'Solo lo ves porque llevas los servidores de la ciudad. Cada acción la firma tu cartera.',
+        serverRuns: 'En {m} · {s}',
+        serverRoom: 'Abrir en Servidores',
       },
       enters: {
         title: 'Quién entra',
@@ -570,6 +584,12 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         venues: "The community's homes",
         members: 'Members',
         balance: 'Balance',
+        shortcuts: 'Community shortcuts',
+        server: 'Server',
+        serverNote:
+          'You see this only because you run the city’s servers. Your wallet signs each action.',
+        serverRuns: 'On {m} · {s}',
+        serverRoom: 'Open in Servers',
       },
       enters: {
         title: 'Who may enter',
@@ -785,6 +805,12 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         venues: 'コミュニティの拠点',
         members: 'メンバー',
         balance: '残高と利用',
+        shortcuts: 'コミュニティのショートカット',
+        server: 'サーバー',
+        serverNote:
+          '街のサーバーを管理しているため表示されています。各操作はあなたのウォレットで署名します。',
+        serverRuns: '{m} · {s}',
+        serverRoom: 'サーバーで開く',
       },
       enters: {
         title: '入れる人',
@@ -993,6 +1019,11 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         venues: '커뮤니티의 거점',
         members: '구성원',
         balance: '잔액과 사용량',
+        shortcuts: '커뮤니티 바로가기',
+        server: '서버',
+        serverNote: '도시의 서버를 관리하기 때문에 보입니다. 모든 작업은 지갑으로 서명합니다.',
+        serverRuns: '{m} · {s}',
+        serverRoom: '서버에서 열기',
       },
       enters: {
         title: '입장할 수 있는 사람',
@@ -1198,6 +1229,12 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         venues: 'Sedes da comunidade',
         members: 'Membros',
         balance: 'Saldo e consumo',
+        shortcuts: 'Atalhos da comunidade',
+        server: 'Servidor',
+        serverNote:
+          'Você vê isto só porque cuida dos servidores da cidade. Cada ação é assinada pela sua carteira.',
+        serverRuns: 'Em {m} · {s}',
+        serverRoom: 'Abrir em Servidores',
       },
       enters: {
         title: 'Quem entra',
