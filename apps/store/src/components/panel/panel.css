@@ -3311,120 +3311,14 @@
 .cara-hace {
   color: var(--texto);
 }
-.cara-logo,
-.cara-acciones {
+.cara-logo-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.cara-logo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s2) var(--s3);
-}
-.cara-par {
-  display: grid;
-  gap: var(--s3);
-  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-}
-.cara .cara-campo > input,
-.cara .cara-campo > textarea,
-.cara .cara-enlace input {
-  width: 100%;
-  max-width: none;
-  min-width: 0;
-  min-height: 40px;
-  padding: 8px var(--s3);
-  font: inherit;
-  color: inherit;
-  background: var(--fondo);
-  border: 1px solid var(--linea-f);
-  border-radius: 8px;
-}
-.cara .cara-campo > textarea {
-  resize: vertical;
-}
-.cara .cara-etiqueta {
-  margin-top: 0;
-  max-width: none;
-}
-.cara .cara-enlace .cara-con-cuenta > input {
-  padding-right: 4.2rem;
-}
-.cara-nombre {
-  max-width: 28rem;
-}
-.cara-ciudades {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.cara-ciudades legend {
-  display: flex;
-  align-items: baseline;
-  gap: var(--s3);
-  padding: 0;
-  margin-bottom: var(--s2);
-  color: var(--texto-2);
-  font-size: 0.875rem;
-}
-.cara-ciudades-lista {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-}
-.cara-ciudad {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  min-height: 36px;
-  padding: 4px var(--s3);
-  font-size: 0.875rem;
-  color: var(--texto-2);
-  cursor: pointer;
-  border: 1px solid var(--linea-f);
-  border-radius: 999px;
-}
-.cara-ciudad.on {
-  color: var(--texto);
-  border-color: var(--ambar);
-  background: color-mix(in srgb, var(--ambar) 12%, transparent);
-}
-.cara-ciudad:has(input:disabled) {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.cara-ciudad:has(input:focus-visible) {
-  outline: 2px solid var(--turquesa);
-  outline-offset: 2px;
-}
-.cara-enlaces {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s2);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.cara-enlaces legend {
-  padding: 0;
-  margin-bottom: var(--s2);
-}
-.cara-enlace {
-  display: grid;
-  gap: var(--s2);
-  width: 100%;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
-}
-@media (max-width: 40rem) {
-  .cara-enlace {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .cara-enlace .cara-con-cuenta:nth-child(2) {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .cara-enlace .cara-quitar {
-    grid-row: 1 / span 2;
-    grid-column: 2;
-  }
 }

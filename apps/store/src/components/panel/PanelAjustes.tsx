@@ -430,7 +430,19 @@ export function PanelAjustes({
     ['log', ui.tabs.log],
   ];
   return (
-    <PanelFrame locale={locale} face="settings" words={words} signIn={signIn} saldoHref={saldoHref}>
+    <PanelFrame
+      locale={locale}
+      face="settings"
+      words={words}
+      signIn={signIn}
+      saldoHref={saldoHref}
+      elsewhere={(org) => {
+        const home = homes[org];
+        return home === undefined ? null : (
+          <PanelCara community={home.community} ui={faceWords} locale={locale} />
+        );
+      }}
+    >
       {(team, panel) => (
         <>
           <div className="ajustes-pestanas" role="tablist" aria-label={ui.tabs.label}>

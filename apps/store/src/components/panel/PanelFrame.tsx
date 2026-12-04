@@ -76,6 +76,12 @@ export interface PanelFrameProps {
   readonly saldoHref: string;
   /** The screen, for the organization shown (a new organization remounts it). */
   readonly children?: (team: DeskAccount, panel: PanelContext) => ReactNode;
+  /**
+   * Drawn under the «not among the ones you carry» note, for the address's organization: a piece
+   * the house may still use there (the cover's editor, which the server lets the house write).
+   * It draws nothing for someone who may not.
+   */
+  readonly elsewhere?: (org: string) => ReactNode;
   /** Always drawn below the screen, whatever the state: the Summary's cards. */
   readonly footer?: (
     shown: { readonly org: string | null; readonly ready: boolean } & Pick<
@@ -135,6 +141,7 @@ export function PanelFrame({
   signIn,
   saldoHref,
   children,
+  elsewhere,
   footer,
 }: PanelFrameProps) {
   const [phase, setPhase] = useState<Phase>({ at: 'loading' });
@@ -405,6 +412,7 @@ export function PanelFrame({
             </div>
           </div>
         )}
+        {state === 'elsewhere' && wanted !== null && elsewhere?.(wanted)}
         {team !== null && faceIsOff && settings !== null && (
           <OffNotice piece={face} words={shown} settings={settings} onTurnOn={turnFaceOn} />
         )}
