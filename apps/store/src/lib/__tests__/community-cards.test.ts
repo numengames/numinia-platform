@@ -252,6 +252,7 @@ describe('a card over the register', () => {
       visibility: 'house',
       operator: undefined,
       image: undefined,
+      model: undefined,
       weekly: [],
       sede: undefined,
       homeInProgress: false,

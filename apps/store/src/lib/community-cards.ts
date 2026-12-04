@@ -188,6 +188,7 @@ export function communityFromCard(card: DeskCommunityCard): Community {
     visibility: card.published ? 'public' : 'house',
     operator: undefined,
     image: undefined,
+    model: undefined,
     weekly: [],
     sede: undefined,
     homeInProgress: false,

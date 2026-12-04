@@ -195,6 +195,7 @@ describe('parseCommunity', () => {
       visibility: 'public',
       operator: undefined,
       image: undefined,
+      model: undefined,
       weekly: [],
       homeInProgress: false,
       home: undefined,
@@ -218,8 +219,10 @@ describe('parseCommunity', () => {
       archive: { en: 'The Summa', es: 'La Summa' },
       people: { en: 'The Oracles', es: 'Los Oráculos' },
       team: 'acc_t_0123abcd',
+      model: '/models/logo-khepri.glb',
     });
     expect(entry.team).toBe('acc_t_0123abcd');
+    expect(entry.model).toBe('/models/logo-khepri.glb');
     expect(entry.state).toBe('founder');
     expect(entry.visibility).toBe('house');
     expect(entry.operator).toBe('Reset');
@@ -294,6 +297,16 @@ describe("the archive's pieces", () => {
       piece,
       { title: 'Talk', kind: undefined, href: 'https://example.org/t', year: undefined },
     ]);
+    for (const model of [
+      '',
+      3,
+      'https://elsewhere/x.glb',
+      '/models/x.png',
+      '/models/../x.glb',
+      '/images/x.glb',
+    ]) {
+      expect(() => community({ model })).toThrow('"model" must be a .glb file under /models/');
+    }
   });
 
   it('refuses what is not a list, a plain-http link and a year that is not a whole number', () => {

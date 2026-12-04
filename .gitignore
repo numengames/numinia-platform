@@ -38,3 +38,6 @@ apps/store/public/favicon.svg
 apps/store/public/favicon.png
 apps/store/public/apple-touch-icon.png
 apps/store/public/og-card.png
+
+# No asset binaries in git: a community's 3D mark (`model:` in its file) is copied here for a local run
+apps/store/public/models/

@@ -24,11 +24,20 @@ summary:
     Amigos que jogam, constroem, aprendem e divulgam. Cuidam dos lugares que
     a cidade compartilha e fazem o jogo. É uma comunidade privada: por
     enquanto só a equipe entra.
+does:
+  en: It makes the game of Numinia, the city it founded, and looks after the places every community shares.
+  es: Hace el juego de Numinia, la ciudad que fundó, y cuida los lugares que comparten todas las comunidades.
+  ja: Numen Games が創設した都市ヌミニアのゲームをつくり、すべてのコミュニティが共有する場所を守っています。
+  ko: Numen Games가 세운 도시 Numinia의 게임을 만들고, 모든 커뮤니티가 함께 쓰는 장소를 돌봅니다.
+  pt-br: Faz o jogo de Numinia, a cidade que fundou, e cuida dos lugares que todas as comunidades compartilham.
 links:
   - { label: numen.games, href: https://numen.games }
   - { label: The Summa, href: https://numinia.org }
   - { label: NWOS, href: https://nwos.numen.games }
 state: founder
+# Its mark in 3D, turned inside the sphere on its cover. Not in git (no asset
+# binaries): the file is put in apps/store/public/models/ for a local run.
+model: /models/logo-khepri.glb
 image:
   src: /images/art/oracle.webp
   alt:
