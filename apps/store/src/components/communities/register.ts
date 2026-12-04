@@ -15,6 +15,7 @@ import {
   parseRitual,
   published,
   settle,
+  showPreparedLocally,
   type Community,
   type Ritual,
 } from '../../lib/communities';
@@ -39,10 +40,13 @@ const ritualModules = import.meta.glob<MarkdownModule>('../../content/communitie
 export const SOLO_COMMUNITY: string | null =
   (import.meta.env['PUBLIC_SOLO_COMMUNITY'] as string | undefined)?.trim() || null;
 
-export const REGISTER: readonly Community[] = Object.entries(communityModules)
-  .filter(([path]) => SOLO_COMMUNITY === null || idFromPath(path) === SOLO_COMMUNITY)
-  .map(([path, module]) => parseCommunity(idFromPath(path), module.frontmatter))
-  .sort(byName);
+export const REGISTER: readonly Community[] = showPreparedLocally(
+  Object.entries(communityModules)
+    .filter(([path]) => SOLO_COMMUNITY === null || idFromPath(path) === SOLO_COMMUNITY)
+    .map(([path, module]) => parseCommunity(idFromPath(path), module.frontmatter))
+    .sort(byName),
+  import.meta.env['PUBLIC_LOCAL_SHOW_PREPARED'] as string | undefined,
+);
 
 /** The communities the site shows. */
 export const COMMUNITIES: readonly Community[] = published(REGISTER);

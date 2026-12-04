@@ -590,6 +590,30 @@ export function published(communities: readonly Community[]): readonly Community
   return communities.filter((community) => community.visibility === 'public');
 }
 
+/**
+ * The local web shows some prepared communities as if published (Pablo, 2026-12-04: «que se
+ * vea en la web local»), named by the install in PUBLIC_LOCAL_SHOW_PREPARED (`adigital,cps`).
+ * The files keep `visibility: house`, so no public site ever shows them: only an install that
+ * sets the variable does. Ids not on file, or already public, change nothing.
+ */
+export function showPreparedLocally(
+  communities: readonly Community[],
+  ids: string | undefined,
+): readonly Community[] {
+  const shown = new Set(
+    (ids ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter((id) => id !== ''),
+  );
+  if (shown.size === 0) return communities;
+  return communities.map((community) =>
+    community.visibility === 'house' && shown.has(community.id)
+      ? { ...community, visibility: 'public' as const }
+      : community,
+  );
+}
+
 /** The id of the till account of a community: `acc_t_` and 32 hex, derived from the community's id. */
 export async function communityAccountId(communityId: string): Promise<string> {
   const digest = await crypto.subtle.digest(

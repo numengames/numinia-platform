@@ -43,6 +43,7 @@ import {
   placeShort,
   placesLine,
   published,
+  showPreparedLocally,
   ritualEndMs,
   settle,
   ritualStartMs,
@@ -776,6 +777,23 @@ describe('the app shell pages (v0.83.0)', () => {
     expect(() => community({ sede: { href: 'https://vic.numinia.com/', world: 7 } })).toThrow(
       /"world"/,
     );
+  });
+
+  it('shows locally only the prepared communities the install names, leaving the rest as filed', () => {
+    const register = [
+      community({ visibility: 'house' }),
+      parseCommunity('cps', { ...COMMUNITY, visibility: 'house' }),
+      parseCommunity('vic', COMMUNITY),
+    ];
+    expect(showPreparedLocally(register, undefined)).toBe(register);
+    expect(showPreparedLocally(register, ' , ')).toBe(register);
+    const shown = showPreparedLocally(register, ' trgcon , nobody,vic');
+    expect(shown.map((entry) => [entry.id, entry.visibility])).toEqual([
+      ['trgcon', 'public'],
+      ['cps', 'house'],
+      ['vic', 'public'],
+    ]);
+    expect(published(shown).map((entry) => entry.id)).toEqual(['trgcon', 'vic']);
   });
 
   it('reads a community’s other worlds in order, each a fleet world at an https address', () => {
