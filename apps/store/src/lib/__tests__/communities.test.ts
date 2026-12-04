@@ -195,6 +195,10 @@ describe('parseCommunity', () => {
       visibility: 'public',
       operator: undefined,
       image: undefined,
+      model: undefined,
+      does: undefined,
+      logo: undefined,
+      logoGround: 'dark',
       weekly: [],
       homeInProgress: false,
       home: undefined,
@@ -229,6 +233,62 @@ describe('parseCommunity', () => {
     expect(entry.home?.en).toBe('The Agora');
     expect(entry.archive?.es).toBe('La Summa');
     expect(entry.people?.en).toBe('The Oracles');
+  });
+
+  it('reads the sentence on what a community does and its logo', () => {
+    const entry = community({
+      does: { en: 'It makes events.', es: 'Hace eventos.' },
+      logo: '/images/communities/trgcon-logo.svg',
+    });
+    expect(entry.does?.es).toBe('Hace eventos.');
+    expect(entry.logo).toBe('/images/communities/trgcon-logo.svg');
+    expect(() => community({ does: { en: 'only English' } })).toThrow(
+      'communities/trgcon.md.does: "es" must be a non-empty string',
+    );
+    for (const logo of ['', 3]) {
+      expect(() => community({ logo })).toThrow('"logo" must be a non-empty string');
+    }
+    for (const logo of [
+      'https://elsewhere/x.svg',
+      '/images/communities/x.gif',
+      '/images/communities/../x.svg',
+      '/images/x.svg',
+    ]) {
+      expect(() => community({ logo })).toThrow(
+        '"logo" is a .svg, .webp or .png file under /images/communities/',
+      );
+    }
+  });
+
+  it('reads the ground a logo sits on: dark unless the file says light', () => {
+    expect(community({ logo: '/images/communities/x-logo.webp' }).logoGround).toBe('dark');
+    expect(community({ logoGround: 'light' }).logoGround).toBe('light');
+    expect(community({ logoGround: 'dark' }).logoGround).toBe('dark');
+    expect(() => community({ logoGround: 'red' })).toThrow(
+      '"logoGround" must be one of dark, light',
+    );
+  });
+
+  it("reads a community's 3D mark: a GLB of the resources depot, nothing else", () => {
+    const mark =
+      'https://raw.githubusercontent.com/numengames/numinia-assets/main/content/models/mark.glb';
+    expect(community({ model: mark }).model).toBe(mark);
+    for (const model of [
+      '',
+      3,
+      '/models/mark.glb',
+      'https://elsewhere/x.glb',
+      'http://raw.githubusercontent.com/numengames/numinia-assets/main/x.glb',
+      'https://raw.githubusercontent.com/someone-else/numinia-assets/main/x.glb',
+      'https://raw.githubusercontent.com/numengames/other/main/x.glb',
+      'https://raw.githubusercontent.com/numengames/numinia-assets/main/x.png',
+      'https://raw.githubusercontent.com/numengames/numinia-assets/main/../../evil/x.glb',
+      'https://raw.githubusercontent.com/numengames/numinia-assets/main/x.glb?raw=1',
+    ]) {
+      expect(() => community({ model })).toThrow(
+        '"model" must be a .glb file of numengames/numinia-assets',
+      );
+    }
   });
 
   it('names the file and the field in every refusal', () => {

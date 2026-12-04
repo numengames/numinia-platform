@@ -1,0 +1,2 @@
+- NEW — Each community can now carry its own logo, taken from its official website, and a one-sentence line on what it does: the files of 14 communities gain both. A logo drawn dark or in colour is told to sit on a light ground so it still reads.
+- FIX — The name of Comunidad #CPS is no longer cut at the «#» when its file is read.

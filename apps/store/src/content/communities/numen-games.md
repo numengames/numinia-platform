@@ -1,11 +1,19 @@
 ---
 name: Numen Games
 kind:
-  en: Studio · founded the city
-  es: Estudio · fundó la ciudad
-  ja: スタジオ · 都市を創設
-  ko: 스튜디오 · 도시를 세움
-  pt-br: Estúdio · fundou a cidade
+  en: Game studio
+  es: Estudio de juegos
+  ja: ゲームスタジオ
+  ko: 게임 스튜디오
+  pt-br: Estúdio de jogos
+does:
+  en: It makes the game of Numinia, the city it founded, and looks after the places every community shares.
+  es: Hace el juego de Numinia, la ciudad que fundó, y cuida los lugares que comparten todas las comunidades.
+  ja: Numen Games が創設した都市ヌミニアのゲームをつくり、すべてのコミュニティが共有する場所を守っています。
+  ko: Numen Games가 세운 도시 Numinia의 게임을 만들고, 모든 커뮤니티가 함께 쓰는 장소를 돌봅니다.
+  pt-br: Faz o jogo de Numinia, a cidade que fundou, e cuida dos lugares que todas as comunidades compartilham.
+logo: /images/communities/numen-games-logo.svg
+model: https://raw.githubusercontent.com/numengames/numinia-assets/main/content/models/logo-khepri.glb
 places: [madrid]
 summary:
   en: >-
