@@ -420,8 +420,8 @@ test.describe('Resumen', () => {
 
     await page.goto(`/es/panel/?org=${GAMES.id}`);
     await ready(page);
-    await expect(you).toContainText('Titular');
-    await expect(you).toContainText('Eres titular');
+    await expect(you).toContainText('Superadministrador');
+    await expect(you).toContainText('Eres superadministrador');
 
     await page.goto(`/es/panel/?org=${ACTIVE.id}`);
     await ready(page);

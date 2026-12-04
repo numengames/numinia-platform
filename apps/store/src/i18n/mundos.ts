@@ -363,7 +363,7 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         title: 'Quién entra',
         everyone: 'Entra cualquier persona de la comunidad.',
         roles: 'Entran quienes tienen alguno de estos roles:',
-        owners: 'Los titulares entran siempre.',
+        owners: 'Los superadministradores entran siempre.',
         people: 'Gente que puede entrar',
         more: '… y {n} más',
         none: 'Nadie, de momento.',

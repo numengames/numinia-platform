@@ -67,7 +67,7 @@ const ES: CrearEncuentroMessages = {
   signIn: 'Entrar',
   noneTitle: 'Todavía no llevas ninguna comunidad',
   noneLead:
-    'Los encuentros los publica quien lleva la comunidad: su titular o alguien de su administración.',
+    'Los encuentros los publica quien lleva la comunidad: su superadministrador o alguien de su administración.',
   claimOne: 'Hazla tuya',
   unavailable: 'Ahora mismo no podemos publicar. Vuelve en un rato.',
   community: 'Comunidad',

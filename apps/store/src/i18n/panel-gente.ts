@@ -26,7 +26,7 @@ export const GENTE_UI: Readonly<Record<SupportedLocale, GenteMessages>> = {
     rest: 'El resto',
     region: 'La gente de la organización, por grupos',
     none: 'Nadie todavía: la sede espera a quien lleve la comunidad.',
-    owner: 'Titular',
+    owner: 'Superadministrador',
   },
   en: {
     oracles: 'Oracles',

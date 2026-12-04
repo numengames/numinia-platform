@@ -169,7 +169,7 @@ test.describe('Gente', () => {
     // The owner, once; a rank nobody could read draws no chip; the rest hold the base role.
     const me = page.locator(`[data-gente-person="${ME}"]`);
     await expect(me).toContainText('(tú)');
-    await expect(me.locator('[data-gente-owner]')).toHaveText('Titular');
+    await expect(me.locator('[data-gente-owner]')).toHaveText('Superadministrador');
     await expect(me.locator('[data-gente-rank]')).toHaveText('Oráculo');
     const ines = page.locator(`[data-gente-person="${INES}"]`);
     await expect(ines.locator('[data-gente-rank]')).toHaveCount(0);

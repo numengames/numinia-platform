@@ -289,7 +289,7 @@ test('the panel offers an Oracle the same four organizations and says Â«La casaÂ
     'Reset',
   ]);
   const you = page.locator('[data-org-you]');
-  await expect(you).toContainText('Eres titular');
+  await expect(you).toContainText('Eres superadministrador');
 
   await switcher.selectOption({ label: 'Active Inference Institute' });
   await expect(page).toHaveURL(new RegExp(`/es/panel/\\?org=${INSTITUTE}$`));
@@ -315,7 +315,7 @@ test('the panel of a citizen offers its own organization only, whatever ?org= na
   await page.goto(`${origin}/es/panel/`);
   await expect(page.locator('[data-org-name]')).toHaveText('Numen Games');
   await expect(page.locator('#org-switch')).toHaveCount(0);
-  await expect(page.locator('[data-org-you]')).toContainText('Eres titular');
+  await expect(page.locator('[data-org-you]')).toContainText('Eres superadministrador');
   // The Oracle's rooms are signage for an Oracle only.
   await expect(page.locator('[data-org-rooms]').first()).toBeHidden();
 });
