@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { SupportedLocale } from '@numinia/domain';
+import type { CommunityFaceWords } from '../../i18n/community-face';
 import type { PanelMessages } from '../../i18n/panel';
 import type { PanelSettingsMessages } from '../../i18n/panel-settings';
 import type { PanelTermsMessages } from '../../i18n/panel-terms';
@@ -25,6 +26,7 @@ import {
 } from '../../lib/panel-settings';
 import { loadSettings, saveSettings } from '../../lib/panel-settings-client';
 import { LunaEspera } from '../chrome/LunaEspera';
+import { PanelCara } from './PanelCara';
 import { PanelFrame, type PanelContext } from './PanelFrame';
 import { PanelGlyph } from './PanelGlyph';
 import { PanelNormas } from './PanelNormas';
@@ -42,8 +44,14 @@ function Settings({
   terms,
   termsVersion,
   locale,
+  community,
+  faceWords,
 }: {
   readonly org: string;
+  /** The community of this organization in the register (or born from a house card), when it has one. */
+  readonly community?: string | undefined;
+  /** The words of the community's cover, edited here by whoever runs it. */
+  readonly faceWords: CommunityFaceWords;
   /** The panel's own words, before any preset: what «Mixto» says. */
   readonly base: PanelMessages;
   readonly panel: PanelContext;
@@ -127,6 +135,9 @@ function Settings({
         </p>
       )}
 
+      {community !== undefined && editable && (
+        <PanelCara community={community} ui={faceWords} locale={locale} />
+      )}
       <section className="tarjeta ajustes-tarjeta" aria-labelledby="settings-pieces-t">
         <h2 className="ajustes-h2" id="settings-pieces-t">
           <PanelGlyph name="squares-four" size={18} />
@@ -275,7 +286,13 @@ export function PanelAjustes({
   termsVersion,
   signIn,
   saldoHref,
+  faceWords,
+  communities = {},
 }: {
+  /** The words of a community's cover, edited in Ajustes. */
+  readonly faceWords: CommunityFaceWords;
+  /** The community of each organization, by its account id. */
+  readonly communities?: Readonly<Record<string, string>>;
   readonly locale: SupportedLocale;
   readonly words: PanelMessages;
   readonly ui: PanelSettingsMessages;
@@ -296,6 +313,8 @@ export function PanelAjustes({
           terms={terms}
           termsVersion={termsVersion}
           locale={locale}
+          community={communities[team.id]}
+          faceWords={faceWords}
         />
       )}
     </PanelFrame>

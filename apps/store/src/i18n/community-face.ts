@@ -1,0 +1,193 @@
+/**
+ * The words of a community's face, edited by whoever runs it (2026-12-04):
+ * Ajustes › General («La portada») and the «Editar» of the cover, five
+ * locales. A community is «comunidad»; what it does, its kind and its summary
+ * are written in Spanish and in English, and the other three locales read
+ * the English, so the editors name both.
+ */
+
+import type { SupportedLocale } from '@numinia/domain';
+
+export interface CommunityFaceWords {
+  readonly title: string;
+  readonly does: string;
+  readonly kind: string;
+  readonly summary: string;
+  readonly links: string;
+  readonly linkLabel: string;
+  readonly linkHref: string;
+  readonly addLink: string;
+  /** `{label}`: the accessible name of a link's remove button. */
+  readonly removeLink: string;
+  readonly spanish: string;
+  readonly english: string;
+  readonly logo: string;
+  readonly uploadLogo: string;
+  readonly changeLogo: string;
+  readonly removeLogo: string;
+  readonly preview: string;
+  readonly edit: string;
+  readonly save: string;
+  readonly cancel: string;
+  readonly saving: string;
+  readonly saved: string;
+  readonly failed: string;
+  readonly logoType: string;
+  readonly logoSize: string;
+  readonly logoFailed: string;
+  readonly refused: string;
+  /** `{n}`, `{max}`: a field's counter. */
+  readonly counter: string;
+}
+
+const ES: CommunityFaceWords = {
+  title: 'La portada de la comunidad',
+  does: 'Qué hace',
+  kind: 'Tipo',
+  summary: 'Resumen',
+  links: 'Enlaces',
+  linkLabel: 'Nombre',
+  linkHref: 'Dirección (https://)',
+  addLink: 'Añadir enlace',
+  removeLink: 'Quitar el enlace {label}',
+  spanish: 'Español',
+  english: 'English',
+  logo: 'Logo',
+  uploadLogo: 'Subir logo',
+  changeLogo: 'Cambiar logo',
+  removeLogo: 'Quitar logo',
+  preview: 'Así se verá',
+  edit: 'Editar',
+  save: 'Guardar',
+  cancel: 'Cancelar',
+  saving: 'Guardando…',
+  saved: 'Guardado',
+  failed: 'No se ha podido guardar. Inténtalo de nuevo.',
+  logoType: 'El logo ha de ser un PNG, JPEG o WebP.',
+  logoSize: 'El logo pesa más de 200 KB.',
+  logoFailed: 'No se ha podido subir el logo.',
+  refused: 'Revisa los textos y los enlaces: algo no cabe.',
+  counter: '{n} / {max}',
+};
+
+const EN: CommunityFaceWords = {
+  title: 'The community’s cover',
+  does: 'What it does',
+  kind: 'Kind',
+  summary: 'Summary',
+  links: 'Links',
+  linkLabel: 'Name',
+  linkHref: 'Address (https://)',
+  addLink: 'Add a link',
+  removeLink: 'Remove the link {label}',
+  spanish: 'Español',
+  english: 'English',
+  logo: 'Logo',
+  uploadLogo: 'Upload a logo',
+  changeLogo: 'Change logo',
+  removeLogo: 'Remove logo',
+  preview: 'How it will look',
+  edit: 'Edit',
+  save: 'Save',
+  cancel: 'Cancel',
+  saving: 'Saving…',
+  saved: 'Saved',
+  failed: 'It could not be saved. Try again.',
+  logoType: 'The logo must be a PNG, JPEG or WebP.',
+  logoSize: 'The logo weighs more than 200 KB.',
+  logoFailed: 'The logo could not be uploaded.',
+  refused: 'Check the texts and the links: something does not fit.',
+  counter: '{n} / {max}',
+};
+
+const JA: CommunityFaceWords = {
+  ...EN,
+  title: 'コミュニティの表紙',
+  does: '何をしているか',
+  kind: '種類',
+  summary: '概要',
+  links: 'リンク',
+  linkLabel: '名前',
+  linkHref: 'アドレス (https://)',
+  addLink: 'リンクを追加',
+  removeLink: 'リンク {label} を削除',
+  logo: 'ロゴ',
+  uploadLogo: 'ロゴをアップロード',
+  changeLogo: 'ロゴを変更',
+  removeLogo: 'ロゴを削除',
+  preview: '表示イメージ',
+  edit: '編集',
+  save: '保存',
+  cancel: 'キャンセル',
+  saving: '保存中…',
+  saved: '保存しました',
+  failed: '保存できませんでした。もう一度お試しください。',
+  logoType: 'ロゴは PNG、JPEG、WebP にしてください。',
+  logoSize: 'ロゴが 200 KB を超えています。',
+  logoFailed: 'ロゴをアップロードできませんでした。',
+  refused: 'テキストとリンクを確認してください。',
+};
+
+const KO: CommunityFaceWords = {
+  ...EN,
+  title: '커뮤니티 표지',
+  does: '하는 일',
+  kind: '유형',
+  summary: '요약',
+  links: '링크',
+  linkLabel: '이름',
+  linkHref: '주소 (https://)',
+  addLink: '링크 추가',
+  removeLink: '링크 {label} 삭제',
+  logo: '로고',
+  uploadLogo: '로고 올리기',
+  changeLogo: '로고 바꾸기',
+  removeLogo: '로고 지우기',
+  preview: '이렇게 보입니다',
+  edit: '편집',
+  save: '저장',
+  cancel: '취소',
+  saving: '저장 중…',
+  saved: '저장했습니다',
+  failed: '저장하지 못했습니다. 다시 시도하세요.',
+  logoType: '로고는 PNG, JPEG 또는 WebP여야 합니다.',
+  logoSize: '로고가 200 KB를 넘습니다.',
+  logoFailed: '로고를 올리지 못했습니다.',
+  refused: '글과 링크를 확인하세요.',
+};
+
+const PT_BR: CommunityFaceWords = {
+  ...EN,
+  title: 'A capa da comunidade',
+  does: 'O que faz',
+  kind: 'Tipo',
+  summary: 'Resumo',
+  links: 'Links',
+  linkLabel: 'Nome',
+  linkHref: 'Endereço (https://)',
+  addLink: 'Adicionar link',
+  removeLink: 'Remover o link {label}',
+  logo: 'Logo',
+  uploadLogo: 'Enviar logo',
+  changeLogo: 'Trocar logo',
+  removeLogo: 'Remover logo',
+  preview: 'Como vai ficar',
+  edit: 'Editar',
+  save: 'Salvar',
+  cancel: 'Cancelar',
+  saving: 'Salvando…',
+  saved: 'Salvo',
+  failed: 'Não foi possível salvar. Tente de novo.',
+  logoType: 'O logo deve ser PNG, JPEG ou WebP.',
+  logoSize: 'O logo pesa mais de 200 KB.',
+  logoFailed: 'Não foi possível enviar o logo.',
+  refused: 'Confira os textos e os links: algo não cabe.',
+};
+
+export const COMMUNITY_FACE_UI: Readonly<Record<SupportedLocale, CommunityFaceWords>> = {
+  es: ES,
+  en: EN,
+  ja: JA,
+  ko: KO,
+  'pt-br': PT_BR,
+};
