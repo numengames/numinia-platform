@@ -328,3 +328,5 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   link to the person's communities, when there is none to add an AI to),
 //   `connect-ai-return` (the way back to the AI after «Listo») and
 //   `connect-ai-panel` («Ver mis IAs en el panel»).
+// - The panel (2026-12-04): `panel-elsewhere-list` (the address named a community that is
+//   not yours: the way to your communities).

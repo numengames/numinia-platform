@@ -153,12 +153,25 @@ export function pieceHref(
     : href;
 }
 
-/** The organization to show: the one asked for if it is among the person's, else the first, else none. */
+/**
+ * The organization to show. An address that names one gets that one or nothing: when it is
+ * not among the person's the panel says so, it never shows another community's data under
+ * the asked one's name. Only an address that names none opens on the person's first.
+ */
 export function chooseTeam<T extends { readonly id: string }>(
   teams: readonly T[],
   wanted: string | null,
 ): T | null {
-  return teams.find((team) => team.id === wanted) ?? teams[0] ?? null;
+  if (wanted === null) return teams[0] ?? null;
+  return teams.find((team) => team.id === wanted) ?? null;
+}
+
+/** The list of the person's communities, where the panel sends whoever asked for one that is not theirs. */
+const OWN_COMMUNITIES = '/belong/';
+
+/** The way out of «that community is not among yours», under the visitor's locale. */
+export function ownCommunitiesHref(locale: SupportedLocale): string {
+  return localized(locale, OWN_COMMUNITIES);
 }
 
 /** The letters of an organization's avatar: the first of its first two words, or two of one word. */

@@ -307,7 +307,12 @@ test('the panel of a citizen offers its own organization only, whatever ?org= na
   context,
 }) => {
   await signIn(context, CITIZEN, 'nomad');
+  // Another community's address: said so, never the citizen's own under its name.
   await page.goto(`${origin}/es/panel/?org=${TARUGO}`);
+  await expect(page.locator('[data-org-elsewhere]')).toContainText('no está entre las que llevas');
+  await expect(page.locator('[data-org-name]')).toHaveCount(0);
+  // With no address the citizen's own opens.
+  await page.goto(`${origin}/es/panel/`);
   await expect(page.locator('[data-org-name]')).toHaveText('Numen Games');
   await expect(page.locator('#org-switch')).toHaveCount(0);
   await expect(page.locator('[data-org-you]')).toContainText('Eres titular');

@@ -15,6 +15,7 @@ import {
   chooseTeam,
   initialsOf,
   orgFromSearch,
+  ownCommunitiesHref,
   pieceHref,
   searchWithOrg,
   standingIn,
@@ -183,14 +184,25 @@ describe('which organization the panel shows', () => {
     expect(chooseTeam(teams, 'b')).toBe(teams[1]);
   });
 
-  it('the first one when nothing was asked, or when what was asked is not theirs', () => {
+  it('the first one only when the address names none', () => {
     expect(chooseTeam(teams, null)).toBe(teams[0]);
-    expect(chooseTeam(teams, 'zzz')).toBe(teams[0]);
+  });
+
+  it('never another community when the address names one that is not theirs', () => {
+    expect(chooseTeam(teams, 'zzz')).toBeNull();
+    expect(chooseTeam(teams, 'A')).toBeNull();
   });
 
   it('none when there is none: the panel says where one is created', () => {
     expect(chooseTeam([], null)).toBeNull();
     expect(chooseTeam([], 'a')).toBeNull();
+  });
+
+  it('sends whoever asked for a community that is not theirs to their own list, under their locale', () => {
+    expect(ownCommunitiesHref('en')).toBe('/belong/');
+    expect(ownCommunitiesHref('es')).toBe('/es/belong/');
+    expect(ownCommunitiesHref('pt-br')).toBe('/pt-br/belong/');
+    expect(ownCommunitiesHref('ja')).toBe(localeHref('ja', '/belong/'));
   });
 });
 
