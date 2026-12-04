@@ -8,6 +8,15 @@
  * platform's `html[data-modo]`: the archive keys its palettes on that same
  * attribute, with the Sistema's own values.
  */
+/*
+ * One path on an archive page (Pablo, 2026-12-04): the platform's crumb line
+ * («community › Archivo») gives way to the archive's wayfinder, whose first
+ * crumb leads to the community's archive home. Only where the page's main
+ * holds an archive directly; every other page keeps its line.
+ */
+main:has(> .suma) > .miga {
+  display: none;
+}
 .suma {
   position: relative; /* the archive's veil and grain are pinned to it, not to the viewport */
   isolation: isolate;

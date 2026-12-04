@@ -1,0 +1,3 @@
+- NEW — Every community's Archivo now has numinia.org's own look: «The archive, by section» with its Books (the canon, read end to end), the sections with their records, one page per document and one per series, each with Copy, Download .md, View in the forge and Listen.
+- NEW — The archive's search, wayfinder and `.md` twin of every page now work for each community, read from its repository in the forge.
+- UPD — Archive pages show one path: the wayfinder, which starts at the community's archive; the platform's own crumb line and the «Also on …» links are gone.

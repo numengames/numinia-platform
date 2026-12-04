@@ -345,8 +345,15 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `archive-bar-archive` and `archive-bar-map` (its two ways in), `archive-bar-search`
 //   (opens the search), `archive-bar-search-result` (a hit), `archive-bar-search-close`,
 //   `archive-bar-dial` (the narrative moon); the wayfinder under the bar:
-//   `archive-wf-crumb`, `archive-wf-lens` («Also on…») and `archive-wf-compass` (to the
-//   map); the document toolbar's source button, `archive-doc-source` (the file in the forge).
+//   `archive-wf-crumb` (the path; its first crumb is the archive's home) and
+//   `archive-wf-compass` (back to the home or the map); the «Also on…» sister-site links
+//   are gone (Pablo, 2026-12-04); the document toolbar's `archive-doc-source` (the file in
+//   the forge), `archive-doc-copy`, `archive-doc-download` and `archive-doc-listen`.
+// - Every other community's Archivo, drawn from its repository in the forge (C1, 2026-12-04):
+//   the same bar, with its own small search; the home's `archive-home-pill`,
+//   `archive-home-section` and `archive-home-series`, `archive-book` (a book's card),
+//   `archive-record` (a document's line), `archive-doc-series`, `archive-chapter`
+//   (the contents of a book) and `archive-chapter-source` (a chapter's own page).
 // - «Mundos» of a community, /communities/<id>/mundos/ (2026-12-04): `community-worlds-discover-open`
 //   (the turning sphere), `community-worlds-back` (the «Por abrir» state's way back to the
 //   community), `community-worlds-all` (to the city's list); the card keeps `worlds-card-title`,

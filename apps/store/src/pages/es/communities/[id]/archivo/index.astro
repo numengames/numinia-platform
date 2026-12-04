@@ -1,18 +1,19 @@
 ---
 import ArchiveEmpty from '../../../../../components/archive/ArchiveEmpty.astro';
-import ArchivePage from '../../../../../components/archive/ArchivePage.astro';
+import RepoPage from '../../../../../components/archive/RepoPage.astro';
 import SumaPage from '../../../../../components/archive/SumaPage.astro';
+import { repoArchiveIds } from '../../../../../components/archive/repo-list';
 import { transplanted } from '../../../../../components/archive/transplant-source';
 import CasaArchivo from '../../../../../components/casa/CasaArchivo.astro';
 import { COMMUNITIES } from '../../../../../components/communities/register';
-import { archiveReader } from '../../../../../lib/archive-reader';
 import { houseOf } from '../../../../../lib/house-data';
 
 /*
  * The archive is a room of its own for every community (2026-12-03): a home's,
  * with its missions and books (CasaArchivo); Numen Games', numinia.org's own
- * pages moved in (SumaPage); one that publishes its files, read as markdown
- * (ArchivePage); any other says it has none yet.
+ * pages moved in (SumaPage); any other that keeps a repository in the forge, its
+ * files drawn in numinia.org's page shapes (RepoPage); any other says it has
+ * none yet.
  */
 export function getStaticPaths() {
   return COMMUNITIES.map((community) => ({
@@ -24,7 +25,7 @@ export function getStaticPaths() {
 const { community } = Astro.props;
 const house = houseOf(community.id);
 const moved = house === null && transplanted().includes(community.id);
-const reader = house === null && !moved ? archiveReader(community.id) : null;
+const repo = house === null && !moved && repoArchiveIds().includes(community.id);
 ---
 
 {
@@ -32,8 +33,8 @@ const reader = house === null && !moved ? archiveReader(community.id) : null;
     <CasaArchivo community={community} house={house} />
   ) : moved ? (
     <SumaPage community={community} path="/" />
-  ) : reader !== null ? (
-    <ArchivePage community={community} slug="" />
+  ) : repo ? (
+    <RepoPage community={community} slug="" />
   ) : (
     <ArchiveEmpty community={community} />
   )

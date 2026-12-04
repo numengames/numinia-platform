@@ -3,16 +3,14 @@
  *
  * A community that keeps its archive as files and publishes a machine index
  * of it (Numen Games: numinia.org/index.json, generated from
- * numengames/numinia-archive) is read here the way its own site reads: the
- * home («the archive, by section» with its Books), one page per document and
- * one per composed view, each with where it comes from. The text is the
- * file's own; nothing is copied by hand.
+ * numengames/numinia-archive) is described here: its home, one page per
+ * document and one per composed view, and where each file lives in the forge.
+ * This module only serves the links on that community's cover and the links
+ * rewritten for its texts (resolveLink).
  *
  * A community whose archive is only a repository of the forge (each one's
- * org-<id> in numen-games-nwos-orgs) has no site and no index of its own: the
- * fetch script draws the index from the repository's tree, one document per
- * markdown file, and writes the home and one view per top folder that list
- * them. Its source then names no site.
+ * org-<id> in numen-games-nwos-orgs) has no site and no index of its own:
+ * forge-only archives are now read by archive-repo.ts, not here.
  *
  * Same two-source pattern as the Codex and the shelves on the cover:
  * scripts/fetch-archive-reader.mjs writes the real archive into the
@@ -21,9 +19,7 @@
  * hermetic/CI builds (DATA_SOURCE=fixture) read the committed snapshot in
  * fixtures/archive-reader/. A local desk on fixture data that asked for the
  * fetched texts (CODEX_SOURCE=lore) reads the fetched archive too. The
- * indexes are bundle-embedded (the cover reads them); the texts live in
- * archive-texts.ts, which only the prerendered archive pages import, so the
- * Worker never carries them — it has no node:fs.
+ * indexes are bundle-embedded (the cover reads them).
  *
  * Every link in a text is rewritten (resolveLink): a page of the archive
  * opens in the platform, the role-playing manual opens in the Codex (the
@@ -83,38 +79,6 @@ export interface ArchiveReader {
   readonly pages: ReadonlyMap<string, PageRow>;
   readonly bySource: ReadonlyMap<string, string>;
   readonly texts: Readonly<Record<string, () => Promise<string>>>;
-}
-
-export interface PageSource {
-  readonly path: string;
-  /** Where the file is, in the forge. */
-  readonly forge: string;
-  /** The page of the archive that is this file, when it is one. */
-  readonly page: string | undefined;
-}
-
-export interface Crumb {
-  readonly href: string;
-  readonly label: string;
-}
-
-export interface ArchivePage {
-  readonly kind: 'document' | 'view';
-  readonly slug: string;
-  readonly title: string;
-  readonly id: string | undefined;
-  readonly series: string | undefined;
-  readonly status: string | undefined;
-  readonly updated: string | undefined;
-  readonly license: string | undefined;
-  /** The body, ready to render: no header, no generated notice, no repeated title. */
-  readonly markdown: string;
-  /** A document's file in the forge. */
-  readonly forge: string | undefined;
-  /** What a view is composed from. */
-  readonly sources: readonly PageSource[];
-  /** A document's file path: the base of its relative links. */
-  readonly from: string | undefined;
 }
 
 export interface Link {
@@ -203,11 +167,6 @@ export function readerFrom(community: string, tree: ArchiveTree): ArchiveReader 
     bySource,
     texts: tree.texts,
   };
-}
-
-/** Every page but the home (the community's archive room itself). */
-export function archiveSlugs(reader: ArchiveReader): readonly string[] {
-  return [...reader.pages.keys()].filter((slug) => slug !== '').sort();
 }
 
 /**
@@ -314,110 +273,6 @@ export function resolveLink(reader: ArchiveReader, href: string, from?: string):
   return joined === undefined ? { href, external: true } : viaSource(reader, joined, tail);
 }
 
-const COMMENTS = /^\s*<!--[\s\S]*?-->\s*/;
-const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n/;
-const GENERATED = /^\s*>\s*Generated from [^\n]*\n(?:>[^\n]*\n)*/;
-const H1 = /^\s*#\s+(.+?)\s*#*\s*(?:\r?\n|$)/;
-
-function plain(title: string): string {
-  return title.replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
-}
-
-/**
- * A file's text → what the page renders: the front matter, the licence
- * header and the generated notice of a view go (the page's own line says
- * them), and so does the first title when the page already carries it.
- */
-export function cleanText(
-  raw: string,
-  kind: 'document' | 'view',
-  known: string | undefined,
-): { readonly markdown: string; readonly title: string | undefined } {
-  let body = raw.replace(/^\uFEFF/, '').replace(FRONTMATTER, '');
-  while (COMMENTS.test(body)) body = body.replace(COMMENTS, '');
-  if (kind === 'view') body = body.replace(GENERATED, '');
-  body = body.replace(/^\s+/, '');
-  const heading = H1.exec(body);
-  const title = heading?.[1]?.replace(/\s+#+$/, '');
-  // A view is named by its own title; a document keeps one that says more than its index row.
-  const same = title !== undefined && (kind === 'view' || plain(title) === plain(known ?? ''));
-  return { markdown: same ? body.replace(H1, '').replace(/^\s+/, '') : body, title };
-}
-
-/** The page at `slug`, read from its file; `null` when the archive has none. */
-export async function pageOf(reader: ArchiveReader, slug: string): Promise<ArchivePage | null> {
-  const row = reader.pages.get(slug);
-  if (row === undefined) return null;
-  const key = row.kind === 'document' ? `docs/${slug}` : `views/${slug === '' ? 'index' : slug}`;
-  const load = reader.texts[key];
-  if (load === undefined) return null;
-  const { markdown, title } = cleanText(
-    await load(),
-    row.kind,
-    row.kind === 'document' ? row.title : undefined,
-  );
-  if (row.kind === 'document') {
-    return {
-      kind: 'document',
-      slug,
-      title: row.title,
-      id: row.id,
-      series: row.series,
-      status: row.status,
-      updated: row.updated,
-      license: row.license,
-      markdown,
-      forge: forgeHref(reader, row.source),
-      sources: [],
-      from: row.source,
-    };
-  }
-  return {
-    kind: 'view',
-    slug,
-    title: title ?? slug,
-    id: undefined,
-    series: undefined,
-    status: undefined,
-    updated: undefined,
-    license: undefined,
-    markdown,
-    forge: undefined,
-    sources: row.sources.map((path) => {
-      const page = reader.bySource.get(path);
-      return {
-        path,
-        forge: forgeHref(reader, path),
-        page: page === undefined ? undefined : pageHref(reader, page),
-      };
-    }),
-    from: undefined,
-  };
-}
-
-/** The view a page sits under: its shelf, or the nearest view above it. */
-export function parentOf(reader: ArchiveReader, slug: string): string | undefined {
-  const row = reader.pages.get(slug);
-  const shelf = row?.kind === 'document' ? row.series : undefined;
-  if (shelf !== undefined && shelf !== slug && reader.pages.get(shelf)?.kind === 'view')
-    return shelf;
-  const parts = slug.split('/');
-  for (let n = parts.length - 1; n > 0; n--) {
-    const above = parts.slice(0, n).join('/');
-    if (reader.pages.get(above)?.kind === 'view') return above;
-  }
-  return undefined;
-}
-
-/** The ways back from a page: the home, then the view it sits under. */
-export async function trailOf(reader: ArchiveReader, slug: string): Promise<readonly Crumb[]> {
-  if (slug === '') return [];
-  const parent = parentOf(reader, slug);
-  if (parent === undefined) return [];
-  const above = await pageOf(reader, parent);
-  return above === null ? [] : [{ href: pageHref(reader, parent), label: above.title }];
-}
-
 /**
  * Where a line on the community's cover opens: the page here when the platform
  * holds that text, else where the line points (a new tab).
@@ -506,17 +361,6 @@ export function communitiesOf(
 /** The communities that keep an archive the platform reads, by id. */
 export function archiveCommunities(): readonly string[] {
   return communitiesOf(forcedNow(), REAL, FIXTURE);
-}
-
-/** The reader with its texts: those of `texts` that belong to the community, by the same choice of files. */
-export function withTexts(
-  reader: ArchiveReader,
-  community: string,
-  forced: boolean,
-  real: ReadonlyMap<string, ArchiveTree>,
-  fixture: ReadonlyMap<string, ArchiveTree>,
-): ArchiveReader {
-  return { ...reader, texts: pickTree(community, forced, real, fixture)?.texts ?? {} };
 }
 
 /** The community's archive reader, or null when it keeps none (or its files are malformed). */

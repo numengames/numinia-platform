@@ -1,17 +1,18 @@
 ---
-import ArchivePage from '../../../../../components/archive/ArchivePage.astro';
+import RepoPage from '../../../../../components/archive/RepoPage.astro';
 import SumaPage from '../../../../../components/archive/SumaPage.astro';
+import { repoArchive } from '../../../../../components/archive/repo-source';
 import { transplantOf, transplanted } from '../../../../../components/archive/transplant-source';
 import { COMMUNITIES } from '../../../../../components/communities/register';
-import { archiveReader, archiveSlugs, routeOf } from '../../../../../lib/archive-reader';
+import { archivePages } from '../../../../../lib/archive-repo';
 import { routes } from '../../../../../lib/archive-site';
 import { isHouse } from '../../../../../lib/house-data';
 
 /*
  * One page per page of a community's archive, prerendered. Numen Games keeps
  * numinia.org's own built pages (SumaPage: moved in, not re-rendered); any
- * other community's archive is the files of its forge repository, read as
- * markdown (ArchivePage). The texts are read at build, so the Worker never
+ * other community's archive is the files of its forge repository, drawn in the
+ * same page shapes (RepoPage). The texts are read at build, so the Worker never
  * carries them.
  */
 export async function getStaticPaths() {
@@ -25,10 +26,10 @@ export async function getStaticPaths() {
       }
       continue;
     }
-    const reader = archiveReader(community.id);
-    if (reader === null) continue;
-    for (const slug of archiveSlugs(reader)) {
-      out.push({ params: { id: community.id, slug: routeOf(slug) }, props: { community, path: '', slug } });
+    const archive = repoArchive(community.id, community.name);
+    if (archive === null) continue;
+    for (const { slug } of archivePages(archive)) {
+      out.push({ params: { id: community.id, slug }, props: { community, path: '', slug } });
     }
   }
   return out;
@@ -37,4 +38,4 @@ export async function getStaticPaths() {
 const { community, path, slug } = Astro.props;
 ---
 
-{path !== '' ? <SumaPage community={community} path={path} /> : <ArchivePage community={community} slug={slug} />}
+{path !== '' ? <SumaPage community={community} path={path} /> : <RepoPage community={community} slug={slug} />}

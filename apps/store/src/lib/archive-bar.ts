@@ -13,6 +13,7 @@
  * the half-moon's), written by the archive's build from files of the archive.
  */
 import { CODEX_HOME, isManual, routeOf, slugOf } from './archive-reader';
+import { assetUrl, pageUrl, type ArchiveSite } from './archive-site';
 
 /** The reader's choice, kept on the device (numinia.org's own key; LEG-003 §3.1). */
 export const NARRATIVE_KEY = 'numinia-narrative';
@@ -104,6 +105,127 @@ export function searchHref(url: string, community: string): string {
   return `/es/communities/${community}/archivo/${slug === '' ? '' : `${routeOf(slug)}/`}${tail}`;
 }
 
+/**
+ * What the bar needs of the archive it sits on: where the shared files are
+ * served (the icons), the pages it links, which one is open, how the search
+ * is read and whether the archive has narrative words for the dial to turn.
+ */
+export interface BarConfig {
+  readonly community: string;
+  /** The archive's shared files, without a trailing slash: `/archivo-assets/numen-games`. */
+  readonly assets: string;
+  readonly home: string;
+  /** The archive's map, when it has one. */
+  readonly map: string | undefined;
+  readonly here: 'home' | 'map' | 'page';
+  /** `pagefind`: numinia.org's own index; `index`: a small file of the community's pages. */
+  readonly search: { readonly kind: 'pagefind' | 'index'; readonly url: string };
+  readonly dial: boolean;
+}
+
+/** One page of a community's small search index (lib/archive-repo-page.ts writes it). */
+export interface IndexEntry {
+  readonly u: string;
+  readonly t: string;
+  readonly i: string;
+  readonly x: string;
+}
+
+/** A search result in the shape the bar draws: the address, the title, the excerpt with `<mark>`. */
+export interface IndexHit {
+  readonly url: string;
+  readonly meta: { readonly title: string };
+  readonly excerpt: string;
+}
+
+const escapeText = (text: string): string =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const escapePattern = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A window of the text around the first word found, the found words in `<mark>`. */
+function excerptAround(text: string, words: readonly string[]): string {
+  const lower = text.toLowerCase();
+  const at = Math.min(...words.map((word) => lower.indexOf(word)).filter((i) => i >= 0));
+  const from = at === Infinity ? 0 : Math.max(0, at - 60);
+  const marks = new RegExp(`(${words.map(escapePattern).join('|')})`, 'gi');
+  const slice = text.slice(from, from + 200).replace(marks, '\uE000$1\uE001');
+  const marked = escapeText(slice)
+    .replace(/\uE000/g, '<mark>')
+    .replace(/\uE001/g, '</mark>');
+  return `${from > 0 ? '… ' : ''}${marked}`;
+}
+
+/**
+ * The community's search: every word must be in the page (title, id or text),
+ * a word in the title or the id counts most, then how often it is in the text.
+ */
+export function searchIndex(
+  entries: readonly IndexEntry[],
+  query: string,
+  limit = 10,
+): readonly IndexHit[] {
+  const words = query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((word) => word !== '');
+  if (words.length === 0) return [];
+  const scored: { entry: IndexEntry; score: number }[] = [];
+  for (const entry of entries) {
+    const head = `${entry.t} ${entry.i}`.toLowerCase();
+    const body = entry.x.toLowerCase();
+    let score = 0;
+    let all = true;
+    for (const word of words) {
+      const inHead = head.includes(word);
+      const times = body.split(word).length - 1;
+      if (!inHead && times === 0) all = false;
+      score += (inHead ? 20 : 0) + Math.min(times, 10);
+    }
+    if (all) scored.push({ entry, score });
+  }
+  return scored
+    .sort((a, b) => b.score - a.score || a.entry.t.localeCompare(b.entry.t))
+    .slice(0, limit)
+    .map(({ entry }) => ({
+      url: entry.u,
+      meta: { title: entry.t },
+      excerpt: excerptAround(entry.x, words),
+    }));
+}
+
+/** The bar of a transplanted archive (Numen Games): its own map, numinia.org's search, its dial. */
+export function siteBar(site: ArchiveSite, path: string): BarConfig {
+  return {
+    community: site.community,
+    assets: assetUrl(site, '').replace(/\/$/, ''),
+    home: pageUrl(site, '/'),
+    map: pageUrl(site, '/map'),
+    here: path === '/' ? 'home' : path === '/map' ? 'map' : 'page',
+    search: { kind: 'pagefind', url: assetUrl(site, 'pagefind/pagefind.js') },
+    dial: true,
+  };
+}
+
+/**
+ * The community whose transplant carries the files every archive page shares
+ * (the icons, the Listen player's script, the scoped stylesheets).
+ */
+export const CHROME_HOME = 'numen-games';
+
+/** The bar of an archive drawn from a repository: no map, no narrative words, its own small search. */
+export function repoBar(community: string, here: 'home' | 'page'): BarConfig {
+  return {
+    community,
+    assets: `/archivo-assets/${CHROME_HOME}`,
+    home: `/es/communities/${community}/archivo/`,
+    map: undefined,
+    here,
+    search: { kind: 'index', url: `/es/communities/${community}/archivo/search-index.json` },
+    dial: false,
+  };
+}
+
 export interface ExcerptPart {
   readonly text: string;
   /** The words the search found: Pagefind wraps them in `<mark>`. */
@@ -138,14 +260,21 @@ export function excerptParts(excerpt: string): readonly ExcerptPart[] {
 }
 
 /**
- * The wayfinder's own anchors (crumbs, «Also on…» lenses, the compass) get
- * their `data-metric`: its HTML is the archive's, written without one.
+ * The archive's wayfinder, made the page's one path (Pablo, 2026-12-04):
+ *  - the first crumb leads to the community's archive home (`home`), whatever
+ *    the archive's own first stop is;
+ *  - the «Also on …» sister-site links go, on every page (the depth bars stay);
+ *  - the anchors left (crumbs, the compass) get their `data-metric`: the
+ *    archive's HTML is written without one.
  */
-export function measureWayfinder(html: string): string {
+export function measureWayfinder(html: string, home: string): string {
   const tagged = (block: string, id: string): string =>
     block.replace(/<a\s/g, `<a data-metric="${id}" `);
+  const toHome = (block: string): string => block.replace(/href="[^"]*"/, `href="${home}"`);
   return html
-    .replace(/<nav class="crumbs"[\s\S]*?<\/nav>/, (block) => tagged(block, 'archive-wf-crumb'))
-    .replace(/<div class="wf-lens"[\s\S]*?<\/div>/, (block) => tagged(block, 'archive-wf-lens'))
+    .replace(/<div class="wf-lens"[\s\S]*?<\/div>/, '')
+    .replace(/<nav class="crumbs"[\s\S]*?<\/nav>/, (block) =>
+      tagged(toHome(block), 'archive-wf-crumb'),
+    )
     .replace(/<a class="compass"/, '<a data-metric="archive-wf-compass" class="compass"');
 }

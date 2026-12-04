@@ -19,37 +19,35 @@
  * lib/archive-bar.ts); without JavaScript the bar still links, the dial and
  * the search wait.
  */
-import { assetUrl, pageUrl, type ArchiveSite } from '../../lib/archive-site';
+import type { BarConfig } from '../../lib/archive-bar';
 import { dialLabels, stopOf } from '../../lib/archive-bar';
 
 interface Props {
-  site: ArchiveSite;
-  /** The archive's address of the page being read: `/`, `/map`, `/brand`… */
-  path: string;
+  bar: BarConfig;
   /** The page's wayfinder, already moved to the platform (empty on the home and the map). */
   wayfinder: string;
 }
 
-const { site, path, wayfinder } = Astro.props;
-const icon = (name: string) => `${assetUrl(site, 'icons.svg')}#i-${name}`;
-const home = pageUrl(site, '/');
-const map = pageUrl(site, '/map');
+const { bar: config, wayfinder } = Astro.props;
+const icon = (name: string) => `${config.assets}/icons.svg#i-${name}`;
 const first = stopOf(undefined);
 const labels = dialLabels(first);
-const here = path === '/' ? 'home' : path === '/map' ? 'map' : 'page';
+const here = config.here;
 ---
 
 <div
   class="suma-bar"
   data-suma-bar
-  data-community={site.community}
-  data-pagefind={assetUrl(site, 'pagefind/pagefind.js')}
+  data-community={config.community}
+  data-search-kind={config.search.kind}
+  data-pagefind={config.search.url}
+  data-dial={config.dial ? '' : undefined}
 >
   <div class="ab-row">
     <nav class="ab-nav" aria-label="Archive">
       <a
         class="ab-link"
-        href={home}
+        href={config.home}
         data-metric="archive-bar-archive"
         aria-current={here === 'home' ? 'page' : undefined}
       >
@@ -58,17 +56,21 @@ const here = path === '/' ? 'home' : path === '/map' ? 'map' : 'page';
         >
         <span>Archive</span>
       </a>
-      <a
-        class="ab-link"
-        href={map}
-        data-metric="archive-bar-map"
-        aria-current={here === 'map' ? 'page' : undefined}
-      >
-        <svg width="14" height="14" aria-hidden="true" focusable="false"
-          ><use href={icon('crosshair')}></use></svg
-        >
-        <span>Map</span>
-      </a>
+      {
+        config.map !== undefined && (
+          <a
+            class="ab-link"
+            href={config.map}
+            data-metric="archive-bar-map"
+            aria-current={here === 'map' ? 'page' : undefined}
+          >
+            <svg width="14" height="14" aria-hidden="true" focusable="false"
+              ><use href={icon('crosshair')}></use></svg
+            >
+            <span>Map</span>
+          </a>
+        )
+      }
     </nav>
     <div class="ab-tools">
       <button
@@ -84,19 +86,23 @@ const here = path === '/' ? 'home' : path === '/map' ? 'map' : 'page';
         >
         <span class="ab-search-word">Search</span>
       </button>
-      <button
-        type="button"
-        class="ab-btn ab-dial"
-        data-ab-dial
-        data-metric="archive-bar-dial"
-        aria-label={labels.aria}
-        title={labels.title}
-      >
-        <svg viewBox="-12 -12 24 24" width="20" height="20" aria-hidden="true">
-          <circle r="9" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
-          <path class="ab-lit" fill="currentColor" d={first.lit}></path>
-        </svg>
-      </button>
+      {
+        config.dial && (
+          <button
+            type="button"
+            class="ab-btn ab-dial"
+            data-ab-dial
+            data-metric="archive-bar-dial"
+            aria-label={labels.aria}
+            title={labels.title}
+          >
+            <svg viewBox="-12 -12 24 24" width="20" height="20" aria-hidden="true">
+              <circle r="9" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
+              <path class="ab-lit" fill="currentColor" d={first.lit}></path>
+            </svg>
+          </button>
+        )
+      }
     </div>
   </div>
   <p class="ab-sr" aria-live="polite" data-ab-say></p>
@@ -133,8 +139,10 @@ const here = path === '/' ? 'home' : path === '/map' ? 'map' : 'page';
     excerptParts,
     nextStop,
     searchHref,
+    searchIndex,
     stopOf,
     wordAt,
+    type IndexEntry,
   } from '../../lib/archive-bar';
 
   const bar = document.querySelector<HTMLElement>('[data-suma-bar]');
@@ -238,6 +246,18 @@ const here = path === '/' ? 'home' : path === '/map' ? 'map' : 'page';
       if (engine) return true;
       try {
         const url = bar.dataset['pagefind'] ?? '';
+        // A community drawn from a repository: its small index, one file of its pages.
+        if (bar.dataset['searchKind'] === 'index') {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error('no index');
+          const entries = (await response.json()) as IndexEntry[];
+          engine = {
+            search: async (query: string) => ({
+              results: searchIndex(entries, query).map((hit) => ({ data: async () => hit })),
+            }),
+          };
+          return true;
+        }
         const loaded = (await import(/* @vite-ignore */ url)) as Pagefind & {
           options: (set: { baseUrl: string }) => Promise<void>;
           init: () => Promise<void>;
@@ -271,7 +291,8 @@ const here = path === '/' ? 'home' : path === '/map' ? 'map' : 'page';
         ...top.map((hit) => {
           const link = document.createElement('a');
           link.className = 'ab-hit';
-          link.href = searchHref(hit.url, community);
+          link.href =
+            bar.dataset['searchKind'] === 'index' ? hit.url : searchHref(hit.url, community);
           link.setAttribute('role', 'option');
           link.setAttribute('data-metric', 'archive-bar-search-result');
           const title = document.createElement('span');

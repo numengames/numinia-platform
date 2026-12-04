@@ -9,28 +9,21 @@ import {
   CODEX_HOME,
   archiveCommunities,
   archiveReader,
-  archiveSlugs,
-  cleanText,
   coverLink,
   communitiesOf,
   forgeHref,
   isManual,
   joinPath,
   pageHref,
-  pageOf,
-  parentOf,
   pickTree,
   routeOf,
   readerFrom,
   resolveLink,
   slugOf,
-  trailOf,
   treesFrom,
   type ArchiveReader,
   type ArchiveTree,
-  withTexts,
 } from '../archive-reader';
-import { archiveReaderWithTexts } from '../archive-texts';
 
 const SOURCE = {
   site: 'https://numinia.org',
@@ -154,7 +147,7 @@ describe('addresses', () => {
 describe('readerFrom', () => {
   it('reads the pages: documents and views, the manual left to the Codex', () => {
     const r = reader();
-    expect(archiveSlugs(r)).toEqual([
+    expect([...r.pages.keys()].filter((slug) => slug !== '').sort()).toEqual([
       'agents',
       'core',
       'core/pri-001-welcome',
@@ -333,7 +326,7 @@ describe('an archive kept only in the forge', () => {
 
   it('reads with no site of its own', () => {
     expect(made.source.site).toBeUndefined();
-    expect(parentOf(made, 'canon/c-001')).toBe('canon');
+    expect(made.pages.get('canon/c-001')).toMatchObject({ kind: 'document', series: 'canon' });
   });
 
   it('sends an unknown address to the file in the forge, and opens the pages it has', () => {
@@ -355,113 +348,7 @@ describe('an archive kept only in the forge', () => {
   });
 });
 
-describe('cleanText', () => {
-  it('drops the front matter, the licence header and the title the page already carries', () => {
-    expect(
-      cleanText(
-        TEXTS['docs/standards/std-009-which-rule-wins'] as string,
-        'document',
-        'Which rule wins',
-      ),
-    ).toEqual({
-      markdown: 'Body [a](/core).\n',
-      title: 'Which rule wins',
-    });
-  });
-
-  it('keeps a document’s title when it says more than the index row', () => {
-    const out = cleanText('# Another title\n\nBody\n', 'document', 'Which rule wins');
-    expect(out.markdown).toBe('# Another title\n\nBody\n');
-    expect(cleanText('# Title\n', 'document', undefined).markdown).toBe('# Title\n');
-    expect(cleanText('# **Bold** `x` #\n\nB', 'document', 'bold x').markdown).toBe('B');
-    expect(cleanText('Just text\n', 'document', 'x')).toEqual({
-      markdown: 'Just text\n',
-      title: undefined,
-    });
-  });
-
-  it('drops a view’s generated notice and takes its title from the first heading', () => {
-    const out = cleanText(TEXTS['views/index'] as string, 'view', undefined);
-    expect(out).toEqual({ markdown: 'Hello.\n', title: 'The archive, by section' });
-    expect(
-      cleanText('\uFEFF> Generated from `a`,\n> `b`.\n\n# T\n\nX', 'view', undefined).markdown,
-    ).toBe('X');
-  });
-});
-
-describe('pageOf', () => {
-  it('reads a document: its row, its file in the forge and a text without its header', async () => {
-    const page = await pageOf(reader(), 'standards/std-009-which-rule-wins');
-    expect(page).toMatchObject({
-      kind: 'document',
-      title: 'Which rule wins',
-      id: 'STD-009',
-      series: 'standards',
-      status: 'draft',
-      updated: '2026-10-12',
-      license: 'CC0-1.0',
-      markdown: 'Body [a](/core).\n',
-      from: 'standards/STD-009-which-rule-wins.md',
-      forge:
-        'http://127.0.0.1:3300/numengames/numinia-archive/src/branch/main/standards/STD-009-which-rule-wins.md',
-      sources: [],
-    });
-  });
-
-  it('reads a view: its title, and where it is composed from', async () => {
-    const home = await pageOf(reader(), '');
-    expect(home).toMatchObject({
-      kind: 'view',
-      title: 'The archive, by section',
-      markdown: 'Hello.\n',
-      forge: undefined,
-      from: undefined,
-    });
-    expect(home?.sources).toEqual([
-      {
-        path: 'standards/STD-009-which-rule-wins.md',
-        forge:
-          'http://127.0.0.1:3300/numengames/numinia-archive/src/branch/main/standards/STD-009-which-rule-wins.md',
-        page: '/es/communities/numen-games/archivo/standards/std-009-which-rule-wins/',
-      },
-    ]);
-    const core = await pageOf(reader(), 'core');
-    expect(core?.sources.map((s) => s.page)).toEqual([
-      undefined,
-      '/es/communities/numen-games/archivo/standards/std-009-which-rule-wins/',
-    ]);
-  });
-
-  it('has nothing for a page the archive does not hold, or whose text is missing', async () => {
-    expect(await pageOf(reader(), 'nope')).toBeNull();
-    expect(await pageOf(reader(), 'objects/check')).toBeNull();
-    const untitled = readerFrom(
-      'c',
-      tree({ texts: { 'views/index': () => Promise.resolve('No title\n') } }),
-    );
-    expect((await pageOf(untitled as ArchiveReader, ''))?.title).toBe('');
-  });
-});
-
-describe('the way back', () => {
-  it('sits a document under its shelf and a view under the nearest view above it', async () => {
-    const r = reader();
-    expect(parentOf(r, 'standards/std-009-which-rule-wins')).toBe('standards');
-    expect(parentOf(r, 'core/pri-001-welcome')).toBe('core');
-    expect(parentOf(r, 'agents')).toBeUndefined();
-    expect(parentOf(r, 'standards')).toBeUndefined();
-    expect(parentOf(r, 'objects/check')).toBeUndefined();
-    expect(parentOf(r, 'nope/deep/er')).toBeUndefined();
-    expect(await trailOf(r, '')).toEqual([]);
-    expect(await trailOf(r, 'agents')).toEqual([]);
-    expect(await trailOf(r, 'core/pri-001-welcome')).toEqual([
-      { href: '/es/communities/numen-games/archivo/core/', label: 'The core' },
-    ]);
-    // The shelf's own text is missing: no way back is better than a broken one.
-    const gap = readerFrom('c', tree({ texts: {} })) as ArchiveReader;
-    expect(await trailOf(gap, 'standards/std-009-which-rule-wins')).toEqual([]);
-  });
-
+describe('the cover’s links', () => {
   it('opens a line of the cover on its page here, or where it points', () => {
     const r = reader();
     expect(coverLink(r, 'https://numinia.org/core')).toEqual({
@@ -505,16 +392,6 @@ describe('the files', () => {
     expect(await trees.get('a')?.texts['docs/x/y']?.()).toBe('x');
   });
 
-  it('gives a reader the texts of the files it was read from', () => {
-    const reader = { texts: {}, community: 'a' } as unknown as ArchiveReader;
-    const real = new Map([['a', tree({ texts: { 'docs/x': load } })]]);
-    const fixture = new Map([['a', tree({ texts: { 'docs/y': load } })]]);
-    expect(Object.keys(withTexts(reader, 'a', false, real, fixture).texts)).toEqual(['docs/x']);
-    expect(Object.keys(withTexts(reader, 'a', true, real, fixture).texts)).toEqual(['docs/y']);
-    expect(withTexts(reader, 'b', true, real, fixture).texts).toEqual({});
-    expect(withTexts(reader, 'a', true, real, fixture).community).toBe('a');
-  });
-
   it('prefers the fetched archive, unless the snapshot is forced', () => {
     const real = new Map([
       ['a', tree({ index: 'real' })],
@@ -538,7 +415,7 @@ describe('the files', () => {
 describe('the committed snapshot', () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it('reads Numen Games’ archive, and no archive for a community with none', async () => {
+  it('reads Numen Games’ archive, and no archive for a community with none', () => {
     vi.stubEnv('DATA_SOURCE', 'fixture');
     vi.stubEnv('CODEX_SOURCE', '');
     expect(archiveCommunities()).toEqual(['numen-games']);
@@ -547,31 +424,27 @@ describe('the committed snapshot', () => {
     expect(archiveReader('numen-games')).toBe(r);
     expect(archiveReader('active-inference')).toBeNull();
     expect(archiveReader('active-inference')).toBeNull();
-    expect(archiveReaderWithTexts('active-inference')).toBeNull();
-    // The cover's reader holds no texts; the pages' reader does.
+    // The cover's reader holds no texts.
     expect(Object.keys((r as ArchiveReader).texts)).toEqual([]);
-    const full = archiveReaderWithTexts('numen-games') as ArchiveReader;
-    expect(full.pages).toBe((r as ArchiveReader).pages);
-    // Every page the snapshot lists reads: its file is there and its index row is true.
-    for (const slug of ['', ...archiveSlugs(full)]) {
-      expect((await pageOf(full, slug))?.markdown.length).toBeGreaterThan(0);
-    }
-    const home = await pageOf(full, '');
-    expect(home?.markdown).toContain('## Books');
-    const doc = await pageOf(full, 'standards/std-009-which-rule-wins');
-    expect(doc?.title).toBe('Which rule wins');
-    expect(doc?.markdown).not.toContain('SPDX');
+    // The snapshot's home and a document of it are there, and its links resolve.
+    expect((r as ArchiveReader).pages.get('')).toMatchObject({ kind: 'view' });
+    expect((r as ArchiveReader).pages.get('standards/std-009-which-rule-wins')).toMatchObject({
+      kind: 'document',
+      title: 'Which rule wins',
+    });
+    expect(coverLink(r, 'https://numinia.org/standards/std-009-which-rule-wins')).toEqual({
+      href: '/es/communities/numen-games/archivo/standards/std-009-which-rule-wins/',
+      external: false,
+    });
   });
 
-  it('reads the fetched archive too when the desk asks for it', async () => {
+  it('reads the fetched archive too when the desk asks for it', () => {
     vi.stubEnv('DATA_SOURCE', 'fixture');
     vi.stubEnv('CODEX_SOURCE', 'lore');
     expect(archiveCommunities()).toContain('numen-games');
-    const r = archiveReaderWithTexts('numen-games') as ArchiveReader;
+    const r = archiveReader('numen-games');
     expect(r).not.toBeNull();
-    // Fetched or not (CI has no .lore), every page it lists reads.
-    for (const slug of ['', ...archiveSlugs(r)]) {
-      expect((await pageOf(r, slug))?.markdown.length).toBeGreaterThan(0);
-    }
+    // Fetched or not (CI has no .lore), the home is there.
+    expect(r?.pages.has('')).toBe(true);
   });
 });

@@ -1,31 +1,40 @@
 // Fetch a community's archive to be READ inside the platform, into the
-// gitignored apps/store/.lore/archive-reader/<community>/ directory:
+// gitignored apps/store/.lore/ directory:
 //
-//   index.json        the machine index, as the site publishes it
-//   source.json       where the files live (site, forge, repo, ref)
-//   views/<path>.md   each composed view's markdown, from the site (the home
-//                     is views/index.md)
-//   docs/<path>.md    each document's real file, from the forge by its
-//                     `source` path — never the site's rendering of it
+//   Numen Games — archive-reader/numen-games/
+//     index.json        the machine index, as the site publishes it
+//     source.json       where the files live (site, forge, repo, ref)
+//     views/<path>.md   each composed view's markdown, from the site
+//     docs/<path>.md    each document's real file, from the forge by its
+//                       `source` path — never the site's rendering of it
+//     + the transplant of numinia.org's built site (archive-transplant.mjs)
+//
+//   Every other community — archive-repo/<id>/
+//     source.json       where the repository lives (forge, repo, ref)
+//     files/<path>.md   every markdown file of its repository, as it is
+//
+// Numen Games publishes a site; the platform moves its pages in. Every other
+// community keeps its archive only in the forge: the repository org-<id> of
+// FORGE_ARCHIVES_OWNER (numen-games-nwos-orgs), made from the NWOS mould. It
+// publishes no site and no index, so the platform draws numinia.org's page
+// shapes from the repository's files itself (src/lib/archive-repo.ts): this
+// script only brings the files. A file or folder whose name starts with `_`
+// is the mould's template, not a document, and stays behind. A repository
+// whose id has no file in the communities register is left alone, and a
+// community whose repository is gone loses its fetched copy.
 //
 // Same two-source pattern as fetch-community-archive.mjs and fetch-summa.mjs:
 // a build that wants the real archive runs this first; hermetic/CI builds use
-// the committed snapshot in apps/store/fixtures/archive-reader/.
+// the committed snapshots in apps/store/fixtures/.
 //
-// The forge is the source of truth for documents: the raw file of
-// numengames/numinia-archive at the pinned ref. Its token is read from the
-// file named by FORGE_TOKEN_FILE and is never printed. Limited concurrency,
-// and any failure stops the script loud: a half-fetched archive must not be
-// mistaken for the whole one. Only counts are printed.
+// The forge is the source of truth. Its token is read from the file named by
+// FORGE_TOKEN_FILE and is never printed. Limited concurrency, and any failure
+// stops the script loud: a half-fetched archive must not be mistaken for the
+// whole one. Only counts are printed.
 //
-// Every other community keeps its archive only in the forge: the repository
-// org-<id> of FORGE_ARCHIVES_OWNER (numen-games-nwos-orgs), made from the NWOS
-// mould. It publishes no site and no index, so this script draws them from
-// the repository's tree: one document per markdown file (a file or folder
-// whose name starts with `_` is the mould's template, not a document), the
-// home from its README with a list of every document by folder, and one view
-// per top folder. Its source.json names no site. A repository whose id has no
-// file in the communities register is left alone.
+// A NEW community's archive appears by running this script again: its
+// repository org-<id> must exist in the forge and its register file
+// (src/content/communities/<id>.md) must exist; nothing else is configured.
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -65,6 +74,7 @@ const SOURCES = {
   },
 };
 const OUT = join('apps/store', '.lore', 'archive-reader');
+const REPOS = join('apps/store', '.lore', 'archive-repo');
 const CONCURRENCY = 8;
 
 const tokenFile = process.env.FORGE_TOKEN_FILE;
@@ -165,51 +175,10 @@ async function reposOf(owner) {
   }
 }
 
-/** The few front-matter lines a page shows, read plainly: `key: value`. */
-function frontMatter(raw) {
-  const block = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(raw);
-  const out = {};
-  if (block === null) return out;
-  for (const line of block[1].split(/\r?\n/)) {
-    const pair = /^([a-z_]+):\s*(.+?)\s*$/i.exec(line);
-    if (pair !== null) out[pair[1].toLowerCase()] = pair[2].replace(/^['"]|['"]$/g, '');
-  }
-  return out;
-}
-
-const firstHeading = (raw) =>
-  /^#\s+(.+?)\s*#*\s*$/m.exec(raw.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, ''))?.[1];
-
-/** The community's name, from its file in the register. */
-function nameOf(id) {
-  const raw = readFileSync(join(REGISTER, `${id}.md`), 'utf8');
-  return (frontMatter(raw).name ?? id).trim();
-}
-
-/** `canon/C-001-x.md` → `canon/C-001-x`: the page keeps the file's own name, so links to it resolve. */
-const slugOfPath = (path) => path.replace(/\.md$/i, '');
-
 const isTemplate = (path) => path.split('/').some((part) => part.startsWith('_'));
 
-function listOf(rows) {
-  return rows.map((row) => `- [${row.title}](/${row.url.replace(/^\//, '')})`).join('\n');
-}
-
-/** Rows of one shelf, grouped by the folder they sit in under it. */
-function shelfBody(rows, shelf) {
-  const byFolder = new Map();
-  for (const row of rows) {
-    const folder = row.source.split('/').slice(0, -1).join('/');
-    if (!byFolder.has(folder)) byFolder.set(folder, []);
-    byFolder.get(folder).push(row);
-  }
-  return [...byFolder.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([folder, list]) => (folder === shelf ? listOf(list) : `### ${folder}\n\n${listOf(list)}`))
-    .join('\n\n');
-}
-
 let forgeArchives = 0;
+let files = 0;
 for (const repo of await reposOf(FORGE_OWNER)) {
   const found = /^org-([a-z0-9][a-z0-9-]*)$/.exec(String(repo.name));
   if (found === null) continue;
@@ -225,7 +194,7 @@ for (const repo of await reposOf(FORGE_OWNER)) {
     .filter(
       (entry) => entry.type === 'blob' && /\.md$/i.test(entry.path) && !isTemplate(entry.path),
     )
-    .map((entry) => entry.path)
+    .map((entry) => safe(entry.path))
     .sort();
   const raws = new Map();
   await pool(
@@ -237,76 +206,19 @@ for (const repo of await reposOf(FORGE_OWNER)) {
     }),
   );
 
-  const readme = paths.find((path) => /^readme\.md$/i.test(path));
-  const documents = paths
-    .filter((path) => path !== readme)
-    .map((path) => {
-      const raw = raws.get(path);
-      const meta = frontMatter(raw);
-      const file = path.split('/').pop().replace(/\.md$/i, '');
-      const top = path.includes('/') ? path.split('/')[0] : undefined;
-      // C-001-…, P-001-…: the mould names its numbered documents by their id.
-      const id = meta.id ?? /^([A-Z]+-\d+)\b/.exec(file)?.[1];
-      return {
-        kind: 'document',
-        url: `/${safe(slugOfPath(path))}`,
-        title: meta.title ?? firstHeading(raw) ?? file,
-        ...(id !== undefined ? { id } : {}),
-        ...(top !== undefined ? { series: top } : {}),
-        ...(meta.status !== undefined ? { status: meta.status } : {}),
-        ...(meta.updated !== undefined ? { updated: meta.updated } : {}),
-        ...(meta.license !== undefined ? { license: meta.license } : {}),
-        source: path,
-      };
-    });
-  const shelves = [...new Set(documents.flatMap((row) => (row.series ? [row.series] : [])))].sort();
-  const loose = documents.filter((row) => row.series === undefined);
-
-  const name = nameOf(community);
-  const intro =
-    readme === undefined
-      ? ''
-      : raws.get(readme).replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
-  const homeTitle = (readme && firstHeading(raws.get(readme))) || `Archivo de ${name}`;
-  const introBody = intro.replace(/^\s*#\s+.+\r?\n/, '').trim();
-  const home = [
-    `# ${homeTitle}`,
-    introBody,
-    '---',
-    '## Lo que guarda este archivo',
-    loose.length > 0 ? listOf(loose) : '',
-    ...shelves.map(
-      (shelf) =>
-        `### [${shelf}](/${shelf})\n\n${listOf(documents.filter((row) => row.series === shelf))}`,
-    ),
-  ]
-    .filter((part) => part !== '')
-    .join('\n\n');
-
-  const dir = join(OUT, community);
+  const dir = join(REPOS, community);
   rmSync(dir, { recursive: true, force: true });
-  const views = [
-    { kind: 'view', url: '/', sources: readme === undefined ? [] : [readme] },
-    ...shelves.map((shelf) => ({ kind: 'view', url: `/${safe(shelf)}`, sources: [`${shelf}/`] })),
-  ];
-  write(
-    join(dir, 'index.json'),
-    `${JSON.stringify({ about: { forge: `${FORGE}/${full}`, generated: 'fetch-archive-reader.mjs' }, documents, views }, null, 2)}\n`,
-  );
+  // The old plain reader's copy of this community is gone: the repository is read as it is.
+  rmSync(join(OUT, community), { recursive: true, force: true });
   write(
     join(dir, 'source.json'),
     `${JSON.stringify({ forge: FORGE, repo: full, ref }, null, 2)}\n`,
   );
-  write(join(dir, 'views', 'index.md'), `${home}\n`);
-  for (const shelf of shelves) {
-    const rows = documents.filter((row) => row.series === shelf);
-    write(join(dir, 'views', `${safe(shelf)}.md`), `# ${shelf}\n\n${shelfBody(rows, shelf)}\n`);
-  }
-  for (const row of documents)
-    write(join(dir, 'docs', `${row.url.slice(1)}.md`), raws.get(row.source));
+  for (const [path, body] of raws) write(join(dir, 'files', path), body);
   forgeArchives++;
-  console.log(
-    `fetch-archive-reader: ${community} ← ${FORGE}/${full} (${documents.length} documents, ${views.length} views).`,
-  );
+  files += paths.length;
+  console.log(`fetch-archive-reader: ${community} ← ${FORGE}/${full} (${paths.length} files).`);
 }
-console.log(`fetch-archive-reader: ${forgeArchives} archives read from ${FORGE_OWNER}.`);
+console.log(
+  `fetch-archive-reader: ${forgeArchives} archives (${files} files) read from ${FORGE_OWNER}.`,
+);

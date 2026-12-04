@@ -13,8 +13,8 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ArchiveBar from './ArchiveBar.astro';
 import { transplantOf } from './transplant-source';
-import { rewritePage, stylesheetsOf } from '../../lib/archive-site';
-import { measureWayfinder } from '../../lib/archive-bar';
+import { pageUrl, rewritePage, stylesheetsOf } from '../../lib/archive-site';
+import { measureWayfinder, siteBar } from '../../lib/archive-bar';
 import type { Community } from '../../lib/communities';
 import '../../styles/suma.css';
 
@@ -33,7 +33,10 @@ if (page === undefined) throw new Error(`The archive of ${community.id} has no p
 const body = rewritePage(site, await found.html(page.file));
 const styles = stylesheetsOf(site, page);
 // The strip under the bar and the compass: the archive's own, its addresses moved here.
-const wayfinder = measureWayfinder(rewritePage(site, await found.wayfinder(page.wayfinder)));
+const wayfinder = measureWayfinder(
+  rewritePage(site, await found.wayfinder(page.wayfinder)),
+  pageUrl(site, '/'),
+);
 ---
 
 <BaseLayout
@@ -60,7 +63,7 @@ const wayfinder = measureWayfinder(rewritePage(site, await found.wayfinder(page.
   </script>
   {/* The archive's content is written in English: lang says so, and the browser's translator reads it. */}
   <div class="suma" lang="en" data-suma={community.id}>
-    <ArchiveBar site={site} path={path} wayfinder={wayfinder} />
+    <ArchiveBar bar={siteBar(site, path)} wayfinder={wayfinder} />
     <Fragment set:html={body} />
   </div>
 </BaseLayout>
