@@ -5,7 +5,7 @@
  * open-books tables…), its stylesheets scoped under `.suma`, every address
  * rewritten to the platform (lib/archive-site.ts), and its scripts as they
  * ship (Copy, Download, Listen, back to top…). The archive's chrome outside
- * `<main>` — narrative dial, search, wayfinder — is story B2: ArchiveBar.
+ * `<main>` — narrative dial, search, wayfinder — is ArchiveBar (story B2).
  *
  * Prerendered: the HTML comes from the fetched archive (or the committed
  * snapshot) at build, so the Worker carries none of it.
@@ -14,6 +14,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import ArchiveBar from './ArchiveBar.astro';
 import { transplantOf } from './transplant-source';
 import { rewritePage, stylesheetsOf } from '../../lib/archive-site';
+import { measureWayfinder } from '../../lib/archive-bar';
 import type { Community } from '../../lib/communities';
 import '../../styles/suma.css';
 
@@ -31,6 +32,8 @@ const page = site.pages.get(path);
 if (page === undefined) throw new Error(`The archive of ${community.id} has no page "${path}".`);
 const body = rewritePage(site, await found.html(page.file));
 const styles = stylesheetsOf(site, page);
+// The strip under the bar and the compass: the archive's own, its addresses moved here.
+const wayfinder = measureWayfinder(rewritePage(site, await found.wayfinder(page.wayfinder)));
 ---
 
 <BaseLayout
@@ -43,7 +46,7 @@ const styles = stylesheetsOf(site, page);
   {/*
     The archive's narrative state rides on <html> (html[data-narrative=…] rules):
     plain unless the reader chose another on numinia.org's dial (same key). The
-    dial itself is B2.
+    dial itself is the bar's (ArchiveBar).
   */}
   <script slot="head" is:inline>
     (function () {
@@ -57,7 +60,7 @@ const styles = stylesheetsOf(site, page);
   </script>
   {/* The archive's content is written in English: lang says so, and the browser's translator reads it. */}
   <div class="suma" lang="en" data-suma={community.id}>
-    <ArchiveBar />
+    <ArchiveBar site={site} path={path} wayfinder={wayfinder} />
     <Fragment set:html={body} />
   </div>
 </BaseLayout>

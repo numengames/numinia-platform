@@ -46,6 +46,8 @@ export interface SitePage {
   readonly stylesheets: readonly string[];
   /** The archive's inline `<style>` blocks of the page, saved as `styles/<hash>.css`. */
   readonly inlineStyles: readonly string[];
+  /** The file holding the page's wayfinder (the strip under the bar and the compass), when it has one. */
+  readonly wayfinder: string | undefined;
 }
 
 export interface ArchiveSite {
@@ -107,6 +109,7 @@ export function siteFrom(community: string, manifest: unknown, forge: string): A
       file,
       stylesheets: strings(row['stylesheets']),
       inlineStyles: strings(row['inlineStyles']),
+      wayfinder: str(row['wayfinder']),
     });
   }
   if (!pages.has('/')) return null;
@@ -224,8 +227,23 @@ function rewriteTag(site: ArchiveSite, tag: string): string {
     return `${space}${name}="${link.href}"`;
   });
   const anchor = /^<a[\s>]/i.test(tag);
-  if (!leaves || !anchor || /\starget=/i.test(out)) return out;
-  return out.replace(/\s*\/?>$/, ' target="_blank" rel="noopener noreferrer">');
+  if (/^<use[\s>]/i.test(tag)) return out.replace('#i-github-logo', '#i-git-branch');
+  if (!anchor) return out;
+  const named = forgeButton(out);
+  if (!leaves || /\starget=/i.test(named)) return named;
+  return named.replace(/\s*\/?>$/, ' target="_blank" rel="noopener noreferrer">');
+}
+
+/** What the document toolbar's source button says on numinia.org: GitHub's mark and name. */
+const GITHUB_TIP = /\sdata-tip="See the original on GitHub"/;
+const GITHUB_LABEL = /\saria-label="Open [^"]*"/;
+
+/** The source button of a page's toolbar → the forge's: its words, and a metric id. */
+function forgeButton(tag: string): string {
+  if (!GITHUB_TIP.test(tag)) return tag;
+  return tag
+    .replace(GITHUB_TIP, ' data-tip="View in the forge" data-metric="archive-doc-source"')
+    .replace(GITHUB_LABEL, ' aria-label="View in the forge"');
 }
 
 const QUOTED_PATH = /(["'`])(\/[A-Za-z0-9_./-]+)\1/g;

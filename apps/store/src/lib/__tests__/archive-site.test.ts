@@ -39,6 +39,7 @@ const MANIFEST = {
       md: 'md/core.md',
       fullTitle: 'The core — full',
       inlineStyles: ['styles/abc.css'],
+      wayfinder: 'wayfinder/core.html',
     }),
     row('/standards/std-009', { md: 'md/standards/std-009.md' }),
     row('/en/notes'),
@@ -79,6 +80,8 @@ describe('siteFrom', () => {
     expect(SITE.pages.get('/core')?.fullTitle).toBe('The core — full');
     expect(SITE.pages.get('/nodescription')?.title).toBe('/nodescription');
     expect(SITE.pages.get('/')?.description).toBe('The archive');
+    expect(SITE.pages.get('/core')?.wayfinder).toBe('wayfinder/core.html');
+    expect(SITE.pages.get('/')?.wayfinder).toBeUndefined();
     expect(SITE.pages.get('/standards/std-009')?.kind).toBe('document');
     expect(SITE.redirects.get('/about')).toBe('/');
     expect(SITE.redirects.size).toBe(2);
@@ -288,5 +291,32 @@ describe('rewritePage', () => {
 
   it('leaves text between tags as it is', () => {
     expect(page('<p>see /core and href="/core"</p>')).toBe('<p>see /core and href="/core"</p>');
+  });
+
+  it("gives the toolbar's source button the forge's mark and words, and a metric id", () => {
+    const github = 'https://github.com/numengames/numinia-archive/blob/main/standards/STD-009.md';
+    const out = page(
+      `<a href="${github}" target="_blank" rel="noopener noreferrer" class="doc-icon" aria-label="Open STD-009.md in the repository" data-tip="See the original on GitHub">` +
+        '<svg><use href="/icons.svg#i-github-logo"></use></svg></a>',
+    );
+    expect(out).toContain(
+      'aria-label="View in the forge" data-tip="View in the forge" data-metric="archive-doc-source"',
+    );
+    expect(out).not.toContain('GitHub');
+    expect(out).not.toContain('i-github-logo');
+    expect(out).toContain('href="/archivo-assets/numen-games/icons.svg#i-git-branch"');
+    expect(out).toContain(
+      'href="http://127.0.0.1:3300/numengames/numinia-archive/src/branch/main/standards/STD-009.md"',
+    );
+  });
+
+  it('leaves other anchors and icons as they are', () => {
+    const out = page(
+      '<a href="/core" data-tip="Another tip" aria-label="Open the core">c</a><svg><use href="/icons.svg#i-copy"></use></svg>',
+    );
+    expect(out).toContain(
+      `<a href="${ROOM}/core/" data-tip="Another tip" aria-label="Open the core">`,
+    );
+    expect(out).toContain('#i-copy');
   });
 });

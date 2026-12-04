@@ -26,6 +26,16 @@ const fixturePages = import.meta.glob('../../../fixtures/archive-reader/*/pages/
   import: 'default',
 }) as Record<string, () => Promise<string>>;
 
+// The wayfinders (the strip under the bar and the compass): one small file per page.
+const realWays = import.meta.glob('../../../.lore/archive-reader/*/wayfinder/**/*.html', {
+  query: '?raw',
+  import: 'default',
+}) as Record<string, () => Promise<string>>;
+const fixtureWays = import.meta.glob('../../../fixtures/archive-reader/*/wayfinder/**/*.html', {
+  query: '?raw',
+  import: 'default',
+}) as Record<string, () => Promise<string>>;
+
 const communityOf = (key: string): string | undefined =>
   /\/archive-reader\/([^/]+)\//.exec(key)?.[1];
 
@@ -49,6 +59,8 @@ export interface Transplant {
   readonly site: ArchiveSite;
   /** A page's `<main>` as the transplant wrote it (`pages/core.html`). */
   readonly html: (file: string) => Promise<string>;
+  /** A page's wayfinder as the transplant wrote it (`wayfinder/brand.html`); empty when it has none. */
+  readonly wayfinder: (file: string | undefined) => Promise<string>;
 }
 
 const cache = new Map<string, Transplant | null>();
@@ -61,6 +73,7 @@ export async function transplantOf(community: string): Promise<Transplant | null
   if (cache.has(key)) return cache.get(key) ?? null;
   const manifests = useReal ? realManifests : fixtureManifests;
   const pages = useReal ? realPages : fixturePages;
+  const ways = useReal ? realWays : fixtureWays;
   const manifestKey = Object.keys(manifests).find((name) => communityOf(name) === community);
   let found: Transplant | null = null;
   if (manifestKey !== undefined) {
@@ -79,6 +92,14 @@ export async function transplantOf(community: string): Promise<Transplant | null
           if (name === undefined)
             throw new Error(`The transplanted archive of ${community} has no ${file}.`);
           return (pages[name] as () => Promise<string>)();
+        },
+        wayfinder: async (file) => {
+          if (file === undefined) return '';
+          const name = Object.keys(ways).find((path) =>
+            path.endsWith(`/archive-reader/${community}/${file}`),
+          );
+          // A snapshot keeps only some pages' wayfinders: a page without one has no strip.
+          return name === undefined ? '' : (ways[name] as () => Promise<string>)();
         },
       };
     }

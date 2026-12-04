@@ -341,3 +341,9 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `archive-text-external` (one that leaves, in a new tab). A community with
 //   no archive shows `archive-empty-back` (the way back to its cover). The
 //   reading player keeps `listen-*`.
+// - Numen Games' Archivo, the bar moved in from numinia.org (B2, 2026-12-04):
+//   `archive-bar-archive` and `archive-bar-map` (its two ways in), `archive-bar-search`
+//   (opens the search), `archive-bar-search-result` (a hit), `archive-bar-search-close`,
+//   `archive-bar-dial` (the narrative moon); the wayfinder under the bar:
+//   `archive-wf-crumb`, `archive-wf-lens` («Also on…») and `archive-wf-compass` (to the
+//   map); the document toolbar's source button, `archive-doc-source` (the file in the forge).
