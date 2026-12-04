@@ -38,7 +38,7 @@ const loading = eager ? 'eager' : 'lazy';
     ) : (
       <div class="monogram" aria-hidden="true">
         <CoverArt id={seed} family={family} />
-        <b>{monogram(name)}</b>
+        <b data-card="monogram">{monogram(name)}</b>
       </div>
     )
   }

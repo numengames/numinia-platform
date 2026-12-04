@@ -1,0 +1,30 @@
+---
+/**
+ * The page of a community the house opened from the site, or published from
+ * a prepared one (house community cards, 2026-12-01): the same pages the
+ * register's communities get — the community's own (CommunityPage) or the
+ * house's (HousePage) — drawn from a community the till's card made. The
+ * five routes (pages/**\/communities/[...born].astro) read the card on demand
+ * and answer 404, 502 or 503 themselves: a component cannot, once the layout
+ * has begun to stream.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import type { Community } from '../../lib/communities';
+import CommunityPage from './CommunityPage.astro';
+import HousePage from './HousePage.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  community: Community;
+}
+
+const { locale, community } = Astro.props;
+---
+
+{
+  community.state === 'founder' ? (
+    <HousePage locale={locale} community={community} />
+  ) : (
+    <CommunityPage locale={locale} community={community} />
+  )
+}

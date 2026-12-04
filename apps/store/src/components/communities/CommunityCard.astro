@@ -6,6 +6,7 @@
 import type { Community, Ritual } from '../../lib/communities';
 import { nextRitualOf, pick, placesLine, ritualEndMs, ritualsOf, held, whenShort, yearOf } from '../../lib/communities';
 import { fill, type CommunitiesMessages } from '../../i18n/communities';
+import { cardLang } from '../../lib/community-overlay';
 import Icon from '../chrome/Icon.astro';
 import Cover from './Cover.astro';
 
@@ -17,9 +18,11 @@ interface Props {
   ui: CommunitiesMessages;
   /** For the search box: what this card matches against. */
   searchText?: string | undefined;
+  /** Where the card leads; the community's page unless told (the overlay's template has none yet). */
+  href?: string | undefined;
 }
 
-const { community, rituals, locale, prefix, ui, searchText } = Astro.props;
+const { community, rituals, locale, prefix, ui, searchText, href } = Astro.props;
 const next = nextRitualOf(community.id, rituals);
 const last = held(ritualsOf(community.id, rituals))[0];
 const image = community.image ? { src: community.image.src, alt: pick(community.image.alt, locale) } : undefined;
@@ -42,17 +45,22 @@ if (next) {
 
 <a
   class="tarjeta com"
-  href={`${prefix}/communities/${community.id}/`}
+  href={href ?? `${prefix}/communities/${community.id}/`}
   data-metric="community-card"
+  data-community={community.id}
   data-search={searchText}
   data-places={community.places.join(' ')}
 >
   <Cover id={community.id} name={community.name} image={image} />
   <div class="cuerpo">
-    <span class="tipo">{pick(community.kind, locale)}</span>
-    <h3>{community.name}</h3>
-    <span class="lugar"><Icon name="map-pin" size={14} />{placesLine(community.places, locale)}</span>
-    <p class="desc">{pick(community.summary, locale)}</p>
+    <span class="tipo" data-card="kind" data-card-lang={cardLang(community.kind, locale)}>
+      {pick(community.kind, locale)}
+    </span>
+    <h3 data-card="name">{community.name}</h3>
+    <span class="lugar"><Icon name="map-pin" size={14} /><span data-card="places">{placesLine(community.places, locale)}</span></span>
+    <p class="desc" data-card="summary" data-card-lang={cardLang(community.summary, locale)}>
+      {pick(community.summary, locale)}
+    </p>
     {
       (community.state === 'founder' || community.operator) && (
         <span class="fila marcas">

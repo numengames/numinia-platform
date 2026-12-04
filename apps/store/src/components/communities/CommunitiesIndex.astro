@@ -14,10 +14,12 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
 import { HOUSE_UI } from '../../i18n/house';
 import { PLACE_IDS, countForm, placeShort, searchText, type PlaceId } from '../../lib/communities';
+import { communityFromCard } from '../../lib/community-cards';
 import { communityActivity, ringChoice } from '../../lib/house-sphere';
 import { COMMUNITIES, rituals } from './register';
 import Icon from '../chrome/Icon.astro';
 import CommunityCard from './CommunityCard.astro';
+import CommunityOverlay from './CommunityOverlay.astro';
 import Countdown from './Countdown.astro';
 import HouseSphere from './HouseSphere.astro';
 
@@ -57,13 +59,13 @@ const placesWithSomeone = places.filter((place) => place !== 'tba').length;
   </div>
   {
     house && (
-      <figure class="casa-card" data-house-figure>
+      <figure class="casa-card" data-house-figure data-community={house.id}>
         <div class="casa-visual">
           <HouseSphere locale={locale} dots={ring.shown} rest={ring.rest.length} restHref="#communities" />
         </div>
         <figcaption>
           <h2>
-            <a href={`${prefix}/communities/${house.id}/`} data-metric="communities-house-title">
+            <a href={`${prefix}/communities/${house.id}/`} data-card="name" data-metric="communities-house-title">
               {house.name}
             </a>
           </h2>
@@ -104,12 +106,26 @@ const placesWithSomeone = places.filter((place) => place !== 'tba').length;
       >{house && <span>{hui.countHouse}</span>}
     </p>
   <div class="filtros" role="group" aria-label={ui.filterLabel} data-filters>
-    <button type="button" class="chip" data-place="" aria-pressed="true" data-metric="communities-filter">
+    <button
+      type="button"
+      class="chip"
+      data-place=""
+      data-label={ui.filterAll}
+      aria-pressed="true"
+      data-metric="communities-filter"
+    >
       {ui.filterAll} · {others.length}
     </button>
     {
       places.map((place) => (
-        <button type="button" class="chip" data-place={place} aria-pressed="false" data-metric="communities-filter">
+        <button
+          type="button"
+          class="chip"
+          data-place={place}
+          data-label={placeShort(place, locale)}
+          aria-pressed="false"
+          data-metric="communities-filter"
+        >
           {placeShort(place, locale)} · {counts.get(place)}
         </button>
       ))
@@ -136,23 +152,49 @@ const placesWithSomeone = places.filter((place) => place !== 'tba').length;
     <span><span data-none-text></span> <a href={`${prefix}/communities/`}>{ui.noResultsCta}</a></span>
   </p>
 
+  {/* The card of a community the house opened from the site: the overlay clones it (overlay-client.ts). */}
+  <template data-born-card>
+    <CommunityCard
+      community={communityFromCard({
+        communityId: 'born',
+        name: '·',
+        kind: { es: '·', en: '·' },
+        summary: { es: '·', en: '·' },
+        places: ['tba'],
+        links: [],
+        published: true,
+        editedBy: '',
+        editedAt: '',
+      })}
+      rituals={[]}
+      locale={locale}
+      prefix={prefix}
+      ui={ui}
+      searchText=""
+      href="#"
+    />
+  </template>
+
+  <CommunityOverlay locale={locale} />
   <Countdown ui={ui} />
   <script is:inline>
     /* Search and filters over the cards on the page. The URL's ?q= seeds the
-       box so a search can be shared; nothing is fetched. */
+       box so a search can be shared; nothing is fetched here (the cards'
+       overlay, overlay-client.ts, fetches and tells this script to look again). */
     (function () {
       var box = document.getElementById('q');
       var grid = document.getElementById('communities');
       var none = document.getElementById('none');
       var count = document.getElementById('count');
       if (!box || !grid || !none || !count) return;
-      var cards = Array.prototype.slice.call(grid.querySelectorAll('[data-search]'));
-      var chips = Array.prototype.slice.call(document.querySelectorAll('[data-filters] [data-place]'));
+      var filters = document.querySelector('[data-filters]');
       var place = '';
       function apply() {
         var q = box.value.trim().toLowerCase();
         var shown = 0;
         var places = {};
+        /* Read at each pass: the cards' overlay may add or change some after load. */
+        var cards = Array.prototype.slice.call(grid.querySelectorAll('[data-search]'));
         cards.forEach(function (card) {
           var text = card.getAttribute('data-search') || '';
           var own = (card.getAttribute('data-places') || '').split(' ');
@@ -180,15 +222,19 @@ const placesWithSomeone = places.filter((place) => place !== 'tba').length;
         event.preventDefault();
         apply();
       });
-      chips.forEach(function (chip) {
-        chip.addEventListener('click', function () {
+      /* The chips are read at the click: the overlay may add some after load. */
+      if (filters) {
+        filters.addEventListener('click', function (event) {
+          var chip = event.target && event.target.closest ? event.target.closest('[data-place]') : null;
+          if (!chip || !filters.contains(chip)) return;
           place = chip.getAttribute('data-place') || '';
-          chips.forEach(function (other) {
+          Array.prototype.forEach.call(filters.querySelectorAll('[data-place]'), function (other) {
             other.setAttribute('aria-pressed', String(other === chip));
           });
           apply();
         });
-      });
+      }
+      document.addEventListener('communities:changed', apply);
       var seed = new URLSearchParams(location.search).get('q');
       if (seed) {
         box.value = seed;
