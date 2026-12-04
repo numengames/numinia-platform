@@ -141,9 +141,10 @@ describe('the register on disk', () => {
     expect(published(REGISTER)).toHaveLength(11);
   });
 
-  it('gives Numen Games, TRGCON and VIC their homes in the fleet, and no other community a home yet', () => {
+  it('gives Active Inference, Numen Games, TRGCON and VIC their homes in the fleet, and no other community a home yet', () => {
     const housed = REGISTER.filter((entry) => entry.sede !== undefined);
     expect(housed.map((entry) => [entry.id, entry.sede?.href, entry.sede?.world])).toEqual([
+      ['active-inference', 'https://lemuria-academy.numinia.com/', 'lemuria-academy'],
       ['numen-games', 'https://portfolio.numinia.com/', 'portfolio'],
       ['trgcon', 'https://trgcon.numinia.com/', 'trgcon'],
       ['vic', 'https://vic.numinia.com/', 'vic'],

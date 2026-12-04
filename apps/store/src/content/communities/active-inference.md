@@ -39,6 +39,12 @@ people:
     Gente que aprende, investiga, programa y hace voluntariado: más de 2.000
     miembros de la comunidad, que se juntan entre actividades en el Discord del
     Instituto.
+# Its own world (Pablo, 2026-12-04): Lemuria Academy, «The Adventure of Curiosity»,
+# in place of the Symposium's. The address is provisional until the world is in the fleet.
+sede:
+  href: https://lemuria-academy.numinia.com/
+  world: lemuria-academy
+  name: Lemuria Academy
 image:
   src: /images/communities/active-inference.webp
   alt:
