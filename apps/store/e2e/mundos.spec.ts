@@ -1023,6 +1023,36 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
     expect(opened).toBe(0);
   });
 
+  test('the sphere is a door: signed out it goes to the head door, signed in it opens into the world', async ({
+    page,
+    context,
+    browser,
+  }) => {
+    const stranger = await browser.newContext();
+    const out = await stranger.newPage();
+    await out.goto(worldPage('agora-plaza'));
+    const sphere = out.locator('[data-world-sphere]');
+    await expect(sphere).toHaveAttribute('aria-label', /^Entrar en /);
+    await expect(sphere).toHaveAttribute('data-metric', 'world-sphere-enter');
+    await expect(sphere).toHaveAttribute(
+      'href',
+      (await out.locator('[data-world-enter-door]').getAttribute('href')) ?? '',
+    );
+    await stranger.close();
+
+    await signIn(context, ADMIN, 'nomad');
+    await page.route('**/api/mundos/agora-plaza/pass', (route) =>
+      route.fulfill({ json: { url: 'https://world.example/plaza#pass=stub' } }),
+    );
+    await page.route('https://world.example/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>world</title>' }),
+    );
+    await page.goto(worldPage('agora-plaza'));
+    await expect(page.locator('[data-world-enter-slot] [data-metric="world-enter"]')).toBeVisible();
+    await page.locator('[data-world-sphere]').click();
+    await page.waitForURL('https://world.example/plaza#pass=stub');
+  });
+
   test('clean for axe, in night and day, and fits a 390 px phone', async ({ browser }) => {
     for (const colorScheme of ['dark', 'light'] as const) {
       const stranger = await browser.newContext({ colorScheme });

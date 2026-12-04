@@ -1,0 +1,74 @@
+/* The sphere opens into the world (world-enter-island.ts): the loading screen
+   the overlay grows into. It is the engine's own screen (its #carga), pixel for
+   pixel, with the world's name under the text and its cover blurred behind. */
+.mundo-carga {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #10141b;
+  color: #eef2f6;
+  outline: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mundo-carga .mc-fondo {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  filter: blur(24px) brightness(0.45);
+  transform: scale(1.1);
+}
+.mundo-carga .mc-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.mundo-carga svg {
+  display: block;
+  width: 64px;
+  height: 64px;
+}
+.mundo-carga .mc-texto {
+  margin: 14px 0 0;
+  font:
+    16px/1 system-ui,
+    sans-serif;
+  letter-spacing: 0.04em;
+  color: #eef2f6;
+}
+.mundo-carga .mc-nombre {
+  margin: 10px 0 0;
+  font:
+    20px/1.2 Georgia,
+    serif;
+  letter-spacing: 0.02em;
+  color: #eef2f6;
+}
+/* The three running dots: a steps animation; under reduced motion they stand still as «…». */
+.mundo-carga .mc-puntos::after {
+  content: '…';
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mundo-carga .mc-puntos {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    width: 0;
+    animation: mc-puntos 1.4s steps(4, end) infinite;
+  }
+  .mundo-carga .mc-puntos::after {
+    content: '...';
+  }
+}
+@keyframes mc-puntos {
+  to {
+    width: 1.2em;
+  }
+}

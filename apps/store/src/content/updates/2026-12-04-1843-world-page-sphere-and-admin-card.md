@@ -5,3 +5,4 @@
 - FIX — From a community's «Mundos» into one of its worlds, the community stays lit in the strip and in its menu, instead of jumping to the city.
 - UPD — The sphere looks like glass: a brighter amber edge, a crisp highlight with a soft second reflection, a slight bend of the picture through it and a darker, slightly see-through rim.
 - UPD — «Entrar» on a world's page now takes you in on this same tab, with the button busy while your pass is fetched; if it fails you stay on the page and it says so.
+- NEW — On a world's page, tap the sphere to enter: it opens from the sphere to fill the screen with the loading screen (moon, «Cargando» and the world's name over its blurred cover) and takes you in on this tab. Esc or a second tap gives the page back; a drag still only turns it. Signed out, the sphere leads to the same sign-in door as «Entrar».

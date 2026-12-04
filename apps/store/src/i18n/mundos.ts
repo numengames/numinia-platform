@@ -242,6 +242,10 @@ export interface WorldPageMessages {
   /** «Entrar», the page's primary button, and what it says while it works. */
   readonly enter: string;
   readonly entering: string;
+  /** The sphere's name for a screen reader, `{x}` the world's name: «Entrar en {x}». */
+  readonly sphereEnter: string;
+  /** The loading screen's word under the moon (the engine's own: «Cargando»). */
+  readonly loadingWorld: string;
   /** Under the button, for a member: «{org}» is the organization's name. */
   readonly enterMember: string;
   /** Under the button, for everyone else. */
@@ -385,6 +389,8 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       back: 'Volver al inicio',
       enter: 'Entrar',
       entering: 'Entrando…',
+      sphereEnter: 'Entrar en {x}',
+      loadingWorld: 'Cargando',
       enterMember: 'Entras con tu nombre y tus roles de {org}',
       enterGuest: 'Entras como invitado',
       enterFailed: 'No se pudo abrir el mundo. Inténtalo de nuevo.',
@@ -603,6 +609,8 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       back: 'Back to the start',
       enter: 'Enter',
       entering: 'Entering…',
+      sphereEnter: 'Enter {x}',
+      loadingWorld: 'Loading',
       enterMember: 'You go in with your name and your roles in {org}',
       enterGuest: 'You go in as a guest',
       enterFailed: 'Could not open the world. Try again.',
@@ -824,6 +832,8 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       back: 'トップへ戻る',
       enter: '入る',
       entering: '入っています…',
+      sphereEnter: '{x}に入る',
+      loadingWorld: '読み込み中',
       enterMember: '{org}での名前とロールで入ります',
       enterGuest: 'ゲストとして入ります',
       enterFailed: 'ワールドを開けませんでした。もう一度お試しください。',
@@ -1037,6 +1047,8 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       back: '처음으로',
       enter: '입장',
       entering: '입장하는 중…',
+      sphereEnter: '{x} 입장',
+      loadingWorld: '불러오는 중',
       enterMember: '{org}에서의 이름과 역할로 입장합니다',
       enterGuest: '게스트로 입장합니다',
       enterFailed: '월드를 열 수 없습니다. 다시 시도해 주세요.',
@@ -1248,6 +1260,8 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       back: 'Voltar ao início',
       enter: 'Entrar',
       entering: 'Entrando…',
+      sphereEnter: 'Entrar em {x}',
+      loadingWorld: 'Carregando',
       enterMember: 'Você entra com seu nome e seus papéis em {org}',
       enterGuest: 'Você entra como convidado',
       enterFailed: 'Não foi possível abrir o mundo. Tente de novo.',

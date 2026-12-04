@@ -183,6 +183,35 @@ export function WorldView({
   }, []);
 
   const page = read.at === 'ready' ? read.page : null;
+  const guest = page?.url ?? null;
+
+  // A tap on the sphere is «Entrar» (2026-12-04): signed in, the sphere opens into the
+  // world (the island is fetched only now); signed out, the link goes to the sign-in door
+  // as it is. A drag never reaches here (the sphere's own drag shuts the click).
+  useEffect(() => {
+    const sphere = document.querySelector<HTMLAnchorElement>('[data-world-sphere]');
+    if (sphere === null) return;
+    const onTap = (event: MouseEvent): void => {
+      if (document.documentElement.dataset['session'] !== 'in') return;
+      event.preventDefault();
+      const ball = sphere.querySelector<HTMLElement>('.descubre-bola') ?? sphere;
+      void import('./world-enter-island').then(({ openWorld }) =>
+        openWorld({
+          sphere: ball,
+          name: sphere.dataset['worldName'] ?? '',
+          label: sphere.dataset['worldLabel'] ?? '',
+          loading: sphere.dataset['worldLoading'] ?? '',
+          cover: sphere.dataset['worldCover'] ?? null,
+          fetchAddress: () => enterWorld(fetch, worldId, guest),
+          go: (address) => window.location.assign(address),
+          failed: () => setEnterFailed(true),
+        }),
+      );
+    };
+    sphere.addEventListener('click', onTap);
+    return () => sphere.removeEventListener('click', onTap);
+  }, [worldId, guest]);
+
   const home = page?.home ?? null;
   const manages = page !== null && page.manage && home !== null;
   // One door for the blocks that manage the world: one pass asked for, one pass renewed.
