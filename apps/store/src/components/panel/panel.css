@@ -3253,3 +3253,126 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* ---- «La portada de la comunidad» (Ajustes › General, 2026-12-04) ---- */
+.cara-vista {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  min-width: 0;
+}
+.cara-bola {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 88px;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  color: #fff;
+  background: var(--elevada);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ambar) 30%, transparent);
+}
+.cara-bola::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    inset -8px -10px 20px rgba(0, 0, 0, 0.55),
+    inset 4px 5px 10px rgba(255, 236, 200, 0.16);
+  pointer-events: none;
+}
+.cara-bola.con-logo {
+  background: #14110f;
+}
+.cara-bola img {
+  position: absolute;
+  inset: 18%;
+  width: 64%;
+  height: 64%;
+  object-fit: contain;
+}
+.cara-bola b {
+  font-size: 1.5rem;
+}
+.cara-vista-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cara-vista-texto > span:not(.cara-hace) {
+  color: var(--texto-3);
+  font-size: 0.875rem;
+}
+.cara-hace {
+  color: var(--texto);
+}
+.cara-logo,
+.cara-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+.cara-par {
+  display: grid;
+  gap: var(--s3);
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+}
+.cara .cara-campo > input,
+.cara .cara-campo > textarea,
+.cara .cara-enlace input {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px var(--s3);
+  font: inherit;
+  color: inherit;
+  background: var(--fondo);
+  border: 1px solid var(--linea-f);
+  border-radius: 8px;
+}
+.cara .cara-campo > textarea {
+  resize: vertical;
+}
+.cara-cuenta {
+  align-self: flex-end;
+}
+.cara-enlaces {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cara-enlaces legend {
+  padding: 0;
+  margin-bottom: var(--s2);
+}
+.cara-enlace {
+  display: grid;
+  gap: var(--s2);
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+}
+@media (max-width: 40rem) {
+  .cara-enlace {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cara-enlace input:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .cara-enlace .cara-quitar {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}

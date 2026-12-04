@@ -359,3 +359,12 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   community), `community-worlds-all` (to the city's list); the card keeps `worlds-card-title`,
 //   `worlds-card-community` and `worlds-card-enter`. The panel's `panel-elsewhere-list` (the
 //   address named a community that is not yours: the way to your communities).
+
+// ---- The face of a community, edited by whoever runs it (2026-12-04): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`.
+// - A community's cover («Editar», drawn only for who may): `community-face-edit`
+//   opens the fields in place; `community-face-save`, `community-face-cancel`.
+// - The same fields in Ajustes › General («La portada de la comunidad») and
+//   on the cover: `community-face-logo-upload`, `community-face-logo-remove`,
+//   `community-face-save`, `community-face-cancel`; in Ajustes also
+//   `community-face-link-add`, `community-face-link-remove`.

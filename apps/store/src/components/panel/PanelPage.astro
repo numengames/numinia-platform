@@ -34,6 +34,7 @@ import { PIECES, type BuiltPiece } from '../../lib/panel';
 import { PanelMiembros } from './PanelMiembros';
 import { PanelAgentes } from './PanelAgentes';
 import { PanelAjustes, type HomePieces } from './PanelAjustes';
+import { COMMUNITY_FACE_UI } from '../../i18n/community-face';
 import { HOUSE_ACCOUNTS, isHouse } from '../../lib/house-data';
 import { PanelRoles } from './PanelRoles';
 import { PanelSedes } from './PanelSedes';
@@ -198,6 +199,7 @@ const homes: Record<string, HomePieces> = Object.fromEntries(
         signIn={signIn}
         saldoHref={saldoHref}
         homes={homes}
+        faceWords={COMMUNITY_FACE_UI[locale]}
       />
     )
   }

@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { SupportedLocale } from '@numinia/domain';
+import type { CommunityFaceWords } from '../../i18n/community-face';
 import type { PanelMessages } from '../../i18n/panel';
 import type { PanelSettingsMessages } from '../../i18n/panel-settings';
 import type { PanelTermsMessages } from '../../i18n/panel-terms';
@@ -29,6 +30,7 @@ import {
 } from '../../lib/panel-settings';
 import { loadSettings, saveSettings } from '../../lib/panel-settings-client';
 import { LunaEspera } from '../chrome/LunaEspera';
+import { PanelCara } from './PanelCara';
 import { PanelFrame, type PanelContext } from './PanelFrame';
 import { PanelGlyph } from './PanelGlyph';
 import { PanelNormas } from './PanelNormas';
@@ -76,8 +78,11 @@ function Settings({
   locale,
   tab,
   home,
+  faceWords,
 }: {
   readonly org: string;
+  /** The words of the community's cover, edited here by whoever runs it. */
+  readonly faceWords: CommunityFaceWords;
   /** The home's own pieces, when this organization is a home's. */
   readonly home?: HomePieces | undefined;
   /** The panel's own words, before any preset: what «Mixto» says. */
@@ -168,6 +173,9 @@ function Settings({
 
       {tab === 'general' && (
         <>
+          {home && editable && (
+            <PanelCara community={home.community} ui={faceWords} locale={locale} />
+          )}
           <section className="tarjeta ajustes-tarjeta" aria-labelledby="settings-pieces-t">
             <h2 className="ajustes-h2" id="settings-pieces-t">
               <PanelGlyph name="squares-four" size={18} />
@@ -385,8 +393,11 @@ export function PanelAjustes({
   saldoHref,
   saldo,
   people,
+  faceWords,
   homes = {},
 }: {
+  /** The words of a community's cover, edited in its General tab. */
+  readonly faceWords: CommunityFaceWords;
   readonly locale: SupportedLocale;
   readonly words: PanelMessages;
   /** The homes on this machine, by their organization: their own pieces. */
@@ -458,6 +469,7 @@ export function PanelAjustes({
                 locale={locale}
                 tab={tab}
                 home={homes[team.id]}
+                faceWords={faceWords}
               />
             )}
           </div>
