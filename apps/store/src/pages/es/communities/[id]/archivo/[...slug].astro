@@ -1,25 +1,40 @@
 ---
 import ArchivePage from '../../../../../components/archive/ArchivePage.astro';
+import SumaPage from '../../../../../components/archive/SumaPage.astro';
+import { transplantOf, transplanted } from '../../../../../components/archive/transplant-source';
 import { COMMUNITIES } from '../../../../../components/communities/register';
 import { archiveReader, archiveSlugs, routeOf } from '../../../../../lib/archive-reader';
+import { routes } from '../../../../../lib/archive-site';
 import { isHouse } from '../../../../../lib/house-data';
 
 /*
- * One page per document and per composed view of a community's archive,
- * prerendered: the texts are read at build, so the Worker never carries them.
+ * One page per page of a community's archive, prerendered. Numen Games keeps
+ * numinia.org's own built pages (SumaPage: moved in, not re-rendered); any
+ * other community's archive is the files of its forge repository, read as
+ * markdown (ArchivePage). The texts are read at build, so the Worker never
+ * carries them.
  */
-export function getStaticPaths() {
-  return COMMUNITIES.filter((community) => !isHouse(community.id)).flatMap((community) => {
+export async function getStaticPaths() {
+  const moved = transplanted();
+  const out = [];
+  for (const community of COMMUNITIES.filter((entry) => !isHouse(entry.id))) {
+    if (moved.includes(community.id)) {
+      const found = await transplantOf(community.id);
+      for (const { slug, path } of routes(found!.site)) {
+        out.push({ params: { id: community.id, slug }, props: { community, path, slug: '' } });
+      }
+      continue;
+    }
     const reader = archiveReader(community.id);
-    if (reader === null) return [];
-    return archiveSlugs(reader).map((slug) => ({
-      params: { id: community.id, slug: routeOf(slug) },
-      props: { community, slug },
-    }));
-  });
+    if (reader === null) continue;
+    for (const slug of archiveSlugs(reader)) {
+      out.push({ params: { id: community.id, slug: routeOf(slug) }, props: { community, path: '', slug } });
+    }
+  }
+  return out;
 }
 
-const { community, slug } = Astro.props;
+const { community, path, slug } = Astro.props;
 ---
 
-<ArchivePage community={community} slug={slug} />
+{path !== '' ? <SumaPage community={community} path={path} /> : <ArchivePage community={community} slug={slug} />}

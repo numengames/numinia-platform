@@ -9,6 +9,8 @@ import { parseEnv } from '@numinia/domain';
 import { satteri } from '@astrojs/markdown-satteri';
 import { licenseManifest } from '../../scripts/vite-license-manifest.mjs';
 import { cspScriptHashes } from '../../scripts/csp-script-hashes.mjs';
+// numinia.org's files, served under /archivo-assets/ and as .md twins (apps/store/src/lib/archive-site.ts).
+import { archiveStatics } from '../../scripts/archive-statics.mjs';
 // The doors that went out (v0.83.0) and where each leads now — one map,
 // also read by the link checker and the tests (src/lib/redirects.ts).
 import { REDIRECTS } from './src/lib/redirects';
@@ -41,6 +43,8 @@ const PUBLIC_BUILD_KEYS = [
   'GITHUB_BRANCH',
   'PUBLIC_SITE_URL',
   'DATA_SOURCE',
+  // Where the archive's files are in the forge: its «Source» links (lib/archive-site.ts).
+  'ARCHIVE_FORGE_URL',
 ];
 const publicDefines = Object.fromEntries(
   PUBLIC_BUILD_KEYS.filter((key) => process.env[key] !== undefined).map((key) => [
@@ -124,6 +128,7 @@ export default defineConfig({
       : node({ mode: 'standalone' }),
   integrations: [
     react(),
+    archiveStatics(),
     // MIS-269: seals the script-src hash list into _headers from the built pages.
     cspScriptHashes(),
     sitemap({

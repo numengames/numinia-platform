@@ -1,0 +1,28 @@
+/*
+ * numinia.org's pages inside the platform (components/archive/SumaPage.astro).
+ *
+ * The archive's own stylesheets arrive scoped under `.suma` (lib/archive-css.ts);
+ * this file only sets the container. It takes the room right of the menus and the
+ * archive's sections centre themselves in it with their own widths (home about
+ * 1100px, a document 800px: `mx-auto max-w-[…]`). Its night and day follow the
+ * platform's `html[data-modo]`: the archive keys its palettes on that same
+ * attribute, with the Sistema's own values.
+ */
+.suma {
+  position: relative; /* the archive's veil and grain are pinned to it, not to the viewport */
+  isolation: isolate;
+  min-width: 0;
+}
+/* The platform's sky shows through, as numinia.org's does through its body. */
+html .suma.suma {
+  background-color: transparent;
+}
+.suma .suma-main {
+  display: block;
+}
+/* A phone upright: the archive's sections already carry 24px sides, so the platform's 16px go. */
+@media (max-width: 767px) and (min-height: 541px) {
+  .suma {
+    margin-inline: calc(var(--s4) * -1);
+  }
+}

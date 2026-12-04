@@ -1,0 +1,2 @@
+- NEW — Numen Games' Archivo is numinia.org itself, moved in: its own pages, books, tables and buttons (Copy, Download, Listen) read inside the community, with the archive's links kept in the platform and its files in the forge.
+- UPD — The archive's page text stays in English so the browser's translator can read it.
