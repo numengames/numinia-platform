@@ -104,7 +104,7 @@ export function WorldServer({
           <button
             key={action}
             type="button"
-            className={action === 'download' ? 'btn btn-primario' : 'btn btn-fantasma'}
+            className="btn btn-fantasma"
             onClick={() => setChange({ row, action })}
             data-world-server-act={action}
             data-metric={`world-server-${action}`}

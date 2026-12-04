@@ -167,7 +167,9 @@ const { label, open, items, metric, family = 'place' } = Astro.props;
   .descubre-bola:global(.viva)::after {
     display: none;
   }
-  .descubre-bola:global(.viva) :global(img) {
+  .descubre-bola:global(.viva) :global(img),
+  .descubre-bola:global(.viva) :global(.arte),
+  .descubre-bola:global(.viva) b {
     visibility: hidden;
   }
   .descubre:global(.arrastrando) .descubre-bola {

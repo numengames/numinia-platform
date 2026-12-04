@@ -4,7 +4,9 @@
  * corner of the lists (chrome/Discover.astro) — a round picture with the shading
  * that makes it a sphere — holding the community's logo on a dark ground when it
  * has one, else its picture, else the scene drawn from its name. It says nothing
- * under it: the image is the whole thing.
+ * under it: the image is the whole thing. Its picture or drawn scene wakes as the
+ * lists' sphere does (discover-island.ts): a 3D ball that follows a drag. A logo
+ * stays flat (wrapped round it would tear) and a 3D mark turns by itself.
  */
 import { monogram } from '../../lib/communities';
 import type { CoverFamily } from '../../lib/cover-art';
@@ -34,7 +36,7 @@ const model = Astro.props.model ?? COMMUNITIES.find((entry) => entry.id === id)?
 const ground = Astro.props.logoGround ?? COMMUNITIES.find((entry) => entry.id === id)?.logoGround ?? 'dark';
 ---
 
-<aside class="descubre" aria-label={name}>
+<aside class="descubre" aria-label={name} data-sphere-wakes={logo === undefined && model === undefined ? '' : undefined}>
   <span
     data-card="logo"
     data-face-sphere
@@ -58,6 +60,24 @@ const ground = Astro.props.logoGround ?? COMMUNITIES.find((entry) => entry.id ==
     {model !== undefined && <ModelCanvas model={model} />}
   </span>
 </aside>
+
+<script>
+  // One sphere, no others to spin to: the drag only turns it.
+  for (const corner of document.querySelectorAll<HTMLElement>('[data-sphere-wakes]')) {
+    if (!('IntersectionObserver' in window)) continue;
+    const watcher = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        watcher.disconnect();
+        void import('../chrome/discover-island').then((island) => {
+          island.mountDiscover({ corner, items: [corner], shown: () => 0, pick: () => 0, show: () => undefined });
+        });
+      },
+      { rootMargin: '160px' },
+    );
+    watcher.observe(corner);
+  }
+</script>
 
 <style>
   .descubre {
@@ -119,6 +139,32 @@ const ground = Astro.props.logoGround ?? COMMUNITIES.find((entry) => entry.id ==
     width: 64%;
     height: 64%;
     object-fit: contain;
+  }
+  /* The sphere awake (discover-island.ts): the WebGL one lights itself and follows a drag. */
+  .descubre-bola :global(.descubre-gl) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .descubre-bola:global(.viva) {
+    background: transparent;
+    box-shadow: none;
+    cursor: grab;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .descubre-bola:global(.viva)::after {
+    display: none;
+  }
+  .descubre-bola:global(.viva) :global(img),
+  .descubre-bola:global(.viva) :global(.arte),
+  .descubre-bola:global(.viva) b {
+    visibility: hidden;
+  }
+  .descubre:global(.arrastrando) .descubre-bola {
+    cursor: grabbing;
   }
   .descubre-bola b {
     position: relative;

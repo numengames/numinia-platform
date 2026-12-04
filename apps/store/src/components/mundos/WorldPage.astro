@@ -3,9 +3,10 @@
  * A world's page, /mundos/<id>/ in five locales. The head is the lists' head
  * (2026-12-04, as the worlds list and a community's cover): the state chips,
  * the title, the lead with its community linked, «Compartir» and — for the
- * community's people — «Gestionarlo», and on the right the world in a sphere;
- * then its cover as a card with the name over it and «Entrar» (the pass flow;
- * signed out, the door and back); three facts; «Encuentros aquí»; the
+ * community's people — «Gestionarlo», «Entrar» first among them (the pass
+ * flow; signed out, the door and back), and on the right the world in the
+ * sphere that turns with a drag, as on the lists; no cover card under it
+ * (Pablo, 2026-12-04: the sphere is the cover); three facts; «Encuentros aquí»; the
  * machine sheet; the community's card; for those who run it, one
  * administration card. Rendered on demand like the Codex's chapters: a
  * world's id is a fleet's, not a build's.
@@ -136,6 +137,14 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
           )
         }
         {card?.city && <span class="chip ambar">{a.ofTheCity}</span>}
+        {
+          card?.state === 'on' && insideText !== null && (
+            <span class="pastilla" data-world-inside={card.inside} data-world-ais={card.ais}>
+              {(card.inside ?? 0) > 0 && <span class="punto" />}
+              {insideText}
+            </span>
+          )
+        }
       </p>
       <h1 class="display-m" data-world-id>{name}</h1>
       {
@@ -150,7 +159,18 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
           </p>
         )
       }
-      <div class="fila mundo-actos">
+      <div class="fila mundo-actos" data-world-actions>
+        <a
+          class="btn btn-primario btn-grande"
+          href={signIn}
+          data-session-out
+          data-world-enter-door
+          data-metric="world-enter-sign-in"
+        >
+          <Icon name="play" size={20} />
+          {words.enter}
+        </a>
+        <span class="mh-entrar" data-session-in hidden data-world-enter-slot></span>
         <button
           type="button"
           class="btn btn-fantasma"
@@ -176,44 +196,6 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
       />
     </div>
   </header>
-
-  <section class="mundo-hero" data-world-hero data-cover={card?.cover ? 'own' : 'house'}>
-    {
-      card?.cover ? (
-        <img class="mh-fondo" src={card.cover} alt="" loading="eager" decoding="async" />
-      ) : (
-        <div class="mh-fondo mh-casa">
-          <Cover id={worldId} name={name} variant="cover" eager family="world" />
-        </div>
-      )
-    }
-    <div class="mh-velo" aria-hidden="true"></div>
-    <div class="mh-centro">
-      <p class="mh-nombre" aria-hidden="true">{name}</p>
-      <a
-        class="btn btn-primario btn-grande"
-        href={signIn}
-        data-session-out
-        data-world-enter-door
-        data-metric="world-enter-sign-in"
-      >
-        <Icon name="play" size={20} />
-        {words.enter}
-      </a>
-      <span class="mh-entrar" data-session-in hidden data-world-enter-slot></span>
-      <p class="mh-linea">{own.heroLine}</p>
-    </div>
-    {
-      card?.state === 'on' && insideText !== null && (
-        <span class="mh-abajo">
-          <span class="pastilla" data-world-inside={card.inside} data-world-ais={card.ais}>
-            {(card.inside ?? 0) > 0 && <span class="punto" />}
-            {insideText}
-          </span>
-        </span>
-      )
-    }
-  </section>
 
   <dl class="mundo-datos tarjeta" data-world-facts>
     {
