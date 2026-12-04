@@ -1,0 +1,2 @@
+- NEW — A community's «Mundos» is now a public page of its own (/communities/<id>/mundos/, in all five languages): the community's one world, its card and a way in — or an honest «Por abrir» while it has none.
+- FIX — The panel no longer opens the first community you run when the address names another one that is not yours: it says so and leads to your communities.

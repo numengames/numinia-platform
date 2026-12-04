@@ -328,3 +328,18 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   link to the person's communities, when there is none to add an AI to),
 //   `connect-ai-return` (the way back to the AI after «Listo») and
 //   `connect-ai-panel` («Ver mis IAs en el panel»).
+// - «Mundos» of a community, /communities/<id>/mundos/ (2026-12-04): `community-worlds-back` (the
+//   «Por abrir» state's way back to the community) and `community-worlds-all` (to the city's
+//   list); the card keeps `worlds-card-title`, `worlds-card-community` and `worlds-card-enter`.
+//   The community's cover has its door there: `community-worlds`. The panel's
+//   `panel-elsewhere-list` (the address named a community that is not yours: the way to your
+//   communities).
+
+// ---- The face of a community, edited by whoever runs it (2026-12-04): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`.
+// - A community's cover («Editar», drawn only for who may): `community-face-edit`
+//   opens the fields in place; `community-face-save`, `community-face-cancel`.
+// - The same fields in Ajustes › General («La portada de la comunidad») and
+//   on the cover: `community-face-logo-upload`, `community-face-logo-remove`,
+//   `community-face-save`, `community-face-cancel`; in Ajustes also
+//   `community-face-link-add`, `community-face-link-remove`.

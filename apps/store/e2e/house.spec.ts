@@ -302,15 +302,22 @@ test('the panel offers an Oracle the same four organizations and says Â«La casaÂ
   await expect(page.locator('[data-panel-house]')).toContainText('Entras como la casa');
 });
 
-test('the panel of a citizen offers its own organization only, whatever ?org= names', async ({
+test('the panel of a citizen offers its own organization only, and never opens another one', async ({
   page,
   context,
 }) => {
   await signIn(context, CITIZEN, 'nomad');
-  await page.goto(`${origin}/es/panel/?org=${TARUGO}`);
+  // Without ?org= the citizen's own organization opens.
+  await page.goto(`${origin}/es/panel/`);
   await expect(page.locator('[data-org-name]')).toHaveText('Numen Games');
   await expect(page.locator('#org-switch')).toHaveCount(0);
   await expect(page.locator('[data-org-you]')).toContainText('Eres titular');
   // The Oracle's rooms are signage for an Oracle only.
   await expect(page.locator('[data-org-rooms]').first()).toBeHidden();
+  // An address naming an organization that is not theirs does not swap in their own one:
+  // it says so and leads to the organizations they do run.
+  await page.goto(`${origin}/es/panel/?org=${TARUGO}`);
+  await expect(page.locator('[data-org-elsewhere]')).toBeVisible();
+  await expect(page.locator('[data-org-name]')).toHaveCount(0);
+  await expect(page.locator('#org-switch')).toHaveCount(0);
 });

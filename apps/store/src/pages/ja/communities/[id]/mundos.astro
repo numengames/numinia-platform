@@ -1,0 +1,19 @@
+---
+/**
+ * «Mundos» of a community (/communities/<id>/mundos/), ja: the community's one world,
+ * read at request time (the world index knows state and people inside, not the build); a
+ * community that is not public is a 404, like its rules.
+ */
+import CommunityWorldsPage from '../../../../components/communities/CommunityWorldsPage.astro';
+import { loadCommunityWorlds } from '../../../../components/communities/community-worlds-load';
+
+export const prerender = false;
+
+const loaded = await loadCommunityWorlds(Astro.params.id);
+if (loaded.status === 404) {
+  return new Response(null, { status: 404 });
+}
+Astro.response.headers.set('cache-control', loaded.cache);
+---
+
+<CommunityWorldsPage locale="ja" community={loaded.community} card={loaded.card} />
