@@ -249,7 +249,7 @@ const ES: PricesRoomMessages = {
     none: 'Aún no hay ninguna versión en vigor.',
     size: 'Tamaño',
     running: 'Encendido al día',
-    stopped: 'Parado al día',
+    stopped: 'Apagado al día',
     month: 'Un mes encendido',
     withVat: 'con IVA {v}',
     scheduled: 'Programada: versión {n} desde el {d}.',
@@ -279,9 +279,9 @@ const ES: PricesRoomMessages = {
   card: {
     specs: '{f} GB de archivos · {r} GB reservados · {c} núcleo',
     running: 'Encendido, €/día',
-    stopped: 'Parado, €/día',
+    stopped: 'Apagado, €/día',
     runningOf: '{name}: encendido, euros al día sin IVA',
-    stoppedOf: '{name}: parado, euros al día sin IVA',
+    stoppedOf: '{name}: apagado, euros al día sin IVA',
     month: 'Al mes encendido',
     consumer: 'Particular, con IVA',
     consumerValue: '{d}/día · {m}/mes',
@@ -328,7 +328,7 @@ const ES: PricesRoomMessages = {
     fixedLine: 'Gastos fijos',
     extrasLine: 'Voz, vídeo e IA',
     profit: 'Beneficio al mes',
-    note: 'Un mundo dormido porque está vacío paga como encendido; parado es cuando su dueño lo apaga.',
+    note: 'Un mundo dormido porque está vacío paga como encendido; apagado es cuando su dueño lo apaga.',
   },
   market: {
     title: 'Frente al mercado',
@@ -373,7 +373,7 @@ const ES: PricesRoomMessages = {
       keepDaysAtZero: {
         label: 'Días que se guarda a cero (días)',
         meaning:
-          'Días que se guarda gratis un mundo parado por falta de saldo antes de borrarlo. Al menos uno.',
+          'Días que se guarda gratis un mundo apagado por falta de saldo antes de borrarlo. Al menos uno.',
       },
       noticeDaysForRise: {
         label: 'Aviso de una subida (días)',
@@ -420,7 +420,7 @@ const ES: PricesRoomMessages = {
     size: 'Tamaño',
     before: 'Antes',
     after: 'Después',
-    prices: '{r} encendido · {s} parado',
+    prices: '{r} encendido · {s} apagado',
     vat: 'con IVA: {r} · {s}',
     added: 'No estaba (tamaño nuevo)',
     removed: 'Sale de la tarifa',
