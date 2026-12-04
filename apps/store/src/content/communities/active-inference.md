@@ -6,6 +6,7 @@ kind:
 does:
   en: It teaches, researches and shares active inference, in the open and online.
   es: Enseña, investiga y divulga la inferencia activa, en abierto y en línea.
+logo: /images/communities/active-inference-logo.svg
 places: [online]
 summary:
   en: >-

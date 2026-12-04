@@ -256,9 +256,13 @@ html[data-rail-city='collapsed'] {
 .tira-sitio.tira-logo {
   background: #14110f;
 }
+/* A logo drawn dark or in colour sits on a light ground (`logoGround: light`), whiter than the strip so the square still reads. */
+.tira-sitio.tira-logo.tira-logo-claro {
+  background: #fffdf9;
+}
 .tira-sitio.tira-logo img {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   object-fit: contain;
   pointer-events: none;
 }

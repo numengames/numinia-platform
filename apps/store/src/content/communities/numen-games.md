@@ -6,6 +6,7 @@ kind:
   ja: ゲームスタジオ
   ko: 게임 스튜디오
   pt-br: Estúdio de jogos
+logo: /images/communities/numen-games-logo.svg
 places: [madrid]
 summary:
   en: >-

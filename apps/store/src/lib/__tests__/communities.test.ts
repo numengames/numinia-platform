@@ -216,6 +216,7 @@ describe('parseCommunity', () => {
       model: undefined,
       does: undefined,
       logo: undefined,
+      logoGround: 'dark',
       weekly: [],
       homeInProgress: false,
       home: undefined,
@@ -277,6 +278,15 @@ describe('parseCommunity', () => {
         '"logo" is a .svg, .webp or .png file under /images/communities/',
       );
     }
+  });
+
+  it('reads the ground a logo sits on: dark unless the file says light', () => {
+    expect(community({ logo: '/images/communities/x-logo.webp' }).logoGround).toBe('dark');
+    expect(community({ logoGround: 'light' }).logoGround).toBe('light');
+    expect(community({ logoGround: 'dark' }).logoGround).toBe('dark');
+    expect(() => community({ logoGround: 'red' })).toThrow(
+      '"logoGround" must be one of dark, light',
+    );
   });
 
   it('names the file and the field in every refusal', () => {

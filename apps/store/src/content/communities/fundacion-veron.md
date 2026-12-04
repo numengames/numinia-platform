@@ -6,6 +6,7 @@ kind:
 does:
   en: From Madrid, it supports a school for young people in poverty in Honduras.
   es: Desde Madrid, apoya una escuela para jóvenes en situación de pobreza en Honduras.
+logo: /images/communities/fundacion-veron-logo.webp
 places: [honduras]
 summary:
   en: >-

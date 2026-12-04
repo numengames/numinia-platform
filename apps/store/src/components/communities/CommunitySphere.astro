@@ -14,8 +14,10 @@ import ModelCanvas from './ModelCanvas.astro';
 interface Props {
   id: string;
   name: string;
-  /** A logo: drawn light, on the dark ground this sphere gives it. */
+  /** A logo: drawn light on the dark ground this sphere gives it, or dark/in colour on a light one. */
   logo?: string | undefined;
+  /** The ground under the logo; unset, read from the community's own file (`logoGround`). */
+  logoGround?: 'dark' | 'light' | undefined;
   /** The community's picture, used when it has no logo. */
   image?: { readonly src: string; readonly alt: string } | undefined;
   /** Its mark in 3D (a GLB under /models/); unset, read from the community's own file. */
@@ -25,13 +27,20 @@ interface Props {
 const { id, name, logo, image } = Astro.props;
 // The register holds `model:` of each community's file: a cover that does not pass it still gets it.
 const model = Astro.props.model ?? COMMUNITIES.find((entry) => entry.id === id)?.model;
+// Likewise the ground under its logo: a logo drawn dark or in colour asks for the light one.
+const ground = Astro.props.logoGround ?? COMMUNITIES.find((entry) => entry.id === id)?.logoGround ?? 'dark';
 ---
 
 <aside class="descubre" aria-label={name}>
-  <span class:list={['descubre-bola', { 'con-logo': logo !== undefined, 'con-modelo': model !== undefined }]}>
+  <span
+    class:list={[
+      'descubre-bola',
+      { 'con-logo': logo !== undefined, 'logo-claro': logo !== undefined && ground === 'light', 'con-modelo': model !== undefined },
+    ]}
+  >
     {
       logo !== undefined ? (
-        <img src={logo} alt={name} width="607" height="405" decoding="async" />
+        <img src={logo} alt={name} width="256" height="256" decoding="async" />
       ) : image ? (
         <img src={image.src} alt={image.alt} decoding="async" />
       ) : (
@@ -86,6 +95,10 @@ const model = Astro.props.model ?? COMMUNITIES.find((entry) => entry.id === id)?
   /* A logo sits small in the middle of a dark ground, never cropped. */
   .descubre-bola.con-logo {
     background: #14110f;
+  }
+  /* A logo drawn dark or in colour sits on a light ground instead. */
+  .descubre-bola.con-logo.logo-claro {
+    background: #f9ebdc;
   }
   /* A 3D mark turns on the same dark ground; once it has drawn, it replaces the flat picture. */
   .descubre-bola.con-modelo {

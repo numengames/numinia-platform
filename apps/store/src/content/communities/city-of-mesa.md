@@ -6,6 +6,7 @@ kind:
 does:
   en: It runs the city of Mesa, Arizona, with a smart city programme and an open data portal.
   es: Gobierna la ciudad de Mesa, en Arizona, con un programa de ciudad inteligente y un portal de datos abiertos.
+logo: /images/communities/city-of-mesa-logo.webp
 places: [mesa]
 summary:
   en: >-

@@ -34,6 +34,10 @@ const kinds = JSON.stringify(
 const logos = JSON.stringify(
   Object.fromEntries(REGISTER.flatMap((entry) => (entry.logo === undefined ? [] : [[entry.id, entry.logo]]))),
 );
+// …on a light ground when the logo is drawn dark or in colour (`logoGround: light`).
+const logosLight = JSON.stringify(
+  REGISTER.filter((entry) => entry.logo !== undefined && entry.logoGround === 'light').map((entry) => entry.id),
+);
 const ui = APP_SHELL_UI[locale];
 const panelHref = localeHref(locale, '/panel/');
 ---
@@ -48,6 +52,7 @@ const panelHref = localeHref(locale, '/panel/');
   data-accounts={accounts}
   data-kinds={kinds}
   data-logos={logos}
+  data-logos-light={logosLight}
   data-community={community ?? ''}
   data-house={HOUSE}
   data-folder-label={ui.strip.folder}
@@ -309,6 +314,7 @@ const panelHref = localeHref(locale, '/panel/');
     const isHouse = (square: Square): boolean => (square.community ?? accounts[square.account]) === house;
     const kinds = JSON.parse(strip?.dataset['kinds'] ?? '{}') as Record<string, string>;
     const logos = JSON.parse(strip?.dataset['logos'] ?? '{}') as Record<string, string>;
+    const logosLight = new Set(JSON.parse(strip?.dataset['logosLight'] ?? '[]') as string[]);
     const byDefault = [...list.filter(isHouse), ...list.filter((square) => !isHouse(square))];
     defaults = byDefault.map((square) => square.account);
     for (const square of byDefault) {
@@ -329,6 +335,7 @@ const panelHref = localeHref(locale, '/panel/');
         picture.draggable = false;
         link.replaceChildren(picture);
         link.classList.add('tira-logo');
+        if (of !== null && logosLight.has(of)) link.classList.add('tira-logo-claro');
       }
       link.setAttribute('aria-label', square.name);
       link.dataset['railTip'] = square.name;

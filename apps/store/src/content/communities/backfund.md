@@ -3,6 +3,7 @@ name: BackFund Ventures
 kind:
   en: Investors · deeptech at seed stage
   es: Inversores · deeptech en fase semilla
+logo: /images/communities/backfund-logo.webp
 places: [madrid]
 summary:
   en: >-

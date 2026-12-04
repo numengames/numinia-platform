@@ -6,6 +6,7 @@ kind:
 does:
   en: It makes entertainment experiences with music, play and web3 culture.
   es: Hace experiencias de entretenimiento con música, juego y cultura web3.
+logo: /images/communities/reset-logo.webp
 places: [tba]
 summary:
   en: >-

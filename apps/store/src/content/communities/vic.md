@@ -6,6 +6,8 @@ kind:
 does:
   en: It connects talent, companies and institutions with the real challenges of València.
   es: Conecta talento, empresas e instituciones con los retos reales de València.
+logo: /images/communities/vic-logo.webp
+logoGround: light
 places: [valencia]
 summary:
   en: >-

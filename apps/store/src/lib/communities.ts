@@ -151,10 +151,16 @@ export interface Community {
    */
   readonly does?: Localized | undefined;
   /**
-   * The community's logo, a file under `/images/communities/` drawn light for the
-   * dark round background the cover's sphere and the strip's square give it.
+   * The community's logo, a file under `/images/communities/`, taken as its own
+   * site draws it and shown on the round background of the cover's sphere and the
+   * strip's square (see `logoGround`).
    */
   readonly logo?: string | undefined;
+  /**
+   * The ground the logo sits on: `dark` (the default, also when unset) for a logo drawn
+   * light, `light` for one drawn dark or in colour that would vanish on the dark ground.
+   */
+  readonly logoGround?: LogoGround | undefined;
   readonly links: readonly CommunityLink[];
   readonly state: CommunityState;
   readonly visibility: CommunityVisibility;
@@ -350,6 +356,9 @@ function optModel(raw: Raw, where: string): string | undefined {
   return value;
 }
 
+const LOGO_GROUNDS = ['dark', 'light'] as const;
+export type LogoGround = (typeof LOGO_GROUNDS)[number];
+
 /** A logo is a file of the house's own folder: no address of anyone else's, no path out of it. */
 const LOGO_SHAPE = /^\/images\/communities\/[a-z0-9][a-z0-9._-]*\.(svg|webp|png)$/;
 
@@ -465,6 +474,7 @@ export function parseCommunity(id: string, frontmatter: unknown): Community {
     summary: localized(raw['summary'], `${where}.summary`),
     does: optLocalized(raw, 'does', where),
     logo: optLogo(raw, where),
+    logoGround: oneOf(raw, 'logoGround', LOGO_GROUNDS, 'dark', where),
     links,
     state: oneOf(raw, 'state', ['founder', 'opened'], 'opened', where),
     visibility: oneOf(raw, 'visibility', ['public', 'house'], 'public', where),
