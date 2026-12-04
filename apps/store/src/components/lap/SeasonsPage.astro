@@ -27,6 +27,7 @@ import { formatEur, loadSeasonPass, onSale } from '../../lib/season-pass';
 import { doorStates, NOBODY } from '../../lib/season-progress';
 import Icon from '../chrome/Icon.astro';
 import LapBoard from './LapBoard.astro';
+import LapDoorCards from './LapDoorCards.astro';
 import LapSeasonRuler from './LapSeasonRuler.astro';
 import LapShell from './LapShell.astro';
 
@@ -69,8 +70,9 @@ const b = t.board;
         front — a short entrance on how it is played today, the Session Zero
         board and the season's road — then the season itself, unchanged. */}
     <header class="portada">
-      <p class="etiqueta">{t.sections.seasons}</p>
+      <p class="etiqueta">{b.eyebrow}</p>
       <h1 data-game-title>{b.title}</h1>
+      <p class="lema">{b.lead}</p>
       <p class="intro">{b.intro}</p>
       <ol class="pasos" aria-label={b.stepsLabel}>
         {
@@ -89,8 +91,10 @@ const b = t.board;
     </header>
 
     <LapBoard locale={locale} />
-    <LapSeasonRuler locale={locale} />
 
+    {/* The season once (the Oracle, 2026-12-04: «se repite mucho lo de la
+        temporada»): its name, one paragraph, its rule as the map and progress
+        bar, then the doors — each opens its card — and the pass. */}
     <header class="cabeza">
       <h2 class="temporada">{season.name[locale]}</h2>
       <p class="intro">{s.intro}</p>
@@ -99,9 +103,10 @@ const b = t.board;
       </p>
     </header>
 
+    <LapSeasonRuler locale={locale} />
+
     <div class="estado">
       <p class="letra" data-progress>{s.progress.replace('{n}', '0').replace('{t}', String(total))}</p>
-      <div class="barra" aria-hidden="true"><i data-bar></i></div>
       <p class="letra" data-pass-label>{s.noPass}</p>
     </div>
     <p class="letra" data-signin-hint>{s.signIn}</p>
@@ -155,6 +160,15 @@ const b = t.board;
                 </p>
                 <p class="bloqueo">{s.locked}</p>
                 <p class="enniebla">{s.fog}</p>
+                <button
+                  type="button"
+                  class="ver"
+                  data-open-door={door.id}
+                  aria-haspopup="dialog"
+                  data-metric="season-door-card"
+                >
+                  {b.cards.see}
+                </button>
                 {/* No world address, no link: an anchor without href is not
                     a link, so a locked or unbuilt door can never jump the
                     page to the top. The script sets the href for a pass
@@ -179,6 +193,8 @@ const b = t.board;
         }
       </ol>
     </div>
+
+    <LapDoorCards locale={locale} />
 
     <section class="compra tarjeta" data-season-pass data-on-sale={payable ? 'true' : 'false'}>
       <div class="oferta">
@@ -272,8 +288,6 @@ const b = t.board;
         .replace('{n}', String(crossed))
         .replace('{t}', String(total));
     }
-    const bar = root.querySelector<HTMLElement>('[data-bar]');
-    if (bar) bar.style.width = `${total ? (crossed / total) * 100 : 0}%`;
     const label = root.querySelector('[data-pass-label]');
     if (label) label.textContent = (p.hasPass ? root.dataset.labelPass : root.dataset.labelNopass) ?? '';
     const hint = root.querySelector<HTMLElement>('[data-signin-hint]');
@@ -398,6 +412,30 @@ const b = t.board;
       visibility: hidden;
     }
   }
+  /* What Numinia is: one line, larger, before the plain paragraph. */
+  .lema {
+    font-size: 1.44rem;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    max-width: 34ch;
+    margin: 0 0 var(--s2);
+    color: var(--texto);
+  }
+  .ver {
+    all: unset;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+    margin-top: var(--s1);
+    font-size: 0.75rem;
+    color: var(--enlace);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ver:focus-visible {
+    outline: 2px solid var(--turquesa);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
   .intro {
     color: var(--texto-2);
     max-width: 60ch;
@@ -464,24 +502,10 @@ const b = t.board;
   .estado {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--s3);
-    margin: var(--s5) 0 var(--s2);
+    margin: var(--s4) 0 var(--s2);
   }
-  .barra {
-    flex: 1;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--linea);
-    overflow: hidden;
-  }
-  .barra i {
-    display: block;
-    width: 0;
-    height: 100%;
-    background: var(--turquesa);
-    transition: width 0.3s;
-  }
-
   /* ── The track ─────────────────────────────────────────────────── */
   .pista {
     overflow-x: auto;

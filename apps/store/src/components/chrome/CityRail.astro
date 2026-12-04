@@ -70,9 +70,10 @@ const soon = next[0];
 const inside = JSON.stringify({ one: words.insideOne, many: words.insideMany });
 // «El juego» (2026-12-01): the city's game lives with the city, not with you.
 const lap = LAP_UI[locale];
+// The game you play first, the role game's book below it (the Oracle, 2026-12-04).
 const GAME = [
-  { id: 'codex', path: '/lap/codex/', icon: 'book-open', label: lap.sections.codex },
   { id: 'seasons', path: '/lap/seasons/', icon: 'flame', label: lap.sections.seasons },
+  { id: 'codex', path: '/lap/codex/', icon: 'book-open', label: lap.sections.codex },
 ] as const;
 ---
 

@@ -285,10 +285,11 @@ function cityItems(w: Words): readonly MenuItem[] {
     item('communities', '/communities/', 'users-three', w.communities),
     item('encounters', '/calendar/', 'calendar-blank', w.encounters),
     item('worlds', '/mundos/', 'planet', w.worlds),
-    item('codex', '/lap/codex/', 'book-open', w.rpg, 'game'),
     item('character', '/lap/character/', 'user', w.character, 'game'),
     // The video game: its season today; what comes of the game hangs here.
     item('videogame', '/lap/seasons/', 'game-controller', w.videogame, 'game'),
+    // The role game's book, below the game you play (the Oracle, 2026-12-04).
+    item('codex', '/lap/codex/', 'book-open', w.rpg, 'game'),
     // The platform's management hangs from the city it runs (2026-12-03): at the foot, for
     // whoever runs the platform — an Oracle here, the owner of a downloaded install — and an
     // Archon, who opens on the census.

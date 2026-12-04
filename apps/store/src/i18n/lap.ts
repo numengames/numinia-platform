@@ -4,7 +4,7 @@
  * identity option NAMES come localized from @numinia/domain, not from here.
  */
 
-import type { SupportedLocale } from '@numinia/domain';
+import type { PuzzleType, SupportedLocale } from '@numinia/domain';
 import type { SheetLabels } from '../components/lap/sheet/sheet-props';
 
 export interface LapMessages {
@@ -93,7 +93,11 @@ export interface LapMessages {
   };
   /** The game board on the LAP's front page («Las Puertas de Numinia», 2026-12-03). */
   readonly board: {
+    /** Above the title: the menu's name for the page. */
+    readonly eyebrow: string;
     readonly title: string;
+    /** What Numinia is, in one line (after the 2024 numen.games page). */
+    readonly lead: string;
     readonly intro: string;
     readonly stepsLabel: string;
     /** How the game is played on the platform today: three steps, each with when it works. */
@@ -109,14 +113,27 @@ export interface LapMessages {
     readonly guideText: string;
     readonly chest: string;
     readonly challenge: string;
-    readonly rulerTitle: string;
-    readonly rulerText: string;
-    /** `{m}` minutes, `{n}` adventures. */
-    readonly rulerTotal: string;
+    /** Under the rule, at rest: what a stretch measures and that a stop opens its door. */
+    readonly rulerHint: string;
     /** `{i}` order, `{name}` adventure, `{m}` minutes. */
     readonly rulerStop: string;
     readonly rulerDone: string;
     readonly rulerNext: string;
+    /** The doors seen up close: a side panel of cards, one per door. */
+    readonly cards: {
+      readonly label: string;
+      readonly see: string;
+      readonly close: string;
+      readonly prev: string;
+      readonly next: string;
+      /** `{i}` order, `{t}` doors. */
+      readonly position: string;
+      readonly fogText: string;
+      readonly loot: string;
+      /** `{m}` minutes. */
+      readonly minutes: string;
+    };
+    readonly puzzles: Readonly<Record<PuzzleType, string>>;
   };
   readonly stats: {
     readonly title: string;
@@ -463,8 +480,10 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     emptySeasons: 'Temporada I: ocho puertas abiertas a todos y un pase con el botín premium.',
     board: {
       title: 'Las Puertas de Numinia',
+      eyebrow: 'Videojuego',
+      lead: 'Numinia no es solo una ciudad: es un sueño que se juega.',
       intro:
-        'Un juego de enigmas, misiones y desafíos en mundos 3D que se abren en el navegador. Empieza en la Sesión Cero y sigue por las puertas de la temporada.',
+        'Un juego de enigmas, misiones y desafíos en mundos 3D que se abren en el navegador. Un portal de portales, donde la lógica y la magia se mezclan y la historia y el mito siguen el mismo camino.',
       stepsLabel: 'Cómo se juega',
       steps: [
         {
@@ -478,8 +497,8 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
           when: 'En construcción',
         },
         {
-          title: 'Juega la Temporada I',
-          text: 'Ocho aventuras, cada una en su mundo 3D. Cada puerta que cruzas te da su botín.',
+          title: 'Abre las ocho puertas',
+          text: 'Cada una es un mundo con su enigma y su botín. Abajo puedes verlas de cerca.',
           when: 'Aún sin fechas',
         },
       ],
@@ -491,12 +510,30 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
         'Cada gremio guarda un umbral. Toca uno para ver su lema y sus dos sellos: uno está en un cofre y el otro tras un desafío.',
       chest: 'en el cofre',
       challenge: 'tras el desafío',
-      rulerTitle: 'El camino de la temporada',
-      rulerText: 'Cada tramo mide lo que dura su aventura.',
-      rulerTotal: '{m} minutos de juego en {n} aventuras',
       rulerStop: '{i} · {name} — {m} minutos',
       rulerDone: 'cruzada',
       rulerNext: 'la siguiente',
+      rulerHint: 'Cada tramo mide lo que dura su aventura. Toca una parada para ver su puerta.',
+      cards: {
+        label: 'Las puertas de la temporada',
+        see: 'Ver de cerca',
+        close: 'Cerrar',
+        prev: 'Puerta anterior',
+        next: 'Puerta siguiente',
+        position: 'Puerta {i} de {t}',
+        fogText: 'Su nombre y su enigma se desvelan cuando cruzas la puerta anterior.',
+        loot: 'Lo que te llevas',
+        minutes: '{m} minutos',
+      },
+      puzzles: {
+        hieroglyph: 'Jeroglíficos',
+        logic: 'Lógica',
+        'brain-puzzle': 'Rompecabezas',
+        'visual-acuity': 'Agudeza visual',
+        'escape-room': 'Sala de escape',
+        'easter-egg': 'Secreto escondido',
+        maze: 'Laberinto',
+      },
     },
     season: {
       intro:
@@ -723,8 +760,10 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     emptySeasons: 'Season I: eight doors open to all, and a pass with the premium rewards.',
     board: {
       title: 'The Gates of Numinia',
+      eyebrow: 'Video game',
+      lead: 'Numinia is not just a city: it is a dream you can play.',
       intro:
-        'A game of riddles, quests and challenges in 3D worlds that open in your browser. It starts at Session Zero and goes on through the doors of the season.',
+        'A game of enigmas, missions and challenges in 3D worlds that open in the browser. A portal of portals, where logic and magic mix and history and myth walk the same road.',
       stepsLabel: 'How it is played',
       steps: [
         {
@@ -738,8 +777,8 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
           when: 'Under construction',
         },
         {
-          title: 'Play Season I',
-          text: 'Eight adventures, each in its own 3D world. Every door you cross gives you its loot.',
+          title: 'Open the eight doors',
+          text: 'Each one is a world with its enigma and its reward. You can look at them closely below.',
           when: 'No dates yet',
         },
       ],
@@ -751,12 +790,30 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
         'Each guild keeps a threshold. Tap one to see its motto and its two seals: one is in a chest, the other behind a challenge.',
       chest: 'in the chest',
       challenge: 'behind the challenge',
-      rulerTitle: 'The road of the season',
-      rulerText: 'Each stretch is as long as its adventure.',
-      rulerTotal: '{m} minutes of play in {n} adventures',
       rulerStop: '{i} · {name} — {m} minutes',
       rulerDone: 'crossed',
       rulerNext: 'next',
+      rulerHint: 'Each stretch is as long as its adventure. Tap a stop to see its door.',
+      cards: {
+        label: "The season's doors",
+        see: 'Look closer',
+        close: 'Close',
+        prev: 'Previous door',
+        next: 'Next door',
+        position: 'Door {i} of {t}',
+        fogText: 'Its name and its enigma come out of the fog when you cross the door before it.',
+        loot: 'What you take',
+        minutes: '{m} minutes',
+      },
+      puzzles: {
+        hieroglyph: 'Hieroglyphs',
+        logic: 'Logic',
+        'brain-puzzle': 'Brain puzzle',
+        'visual-acuity': 'Visual acuity',
+        'escape-room': 'Escape room',
+        'easter-egg': 'Hidden secret',
+        maze: 'Maze',
+      },
     },
     season: {
       intro:
@@ -979,8 +1036,10 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     emptySeasons: 'シーズンI:誰にでも開かれた8つの扉と、プレミアム報酬付きのパス。',
     board: {
       title: 'ヌミニアの門',
+      eyebrow: 'ビデオゲーム',
+      lead: 'ヌミニアはただの都市ではない。遊べる夢だ。',
       intro:
-        'ブラウザで開く3Dの世界で遊ぶ、謎とクエストと挑戦のゲーム。セッションゼロから始まり、シーズンの扉へと続きます。',
+        'ブラウザで開く3Dの世界で、謎とミッションと挑戦に挑むゲーム。論理と魔法が混ざり合い、歴史と神話が同じ道をたどる、扉の中の扉。',
       stepsLabel: '遊び方',
       steps: [
         {
@@ -994,8 +1053,8 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
           when: '準備中',
         },
         {
-          title: 'シーズンIを遊ぶ',
-          text: '八つの冒険、それぞれが自分の3Dの世界に。越えた扉ごとに戦利品が手に入ります。',
+          title: '八つの扉を開ける',
+          text: 'どの扉も、謎と報酬を持つひとつの世界。下で近くから見られます。',
           when: '日程未定',
         },
       ],
@@ -1007,12 +1066,30 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
         '各ギルドが一つの門を守ります。門を選ぶと、その銘と二つの印章が見られます。一つは宝箱に、もう一つは挑戦の先に。',
       chest: '宝箱の中',
       challenge: '挑戦の先',
-      rulerTitle: 'シーズンの道のり',
-      rulerText: '各区間の長さは、その冒険にかかる時間です。',
-      rulerTotal: '{n}つの冒険で{m}分のプレイ',
       rulerStop: '{i} · {name} — {m}分',
       rulerDone: '通過済み',
       rulerNext: '次',
+      rulerHint: '各区間の長さは冒険にかかる時間です。区切りに触れると、その扉が見られます。',
+      cards: {
+        label: 'シーズンの扉',
+        see: '近くで見る',
+        close: '閉じる',
+        prev: '前の扉',
+        next: '次の扉',
+        position: '扉 {i} / {t}',
+        fogText: '名前と謎は、前の扉をくぐると霧の中から現れます。',
+        loot: '手に入るもの',
+        minutes: '{m} 分',
+      },
+      puzzles: {
+        hieroglyph: 'ヒエログリフ',
+        logic: '論理',
+        'brain-puzzle': '頭脳パズル',
+        'visual-acuity': '視覚の鋭さ',
+        'escape-room': '脱出ゲーム',
+        'easter-egg': '隠された秘密',
+        maze: '迷路',
+      },
     },
     season: {
       intro:
@@ -1228,8 +1305,10 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     emptySeasons: '시즌 I: 누구에게나 열린 여덟 개의 문과 프리미엄 보상이 담긴 패스.',
     board: {
       title: '누미니아의 문',
+      eyebrow: '비디오 게임',
+      lead: '누미니아는 그저 도시가 아니다. 플레이하는 꿈이다.',
       intro:
-        '브라우저에서 열리는 3D 세계에서 즐기는 수수께끼, 퀘스트, 도전의 게임. 세션 제로에서 시작해 시즌의 문들로 이어진다.',
+        '브라우저에서 열리는 3D 세계의 수수께끼와 임무, 도전의 게임. 논리와 마법이 섞이고 역사와 신화가 같은 길을 걷는, 문들의 문.',
       stepsLabel: '플레이 방법',
       steps: [
         { title: '들어가기', text: '계정으로 들어오면 첫 랭크인 유랑자로 시작한다.', when: '오늘' },
@@ -1239,8 +1318,8 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
           when: '준비 중',
         },
         {
-          title: '시즌 I 플레이',
-          text: '여덟 개의 모험, 각자의 3D 세계에서. 건넌 문마다 전리품을 얻는다.',
+          title: '여덟 개의 문을 열어라',
+          text: '문마다 수수께끼와 보상을 품은 세계가 있다. 아래에서 가까이 볼 수 있다.',
           when: '일정 미정',
         },
       ],
@@ -1252,12 +1331,30 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
         '길드마다 문 하나를 지킨다. 문을 고르면 그 문구와 두 개의 인장이 보인다. 하나는 보물 상자에, 다른 하나는 도전 너머에.',
       chest: '보물 상자 안',
       challenge: '도전 너머',
-      rulerTitle: '시즌의 길',
-      rulerText: '각 구간의 길이는 그 모험에 걸리는 시간이다.',
-      rulerTotal: '모험 {n}개, 플레이 {m}분',
       rulerStop: '{i} · {name} — {m}분',
       rulerDone: '건넘',
       rulerNext: '다음',
+      rulerHint: '구간의 길이는 모험에 걸리는 시간이다. 정거장을 누르면 그 문을 볼 수 있다.',
+      cards: {
+        label: '시즌의 문들',
+        see: '가까이 보기',
+        close: '닫기',
+        prev: '이전 문',
+        next: '다음 문',
+        position: '문 {i} / {t}',
+        fogText: '이름과 수수께끼는 앞의 문을 건너면 안개 속에서 드러난다.',
+        loot: '얻는 것',
+        minutes: '{m}분',
+      },
+      puzzles: {
+        hieroglyph: '상형문자',
+        logic: '논리',
+        'brain-puzzle': '두뇌 퍼즐',
+        'visual-acuity': '시각 예리함',
+        'escape-room': '방탈출',
+        'easter-egg': '숨겨진 비밀',
+        maze: '미로',
+      },
     },
     season: {
       intro:
@@ -1515,8 +1612,10 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     emptySeasons: 'Temporada I: oito portas abertas a todos e um passe com as recompensas premium.',
     board: {
       title: 'Os Portões de Numinia',
+      eyebrow: 'Videogame',
+      lead: 'Numinia não é só uma cidade: é um sonho que se joga.',
       intro:
-        'Um jogo de enigmas, missões e desafios em mundos 3D que abrem no navegador. Começa na Sessão Zero e segue pelas portas da temporada.',
+        'Um jogo de enigmas, missões e desafios em mundos 3D que se abrem no navegador. Um portal de portais, onde a lógica e a magia se misturam e a história e o mito seguem o mesmo caminho.',
       stepsLabel: 'Como se joga',
       steps: [
         {
@@ -1530,8 +1629,8 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
           when: 'Em construção',
         },
         {
-          title: 'Jogue a Temporada I',
-          text: 'Oito aventuras, cada uma em seu mundo 3D. Cada porta que você atravessa dá o seu espólio.',
+          title: 'Abra as oito portas',
+          text: 'Cada uma é um mundo com seu enigma e sua recompensa. Abaixo você pode vê-las de perto.',
           when: 'Ainda sem datas',
         },
       ],
@@ -1543,12 +1642,30 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
         'Cada guilda guarda um umbral. Toque em um para ver seu lema e seus dois selos: um está num baú, o outro depois de um desafio.',
       chest: 'no baú',
       challenge: 'depois do desafio',
-      rulerTitle: 'O caminho da temporada',
-      rulerText: 'Cada trecho mede o que dura a sua aventura.',
-      rulerTotal: '{m} minutos de jogo em {n} aventuras',
       rulerStop: '{i} · {name} — {m} minutos',
       rulerDone: 'atravessada',
       rulerNext: 'a próxima',
+      rulerHint: 'Cada trecho mede o que dura sua aventura. Toque uma parada para ver sua porta.',
+      cards: {
+        label: 'As portas da temporada',
+        see: 'Ver de perto',
+        close: 'Fechar',
+        prev: 'Porta anterior',
+        next: 'Próxima porta',
+        position: 'Porta {i} de {t}',
+        fogText: 'Seu nome e seu enigma saem da névoa quando você cruza a porta anterior.',
+        loot: 'O que você leva',
+        minutes: '{m} minutos',
+      },
+      puzzles: {
+        hieroglyph: 'Hieróglifos',
+        logic: 'Lógica',
+        'brain-puzzle': 'Quebra-cabeça',
+        'visual-acuity': 'Acuidade visual',
+        'escape-room': 'Sala de fuga',
+        'easter-egg': 'Segredo escondido',
+        maze: 'Labirinto',
+      },
     },
     season: {
       intro:

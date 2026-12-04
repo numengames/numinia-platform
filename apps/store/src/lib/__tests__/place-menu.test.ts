@@ -28,14 +28,14 @@ describe('the city', () => {
       'communities',
       'encounters',
       'worlds',
-      'codex',
       'character',
       'videogame',
+      'codex',
       'platform',
       'platform-archon',
     ]);
     expect(ids('/', 'main')).toEqual(['now', 'communities', 'encounters', 'worlds']);
-    expect(ids('/', 'game')).toEqual(['codex', 'character', 'videogame']);
+    expect(ids('/', 'game')).toEqual(['character', 'videogame', 'codex']);
     expect(placeOf('es', '/lap/seasons/')).toMatchObject({ kind: 'city', current: 'videogame' });
     // The platform's management hangs at the city's foot, for the ranks that run it.
     expect(ids('/', 'foot')).toEqual(['platform', 'platform-archon']);

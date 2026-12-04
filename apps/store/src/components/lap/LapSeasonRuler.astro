@@ -4,13 +4,14 @@
  * timeline): fine marks, one long stroke per adventure, and the crossed part
  * in a Verdemar dot screen. Each stretch is as long as its adventure takes,
  * so the rule reads as time to play. A stop says its name, its minutes and
- * its state on hover, focus or tap.
+ * its state on hover or focus; a click opens its door's card (LapDoorCards).
+ * A door still in the fog keeps its name hidden, as in the doors below.
  *
- * It heads the video game's page (Temporadas), above the doors and the pass.
+ * It is the season's map on the video game's page, under the season's name.
  * The HTML is the newcomer's view; the script asks /api/seasons/progress
  * (the same read as the doors below: what the wallet holds) and redraws it.
  */
-import { SEASON_ONE, seasonMinutes, type SupportedLocale } from '@numinia/domain';
+import { SEASON_ONE, type SupportedLocale } from '@numinia/domain';
 import { LAP_UI } from '../../i18n/lap';
 import { rulerStops } from '../../lib/lap-board';
 import { doorStates, NOBODY } from '../../lib/season-progress';
@@ -28,19 +29,18 @@ const states = doorStates(season, NOBODY);
 const stops = rulerStops(doors).map((stop, index) => {
   const door = doors[index];
   const name = door ? door.name[locale] : '';
+  const label = (shown: string): string =>
+    b.rulerStop.replace('{i}', String(stop.order)).replace('{name}', shown).replace('{m}', String(stop.minutes));
   return {
     ...stop,
     name,
     state: states[index] ?? 'current',
-    label: b.rulerStop
-      .replace('{i}', String(stop.order))
-      .replace('{name}', name)
-      .replace('{m}', String(stop.minutes)),
+    label: label(name),
+    // In the fog the stop says its number and minutes, not its name.
+    fogLabel: label('?'),
   };
 });
-const total = b.rulerTotal
-  .replace('{m}', String(seasonMinutes(season)))
-  .replace('{n}', String(doors.length));
+const total = b.rulerHint;
 const words = JSON.stringify({
   done: b.rulerDone,
   next: b.rulerNext,
@@ -50,13 +50,6 @@ const words = JSON.stringify({
 ---
 
 <section class="regla-temporada" data-lap-ruler data-words={words} data-total={total}>
-  <header>
-    <div>
-      <p class="etiqueta">{season.name[locale]}</p>
-      <h2>{b.rulerTitle}</h2>
-      <p class="sub">{b.rulerText}</p>
-    </div>
-  </header>
   <div class="regla" data-ruler>
     <div class="linea" aria-hidden="true"></div>
     <div class="finas" aria-hidden="true"></div>
@@ -71,8 +64,11 @@ const words = JSON.stringify({
           data-stop={stop.id}
           data-state={stop.state}
           data-label={stop.label}
+          data-label-fog={stop.fogLabel}
+          data-open-door={stop.id}
           data-metric="lap-season-stop"
-          aria-label={stop.label}
+          aria-label={stop.state === 'fog' ? stop.fogLabel : stop.label}
+          aria-haspopup="dialog"
         >
           <span class="n">
             {stop.order}
@@ -120,12 +116,12 @@ const words = JSON.stringify({
               : button.dataset['stop'] === next
                 ? words.next
                 : '';
-      note.textContent = tail ? `${button.dataset['label'] ?? ''} · ${tail}` : (button.dataset['label'] ?? '');
+      const label = (state === 'fog' ? button.dataset['labelFog'] : button.dataset['label']) ?? '';
+      note.textContent = tail ? `${label} · ${tail}` : label;
     };
     for (const button of buttons) {
       button.addEventListener('mouseenter', () => say(button));
       button.addEventListener('focus', () => say(button));
-      button.addEventListener('click', () => say(button));
       button.addEventListener('mouseleave', () => (note.textContent = rest));
       button.addEventListener('blur', () => (note.textContent = rest));
     }
@@ -146,7 +142,9 @@ const words = JSON.stringify({
       next = crossed ? (progress.doors.find((door) => door.state === 'current')?.id ?? '') : '';
       for (const button of buttons) {
         const id = button.dataset['stop'] ?? '';
-        button.dataset['state'] = states[id] ?? button.dataset['state'] ?? '';
+        const state = states[id] ?? button.dataset['state'] ?? '';
+        button.dataset['state'] = state;
+        button.setAttribute('aria-label', (state === 'fog' ? button.dataset['labelFog'] : button.dataset['label']) ?? '');
         button.classList.toggle('ahora', id === next);
       }
     };
@@ -167,28 +165,7 @@ const words = JSON.stringify({
 <style>
   .regla-temporada {
     container-type: inline-size;
-    margin-top: var(--s6);
-  }
-  header {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--s3);
-    flex-wrap: wrap;
-    margin-bottom: var(--s4);
-  }
-  header .etiqueta {
-    margin: 0;
-  }
-  h2 {
-    margin: 6px 0 0;
-    font-size: 1.3rem;
-    font-weight: 500;
-  }
-  .sub {
-    margin: 4px 0 0;
-    color: var(--texto-2);
-    font-size: 0.95rem;
+    margin-top: var(--s4);
   }
   .regla {
     position: relative;
@@ -282,6 +259,9 @@ const words = JSON.stringify({
     border-radius: 2px;
   }
   .nombre {
+    display: none;
+  }
+  .parada[data-state='fog'] .nombre {
     display: none;
   }
   @container (min-width: 36rem) {
