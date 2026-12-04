@@ -1,0 +1,1 @@
+- FIX — A community's page no longer offers «Seguir» to someone who already belongs to it: following is for those outside. Everyone else still sees the button.
