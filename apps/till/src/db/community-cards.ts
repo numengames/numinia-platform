@@ -6,16 +6,23 @@
  * Every argument comes from numinia.com and is read as untrusted.
  */
 
-import { readWallet } from '../lib/accounts';
+import { readAccountId, readWallet } from '../lib/accounts';
 import {
   COMMUNITY_CARD_PROBLEMS,
+  COMMUNITY_LOGO_TYPES,
+  readCardCommunityId,
+  readCardDoes,
   readCardLinks,
   readCardPlaces,
   readCommunityCard,
+  readCommunityFace,
+  readLogoKey,
+  readLogoUpload,
   type CommunityCard,
+  type CommunityLogoType,
 } from '../lib/community-cards';
 import { ORG_PROBLEMS, readHouse } from '../lib/organizations';
-import { refuse, type Refusal } from './accounts';
+import { enter, lacking, refuse, type Refusal } from './accounts';
 import { column, instant, text, type Row, type TillDatabase } from './repository';
 
 export type CommunityCardsAnswer = { readonly ok: true; readonly cards: CommunityCard[] };
@@ -34,7 +41,7 @@ const UPSERT_CARD = `
          edited_by = excluded.edited_by, edited_at = excluded.edited_at`;
 
 const COLUMNS = `community_id, name, kind_es, kind_en, summary_es, summary_en,
-  places, links, published, edited_by, edited_at`;
+  places, links, published, does_es, does_en, logo, edited_by, edited_at`;
 const SELECT_ALL = `SELECT ${COLUMNS} FROM community_cards ORDER BY community_id`;
 const SELECT_PUBLISHED = `SELECT ${COLUMNS} FROM community_cards WHERE published = 1 ORDER BY community_id`;
 
@@ -48,7 +55,16 @@ function cardOf(row: Row): CommunityCard {
   const places = readCardPlaces(parsed(row, 'places'));
   const links = readCardLinks(parsed(row, 'links'));
   const published = column(row, 'published');
-  if (places === undefined || links === undefined || (published !== 0 && published !== 1)) {
+  const does = readCardDoes({ es: column(row, 'does_es'), en: column(row, 'does_en') });
+  const stored = column(row, 'logo');
+  const logo = stored === null ? null : readLogoKey(stored);
+  if (
+    places === undefined ||
+    links === undefined ||
+    does === undefined ||
+    (published !== 0 && published !== 1) ||
+    logo === undefined
+  ) {
     throw new TypeError('till database: community card is not what the schema promises');
   }
   return {
@@ -59,6 +75,8 @@ function cardOf(row: Row): CommunityCard {
     places,
     links,
     published: published === 1,
+    does,
+    logo,
     editedBy: text(row, 'edited_by'),
     editedAt: instant(row, 'edited_at'),
   };
@@ -115,14 +133,216 @@ export async function putCommunityCard(
       editedAt,
     )
     .run();
-  return {
-    ok: true,
-    card: {
-      ...card,
-      places: [...card.places],
-      links: card.links.map((link) => ({ ...link })),
-      editedBy: wallet,
-      editedAt,
-    },
-  };
+  return { ok: true, card: await cardWritten(db, card.communityId) };
+}
+
+const SELECT_ONE = `SELECT ${COLUMNS} FROM community_cards WHERE community_id = ?1`;
+
+/** The card just written, read back as the schema keeps it (the face columns included). */
+async function cardWritten(db: TillDatabase, communityId: string): Promise<CommunityCard> {
+  const row = await db.prepare(SELECT_ONE).bind(communityId).first<Row>();
+  if (row === null)
+    throw new TypeError('till database: the community card just written is missing');
+  return cardOf(row);
+}
+
+// ---- The face, written by whoever runs the community (migration 0030) -------------------------
+
+const UPSERT_FACE = `
+  INSERT INTO community_cards (
+    community_id, name, kind_es, kind_en, summary_es, summary_en,
+    places, links, published, does_es, does_en, logo, edited_by, edited_at
+  ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+  ON CONFLICT (community_id) DO UPDATE
+     SET kind_es = excluded.kind_es, kind_en = excluded.kind_en,
+         summary_es = excluded.summary_es, summary_en = excluded.summary_en,
+         links = excluded.links, does_es = excluded.does_es, does_en = excluded.does_en,
+         logo = excluded.logo, edited_by = excluded.edited_by, edited_at = excluded.edited_at`;
+
+/** Every picture of the community but the one the face now names: an upload never saved goes with it. */
+const DROP_OTHER_LOGOS = `DELETE FROM community_logos WHERE community_id = ?1 AND key IS NOT ?2`;
+
+const HAS_LOGO = `SELECT 1 AS found FROM community_logos WHERE community_id = ?1 AND key = ?2`;
+
+const UPSERT_LOGO = `
+  INSERT INTO community_logos (community_id, key, content_type, size_bytes, data, uploaded_by, uploaded_at)
+  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+  ON CONFLICT (community_id, key) DO UPDATE SET uploaded_by = excluded.uploaded_by, uploaded_at = excluded.uploaded_at`;
+
+/** At most three pictures kept per community besides the one its card names: the latest uploads. */
+const PRUNE_LOGOS = `
+  DELETE FROM community_logos
+   WHERE community_id = ?1
+     AND key IS NOT (SELECT logo FROM community_cards WHERE community_id = ?1)
+     AND key NOT IN (
+       SELECT key FROM community_logos WHERE community_id = ?1
+        ORDER BY uploaded_at DESC, key LIMIT 3)`;
+
+const SELECT_LOGO = `SELECT content_type, data FROM community_logos WHERE community_id = ?1 AND key = ?2`;
+
+/**
+ * Who may write a community's face: the house — which writes any card, with
+ * or without a team behind the community — or whoever holds
+ * `manage-organization` in the community's own team, `accountId`, which the
+ * store derives from the register, never from the browser. The same entrance
+ * as the panel's settings: `enter` knows the team, its roles and who holds
+ * them, and a wallet that is nobody there gets «not a member».
+ */
+async function mayManage(
+  db: TillDatabase,
+  wallet: string,
+  accountId: string,
+  house: boolean,
+): Promise<Refusal | null> {
+  if (house) return null;
+  const entered = await enter(db, wallet, accountId, false);
+  return 'problems' in entered ? entered : lacking(entered, 'manage-organization');
+}
+
+/**
+ * `AccountDesk.editCommunityFace`: whoever runs the community (the house, or
+ * a holder of `manage-organization` in `accountId`) writes what its public
+ * face says — the sentence on what it does, its kind, its summary, its links
+ * and its logo — and nothing else. A card that exists keeps its name, places
+ * and publication; a community with no card yet gets one from the `base` the
+ * store read in the register. Saving drops the community's other pictures.
+ */
+export async function editCommunityFace(
+  db: TillDatabase,
+  sentWallet: unknown,
+  sentHouse: unknown,
+  sentAccount: unknown,
+  sentFace: unknown,
+  now: Date,
+): Promise<CommunityCardAnswer> {
+  const wallet = readWallet(sentWallet);
+  const house = readHouse(sentHouse);
+  const accountId = readAccountId(sentAccount);
+  const read = readCommunityFace(sentFace);
+  if (wallet === undefined || house === undefined || accountId === undefined || !read.ok) {
+    return refuse(
+      ...(wallet === undefined ? [COMMUNITY_CARD_PROBLEMS.wallet] : []),
+      ...(house === undefined ? [ORG_PROBLEMS.house] : []),
+      ...(accountId === undefined ? [COMMUNITY_CARD_PROBLEMS.account] : []),
+      ...(read.ok ? [] : read.problems),
+    );
+  }
+  const refused = await mayManage(db, wallet, accountId, house);
+  if (refused !== null) return refused;
+  const { face } = read;
+  if (face.logo !== null) {
+    const found = await db.prepare(HAS_LOGO).bind(face.communityId, face.logo).first<Row>();
+    if (found === null) return refuse(COMMUNITY_CARD_PROBLEMS.noLogo);
+  }
+  await db.batch([
+    db
+      .prepare(UPSERT_FACE)
+      .bind(
+        face.communityId,
+        face.base.name,
+        face.kind.es,
+        face.kind.en,
+        face.summary.es,
+        face.summary.en,
+        JSON.stringify(face.base.places),
+        JSON.stringify(face.links),
+        face.base.published,
+        face.does.es,
+        face.does.en,
+        face.logo,
+        wallet,
+        now.toISOString(),
+      ),
+    db.prepare(DROP_OTHER_LOGOS).bind(face.communityId, face.logo),
+  ]);
+  return { ok: true, card: await cardWritten(db, face.communityId) };
+}
+
+export type CommunityLogoPutAnswer =
+  { readonly ok: true; readonly key: string; readonly size: number } | Refusal;
+
+/**
+ * `AccountDesk.putCommunityLogo`: whoever may manage the community (as in
+ * `editCommunityFace`) uploads a picture for it — a type and base64 of at
+ * most 200 KB, PNG, JPEG or WebP by its own signature. It is kept under its
+ * content's key and shown only once a saved face names it.
+ */
+export async function putCommunityLogo(
+  db: TillDatabase,
+  sentWallet: unknown,
+  sentHouse: unknown,
+  sentAccount: unknown,
+  sentCommunity: unknown,
+  sentType: unknown,
+  sentData: unknown,
+  now: Date,
+): Promise<CommunityLogoPutAnswer> {
+  const wallet = readWallet(sentWallet);
+  const house = readHouse(sentHouse);
+  const accountId = readAccountId(sentAccount);
+  const communityId = readCardCommunityId(sentCommunity);
+  const upload = await readLogoUpload(sentType, sentData);
+  if (
+    wallet === undefined ||
+    house === undefined ||
+    accountId === undefined ||
+    communityId === undefined ||
+    upload === undefined
+  ) {
+    return refuse(
+      ...(wallet === undefined ? [COMMUNITY_CARD_PROBLEMS.wallet] : []),
+      ...(house === undefined ? [ORG_PROBLEMS.house] : []),
+      ...(accountId === undefined ? [COMMUNITY_CARD_PROBLEMS.account] : []),
+      ...(communityId === undefined ? [COMMUNITY_CARD_PROBLEMS.community] : []),
+      ...(upload === undefined ? [COMMUNITY_CARD_PROBLEMS.upload] : []),
+    );
+  }
+  const refused = await mayManage(db, wallet, accountId, house);
+  if (refused !== null) return refused;
+  await db.batch([
+    db
+      .prepare(UPSERT_LOGO)
+      .bind(
+        communityId,
+        upload.key,
+        upload.contentType,
+        upload.size,
+        upload.data,
+        wallet,
+        now.toISOString(),
+      ),
+    db.prepare(PRUNE_LOGOS).bind(communityId),
+  ]);
+  return { ok: true, key: upload.key, size: upload.size };
+}
+
+export type CommunityLogoAnswer =
+  | {
+      readonly ok: true;
+      readonly contentType: CommunityLogoType;
+      readonly data: string;
+    }
+  | Refusal;
+
+/** `AccountDesk.communityLogo`: public — one picture of a community, by its key, as base64. */
+export async function communityLogo(
+  db: TillDatabase,
+  sentCommunity: unknown,
+  sentKey: unknown,
+): Promise<CommunityLogoAnswer> {
+  const communityId = readCardCommunityId(sentCommunity);
+  const key = readLogoKey(sentKey);
+  if (communityId === undefined || key === undefined) {
+    return refuse(
+      ...(communityId === undefined ? [COMMUNITY_CARD_PROBLEMS.community] : []),
+      ...(key === undefined ? [COMMUNITY_CARD_PROBLEMS.logoKey] : []),
+    );
+  }
+  const row = await db.prepare(SELECT_LOGO).bind(communityId, key).first<Row>();
+  if (row === null) return refuse(COMMUNITY_CARD_PROBLEMS.noLogo);
+  const contentType = text(row, 'content_type');
+  const known = COMMUNITY_LOGO_TYPES.find((type) => type === contentType);
+  if (known === undefined)
+    throw new TypeError('till database: logo type is not what the schema promises');
+  return { ok: true, contentType: known, data: text(row, 'data') };
 }
