@@ -28,21 +28,21 @@ const LEGACY = (legacyBook as unknown as { readonly worlds: Legacy }).worlds;
  * one CI and the screenshots read, or — with FLEET_FIXTURE=local, the local
  * twin — the house's own three servers as written data
  * (fixtures/worlds/fleet-local.json). Neither reads a machine. The city's
- * own list (below) keeps the hermetic fleet, whose worlds the fixture's
- * communities hold.
+ * own list (below) reads the same one: in the local twin a community's home
+ * (the portfolio, Vic…) lives in the local fleet, and a world page that read
+ * the hermetic fleet answered 404 for it.
  */
 export const fixtureFleetData = (): unknown =>
   process.env.FLEET_FIXTURE === 'local' ? localFleet : fixtureFleet;
 
-const FIXTURE = fixtureFleet as unknown as {
-  readonly machines: readonly MachineView[];
-  readonly legacy: Legacy;
-};
-
 /** The fleet's machines and the hand-run worlds, as the room reads them. */
 async function fleet(): Promise<{ views: readonly MachineView[]; legacy: Legacy }> {
   if (process.env.DATA_SOURCE === 'fixture') {
-    return { views: FIXTURE.machines, legacy: FIXTURE.legacy };
+    const data = fixtureFleetData() as {
+      readonly machines: readonly MachineView[];
+      readonly legacy: Legacy;
+    };
+    return { views: data.machines, legacy: data.legacy };
   }
   const local = localFleetBase(runtimeEnv());
   const views = await Promise.all(

@@ -108,8 +108,20 @@ test('Temporadas: the doors come first, the pass below them', async ({ page }) =
   await expect(card).not.toContainText('4242');
   await expect(page.locator('[data-buy-link]')).toHaveCount(0);
   await expect(page.locator('[data-withdrawal]')).toHaveCount(0);
-  // The eighth door is locked, not a link that jumps the page to the top.
-  const eighth = page.locator('[data-door="adv-008"] [data-enter]');
+  // Each circle of the map opens its door's own page.
+  await expect(page.locator('[data-door="adv-001"] a')).toHaveAttribute(
+    'href',
+    '/es/lap/seasons/adv-001/',
+  );
+});
+
+test('A door of the season has its own page, drawn like a world', async ({ page }) => {
+  await page.goto('/es/lap/seasons/adv-001/');
+  await expect(page.locator('h1')).toContainText('Umbral');
+  await expect(page.locator('.mundo-datos')).toContainText('25 minutos');
+  // The eighth door is locked: no «Entrar», and no link that jumps the page to the top.
+  await page.goto('/es/lap/seasons/adv-008/');
+  const eighth = page.locator('[data-enter]');
   await expect(eighth).toBeHidden();
   await expect(eighth).not.toHaveAttribute('href', '#');
 });

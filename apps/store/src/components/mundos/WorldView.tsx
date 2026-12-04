@@ -183,7 +183,10 @@ export function WorldView({
     async (fallback: string | null): Promise<void> => {
       setEntering(true);
       setEnterFailed(false);
-      const tab = window.open(fallback ?? undefined, '_blank');
+      // Blank, not the world: a tab already on the world's origin, cut from
+      // its opener, cannot be sent on to the pass address (the browser
+      // refuses), and the person would walk in as a guest.
+      const tab = window.open('about:blank', '_blank');
       if (tab) tab.opener = null;
       const address = await enterWorldInTab(fetch, worldId, fallback, tab);
       setEntering(false);

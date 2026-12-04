@@ -1,0 +1,513 @@
+---
+/**
+ * An adventure's own page, /lap/seasons/<id>/ in five locales, drawn like a
+ * world's (the Oracle, 2026-12-04: «sería lo mismo que tenemos en la parte de
+ * mundos… en el umbral ya te explica: esto es una aventura, 25 minutos… y ya
+ * puedes entrar»): the hero with the door's name over the Veil's night and
+ * «Entrar», the state chips, the title, its story and «Compartir»; four
+ * facts; what you win; the season's road with the doors on either side.
+ *
+ * The page renders the newcomer's view; the script asks
+ * /api/seasons/progress what this wallet has crossed and redraws the state.
+ * The gated door's address is never in this HTML: the API hands it to pass
+ * holders only, and the script sets it on «Entrar».
+ *
+ * An adventure is played in a world outside the city's fleet, so there is
+ * nothing here to manage: no «Gestionarlo», no machine, no AIs.
+ */
+import { SEASON_ONE, rewardOn, type SupportedLocale } from '@numinia/domain';
+import { LAP_UI } from '../../i18n/lap';
+import { MUNDOS_UI } from '../../i18n/mundos';
+import { localeHref } from '../../lib/app-nav';
+import { adventurePath, adventurePlace, doorsInOrder } from '../../lib/adventure-page';
+import { doorStates, NOBODY } from '../../lib/season-progress';
+import Icon from '../chrome/Icon.astro';
+import LapShell from './LapShell.astro';
+import '../../styles/communities.css';
+import '../mundos/mundo.css';
+
+interface Props {
+  locale: SupportedLocale;
+  id: string;
+}
+
+const { locale, id } = Astro.props;
+const t = LAP_UI[locale];
+const s = t.season;
+const b = t.board;
+const a = b.adventure;
+const share = MUNDOS_UI[locale].page.own;
+const enterWord = MUNDOS_UI[locale].page.enter;
+const season = SEASON_ONE;
+const place = adventurePlace(season, id);
+if (place === null) throw new Error(`No adventure ${id} in the season`);
+const { door, index, previous, next } = place;
+const doors = doorsInOrder(season);
+const states = doorStates(season, NOBODY);
+const state = states[index] ?? 'current';
+const total = doors.length;
+const free = rewardOn(door, 'free');
+const premium = rewardOn(door, 'premium');
+const hrefOf = (target: string): string => localeHref(locale, adventurePath(target));
+const seasonHref = localeHref(locale, '/lap/seasons/');
+const pageUrl = new URL(hrefOf(door.id), Astro.site ?? Astro.url).href;
+const name = door.name[locale];
+const position = a.position.replace('{i}', String(door.order)).replace('{t}', String(total));
+// Only an open door with a public world links out; the gated one waits for the API.
+const enterHref = door.worldUrl !== null && (state === 'current' || state === 'done') ? door.worldUrl : null;
+---
+
+<LapShell locale={locale} current="seasons" title={`${name} — ${season.name[locale]} — Numinia`} description={door.description[locale]}>
+  <article
+    class="aventura"
+    data-adventure={door.id}
+    data-state={state}
+    data-words={JSON.stringify({ states: a.states, notes: a.notes })}
+  >
+    <p class="migas mundo-migas">
+      <a href={seasonHref} data-metric="adventure-crumb">{b.eyebrow}</a>
+      {' / '}
+      <span>{name}</span>
+    </p>
+
+    <section class="mundo-hero aventura-hero">
+      <div class="mh-fondo noche" aria-hidden="true">
+        <span class="arco"></span>
+        <span class="numero mono">{String(door.order).padStart(2, '0')}</span>
+      </div>
+      <div class="mh-velo" aria-hidden="true"></div>
+      <div class="mh-centro">
+        <p class="mh-nombre" aria-hidden="true">
+          <span class="claro">{name}</span>
+          <span class="velado">{s.fog}</span>
+        </p>
+        <a
+          class="btn btn-primario btn-grande"
+          href={enterHref ?? undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-enter
+          data-gated={door.requiresPass ? 'true' : undefined}
+          hidden={enterHref === null}
+          data-metric="adventure-enter"
+        >
+          <Icon name="play" size={20} />
+          {enterWord}
+        </a>
+        <p class="mh-linea" data-note>{a.notes[state]}</p>
+        <p class="mh-linea mono">
+          {a.line.replace('{season}', season.name[locale]).replace('{m}', String(door.durationMinutes))}
+        </p>
+      </div>
+    </section>
+
+    <header class="mundo-cabeza">
+      <div class="mundo-cabeza-texto">
+        <p class="fila chips">
+          <span class="chip" data-state-chip>{a.states[state]}</span>
+          <span class="chip">{a.kind}</span>
+          <span class="chip">{position}</span>
+        </p>
+        <h1 class="display-m">
+          <span class="claro">{name}</span>
+          <span class="velado">{s.fog}</span>
+        </h1>
+        <p class="de mundo-lead claro">{door.description[locale]}</p>
+        <p class="de mundo-lead velado">{a.fogStory}</p>
+      </div>
+      <div class="fila mundo-actos">
+        <button
+          type="button"
+          class="btn btn-fantasma"
+          data-adventure-share
+          data-share-title={name}
+          data-share-url={pageUrl}
+          data-share-copied={share.shareCopied}
+          data-share-failed={share.shareFailed}
+          data-metric="adventure-share"
+        >
+          <Icon name="share-network" size={18} />
+          {share.share}
+        </button>
+      </div>
+    </header>
+
+    <dl class="mundo-datos tarjeta datos-aventura">
+      <div class="dato">
+        <dt class="etiqueta"><Icon name="hourglass" size={14} /> {a.facts.minutes}</dt>
+        <dd>{a.minutes.replace('{m}', String(door.durationMinutes))}</dd>
+      </div>
+      <div class="dato">
+        <dt class="etiqueta"><Icon name="flame" size={14} /> {a.facts.difficulty}</dt>
+        <dd>
+          <span class="mono" aria-hidden="true">{'●'.repeat(door.difficulty)}{'○'.repeat(5 - door.difficulty)}</span>
+          <span class="solo-lector">{door.difficulty}/5</span>
+        </dd>
+      </div>
+      <div class="dato">
+        <dt class="etiqueta"><Icon name="magnifying-glass" size={14} /> {a.facts.puzzle}</dt>
+        <dd>{b.puzzles[door.puzzle]}</dd>
+      </div>
+      <div class="dato">
+        <dt class="etiqueta"><Icon name="lock-key" size={14} /> {a.facts.enters}</dt>
+        <dd>{door.requiresPass ? a.passOnly : a.everyone}</dd>
+      </div>
+    </dl>
+
+    <div class="mundo-dos">
+      <div class="pila">
+        <section class="tarjeta botin" aria-labelledby="botin-t">
+          <h2 id="botin-t">{a.loot}</h2>
+          <p class="nota">{a.lootNote}</p>
+          <ul>
+            {
+              free && (
+                <li>
+                  <span class="glifo" aria-hidden="true">◆</span>
+                  <div>
+                    <p class="b-nombre">
+                      {free.name[locale]} <span class="mono lado">{s.freeTrack}</span>
+                    </p>
+                    <p class="b-desc">{free.description[locale]}</p>
+                  </div>
+                </li>
+              )
+            }
+            {
+              premium && (
+                <li class="oro">
+                  <span class="glifo" aria-hidden="true">✦</span>
+                  <div>
+                    <p class="b-nombre">
+                      {premium.name[locale]} <span class="mono lado">{s.passTrack}</span>
+                    </p>
+                    <p class="b-desc">{premium.description[locale]}</p>
+                  </div>
+                </li>
+              )
+            }
+          </ul>
+        </section>
+      </div>
+      <div class="pila">
+        <nav class="tarjeta ruta" aria-labelledby="ruta-t">
+          <h2 id="ruta-t">{a.season}</h2>
+          <ol class="mini">
+            {
+              doors.map((each, i) => (
+                <li data-door={each.id} data-state={states[i]} aria-current={each.id === door.id ? 'page' : undefined}>
+                  <a href={hrefOf(each.id)} aria-label={`${each.order} · ${each.name[locale]}`} data-metric="adventure-road">
+                    {each.order}
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+          <div class="pasos">
+            {
+              previous ? (
+                <a class="btn btn-fantasma" href={hrefOf(previous.id)} data-metric="adventure-prev">
+                  <Icon name="caret-left" size={16} />
+                  {a.prev}
+                </a>
+              ) : (
+                <span />
+              )
+            }
+            {
+              next && (
+                <a class="btn btn-fantasma siguiente" href={hrefOf(next.id)} data-metric="adventure-next">
+                  {a.next}
+                  <Icon name="caret-left" size={16} />
+                </a>
+              )
+            }
+          </div>
+          <a class="todas" href={seasonHref} data-metric="adventure-all">{a.all}</a>
+        </nav>
+      </div>
+    </div>
+  </article>
+</LapShell>
+
+<script>
+  import { shareLink, shareToolsOf } from '../../lib/world-page';
+
+  interface Progress {
+    doors: { id: string; state: string }[];
+    gated: Record<string, string>;
+  }
+  type State = 'done' | 'current' | 'fog' | 'locked';
+  interface Words {
+    states: Record<State, string>;
+    notes: Record<State, string>;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-adventure]');
+
+  function draw(p: Progress): void {
+    if (!root) return;
+    const words = JSON.parse(root.dataset['words'] ?? 'null') as Words | null;
+    for (const { id, state } of p.doors) {
+      root.querySelector<HTMLElement>(`.mini [data-door="${id}"]`)?.setAttribute('data-state', state);
+      if (id !== root.dataset['adventure']) continue;
+      const now = state as State;
+      root.dataset['state'] = now;
+      const chip = root.querySelector('[data-state-chip]');
+      const note = root.querySelector('[data-note]');
+      if (words && chip) chip.textContent = words.states[now] ?? chip.textContent;
+      if (words && note) note.textContent = words.notes[now] ?? note.textContent;
+      const enter = root.querySelector<HTMLAnchorElement>('[data-enter]');
+      if (!enter) continue;
+      const open = now === 'current' || now === 'done';
+      const url = enter.dataset['gated'] === 'true' ? p.gated[id] : enter.getAttribute('href');
+      if (open && url) enter.href = url;
+      enter.hidden = !(open && url);
+    }
+  }
+
+  void fetch('/api/seasons/progress', { credentials: 'same-origin' })
+    .then((response) => (response.ok ? (response.json() as Promise<Progress>) : null))
+    .then((progress) => {
+      if (progress) draw(progress);
+    })
+    .catch(() => {
+      /* No API (static preview) or offline: the newcomer's view stays. */
+    });
+
+  /* «Compartir»: the browser's share sheet where there is one, the clipboard where there is not. */
+  let toast: HTMLElement | null = null;
+  let hide = 0;
+  const say = (text: string, tone: 'exito' | 'aviso'): void => {
+    if (!toast) {
+      toast = document.createElement('p');
+      toast.className = 'aviso';
+      toast.setAttribute('role', 'status');
+      document.body.append(toast);
+    }
+    toast.dataset['tono'] = tone;
+    toast.textContent = text;
+    toast.hidden = false;
+    clearTimeout(hide);
+    hide = window.setTimeout(() => {
+      if (toast) toast.hidden = true;
+    }, 4000);
+  };
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-adventure-share]')) {
+    button.addEventListener('click', () => {
+      const { shareTitle, shareUrl, shareCopied, shareFailed } = button.dataset;
+      void shareLink(shareToolsOf(navigator), shareTitle ?? '', shareUrl ?? location.href).then((outcome) => {
+        if (outcome === 'copied') say(shareCopied ?? '', 'exito');
+        if (outcome === 'failed') say(shareFailed ?? '', 'aviso');
+      });
+    });
+  }
+</script>
+
+<style>
+  /* The hero's night: the door's arch and its number, where a world shows its cover. */
+  .aventura-hero {
+    --noche: #14110f;
+    --brillo: #4e9c8c;
+    --oro: #d9a441;
+  }
+  .noche {
+    background:
+      radial-gradient(1px 1px at 14% 20%, rgb(249 235 220 / 0.7), transparent 60%),
+      radial-gradient(1px 1px at 31% 70%, rgb(249 235 220 / 0.45), transparent 60%),
+      radial-gradient(1.5px 1.5px at 68% 14%, rgb(249 235 220 / 0.6), transparent 60%),
+      radial-gradient(1px 1px at 84% 52%, rgb(249 235 220 / 0.5), transparent 60%),
+      radial-gradient(ellipse 60% 55% at 50% 110%, rgb(78 156 140 / 0.45), transparent 70%),
+      var(--noche);
+  }
+  .arco {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: min(64%, 36rem);
+    height: 84%;
+    translate: -50% 0;
+    border: 2px solid rgb(249 235 220 / 0.55);
+    border-bottom: 0;
+    border-radius: 999px 999px 0 0;
+    background: linear-gradient(to top, rgb(78 156 140 / 0.35), transparent 70%);
+  }
+  .numero {
+    position: absolute;
+    left: var(--s5);
+    bottom: var(--s3);
+    font-size: clamp(4rem, 10vw, 7rem);
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px rgb(249 235 220 / 0.5);
+  }
+  [data-state='locked'] .arco {
+    border-color: var(--oro);
+    background: linear-gradient(to top, rgb(217 164 65 / 0.25), transparent 70%);
+  }
+  [data-state='fog'] .arco {
+    border-style: dashed;
+    border-color: rgb(249 235 220 / 0.3);
+    background: none;
+  }
+  .aventura-hero .mh-velo {
+    background: radial-gradient(60% 60% at 50% 55%, rgb(0 0 0 / 0.35), transparent);
+  }
+  .aventura-hero [hidden] {
+    display: none;
+  }
+  .mh-linea.mono {
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    opacity: 0.85;
+  }
+
+  /* The fog: the number and nothing else, until the door before is crossed. */
+  .velado {
+    display: none;
+  }
+  [data-state='fog'] .velado {
+    display: inline;
+  }
+  [data-state='fog'] p.velado {
+    display: block;
+  }
+  [data-state='fog'] .claro {
+    display: none;
+  }
+
+  .datos-aventura {
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  }
+  .solo-lector {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* What you win: the free loot and the golden one. */
+  .botin h2,
+  .ruta h2 {
+    font-size: 1.2rem;
+    font-weight: 500;
+    margin: 0 0 var(--s2);
+  }
+  .nota {
+    margin: 0 0 var(--s3);
+    font-size: 0.875rem;
+    color: var(--texto-2);
+    line-height: 1.5;
+  }
+  .botin ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s3);
+  }
+  .botin li {
+    display: flex;
+    gap: var(--s3);
+    align-items: flex-start;
+    padding: var(--s3);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-marco);
+    background: var(--fondo);
+  }
+  .botin li.oro {
+    border-color: color-mix(in srgb, var(--ambar) 55%, var(--linea));
+  }
+  .glifo {
+    color: var(--verdemar);
+    padding-top: 2px;
+  }
+  .oro .glifo {
+    color: var(--ambar);
+  }
+  .b-nombre {
+    margin: 0;
+    font-weight: 600;
+  }
+  .lado {
+    font-weight: 400;
+    font-size: 0.7rem;
+    color: var(--texto-2);
+    margin-left: var(--s1);
+  }
+  .b-desc {
+    margin: 2px 0 0;
+    font-size: 0.875rem;
+    color: var(--texto-2);
+    line-height: 1.5;
+  }
+
+  /* The season's road: eight small circles, this one marked. */
+  .mini {
+    list-style: none;
+    margin: 0 0 var(--s3);
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+  .mini a {
+    -webkit-tap-highlight-color: transparent;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--linea-f);
+    color: var(--texto);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+  }
+  .mini a:hover {
+    border-color: var(--verdemar);
+  }
+  .mini a:focus-visible {
+    outline: 2px solid var(--turquesa);
+    outline-offset: 2px;
+  }
+  .mini [data-state='done'] a {
+    background: var(--verdemar);
+    border-color: var(--verdemar);
+    color: var(--fondo);
+  }
+  .mini [data-state='fog'] a {
+    border-style: dashed;
+    color: var(--texto-2);
+  }
+  .mini [data-state='locked'] a {
+    border-color: var(--ambar);
+  }
+  .mini [aria-current='page'] a {
+    outline: 2px solid var(--texto);
+    outline-offset: 2px;
+    font-weight: 700;
+  }
+  .pasos {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s2);
+    margin-bottom: var(--s3);
+  }
+  .pasos .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    min-height: 40px;
+    text-decoration: none;
+  }
+  .siguiente :global(.icono) {
+    transform: scaleX(-1);
+  }
+  .todas {
+    font-size: 0.875rem;
+    color: var(--enlace);
+  }
+</style>
