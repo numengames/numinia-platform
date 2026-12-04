@@ -177,11 +177,15 @@ test.describe('a claim, from the strip to the Titular', () => {
     await expect(page.locator('[data-requests="merge"]')).toHaveCount(0);
   });
 
-  test('a member sees no strip; the log says what happened', async ({ page, context }) => {
+  test('a member sees no strip and no «Seguir»; the log says what happened', async ({
+    page,
+    context,
+  }) => {
     await signIn(context, PABLO, 'nomad');
     await page.goto(communityPage('merge'));
     await page.waitForLoadState('networkidle');
     await expect(page.locator('[data-claim-strip]')).toBeHidden();
+    await expect(page.locator('button[data-follow]')).toBeHidden();
     await page.goto(members('merge'));
     await page.locator('[data-metric="panel-log-toggle"]').click();
     await expect(page.locator('[data-panel-log]')).toContainText('Petición aceptada');
@@ -196,6 +200,8 @@ test.describe('a join, once somebody runs the community', () => {
     await expect(strip.locator('[data-claim-ask="join"]')).toBeVisible();
     await expect(strip.locator('[data-claim-ask="claim"]')).toBeHidden();
     await expect(strip).toContainText('¿Quieres entrar?');
+    // Not a member yet: following is still offered.
+    await expect(page.locator('button[data-follow]')).toBeVisible();
     await ask(page, 'join', '');
     await expect(strip.locator('[data-claim-face="sent"]')).toHaveText(
       'Pedido. Alguien de la comunidad lo verá.',
