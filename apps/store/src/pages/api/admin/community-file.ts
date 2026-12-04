@@ -9,12 +9,19 @@
  * places, summary, links, published }` writes one card, keeping every other
  * field and comment of the file as it was. An Oracle's session alone is
  * answered, read from our own signed cookie, never from the body.
+ *
+ * Creating a card also makes the community's archive repository from the mould
+ * in the forge the environment names (`archive` in the answer), and places it
+ * where the Archivo reads it: no fetch, no restart.
  */
 
 import type { APIRoute } from 'astro';
+import { OrgRepoError } from '@numinia/org-repo';
+import { ArchiveForgeConfigError } from '../../../lib/archive-forge';
 import { SESSION_COOKIE } from '../../../lib/auth/server';
 import { sessionAsker } from '../../../lib/auth/session-wallet';
 import { PLACES, PLACE_IDS, parseCommunity, type PlaceId } from '../../../lib/communities';
+import { forgePen } from './_archive-pen';
 
 export const prerender = false;
 
@@ -55,7 +62,9 @@ function readCard(body: unknown): Card | string {
   if (kindEs === null || kindEn === null) return 'kind';
   if (sumEs === null || sumEn === null) return 'summary';
   const places = Array.isArray(raw['places'])
-    ? raw['places'].filter((place): place is PlaceId => (PLACE_IDS as readonly unknown[]).includes(place))
+    ? raw['places'].filter((place): place is PlaceId =>
+        (PLACE_IDS as readonly unknown[]).includes(place),
+      )
     : [];
   if (places.length === 0) return 'places';
   const linksRaw = Array.isArray(raw['links']) ? raw['links'] : [];
@@ -122,7 +131,11 @@ async function disk() {
         value === undefined
           ? ''
           : flowValue(new YAML.Document({ [key]: value }))
-              .toString({ lineWidth: 76 - indent, minContentWidth: 0, flowCollectionPadding: false })
+              .toString({
+                lineWidth: 76 - indent,
+                minContentWidth: 0,
+                flowCollectionPadding: false,
+              })
               .replace(/\{([^{}\n]*)\}/g, '{ $1 }')
               .replace(/\n$/, '')
               .split('\n')
@@ -149,6 +162,31 @@ async function disk() {
   return { dir, readdir, writeFile, join, YAML, read, edit, flowValue };
 }
 
+/**
+ * The community's archive repository, made with its card (local trial): from
+ * the mould, in the forge the environment names, and placed where the Archivo
+ * reads it — so the community's Archivo exists as soon as the card does.
+ * Never throws: the card is written either way, and the state says what
+ * became of the repository (`not-configured` without a forge token; asking
+ * /api/admin/community-repository again retries an `error`).
+ */
+async function makeArchive(
+  id: string,
+  name: string,
+): Promise<{ state: 'ready' | 'creating' | 'not-configured' | 'error'; problem?: string }> {
+  try {
+    const pen = await forgePen();
+    if (pen === null) return { state: 'not-configured' };
+    return { state: (await pen(`org-${id}`, name)).state };
+  } catch (error) {
+    const words =
+      error instanceof OrgRepoError || error instanceof ArchiveForgeConfigError
+        ? error.message
+        : 'the archive repository could not be made';
+    return { state: 'error', problem: words.slice(0, 300) };
+  }
+}
+
 async function guard(cookie: string | undefined): Promise<Response | null> {
   if (!import.meta.env.DEV) return json({ ok: false }, 404);
   const asker = await sessionAsker(cookie);
@@ -159,7 +197,9 @@ export const GET: APIRoute = async ({ cookies }) => {
   const refused = await guard(cookies.get(SESSION_COOKIE)?.value);
   if (refused) return refused;
   const io = await disk();
-  const ids = (await io.readdir(io.dir)).filter((file) => file.endsWith('.md')).map((file) => file.slice(0, -3));
+  const ids = (await io.readdir(io.dir))
+    .filter((file) => file.endsWith('.md'))
+    .map((file) => file.slice(0, -3));
   const communities = await Promise.all(
     ids.map(async (id) => {
       const { doc } = await io.read(id);
@@ -177,7 +217,9 @@ export const GET: APIRoute = async ({ cookies }) => {
       };
     }),
   );
-  communities.sort((a, b) => Number(b.founder) - Number(a.founder) || a.name.localeCompare(b.name, 'es'));
+  communities.sort(
+    (a, b) => Number(b.founder) - Number(a.founder) || a.name.localeCompare(b.name, 'es'),
+  );
   const places = PLACE_IDS.map((id) => ({ id, label: PLACES[id].es }));
   return json({ places, communities });
 };
@@ -189,7 +231,8 @@ export const POST: APIRoute = async ({ cookies, request }) => {
   if (typeof card === 'string') return json({ ok: false, problem: card }, 400);
   const io = await disk();
   const exists = (await io.readdir(io.dir)).includes(`${card.id}.md`);
-  if (card.create === exists) return json({ ok: false, problem: card.create ? 'taken' : 'unknown' }, 409);
+  if (card.create === exists)
+    return json({ ok: false, problem: card.create ? 'taken' : 'unknown' }, 409);
   if (!exists) {
     const fresh = {
       name: card.name,
@@ -202,14 +245,17 @@ export const POST: APIRoute = async ({ cookies, request }) => {
     try {
       parseCommunity(card.id, fresh);
     } catch (error) {
-      return json({ ok: false, problem: String(error instanceof Error ? error.message : error) }, 400);
+      return json(
+        { ok: false, problem: String(error instanceof Error ? error.message : error) },
+        400,
+      );
     }
     const body = io
       .flowValue(new io.YAML.Document(fresh))
       .toString({ lineWidth: 76, minContentWidth: 0, flowCollectionPadding: false })
       .replace(/\{([^{}\n]*)\}/g, '{ $1 }');
     await io.writeFile(io.join(io.dir, `${card.id}.md`), `---\n${body}---\n`);
-    return json({ ok: true, id: card.id });
+    return json({ ok: true, id: card.id, archive: await makeArchive(card.id, card.name) });
   }
 
   // Only what changed is rewritten, in place: the rest of the file keeps its
@@ -227,20 +273,32 @@ export const POST: APIRoute = async ({ cookies, request }) => {
       if (old[lang] !== card[key][lang]) edits.push({ path: [key, lang], value: card[key][lang] });
     }
   }
-  if (!same(before['places'], card.places)) edits.push({ path: ['places'], value: [...card.places] });
+  if (!same(before['places'], card.places))
+    edits.push({ path: ['places'], value: [...card.places] });
   if (!same(before['links'] ?? [], card.links)) {
-    edits.push({ path: ['links'], value: card.links.length > 0 ? card.links.map((l) => ({ ...l })) : undefined });
+    edits.push({
+      path: ['links'],
+      value: card.links.length > 0 ? card.links.map((l) => ({ ...l })) : undefined,
+    });
   }
-  if (card.published && before['visibility'] !== undefined) edits.push({ path: ['visibility'], value: undefined });
-  if (!card.published && before['visibility'] !== 'house') edits.push({ path: ['visibility'], value: 'house' });
+  if (card.published && before['visibility'] !== undefined)
+    edits.push({ path: ['visibility'], value: undefined });
+  if (!card.published && before['visibility'] !== 'house')
+    edits.push({ path: ['visibility'], value: 'house' });
   if (edits.length === 0) return json({ ok: true, id: card.id, unchanged: true });
 
   const next = io.edit(source, doc, edits);
   try {
     parseCommunity(card.id, io.YAML.parse(next));
   } catch (error) {
-    return json({ ok: false, problem: String(error instanceof Error ? error.message : error) }, 400);
+    return json(
+      { ok: false, problem: String(error instanceof Error ? error.message : error) },
+      400,
+    );
   }
-  await io.writeFile(io.join(io.dir, `${card.id}.md`), `---\n${next.endsWith('\n') ? next : `${next}\n`}---\n${rest}`);
+  await io.writeFile(
+    io.join(io.dir, `${card.id}.md`),
+    `---\n${next.endsWith('\n') ? next : `${next}\n`}---\n${rest}`,
+  );
   return json({ ok: true, id: card.id });
 };

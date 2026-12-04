@@ -325,7 +325,11 @@ const hrefs = JSON.stringify({
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     }).catch(() => null);
-    const answer = (await response?.json().catch(() => null)) as { ok?: boolean; problem?: string } | null;
+    const answer = (await response?.json().catch(() => null)) as {
+      ok?: boolean;
+      problem?: string;
+      archive?: { state: string; problem?: string };
+    } | null;
     if (!response?.ok || answer?.ok !== true) {
       problem.textContent = answer?.problem ?? String(response?.status ?? 'red');
       problem.hidden = false;
@@ -334,6 +338,15 @@ const hrefs = JSON.stringify({
     dialog?.close();
     history.replaceState(null, '', `#c-${body.id}`);
     await load();
+    // The card is saved either way; say when its archive repository could not be made.
+    const archive = answer.archive;
+    if (archive && archive.state !== 'ready') {
+      const note = root?.querySelector<HTMLElement>('[data-hc-state]');
+      if (note) {
+        note.textContent = `${body.name} · Archivo: ${archive.problem ?? archive.state}`;
+        note.hidden = false;
+      }
+    }
     document.getElementById(`c-${body.id}`)?.scrollIntoView({ block: 'center' });
   });
   document.querySelector('[data-hc-cancel]')?.addEventListener('click', () => dialog?.close());
