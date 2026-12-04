@@ -36,6 +36,8 @@ export interface PanelMessages {
   readonly signedOut: { readonly title: string; readonly text: string; readonly cta: string };
   /** In no organization yet: the sentence and the way to Saldo, where one is created. */
   readonly none: { readonly text: string; readonly cta: string };
+  /** The address names an organization that is not among the person's: said so, never another one shown. */
+  readonly elsewhere: { readonly text: string; readonly cta: string };
   /** The till is not bound, did not answer, or the person asks again (Saldo's words). */
   readonly desk: { readonly notBound: string; readonly failed: string; readonly retry: string };
   /** A piece the community switched off, reached by its address: said plainly, with the way to turn it on. */
@@ -105,6 +107,10 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
     none: {
       text: 'Todavía no estás en ninguna comunidad. Crea una desde Saldo y aquí tendrás su panel.',
       cta: 'Ir a Saldo',
+    },
+    elsewhere: {
+      text: 'Esa comunidad no está entre las que llevas, así que su panel no se abre desde tu cuenta.',
+      cta: 'Ver tus comunidades',
     },
     desk: shared('es').desk,
     off: {
@@ -179,6 +185,10 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
     none: {
       text: 'You are not in any organization yet. Create one from Balance and its panel will be here.',
       cta: 'Go to Balance',
+    },
+    elsewhere: {
+      text: 'That organization is not among yours, so its panel does not open from your account.',
+      cta: 'See your organizations',
     },
     desk: shared('en').desk,
     off: {
@@ -256,6 +266,10 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       text: 'まだどの組織にも入っていません。残高から組織を作ると、ここにそのパネルが表示されます。',
       cta: '残高へ',
     },
+    elsewhere: {
+      text: 'その組織はあなたの組織の中にないため、そのパネルはあなたのアカウントからは開けません。',
+      cta: '自分の組織を見る',
+    },
     desk: shared('ja').desk,
     off: {
       title: 'この機能はオフです',
@@ -328,6 +342,10 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       text: '아직 속한 조직이 없습니다. 잔액에서 조직을 만들면 여기에 그 패널이 나타납니다.',
       cta: '잔액으로 이동',
     },
+    elsewhere: {
+      text: '해당 조직은 내가 속한 조직이 아니므로 이 계정으로는 패널을 열 수 없습니다.',
+      cta: '내 조직 보기',
+    },
     desk: shared('ko').desk,
     off: {
       title: '이 기능은 꺼져 있습니다',
@@ -399,6 +417,10 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
     none: {
       text: 'Você ainda não está em nenhuma organização. Crie uma em Saldo e o painel dela estará aqui.',
       cta: 'Ir para Saldo',
+    },
+    elsewhere: {
+      text: 'Essa organização não está entre as suas, então o painel dela não abre a partir da sua conta.',
+      cta: 'Ver as suas organizações',
     },
     desk: shared('pt-br').desk,
     off: {

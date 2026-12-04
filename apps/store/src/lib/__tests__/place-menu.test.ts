@@ -153,11 +153,15 @@ describe('a community', () => {
       current: 'cover',
     });
     expect(view.items.map((entry) => entry.id)).toEqual(LINES);
-    expect(view.items.find((entry) => entry.id === 'worlds')).toMatchObject({
-      path: '/communities/active-inference/#mundos',
-      rel: '#mundos',
-      runPath: '/panel/sedes/',
+    // Worlds are one public page for everyone, the one who runs the community included.
+    const worlds = view.items.find((entry) => entry.id === 'worlds');
+    expect(worlds).toMatchObject({
+      path: '/communities/active-inference/mundos/',
+      rel: 'mundos/',
     });
+    expect(worlds?.runPath).toBeUndefined();
+    // Other lines with tools still lead to them for whoever runs the community.
+    expect(view.items.find((entry) => entry.id === 'members')?.runPath).toBe('/panel/gente/');
     // What is theirs alone waits for whoever runs it; the rest is anyone's.
     expect(view.items.filter((entry) => entry.runs).map((entry) => entry.id)).toEqual([
       'summary',
@@ -167,6 +171,7 @@ describe('a community', () => {
     ]);
     expect(view.items.find((entry) => entry.id === 'settings')?.label).toBe('Ajustes');
     expect(placeOf('es', '/communities/active-inference/normas/').current).toBe('terms');
+    expect(placeOf('es', '/communities/active-inference/mundos/').current).toBe('worlds');
   });
 
   it('draws the same lines in the panel, where the address names no community', () => {
@@ -184,6 +189,11 @@ describe('a community', () => {
       rel: 'archivo/',
     });
     expect(placeOf('es', '/panel/').current).toBe('summary');
+    // In the panel the worlds line is the venues screen, the tools of whoever runs the community.
+    expect(view.items.find((entry) => entry.id === 'worlds')).toMatchObject({
+      path: '/panel/sedes/',
+      keepsOrg: true,
+    });
     expect(placeOf('es', '/panel/miembros/').current).toBe('members');
     expect(placeOf('es', '/panel/roles/').current).toBe('settings');
   });

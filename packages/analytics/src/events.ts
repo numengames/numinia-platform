@@ -347,3 +347,8 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `archive-bar-dial` (the narrative moon); the wayfinder under the bar:
 //   `archive-wf-crumb`, `archive-wf-lens` («Also on…») and `archive-wf-compass` (to the
 //   map); the document toolbar's source button, `archive-doc-source` (the file in the forge).
+// - «Mundos» of a community, /communities/<id>/mundos/ (2026-12-04): `community-worlds-discover-open`
+//   (the turning sphere), `community-worlds-back` (the «Por abrir» state's way back to the
+//   community), `community-worlds-all` (to the city's list); the card keeps `worlds-card-title`,
+//   `worlds-card-community` and `worlds-card-enter`. The panel's `panel-elsewhere-list` (the
+//   address named a community that is not yours: the way to your communities).

@@ -326,7 +326,7 @@ test.describe('the organization in the address', () => {
     await expect(select).toHaveValue(ACTIVE.id);
   });
 
-  test('opens on the organization the address names, and falls back to the first for one that is not yours', async ({
+  test('opens on the organization the address names, and says so for one that is not yours', async ({
     page,
   }) => {
     await signedIn(page, 'nomad');
@@ -334,10 +334,16 @@ test.describe('the organization in the address', () => {
     await ready(page);
     await expect(page.locator('[data-org-name]')).toHaveText('La Tarugo');
 
+    // Never another community's panel under the asked one's name.
     await page.goto('/es/panel/?org=acc_t_ffffffff');
-    await ready(page);
-    await expect(page.locator('[data-org-name]')).toHaveText('Numen Games');
+    await expect(page.locator('[data-org-elsewhere]')).toContainText(
+      'no está entre las que llevas',
+    );
+    await expect(page.locator('[data-org-elsewhere] a')).toHaveAttribute('href', '/es/belong/');
+    await expect(panel(page)).toHaveAttribute('data-state', 'elsewhere');
+    await expect(page.locator('[data-org-name]')).toHaveCount(0);
 
+    // An address that is no account id names nothing: the first stands in.
     await page.goto('/es/panel/?org=%3Cscript%3E');
     await ready(page);
     await expect(page.locator('[data-org-name]')).toHaveText('Numen Games');

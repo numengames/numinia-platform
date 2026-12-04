@@ -27,6 +27,7 @@ import {
   chooseTeam,
   initialsOf,
   orgFromSearch,
+  ownCommunitiesHref,
   pieceHref,
   searchWithOrg,
   type BuiltPiece,
@@ -44,7 +45,7 @@ type Phase =
   | { readonly at: 'ready'; readonly teams: readonly DeskAccount[] };
 
 /** What the page is showing, as the stylesheet and the tests read it. */
-type State = 'loading' | 'signed-out' | 'not-bound' | 'failed' | 'empty' | 'ready';
+type State = 'loading' | 'signed-out' | 'not-bound' | 'failed' | 'empty' | 'elsewhere' | 'ready';
 
 /**
  * What the frame knows about the organization shown, handed to its screen:
@@ -191,7 +192,16 @@ export function PanelFrame({
 
   const teams = phase.at === 'ready' ? phase.teams : [];
   const team = chooseTeam(teams, wanted);
-  const state: State = phase.at === 'ready' ? (team === null ? 'empty' : 'ready') : phase.at;
+  // An address that names an organization shows that one or says it is not theirs: never another
+  // community's panel under its name (the first team only stands in when the address names none).
+  const state: State =
+    phase.at !== 'ready'
+      ? phase.at
+      : team !== null
+        ? 'ready'
+        : teams.length > 0 && wanted !== null
+          ? 'elsewhere'
+          : 'empty';
   const org = team?.id ?? null;
   const several = teams.length > 1;
   const name = team?.name ?? '';
@@ -377,6 +387,20 @@ export function PanelFrame({
             <div>
               <a className="btn btn-primario" href={saldoHref} data-metric="panel-none-saldo">
                 {words.none.cta}
+              </a>
+            </div>
+          </div>
+        )}
+        {state === 'elsewhere' && (
+          <div className="saldo-marco" data-org-elsewhere>
+            <p className="saldo-nota">{words.elsewhere.text}</p>
+            <div>
+              <a
+                className="btn btn-primario"
+                href={ownCommunitiesHref(locale)}
+                data-metric="panel-elsewhere-list"
+              >
+                {words.elsewhere.cta}
               </a>
             </div>
           </div>

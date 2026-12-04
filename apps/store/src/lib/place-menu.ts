@@ -397,12 +397,14 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
     icon: MenuIcon,
     label: string,
     runPath?: string,
+    /** The line is the same page for everyone: the tools are reached from the panel's own menu. */
+    publicOnly = false,
   ): MenuItem =>
     runPath === undefined
       ? item(name, `${home}${rel}`, icon, label, 'main', { rel })
       : managing
         ? item(name, runPath, icon, label, 'main', org)
-        : item(name, `${home}${rel}`, icon, label, 'main', { rel, runPath });
+        : item(name, `${home}${rel}`, icon, label, 'main', publicOnly ? { rel } : { rel, runPath });
   const runs = { keepsOrg: true, runs: true };
   return [
     open('cover', '', 'house', w.cover),
@@ -416,7 +418,9 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
       w.encounters,
       '/panel/encuentros/',
     ),
-    open('worlds', '#mundos', 'planet', w.worlds, '/panel/sedes/'),
+    // Its worlds are one page for everyone: the community's own world (2026-12-04). Whoever runs
+    // it reaches the tools from the panel's menu, where this line is the venues screen.
+    open('worlds', 'mundos/', 'planet', w.worlds, '/panel/sedes/', true),
     // Every community: what it runs on, what it is built of and where its keys live
     // (pieces its Ajustes may turn off).
     open('software', 'software/', 'squares-four', w.software),

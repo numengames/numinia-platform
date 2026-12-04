@@ -44,6 +44,7 @@
 }
 .panel[data-state='signed-out'],
 .panel[data-state='empty'],
+.panel[data-state='elsewhere'],
 .panel[data-state='failed'],
 .panel[data-state='not-bound'] {
   grid-template-columns: minmax(0, 1fr);
@@ -53,6 +54,8 @@
 .panel[data-state='signed-out'] .panel-riel,
 .panel[data-state='empty'] .panel-cambia,
 .panel[data-state='empty'] .panel-riel,
+.panel[data-state='elsewhere'] .panel-cambia,
+.panel[data-state='elsewhere'] .panel-riel,
 .panel[data-state='failed'] .panel-cambia,
 .panel[data-state='failed'] .panel-riel,
 .panel[data-state='not-bound'] .panel-cambia,

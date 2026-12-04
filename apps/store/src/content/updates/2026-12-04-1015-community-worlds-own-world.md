@@ -1,0 +1,3 @@
+- NEW — A community's «Mundos» is now a public page of its own (/communities/<id>/mundos/, in all five languages): the community's one world, with the same header and turning sphere as the city's Worlds, its card and a way in — or an honest «Por abrir» while it has none.
+- FIX — A community's «Mundos» no longer shows another community's worlds: for everyone, the menu line leads to that page, and the community's tools stay in the panel's own menu.
+- FIX — The panel no longer opens the first community you run when the address names another one that is not yours: it says so and leads to your communities.
