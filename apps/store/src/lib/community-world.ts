@@ -56,6 +56,26 @@ export function worldIdOf(community: WorldlyCommunity): string | null {
 }
 
 /**
+ * Whose a world is, by the register alone: the community whose home it is (as `worldIdOf`
+ * reads it), else the first whose other worlds (`worlds`) name it; null when none does. A
+ * world's page sits under that community (Pablo, 2026-12-04: from Numen Games › Mundos into
+ * its portfolio, Numen Games stays lit).
+ */
+export function worldOwnerOf(
+  communities: readonly (WorldlyCommunity & {
+    readonly worlds?: readonly { readonly world?: string | undefined }[] | undefined;
+  })[],
+  worldId: string,
+): string | null {
+  const home = communities.find((community) => worldIdOf(community) === worldId);
+  if (home !== undefined) return home.id;
+  const other = communities.find((community) =>
+    (community.worlds ?? []).some((entry) => entry.world === worldId),
+  );
+  return other?.id ?? null;
+}
+
+/**
  * The card of the community's one world, or null when the community has none yet.
  *
  * `listed` is the index of worlds' cards: the one for that world (state, people inside, its

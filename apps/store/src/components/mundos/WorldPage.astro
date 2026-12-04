@@ -24,6 +24,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { AHORA_UI } from '../../i18n/ahora';
 import { AGENDA_UI } from '../../i18n/agenda';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
+import { worldOwnerOf } from '../../lib/community-world';
 import { MUNDOS_UI } from '../../i18n/mundos';
 import { WORLDS_UI } from '../../i18n/worlds';
 import { localeHref, signInHref } from '../../lib/app-nav';
@@ -70,6 +71,8 @@ const card = index.ok ? index.cards.find((entry) => entry.id === worldId) : unde
 const name = card?.name ?? readableWorldName(worldId);
 const community = card ? COMMUNITIES.find((entry) => entry.id === card.community.id) : undefined;
 const communityHref = card ? `${prefix}/communities/${card.community.id}/` : null;
+// The register says whose a world is: its page sits under that community (strip, menu, «Mundos»).
+const owner = worldOwnerOf(COMMUNITIES, worldId);
 const encounters =
   card && index.ok
     ? worldEncounters(
@@ -104,7 +107,13 @@ const whose = card ? (card.city ? own.leadKept : own.leadHome).split('{x}') : nu
 const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ?? Astro.url).href;
 ---
 
-<BaseLayout locale={locale} title={`${name} — Numinia`} description={words.eyebrow} wide>
+<BaseLayout
+  locale={locale}
+  title={`${name} — Numinia`}
+  description={words.eyebrow}
+  wide
+  within={owner ?? undefined}
+>
   <p class="migas mundo-migas">
     <a href={localeHref(locale, '/mundos/')} data-metric="world-page-index">{a.worldsTitle}</a>
     {' / '}

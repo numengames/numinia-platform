@@ -9,6 +9,7 @@ import {
   communityWorldCard,
   otherWorldCards,
   worldIdOf,
+  worldOwnerOf,
   type WorldlyCommunity,
 } from '../community-world';
 import type { WorldCard } from '../world-index';
@@ -64,6 +65,29 @@ describe('the one world of a community', () => {
     for (const [id, world] of Object.entries(PROPOSED_WORLDS)) {
       expect(world.startsWith(id), `${id} → ${world}`).toBe(true);
     }
+  });
+});
+
+describe('whose a world is', () => {
+  const house = community({ id: 'numen-games', state: 'founder', sede: { world: 'portfolio' } });
+  const symposium = {
+    ...community({ id: 'active-inference' }),
+    worlds: [{ world: 'ecosistema' }, {}],
+  };
+  const plain = community({ id: 'vic', sede: { world: 'vic' } });
+
+  it('is the community whose home it is, the founder included', () => {
+    expect(worldOwnerOf([plain, house], 'portfolio')).toBe('numen-games');
+    expect(worldOwnerOf([plain, house], 'vic')).toBe('vic');
+  });
+
+  it('is the one whose other worlds name it, when it is nobody’s home', () => {
+    expect(worldOwnerOf([plain, symposium], 'ecosistema')).toBe('active-inference');
+  });
+
+  it('is nobody when the register does not name it', () => {
+    expect(worldOwnerOf([plain, symposium, house], 'atlantis-library')).toBeNull();
+    expect(worldOwnerOf([], 'portfolio')).toBeNull();
   });
 });
 

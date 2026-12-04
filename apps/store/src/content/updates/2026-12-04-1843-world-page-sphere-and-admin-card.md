@@ -2,3 +2,4 @@
 - NEW — Every sphere turns: on a world's page and a community's cover it follows a drag, as on the lists. A world or community with no picture of its own wears its drawn planet.
 - UPD — Whoever runs a world finds one administration card: who enters, its IAs, its functions and the community's shortcuts, one under the other.
 - NEW — For the city's server keepers, that card also holds the world's server: download it as a zip, stop it, start it or move it to its engine's newer build, without leaving the page.
+- FIX — From a community's «Mundos» into one of its worlds, the community stays lit in the strip and in its menu, instead of jumping to the city.

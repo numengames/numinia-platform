@@ -48,6 +48,10 @@ interface Props {
       (its rail beside the strip), you (the L.A.P.'s own menu) or one of your
       communities (the panel's own menu). Only the city shows the city's rail. */
   place?: 'city' | 'you' | 'org';
+  /** A page the address does not tie to a community but that is one's (a
+      world's page, 2026-12-04): its strip square, menu and «Mundos» stay lit,
+      as if the page sat under /communities/<id>/mundos/. */
+  within?: string | undefined;
 }
 
 // Font preloads: same files the kit CSS declares — Vite dedupes to one
@@ -56,7 +60,7 @@ interface Props {
 import geistWoff from '../../../../packages/ui/src/assets/fonts/Geist-Variable.woff2?url';
 import geistMonoWoff from '../../../../packages/ui/src/assets/fonts/GeistMono-Variable.woff2?url';
 
-const { locale, title, description, chrome = true, wide = false, ogImage } = Astro.props;
+const { locale, title, description, chrome = true, wide = false, ogImage, within } = Astro.props;
 const shell = APP_SHELL_UI[locale];
 
 /** OG locale codes (territory formats differ from our ids). */
@@ -79,7 +83,7 @@ const urlFor = (target: SupportedLocale): string =>
   `${site}${target === DEFAULT_LOCALE ? '' : `/${target}`}${basePath}`;
 // One skeleton (2026-12-01): the place this page belongs to, its menu, and
 // the line that says where you are (place › screen).
-const view = placeOf(locale, basePath);
+const view = placeOf(locale, within === undefined ? basePath : `/communities/${within}/mundos/`);
 // A home brings its own colours (local trial «Tessera»): the city's shape, the home's skin.
 // A platform downloaded for one home wears the home's colours everywhere (its panel and settings too).
 const paleta =
