@@ -4,3 +4,4 @@
 - NEW — For the city's server keepers, that card also holds the world's server: download it as a zip, stop it, start it or move it to its engine's newer build, without leaving the page.
 - FIX — From a community's «Mundos» into one of its worlds, the community stays lit in the strip and in its menu, instead of jumping to the city.
 - UPD — The sphere looks like glass: a brighter amber edge, a crisp highlight with a soft second reflection, a slight bend of the picture through it and a darker, slightly see-through rim.
+- UPD — «Entrar» on a world's page now takes you in on this same tab, with the button busy while your pass is fetched; if it fails you stay on the page and it says so.

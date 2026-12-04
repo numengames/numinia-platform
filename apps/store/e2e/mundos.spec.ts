@@ -1001,6 +1001,28 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
     await expect(page.locator('#mundo-admin-t')).toHaveText('Administración');
   });
 
+  test('signed in: «Entrar» goes in this same tab, busy while the pass is fetched', async ({
+    page,
+    context,
+  }) => {
+    await signIn(context, ADMIN, 'nomad');
+    await page.route('**/api/mundos/agora-plaza/pass', async (route) => {
+      await new Promise((done) => setTimeout(done, 400));
+      await route.fulfill({ json: { url: 'https://world.example/plaza#pass=stub' } });
+    });
+    await page.route('https://world.example/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>world</title>' }),
+    );
+    let opened = 0;
+    context.on('page', () => (opened += 1));
+    await page.goto(worldPage('agora-plaza'));
+    const enter = page.locator('[data-world-enter-slot] [data-metric="world-enter"]');
+    await enter.click();
+    await expect(enter).toHaveAttribute('aria-busy', 'true');
+    await page.waitForURL('https://world.example/plaza#pass=stub');
+    expect(opened).toBe(0);
+  });
+
   test('clean for axe, in night and day, and fits a 390 px phone', async ({ browser }) => {
     for (const colorScheme of ['dark', 'light'] as const) {
       const stranger = await browser.newContext({ colorScheme });
