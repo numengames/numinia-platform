@@ -252,6 +252,16 @@ html[data-rail-city='collapsed'] {
   border-radius: 0;
   background: var(--enlace);
 }
+/* A community with a logo wears it on a dark ground, light on dark, inset so it is never cropped. */
+.tira-sitio.tira-logo {
+  background: #14110f;
+}
+.tira-sitio.tira-logo img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  pointer-events: none;
+}
 .tira-ciudad {
   border-color: transparent;
 }

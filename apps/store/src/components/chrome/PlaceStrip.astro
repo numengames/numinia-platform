@@ -30,6 +30,10 @@ const accounts = JSON.stringify(await communityOfAccount(REGISTER));
 const kinds = JSON.stringify(
   Object.fromEntries(REGISTER.map((entry) => [entry.id, pick(entry.kind, locale)])),
 );
+// The communities that have a logo wear it in their square, instead of their initials (2026-12-04).
+const logos = JSON.stringify(
+  Object.fromEntries(REGISTER.flatMap((entry) => (entry.logo === undefined ? [] : [[entry.id, entry.logo]]))),
+);
 const ui = APP_SHELL_UI[locale];
 const panelHref = localeHref(locale, '/panel/');
 ---
@@ -43,6 +47,7 @@ const panelHref = localeHref(locale, '/panel/');
   data-cover-href={localeHref(locale, '/communities/')}
   data-accounts={accounts}
   data-kinds={kinds}
+  data-logos={logos}
   data-community={community ?? ''}
   data-house={HOUSE}
   data-folder-label={ui.strip.folder}
@@ -225,7 +230,7 @@ const panelHref = localeHref(locale, '/panel/');
       head.replaceChildren(
         ...inside.slice(0, 4).map((link) => {
           const mini = document.createElement('span');
-          mini.textContent = (link.textContent ?? '').slice(0, 1);
+          mini.textContent = (link.dataset['mark'] ?? '').slice(0, 1);
           return mini;
         }),
       );
@@ -303,6 +308,7 @@ const panelHref = localeHref(locale, '/panel/');
     // community that founded the city.
     const isHouse = (square: Square): boolean => (square.community ?? accounts[square.account]) === house;
     const kinds = JSON.parse(strip?.dataset['kinds'] ?? '{}') as Record<string, string>;
+    const logos = JSON.parse(strip?.dataset['logos'] ?? '{}') as Record<string, string>;
     const byDefault = [...list.filter(isHouse), ...list.filter((square) => !isHouse(square))];
     defaults = byDefault.map((square) => square.account);
     for (const square of byDefault) {
@@ -312,6 +318,18 @@ const panelHref = localeHref(locale, '/panel/');
       // A square opens the community's cover; an organization with no community in the register, its panel.
       link.href = of === null ? `${panelHref}?org=${encodeURIComponent(square.account)}` : `${coverHref}${of}/`;
       link.textContent = initialsOf(square.name);
+      // The initials stay the square's mark (folders draw them); a logo, when there is one, covers them.
+      link.dataset['mark'] = link.textContent;
+      const logo = of === null ? undefined : logos[of];
+      if (logo !== undefined) {
+        const picture = document.createElement('img');
+        picture.src = logo;
+        picture.alt = '';
+        picture.decoding = 'async';
+        picture.draggable = false;
+        link.replaceChildren(picture);
+        link.classList.add('tira-logo');
+      }
       link.setAttribute('aria-label', square.name);
       link.dataset['railTip'] = square.name;
       const kind = of === null ? undefined : kinds[of];

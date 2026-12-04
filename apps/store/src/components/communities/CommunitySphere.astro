@@ -1,0 +1,121 @@
+---
+/**
+ * The sphere on a community's cover (2026-12-04): the same disc as the discover
+ * corner of the lists (chrome/Discover.astro) — a round picture with the shading
+ * that makes it a sphere — holding the community's logo on a dark ground when it
+ * has one, else its picture, else the scene drawn from its name. It says nothing
+ * under it: the image is the whole thing.
+ */
+import { monogram } from '../../lib/communities';
+import { COMMUNITIES } from './register';
+import CoverArt from './CoverArt.astro';
+import ModelCanvas from './ModelCanvas.astro';
+
+interface Props {
+  id: string;
+  name: string;
+  /** A logo: drawn light, on the dark ground this sphere gives it. */
+  logo?: string | undefined;
+  /** The community's picture, used when it has no logo. */
+  image?: { readonly src: string; readonly alt: string } | undefined;
+  /** Its mark in 3D (a GLB under /models/); unset, read from the community's own file. */
+  model?: string | undefined;
+}
+
+const { id, name, logo, image } = Astro.props;
+// The register holds `model:` of each community's file: a cover that does not pass it still gets it.
+const model = Astro.props.model ?? COMMUNITIES.find((entry) => entry.id === id)?.model;
+---
+
+<aside class="descubre" aria-label={name}>
+  <span class:list={['descubre-bola', { 'con-logo': logo !== undefined, 'con-modelo': model !== undefined }]}>
+    {
+      logo !== undefined ? (
+        <img src={logo} alt={name} width="607" height="405" decoding="async" />
+      ) : image ? (
+        <img src={image.src} alt={image.alt} decoding="async" />
+      ) : (
+        <>
+          <CoverArt id={id} family="place" />
+          <b aria-hidden="true">{monogram(name)}</b>
+        </>
+      )
+    }
+    {model !== undefined && <ModelCanvas model={model} />}
+  </span>
+</aside>
+
+<style>
+  .descubre {
+    --bola: min(200px, 60vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+  }
+  .descubre-bola {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--bola);
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--elevada);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ambar) 30%, transparent);
+  }
+  /* The shading that makes the disc a sphere: over the picture, under nothing. */
+  .descubre-bola::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow:
+      inset -22px -28px 52px rgba(0, 0, 0, 0.55),
+      inset 10px 12px 26px rgba(255, 236, 200, 0.16);
+    pointer-events: none;
+  }
+  .descubre-bola :global(img),
+  .descubre-bola :global(.arte) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* A logo sits small in the middle of a dark ground, never cropped. */
+  .descubre-bola.con-logo {
+    background: #14110f;
+  }
+  /* A 3D mark turns on the same dark ground; once it has drawn, it replaces the flat picture. */
+  .descubre-bola.con-modelo {
+    background: #14110f;
+  }
+  .descubre-bola.con-modelo:has(canvas[data-model-ready]) > :global(img),
+  .descubre-bola.con-modelo:has(canvas[data-model-ready]) > :global(.arte),
+  .descubre-bola.con-modelo:has(canvas[data-model-ready]) > b {
+    visibility: hidden;
+  }
+  .descubre-bola.con-logo :global(img) {
+    inset: 18%;
+    width: 64%;
+    height: 64%;
+    object-fit: contain;
+  }
+  .descubre-bola b {
+    position: relative;
+    color: #fff;
+    font: 400 3rem var(--serif);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+  }
+  /* On a phone the corner is smaller and comes first. */
+  @media (max-width: 960px) {
+    .descubre {
+      --bola: 112px;
+      align-items: flex-start;
+    }
+    .descubre-bola b {
+      font-size: 2.2rem;
+    }
+  }
+</style>

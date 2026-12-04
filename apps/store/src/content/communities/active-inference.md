@@ -3,6 +3,9 @@ name: Active Inference Institute
 kind:
   en: Open science institute
   es: Instituto de ciencia abierta
+does:
+  en: It teaches, researches and shares active inference, in the open and online.
+  es: Enseña, investiga y divulga la inferencia activa, en abierto y en línea.
 places: [online]
 summary:
   en: >-

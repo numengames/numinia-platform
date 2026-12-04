@@ -145,6 +145,16 @@ export interface Community {
   readonly kind: Localized;
   readonly places: readonly PlaceId[];
   readonly summary: Localized;
+  /**
+   * One sentence on what the community does, as its cover says it large
+   * («Produce eventos y tecnología…»). Unset, the cover draws no sentence.
+   */
+  readonly does?: Localized | undefined;
+  /**
+   * The community's logo, a file under `/images/communities/` drawn light for the
+   * dark round background the cover's sphere and the strip's square give it.
+   */
+  readonly logo?: string | undefined;
   readonly links: readonly CommunityLink[];
   readonly state: CommunityState;
   readonly visibility: CommunityVisibility;
@@ -152,6 +162,13 @@ export interface Community {
   readonly operator: string | undefined;
   /** A house illustration; never a third party's photo. */
   readonly image: CommunityImage | undefined;
+  /**
+   * Its mark in 3D: the address of a GLB under /models/, turned inside the
+   * sphere on its cover. The file is not in git (no asset binaries): it is
+   * served from the site's public folder; without it the cover keeps the
+   * flat mark.
+   */
+  readonly model: string | undefined;
   readonly weekly: readonly WeeklyRitual[];
   /** Its 3D home, once it has one. */
   readonly sede: Sede | undefined;
@@ -164,13 +181,6 @@ export interface Community {
   readonly archiveItems: readonly ArchiveItem[];
   readonly people: Localized | undefined;
   /**
-  /**
-   * Its mark in 3D: the address of a GLB under /models/, turned inside the
-   * sphere on its cover. The file is not in git (no asset binaries): it is
-   * served from the site's public folder; without it the cover keeps the
-   * flat mark.
-   */
-  readonly model: string | undefined;
    * The id of the organization (a team of the till) whose people the page
    * lists: a member sees the groups, anyone else only how many. Unset, the
    * page lists no one.
@@ -323,18 +333,6 @@ function optImage(raw: Raw, where: string): CommunityImage | undefined {
   return { src, alt: localized(image['alt'], `${where}.image.alt`) };
 }
 
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?Z$/;
-
-function validDate(value: string, where: string): string {
-  // V8 rolls a 30th of February over to March: the round trip catches it.
-  const ms = Date.parse(`${value}T00:00:00Z`);
-  if (DATE_ONLY.test(value) && !Number.isNaN(ms) && new Date(ms).toISOString().startsWith(value))
-    return value;
-  throw new Error(`${where}: expected a real day as YYYY-MM-DD`);
-}
-
-/** The id is the file name (`trgcon.md` → `trgcon`): lowercase, hyphens, digits. */
 /** A GLB under /models/, one path segment deep after it: never an address elsewhere. */
 const MODEL_PATH = /^\/models\/[A-Za-z0-9][A-Za-z0-9._-]*\.glb$/;
 
@@ -347,6 +345,29 @@ function optModel(raw: Raw, where: string): string | undefined {
   return value;
 }
 
+/** A logo is a file of the house's own folder: no address of anyone else's, no path out of it. */
+const LOGO_SHAPE = /^\/images\/communities\/[a-z0-9][a-z0-9._-]*\.(svg|webp|png)$/;
+
+function optLogo(raw: Raw, where: string): string | undefined {
+  const logo = optStr(raw, 'logo', where);
+  if (logo !== undefined && !LOGO_SHAPE.test(logo)) {
+    throw new Error(`${where}: "logo" is a .svg, .webp or .png file under /images/communities/`);
+  }
+  return logo;
+}
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?Z$/;
+
+function validDate(value: string, where: string): string {
+  // V8 rolls a 30th of February over to March: the round trip catches it.
+  const ms = Date.parse(`${value}T00:00:00Z`);
+  if (DATE_ONLY.test(value) && !Number.isNaN(ms) && new Date(ms).toISOString().startsWith(value))
+    return value;
+  throw new Error(`${where}: expected a real day as YYYY-MM-DD`);
+}
+
+/** The id is the file name (`trgcon.md` → `trgcon`): lowercase, hyphens, digits. */
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export function idFromPath(path: string): string {
@@ -425,11 +446,14 @@ export function parseCommunity(id: string, frontmatter: unknown): Community {
     kind: localized(raw['kind'], `${where}.kind`),
     places,
     summary: localized(raw['summary'], `${where}.summary`),
+    does: optLocalized(raw, 'does', where),
+    logo: optLogo(raw, where),
     links,
     state: oneOf(raw, 'state', ['founder', 'opened'], 'opened', where),
     visibility: oneOf(raw, 'visibility', ['public', 'house'], 'public', where),
     operator: optStr(raw, 'operator', where),
     image: optImage(raw, where),
+    model: optModel(raw, where),
     weekly,
     sede: optSede(raw, where),
     homeInProgress: bool(raw, 'homeInProgress', false, where),
@@ -444,7 +468,6 @@ export function parseCommunity(id: string, frontmatter: unknown): Community {
 /** Parses one ritual file's front matter; throws naming the file. */
 export function parseRitual(id: string, frontmatter: unknown): Ritual {
   const where = `rituals/${id}.md`;
-    model: optModel(raw, where),
   const raw = record(frontmatter, where);
   const start = str(raw, 'start', where);
   const end = optStr(raw, 'end', where) ?? start;

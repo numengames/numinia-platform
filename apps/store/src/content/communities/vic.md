@@ -3,6 +3,9 @@ name: València Innovation Capital
 kind:
   en: The city's innovation agency
   es: Innovación de la ciudad
+does:
+  en: It connects talent, companies and institutions with the real challenges of València.
+  es: Conecta talento, empresas e instituciones con los retos reales de València.
 places: [valencia]
 summary:
   en: >-

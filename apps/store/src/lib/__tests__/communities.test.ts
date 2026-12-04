@@ -196,6 +196,8 @@ describe('parseCommunity', () => {
       operator: undefined,
       image: undefined,
       model: undefined,
+      does: undefined,
+      logo: undefined,
       weekly: [],
       homeInProgress: false,
       home: undefined,
@@ -232,6 +234,31 @@ describe('parseCommunity', () => {
     expect(entry.home?.en).toBe('The Agora');
     expect(entry.archive?.es).toBe('La Summa');
     expect(entry.people?.en).toBe('The Oracles');
+  });
+
+  it('reads the sentence on what a community does and its logo', () => {
+    const entry = community({
+      does: { en: 'It makes events.', es: 'Hace eventos.' },
+      logo: '/images/communities/trgcon-logo.svg',
+    });
+    expect(entry.does?.es).toBe('Hace eventos.');
+    expect(entry.logo).toBe('/images/communities/trgcon-logo.svg');
+    expect(() => community({ does: { en: 'only English' } })).toThrow(
+      'communities/trgcon.md.does: "es" must be a non-empty string',
+    );
+    for (const logo of ['', 3]) {
+      expect(() => community({ logo })).toThrow('"logo" must be a non-empty string');
+    }
+    for (const logo of [
+      'https://elsewhere/x.svg',
+      '/images/communities/x.gif',
+      '/images/communities/../x.svg',
+      '/images/x.svg',
+    ]) {
+      expect(() => community({ logo })).toThrow(
+        '"logo" is a .svg, .webp or .png file under /images/communities/',
+      );
+    }
   });
 
   it('names the file and the field in every refusal', () => {
@@ -272,6 +299,16 @@ describe('parseCommunity', () => {
       'image.alt: expected a mapping',
     );
     expect(() => community({ operator: '' })).toThrow('"operator" must be a non-empty string');
+    for (const model of [
+      '',
+      3,
+      'https://elsewhere/x.glb',
+      '/models/x.png',
+      '/models/../x.glb',
+      '/images/x.glb',
+    ]) {
+      expect(() => community({ model })).toThrow('"model" must be a .glb file under /models/');
+    }
     for (const team of ['', 'a b', 'x'.repeat(65), 3]) {
       expect(() => community({ team })).toThrow(
         '"team" must be an organization id: letters, digits, - and _, up to 64',
@@ -297,16 +334,6 @@ describe("the archive's pieces", () => {
       piece,
       { title: 'Talk', kind: undefined, href: 'https://example.org/t', year: undefined },
     ]);
-    for (const model of [
-      '',
-      3,
-      'https://elsewhere/x.glb',
-      '/models/x.png',
-      '/models/../x.glb',
-      '/images/x.glb',
-    ]) {
-      expect(() => community({ model })).toThrow('"model" must be a .glb file under /models/');
-    }
   });
 
   it('refuses what is not a list, a plain-http link and a year that is not a whole number', () => {
