@@ -48,6 +48,47 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2026 Numen Games S.L."
 SPDX-License-Identifier = "CC0-1.0"
 
+# The transplant of numinia.org's BUILT site (scripts/archive-transplant.mjs;
+# the same shape the fetch step writes into .lore). Last match wins, so the
+# narrower blocks follow the wide one. The site's code and markup come from
+# numinia-archive web/ (MIT, SPDX kept at source); the text inside the pages is
+# the documents', each CC0-1.0 here (the four documents chosen declare it).
+[[annotations]]
+path = [
+  "apps/store/fixtures/archive-reader/numen-games/assets/**",
+  "apps/store/fixtures/archive-reader/numen-games/chrome/**",
+  "apps/store/fixtures/archive-reader/numen-games/styles/**",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Numen Games S.L."
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [
+  "apps/store/fixtures/archive-reader/numen-games/pages/**",
+  "apps/store/fixtures/archive-reader/numen-games/wayfinder/**",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Numen Games S.L."
+SPDX-License-Identifier = "MIT AND CC0-1.0"
+
+# The open-books view composes OPS-017 (CC-BY-4.0) and the ledger data: the
+# strictest licence among its sources, attribution, covers its three files.
+[[annotations]]
+path = [
+  "apps/store/fixtures/archive-reader/numen-games/md/system/open-books.md",
+  "apps/store/fixtures/archive-reader/numen-games/assets/system/open-books.csv",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Numen Games S.L."
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = "apps/store/fixtures/archive-reader/numen-games/pages/system/open-books.html"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Numen Games S.L."
+SPDX-License-Identifier = "MIT AND CC-BY-4.0"
+
 # Site content prose: the legacy changelog (the /docs/ pages it also covered
 # went out to numinia.org in v0.83.0).
 [[annotations]]

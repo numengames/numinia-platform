@@ -1,0 +1,652 @@
+<main id="main"><section class="pb-20 pt-16"><div class="mx-auto max-w-[800px] px-6"><div class="flex flex-wrap items-center gap-2 mb-4"><span class="font-mono text-[0.65rem] text-accent">standards</span><span class="font-mono text-[0.65rem] text-dim">STD-004</span><span class="inline-flex rounded-full border border-border bg-card px-2.5 py-0.5 font-mono text-[0.6rem] text-muted-foreground">active</span><span class="font-mono text-[0.6rem] text-dim">v4.19.2</span><span class="font-mono text-[0.6rem] text-dim">2026-10-10</span><span class="font-mono text-[0.6rem] text-dim">CC0-1.0</span></div><h1 class="font-display text-3xl sm:text-4xl text-foreground mb-8">The header</h1><div class="doc-toolbar flex flex-wrap items-center justify-start sm:justify-end gap-2 mb-3" data-md-url="/standards/std-004-the-header.md"><div class="speech-player inline-flex flex-wrap items-center gap-2" data-text-selector="article" data-lang="en" data-t-listen="Listen" data-t-pause="Pause" data-t-resume="Resume" data-t-listen-aria="Listen to this document" data-t-pause-aria="Pause listening" data-t-resume-aria="Resume listening" data-t-no-engine="This browser has no speech synthesis" data-t-nothing="Nothing to read on this page" data-t-rate-aria="Playback rate: {rate}x. Press to change" data-t-min="min" data-t-position-text="{at} of {total}" data-t-reading="Reading" data-t-paused="Paused" data-t-stopped="Stopped"><button type="button" class="sp-toggle inline-flex items-center gap-1.5 font-mono text-[0.65rem] uppercase tracking-[0.1em] text-dim hover:text-accent border border-border hover:border-accent/40 rounded-[8px] px-3 py-2 sm:py-1.5 min-h-[44px] lg:min-h-0 transition-colors aria-pressed:border-accent/60 aria-pressed:text-accent" aria-pressed="false" aria-label="Listen to this document"><span class="sp-icon" aria-hidden="true">▶</span><span class="sp-label">Listen</span><span class="sp-est text-dim"></span></button><!-- The dock: fixed to the viewport; the script moves it to <body>. --><div class="sp-dock" role="region" aria-label="Reading player"><button type="button" class="sp-back"><i aria-hidden="true"></i><span>Back to the reading</span><svg width="11" height="11" aria-hidden="true" focusable="false"><use href="/icons.svg#i-arrow-down-bold"></use></svg></button><div class="sp-card"><button type="button" class="sp-btn sp-play" aria-label="Pause listening"><span class="sp-when-playing"><svg width="13" height="13" aria-hidden="true" focusable="false"><use href="/icons.svg#i-pause-fill"></use></svg></span><span class="sp-when-paused"><svg width="13" height="13" aria-hidden="true" focusable="false"><use href="/icons.svg#i-play-fill"></use></svg></span></button><div class="sp-mid"><div class="sp-meta"><span class="sp-sec"></span><span class="sp-time"></span></div><div class="sp-ruler" role="slider" tabindex="0" aria-label="Reading position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg class="sp-ticks" aria-hidden="true"></svg><div class="sp-halftone" aria-hidden="true"></div><div class="sp-head" aria-hidden="true"></div><div class="sp-peek" aria-hidden="true"><b></b><span></span></div></div></div><button type="button" class="sp-btn sp-rate" data-rate="1" aria-label="Playback rate: 1x. Press to change">1×</button><button type="button" class="sp-btn sp-stop" aria-label="Stop listening"><svg width="13" height="13" aria-hidden="true" focusable="false"><use href="/icons.svg#i-x"></use></svg></button></div></div><div class="sp-live sr-only" aria-live="polite"></div></div><script type="module" src="/_astro/SpeechPlayer.astro_astro_type_script_index_0_lang.hN7krtga.js"></script><button type="button" class="copy-md doc-icon inline-flex items-center justify-center text-dim hover:text-accent border border-border hover:border-accent/40 rounded-[8px] w-[44px] h-[44px] lg:w-[34px] lg:h-[34px] transition-colors" aria-label="Copy raw markdown" data-tip="Copy the text (markdown)" data-t-copy="Copy" data-t-copied="Copied" data-t-error="Error"><svg width="15" height="15" aria-hidden="true" focusable="false"><use href="/icons.svg#i-copy"></use></svg><span class="copy-label sr-only">Copy</span></button><a href="/standards/std-004-the-header.md" download="STD-004-the-header.md" class="doc-icon inline-flex items-center justify-center text-dim hover:text-accent border border-border hover:border-accent/40 rounded-[8px] w-[44px] h-[44px] lg:w-[34px] lg:h-[34px] transition-colors" aria-label="Download STD-004-the-header.md" data-tip="Download the file (.md)"><svg width="15" height="15" aria-hidden="true" focusable="false"><use href="/icons.svg#i-download-simple"></use></svg></a><!--
+    The page is a rendering; the file is the document. Anyone who wants
+    history, blame, or to open a PR needs the original, and guessing the
+    path from the URL is not a navigation strategy.
+
+    The comment sits outside the expression: the Astro 7 compiler does not
+    accept an HTML comment as the first node of a `{cond && (...)}` block.
+  --><a href="https://github.com/numengames/numinia-archive/blob/main/standards/STD-004-the-header.md" target="_blank" rel="noopener noreferrer" class="doc-icon inline-flex items-center justify-center text-dim hover:text-accent border border-border hover:border-accent/40 rounded-[8px] w-[44px] h-[44px] lg:w-[34px] lg:h-[34px] transition-colors" aria-label="Open STD-004-the-header.md in the repository" data-tip="See the original on GitHub"><svg width="15" height="15" aria-hidden="true" focusable="false"><use href="/icons.svg#i-github-logo"></use></svg></a></div><script type="module">for(let e of document.querySelectorAll(`.doc-toolbar`)){let t=e.querySelector(`.copy-md`),n=e.querySelector(`.copy-label`);t?.addEventListener(`click`,async()=>{try{let r=await fetch(e.dataset.mdUrl);await navigator.clipboard.writeText(await r.text());let i=t.dataset.tip;n&&(n.textContent=t.dataset.tCopied||`Copied`),t.dataset.tip=t.dataset.tCopied||`Copied`,t.classList.add(`is-told`),setTimeout(()=>{n&&(n.textContent=t.dataset.tCopy||`Copy`),i&&(t.dataset.tip=i),t.classList.remove(`is-told`)},1600)}catch{n&&(n.textContent=t.dataset.tError||`Error`),t.dataset.tip=t.dataset.tError||`Error`}})}</script><article class="mission-md rounded-[8px] border border-border bg-card p-6 sm:p-8"><!--
+SPDX-FileCopyrightText: 2026 Numen Games S.L.
+SPDX-License-Identifier: CC0-1.0
+-->
+<h2 id="the-header">The header</h2>
+<dl class="context-card"><dt class="ctx-summary">Summary</dt><dd class="ctx-summary">Every document opens with labelled fields saying what it is,
+who wrote it and when. Every field is listed below, the core fields and then
+the extension fields of each series; any other is an error. An unknown value
+is left out, never guessed.
+</dd><dt class="ctx-epistemic">Epistemic</dt><dd class="ctx-epistemic">What is a correct header?
+</dd><dt class="ctx-pragmatic">Pragmatic</dt><dd class="ctx-pragmatic">Write a header, add a field, or read a finding by its code.
+</dd><dt class="ctx-audience">Audience</dt><dd class="ctx-audience">Agents · Oracles</dd></dl>
+<p><strong>Binds:</strong> every document’s header, and every date the archive writes.</p>
+<h3 id="rules">Rules</h3>
+<p>Each rule follows an outside standard, so any tool that reads it can check
+us unaided.</p>
+<h4 id="every-document-has-a-header">Every document has a header</h4>
+<p><strong>Every governed document has a header.</strong> Every document in a governed
+folder MUST open, at its very first character, with a block of YAML fields
+fenced by three dashes on their own lines, so any tool finds the header
+without guessing.</p>
+<p><strong>A field in no list is an error.</strong> A field that neither the core nor a
+series’ extension registers MUST be reported, as a closed schema refuses any
+property it does not list. A misspelt field is caught the day it is written.</p>
+<p><strong>Adding a field costs a row and a decision.</strong> A new field MUST arrive in
+the same change as its line in the tables below and the decision that
+justifies it.</p>
+<h4 id="what-a-header-may-say">What a header may say</h4>
+<p><strong>Empty is absent.</strong> A field MUST NOT hold an empty value. When nothing is
+known, leave the field out, write null, or mark it to be announced.</p>
+<p><strong>Absent is never guessed.</strong> A placeholder, a plausible date or an invented
+author MUST NOT stand in for a value. Where history cannot testify, mark
+the date as declared, so a reader can tell evidence from claim.</p>
+<p><strong>A deferred value has an owner.</strong> A value left to be announced MUST sit in
+a field that a mission owns, and the check names that mission. A mission
+that is gone or finished owns nothing.</p>
+<p><strong>Deprecated fields leave in waves.</strong> A deprecated field MUST be reported
+wherever it still appears until its migration lands. The rule that names it
+leaves with its last occurrence.</p>
+<p><strong>The universal identifier stays empty.</strong> The field reserved for a
+universal identifier MUST stay empty until the system that assigns it
+exists.</p>
+<h4 id="what-the-values-follow">What the values follow</h4>
+<p><strong>The licence is a name from the shared list.</strong> Every header MUST declare a
+licence, spelt exactly as the shared open-source licence list spells it.
+The file’s own licence lines carry the same tag, so one check reads every
+file’s terms and the two never disagree.</p>
+<p><strong>A version counts what changed.</strong> A version MUST be three numbers in
+semantic versioning form, bumped as the standard of versions says. The
+number alone tells whether an obligation was dropped, added or reworded.</p>
+<p><strong>Replaced is a relation, not a state.</strong> A document that has an heir MUST
+say so with a link to the heir, never with a status of its own. A link
+names the heir and cannot drift from it, as the superseded status many
+decision records use can.</p>
+<p><strong>Relations live in the header and resolve.</strong> Every relation (replaces,
+replaced by, absorbs, derived from, approved by, related, part of) MUST
+name a document that exists. Each means what Dublin Core and the web’s
+provenance vocabulary say it means, so catalogue tools read our links as
+their own.</p>
+<p><strong>Titles are English.</strong> Every title MUST be in English, and a language is
+always named with the internet’s standard language tags.</p>
+<h4 id="how-dates-are-written">How dates are written</h4>
+<p><strong>Dates are written the internet’s way.</strong> Every date MUST follow the
+internet’s timestamp format: year, month, day, the hour and its offset from
+universal time, in that order. Dates then sort as text and read one way;
+no updated date comes before its created date. Where a date’s source gives
+no hour, the house’s hours card (<code>OPS-022</code>) gives it.</p>
+<p>This standard runs over its word budget because each rule names the outside
+standard it follows.</p>
+<h3 id="check">Check</h3>
+<p>Each rule with its code, source and check; then every field, the core and
+then the extensions, with its value, code, series and outside meaning.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Rule ID</th><th>Rule</th><th>Source</th><th>Verified by</th></tr></thead><tbody><tr><td>HDR-000</td><td>Every governed document has a header</td><td><a href="https://yaml.org/spec/1.2.2/">YAML 1.2.2</a> — ours adds: fenced by <code>---</code> at byte 0</td><td><code>machine/checks/rules/std-004-the-header.mjs</code>, with HDR-040 (the fence) and HDR-043 (the licence)</td></tr><tr><td>HDR-040</td><td>the fence at byte 0, part of HDR-000</td><td><a href="https://yaml.org/spec/1.2.2/">YAML 1.2.2</a>, document markers</td><td><code>machine/checks/rules/std-004-the-header.mjs</code> — the file starts with <code>---\n</code></td></tr><tr><td>HDR-030</td><td>A field in no list is an error</td><td><a href="https://json-schema.org/draft/2020-12/json-schema-core">JSON Schema 2020-12</a>, <code>additionalProperties: false</code>, as the model</td><td><code>machine/checks/rules/std-004-the-header.mjs</code></td></tr><tr><td>HDR-042</td><td>Adding a field costs a row and a decision</td><td>—</td><td>by hand, at review: the register row and the decision</td></tr><tr><td>HDR-009</td><td>Empty is absent</td><td>—</td><td><code>machine/checks/rules/std-004-the-header.mjs</code></td></tr><tr><td>HDR-044</td><td>Absent is never guessed</td><td>— (<a href="https://www.loc.gov/standards/datetime/">EDTF</a> is the candidate for uncertain dates)</td><td><code>machine/checks/rules/std-004-the-header.mjs</code>, placeholder values</td></tr><tr><td>HDR-032</td><td>A deferred value has an owner</td><td>—</td><td><code>machine/checks/rules/std-004-the-header.mjs</code>: a deferral with no owner, or whose mission is gone or finished</td></tr><tr><td>HDR-031</td><td>Deprecated fields leave in waves</td><td>—</td><td><code>machine/checks/rules/std-004-the-header.mjs</code></td></tr><tr><td>HDR-020</td><td>The universal identifier stays empty</td><td>—</td><td><code>machine/checks/rules/std-004-the-header.mjs</code></td></tr><tr><td>HDR-043</td><td>The licence is a name from the shared list — declared</td><td><a href="https://reuse.software/spec-3.3/">REUSE 3.3</a>; <a href="https://spdx.github.io/spdx-spec/v2.3/using-SPDX-short-identifiers-in-source-files/">SPDX 2.3 Annex E</a></td><td><code>machine/checks/rules/std-004-the-header.mjs</code> — <code>license</code> present</td></tr><tr><td>HDR-008</td><td>The licence is a name from the shared list — spelt right</td><td><a href="https://spdx.org/licenses/">SPDX License List</a></td><td><code>machine/checks/rules/std-004-the-header.mjs</code> — value against the manifest</td></tr><tr><td>HDR-005</td><td>A version counts what changed</td><td><a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning 2.0.0</a>; bump rules in <code>STD-019</code></td><td><code>machine/checks/rules/std-004-the-header.mjs</code> — shape; the bump, by hand</td></tr><tr><td>HDR-004</td><td>Replaced is a relation, not a state</td><td>differs on purpose from <a href="https://adr.github.io/madr/">MADR</a> and <a href="https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions">Nygard</a> <code>superseded</code>; the heir is <a href="https://www.dublincore.org/specifications/dublin-core/dcmi-terms/terms/isReplacedBy/"><code>dcterms:isReplacedBy</code></a></td><td><code>machine/checks/rules/std-004-the-header.mjs</code> — status in its lifecycle</td></tr><tr><td>HDR-016</td><td>Relations live in the header and resolve</td><td><a href="https://www.dublincore.org/specifications/dublin-core/dcmi-terms/">DCMI Metadata Terms</a>: <code>replaces</code>, <code>isReplacedBy</code>, <code>relation</code>, <code>isPartOf</code>; <a href="https://www.w3.org/TR/prov-o/">PROV-O</a> <code>wasDerivedFrom</code>; the field map is the outside meaning below</td><td><code>machine/checks/rules/std-004-the-header.mjs</code> resolves every relation field against the tree and its history, with the resolver the body’s citations use (<code>DEF-009</code>)</td></tr><tr><td>HDR-002</td><td>Titles are English</td><td><a href="https://www.rfc-editor.org/info/bcp47">BCP 47</a> — the tag <code>en</code></td><td><code>machine/checks/rules/std-004-the-header.mjs</code>: presence, and a title carrying words or marks only Spanish uses is reported</td></tr><tr><td>HDR-045</td><td>Dates are written the internet’s way</td><td><a href="https://www.rfc-editor.org/rfc/rfc3339#section-5.6">RFC 3339, section 5.6</a>, a free, exact profile of <a href="https://www.iso.org/iso-8601-date-and-time-format.html">ISO 8601</a> — ours adds: time required, <code>updated</code> ≥ <code>created</code>; the hour a source leaves out comes from <code>OPS-022</code></td><td><code>machine/checks/rules/std-004-the-header.mjs</code>: <code>created</code> and <code>updated</code> under HDR-006 and HDR-007; every other header field holding a date must carry its hour and offset, and midnight passes only where a call’s notice wrote it</td></tr><tr><td>HDR-001, 003, 006, 007, 012..014, 017..019, 033..038</td><td>each field’s own rule, in the tables below</td><td>—</td><td><code>machine/checks/rules/std-004-the-header.mjs</code>, one rule ID per finding</td></tr><tr><td>HDR-010, 011, 015</td><td>author, owner, commissioned by</td><td>—</td><td>by hand, presence only</td></tr></tbody></table>
+<p>A governed folder is one <code>machine/scripts/lib/rules.json</code> lists under
+<code>governed.dirs</code>. HDR-045 was EXT-006 in the external standards; that rule ID is deprecated
+there.</p>
+<h4 id="core-fields-1--identity-every-document">Core fields 1 — identity, every document</h4>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Field</th><th>Rule</th><th>Rule ID</th></tr></thead><tbody><tr><td><code>id</code></td><td>present; matches its series prefix, or <code>registration: exempt</code> with a reason</td><td>HDR-001</td></tr><tr><td><code>title</code></td><td>present, non-empty, English — BCP 47 <code>en</code></td><td>HDR-002</td></tr><tr><td><code>type</code></td><td>present; in the vocabulary below</td><td>HDR-003</td></tr><tr><td><code>status</code></td><td>present; in the lifecycle of its type</td><td>HDR-004</td></tr><tr><td><code>version</code></td><td>present; Semantic Versioning 2.0.0, no <code>v</code> prefix</td><td>HDR-005</td></tr><tr><td><code>created</code></td><td>present; RFC 3339 date-time (a profile of ISO 8601), time required; midnight rejected for new documents</td><td>HDR-006</td></tr><tr><td><code>updated</code></td><td>present; RFC 3339 date-time, time required; not earlier than <code>created</code></td><td>HDR-007</td></tr><tr><td><code>license</code></td><td>present; SPDX License List identifier; agrees with the licence manifest (<code>HDR-043</code> when absent)</td><td>HDR-008</td></tr></tbody></table>
+<h4 id="core-fields-2--origin-every-document-that-makes-a-claim">Core fields 2 — origin, every document that makes a claim</h4>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Field</th><th>Rule</th><th>Rule ID</th></tr></thead><tbody><tr><td><code>author</code></td><td>who wrote it, person or agent</td><td>HDR-010</td></tr><tr><td><code>owner</code></td><td>who answers for it now</td><td>HDR-011</td></tr><tr><td><code>digital_source_type</code></td><td><code>human</code> · <code>ai-assisted</code> · <code>ai-generated</code> — how the piece was made; the name is IPTC’s, the values are ours (see the outside meaning)</td><td>HDR-012</td></tr><tr><td><code>created_source</code></td><td><code>git:&#x3C;sha></code> or <code>declared</code> — where the date came from</td><td>HDR-013</td></tr><tr><td><code>created_confidence</code></td><td><code>exact</code> · <code>inferred</code> — never invented</td><td>HDR-014</td></tr><tr><td><code>requested_by</code></td><td>optional; who commissioned it</td><td>HDR-015</td></tr><tr><td><code>supersedes</code> · <code>superseded_by</code> · <code>derived_from</code> · <code>absorbs</code> · <code>approved_by</code> · <code>related</code> · <code>parent_mission</code> · <code>former_id</code></td><td>resolvable identifiers</td><td>HDR-016</td></tr></tbody></table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Relation</th><th>Means</th></tr></thead><tbody><tr><td><code>related</code></td><td>relevant; no stronger direction known</td></tr><tr><td><code>derived_from</code></td><td>on a standard or procedure: the one principle it makes concrete or carries out; <code>/core</code> is built from it</td></tr><tr><td><code>supersedes</code> / <code>superseded_by</code></td><td>a later record replaces an earlier one</td></tr><tr><td><code>absorbs</code></td><td>a later record carries the earlier reasoning; the old identifier keeps resolving</td></tr><tr><td><code>approved_by</code></td><td>an authority promoted or confirmed the record (document control’s <em>approval</em>, ISO 9001 7.5.2)</td></tr><tr><td><code>parent_mission</code></td><td>a bounded child of a larger mission</td></tr><tr><td><code>former_id</code></td><td>the identifier before a governed move — a reshelving, or a series taking a new prefix (<code>CAN-NNN</code> → <code>PRI-NNN</code>, <code>BLU-NNN</code> → <code>DES-NNN</code>, 2026-10-03); the old identifier keeps resolving</td></tr></tbody></table>
+<h4 id="outside-meaning">Outside meaning</h4>
+<p>Where Dublin Core, the web’s provenance vocabulary or the press’s source
+vocabulary already defines a field, it means exactly that, so an auditor’s
+catalogue reads our headers unaided. The field names stay our own except
+where the industry’s name is the better one.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Field</th><th>Means</th><th>Note</th></tr></thead><tbody><tr><td><code>id</code></td><td><code>dcterms:identifier</code></td><td></td></tr><tr><td><code>title</code></td><td><code>dcterms:title</code></td><td></td></tr><tr><td><code>created</code></td><td><code>dcterms:created</code></td><td></td></tr><tr><td><code>updated</code></td><td><code>dcterms:modified</code></td><td></td></tr><tr><td><code>license</code></td><td><code>dcterms:license</code></td><td>value from the SPDX License List</td></tr><tr><td><code>author</code></td><td><code>dcterms:creator</code></td><td></td></tr><tr><td><code>supersedes</code></td><td><code>dcterms:replaces</code></td><td></td></tr><tr><td><code>superseded_by</code></td><td><code>dcterms:isReplacedBy</code></td><td>an heir is this relation, never a status</td></tr><tr><td><code>related</code></td><td><code>dcterms:relation</code></td><td></td></tr><tr><td><code>parent_mission</code></td><td><code>dcterms:isPartOf</code></td><td></td></tr><tr><td><code>derived_from</code></td><td><code>prov:wasDerivedFrom</code></td><td></td></tr><tr><td><code>tags</code></td><td><code>dcterms:subject</code></td><td></td></tr><tr><td><code>visibility</code></td><td><code>dcterms:accessRights</code></td><td></td></tr><tr><td><code>requested_by</code></td><td><code>prov:actedOnBehalfOf</code></td><td></td></tr><tr><td><code>digital_source_type</code></td><td><a href="https://cv.iptc.org/newscodes/digitalsourcetype/">IPTC Digital Source Type</a>, the name</td><td>the field says how the piece was made, which IPTC’s vocabulary (adopted by C2PA) names and Dublin Core’s <code>provenance</code> does not — that term is custody history. The values stay ours: IPTC defines its terms for images (<code>digitalCreation</code> ≈ <code>human</code>, <code>trainedAlgorithmicMedia</code> ≈ <code>ai-generated</code>) and has no term for text drafted by a model and finished by a person, which is <code>ai-assisted</code></td></tr></tbody></table>
+<p><code>dcterms:</code> is <a href="https://www.dublincore.org/specifications/dublin-core/dcmi-terms/">DCMI Metadata Terms</a>; <code>prov:</code> is <a href="https://www.w3.org/TR/prov-o/">PROV-O</a>. Until 2026-10-03 the source field was called <code>provenance</code> and the approval field <code>ratified_by</code>.</p>
+<h4 id="extension-fields--by-series-hdr-030">Extension fields — by series (<code>HDR-030</code>)</h4>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Series</th><th>Registered fields</th></tr></thead><tbody><tr><td><code>missions/</code></td><td><code>priority</code> (HDR-037) <code>weight</code> (HDR-038) <code>model_planned</code> <code>budget_usd</code> <code>budget_minutes</code> <code>effort</code> (HDR-038, written before 2026-10-25) <code>assigned_to</code> <code>started</code> <code>completed</code> <code>executor</code> (HDR-034) <code>hold_reason</code> <code>in_review_at</code> <code>depends_on</code> <code>parent_mission</code> <code>sub_missions</code> <code>blocked_by</code> <code>requires_oracle_approval</code> <code>human_approval_score</code> <code>paths</code> <code>context</code> <code>divergence_log</code></td></tr><tr><td><code>reports/</code></td><td><code>severity</code> <code>period</code> <code>subtype</code> <code>model</code> <code>agent</code> <code>week</code> <code>scope</code> <code>former_id</code> <code>former_id_note</code> <code>absorbs</code></td></tr><tr><td><code>decisions/</code></td><td><code>deciders</code> <code>consulted</code> <code>outcome</code> <code>decision</code> <code>absorbs</code> <code>amends</code></td></tr><tr><td><code>standards/</code></td><td><code>absorbs</code></td></tr><tr><td><code>principles/</code></td><td><code>absorbs</code></td></tr><tr><td><code>agents/</code></td><td><code>role</code> <code>platform</code> <code>model</code> <code>soul</code> <code>agent</code> · <code>name</code> <code>description</code> (portable <code>SKILL.md</code> under <code>agents/&#x3C;agent>/skills/</code>) · <code>entity</code> <code>executor</code> <code>forms</code> (the entity card <code>AGENT.md</code>) · <code>automation_level</code> (the operator file <code>OPERATOR.md</code>: assisted · partial · conditional · high · full)</td></tr><tr><td><code>debt/</code></td><td><code>severity</code> <code>severity_reason</code> <code>detected</code> <code>refuted</code> <code>source_audit</code> <code>opened_by</code> <code>visibility_reason</code></td></tr><tr><td><code>designs/</code> <code>operations/</code> <code>legal/</code></td><td><code>extraction_note</code> <code>restoration_note</code> · <code>designs/</code> (<code>blueprints/</code> until 2026-10-03): <code>former_id</code> <code>former_id_note</code></td></tr><tr><td><code>operations/</code></td><td><code>goods</code> — an offer’s cards on sale, which the site reads its prices from (<code>STD-033</code> PAY-003)</td></tr><tr><td><code>procedures/</code></td><td><code>applies_to</code> <code>mandatory</code></td></tr><tr><td><code>system/</code></td><td><code>category</code> <code>stage</code> <code>confidence</code> (a card of the semantic census, an entry of <code>SYS-011</code>) · <code>category</code> (a supplier card, an entry of <code>SYS-012</code>)</td></tr><tr><td><code>standards/</code> <code>principles/</code> <code>procedures/</code></td><td><code>supersedes_version</code> <code>approved_by</code></td></tr><tr><td><code>opportunities/</code></td><td>the record: <code>kind</code> <code>organisation</code> <code>sector</code> <code>source</code> <code>operation</code> <code>line</code> <code>value</code> <code>currency</code> <code>pays</code> <code>contact_role</code> <code>contact_channel</code> <code>opened</code> · written when due: <code>offer</code> <code>advance</code> <code>proposal</code> <code>agreement</code> <code>decider_role</code> <code>disclosure</code> <code>follows</code> <code>gives_back</code> <code>web</code> <code>contact_email</code> <code>door</code> <code>closes</code> · a tender or a grant: <code>call</code> <code>read_from</code> · a tender: <code>procedure</code> <code>file_ref</code> <code>object</code> <code>turnover_asked</code> <code>works_asked</code> <code>starts</code> · a grant: <code>instrument</code> <code>opens</code> <code>estimated</code> · the proposal: <code>opportunity</code> <code>date</code> <code>valid_until</code> <code>level</code> <code>price</code> <code>tax_rate</code> — their values are judged by the pipeline tool (<code>STD-039</code>, <code>STD-040</code>); the stage, the next step and the chance are computed from the record’s timeline, never written in the header</td></tr><tr><td>all</td><td><code>tags</code> <code>visibility</code> <code>guild</code> <code>section</code> · <code>registration</code> <code>registration_reason</code> <code>registration_exemption</code> · <code>evidence_script</code> <code>evidence_head</code> · <code>related</code> · <code>uid</code> (reserved empty, HDR-020)</td></tr></tbody></table>
+<p>Deprecated fields are reported wherever they remain: <code>area</code> and <code>territory</code>
+(now <code>section</code>, <code>ADR-066</code>), <code>blocked_reason</code>, <code>threshold</code> (the series
+register states the approval level once per series), <code>provenance</code> (now
+<code>digital_source_type</code>), <code>type_execution</code> (now <code>executor</code>), <code>ratified_by</code> (now
+<code>approved_by</code>), <code>freeze_reason</code> (now <code>hold_reason</code>), <code>semaforo</code> (a Spanish-era
+key never used) and the other field names from the Spanish era (<code>ADR-067</code>).</p>
+<h4 id="vocabularies">Vocabularies</h4>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Field</th><th>Values</th><th>Rule ID</th></tr></thead><tbody><tr><td><code>type</code></td><td>the closed list in <code>STD-001</code>; a document of <code>standards/</code> is <code>type: standard</code>, one of <code>principles/</code> is <code>type: principle</code> (<code>seminal</code> until 2026-10-03), one of <code>designs/</code> is <code>type: design</code> (<code>blueprint</code> until 2026-10-03)</td><td>HDR-003</td></tr><tr><td><code>type</code> → series</td><td>strict for registered genres, <code>standard</code> among them; warn-only for the two general ones</td><td>HDR-017</td></tr><tr><td><code>subtype</code></td><td>reports: <code>audit</code> <code>analysis</code> <code>proposal</code> <code>rollup</code> (<code>daily</code> deprecated, <code>STD-012</code>) · standard: <code>standard</code> <code>register</code> · documentation: <code>register</code> <code>guide</code> <code>reference</code></td><td>HDR-018</td></tr><tr><td><code>guild</code></td><td><code>Sentinels</code> · <code>Alchemists</code> · <code>Exegetes</code> · <code>Procurators</code></td><td>HDR-033</td></tr><tr><td><code>executor</code></td><td><code>agent</code> · <code>human</code> · <code>hybrid</code> — who carries the work out (ISO/IEC 22989’s <em>human</em> and <em>AI agent</em>; until 2026-10-03 <code>type_execution: digital · biological · hybrid</code>)</td><td>HDR-034</td></tr><tr><td><code>visibility</code></td><td><code>public</code> · <code>restricted-oracle</code></td><td>HDR-035</td></tr><tr><td><code>section</code></td><td>the ten sections of the front door, as written in <code>STD-030</code> (<code>ADR-066</code>)</td><td>HDR-036</td></tr><tr><td><code>priority</code></td><td><code>critical</code> · <code>high</code> · <code>medium</code> · <code>low</code></td><td>HDR-037</td></tr><tr><td><code>weight</code></td><td>a card of the deck: <code>0</code> · <code>1</code> · <code>2</code> · <code>3</code> · <code>5</code> · <code>8</code> · <code>13</code> · <code>20</code> · <code>40</code> · <code>100</code> · <code>inf</code> · <code>?</code> — how much thinking a mission needs, which picks the model; the time it takes goes in <code>budget_minutes</code> (<code>ADR-083</code>, 2026-10-25)</td><td>HDR-038</td></tr><tr><td><code>effort</code></td><td><code>XS</code> · <code>S</code> · <code>M</code> · <code>L</code> · <code>XL</code> — the size field before <code>weight</code>; legal on the cards that carry it, not written on new ones</td><td>HDR-038</td></tr></tbody></table>
+<p>A value marked as to be announced is allowed in a field with a closed list,
+and is reported only once. On a template, the comment at the end of a line is
+set aside before the value is judged.</p>
+<h4 id="status-lifecycles">Status lifecycles</h4>
+<p>Only this table says which states a document may hold. The machine keeps a
+copy, and a test fails the moment the two differ.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Type</th><th>Lifecycle</th><th>Rule ID</th></tr></thead><tbody><tr><td>mission</td><td><code>todo → in-progress → in-review → done</code>, plus <code>on-hold</code> (paused, with its reason in the hold field; returns to any state)</td><td>HDR-004</td></tr><tr><td>everything else</td><td><code>draft → active → withdrawn</code></td><td>HDR-004</td></tr></tbody></table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>State</th><th>Means</th></tr></thead><tbody><tr><td><code>draft</code></td><td>on trial: followed, warns, never blocks; any change is analysed, then its owner decides (<code>PRE-006</code>)</td></tr><tr><td><code>active</code></td><td>in force: followed, and breaking it blocks; any change is analysed, then its owner decides; for a report or a closed mission’s evidence, published and standing</td></tr><tr><td><code>withdrawn</code></td><td>no longer in force. The one terminal state: whether an heir exists is said by <code>superseded_by</code>, present or absent, never by a second state (<code>DEF-008</code>)</td></tr></tbody></table>
+<p>Two states are deprecated and the header check rejects them: closed, which
+meant one thing for a report and another for a standard, and superseded,
+because an heir is a relation. The paused mission was <code>frozen</code> until
+2026-10-03; the board’s word is <em>on hold</em>. Whether a document’s body may
+still change is its series’ <strong>approval level</strong>, set in the register of
+series, not its status.</p>
+<h3 id="why">Why</h3>
+<p>A person reads the body; the checks, the indexes and the site read only the
+header. One guessed value there corrupts every view at once, and one
+unregistered field starts a count that never stops.</p>
+<h3 id="references">References</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>ID</th><th>Title</th><th>Relation</th></tr></thead><tbody><tr><td><code>STD-007</code></td><td>One page per document</td><td>the body that follows the header</td></tr><tr><td><code>STD-019</code></td><td>Versions</td><td>when each number of a version moves</td></tr><tr><td><code>STD-001</code></td><td>The series</td><td>the folders and prefixes the fields draw on</td></tr></tbody></table></article></div></section></main>

@@ -1,0 +1,2 @@
+.doc-icon{position:relative}.doc-icon[data-tip]:hover:after,.doc-icon[data-tip]:focus-visible:after,.doc-icon.is-told:after{content:attr(data-tip);z-index:70;white-space:nowrap;background:rgb(var(--text));color:rgb(var(--bg));font:500 .72rem var(--font-sans);letter-spacing:0;text-transform:none;pointer-events:none;border-radius:6px;padding:5px 8px;position:absolute;top:calc(100% + 8px);right:0}
+

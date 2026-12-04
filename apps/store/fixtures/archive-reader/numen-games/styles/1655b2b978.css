@@ -1,0 +1,2 @@
+.shelf-houses{display:none}html[data-narrative=bridge] .shelf-houses{display:inline}html[data-narrative=bridge] .shelf-houses:before{content:" — "}html[data-narrative=numinia] .shelf-houses{display:inline}html[data-narrative=numinia] .shelf-co{display:none}
+

@@ -29,6 +29,31 @@
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { DEFAULT_SUMA_DIST, commitOf, transplant } from './archive-transplant.mjs';
+
+// Numen Games' own archive is also TRANSPLANTED: numinia.org's built site
+// (web/dist of numinia-archive, SUMA_DIST) is copied whole into
+// numen-games/{manifest.json,pages,wayfinder,styles,md,chrome,assets} — see
+// archive-transplant.mjs. It needs no network and no token. TRANSPLANT_ONLY=1
+// stops after it; without a built site the step is skipped, loudly.
+const sumaDist = process.env.SUMA_DIST ?? DEFAULT_SUMA_DIST;
+if (existsSync(join(sumaDist, 'index.html'))) {
+  const started = Date.now();
+  const { counts } = transplant({
+    dist: sumaDist,
+    out: join('apps/store', '.lore', 'archive-reader', 'numen-games'),
+    source: { repo: 'numengames/numinia-archive', ref: 'main', commit: commitOf(sumaDist) },
+  });
+  console.log(
+    `fetch-archive-reader: transplant ← ${sumaDist} (${counts.pages} pages ` +
+      `${JSON.stringify(counts.kinds)}, ${counts.redirects} redirects, ${counts.mdTwins} .md twins, ` +
+      `${counts.assets} assets, ${(counts.pageBytes / 1024).toFixed(0)} KB pages, ` +
+      `${(counts.assetBytes / 1048576).toFixed(1)} MB assets, ${Date.now() - started} ms).`,
+  );
+} else {
+  console.warn(`fetch-archive-reader: transplant skipped — no built site at ${sumaDist}.`);
+}
+if (process.env.TRANSPLANT_ONLY === '1') process.exit(0);
 
 /** Community id → where its archive is published and where its files live. */
 const SOURCES = {
