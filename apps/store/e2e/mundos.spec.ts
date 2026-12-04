@@ -989,7 +989,7 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
     await expect(page.locator('main .btn-primario:visible')).toHaveCount(1);
     // «Quién entra»: the organization's rule, read from the till, replaces the guest line.
     await expect(page.locator('[data-world-fact="enters"] [data-world-enters-rule]')).toHaveText(
-      /Entra cualquier persona de la comunidad|Los titulares entran siempre|\S+/,
+      /Entra cualquier persona de la comunidad|Los superadministradores entran siempre|\S+/,
     );
     await expect(page.locator('[data-world-fact="enters"] dd')).not.toHaveText(
       'Entras como invitado',

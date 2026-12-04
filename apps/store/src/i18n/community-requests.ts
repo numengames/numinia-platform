@@ -97,7 +97,7 @@ const ES: CommunityRequestsMessages = {
     empty: 'No hay peticiones abiertas.',
     failed: 'No se pudieron leer las peticiones.',
     retry: 'Volver a intentarlo',
-    acceptedClaim: 'Aceptada: ya es titular.',
+    acceptedClaim: 'Aceptada: ya es superadministrador.',
     acceptedJoin: 'Aceptada: ya es miembro.',
     declined: 'Rechazada.',
     refused: 'No se pudo decidir:',

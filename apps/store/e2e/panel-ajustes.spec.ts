@@ -236,7 +236,9 @@ test.describe('Ajustes', () => {
       'Sedes · Rituales · Propietario',
     );
     await presets.nth(1).click();
-    await expect(page.locator('[data-settings-now]')).toContainText('Sedes · Encuentros · Titular');
+    await expect(page.locator('[data-settings-now]')).toContainText(
+      'Sedes · Encuentros · Superadministrador',
+    );
   });
 
   test('turning the AI agent off and on updates the card, the switch and persists', async ({

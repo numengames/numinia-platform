@@ -289,7 +289,7 @@ describe('decisionNotices', () => {
       id: `decision:req_${'a1'.repeat(16)}`,
       kind: 'community',
       at,
-      text: { before: '', subject: 'Vic', after: ' te ha aceptado. Ya eres Titular.' },
+      text: { before: '', subject: 'Vic', after: ' te ha aceptado. Ya eres Superadministrador.' },
       href: '/communities/vic/',
     });
     const [join] = decisionNotices([own({ state: 'accepted', decidedAt: at })], NAMES, WORDS);

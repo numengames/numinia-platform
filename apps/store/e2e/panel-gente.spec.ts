@@ -376,7 +376,7 @@ test.describe('Miembros', () => {
     const mine = row(page, ME);
     await expect(mine).toContainText(short(ME));
     await expect(mine).toContainText('(tú)');
-    await expect(mine.locator('[data-owner-chip]')).toHaveText('Titular');
+    await expect(mine.locator('[data-owner-chip]')).toHaveText('Superadministrador');
     await expect(mine.locator('[data-rank]')).toHaveText('Oráculo');
 
     // A member: the short wallet only, her role as a chip with its dot, the rank the city gives.
@@ -581,7 +581,7 @@ test.describe('Roles', () => {
     await roles(page);
     await expect(page.locator('h1')).toHaveText('Roles');
     const owners = page.locator('[data-roles-owners]');
-    await expect(owners).toContainText('Titulares');
+    await expect(owners).toContainText('Superadministradores');
     await expect(owners).toContainText('No es un rol: lo pueden todo.');
     await expect(owners).toContainText(short(ME));
     const list = page.locator('[data-roles-list] [data-role]');
@@ -705,7 +705,7 @@ test.describe('Roles', () => {
       'Encuentros',
       'Sedes',
       'Dinero',
-      'Solo titulares · no se puede dar',
+      'Solo superadministradores · no se puede dar',
     ]);
     const switches = sheet.getByRole('switch');
     await expect(switches).toHaveCount(17);

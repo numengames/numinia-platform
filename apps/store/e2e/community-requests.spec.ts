@@ -164,14 +164,16 @@ test.describe('a claim, from the strip to the Titular', () => {
     await expect(row).toContainText('0xabab…abab');
     // The organization of Merge is not open yet: the house decides from here.
     await row.getByRole('button', { name: /Aceptar la petición de/ }).click();
-    await expect(page.locator('[data-requests-notices]')).toContainText('Aceptada: ya es titular.');
+    await expect(page.locator('[data-requests-notices]')).toContainText(
+      'Aceptada: ya es superadministrador.',
+    );
     await expect(list.locator('tr[data-request]')).toHaveCount(0);
     await expect(list).toContainText('No hay peticiones abiertas.');
 
     await page.goto(members('merge'));
     const person = page.locator(`tr[data-person="${PABLO}"]`);
     await expect(person).toBeVisible();
-    await expect(person).toContainText('Titular');
+    await expect(person).toContainText('Superadministrador');
     await expect(page.locator('[data-requests="merge"]')).toHaveCount(0);
   });
 

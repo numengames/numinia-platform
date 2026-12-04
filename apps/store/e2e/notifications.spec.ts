@@ -45,7 +45,11 @@ const LIST = {
       id: 'decision:req_b2',
       kind: 'community',
       at: daysAgo(1),
-      text: { before: '', subject: 'Adigital', after: ' te ha aceptado. Ya eres Titular.' },
+      text: {
+        before: '',
+        subject: 'Adigital',
+        after: ' te ha aceptado. Ya eres Superadministrador.',
+      },
       when: 'ayer',
       href: '/communities/adigital/',
     },
@@ -167,7 +171,9 @@ test('signed in, one list of the four kinds, newest first, with the quiet action
   const enter = rows(page).nth(0).locator('[data-metric="notifications-enter"]');
   await expect(enter).toHaveText('Entrar');
   await expect(enter).toHaveAttribute('href', 'https://vic.numinia.com/');
-  await expect(rows(page).nth(1)).toContainText('Adigital te ha aceptado. Ya eres Titular.');
+  await expect(rows(page).nth(1)).toContainText(
+    'Adigital te ha aceptado. Ya eres Superadministrador.',
+  );
   await expect(rows(page).nth(1).locator('[data-action]')).toHaveCount(0);
   await expect(rows(page).nth(2)).toContainText('Lucía Vidal quiere entrar en Vic.');
   await expect(rows(page).nth(2).locator('[data-metric="notifications-accept"]')).toHaveText(

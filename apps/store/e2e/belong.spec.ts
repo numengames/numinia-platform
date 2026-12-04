@@ -143,12 +143,12 @@ test.describe('signed in', () => {
     await expect(page.locator('[data-belong-sections]')).toBeVisible();
     await expect(page.locator('.puerta[data-session-out]')).toBeHidden();
 
-    // «Las que llevas»: Numen Games, Titular, its panel and its world to enter.
+    // «Las que llevas»: Numen Games, Superadministrador, its panel and its world to enter.
     const leading = page.locator(lead);
     await expect(leading).toHaveCount(1);
     await expect(leading.locator('h3 a')).toHaveText('Numen Games');
     await expect(leading.locator('h3 a')).toHaveAttribute('href', `/es/communities/${NUMEN}/`);
-    await expect(leading.locator('[data-line]')).toHaveText(/^Titular · en /);
+    await expect(leading.locator('[data-line]')).toHaveText(/^Superadministrador · en /);
     await expect(leading.locator('[data-metric="belong-panel"]')).toHaveAttribute(
       'href',
       '/es/panel/?org=acc_t_2e2dd18c880ba974da1512dc7cde2431',

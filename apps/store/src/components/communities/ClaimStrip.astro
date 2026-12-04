@@ -119,7 +119,7 @@ const back = signInHref(locale, `/communities/${communityId}/`);
       data-oracle-join
       data-metric="community-oracle-join"
     >
-      {locale === 'es' ? 'Añadirme como Titular' : 'Add myself as titular'}
+      {locale === 'es' ? 'Añadirme como superadministrador' : 'Add myself as titular'}
     </button>
     <p class="oraculo-estado" role="status" data-oracle-join-said hidden></p>
     <form data-oracle-fields novalidate>
@@ -277,7 +277,7 @@ const back = signInHref(locale, `/communities/${communityId}/`);
         if (result.ok) {
           oracleJoinSaid.textContent =
             root.ownerDocument.documentElement.lang === 'es'
-              ? 'Ya eres titular y primer miembro.'
+              ? 'Ya eres superadministrador y primer miembro.'
               : 'You are now titular and the first member.';
           void read();
           return;
