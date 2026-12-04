@@ -5,7 +5,8 @@
  * and they must show at once, without a new build. On load this fetches the
  * published cards (GET /api/community-cards, public, cached a minute) and
  * rewrites, where the markup says so with `data-card`, the name, kind,
- * summary, places and links; the monogram of a community without a picture
+ * summary, places and links — and, since the communities edit their own face,
+ * the sentence on what each does and the logo it uploaded; the monogram of a community without a picture
  * follows its name. On the index it also adds a card for each community only
  * the till has, keeps the place filters in step and tells the index's search
  * (`communities:changed`) to look again.
@@ -19,6 +20,7 @@
 
 import { PLACE_IDS, monogram } from '../../lib/communities';
 import {
+  cardDoes,
   cardPlaceShort,
   cardPlacesLine,
   cardSearchText,
@@ -58,6 +60,34 @@ function setLinks(box: HTMLElement, links: OverlayCard['links']): void {
   box.hidden = links.length === 0;
 }
 
+/** The sentence on what a community does: set and shown when the card has one for this language. */
+function setDoes(el: HTMLElement, card: OverlayCard): void {
+  const text = cardDoes(card.does, el.dataset['cardLang'], el.textContent ?? '');
+  if (text === undefined) return;
+  el.textContent = text;
+  el.hidden = false;
+}
+
+/** The sphere (or any square) marked `logo`: the uploaded picture instead of what it drew, on the dark ground. */
+function setLogo(el: HTMLElement, card: OverlayCard): void {
+  if (card.logo === null) return;
+  const picture = document.createElement('img');
+  picture.src = card.logo;
+  picture.alt = card.name;
+  picture.width = 256;
+  picture.height = 256;
+  picture.decoding = 'async';
+  // What it drew (picture, scene, monogram, 3D mark) gives way; the shading stays.
+  for (const old of Array.from(el.children)) {
+    if (old instanceof HTMLImageElement || old.classList.contains('arte') || old.tagName === 'B') {
+      old.remove();
+    }
+  }
+  el.prepend(picture);
+  el.classList.add('con-logo');
+  el.classList.remove('logo-claro');
+}
+
 /** Writes a card over what the scope draws of that community. */
 function apply(card: OverlayCard, scope: ParentNode, mount: Mount): void {
   for (const el of marked(scope, 'name')) el.textContent = card.name;
@@ -70,6 +100,8 @@ function apply(card: OverlayCard, scope: ParentNode, mount: Mount): void {
     const text = cardText(card.summary, el.dataset['cardLang']);
     if (text !== undefined) el.textContent = text;
   }
+  for (const el of marked(scope, 'does')) setDoes(el, card);
+  for (const el of marked(scope, 'logo')) setLogo(el, card);
   for (const el of marked(scope, 'places')) el.textContent = cardPlacesLine(card, mount.locale);
   for (const el of marked(scope, 'links')) setLinks(el, card.links);
 }
@@ -95,7 +127,8 @@ function newCard(card: OverlayCard, mount: Mount): HTMLElement | null {
 /** Puts a new card in the grid where its name sorts, as the index sorts (by name, Spanish rules). */
 function place(grid: HTMLElement, created: HTMLElement, name: string): void {
   const next = Array.from(grid.querySelectorAll<HTMLElement>('[data-community]')).find(
-    (other) => (other.querySelector('[data-card="name"]')?.textContent ?? '').localeCompare(name, 'es') > 0,
+    (other) =>
+      (other.querySelector('[data-card="name"]')?.textContent ?? '').localeCompare(name, 'es') > 0,
   );
   grid.insertBefore(created, next ?? null);
 }

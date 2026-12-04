@@ -154,7 +154,15 @@ const followWords = JSON.stringify({
         {community.operator && <span class="chip turquesa">{fill(ui.runBy, { x: community.operator })}</span>}
       </div>
       <h1 class="display-m" data-community-field="name" data-card="name">{community.name}</h1>
-      {does && <p class="hace" data-community-field="does">{does}</p>}
+      <p
+        class="hace"
+        data-community-field="does"
+        data-card="does"
+        data-card-lang={community.does ? cardLang(community.does, locale) : locale === 'es' ? 'es' : 'en'}
+        hidden={!does}
+      >
+        {does}
+      </p>
       <p
         class="desc quien"
         data-community-field="summary"

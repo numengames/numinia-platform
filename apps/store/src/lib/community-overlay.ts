@@ -2,7 +2,9 @@
  * House community cards (2026-12-01), the pages' side: the cards the house
  * keeps in the till reach a page that was built without them. The page asks
  * GET /api/community-cards on load and rewrites what it drew — name, kind,
- * summary, places, links — where the markup says so (`data-card`). This file
+ * summary, places, links — where the markup says so (`data-card`); since the
+ * communities edit their own face (2026-12-04) also the sentence on what it
+ * does (`does`) and the logo they uploaded (`logo`). This file
  * is the pure part: reading the answer (untrusted: an odd card is skipped,
  * never thrown), and which text of a card replaces which text of the page.
  * The DOM part is components/communities/overlay-client.ts.
@@ -23,7 +25,18 @@ export interface OverlayCard {
   readonly summary: { readonly es: string; readonly en: string };
   readonly places: readonly PlaceId[];
   readonly links: readonly { readonly label: string; readonly href: string }[];
+  /** The sentence on what it does, per language; a language the card leaves null keeps the page's. */
+  readonly does: { readonly es: string | null; readonly en: string | null } | null;
+  /** Where the logo the community uploaded is served from, or null: then the page keeps its own. */
+  readonly logo: string | null;
 }
+
+/** Where a community's uploaded logo is served from: its id and the key of the picture. */
+export function logoUrl(communityId: string, key: string): string {
+  return `/api/community-logo?c=${communityId}&k=${key}`;
+}
+
+const LOGO_KEY = /^[0-9a-f]{32}$/;
 
 type Rec = Readonly<Record<string, unknown>>;
 const isRecord = (value: unknown): value is Rec =>
@@ -56,14 +69,30 @@ function readCard(value: unknown): OverlayCard | undefined {
     return undefined;
   }
   if (places.length === 0) return undefined;
-  const links = (Array.isArray(value['links']) ? (value['links'] as readonly unknown[]) : []).flatMap(
-    (link) => {
-      const label = isRecord(link) ? text(link['label']) : undefined;
-      const href = isRecord(link) ? text(link['href']) : undefined;
-      return label !== undefined && href !== undefined && HTTPS.test(href) ? [{ label, href }] : [];
-    },
-  );
-  return { id, name, kind, summary, places, links };
+  const links = (
+    Array.isArray(value['links']) ? (value['links'] as readonly unknown[]) : []
+  ).flatMap((link) => {
+    const label = isRecord(link) ? text(link['label']) : undefined;
+    const href = isRecord(link) ? text(link['href']) : undefined;
+    return label !== undefined && href !== undefined && HTTPS.test(href) ? [{ label, href }] : [];
+  });
+  const spoken = isRecord(value['does']) ? value['does'] : undefined;
+  const does =
+    spoken === undefined
+      ? null
+      : { es: text(spoken['es']) ?? null, en: text(spoken['en']) ?? null };
+  const key =
+    typeof value['logo'] === 'string' && LOGO_KEY.test(value['logo']) ? value['logo'] : null;
+  return {
+    id,
+    name,
+    kind,
+    summary,
+    places,
+    links,
+    does: does === null || (does.es === null && does.en === null) ? null : does,
+    logo: key === null ? null : logoUrl(id, key),
+  };
 }
 
 /** The cards of GET /api/community-cards: every one that is well formed, none when the answer is not that. */
@@ -91,6 +120,21 @@ export function cardText(
   lang: string | undefined,
 ): string | undefined {
   return lang === 'es' || lang === 'en' ? card[lang] : undefined;
+}
+
+/**
+ * The sentence for the page's `does` line: the card's in the page's language;
+ * when the card leaves that language blank and the page shows none (`shown`),
+ * the card's other language; else undefined and the page keeps its own.
+ */
+export function cardDoes(
+  does: OverlayCard['does'],
+  lang: string | undefined,
+  shown: string,
+): string | undefined {
+  if (does === null || (lang !== 'es' && lang !== 'en')) return undefined;
+  const other = lang === 'es' ? 'en' : 'es';
+  return does[lang] ?? (shown.trim() === '' ? (does[other] ?? undefined) : undefined);
 }
 
 /** The places of a card as a line of text, in the page's language. */

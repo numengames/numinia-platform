@@ -325,6 +325,18 @@ export function boundAccounts(binding: unknown): AccountDesk | null {
       typeof desk.putCommunityCard === 'function'
         ? stub.putCommunityCard(wallet, house, card)
         : absent('putCommunityCard'),
+    editCommunityFace: (wallet, house, accountId, face) =>
+      typeof desk.editCommunityFace === 'function'
+        ? stub.editCommunityFace(wallet, house, accountId, face)
+        : absent('editCommunityFace'),
+    putCommunityLogo: (wallet, house, accountId, communityId, contentType, data) =>
+      typeof desk.putCommunityLogo === 'function'
+        ? stub.putCommunityLogo(wallet, house, accountId, communityId, contentType, data)
+        : absent('putCommunityLogo'),
+    communityLogo: (communityId, key) =>
+      typeof desk.communityLogo === 'function'
+        ? stub.communityLogo(communityId, key)
+        : absent('communityLogo'),
   };
 }
 

@@ -33,6 +33,8 @@ const ground = Astro.props.logoGround ?? COMMUNITIES.find((entry) => entry.id ==
 
 <aside class="descubre" aria-label={name}>
   <span
+    data-card="logo"
+    data-face-sphere
     class:list={[
       'descubre-bola',
       { 'con-logo': logo !== undefined, 'logo-claro': logo !== undefined && ground === 'light', 'con-modelo': model !== undefined },
