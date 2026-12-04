@@ -109,9 +109,14 @@ import {
 } from './db/world-placements';
 import {
   communityCards,
+  communityLogo,
+  editCommunityFace,
   putCommunityCard,
+  putCommunityLogo,
   type CommunityCardAnswer,
   type CommunityCardsAnswer,
+  type CommunityLogoAnswer,
+  type CommunityLogoPutAnswer,
 } from './db/community-cards';
 import {
   renameWorld,
@@ -675,6 +680,47 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     card: unknown,
   ): Promise<CommunityCardAnswer> {
     return putCommunityCard(this.env.TILL_DB, wallet, house, card, new Date());
+  }
+
+  /**
+   * Whoever runs the community — the house, or a holder of `manage-organization`
+   * in its team, `accountId` — saves what its public face says: `{ communityId,
+   * does: { es, en }, kind, summary, links, logo, base }`. Name, places and
+   * publication stay the card's (the base starts a first card). Migration 0030.
+   */
+  async editCommunityFace(
+    wallet: unknown,
+    house: unknown,
+    accountId: unknown,
+    face: unknown,
+  ): Promise<CommunityCardAnswer> {
+    return editCommunityFace(this.env.TILL_DB, wallet, house, accountId, face, new Date());
+  }
+
+  /** The same people upload a logo for the community: a type and base64, PNG, JPEG or WebP, up to 200 KB. */
+  async putCommunityLogo(
+    wallet: unknown,
+    house: unknown,
+    accountId: unknown,
+    communityId: unknown,
+    contentType: unknown,
+    data: unknown,
+  ): Promise<CommunityLogoPutAnswer> {
+    return putCommunityLogo(
+      this.env.TILL_DB,
+      wallet,
+      house,
+      accountId,
+      communityId,
+      contentType,
+      data,
+      new Date(),
+    );
+  }
+
+  /** Public: one picture of a community by its key, as base64 — the store serves it. */
+  async communityLogo(communityId: unknown, key: unknown): Promise<CommunityLogoAnswer> {
+    return communityLogo(this.env.TILL_DB, communityId, key);
   }
 
   // ---- «Ajustes de la comunidad» (cut 8, 2026-10-16): pieces, words and «Qué ha pasado» ----
