@@ -11,6 +11,8 @@ import {
   cardSearchText,
   cardText,
   readOverlayCards,
+  cardDoes,
+  logoUrl,
 } from '../community-overlay';
 
 const raw = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
@@ -36,8 +38,28 @@ describe('reading the cards', () => {
         summary: { es: 'Un resumen', en: 'A summary' },
         places: ['madrid', 'online'],
         links: [{ label: 'Web', href: 'https://prueba.example' }],
+        does: null,
+        logo: null,
       },
     ]);
+  });
+
+  it('reads the sentence on what it does, and the logo a community uploaded as its own address', () => {
+    const key = 'ab'.repeat(16);
+    const [card] = readOverlayCards({
+      ok: true,
+      cards: [raw({ does: { es: 'Hace cosas.', en: '' }, logo: key })],
+    });
+    expect(card?.does).toEqual({ es: 'Hace cosas.', en: null });
+    expect(card?.logo).toBe(logoUrl('prueba', key));
+    const [none] = readOverlayCards({
+      ok: true,
+      cards: [raw({ does: { es: '', en: 7 }, logo: 'not-a-key' })],
+    });
+    expect(none?.does).toBeNull();
+    expect(none?.logo).toBeNull();
+    const [odd] = readOverlayCards({ ok: true, cards: [raw({ does: 'x', logo: null })] });
+    expect(odd?.does).toBeNull();
   });
 
   it('reads nothing from an answer that is not the list', () => {
@@ -89,6 +111,27 @@ describe('reading the cards', () => {
   it('takes a card without links as a card with none', () => {
     const [card] = readOverlayCards({ ok: true, cards: [raw({ links: undefined })] });
     expect(card?.links).toEqual([]);
+  });
+});
+
+describe('the sentence on what it does', () => {
+  const both = { es: 'Hace.', en: 'Does.' };
+  it('is the card’s in the page’s language', () => {
+    expect(cardDoes(both, 'es', 'viejo')).toBe('Hace.');
+    expect(cardDoes(both, 'en', '')).toBe('Does.');
+  });
+
+  it('is the card’s other language only when the card leaves this one blank and the page shows none', () => {
+    expect(cardDoes({ es: null, en: 'Does.' }, 'es', '  ')).toBe('Does.');
+    expect(cardDoes({ es: 'Hace.', en: null }, 'en', '')).toBe('Hace.');
+    expect(cardDoes({ es: null, en: 'Does.' }, 'es', 'Built.')).toBeUndefined();
+    expect(cardDoes({ es: null, en: null }, 'es', '')).toBeUndefined();
+  });
+
+  it('leaves the page alone without a sentence, for its own language or for an unmarked line', () => {
+    expect(cardDoes(null, 'es', '')).toBeUndefined();
+    expect(cardDoes(both, 'own', '')).toBeUndefined();
+    expect(cardDoes(both, undefined, '')).toBeUndefined();
   });
 });
 
