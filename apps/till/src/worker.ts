@@ -108,6 +108,12 @@ import {
   type WorldsOfAnswer,
 } from './db/world-placements';
 import {
+  communityCards,
+  putCommunityCard,
+  type CommunityCardAnswer,
+  type CommunityCardsAnswer,
+} from './db/community-cards';
+import {
   renameWorld,
   worldNames,
   type RenameAnswer,
@@ -645,6 +651,30 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     name: unknown,
   ): Promise<EnsureAnswer> {
     return ensureCommunityTeam(this.env.TILL_DB, wallet, house, communityId, name, new Date());
+  }
+
+  // ---- House community cards (2026-12-01): the register's communities, edited in production ----
+
+  /**
+   * Every community card the till keeps, by id: all of them to the house
+   * (`house` true), only the published ones to anyone else. Public — the
+   * store lays them over the register.
+   */
+  async communityCards(house?: unknown): Promise<CommunityCardsAnswer> {
+    return communityCards(this.env.TILL_DB, house);
+  }
+
+  /**
+   * The house saves one community's card — `{ communityId, name, kind: { es, en },
+   * summary: { es, en }, places, links, published }` — creating it or replacing
+   * it whole. The wallet and the instant are the editor and now.
+   */
+  async putCommunityCard(
+    wallet: unknown,
+    house: unknown,
+    card: unknown,
+  ): Promise<CommunityCardAnswer> {
+    return putCommunityCard(this.env.TILL_DB, wallet, house, card, new Date());
   }
 
   // ---- «Ajustes de la comunidad» (cut 8, 2026-10-16): pieces, words and «Qué ha pasado» ----
