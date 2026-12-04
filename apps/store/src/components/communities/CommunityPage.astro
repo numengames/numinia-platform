@@ -676,6 +676,10 @@ const followWords = JSON.stringify({
 </BaseLayout>
 
 <style>
+  /* The cover draws its own path (Numinia / Comunidades / name): the shell's one-line crumb would be a second. */
+  :global(main:has(.cabeza-com) > .miga) {
+    display: none;
+  }
   /* The head: the sentence on what the community does, big, under the name. */
   .hace {
     margin: var(--s3) 0 var(--s2);

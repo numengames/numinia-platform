@@ -1,11 +1,11 @@
 ---
 name: Numen Games
 kind:
-  en: Studio · founded the city
-  es: Estudio · fundó la ciudad
-  ja: スタジオ · 都市を創設
-  ko: 스튜디오 · 도시를 세움
-  pt-br: Estúdio · fundou a cidade
+  en: Game studio
+  es: Estudio de juegos
+  ja: ゲームスタジオ
+  ko: 게임 스튜디오
+  pt-br: Estúdio de jogos
 places: [madrid]
 summary:
   en: >-
