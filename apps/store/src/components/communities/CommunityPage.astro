@@ -1,19 +1,23 @@
 ---
 /**
- * A community's public page: its picture, what it is, where it is from,
- * its line, its links, the invitation to make the page its own, what its
- * space uses (each piece with its honest state), then its gatherings
- * (standing, upcoming, held), its archive, its home, its members and the
- * details. Empty states say what will be here and who fills it.
+ * A community's cover (2026-12-04): laid out like the Worlds page — its name,
+ * ONE large sentence on what it does, who it is and where, the follow button and
+ * its links, beside a sphere that holds its logo (else its picture) — then its
+ * figures, three doors (its next encounter, its world, its archive), the last
+ * encounters it held, the strip that asks to come in, what its space uses, and
+ * the cards: gatherings, archive, home, members, rules and details. Empty
+ * states say what will be here and who fills it.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { AGORA_PLAZA } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
 import { COMMUNITY_TERMS_PAGE_UI } from '../../i18n/community-terms-page';
+import { COMMUNITY_COVER_UI } from '../../i18n/community-cover';
 import { signInHref } from '../../lib/app-nav';
 import { cardLang } from '../../lib/community-overlay';
 import {
+  dayAndMonth,
   editHref,
   FOLLOWS_KEY,
   held,
@@ -27,12 +31,13 @@ import {
   worldOf,
   yearOf,
   type Community,
+  type Ritual,
 } from '../../lib/communities';
-import { rituals } from './register';
+import { COMMUNITIES, rituals } from './register';
 import Icon from '../chrome/Icon.astro';
 import RitualsLive from '../encuentros/RitualsLive.astro';
 import CommunityOverlay from './CommunityOverlay.astro';
-import Cover from './Cover.astro';
+import CommunitySphere from './CommunitySphere.astro';
 import CoverArt from './CoverArt.astro';
 import RitualCard from './RitualCard.astro';
 import Countdown from './Countdown.astro';
@@ -54,6 +59,7 @@ interface Props {
 const { locale, community } = Astro.props;
 const ui = COMMUNITIES_UI[locale];
 const tui = COMMUNITY_TERMS_PAGE_UI[locale];
+const cui = COMMUNITY_COVER_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const own = ritualsOf(community.id, RITUALS);
 const coming = upcoming(own);
@@ -67,6 +73,25 @@ const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
 const world = worldOf(community, commons, locale);
 // Only a home of the fleet answers who is inside; elsewhere the slot is not drawn.
 const counted = community.sede !== undefined && sedeDomain(community.sede.href) !== null;
+const does = community.does ? pick(community.does, locale) : undefined;
+
+// ── The cover's own figures and doors ──
+const next: Ritual | undefined = coming[0];
+const last: Ritual | undefined = past[0];
+/** Its calendar feed exists for every community of the register. */
+const hasFeed = COMMUNITIES.some((entry) => entry.id === community.id);
+const done = past.slice(0, 3);
+const everyEncounter = [...coming, ...past];
+const stamp = (ritual: Ritual): string => {
+  const { day, month } = dayAndMonth(ritual, locale);
+  return `${day} ${month} ${yearOf(ritual)}`;
+};
+const count = (n: number, one: string, many: string): string => (n === 1 ? one : many);
+const figures = [
+  { n: coming.length, label: count(coming.length, cui.comingOne, cui.comingMany) },
+  { n: past.length, label: count(past.length, cui.heldOne, cui.heldMany) },
+];
+const worldsPage = `${prefix}/communities/${community.id}/mundos/`;
 // The new ritual's draft starts on the day the page was built; the Oracle sets the real one.
 const today = new Date().toISOString().slice(0, 10);
 const followWords = JSON.stringify({
@@ -87,57 +112,178 @@ const followWords = JSON.stringify({
   wide
 >
   <CommunityOverlay locale={locale} community={community.id} />
-  <Cover id={community.id} name={community.name} image={image} variant="cover" eager />
   <div class="columna">
     <p class="migas">
       <a href={`${prefix}/`}>Numinia</a> / <a href={`${prefix}/communities/`}>{ui.crumbCommunities}</a> / <span data-card="name">{community.name}</span>
     </p>
-    <div class="cabeza">
-      <div class="fila">
-        <span class="etiqueta" data-card="kind" data-card-lang={cardLang(community.kind, locale)}>
-          {pick(community.kind, locale)}
-        </span>
-        {founder && <span class="chip ambar">{ui.founder}</span>}
-        {!founder && <span class="chip">{ui.openedByHouse}</span>}
-        {community.operator && <span class="chip turquesa">{fill(ui.runBy, { x: community.operator })}</span>}
-      </div>
-      <h1 class="display-m" data-community-field="name" data-card="name">{community.name}</h1>
-      <span class="lugar-linea"><Icon name="map-pin" size={16} /><span data-card="places">{placesLine(community.places, locale)}</span></span>
-      <p
-        class="desc"
-        data-community-field="summary"
-        data-card="summary"
-        data-card-lang={cardLang(community.summary, locale)}
-      >
-        {pick(community.summary, locale)}
-      </p>
-      <div class="fila acciones-com">
-        <button
-          type="button"
-          class="btn btn-primario seguir"
-          data-follow={community.id}
-          data-follow-words={followWords}
-          data-follow-signin={signInHref(locale, `/communities/${community.id}/`)}
-          aria-pressed="false"
-          data-metric="community-follow"
-        >
-          <span class="si-no"><Icon name="plus" size={18} /></span>
-          <span class="si-si"><Icon name="check" size={18} /></span>
-          <span data-follow-label>{ui.follow}</span>
-        </button>
-        <div class="enlaces" data-card="links" hidden={community.links.length === 0}>
-          {
-            community.links.map((link) => (
-              <a href={link.href} target="_blank" rel="noopener noreferrer" data-metric="community-link">
-                {link.label}
-              </a>
-            ))
-          }
+    <div class="lista-cab cabeza-com">
+      <div class="cabeza">
+        <div class="fila">
+          <span class="etiqueta" data-card="kind" data-card-lang={cardLang(community.kind, locale)}>
+            {pick(community.kind, locale)}
+          </span>
+          {founder && <span class="chip ambar">{ui.founder}</span>}
+          {!founder && <span class="chip">{ui.openedByHouse}</span>}
+          {community.operator && <span class="chip turquesa">{fill(ui.runBy, { x: community.operator })}</span>}
         </div>
-        <span class="small texto-2 siguen" data-follow-count={community.id} hidden></span>
+        <h1 class="display-m" data-community-field="name" data-card="name">{community.name}</h1>
+        <p
+          class="hace"
+          data-community-field="does"
+          data-card="does"
+          data-card-lang={community.does ? cardLang(community.does, locale) : locale === 'es' ? 'es' : 'en'}
+          hidden={!does}
+        >
+          {does}
+        </p>
+        <p
+          class="desc quien"
+          data-community-field="summary"
+          data-card="summary"
+          data-card-lang={cardLang(community.summary, locale)}
+        >
+          {pick(community.summary, locale)}
+        </p>
+        <span class="lugar-linea"><Icon name="map-pin" size={16} /><span data-card="places">{placesLine(community.places, locale)}</span></span>
+        <div class="fila acciones-com">
+          <button
+            type="button"
+            class="btn btn-primario seguir"
+            data-follow={community.id}
+            data-follow-words={followWords}
+            data-follow-signin={signInHref(locale, `/communities/${community.id}/`)}
+            aria-pressed="false"
+            data-metric="community-follow"
+          >
+            <span class="si-no"><Icon name="plus" size={18} /></span>
+            <span class="si-si"><Icon name="check" size={18} /></span>
+            <span data-follow-label>{ui.follow}</span>
+          </button>
+          <div class="enlaces" data-card="links" hidden={community.links.length === 0}>
+            {
+              community.links.map((link) => (
+                <a href={link.href} target="_blank" rel="noopener noreferrer" data-metric="community-link">
+                  {link.label}
+                </a>
+              ))
+            }
+          </div>
+          <span class="small texto-2 siguen" data-follow-count={community.id} hidden></span>
+        </div>
       </div>
-      {!founder && <ClaimStrip locale={locale} communityId={community.id} />}
+      <div class="lista-cab-lado">
+        <CommunitySphere id={community.id} name={community.name} logo={community.logo} image={image} />
+      </div>
     </div>
+
+    <ul class="cifras" aria-label={cui.figuresLabel.replace('{name}', community.name)}>
+      {
+        figures.map((figure) => (
+          <li>
+            <b>{figure.n}</b>
+            <span>{figure.label}</span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="puertas">
+      {
+        next ? (
+          <a class="puerta" href={`${prefix}/rituals/${next.id}/`} data-metric="community-ritual">
+            <Icon name="calendar-blank" size={22} />
+            <span class="puerta-que">{cui.doorEncounter}</span>
+            <strong>{pick(next.title, locale)}</strong>
+            <span class="puerta-dato">{whenShort(next, locale)} · {pick(next.where, locale)}</span>
+            <span class="puerta-va">{cui.seeEncounter} <Icon name="arrow-right" size={14} /></span>
+          </a>
+        ) : (
+          <a
+            class="puerta quieta"
+            href={hasFeed ? `/communities/${community.id}/calendar.ics` : `${prefix}/calendar/`}
+            data-metric={hasFeed ? 'community-subscribe' : 'community-calendar'}
+          >
+            <Icon name="calendar-blank" size={22} />
+            <span class="puerta-que">{cui.doorEncounter}</span>
+            <strong>{last ? cui.noNext : cui.noEncounters}</strong>
+            {last && (
+              <span class="puerta-dato">
+                {fill(cui.lastOne, { title: pick(last.title, locale), when: `${whenShort(last, locale)} ${yearOf(last)}` })}
+              </span>
+            )}
+            <span class="puerta-va">{cui.subscribe} <Icon name="arrow-right" size={14} /></span>
+          </a>
+        )
+      }
+
+      {
+        world ? (
+          <a class="puerta" href={worldsPage} data-metric="community-worlds">
+            <Icon name="planet" size={22} />
+            <span class="puerta-que">{cui.doorWorld}</span>
+            <strong>{world.name}</strong>
+            {founder && <span class="puerta-dato">{ui.homeFounderNote}</span>}
+            <span class="puerta-va">{ui.enter} <Icon name="arrow-right" size={14} /></span>
+          </a>
+        ) : (
+          <a class="puerta quieta" href={worldsPage} data-metric="community-worlds">
+            <Icon name="planet" size={22} />
+            <span class="puerta-que">{cui.doorWorld}</span>
+            <strong>{community.homeInProgress ? ui.homeInProgress : ui.homeToOpen}</strong>
+            <span class="puerta-dato">
+              {community.homeInProgress ? ui.homeInProgressText : ui.homeToOpenLine}
+            </span>
+            <span class="puerta-va">{cui.worldsOfTheCity} <Icon name="arrow-right" size={14} /></span>
+          </a>
+        )
+      }
+
+      <a class:list={['puerta', { quieta: !community.archive }]} href="#archivo" data-metric="community-archive-open">
+        <Icon name="archive" size={22} />
+        <span class="puerta-que">{cui.doorArchive}</span>
+        <strong>{community.archive ? cui.archiveHas : cui.archiveBare}</strong>
+        <span class="puerta-dato">{cui.archiveText}</span>
+        <span class="puerta-va">{cui.archiveOpen} <Icon name="arrow-right" size={14} /></span>
+      </a>
+    </div>
+
+    {
+      done.length > 0 && (
+        <section class="hechos" aria-labelledby="hechos-titulo">
+          <h2 class="card-h2" id="hechos-titulo">{cui.doneTitle}</h2>
+          <ul>
+            {done.map((ritual) => (
+              <li>
+                <span class="hecho-cuando">{stamp(ritual)}</span>
+                <a class="hecho-que" href={`${prefix}/rituals/${ritual.id}/`} data-metric="community-held-ritual">
+                  {pick(ritual.title, locale)}
+                </a>
+                <span class="hecho-donde">{pick(ritual.where, locale)}</span>
+              </li>
+            ))}
+          </ul>
+          {everyEncounter.length > done.length && (
+            <details class="todos">
+              <summary data-metric="community-held-all">
+                {cui.allEncounters} <span class="texto-2">({everyEncounter.length})</span>
+              </summary>
+              <ul>
+                {everyEncounter.map((ritual) => (
+                  <li>
+                    <span class="hecho-cuando">{stamp(ritual)}</span>
+                    <a class="hecho-que" href={`${prefix}/rituals/${ritual.id}/`} data-metric="community-held-ritual">
+                      {pick(ritual.title, locale)}
+                    </a>
+                    <span class="hecho-donde">{pick(ritual.where, locale)}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </section>
+      )
+    }
+    {!founder && <ClaimStrip locale={locale} communityId={community.id} />}
 
     <SpaceUses
       community={community}
@@ -225,7 +371,7 @@ const followWords = JSON.stringify({
           }
         </section>
 
-        <section class="tarjeta">
+        <section class="tarjeta" id="archivo">
           <h2 class="card-h2"><Icon name="archive" size={20} />{ui.archive}</h2>
           {
             community.archive ? (
@@ -503,6 +649,208 @@ const followWords = JSON.stringify({
 </BaseLayout>
 
 <style>
+  /* The head: the sentence on what the community does, big, under the name. */
+  .hace {
+    margin: var(--s3) 0 var(--s2);
+    max-width: 34ch;
+    font-size: 1.6rem;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--texto);
+    text-wrap: balance;
+  }
+  .quien {
+    max-width: 60ch;
+  }
+  .lugar-linea {
+    color: var(--texto-3);
+  }
+  .cabeza-com {
+    margin-top: var(--s4);
+  }
+
+  /* The three doors: one row, one column on a phone. */
+  .puertas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s4);
+    margin: var(--s4) 0 var(--s6);
+  }
+  .puerta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: var(--s5);
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-marco);
+    background: var(--superficie);
+    color: var(--texto);
+    text-decoration: none;
+    transition:
+      border-color 0.2s var(--ciclo),
+      transform 0.2s var(--ciclo);
+  }
+  .puerta:hover {
+    border-color: var(--enlace);
+    transform: translateY(-2px);
+  }
+  .puerta:focus-visible {
+    outline: 2px solid var(--enlace);
+    outline-offset: 3px;
+  }
+  .puerta :global(svg) {
+    color: var(--enlace);
+  }
+  .puerta-que {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--texto-2);
+  }
+  .puerta strong {
+    font-size: 1.15rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .puerta-dato {
+    color: var(--texto-2);
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .puerta-va {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: var(--s3);
+    color: var(--enlace);
+    font-size: 0.875rem;
+  }
+  .puerta.quieta strong {
+    color: var(--texto-2);
+  }
+
+  /* What the community has already done: its last three encounters. */
+  .hechos {
+    margin: 0 0 var(--s6);
+  }
+  .hechos ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--linea-f);
+  }
+  .hechos li {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr) auto;
+    gap: var(--s4);
+    align-items: baseline;
+    padding: var(--s3) 0;
+    border-bottom: 1px solid var(--linea-f);
+  }
+  .hecho-cuando {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--texto-3);
+  }
+  .hecho-que {
+    color: var(--texto);
+    text-decoration: none;
+  }
+  .hecho-que:hover {
+    text-decoration: underline;
+  }
+  .hecho-donde {
+    color: var(--texto-2);
+    font-size: 0.875rem;
+  }
+  .todos {
+    margin-top: var(--s3);
+  }
+  .todos summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--enlace);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  @media (max-width: 900px) {
+    .puertas {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .hace {
+      font-size: 1.3rem;
+    }
+    /* On a phone the sphere comes first and small, then the words. */
+    .cabeza-com :global(.lista-cab-lado) {
+      order: -1;
+      justify-self: start;
+      width: auto;
+    }
+    .hechos li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+    }
+  }
+
+  /* The head: the sentence and the sphere side by side, the sphere first and small on a phone. */
+  .lista-cab {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+    gap: var(--s4) var(--s7);
+    align-items: center;
+    margin-bottom: var(--s5);
+  }
+  .lista-cab > .cabeza {
+    margin-bottom: 0;
+  }
+  .lista-cab-lado {
+    min-width: 0;
+    margin: 0;
+  }
+  @media (max-width: 1180px) {
+    .lista-cab {
+      grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+      gap: var(--s4) var(--s5);
+    }
+  }
+  @media (max-width: 960px) {
+    .lista-cab {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .lista-cab-lado {
+      width: min(300px, 100%);
+      justify-self: center;
+    }
+  }
+  /* Its figures: how many encounters are coming and how many it has held. */
+  .cifras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    margin: 0 0 var(--s3);
+    padding: 0;
+    list-style: none;
+  }
+  .cifras li {
+    display: flex;
+    flex-direction: column;
+  }
+  .cifras b {
+    font-size: 1.8rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .cifras span {
+    color: var(--texto-2);
+    font-size: 0.875rem;
+  }
+
   /* The page is wide for its cover; the text keeps the reading column. */
   :global(main[data-wide]) {
     padding: 0 0 var(--s7);

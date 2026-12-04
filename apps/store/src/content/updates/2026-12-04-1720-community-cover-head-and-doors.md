@@ -1,0 +1,3 @@
+- NEW — A community's cover is laid out like the Worlds page: its name, one sentence on what it does, who it is and where, and a sphere that holds its logo (or its picture), then its figures, three doors — its next encounter, its world and its archive — and the last encounters it has held.
+- NEW — A community can now show its mark in 3D: the sphere on its cover turns a model slowly (a `model:` line in its file points to a GLB of the resources depot). It loads only when the sphere is in view, stays still if you ask your device for less motion, and without 3D the flat picture stays.
+- FIX — A community's cover shows one path at its head, and Numen Games' kind reads «Estudio de juegos» instead of repeating the founder chip.
