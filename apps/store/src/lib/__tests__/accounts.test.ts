@@ -72,16 +72,16 @@ describe('the desk contract', () => {
   });
 
   it('has one’s own name and avatar, which a till older than the store may still lack', () => {
-    expect(DESK_METHODS.slice(-44, -42)).toEqual(['profile', 'setProfile']);
+    expect(DESK_METHODS.slice(-46, -44)).toEqual(['profile', 'setProfile']);
     for (const method of OPTIONAL_DESK_METHODS) expect(DESK_METHODS).toContain(method);
   });
 
   it('has the census (cut «El censo»), optional too: a till without it changes nothing', () => {
-    expect(DESK_METHODS.slice(-42, -40)).toEqual(['signedIn', 'citizens']);
+    expect(DESK_METHODS.slice(-44, -42)).toEqual(['signedIn', 'citizens']);
   });
 
   it('has where worlds belong (cut «Mundos ↔ organizaciones»), optional as well', () => {
-    expect(DESK_METHODS.slice(-40, -36)).toEqual([
+    expect(DESK_METHODS.slice(-42, -38)).toEqual([
       'placeWorld',
       'placements',
       'worldsOf',
@@ -98,6 +98,7 @@ describe('the desk contract', () => {
       'changeSettings',
       'citizens',
       'claimAgentPass',
+      'communityCards',
       'communityFields',
       'communityRequests',
       'communityTerms',
@@ -119,6 +120,7 @@ describe('the desk contract', () => {
       'profile',
       'publicTerms',
       'publishTerms',
+      'putCommunityCard',
       'removeAgent',
       'renameWorld',
       'renewAgentToken',
@@ -137,20 +139,20 @@ describe('the desk contract', () => {
   });
 
   it('has opening a community’s account (cut «Una comunidad ES una organización»), optional too', () => {
-    expect(DESK_METHODS.at(-34)).toBe('ensureCommunityTeam');
+    expect(DESK_METHODS.at(-36)).toBe('ensureCommunityTeam');
   });
 
   it('has the settings and «Qué ha pasado» (cut «Ajustes de la comunidad»), optional too', () => {
-    expect(DESK_METHODS.slice(-33, -30)).toEqual(['settings', 'changeSettings', 'happenings']);
+    expect(DESK_METHODS.slice(-35, -32)).toEqual(['settings', 'changeSettings', 'happenings']);
   });
 
   it('has opening every community at once (cut 7), optional too', () => {
-    expect(DESK_METHODS.at(-30)).toBe('openAllCommunities');
+    expect(DESK_METHODS.at(-32)).toBe('openAllCommunities');
     expect(OPTIONAL_DESK_METHODS).toContain('openAllCommunities');
   });
 
   it('has the AIs of an organization (cut «IAs de organización»), then «Hazla tuya» (cut G) and ends with «Un encuentro» (cut M), then the Oracle’s card edit (card t_371c917d), then the AIs’ access token (cut «token de acceso») and «MCP remoto»’s worlds and token lookup (W2), optional too', () => {
-    expect(DESK_METHODS.slice(-29, -11)).toEqual([
+    expect(DESK_METHODS.slice(-31, -11)).toEqual([
       'agents',
       'createAgent',
       'changeAgent',
@@ -169,11 +171,13 @@ describe('the desk contract', () => {
       'ritual',
       'editCommunityFields',
       'communityFields',
+      'communityCards',
+      'putCommunityCard',
     ]);
     // …and their access token (cut «token de acceso»), then «MCP remoto» (W2), last of all.
     expect(DESK_METHODS.slice(-11, -9)).toEqual(['renewAgentToken', 'revokeAgentToken']);
     expect(DESK_METHODS.slice(-9, -7)).toEqual(['agentWorlds', 'agentByToken']);
-    for (const method of DESK_METHODS.slice(-29)) expect(OPTIONAL_DESK_METHODS).toContain(method);
+    for (const method of DESK_METHODS.slice(-31)) expect(OPTIONAL_DESK_METHODS).toContain(method);
   });
 
   it('has where an AI lives (S20), right before the terms, optional too', () => {
