@@ -42,7 +42,7 @@ export interface HouseMessages {
   readonly lead: string;
   readonly quote: string;
   readonly quoteSource: string;
-  readonly enterAgora: string;
+  readonly enterWorld: string;
   readonly itsWorlds: string;
   readonly howToPlay: string;
   /** "{n}" is how many communities the house brings together. */
@@ -124,7 +124,7 @@ const ES: HouseMessages = {
   lead: 'Hace el juego en el que viven todas las demás. Existe para subir de nivel a las comunidades, para que la gente se relacione mejor dentro, y lo hace jugando: el juego es la primera narración y la primera lección.',
   quote: QUOTE_ES,
   quoteSource: '— Ya estás en el juego',
-  enterAgora: 'Entrar en el Ágora',
+  enterWorld: 'Entrar en su mundo',
   itsWorlds: 'Sus mundos',
   howToPlay: 'Cómo se juega',
   legend: 'Reúne a {n} comunidades. Pasa por una y la esfera gira hasta ella.',
@@ -192,7 +192,7 @@ const EN: HouseMessages = {
   lead: 'It makes the game all the others live in. It exists to level communities up, so that people relate better inside them, and it does so by playing: the game is the first story and the first lesson.',
   quote: QUOTE_EN,
   quoteSource: '— You are already in the game',
-  enterAgora: 'Enter the Agora',
+  enterWorld: 'Enter its world',
   itsWorlds: 'Its worlds',
   howToPlay: 'How it is played',
   legend: 'It brings {n} communities together. Point at one and the sphere turns to it.',
@@ -260,7 +260,7 @@ const JA: HouseMessages = {
   lead: 'ほかのすべてのコミュニティが暮らすゲームをつくっています。コミュニティを一段上へ導き、中の人どうしがよりよく関われるようにするために存在し、それを遊びで行います。ゲームは最初の物語であり、最初の学びです。',
   quote: QUOTE_JA,
   quoteSource: '— あなたはもうゲームの中にいます',
-  enterAgora: 'アゴラに入る',
+  enterWorld: 'ワールドに入る',
   itsWorlds: 'そのワールド',
   howToPlay: '遊び方',
   legend: '{n}のコミュニティをまとめています。ひとつを指すと、球体がそこまで回ります。',
@@ -326,7 +326,7 @@ const KO: HouseMessages = {
   lead: '다른 모든 커뮤니티가 사는 게임을 만듭니다. 커뮤니티의 수준을 끌어올려 그 안의 사람들이 더 잘 관계 맺도록 하기 위해 존재하며, 그것을 놀이로 합니다. 게임은 첫 번째 이야기이자 첫 번째 배움입니다.',
   quote: QUOTE_KO,
   quoteSource: '— 당신은 이미 게임 안에 있습니다',
-  enterAgora: '아고라에 들어가기',
+  enterWorld: '월드에 들어가기',
   itsWorlds: '그 월드',
   howToPlay: '플레이 방법',
   legend: '{n}개의 커뮤니티를 모읍니다. 하나를 가리키면 구체가 그쪽으로 돕니다.',
@@ -392,7 +392,7 @@ const PT_BR: HouseMessages = {
   lead: 'Faz o jogo em que todas as outras vivem. Existe para elevar o nível das comunidades, para que as pessoas se relacionem melhor dentro delas, e faz isso jogando: o jogo é a primeira narrativa e a primeira lição.',
   quote: QUOTE_PT,
   quoteSource: '— Você já está no jogo',
-  enterAgora: 'Entrar na Ágora',
+  enterWorld: 'Entrar no seu mundo',
   itsWorlds: 'Seus mundos',
   howToPlay: 'Como se joga',
   legend: 'Reúne {n} comunidades. Passe por uma e a esfera gira até ela.',

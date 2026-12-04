@@ -6,7 +6,7 @@
  * the canon's words, and draws every community round it in the big sphere.
  *
  *   hero          its kind, its name, what it does, the canon quote, the
- *                 door to the Agora (only while the commons has a real
+ *                 door to its own world (its `sede`; the Agora while it has none and the commons has a real
  *                 world in the data) and «Cómo se juega»; the big sphere
  *                 with the legend — pointing at a chip brings its dot front
  *   three rings   PRI-006: the motive, the model, the story
@@ -57,7 +57,7 @@ const others = COMMUNITIES.filter((entry) => entry.id !== community.id);
 const ring = ringChoice(others, (entry) => communityActivity(entry, RITUALS));
 const short = (name: string): string => name.split(' · ')[0] ?? name;
 
-// The Agora's door only while the commons has a real world in the data.
+// Its own world (the register's `sede`), or the Agora while it has none.
 const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
 const kept = worldOf(community, commons, locale);
 const coming = upcoming(ritualsOf(community.id, RITUALS));
@@ -106,10 +106,10 @@ const seals = [
               href={kept.href}
               target="_blank"
               rel="noopener noreferrer"
-              data-metric="house-enter-agora"
+              data-metric="house-enter-world"
             >
               <Icon name="play" size={18} />
-              {hui.enterAgora}
+              {hui.enterWorld}
             </a>
           ) : (
             <a class="btn btn-primario" href="#cuida" data-metric="house-its-worlds">

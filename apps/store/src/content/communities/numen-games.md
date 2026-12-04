@@ -35,6 +35,17 @@ links:
   - { label: The Summa, href: https://numinia.org }
   - { label: NWOS, href: https://nwos.numen.games }
 state: founder
+# Its own world, where it shows its services (Pablo, 2026-12-04): the portfolio, not the
+# Agora — the Agora is the city's, not the house's face.
+sede:
+  href: https://portfolio.numinia.com/
+  world: portfolio
+  name:
+    en: Numen Games Portfolio
+    es: Portfolio de Numen Games
+    ja: Numen Games ポートフォリオ
+    ko: Numen Games 포트폴리오
+    pt-br: Portfólio da Numen Games
 # Its mark in 3D, turned inside the sphere on its cover. Not in git (no asset
 # binaries): the file is put in apps/store/public/models/ for a local run.
 model: /models/logo-khepri.glb
@@ -73,18 +84,21 @@ weekly:
       pt-br: toda semana · dia e hora a definir
 home:
   en: >-
-    Numen Games has no home of its own: it keeps the places of everyone — the
+    Its own world is the portfolio, where it shows what it does: Engage,
+    Training and Experience. It also keeps the places of everyone — the
     Agora, the Gates and the Library.
   es: >-
-    Numen Games no tiene sede propia: cuida los sitios de todos, el Ágora, las
-    Puertas y la Biblioteca.
+    Su mundo es el portfolio, donde enseña lo que hace: Engage, Training y
+    Experience. Además cuida los sitios de todos: el Ágora, las Puertas y la
+    Biblioteca.
   ja: >-
-    Numen Games に自分の拠点はありません。みんなの場所、アゴラ、門、図書館を守っています。
+    自分のワールドはポートフォリオで、Engage、Training、Experience という仕事を見せています。みんなの場所、アゴラ、門、図書館も守っています。
   ko: >-
-    Numen Games에는 자기 거점이 없습니다. 모두의 장소인 아고라, 관문, 도서관을 돌봅니다.
+    자기 월드는 포트폴리오로, Engage, Training, Experience라는 일을 보여 줍니다. 모두의 장소인 아고라, 관문, 도서관도 돌봅니다.
   pt-br: >-
-    A Numen Games não tem sede própria: cuida dos lugares de todos — a Ágora,
-    as Portas e a Biblioteca.
+    Seu mundo é o portfólio, onde mostra o que faz: Engage, Training e
+    Experience. Também cuida dos lugares de todos — a Ágora, as Portas e a
+    Biblioteca.
 archive:
   en: "The Summa, its public archive: numinia.org"
   es: "La Summa, su archivo público: numinia.org"
