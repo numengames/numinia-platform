@@ -8,15 +8,23 @@
 const COMMUNITY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COMMUNITY_ID_MAX = 63;
 
-export const COMMUNITY_NAME_MAX = 80;
-export const COMMUNITY_KIND_MAX = 120;
-export const COMMUNITY_SUMMARY_MAX = 1200;
+/*
+ * What the layout of the cover and of the cards holds (2026-12-04), measured
+ * on the site; the store's `COMMUNITY_LIMITS` (apps/store src/lib/community-limits.ts)
+ * and every input's `maxLength` carry the same numbers. The longest value in
+ * the register today: name 36, kind 37, does 108, summary 318, link label 29.
+ * The columns' CHECKs (migrations 0028, 0030) stay wider: a number here
+ * changes with no migration.
+ */
+export const COMMUNITY_NAME_MAX = 45;
+export const COMMUNITY_KIND_MAX = 40;
+export const COMMUNITY_SUMMARY_MAX = 600;
 export const COMMUNITY_PLACES_MAX = 8;
 export const COMMUNITY_LINKS_MAX = 8;
-export const COMMUNITY_LINK_LABEL_MAX = 80;
+export const COMMUNITY_LINK_LABEL_MAX = 30;
 export const COMMUNITY_LINK_HREF_MAX = 300;
 /** The one sentence on what a community does (migration 0030). */
-export const COMMUNITY_DOES_MAX = 160;
+export const COMMUNITY_DOES_MAX = 110;
 /** A logo's weight: 200 KB of picture. */
 export const COMMUNITY_LOGO_MAX_BYTES = 204_800;
 /** What a logo may be: never SVG, which is a document and may carry script. */
@@ -33,6 +41,7 @@ export const COMMUNITY_PLACES = [
   'mesa',
   'online',
   'tba',
+  'home',
 ] as const;
 
 export const COMMUNITY_CARD_PROBLEMS = {
@@ -48,7 +57,7 @@ export const COMMUNITY_CARD_PROBLEMS = {
   account: 'account must be a community account id',
   does: `does must be { es, en }, each a sentence of 1 to ${COMMUNITY_DOES_MAX} characters or null`,
   logoKey: 'logo must be the key of a picture uploaded for this community, or null',
-  base: 'base must be { name, places, published }, as the register has them',
+  base: 'base must be { published }, as the register has it',
   upload: `a logo must be a PNG, JPEG or WebP picture of at most ${COMMUNITY_LOGO_MAX_BYTES / 1024} KB, sent as base64`,
   noLogo: 'this community has no such logo',
 } as const;
@@ -129,17 +138,17 @@ export function readCardCommunityId(value: unknown): string | undefined {
     : undefined;
 }
 
-/** A community's name, trimmed, 1 to 80 characters with no control character; or undefined. */
+/** A community's name, trimmed, 1 to 45 characters with no control character; or undefined. */
 export function readCardName(value: unknown): string | undefined {
   return readText(value, COMMUNITY_NAME_MAX, false);
 }
 
-/** `{ es, en }` of what the community is, each 1 to 120 characters, trimmed; or undefined. */
+/** `{ es, en }` of what the community is, each 1 to 40 characters, trimmed; or undefined. */
 export function readCardKind(value: unknown): Localized | undefined {
   return readLocalized(value, COMMUNITY_KIND_MAX, false);
 }
 
-/** `{ es, en }` of the community's summary, each 1 to 1200 characters, trimmed; or undefined. */
+/** `{ es, en }` of the community's summary, each 1 to 600 characters, trimmed; or undefined. */
 export function readCardSummary(value: unknown): Localized | undefined {
   return readLocalized(value, COMMUNITY_SUMMARY_MAX, true);
 }
@@ -233,7 +242,7 @@ export function readLogoKey(value: unknown): string | undefined {
   return typeof value === 'string' && LOGO_KEY.test(value) ? value : undefined;
 }
 
-/** A sentence of 1 to 160 characters once trimmed, or null for blank or null; undefined for anything else. */
+/** A sentence of 1 to 110 characters once trimmed, or null for blank or null; undefined for anything else. */
 function readDoesPart(value: unknown): string | null | undefined {
   if (value === null) return null;
   if (typeof value !== 'string') return undefined;
@@ -250,14 +259,15 @@ export function readCardDoes(value: unknown): MaybeLocalized | undefined {
 
 /** What the register already says of the community: the part of a new card its face does not write. */
 export interface CommunityCardBase {
-  readonly name: string;
-  readonly places: string[];
   readonly published: boolean;
 }
 
 /** The face as whoever runs the community sends it: what it may write, and the base a first save starts from. */
 export interface CommunityFaceInput {
   readonly communityId: string;
+  /** The community's name and its cities (2026-12-04): written by whoever runs it, with the face. */
+  readonly name: string;
+  readonly places: string[];
   readonly does: MaybeLocalized;
   readonly kind: Localized;
   readonly summary: Localized;
@@ -273,18 +283,16 @@ export type FaceRead =
 
 function readBase(value: unknown): CommunityCardBase | undefined {
   if (!isRecord(value)) return undefined;
-  const name = readCardName(value['name']);
-  const places = readCardPlaces(value['places']);
   const published = value['published'];
-  return name === undefined || places === undefined || typeof published !== 'boolean'
-    ? undefined
-    : { name, places, published };
+  return typeof published === 'boolean' ? { published } : undefined;
 }
 
 /** A face as the store sends it; each field that is not what it should be is named. */
 export function readCommunityFace(value: unknown): FaceRead {
   const sent = isRecord(value) ? value : {};
   const communityId = readCardCommunityId(sent['communityId']);
+  const name = readCardName(sent['name']);
+  const places = readCardPlaces(sent['places']);
   const does = readCardDoes(sent['does']);
   const kind = readCardKind(sent['kind']);
   const summary = readCardSummary(sent['summary']);
@@ -293,6 +301,8 @@ export function readCommunityFace(value: unknown): FaceRead {
   const base = readBase(sent['base']);
   if (
     communityId === undefined ||
+    name === undefined ||
+    places === undefined ||
     does === undefined ||
     kind === undefined ||
     summary === undefined ||
@@ -304,6 +314,8 @@ export function readCommunityFace(value: unknown): FaceRead {
       ok: false,
       problems: [
         ...(communityId === undefined ? [COMMUNITY_CARD_PROBLEMS.community] : []),
+        ...(name === undefined ? [COMMUNITY_CARD_PROBLEMS.name] : []),
+        ...(places === undefined ? [COMMUNITY_CARD_PROBLEMS.places] : []),
         ...(does === undefined ? [COMMUNITY_CARD_PROBLEMS.does] : []),
         ...(kind === undefined ? [COMMUNITY_CARD_PROBLEMS.kind] : []),
         ...(summary === undefined ? [COMMUNITY_CARD_PROBLEMS.summary] : []),
@@ -313,7 +325,7 @@ export function readCommunityFace(value: unknown): FaceRead {
       ],
     };
   }
-  return { ok: true, face: { communityId, does, kind, summary, links, logo, base } };
+  return { ok: true, face: { communityId, name, places, does, kind, summary, links, logo, base } };
 }
 
 /** A logo as the till keeps it: its type, its weight, its base64 and its key. */

@@ -64,10 +64,10 @@ describe('the rules of a community card', () => {
     }
   });
 
-  it('reads a name trimmed, 1 to 80 characters, with no control character', () => {
+  it('reads a name trimmed, 1 to 45 characters, with no control character', () => {
     expect(readCardName('  Numen Games ')).toBe('Numen Games');
-    expect(readCardName('a'.repeat(80))).toBe('a'.repeat(80));
-    for (const value of ['', '   ', 'a'.repeat(81), 'a\tb', 'a\nb', 7, undefined, {}]) {
+    expect(readCardName('a'.repeat(45))).toBe('a'.repeat(45));
+    for (const value of ['', '   ', 'a'.repeat(46), 'a\tb', 'a\nb', 7, undefined, {}]) {
       expect(readCardName(value), JSON.stringify(value)).toBeUndefined();
     }
   });
@@ -77,12 +77,12 @@ describe('the rules of a community card', () => {
       es: 'Estudio',
       en: 'Studio',
     });
-    expect(readCardKind({ es: 'a'.repeat(120), en: 'b' })).toEqual({
-      es: 'a'.repeat(120),
+    expect(readCardKind({ es: 'a'.repeat(40), en: 'b' })).toEqual({
+      es: 'a'.repeat(40),
       en: 'b',
     });
     for (const value of [
-      { es: 'a'.repeat(121), en: 'b' },
+      { es: 'a'.repeat(41), en: 'b' },
       { es: 'a', en: '' },
       { es: 'a' },
       { en: 'a' },
@@ -98,9 +98,9 @@ describe('the rules of a community card', () => {
       es: 'Uno.\nDos.',
       en: 'One.\nTwo.',
     });
-    expect(readCardSummary({ es: 'a'.repeat(1200), en: 'b' })?.es).toHaveLength(1200);
+    expect(readCardSummary({ es: 'a'.repeat(600), en: 'b' })?.es).toHaveLength(600);
     for (const value of [
-      { es: 'a'.repeat(1201), en: 'b' },
+      { es: 'a'.repeat(601), en: 'b' },
       { es: 'a\tb', en: 'b' },
       { es: 'a\u0000b', en: 'b' },
       { es: ' ', en: 'b' },
@@ -111,14 +111,16 @@ describe('the rules of a community card', () => {
   });
 
   it('reads 1 to 8 different known places', () => {
-    expect(COMMUNITY_PLACES).toHaveLength(8);
+    expect(COMMUNITY_PLACES).toHaveLength(9);
     expect(readCardPlaces(['madrid'])).toEqual(['madrid']);
-    expect(readCardPlaces([...COMMUNITY_PLACES])).toEqual([...COMMUNITY_PLACES]);
+    expect(readCardPlaces(COMMUNITY_PLACES.slice(0, 8))).toEqual(COMMUNITY_PLACES.slice(0, 8));
+    expect(readCardPlaces(['home'])).toEqual(['home']);
     for (const value of [
       [],
       ['madrid', 'madrid'],
       ['nowhere'],
       ['madrid', 7],
+      [...COMMUNITY_PLACES],
       [...COMMUNITY_PLACES, 'madrid'],
       'madrid',
       null,
@@ -152,7 +154,7 @@ describe('the rules of a community card', () => {
       [{ label: 'x', href: `${href}a` }],
       [{ label: 'x', href: 7 }],
       [{ label: '', href: 'https://a.io' }],
-      [{ label: 'a'.repeat(81), href: 'https://a.io' }],
+      [{ label: 'a'.repeat(31), href: 'https://a.io' }],
       [{ label: 'x' }],
       [{ href: 'https://a.io' }],
       ['https://a.io'],
@@ -207,20 +209,20 @@ describe('the rules of a community card', () => {
     expect(COMMUNITY_CARD_PROBLEMS).toEqual({
       notHouse: 'only the house edits a community card',
       community: 'communityId must be a community id: lowercase letters, digits and single hyphens',
-      name: 'name must be 1 to 80 characters, with no leading or trailing blank',
-      kind: 'kind must be { es, en }, each 1 to 120 characters, with no leading or trailing blank',
+      name: 'name must be 1 to 45 characters, with no leading or trailing blank',
+      kind: 'kind must be { es, en }, each 1 to 40 characters, with no leading or trailing blank',
       summary:
-        'summary must be { es, en }, each 1 to 1200 characters, with no leading or trailing blank',
+        'summary must be { es, en }, each 1 to 600 characters, with no leading or trailing blank',
       places:
-        'places must be 1 to 8 different places: madrid, valencia, alicante, buenos-aires, honduras, mesa, online, tba',
+        'places must be 1 to 8 different places: madrid, valencia, alicante, buenos-aires, honduras, mesa, online, tba, home',
       links:
-        'links must be 0 to 8 { label, href }: a label of 1 to 80 characters and an https:// address of up to 300',
+        'links must be 0 to 8 { label, href }: a label of 1 to 30 characters and an https:// address of up to 300',
       published: 'published must be true or false',
       wallet: 'wallet must be a lowercase 0x wallet',
       account: 'account must be a community account id',
-      does: 'does must be { es, en }, each a sentence of 1 to 160 characters or null',
+      does: 'does must be { es, en }, each a sentence of 1 to 110 characters or null',
       logoKey: 'logo must be the key of a picture uploaded for this community, or null',
-      base: 'base must be { name, places, published }, as the register has them',
+      base: 'base must be { published }, as the register has it',
       upload: 'a logo must be a PNG, JPEG or WebP picture of at most 200 KB, sent as base64',
       noLogo: 'this community has no such logo',
     });
