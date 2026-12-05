@@ -1,9 +1,11 @@
 ---
 import AdventurePage from '../../../components/lap/AdventurePage.astro';
-import { SEASON_ONE } from '@numinia/domain';
+import { SEASONS } from '@numinia/domain';
 
 export function getStaticPaths() {
-  return SEASON_ONE.adventures.map((door) => ({ params: { adventure: door.id } }));
+  return SEASONS.flatMap((season) =>
+    season.adventures.map((door) => ({ params: { adventure: door.id } })),
+  );
 }
 
 const id = Astro.params.adventure ?? '';

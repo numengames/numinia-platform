@@ -6,7 +6,7 @@
  * which door «Jugar» leads to. No IO.
  */
 
-import type { Adventure, Season } from '@numinia/domain';
+import { SEASONS, type Adventure, type Season } from '@numinia/domain';
 import type { DoorState } from './season-progress';
 
 /** The season's doors in the order they are crossed. */
@@ -50,4 +50,27 @@ export function playDoor(
 ): Adventure | null {
   const open = doors.find((_, index) => states[index] === 'current');
   return open ?? doors[0] ?? null;
+}
+
+/** A door as the page draws it: the progress states, plus a room whose address is not known yet. */
+export type DoorView = DoorState | 'preparing';
+
+/**
+ * A room nobody can enter yet: public (not the pass's), and with no address.
+ * The page says so (“In preparation”) instead of showing a button that leads
+ * nowhere. The pass's door has no address in the page either, but the API
+ * hands it to pass holders, so it is not «preparing».
+ */
+export function isPreparing(door: Adventure): boolean {
+  return door.worldUrl === null && !door.requiresPass;
+}
+
+/** What the page draws for a door: a room in preparation stays «preparing» while it would be open. */
+export function viewOfDoor(door: Adventure, state: DoorState): DoorView {
+  return isPreparing(door) && (state === 'current' || state === 'done') ? 'preparing' : state;
+}
+
+/** Every adventure of every season, for the static pages of each locale. */
+export function allAdventureIds(): readonly string[] {
+  return SEASONS.flatMap((season) => season.adventures.map((door) => door.id));
 }

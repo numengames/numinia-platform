@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { SEASON_ONE, type Season } from '@numinia/domain';
-import { adventurePath, adventurePlace, doorsInOrder, playDoor } from '../adventure-page';
+import { SEASON_ONE, SEASON_ZERO, type Season } from '@numinia/domain';
+import {
+  adventurePath,
+  adventurePlace,
+  allAdventureIds,
+  doorsInOrder,
+  isPreparing,
+  playDoor,
+  viewOfDoor,
+} from '../adventure-page';
 
 describe('adventure-page', () => {
   const doors = doorsInOrder(SEASON_ONE);
@@ -52,5 +60,35 @@ describe('adventure-page', () => {
       )?.id,
     ).toBe('adv-001');
     expect(playDoor([], [])).toBeNull();
+  });
+});
+
+describe('adventure-page — Session Zero', () => {
+  const rooms = doorsInOrder(SEASON_ZERO);
+
+  it('has a page for every room of every season, with unique ids', () => {
+    const ids = allAdventureIds();
+    expect(ids).toHaveLength(12);
+    expect(new Set(ids).size).toBe(12);
+    expect(ids).toContain('s0-valor');
+  });
+
+  it('knows its rooms’ neighbours inside their own season', () => {
+    expect(adventurePlace(SEASON_ZERO, 's0-thought')?.previous).toBeNull();
+    expect(adventurePlace(SEASON_ZERO, 's0-justice')?.next?.id).toBe('s0-valor');
+    expect(adventurePlace(SEASON_ONE, 's0-thought')).toBeNull();
+  });
+
+  it('says «in preparation» for a public room with no address, and only for it', () => {
+    const open = { ...rooms[0]!, worldUrl: 'https://example.org/room' };
+    expect(isPreparing(rooms[0]!)).toBe(rooms[0]!.worldUrl === null);
+    expect(viewOfDoor({ ...rooms[0]!, worldUrl: null }, 'current')).toBe('preparing');
+    expect(viewOfDoor({ ...rooms[0]!, worldUrl: null }, 'done')).toBe('preparing');
+    expect(viewOfDoor(open, 'current')).toBe('current');
+    expect(viewOfDoor(open, 'done')).toBe('done');
+    // The pass's door has no address in the page either, but the API gives it to pass holders.
+    const gated = SEASON_ONE.adventures.find((door) => door.requiresPass)!;
+    expect(isPreparing(gated)).toBe(false);
+    expect(viewOfDoor(gated, 'locked')).toBe('locked');
   });
 });

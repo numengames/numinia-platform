@@ -141,6 +141,43 @@ export interface LapMessages {
       readonly fogStory: string;
     };
     readonly puzzles: Readonly<Record<PuzzleType, string>>;
+    /** Session Zero (season-000): the Seasons page's first tab and its four rooms' pages. */
+    readonly zero: {
+      /** The tab strip's accessible name. */
+      readonly tabsLabel: string;
+      readonly tabZero: string;
+      readonly tabOne: string;
+      readonly tagline: string;
+      /** After the count in the HUD: «4 umbrales». */
+      readonly units: string;
+      /** `{n}` crossed, `{t}` thresholds. */
+      readonly progress: string;
+      /** The honest state of a room with no address yet. */
+      readonly status: string;
+      readonly play: string;
+      /** Under the title's button: `{name}` the first threshold. */
+      readonly playFrom: string;
+      readonly mapLabel: string;
+      readonly mapHint: string;
+      /** On Season I's tab: a line and a link back to the entrance. */
+      readonly back: string;
+      readonly backLink: string;
+      readonly adventure: {
+        /** `{i}` order, `{t}` thresholds. */
+        readonly position: string;
+        /** Under the disabled button: `{season}` name, `{m}` minutes. */
+        readonly lineSoon: string;
+        readonly soon: string;
+        readonly states: Readonly<Record<'done' | 'current' | 'preparing', string>>;
+        readonly notes: Readonly<Record<'done' | 'current' | 'preparing', string>>;
+        readonly facts: { readonly guild: string; readonly guide: string; readonly motto: string };
+        readonly everyone: string;
+        readonly loot: string;
+        readonly lootNote: string;
+        readonly seasonRoad: string;
+        readonly all: string;
+      };
+    };
   };
   readonly stats: {
     readonly title: string;
@@ -492,10 +529,10 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       playFrom: 'Empiezas en la puerta {i}: {name}',
       mapLabel: 'Las ocho puertas',
       mapHint: 'Toca una puerta para entrar en ella.',
-      zeroLabel: 'Lo que viene',
-      zeroTitle: 'La Sesión Cero',
+      zeroLabel: 'El tablero',
+      zeroTitle: 'Cuatro umbrales, ocho sellos',
       zeroText:
-        'Antes de las puertas, cuatro umbrales, uno por gremio, con dos sellos cada uno. Con los ocho sellos te haces Ciudadano. Está en construcción.',
+        'Cuatro umbrales, uno por gremio, con dos sellos cada uno: uno en el cofre de la sala y otro tras un pequeño desafío de plataformas. Con los ocho sellos se forja el avatar Cyberdog en la Forja de Numinia. Las salas están en preparación.',
       sceneLabel: 'Sesión Cero · cuatro umbrales, ocho sellos',
       sceneAria: 'El tablero de la Sesión Cero',
       hint: 'Arrastra para girar el tablero',
@@ -546,6 +583,41 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
         'escape-room': 'Sala de escape',
         'easter-egg': 'Secreto escondido',
         maze: 'Laberinto',
+      },
+      zero: {
+        tabsLabel: 'Elige temporada',
+        tabZero: 'Sesión Cero',
+        tabOne: 'Temporada I',
+        tagline:
+          'Cuatro umbrales, uno por gremio. Cruza el que quieras primero, en el orden que quieras, y llévate sus dos sellos.',
+        units: 'umbrales',
+        progress: '{n} de {t} umbrales cruzados',
+        status: 'En preparación',
+        play: 'Ver el primer umbral',
+        playFrom: 'Empieza por {name}, o por el que prefieras',
+        mapLabel: 'Los cuatro umbrales',
+        mapHint: 'Toca un umbral para ver su sala.',
+        back: 'Antes de las puertas está la Sesión Cero: cuatro umbrales, en cualquier orden.',
+        backLink: 'Ver la Sesión Cero',
+        adventure: {
+          position: 'Umbral {i} de {t}',
+          lineSoon: '{season} · {m} minutos',
+          soon: 'En preparación',
+          states: { done: 'Cruzado', current: 'Abierto', preparing: 'En preparación' },
+          notes: {
+            done: 'Ya lo cruzaste: puedes volver cuando quieras.',
+            current: 'Está abierto: puedes entrar ahora. El orden es libre.',
+            preparing:
+              'La sala aún no está abierta. Cuando lo esté, el botón de entrar aparecerá aquí.',
+          },
+          facts: { guild: 'Gremio', guide: 'Guía', motto: 'Lema' },
+          everyone: 'Cualquiera, en el orden que quiera.',
+          loot: 'Los dos sellos',
+          lootNote:
+            'El primer sello es tuyo al abrir el cofre de la sala. El segundo está tras un pequeño desafío de plataformas hasta la Morada del Eco, y se paga con una cantidad simbólica que aún no está fijada.',
+          seasonRoad: 'Los cuatro umbrales',
+          all: 'Ver los cuatro umbrales',
+        },
       },
     },
     season: {
@@ -779,10 +851,10 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       playFrom: 'You start at door {i}: {name}',
       mapLabel: 'The eight doors',
       mapHint: 'Tap a door to step into it.',
-      zeroLabel: 'Coming next',
-      zeroTitle: 'Session Zero',
+      zeroLabel: 'The board',
+      zeroTitle: 'Four thresholds, eight seals',
       zeroText:
-        'Before the doors, four thresholds, one per guild, with two seals each. All eight seals make you a Citizen. It is under construction.',
+        'Four thresholds, one per guild, with two seals each: one in the room’s chest and one behind a small platforming challenge. The eight seals are reforged into the Cyberdog avatar at the Forge of Numinia. The rooms are in preparation.',
       sceneLabel: 'Session Zero · four thresholds, eight seals',
       sceneAria: 'The Session Zero board',
       hint: 'Drag to turn the board',
@@ -833,6 +905,40 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
         'escape-room': 'Escape room',
         'easter-egg': 'Hidden secret',
         maze: 'Maze',
+      },
+      zero: {
+        tabsLabel: 'Choose a season',
+        tabZero: 'Session Zero',
+        tabOne: 'Season I',
+        tagline:
+          'Four thresholds, one per guild. Cross whichever you like first, in any order, and take its two seals.',
+        units: 'thresholds',
+        progress: '{n} of {t} thresholds crossed',
+        status: 'In preparation',
+        play: 'See the first threshold',
+        playFrom: 'Start with {name}, or any you prefer',
+        mapLabel: 'The four thresholds',
+        mapHint: 'Tap a threshold to see its room.',
+        back: 'Before the doors comes Session Zero: four thresholds, in any order.',
+        backLink: 'See Session Zero',
+        adventure: {
+          position: 'Threshold {i} of {t}',
+          lineSoon: '{season} · {m} minutes',
+          soon: 'In preparation',
+          states: { done: 'Crossed', current: 'Open', preparing: 'In preparation' },
+          notes: {
+            done: 'You crossed it: come back whenever you like.',
+            current: 'It is open: you can enter now. The order is free.',
+            preparing: 'The room is not open yet. When it is, the enter button will appear here.',
+          },
+          facts: { guild: 'Guild', guide: 'Guide', motto: 'Motto' },
+          everyone: 'Anyone, in any order.',
+          loot: 'The two seals',
+          lootNote:
+            'The first seal is yours when you open the room’s chest. The second waits behind a small platforming challenge up to the Dwelling of the Echo, and is paid for with a symbolic amount that is not set yet.',
+          seasonRoad: 'The four thresholds',
+          all: 'See the four thresholds',
+        },
       },
     },
     season: {
@@ -1061,10 +1167,10 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       playFrom: '扉{i}から始まります：{name}',
       mapLabel: '八つの扉',
       mapHint: '扉をタップして中に入ろう。',
-      zeroLabel: '次に来るもの',
-      zeroTitle: 'セッション・ゼロ',
+      zeroLabel: '盤',
+      zeroTitle: '四つの門、八つの印章',
       zeroText:
-        '扉の前に、ギルドごとに一つ、四つの敷居があり、それぞれに二つの封印があります。八つの封印を集めると市民になれます。現在制作中です。',
+        'ギルドごとに一つ、四つの門があり、それぞれに二つの印章があります。一つは部屋の宝箱に、もう一つは小さなプラットフォームの挑戦の先に。八つの印章はヌミニアの鍛冶場で鍛え直され、サイバードッグのアバターになります。各部屋は準備中です。',
       sceneLabel: 'セッションゼロ · 四つの門、八つの印章',
       sceneAria: 'セッションゼロの盤',
       hint: 'ドラッグで盤を回す',
@@ -1114,6 +1220,40 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
         'escape-room': '脱出ゲーム',
         'easter-egg': '隠された秘密',
         maze: '迷路',
+      },
+      zero: {
+        tabsLabel: 'シーズンを選ぶ',
+        tabZero: 'セッション・ゼロ',
+        tabOne: 'シーズンI',
+        tagline:
+          '四つの門、ギルドごとに一つ。好きな門から、好きな順に越えて、二つの印章を手に入れよう。',
+        units: '門',
+        progress: '{t}つの門のうち{n}を通過',
+        status: '準備中',
+        play: '最初の門を見る',
+        playFrom: '{name}から、または好きな門から始めよう',
+        mapLabel: '四つの門',
+        mapHint: '門をタップして部屋を見よう。',
+        back: '扉の前にセッション・ゼロがあります。四つの門を好きな順に。',
+        backLink: 'セッション・ゼロを見る',
+        adventure: {
+          position: '門 {i} / {t}',
+          lineSoon: '{season} · {m}分',
+          soon: '準備中',
+          states: { done: '通過済み', current: '開いている', preparing: '準備中' },
+          notes: {
+            done: '通過済みです。いつでも戻れます。',
+            current: '開いています。今すぐ入れます。順番は自由です。',
+            preparing: 'この部屋はまだ開いていません。開いたら、入るボタンがここに出ます。',
+          },
+          facts: { guild: 'ギルド', guide: '案内人', motto: '銘' },
+          everyone: '誰でも、好きな順に。',
+          loot: '二つの印章',
+          lootNote:
+            '一つ目の印章は、部屋の宝箱を開けると手に入ります。二つ目は「こだまの住処」へ至る小さなプラットフォームの挑戦の先にあり、象徴的な金額で受け取ります（金額はまだ決まっていません）。',
+          seasonRoad: '四つの門',
+          all: '四つの門を見る',
+        },
       },
     },
     season: {
@@ -1335,10 +1475,10 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       playFrom: '{i}번 문에서 시작합니다: {name}',
       mapLabel: '여덟 개의 문',
       mapHint: '문을 눌러 안으로 들어가세요.',
-      zeroLabel: '다음에 올 것',
-      zeroTitle: '세션 제로',
+      zeroLabel: '판',
+      zeroTitle: '네 개의 문, 여덟 개의 인장',
       zeroText:
-        '문 앞에는 길드마다 하나씩 네 개의 문턱이 있고, 각각 두 개의 봉인이 있습니다. 여덟 개의 봉인을 모으면 시민이 됩니다. 현재 제작 중입니다.',
+        '길드마다 하나씩 네 개의 문이 있고, 각각 두 개의 인장이 있습니다. 하나는 방의 보물 상자에, 다른 하나는 작은 플랫폼 도전 너머에 있습니다. 여덟 개의 인장은 누미니아의 대장간에서 다시 벼려 사이버독 아바타가 됩니다. 각 방은 준비 중입니다.',
       sceneLabel: '세션 제로 · 네 개의 문, 여덟 개의 인장',
       sceneAria: '세션 제로의 판',
       hint: '드래그해서 판을 돌린다',
@@ -1389,6 +1529,40 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
         'escape-room': '방탈출',
         'easter-egg': '숨겨진 비밀',
         maze: '미로',
+      },
+      zero: {
+        tabsLabel: '시즌 고르기',
+        tabZero: '세션 제로',
+        tabOne: '시즌 I',
+        tagline:
+          '길드마다 하나씩, 네 개의 문. 원하는 문부터 원하는 순서로 통과하고 인장 두 개를 가져가세요.',
+        units: '문',
+        progress: '문 {t}개 중 {n}개 통과',
+        status: '준비 중',
+        play: '첫 번째 문 보기',
+        playFrom: '{name}부터, 또는 원하는 문부터 시작하세요',
+        mapLabel: '네 개의 문',
+        mapHint: '문을 눌러 그 방을 보세요.',
+        back: '문들에 앞서 세션 제로가 있습니다. 네 개의 문을 원하는 순서로.',
+        backLink: '세션 제로 보기',
+        adventure: {
+          position: '{t}개 중 {i}번 문',
+          lineSoon: '{season} · {m}분',
+          soon: '준비 중',
+          states: { done: '통과함', current: '열림', preparing: '준비 중' },
+          notes: {
+            done: '이미 통과했습니다. 언제든 다시 올 수 있습니다.',
+            current: '열려 있습니다. 지금 들어갈 수 있습니다. 순서는 자유입니다.',
+            preparing: '이 방은 아직 열리지 않았습니다. 열리면 입장 버튼이 여기에 나타납니다.',
+          },
+          facts: { guild: '길드', guide: '안내자', motto: '표어' },
+          everyone: '누구나, 원하는 순서로.',
+          loot: '두 개의 인장',
+          lootNote:
+            '첫 번째 인장은 방의 보물 상자를 열면 얻습니다. 두 번째는 메아리의 거처로 이어지는 작은 플랫폼 도전 너머에 있으며, 상징적인 금액을 내고 받습니다(금액은 아직 정해지지 않았습니다).',
+          seasonRoad: '네 개의 문',
+          all: '네 개의 문 보기',
+        },
       },
     },
     season: {
@@ -1653,10 +1827,10 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       playFrom: 'Você começa pela porta {i}: {name}',
       mapLabel: 'As oito portas',
       mapHint: 'Toque numa porta para entrar nela.',
-      zeroLabel: 'O que vem por aí',
-      zeroTitle: 'A Sessão Zero',
+      zeroLabel: 'O tabuleiro',
+      zeroTitle: 'Quatro umbrais, oito selos',
       zeroText:
-        'Antes das portas, quatro limiares, um por guilda, com dois selos cada. Com os oito selos você vira Cidadão. Está em construção.',
+        'Quatro umbrais, um por guilda, com dois selos cada: um no baú da sala e outro depois de um pequeno desafio de plataformas. Com os oito selos forja-se o avatar Cyberdog na Forja de Numinia. As salas estão em preparação.',
       sceneLabel: 'Sessão Zero · quatro umbrais, oito selos',
       sceneAria: 'O tabuleiro da Sessão Zero',
       hint: 'Arraste para girar o tabuleiro',
@@ -1707,6 +1881,41 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
         'escape-room': 'Sala de fuga',
         'easter-egg': 'Segredo escondido',
         maze: 'Labirinto',
+      },
+      zero: {
+        tabsLabel: 'Escolha a temporada',
+        tabZero: 'Sessão Zero',
+        tabOne: 'Temporada I',
+        tagline:
+          'Quatro umbrais, um por guilda. Atravesse o que quiser primeiro, na ordem que quiser, e leve seus dois selos.',
+        units: 'umbrais',
+        progress: '{n} de {t} umbrais atravessados',
+        status: 'Em preparação',
+        play: 'Ver o primeiro umbral',
+        playFrom: 'Comece por {name}, ou por qualquer outro',
+        mapLabel: 'Os quatro umbrais',
+        mapHint: 'Toque num umbral para ver sua sala.',
+        back: 'Antes das portas vem a Sessão Zero: quatro umbrais, em qualquer ordem.',
+        backLink: 'Ver a Sessão Zero',
+        adventure: {
+          position: 'Umbral {i} de {t}',
+          lineSoon: '{season} · {m} minutos',
+          soon: 'Em preparação',
+          states: { done: 'Atravessado', current: 'Aberto', preparing: 'Em preparação' },
+          notes: {
+            done: 'Você já atravessou: volte quando quiser.',
+            current: 'Está aberto: você pode entrar agora. A ordem é livre.',
+            preparing:
+              'A sala ainda não está aberta. Quando estiver, o botão de entrar aparecerá aqui.',
+          },
+          facts: { guild: 'Guilda', guide: 'Guia', motto: 'Lema' },
+          everyone: 'Qualquer pessoa, na ordem que quiser.',
+          loot: 'Os dois selos',
+          lootNote:
+            'O primeiro selo é seu ao abrir o baú da sala. O segundo espera depois de um pequeno desafio de plataformas até a Morada do Eco, e se paga com uma quantia simbólica que ainda não está definida.',
+          seasonRoad: 'Os quatro umbrais',
+          all: 'Ver os quatro umbrais',
+        },
       },
     },
     season: {
