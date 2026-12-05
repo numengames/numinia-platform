@@ -154,7 +154,8 @@ const UPSERT_FACE = `
     places, links, published, does_es, does_en, logo, edited_by, edited_at
   ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
   ON CONFLICT (community_id) DO UPDATE
-     SET kind_es = excluded.kind_es, kind_en = excluded.kind_en,
+     SET name = excluded.name, places = excluded.places,
+         kind_es = excluded.kind_es, kind_en = excluded.kind_en,
          summary_es = excluded.summary_es, summary_en = excluded.summary_en,
          links = excluded.links, does_es = excluded.does_es, does_en = excluded.does_en,
          logo = excluded.logo, edited_by = excluded.edited_by, edited_at = excluded.edited_at`;
@@ -202,10 +203,11 @@ async function mayManage(
 /**
  * `AccountDesk.editCommunityFace`: whoever runs the community (the house, or
  * a holder of `manage-organization` in `accountId`) writes what its public
- * face says — the sentence on what it does, its kind, its summary, its links
- * and its logo — and nothing else. A card that exists keeps its name, places
- * and publication; a community with no card yet gets one from the `base` the
- * store read in the register. Saving drops the community's other pictures.
+ * face says — its name, its cities, the sentence on what it does, its kind,
+ * its summary, its links and its logo — and not whether it is published. A
+ * card that exists keeps its publication; a community with no card yet gets
+ * one from the `base` the store read in the register. Saving drops the
+ * community's other pictures.
  */
 export async function editCommunityFace(
   db: TillDatabase,
@@ -239,12 +241,12 @@ export async function editCommunityFace(
       .prepare(UPSERT_FACE)
       .bind(
         face.communityId,
-        face.base.name,
+        face.name,
         face.kind.es,
         face.kind.en,
         face.summary.es,
         face.summary.en,
-        JSON.stringify(face.base.places),
+        JSON.stringify(face.places),
         JSON.stringify(face.links),
         face.base.published,
         face.does.es,
