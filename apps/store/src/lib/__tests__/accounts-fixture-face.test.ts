@@ -43,6 +43,22 @@ async function scene(): Promise<{ desk: AccountDesk; account: string }> {
   return { desk, account: opened.account.id };
 }
 
+describe('the seeded test administrator of TRGCON', () => {
+  const TRGCON = 'acc_t_5e256854e4bd0fe5f8820971f9d8a888';
+  const ADMIN = '0x98c9c09392daf0a9dc9b6b2bbad8874393bf6e1f';
+  const NO_TEAM = '0x013079d459f1b1d0ad5f0968cb8ade6f11f5b59f';
+
+  it('may write TRGCON’s face from the seed alone, and a wallet with no team may not', async () => {
+    const desk = createAccountsFixtureDesk(seed, () => NOW);
+    expect(
+      await desk.editCommunityFace(ADMIN, false, TRGCON, face({ communityId: 'trgcon' })),
+    ).toMatchObject({ ok: true, card: { editedBy: ADMIN } });
+    expect(
+      await desk.editCommunityFace(NO_TEAM, false, TRGCON, face({ communityId: 'trgcon' })),
+    ).toMatchObject({ ok: false });
+  });
+});
+
 describe('the doors', () => {
   it('lets the house and an owner write a face, and nobody else', async () => {
     const { desk, account } = await scene();

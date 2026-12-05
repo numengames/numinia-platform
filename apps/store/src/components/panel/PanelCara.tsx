@@ -316,31 +316,33 @@ export function PanelCara({
               const wrong = problems[`link-${index}`] !== undefined;
               return (
                 <div className="cara-enlace" key={index}>
-                  <span className="cara-con-cuenta">
-                    <input
-                      aria-label={ui.linkLabel}
-                      placeholder={ui.linkLabel}
-                      value={link.label}
-                      maxLength={COMMUNITY_LIMITS.linkLabel}
-                      aria-invalid={wrong}
-                      autoComplete="off"
-                      onChange={(event) => setLink(index, { label: event.target.value })}
-                    />
-                    <CharCounter length={link.label.length} max={COMMUNITY_LIMITS.linkLabel} />
-                  </span>
-                  <span className="cara-con-cuenta">
-                    <input
-                      aria-label={ui.linkHref}
-                      placeholder={ui.linkHref}
-                      type="url"
-                      value={link.href}
-                      maxLength={COMMUNITY_LIMITS.linkHref}
-                      aria-invalid={wrong}
-                      autoComplete="off"
-                      onChange={(event) => setLink(index, { href: event.target.value })}
-                    />
-                    <CharCounter length={link.href.length} max={COMMUNITY_LIMITS.linkHref} />
-                  </span>
+                  <div className="cara-enlace-campos">
+                    <span className="cara-con-cuenta">
+                      <input
+                        aria-label={ui.linkLabel}
+                        placeholder={ui.linkLabel}
+                        value={link.label}
+                        maxLength={COMMUNITY_LIMITS.linkLabel}
+                        aria-invalid={wrong}
+                        autoComplete="off"
+                        onChange={(event) => setLink(index, { label: event.target.value })}
+                      />
+                      <CharCounter length={link.label.length} max={COMMUNITY_LIMITS.linkLabel} />
+                    </span>
+                    <span className="cara-con-cuenta">
+                      <input
+                        aria-label={ui.linkHref}
+                        placeholder={ui.linkHref}
+                        type="url"
+                        value={link.href}
+                        maxLength={COMMUNITY_LIMITS.linkHref}
+                        aria-invalid={wrong}
+                        autoComplete="off"
+                        onChange={(event) => setLink(index, { href: event.target.value })}
+                      />
+                      <CharCounter length={link.href.length} max={COMMUNITY_LIMITS.linkHref} />
+                    </span>
+                  </div>
                   <button
                     type="button"
                     className="btn btn-fantasma cara-quitar"

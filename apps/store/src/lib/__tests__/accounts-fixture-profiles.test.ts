@@ -21,6 +21,8 @@ const NOW = new Date('2026-10-16T09:30:00.000Z');
 const ME = `0x${'ab'.repeat(20)}`;
 const LUCIA = '0x00000000000000000000000000000000000000a1';
 const MARCO = '0x00000000000000000000000000000000000000b2';
+/** «Admin de TRGCON (prueba)»: the local test administrator of TRGCON (fixtures/accounts/desk.json). */
+const TRGCON_ADMIN = '0x98c9c09392daf0a9dc9b6b2bbad8874393bf6e1f';
 const ARLA = 'avatar-arla-mncdhz3l';
 const seed = deskSeed as unknown as AccountsSeed;
 const NUMEN = 'acc_t_2e2dd18c880ba974da1512dc7cde2431';
@@ -92,11 +94,16 @@ describe('the fixture desk: one’s own name and avatar', () => {
 });
 
 describe('the fixture desk: the seeded people who published', () => {
-  it('names two of Numen Games’ people, one of them with an avatar of the Bazar', async () => {
+  it('names two of Numen Games’ people, one of them with an avatar of the Bazar, and TRGCON’s test administrator', async () => {
     const seeded = seed.profiles ?? [];
-    expect(seeded.map((profile) => profile.wallet)).toEqual([LUCIA, MARCO]);
+    expect(seeded.map((profile) => profile.wallet)).toEqual([LUCIA, MARCO, TRGCON_ADMIN]);
     expect(seeded[0]?.avatar).toBe(ARLA);
     expect(seeded[1]?.avatar).toBeNull();
+    expect(seeded[2]).toEqual({
+      wallet: TRGCON_ADMIN,
+      name: 'Admin de TRGCON (prueba)',
+      avatar: null,
+    });
     for (const profile of seeded) {
       if (profile.avatar !== null) {
         expect(PROFILE_AVATARS.map((avatar) => avatar.id)).toContain(profile.avatar);

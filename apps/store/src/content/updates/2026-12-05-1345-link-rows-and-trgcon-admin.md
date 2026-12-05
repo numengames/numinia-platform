@@ -1,0 +1,2 @@
+- FIX — A community's link rows in both editors (the cover's «Editar» and Ajustes › General) give the label its whole line when the form is narrow, and the counter sits under the field instead of over its end, so a 30-letter label is fully visible and never covered.
+- UPD — The local desk starts with a test administrator of TRGCON and the world `trgcon` placed in TRGCON's account, so the administrator's editing path can be walked on the local twin.

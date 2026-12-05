@@ -241,11 +241,12 @@ export function buildForm(
         });
         const row = make('div', 'cara-enlace');
         row.dataset['faceLink'] = String(at);
-        row.append(
+        const fields = make('div', 'cara-enlace-campos');
+        fields.append(
           counterInside(label, COMMUNITY_LIMITS.linkLabel),
           counterInside(href, COMMUNITY_LIMITS.linkHref),
-          away,
         );
+        row.append(fields, away);
         return row;
       });
       const parts: HTMLElement[] = [legend, ...rows, problem];

@@ -1,10 +1,11 @@
 {
-  "$comment": "Which organization each world belongs to (cut «Mundos ↔ organizaciones»), as the fixture desk starts: Reset holds two worlds, Numen Games three, the rest of the fleet is unplaced. Organizations are the ones of ../accounts/desk.json; world ids are the fleet's (fleet.json).",
+  "$comment": "Which organization each world belongs to (cut «Mundos ↔ organizaciones»), as the fixture desk starts: Reset holds two worlds, Numen Games three, TRGCON one, the rest of the fleet is unplaced. Organizations are the ones of ../accounts/desk.json; world ids are the fleet's (fleet.json, fleet-local.json for the local twin). TRGCON's account id is the one the till derives from the community id (sha256 of «numinia-till community trgcon», first 32 hex), so the community's own pages find it; its test administrator is the person «Admin de TRGCON (prueba)» of the local «Entrar como» page.",
   "homes": [
     { "worldId": "bosque", "accountId": "acc_team_reset", "placedDaysAgo": 3 },
     { "worldId": "old-plaza", "accountId": "acc_team_reset", "placedDaysAgo": 3 },
     { "worldId": "agora-plaza", "accountId": "acc_t_2e2dd18c880ba974da1512dc7cde2431", "placedDaysAgo": 5 },
     { "worldId": "atlantis-library", "accountId": "acc_t_2e2dd18c880ba974da1512dc7cde2431", "placedDaysAgo": 5 },
-    { "worldId": "alchemists-tower", "accountId": "acc_t_2e2dd18c880ba974da1512dc7cde2431", "placedDaysAgo": 5 }
+    { "worldId": "alchemists-tower", "accountId": "acc_t_2e2dd18c880ba974da1512dc7cde2431", "placedDaysAgo": 5 },
+    { "worldId": "trgcon", "accountId": "acc_t_5e256854e4bd0fe5f8820971f9d8a888", "placedDaysAgo": 2 }
   ]
 }

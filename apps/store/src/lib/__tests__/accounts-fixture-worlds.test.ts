@@ -21,6 +21,8 @@ const AE = '0x00000000000000000000000000000000000000ae';
 const STRANGER = '0x00000000000000000000000000000000000000f9';
 const RESET = 'acc_team_reset';
 const NUMEN = 'acc_t_2e2dd18c880ba974da1512dc7cde2431';
+/** The account the till derives from the community id `trgcon` (sha256 of «numinia-till community trgcon»). */
+const TRGCON = 'acc_t_5e256854e4bd0fe5f8820971f9d8a888';
 const BAD_WALLET = 'wallet must be a lowercase 0x address';
 const seed = { ...deskSeed, homes: homesSeed.homes } as unknown as AccountsSeed;
 
@@ -39,12 +41,15 @@ async function homes(on: Loose): Promise<DeskHome[]> {
 }
 
 describe('the seeded placements', () => {
-  it('put two worlds in Reset, three in Numen Games, and leave the rest unplaced', async () => {
+  it('put two worlds in Reset, three in Numen Games, trgcon in TRGCON, and leave the rest unplaced', async () => {
     const list = await homes(desk());
     const by = (name: string) => list.filter((home) => home.accountName === name);
     expect(by('Reset').map((home) => home.worldId)).toEqual(['bosque', 'old-plaza']);
     expect(by('Numen Games')).toHaveLength(3);
-    expect(list).toHaveLength(5);
+    expect(by('TRGCON')).toEqual([
+      expect.objectContaining({ worldId: 'trgcon', accountId: TRGCON }),
+    ]);
+    expect(list).toHaveLength(6);
     expect(list.map((home) => home.worldId)).toEqual([...list.map((home) => home.worldId)].sort());
     for (const home of list) expect(home.placedAt).toMatch(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/);
   });
@@ -79,7 +84,7 @@ describe('placing worlds', () => {
       placed: 3,
     });
     const list = await homes(on);
-    expect(list).toHaveLength(7);
+    expect(list).toHaveLength(8);
     expect(list.find((home) => home.worldId === 'bosque')?.accountId).toBe(NUMEN);
     expect(list.find((home) => home.worldId === 'forge')?.accountName).toBe('Numen Games');
     // One organization per world: Reset lost the one that moved.
@@ -95,7 +100,7 @@ describe('placing worlds', () => {
       ok: true,
       placed: 1,
     });
-    expect(await homes(on)).toHaveLength(5);
+    expect(await homes(on)).toHaveLength(6);
   });
 
   it('refuses anyone who is not the house, and changes nothing', async () => {
@@ -103,7 +108,7 @@ describe('placing worlds', () => {
     const notHouse = { ok: false, problems: [PLACEMENT_PROBLEMS.notHouse] };
     expect(await on.placeWorld(ME, undefined, ['forge'], NUMEN)).toEqual(notHouse);
     expect(await on.placeWorld(ME, false, ['forge'], NUMEN)).toEqual(notHouse);
-    expect(await homes(on)).toHaveLength(5);
+    expect(await homes(on)).toHaveLength(6);
   });
 
   it('answers an unknown organization and a bad argument in words', async () => {
@@ -121,7 +126,7 @@ describe('placing worlds', () => {
         'accountId must be an organization id',
       ],
     });
-    expect(await homes(on)).toHaveLength(5);
+    expect(await homes(on)).toHaveLength(6);
   });
 });
 
