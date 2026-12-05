@@ -1,0 +1,287 @@
+---
+/**
+ * The servers room: the fleet read as it is built — a server, and inside
+ * it its worlds. The page is static; everything it shows comes from the
+ * session-gated endpoint the worlds room reads, which only an Oracle
+ * passes — anyone else receives the refusal, never a server. It only
+ * reads: what changes a world (turn it on or off, create it, bring it from
+ * a zip) stays in the worlds room, a link away.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { SERVERS_UI } from '../../../i18n/servers';
+import Icon from '../../chrome/Icon.astro';
+import LapShell from '../LapShell.astro';
+import '../../../styles/communities.css';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+const w = SERVERS_UI[locale];
+const prefix = locale === 'en' ? '' : `/${locale}`;
+const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
+---
+
+<LapShell locale={locale} current="admin-servers" title={`${w.title} — LAP — Numinia`} description={w.intro}>
+  <header class="cabecera">
+    <h1>{w.title}</h1>
+    <p class="intro">{w.intro}</p>
+  </header>
+  <div data-servers-room data-state="loading">
+    <p class="srv-volver" data-servers-one hidden>
+      <a href={`${prefix}/lap/admin/servers/`} data-metric="servers-back">
+        <Icon name="caret-left" size={16} />
+        {w.back}
+      </a>
+      <a href={`${prefix}/lap/admin/worlds/`} data-metric="servers-manage">{w.manage}</a>
+    </p>
+    <div class="controles" data-servers-controls>
+      <input
+        type="search"
+        id="servers-q"
+        aria-label={w.searchLabel}
+        placeholder={w.searchLabel}
+        autocomplete="off"
+        data-metric="servers-search"
+      />
+      <div class="vista" role="group" aria-label={w.viewLabel} data-view-switch>
+        <button type="button" aria-pressed="true" data-view="grid" data-metric="servers-view">
+          <Icon name="squares-four" size={16} />
+          {w.viewGrid}
+        </button>
+        <button type="button" aria-pressed="false" data-view="list" data-metric="servers-view">
+          <Icon name="list" size={16} />
+          {w.viewList}
+        </button>
+        <button type="button" aria-pressed="false" data-view="chart" data-metric="servers-view">
+          <Icon name="chart-bar" size={16} />
+          {w.viewChart}
+        </button>
+      </div>
+    </div>
+    <p class="small texto-2" data-servers-note aria-live="polite">{w.reading}</p>
+    <div class="rejilla" id="servers" data-view="grid"></div>
+    <p class="small texto-2 srv-carga">{w.chartNote}</p>
+    <p class="small texto-2" data-servers-none hidden>{w.none}</p>
+  </div>
+  <script is:inline type="application/json" data-servers-words set:html={json(w)} />
+  <script>
+    import { startServersRoom } from '../../../scripts/servers-room';
+    startServersRoom();
+  </script>
+</LapShell>
+
+<style>
+  .cabecera {
+    margin-bottom: var(--s5);
+  }
+  h1 {
+    font-size: 2.074rem;
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    margin: 0 0 var(--s2);
+  }
+  .intro {
+    color: var(--texto-2);
+    max-width: 65ch;
+    line-height: 1.55;
+    margin: 0;
+  }
+  [data-servers-room] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+  }
+  /* Until the room knows who is asking, and for whoever may not be here: the refusal alone. */
+  [data-servers-room]:not([data-state='ready']) :is([data-servers-controls], #servers) {
+    display: none;
+  }
+  [data-servers-room] :global(.refuso p) {
+    margin: 0 0 var(--s2);
+  }
+  .controles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s3);
+  }
+  .controles input[type='search'] {
+    flex: 1 1 16rem;
+    min-height: 44px;
+    padding: 10px var(--s4);
+    font: inherit;
+    color: inherit;
+    background: var(--fondo);
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-control);
+  }
+  .vista {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+  .vista button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.875rem;
+    min-height: 44px;
+    padding: 4px var(--s3);
+    color: var(--texto-2);
+    background: transparent;
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-control);
+    cursor: pointer;
+  }
+  .vista button[aria-pressed='true'] {
+    background: var(--texto);
+    border-color: var(--texto);
+    color: var(--fondo);
+  }
+  .srv-volver {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s4);
+    margin: 0;
+  }
+  .srv-volver a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  /* A world's card is not a link: it takes the same frame as the ones that are. */
+  :global(article.tarjeta.srv) {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  :global(.tarjeta.srv .srv-estado) {
+    margin: 0;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--texto-2);
+  }
+  :global(.tarjeta.srv .srv-estado[data-state='open']) {
+    color: var(--enlace);
+  }
+  :global(.tarjeta.srv .srv-datos) {
+    margin: var(--s2) 0 0;
+    display: grid;
+    gap: 2px;
+  }
+  :global(.tarjeta.srv .srv-dato) {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s3);
+    font-size: 0.875rem;
+  }
+  :global(.tarjeta.srv .srv-dato dt) {
+    color: var(--texto-2);
+  }
+  :global(.tarjeta.srv .srv-dato dd) {
+    margin: 0;
+    text-align: right;
+  }
+  :global(.tarjeta.srv .srv-nota) {
+    margin: var(--s2) 0 0;
+  }
+  :global(.tarjeta.srv .srv-enlace) {
+    margin-top: var(--s2);
+    align-self: flex-start;
+  }
+  /* The measures: bars where there is a whole to compare with, the figure alone where there is not. */
+  .srv-carga {
+    display: none;
+  }
+  :global(.tarjeta.srv .srv-graf) {
+    display: grid;
+    gap: var(--s3);
+    margin-top: var(--s3);
+  }
+  :global(.tarjeta.srv .srv-graf:empty) {
+    display: none;
+  }
+  /* A card draws the two that matter most and its worlds; the charts view, all of them and no words. */
+  :global(#servers:not([data-view='chart']) .srv-medida:not([data-core])),
+  :global(#servers[data-view='chart'] .srv-datos),
+  :global(#servers[data-view='chart'] .srv-nota),
+  :global(#servers[data-view='grid'] .srv-dato[data-row]),
+  :global(#servers[data-view='list'] .srv-graf),
+  :global(#servers[data-view='list'] .srv-mapa) {
+    display: none;
+  }
+  :global(#servers[data-view='chart']) ~ .srv-carga {
+    display: block;
+    margin: 0;
+  }
+  :global(.srv-medida) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px var(--s3);
+    font-size: 0.875rem;
+  }
+  :global(.srv-medida-n) {
+    color: var(--texto-2);
+  }
+  :global(.srv-medida-v) {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  :global(.srv-barra) {
+    grid-column: 1 / -1;
+    height: 8px;
+    border-radius: var(--radio-completo);
+    background: color-mix(in srgb, var(--texto) 12%, transparent);
+    overflow: hidden;
+  }
+  :global(.srv-barra > span) {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--enlace);
+  }
+  :global(.srv-barra[data-warn] > span) {
+    background: var(--numinia-color-danger);
+  }
+  :global(.srv-mapa) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: var(--s2);
+  }
+  :global(.srv-mapa > span) {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    border: 1.5px solid var(--texto-2);
+  }
+  :global(.srv-mapa > span[data-on]) {
+    border-color: var(--enlace);
+    background: var(--enlace);
+  }
+  /* The list: the same cards as rows, one under another. */
+  :global(#servers[data-view='list']) {
+    grid-template-columns: 1fr;
+    gap: var(--s2);
+  }
+  :global(#servers[data-view='list'] .cuerpo) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s2) var(--s4);
+    padding: var(--s3) var(--s4);
+  }
+  :global(#servers[data-view='list'] .srv-datos) {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    flex: 1;
+  }
+  :global(#servers[data-view='list'] .srv-nota),
+  :global(#servers[data-view='list'] .srv-enlace) {
+    margin: 0;
+  }
+</style>

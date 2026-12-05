@@ -39,7 +39,8 @@ export type PieceIcon =
   | 'coins'
   | 'gear'
   | 'users'
-  | 'planet';
+  | 'planet'
+  | 'cloud';
 
 /** A screen of the panel, one of the rooms of the LAP, or a piece still to be built. */
 type PieceKind = 'built' | 'soon' | 'room';
@@ -58,7 +59,7 @@ export type BuiltPiece =
 /** The pieces still to be built: drawn under construction, never a link. */
 export type SoonPiece = 'memory' | 'bazaar';
 /** The Oracle's rooms, the LAP's own. */
-export type RoomPiece = 'census' | 'worlds' | 'prices' | 'assets';
+export type RoomPiece = 'census' | 'worlds' | 'servers' | 'prices' | 'assets';
 /** The organization's own eleven pieces. */
 export type OrgPiece = BuiltPiece | SoonPiece;
 type PieceId = OrgPiece | RoomPiece;
@@ -80,7 +81,7 @@ export type OrgEntry =
   | (Piece & { readonly id: BuiltPiece; readonly kind: 'built'; readonly path: string })
   | (Piece & { readonly id: SoonPiece; readonly kind: 'soon'; readonly path: null });
 
-/** One of the Oracle's four rooms. */
+/** One of the Oracle's five rooms. */
 export interface RoomEntry extends Piece {
   readonly id: RoomPiece;
 }
@@ -113,6 +114,7 @@ export const PIECES: readonly OrgEntry[] = [
 export const ROOMS: readonly RoomEntry[] = [
   { id: 'census', kind: 'room', path: '/lap/admin/census/', icon: 'users' },
   { id: 'worlds', kind: 'room', path: '/lap/admin/worlds/', icon: 'planet' },
+  { id: 'servers', kind: 'room', path: '/lap/admin/servers/', icon: 'cloud' },
   { id: 'prices', kind: 'room', path: '/lap/admin/prices/', icon: 'coins' },
   { id: 'assets', kind: 'room', path: '/lap/admin/assets/', icon: 'package' },
 ];

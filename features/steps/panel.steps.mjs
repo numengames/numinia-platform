@@ -126,7 +126,7 @@ const BUILT = [
   'settings',
 ];
 const SOON = ['memory', 'bazaar'];
-const ROOMS = ['census', 'worlds', 'prices', 'assets'];
+const ROOMS = ['census', 'worlds', 'servers', 'prices', 'assets'];
 
 const base = (prefix) => (prefix ? `/${prefix}` : '');
 
@@ -264,7 +264,7 @@ Then('every panel page draws the rail of pieces the same way in every locale', a
 Then('no panel page links a piece that is not built', async function () {
   for await (const { where, face, html } of panelPages(this.distDir)) {
     const rail = railOf(html, where);
-    // Eight built pieces and four rooms: twelve links, not one more.
+    // Eight built pieces and five rooms: thirteen links, not one more.
     assert.equal(
       (rail.match(/<a\b/g) ?? []).length,
       BUILT.length + ROOMS.length,

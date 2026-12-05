@@ -9,6 +9,7 @@ import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../chrome/Icon.astro';
 import { LAP_UI } from '../../i18n/lap';
+import { SERVERS_UI } from '../../i18n/servers';
 import { isUnderConstruction } from '../../lib/lap-sections';
 
 export type LapSection =
@@ -23,6 +24,7 @@ export type LapSection =
   | 'admin-assets'
   | 'admin-census'
   | 'admin-worlds'
+  | 'admin-servers'
   | 'admin-prices';
 
 interface Props {
@@ -51,6 +53,7 @@ type IconName =
   | 'package'
   | 'users'
   | 'planet'
+  | 'cloud'
   | 'coins';
 const ITEMS: ReadonlyArray<{
   id: LapSection;
@@ -81,6 +84,8 @@ const ADMIN: ReadonlyArray<{ id: LapSection; href: string; label: string; icon: 
     for the Oracle rank; the endpoint behind each one is the lock. */
 const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon: IconName }> = [
   { id: 'admin-worlds', href: `${prefix}/lap/admin/worlds/`, label: t.worlds.title, icon: 'planet' },
+  // The machines and the worlds inside them, read only.
+  { id: 'admin-servers', href: `${prefix}/lap/admin/servers/`, label: SERVERS_UI[locale].title, icon: 'cloud' },
   // The till's tariff and the calculator behind it (MIS-184).
   { id: 'admin-prices', href: `${prefix}/lap/admin/prices/`, label: t.prices.title, icon: 'coins' },
 ];

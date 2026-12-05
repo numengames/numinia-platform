@@ -4,6 +4,7 @@
     {
       "alias": "open-1",
       "open": true,
+      "disk": { "freeBytes": 61000000000, "totalBytes": 100000000000 },
       "worlds": [
         {
           "id": "agora-plaza",
@@ -272,6 +273,7 @@
     {
       "alias": "bronte-xs-ca-003",
       "open": true,
+      "disk": { "freeBytes": 7000000000, "totalBytes": 80000000000 },
       "worlds": [
         {
           "id": "atrium",
