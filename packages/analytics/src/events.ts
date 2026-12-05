@@ -191,6 +191,13 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `world-encounter-rsvp` (+ `-sign-in`), `world-encounters-calendar`
 //   (none yet → the community's calendar), `world-community-card`.
 
+// ---- The servers room (2026-12-05): its data-metric ids ----------------------------
+// No new event and no new prop: each travels as `cta_click.metricId`.
+// - The Oracle's Servers room, read only: `servers-search`, `servers-view` (grid, list or
+//   charts), `servers-open` (a server's card), `servers-back`, `servers-manage` (to the
+//   worlds room), `servers-world-open` (a world's own address). The menu door is
+//   `lap-nav-admin-servers`; the panel's rooms: `panel-room-servers`, `panel-room-card-servers`.
+
 // ---- «IA» on a world's page (cut 2026-10-16): its data-metric ids -----------------
 // No new event and no new prop: each travels as `cta_click.metricId`.
 // - The section, for whoever manages the world: `ai-invite` (opens the dialog),
