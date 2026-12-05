@@ -1,0 +1,1 @@
+- NEW — The site can now save the face of a community's cover — the sentence on what it does, its kind, its summary, its links and its logo (a PNG, JPEG or WebP of up to 200 KB) — for whoever runs that community, and the pages show it at once, without a new version. The screens to edit it come next.

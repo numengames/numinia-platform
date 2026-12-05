@@ -879,6 +879,29 @@ export interface AccountDesk {
     house: boolean,
     card: DeskCommunityCardInput,
   ): Promise<DeskCommunityCardAnswer>;
+  /**
+   * Whoever runs a community — the house, or a holder of `manage-organization`
+   * in its team `accountId` — writes what its public face says: the sentence on
+   * what it does, kind, summary, links and logo, and nothing else. `base` starts
+   * a first card from the register (optional: an older till answers 503).
+   */
+  editCommunityFace(
+    wallet: string,
+    house: boolean,
+    accountId: string,
+    face: DeskCommunityFaceInput,
+  ): Promise<DeskCommunityCardAnswer>;
+  /** The same people upload a logo (PNG, JPEG or WebP, base64, up to 200 KB), kept by its key (optional). */
+  putCommunityLogo(
+    wallet: string,
+    house: boolean,
+    accountId: string,
+    communityId: string,
+    contentType: string,
+    data: string,
+  ): Promise<DeskLogoPutAnswer>;
+  /** Public: one picture of a community by its key, as base64 (optional). */
+  communityLogo(communityId: string, key: string): Promise<DeskLogoAnswer>;
 }
 
 /** «Crear → Un encuentro»: an encounter as the till keeps it. */
@@ -1034,6 +1057,9 @@ export const DESK_METHODS = [
   'publicTerms',
   'organizationRepository',
   'linkRepository',
+  'editCommunityFace',
+  'putCommunityLogo',
+  'communityLogo',
 ] as const satisfies readonly (keyof AccountDesk)[];
 
 /**
@@ -1103,6 +1129,9 @@ export const OPTIONAL_DESK_METHODS: readonly (typeof DESK_METHODS)[number][] = [
   'publicTerms',
   'organizationRepository',
   'linkRepository',
+  'editCommunityFace',
+  'putCommunityLogo',
+  'communityLogo',
 ];
 
 export const SPEND_RANGES: readonly SpendRange[] = ['7d', '30d', '12m'];
@@ -1970,12 +1999,39 @@ export interface DeskCommunityCard {
   readonly places: readonly string[];
   readonly links: readonly { readonly label: string; readonly href: string }[];
   readonly published: boolean;
+  /** The sentence on what it does, per language; absent in a till older than migration 0030. */
+  readonly does?: { readonly es: string | null; readonly en: string | null } | undefined;
+  /** The key of its uploaded logo, or null / absent: the register's own stands. */
+  readonly logo?: string | null | undefined;
   readonly editedBy: string;
   readonly editedAt: string;
 }
 
 /** A card as the house sends it: the till adds who wrote it and when. */
-export type DeskCommunityCardInput = Omit<DeskCommunityCard, 'editedBy' | 'editedAt'>;
+export type DeskCommunityCardInput = Omit<
+  DeskCommunityCard,
+  'editedBy' | 'editedAt' | 'does' | 'logo'
+>;
+
+/** The face as whoever runs a community sends it (see `editCommunityFace`). */
+export interface DeskCommunityFaceInput {
+  readonly communityId: string;
+  readonly does: { readonly es: string | null; readonly en: string | null };
+  readonly kind: { readonly es: string; readonly en: string };
+  readonly summary: { readonly es: string; readonly en: string };
+  readonly links: readonly { readonly label: string; readonly href: string }[];
+  readonly logo: string | null;
+  readonly base: {
+    readonly name: string;
+    readonly places: readonly string[];
+    readonly published: boolean;
+  };
+}
+
+export type DeskLogoPutAnswer = { ok: true; key: string; size: number } | DeskRefusal;
+
+export type DeskLogoAnswer =
+  { ok: true; contentType: 'image/png' | 'image/jpeg' | 'image/webp'; data: string } | DeskRefusal;
 
 export type DeskCommunityCardsAnswer =
   { ok: true; cards: readonly DeskCommunityCard[] } | DeskRefusal;

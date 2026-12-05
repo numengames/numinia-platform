@@ -18,7 +18,15 @@
 
 import { z } from 'zod';
 import type { AccountDesk, Asker, DeskCommunityCard, DeskCommunityCardInput } from './accounts';
-import { byName, PLACE_IDS, PLACES, type Community, type PlaceId } from './communities';
+import {
+  byName,
+  PLACE_IDS,
+  PLACES,
+  type Community,
+  type Localized,
+  type PlaceId,
+} from './communities';
+import { logoUrl } from './community-overlay';
 import { answerCommunities, readCommunityId } from './community-teams';
 import { logEvent } from './telemetry';
 import { answer, ask, bodyOf, forbidden, lowercase, notBound, type Log } from './worlds-homes';
@@ -55,14 +63,14 @@ const isRecord = (value: unknown): value is Rec =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** A text of 1 to `max` characters, trimmed, without control characters; or undefined. */
-function cleanText(value: unknown, max: number, multiline = false): string | undefined {
+export function cleanText(value: unknown, max: number, multiline = false): string | undefined {
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim();
   if (trimmed.length < 1 || trimmed.length > max) return undefined;
   return (multiline ? CONTROL_CHAR_BUT_BREAKS : CONTROL_CHAR).test(trimmed) ? undefined : trimmed;
 }
 
-function cleanPair(
+export function cleanPair(
   value: unknown,
   max: number,
   multiline: boolean,
@@ -80,7 +88,7 @@ function cleanPlaces(value: unknown): readonly string[] | undefined {
   return new Set<unknown>(value).size === value.length ? (value as readonly string[]) : undefined;
 }
 
-function cleanLinks(
+export function cleanLinks(
   value: unknown,
 ): readonly { readonly label: string; readonly href: string }[] | undefined {
   if (!Array.isArray(value) || value.length > LINKS_MAX) return undefined;
@@ -156,6 +164,22 @@ export function readCardBody(
 
 // ---- The merge --------------------------------------------------------------
 
+export { logoUrl };
+
+/** What the community does: the card's sentence over the register's, language by language. */
+function doesWith(shown: Localized | undefined, card: DeskCommunityCard): Localized | undefined {
+  const es = card.does?.es ?? shown?.es ?? card.does?.en ?? undefined;
+  const en = card.does?.en ?? shown?.en ?? card.does?.es ?? undefined;
+  return es === undefined || en === undefined ? shown : { ...shown, es, en };
+}
+
+/** The logo: the one the community uploaded, else the register's. */
+function logoWith(shown: string | undefined, card: DeskCommunityCard): string | undefined {
+  return card.logo === undefined || card.logo === null
+    ? shown
+    : logoUrl(card.communityId, card.logo);
+}
+
 /**
  * The register's community with the card's fields over it: name, kind and
  * summary in Spanish and English (any other language the file carries stays
@@ -165,6 +189,10 @@ export function readCardBody(
 export function withCard(community: Community, card: DeskCommunityCard): Community {
   return {
     ...community,
+    does: doesWith(community.does, card),
+    logo: logoWith(community.logo, card),
+    // An uploaded logo sits on the dark ground the sphere gives it: it is drawn light.
+    ...(typeof card.logo === 'string' ? { logoGround: 'dark' as const } : {}),
     name: card.name,
     kind: { ...community.kind, ...card.kind },
     summary: { ...community.summary, ...card.summary },
@@ -184,6 +212,9 @@ export function communityFromCard(card: DeskCommunityCard): Community {
     summary: { ...card.summary },
     links: card.links.map(({ label, href }) => ({ label, href })),
     state: 'opened',
+    does: doesWith(undefined, card),
+    logo: logoWith(undefined, card),
+    ...(typeof card.logo === 'string' ? { logoGround: 'dark' as const } : {}),
     visibility: card.published ? 'public' : 'house',
     operator: undefined,
     image: undefined,
@@ -220,6 +251,7 @@ export function mergeRegister(
 
 const refusal = z.object({ ok: z.literal(false), problems: z.array(z.string()) });
 const pair = z.object({ es: z.string(), en: z.string() });
+const maybePair = z.object({ es: z.string().nullable(), en: z.string().nullable() });
 const card = z.object({
   communityId: z.string(),
   name: z.string(),
@@ -228,6 +260,9 @@ const card = z.object({
   places: z.array(z.string()),
   links: z.array(z.object({ label: z.string(), href: z.string() })),
   published: z.boolean(),
+  // Migration 0030: a till older than that sends neither.
+  does: maybePair.optional(),
+  logo: z.string().nullable().optional(),
   editedBy: z.string(),
   editedAt: z.string(),
 });
