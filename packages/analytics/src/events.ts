@@ -371,3 +371,8 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `community-face-save`, `community-face-cancel`; the links are edited in both places
 //   (`community-face-link-add`, `community-face-link-remove`) and so are the cities,
 //   each a checkbox: `community-face-place-toggle`.
+// ---- A world's description, edited by whoever runs its community (2026-12-05): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`.
+// - A world's page, «Sobre este mundo» (the button is drawn only for who may): `world-description-edit`
+//   opens the form in place (card in two languages, description); `world-description-save`,
+//   `world-description-cancel`.

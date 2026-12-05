@@ -137,14 +137,19 @@ export interface ForgeDeps {
   readonly fetchImpl: typeof fetch;
 }
 
-interface Answer {
+export interface Answer {
   readonly status: number;
   readonly json: unknown;
   readonly text: string;
 }
 
 /** Asks the forge; any status comes back as an answer, only a dead network throws (without the token). */
-async function ask(deps: ForgeDeps, method: string, path: string, body?: unknown): Promise<Answer> {
+export async function ask(
+  deps: ForgeDeps,
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<Answer> {
   let response: Response;
   try {
     response = await deps.fetchImpl(`${deps.env.url}/api/v1${path}`, {
@@ -169,14 +174,14 @@ async function ask(deps: ForgeDeps, method: string, path: string, body?: unknown
   return { status: response.status, json, text };
 }
 
-function expect(answer: Answer, statuses: readonly number[], what: string): Answer {
+export function expect(answer: Answer, statuses: readonly number[], what: string): Answer {
   if (!statuses.includes(answer.status)) {
     throw new OrgRepoError(`could not ${what}: the forge answered ${answer.status}`, answer.status);
   }
   return answer;
 }
 
-function pick(json: unknown, ...keys: readonly string[]): unknown {
+export function pick(json: unknown, ...keys: readonly string[]): unknown {
   let at = json;
   for (const key of keys) {
     if (typeof at !== 'object' || at === null) return undefined;
@@ -185,7 +190,7 @@ function pick(json: unknown, ...keys: readonly string[]): unknown {
   return at;
 }
 
-const encoded = (path: string): string => path.split('/').map(encodeURIComponent).join('/');
+export const encoded = (path: string): string => path.split('/').map(encodeURIComponent).join('/');
 
 interface Blob {
   readonly path: string;

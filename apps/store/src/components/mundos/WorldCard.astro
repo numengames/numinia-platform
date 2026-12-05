@@ -7,18 +7,21 @@
  * stays while the pointer is on it and closes with Esc), whose it is and its
  * community, and at the foot who is inside, when the world said so, and one
  * action, «Entrar» (the pass flow of lib/mundos.ts). The whole card leads to
- * the world's page. A world has no text of its own in the data: the card's
- * text is the line that explains its state. No capacity, no machine sheet.
+ * the world's page. A world has no text of its own in the fleet's data: the card's
+ * text is the line its community wrote in its archive (worlds/<id>/description.md) or, until it
+ * writes one, the line that explains its state. No capacity, no machine sheet.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { AHORA_UI } from '../../i18n/ahora';
 import { CARD_UI } from '../../i18n/card';
 import { fill } from '../../i18n/communities';
 import { worldHref } from '../../lib/mundos';
+import { cardLine } from '../../lib/world-description-client';
 import { filtersOf, withAis, type WorldCard } from '../../lib/world-index';
 import Card from '../chrome/Card.astro';
 import Icon from '../chrome/Icon.astro';
 import CoverArt from '../communities/CoverArt.astro';
+import { worldDescription } from './world-descriptions';
 
 interface Props {
   card: WorldCard;
@@ -44,6 +47,8 @@ const peopleText =
         : fill(a.insideMany, { n: card.inside });
 const insideText =
   peopleText === null ? null : withAis(peopleText, card.ais, { one: a.aiOne, many: a.aiMany });
+// The line its community wrote for the card, in its own archive (D-124); else the one that explains the state.
+const written = cardLine(worldDescription(card.community.id, card.id)?.card, locale);
 const owner = (card.city ? a.keptBy : a.homeOf).split('{x}');
 ---
 
@@ -56,7 +61,7 @@ const owner = (card.city ? a.keptBy : a.homeOf).split('{x}');
   kind={CARD_UI[locale].world}
   name={card.name}
   factIcon="users-three"
-  text={state?.note ?? ''}
+  text={written ?? state?.note ?? ''}
   data-world-card={card.id}
   data-filters={filtersOf(card).join(' ')}
   data-state={card.state ?? ''}

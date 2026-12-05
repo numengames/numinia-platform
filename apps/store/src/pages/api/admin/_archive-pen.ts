@@ -17,7 +17,7 @@ import { runtimeEnv } from '../../../lib/runtime-env';
 import { logEvent } from '../../../lib/telemetry';
 
 /** The dev server's own disk: where the Archivo of a repository reads its files. */
-async function archiveDisk() {
+export async function archiveDisk() {
   const [{ mkdir, rm, writeFile }, { dirname, join }] = await Promise.all([
     import('node:fs/promises'),
     import('node:path'),

@@ -1,0 +1,2 @@
+- NEW — A world has a description kept in the archive of the community that keeps it, in `worlds/<world>/description.md` (a card line in Spanish and English, and a document in Markdown). The world's page shows it under «About this world», and both lists of worlds show the card line instead of the line about the world's state.
+- NEW — Whoever runs that community (and the house) gets an «Edit» on the world's page: the card (140 characters per language) and the description (4000), with counters, saved as one commit to the community's archive and shown at once.

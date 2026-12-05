@@ -227,6 +227,39 @@
   overflow-wrap: anywhere;
 }
 
+/* ---- What the community wrote of the world (its archive's description.md) ---- */
+.mundo-descripcion {
+  margin-bottom: var(--s4);
+}
+.mundo-descripcion[hidden] {
+  display: none;
+}
+.mundo-desc-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+.mundo-desc-cab h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+.mundo-desc-texto {
+  max-width: 46rem;
+  overflow-wrap: anywhere;
+}
+.mundo-desc-texto > :first-child {
+  margin-top: 0;
+}
+.mundo-desc-texto > :last-child {
+  margin-bottom: 0;
+}
+.mundo-descripcion .cara-estado[data-world-description-saved] {
+  margin-left: var(--s2);
+}
+
 /* ---- Two columns: the encounters; the machine and the community ---- */
 .mundo-dos {
   display: grid;

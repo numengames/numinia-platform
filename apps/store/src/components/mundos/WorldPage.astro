@@ -28,6 +28,10 @@ import { COMMUNITIES_UI, fill } from '../../i18n/communities';
 import { worldOwnerOf } from '../../lib/community-world';
 import { MUNDOS_UI } from '../../i18n/mundos';
 import { WORLDS_UI } from '../../i18n/worlds';
+import { WORLD_DESCRIPTION_UI } from '../../i18n/world-description';
+import { cardLine } from '../../lib/world-description-client';
+import { descriptionHtml } from '../../lib/world-description';
+import { worldDescription } from './world-descriptions';
 import { localeHref, signInHref } from '../../lib/app-nav';
 import { dayAndMonth, pick } from '../../lib/communities';
 import { runtimeEnv } from '../../lib/runtime-env';
@@ -104,6 +108,11 @@ const insideText =
   card === undefined || peopleText === null
     ? null
     : withAis(peopleText, card.ais, { one: a.aiOne, many: a.aiMany });
+// What the community that keeps the world wrote of it, in its own archive (D-124): the card's line leads, the document follows.
+const kept = card ? worldDescription(card.community.id, worldId) : null;
+const lines = cardLine(kept?.card, locale);
+const aboutWords = WORLD_DESCRIPTION_UI[locale];
+const aboutHtml = kept && kept.body !== '' ? descriptionHtml(kept.body) : '';
 const whose = card ? (card.city ? own.leadKept : own.leadHome).split('{x}') : null;
 const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ?? Astro.url).href;
 ---
@@ -160,7 +169,9 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
       {
         card && community && whose && communityHref && (
           <p class="de mundo-lead" data-world-lead>
-            {worldLead(community, locale)}{' '}
+            <span data-world-lead-text data-fallback={worldLead(community, locale)}>
+              {lines ?? worldLead(community, locale)}
+            </span>{' '}
             {whose[0]}
             <a href={communityHref} data-metric="world-lead-community">
               {card.community.name}
@@ -254,6 +265,38 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
       <dd data-world-enters-slot>{words.enterGuest}</dd>
     </div>
   </dl>
+
+  {
+    card && (
+      <section
+        class="tarjeta mundo-descripcion"
+        aria-labelledby="mundo-desc-t"
+        hidden={aboutHtml === ''}
+        data-world-description
+        data-world={worldId}
+        data-locale={locale}
+        data-words={JSON.stringify(aboutWords)}
+      >
+        <div class="mundo-desc-cab">
+          <h2 id="mundo-desc-t">{aboutWords.title}</h2>
+          <button
+            type="button"
+            class="btn btn-fantasma btn-sm"
+            hidden
+            data-world-desc-edit
+            aria-label={fill(aboutWords.editLabel, { x: name })}
+            data-metric="world-description-edit"
+          >
+            {aboutWords.edit}
+          </button>
+        </div>
+        <div class="mundo-desc-texto" data-world-desc-text hidden={aboutHtml === ''} set:html={aboutHtml} />
+        <p class="vacio" data-world-desc-none hidden={aboutHtml !== ''}>
+          {aboutWords.none}
+        </p>
+      </section>
+    )
+  }
 
   <div class="mundo-dos">
     <div class="pila">
@@ -377,6 +420,10 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
     sessionHref={signIn}
   />
 </BaseLayout>
+
+<script>
+  import './world-description-edit';
+</script>
 
 <script>
   /* «Compartir»: the browser's share sheet where there is one, the
