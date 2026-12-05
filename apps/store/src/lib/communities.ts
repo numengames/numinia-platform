@@ -135,6 +135,22 @@ export interface Community {
   readonly kind: Localized;
   readonly places: readonly PlaceId[];
   readonly summary: Localized;
+  /**
+   * One sentence on what the community does, as its cover says it large
+   * («Produce eventos y tecnología…»). Unset, the cover draws no sentence.
+   */
+  readonly does?: Localized | undefined;
+  /**
+   * The community's logo, a file under `/images/communities/`, taken as its own
+   * site draws it and shown on the round background of the cover's sphere (see
+   * `logoGround`).
+   */
+  readonly logo?: string | undefined;
+  /**
+   * The ground the logo sits on: `dark` (the default, also when unset) for a logo drawn
+   * light, `light` for one drawn dark or in colour that would vanish on the dark ground.
+   */
+  readonly logoGround?: LogoGround | undefined;
   readonly links: readonly CommunityLink[];
   readonly state: CommunityState;
   readonly visibility: CommunityVisibility;
@@ -142,6 +158,13 @@ export interface Community {
   readonly operator: string | undefined;
   /** A house illustration; never a third party's photo. */
   readonly image: CommunityImage | undefined;
+  /**
+   * Its mark in 3D: the address of a GLB in the resources depot (numinia-assets),
+   * turned inside the sphere on its cover. The file is not in this repository (no
+   * asset binaries): the page loads it through the media proxy, and without it
+   * the cover keeps the flat mark.
+   */
+  readonly model?: string | undefined;
   readonly weekly: readonly WeeklyRitual[];
   /** Its 3D home, once it has one. */
   readonly sede: Sede | undefined;
@@ -304,6 +327,39 @@ function optImage(raw: Raw, where: string): CommunityImage | undefined {
   return { src, alt: localized(image['alt'], `${where}.image.alt`) };
 }
 
+/**
+ * A GLB of the resources depot, pinned to a branch or a commit: one path under
+ * numengames/numinia-assets on raw.githubusercontent.com, no dot segment, nothing
+ * of anyone else's. The page reaches it through /api/media, which allows no other.
+ */
+const MODEL_URL =
+  /^https:\/\/raw\.githubusercontent\.com\/numengames\/numinia-assets\/[A-Za-z0-9][A-Za-z0-9._-]*(\/[A-Za-z0-9][A-Za-z0-9._-]*)+\.glb$/;
+
+function optModel(raw: Raw, where: string): string | undefined {
+  const value = raw['model'];
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || !MODEL_URL.test(value) || value.includes('..')) {
+    throw new Error(
+      `${where}: "model" must be a .glb file of numengames/numinia-assets on raw.githubusercontent.com`,
+    );
+  }
+  return value;
+}
+
+const LOGO_GROUNDS = ['dark', 'light'] as const;
+export type LogoGround = (typeof LOGO_GROUNDS)[number];
+
+/** A logo is a file of the house's own folder: no address of anyone else's, no path out of it. */
+const LOGO_SHAPE = /^\/images\/communities\/[a-z0-9][a-z0-9._-]*\.(svg|webp|png)$/;
+
+function optLogo(raw: Raw, where: string): string | undefined {
+  const logo = optStr(raw, 'logo', where);
+  if (logo !== undefined && !LOGO_SHAPE.test(logo)) {
+    throw new Error(`${where}: "logo" is a .svg, .webp or .png file under /images/communities/`);
+  }
+  return logo;
+}
+
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?Z$/;
 
@@ -379,11 +435,15 @@ export function parseCommunity(id: string, frontmatter: unknown): Community {
     kind: localized(raw['kind'], `${where}.kind`),
     places,
     summary: localized(raw['summary'], `${where}.summary`),
+    does: optLocalized(raw, 'does', where),
+    logo: optLogo(raw, where),
+    logoGround: oneOf(raw, 'logoGround', LOGO_GROUNDS, 'dark', where),
     links,
     state: oneOf(raw, 'state', ['founder', 'opened'], 'opened', where),
     visibility: oneOf(raw, 'visibility', ['public', 'house'], 'public', where),
     operator: optStr(raw, 'operator', where),
     image: optImage(raw, where),
+    model: optModel(raw, where),
     weekly,
     sede: optSede(raw, where),
     homeInProgress: bool(raw, 'homeInProgress', false, where),

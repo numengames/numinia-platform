@@ -3,6 +3,10 @@ name: TRGCON
 kind:
   en: Tech conference · once a year
   es: Conferencia técnica · una vez al año
+does:
+  en: Once a year, for three days in Madrid, it gathers people who make things with software.
+  es: Una vez al año, tres días en Madrid, reúne a gente que hace cosas con software.
+logo: /images/communities/trgcon-logo.webp
 places: [madrid]
 summary:
   en: >-
