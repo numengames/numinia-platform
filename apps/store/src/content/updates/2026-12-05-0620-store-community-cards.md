@@ -1,0 +1,1 @@
+- UPD — The site can now read and save the house's community cards kept in the till, so a community's name, kind, summary, places and links can change without a new build. No page uses them yet.

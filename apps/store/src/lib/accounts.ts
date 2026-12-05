@@ -866,6 +866,19 @@ export interface AccountDesk {
   ): Promise<DeskCommunityFieldsAnswer>;
   /** Public: a community's house override, if any — null while nobody has edited it (optional). */
   communityFields(communityId: string): Promise<DeskCommunityFieldsAnswer>;
+  /**
+   * House community cards (2026-12-01): the cards the house keeps in the till,
+   * which override the register field by field or add a community it lacks.
+   * `house !== true` answers the published cards only (optional: an older till
+   * answers 503). Sorted by community id.
+   */
+  communityCards(house: boolean): Promise<DeskCommunityCardsAnswer>;
+  /** The house writes (creates or replaces) one community's card (optional). */
+  putCommunityCard(
+    wallet: string,
+    house: boolean,
+    card: DeskCommunityCardInput,
+  ): Promise<DeskCommunityCardAnswer>;
 }
 
 /** «Crear → Un encuentro»: an encounter as the till keeps it. */
@@ -1008,6 +1021,8 @@ export const DESK_METHODS = [
   'ritual',
   'editCommunityFields',
   'communityFields',
+  'communityCards',
+  'putCommunityCard',
   'renewAgentToken',
   'revokeAgentToken',
   'agentWorlds',
@@ -1075,6 +1090,8 @@ export const OPTIONAL_DESK_METHODS: readonly (typeof DESK_METHODS)[number][] = [
   'ritual',
   'editCommunityFields',
   'communityFields',
+  'communityCards',
+  'putCommunityCard',
   'renewAgentToken',
   'revokeAgentToken',
   'agentWorlds',
@@ -1943,3 +1960,24 @@ export interface DeskCommunityFieldsChange {
 
 export type DeskCommunityFieldsAnswer =
   { ok: true; fields: DeskCommunityFields | null } | DeskRefusal;
+
+/** A community's card as the till keeps it (2026-12-01). */
+export interface DeskCommunityCard {
+  readonly communityId: string;
+  readonly name: string;
+  readonly kind: { readonly es: string; readonly en: string };
+  readonly summary: { readonly es: string; readonly en: string };
+  readonly places: readonly string[];
+  readonly links: readonly { readonly label: string; readonly href: string }[];
+  readonly published: boolean;
+  readonly editedBy: string;
+  readonly editedAt: string;
+}
+
+/** A card as the house sends it: the till adds who wrote it and when. */
+export type DeskCommunityCardInput = Omit<DeskCommunityCard, 'editedBy' | 'editedAt'>;
+
+export type DeskCommunityCardsAnswer =
+  { ok: true; cards: readonly DeskCommunityCard[] } | DeskRefusal;
+
+export type DeskCommunityCardAnswer = { ok: true; card: DeskCommunityCard } | DeskRefusal;

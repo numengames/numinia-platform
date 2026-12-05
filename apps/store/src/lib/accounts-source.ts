@@ -313,6 +313,15 @@ export function boundAccounts(binding: unknown): AccountDesk | null {
       typeof desk.communityFields === 'function'
         ? stub.communityFields(communityId)
         : absent('communityFields'),
+    // House community cards (2026-12-01): optional too; without them the cards routes say 503.
+    communityCards: (house) =>
+      typeof desk.communityCards === 'function'
+        ? stub.communityCards(house)
+        : absent('communityCards'),
+    putCommunityCard: (wallet, house, card) =>
+      typeof desk.putCommunityCard === 'function'
+        ? stub.putCommunityCard(wallet, house, card)
+        : absent('putCommunityCard'),
   };
 }
 
