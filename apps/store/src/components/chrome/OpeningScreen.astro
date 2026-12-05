@@ -1,0 +1,141 @@
+---
+/**
+ * The opening screen (2026-12-05, from the workshop's «Transiciones» tab):
+ * what you see when the platform opens. The platform's own colour from the
+ * first paint, never white; Khepri and a line that moves only if the page is
+ * not ready at 300 ms, then at least 500 ms in view; a line at 3 s and a
+ * notice at 8 s; it fades into the platform, already in place, in 280 ms.
+ *
+ * Only the first page of a visit shows it. The decision and the timing live
+ * in BaseLayout's head script (it must run before the first paint): this
+ * component is the markup and its rules, inline so they never wait for a
+ * bundle. Hidden until that script marks <html data-apertura>, so a page
+ * without JS, a page inside the visit and an automated run never see it.
+ */
+import khepri from '@numinia/ui/assets/brand/Khepri_Logo.svg?raw';
+import type { SupportedLocale } from '@numinia/domain';
+import { APP_SHELL_UI } from '../../i18n/app-shell';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const words = APP_SHELL_UI[Astro.props.locale].opening;
+const mark = khepri.slice(khepri.indexOf('<svg'));
+---
+
+<style is:inline>
+  .apertura {
+    display: none;
+  }
+  html[data-apertura] .apertura {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: var(--fondo, #14110f);
+    color: var(--texto-2, #c4b5a6);
+    transition: opacity 280ms cubic-bezier(0.4, 0, 1, 1);
+  }
+  .apertura-logo {
+    width: 64px;
+    height: 64px;
+    color: var(--ambar, #efa517);
+    opacity: 0;
+    transform: scale(0.94);
+    transition:
+      opacity 260ms var(--ciclo, cubic-bezier(0.2, 0, 0, 1)),
+      transform 260ms var(--ciclo, cubic-bezier(0.2, 0, 0, 1));
+  }
+  .apertura-logo svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .apertura-linea {
+    position: relative;
+    width: 132px;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--linea-f, #3a332d);
+    opacity: 0;
+    transition: opacity 200ms linear;
+  }
+  .apertura-linea::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    border-radius: 2px;
+    background: var(--enlace, #a6dad5);
+    animation: apertura-va 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .apertura-txt {
+    min-height: 1.4em;
+    max-width: 80%;
+    margin: 0;
+    font-size: 0.875rem;
+    text-align: center;
+  }
+  .apertura-txt.dice {
+    animation: apertura-dice 200ms linear;
+  }
+  html[data-apertura~='khepri'] .apertura-logo {
+    opacity: 1;
+    transform: none;
+  }
+  html[data-apertura~='khepri'] .apertura-linea {
+    opacity: 1;
+  }
+  html[data-apertura~='sale'] .apertura {
+    opacity: 0;
+    pointer-events: none;
+  }
+  html[data-apertura~='khepri'][data-apertura~='sale'] .apertura-logo {
+    transform: scale(1.06);
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  @keyframes apertura-va {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+  @keyframes apertura-dice {
+    from {
+      opacity: 0;
+    }
+  }
+  /* Reduced motion: fades only — no scale, the line stands still. */
+  @media (prefers-reduced-motion: reduce) {
+    .apertura-logo,
+    html[data-apertura~='khepri'][data-apertura~='sale'] .apertura-logo {
+      transform: none;
+    }
+    .apertura-linea::after {
+      width: 100%;
+      opacity: 0.5;
+      animation: none;
+    }
+  }
+</style>
+<div
+  id="apertura"
+  class="apertura"
+  role="status"
+  aria-label={words.label}
+  data-t3={words.preparing}
+  data-t8={words.slow}
+>
+  <div class="apertura-logo" aria-hidden="true" set:html={mark} />
+  <div class="apertura-linea" aria-hidden="true"></div>
+  <p class="apertura-txt"></p>
+</div>
