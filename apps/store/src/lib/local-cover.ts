@@ -38,9 +38,20 @@ export interface LocalFace {
 
 const NO_FACE: LocalFace = { cover: null, title: null };
 const KEEP_MS = 30_000;
+/** A world that did not answer is asked again this soon (it is often only starting). */
+const RETRY_MS = 5_000;
 const WAIT_MS = 1500;
 
-const kept = new Map<string, { readonly at: number; readonly face: LocalFace }>();
+const kept = new Map<
+  string,
+  { readonly at: number; readonly face: LocalFace; readonly ttl: number }
+>();
+/**
+ * The last face each world did show. A world that stops answering for a moment (starting,
+ * restarting, busy) keeps wearing it: without it the sphere fell back to the drawn scene,
+ * which on the glass reads as a smudge (Arcasiles, 2026-12-05).
+ */
+const lastGood = new Map<string, LocalFace>();
 
 /** The loopback origin an address sits on, or null for any other address (public ones included). */
 export function loopbackOriginOf(address: string | null | undefined): string | null {
@@ -59,7 +70,11 @@ export function titleOfPage(html: string): string | null {
   return title === '' ? null : title;
 }
 
-/** The face of the world served at `address` on this machine; empty for any other address. Never throws; kept 30 s. */
+/**
+ * The face of the world served at `address` on this machine; empty for any other address. Never
+ * throws. An answer is kept 30 s; when the world does not answer, the last face it showed is
+ * worn and it is asked again after 5 s.
+ */
 export async function localWorldFace(
   address: string | null | undefined,
   fetchImpl: Fetch = fetch,
@@ -68,8 +83,8 @@ export async function localWorldFace(
   const origin = loopbackOriginOf(address);
   if (origin === null) return NO_FACE;
   const hit = kept.get(origin);
-  if (hit !== undefined && now - hit.at < KEEP_MS) return hit.face;
-  let face = NO_FACE;
+  if (hit !== undefined && now - hit.at < hit.ttl) return hit.face;
+  let face: LocalFace | null = null;
   try {
     const response = await fetchImpl(`${origin}/`, {
       headers: { accept: 'text/html', 'user-agent': 'numinia-worlds-room' },
@@ -80,10 +95,16 @@ export async function localWorldFace(
       face = { cover: coverOfPage(html, origin), title: titleOfPage(html) };
     }
   } catch {
-    face = NO_FACE;
+    face = null;
   }
-  kept.set(origin, { at: now, face });
-  return face;
+  if (face !== null) {
+    lastGood.set(origin, face);
+    kept.set(origin, { at: now, face, ttl: KEEP_MS });
+    return face;
+  }
+  const worn = lastGood.get(origin) ?? NO_FACE;
+  kept.set(origin, { at: now, face: worn, ttl: RETRY_MS });
+  return worn;
 }
 
 /** The cover of the world served at `address` on this machine; null for any other address. */

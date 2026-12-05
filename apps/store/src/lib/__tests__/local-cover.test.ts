@@ -126,6 +126,21 @@ describe('the cover of a local world', () => {
     });
     expect(await localWorldCover('http://127.0.0.1:8803/', down, later())).toBeNull();
   });
+  it('keeps the last picture while the world is down, and asks again after 5 s', async () => {
+    const up = answer(page('http://127.0.0.1:8806/a/own.webp'));
+    const at = later();
+    await localWorldCover('http://127.0.0.1:8806/', up, at);
+    const down = vi.fn(async () => {
+      throw new Error('refused');
+    });
+    expect(await localWorldCover('http://127.0.0.1:8806/', down, at + 31_000)).toBe(
+      'http://127.0.0.1:8806/a/own.webp',
+    );
+    await localWorldCover('http://127.0.0.1:8806/', down, at + 33_000);
+    expect(down).toHaveBeenCalledTimes(1);
+    await localWorldCover('http://127.0.0.1:8806/', down, at + 37_000);
+    expect(down).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('a card of a local world', () => {
