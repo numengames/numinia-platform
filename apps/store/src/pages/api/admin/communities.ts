@@ -7,16 +7,22 @@
  * a header; any other session, or none, gets 403.
  *
  * GET answers `{ communities: [{ id, name, team, account }] }`. Private,
- * never stored. The answers are lib/community-teams.ts's.
+ * never stored. The register's communities come with the till's cards over
+ * them, and the ones the house opened from the site (lib/community-cards.ts).
  */
 
 import type { APIRoute } from 'astro';
 import { REGISTER } from '../../../components/communities/register';
 import { SESSION_COOKIE } from '../../../lib/auth/server';
 import { sessionAsker } from '../../../lib/auth/session-wallet';
-import { answerCommunities } from '../../../lib/community-teams';
+import { accountsFrom } from '../../../lib/accounts-source';
+import { answerHouseCommunities } from '../../../lib/community-cards';
+import { runtimeBinding } from '../../../lib/runtime-env';
 
 export const prerender = false;
 
+const desk = () =>
+  accountsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE });
+
 export const GET: APIRoute = async ({ cookies }) =>
-  answerCommunities(REGISTER, await sessionAsker(cookies.get(SESSION_COOKIE)?.value));
+  answerHouseCommunities(desk(), await sessionAsker(cookies.get(SESSION_COOKIE)?.value), REGISTER);
