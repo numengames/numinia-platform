@@ -1,12 +1,10 @@
 /**
- * «Gente» (cut 9), the panel's people list, in a real browser against the
- * built site. As in panel.spec.ts the e2e server has no auth secrets, so the
- * session and the till's answers (overview, roles, ranks, settings) are
- * played by the browser (`page.route`), shaped as the routes send them. What
- * is under test is what the screen does with them: the groups (Oracles, one
- * per role under the organization's own name, the rest), each row's avatar,
- * name, role and rank, no presence at all, a till that refuses, a piece
- * switched off, the five locales, the phone and axe.
+ * «Gente», the community's people on one screen, in a real browser against the built site. As in
+ * panel.spec.ts the e2e server has no auth secrets, so the session and the till's answers
+ * (overview, roles, ranks, settings) are played by the browser (`page.route`), shaped as the
+ * routes send them. What is under test is what the screen does with them: a card each under one
+ * bar (search, a filter by role, rank and owners, the grid and the list), no group and no
+ * presence, a till that refuses, a piece switched off, the five locales, the phone and axe.
  */
 
 import AxeBuilder from '@axe-core/playwright';
@@ -127,83 +125,132 @@ async function signedIn(
   );
 }
 
-const groups = (page: Page) => page.locator('[data-gente-group]');
+const people = (page: Page) => page.locator('[data-person]');
+const card = (page: Page, wallet: string) => page.locator(`[data-person="${wallet}"]`);
+const bar = (page: Page) => page.locator('[data-list-bar]');
 
 async function open(page: Page, path = '/es/panel/gente/'): Promise<void> {
   await page.goto(`${path}?org=${GAMES.id}`);
   await expect(page.locator('[data-org-panel]')).toHaveAttribute('data-state', 'ready');
 }
 
+async function narrowTo(page: Page, filter: string): Promise<void> {
+  await bar(page).locator('summary').click();
+  await bar(page).locator(filter).click();
+}
+
 test.describe('Gente', () => {
-  test('groups the people: Oracles, each role under its own name, the rest', async ({ page }) => {
+  test('is one screen: a bar and the people, a card each, with no group and no tab', async ({
+    page,
+  }) => {
     await signedIn(page);
     await open(page);
     await expect(page.locator('h1')).toHaveText('Gente');
-    expect(
-      await groups(page).evaluateAll((all) => all.map((g) => g.getAttribute('data-gente-group'))),
-    ).toEqual(['oracles', 'role:role_team', 'role:role_money', 'rest']);
-    await expect(groups(page).nth(0).locator('h2')).toHaveText('Oráculos — 1');
-    await expect(groups(page).nth(1).locator('h2')).toHaveText('Equipo — 2');
-    await expect(groups(page).nth(2).locator('h2')).toHaveText('Finanzas — 1');
-    await expect(groups(page).nth(3).locator('h2')).toHaveText('El resto — 1');
-    // Nobody twice: Marcos holds two roles and sits under the higher one.
-    await expect(page.locator(`[data-gente-person="${MARCOS}"]`)).toHaveCount(1);
-    await expect(groups(page).nth(1).locator(`[data-gente-person="${MARCOS}"]`)).toHaveCount(1);
+    await expect(bar(page).getByRole('search')).toBeVisible();
+    await expect(bar(page).locator('summary')).toBeVisible();
+    await expect(bar(page).locator('[data-view]')).toHaveText(['Cuadrícula', 'Lista']);
+    // It opens as a grid.
+    await expect(bar(page).locator('[data-view="grid"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-people-grid]')).toBeVisible();
+    await expect(page.locator('[data-people-members] table')).toHaveCount(0);
+    await expect(people(page)).toHaveCount(5);
+    await expect(page.locator('[data-people-count]')).toHaveText('5 de 5');
+    await expect(page.locator('[data-gente-group]')).toHaveCount(0);
   });
 
-  test('each row: avatar (the Bazar’s or the initial), name, role and rank', async ({ page }) => {
+  test('each card: avatar (the Bazar’s or the initial), name, roles and rank', async ({ page }) => {
     await signedIn(page);
     await open(page);
-    const lucia = page.locator(`[data-gente-person="${LUCIA}"]`);
-    await expect(lucia.locator('img[data-gente-face]')).toHaveAttribute('src', FACE);
-    await expect(lucia.locator('[data-gente-name]')).toHaveText('Lucía');
-    await expect(lucia.locator('[data-gente-role]')).toHaveText('Equipo');
-    await expect(lucia.locator('[data-gente-rank]')).toHaveText('Ciudadano');
-    const marcos = page.locator(`[data-gente-person="${MARCOS}"]`);
-    await expect(marcos.locator('[data-gente-initial]')).toHaveText('M');
-    await expect(marcos.locator('[data-gente-rank]')).toHaveText('Peregrino');
-    // No name published: the short wallet, and its first letter on the round avatar.
-    const ana = page.locator(`[data-gente-person="${ANA}"]`);
-    await expect(ana.locator('[data-gente-name]')).toHaveText('0xc3c3…c3c3');
-    await expect(ana.locator('[data-gente-initial]')).toHaveText('C');
-    // The owner, once; a rank nobody could read draws no chip; the rest hold the base role.
-    const me = page.locator(`[data-gente-person="${ME}"]`);
+    const lucia = card(page, LUCIA);
+    await expect(lucia.locator('img[data-person-face]')).toHaveAttribute('src', FACE);
+    await expect(lucia.locator('[data-person-name]')).toHaveText('Lucía');
+    await expect(lucia.locator('[data-role-chip]')).toHaveText(['Equipo']);
+    await expect(lucia.locator('[data-rank]')).toHaveText('Ciudadano');
+    const marcos = card(page, MARCOS);
+    await expect(marcos.locator('[data-role-chip]')).toHaveText(['Finanzas', 'Equipo']);
+    await expect(marcos.locator('[data-rank]')).toHaveText('Peregrino');
+    // No name published: the short wallet and a glyph on the round avatar.
+    const ana = card(page, ANA);
+    await expect(ana.locator('[data-person-wallet]')).toHaveText('0xc3c3…c3c3');
+    await expect(ana.locator('[data-person-glyph]')).toHaveCount(1);
+    // The owner once, with the chip; a rank nobody could read is a dash, never a guess.
+    const me = card(page, ME);
     await expect(me).toContainText('(tú)');
-    await expect(me.locator('[data-gente-owner]')).toHaveText('Superadministrador');
-    await expect(me.locator('[data-gente-rank]')).toHaveText('Oráculo');
-    const ines = page.locator(`[data-gente-person="${INES}"]`);
-    await expect(ines.locator('[data-gente-rank]')).toHaveCount(0);
-    await expect(ines.locator('[data-gente-role]')).toHaveText('@todos');
+    await expect(me.locator('[data-owner-chip]')).toHaveText('Superadministrador');
+    await expect(me.locator('[data-rank]')).toHaveText('Oráculo');
+    await expect(card(page, INES).locator('[data-rank]')).toHaveText('—');
+  });
+
+  test('the search finds by name or wallet; the filter narrows by role, by rank and by owners only', async ({
+    page,
+  }) => {
+    await signedIn(page);
+    await open(page);
+    await bar(page).getByRole('searchbox').fill('luc');
+    await expect(people(page)).toHaveCount(1);
+    await expect(page.locator('[data-people-count]')).toHaveText('1 de 5');
+    await bar(page).getByRole('searchbox').fill('');
+
+    await narrowTo(page, '[data-filter-value="role:role_money"]');
+    await expect(people(page)).toHaveCount(2);
+    await expect(bar(page).locator('summary')).toContainText('Filtro · 1');
+    await narrowTo(page, '[data-filter-value="role:"]');
+    await narrowTo(page, '[data-filter-value="role:none"]');
+    await expect(people(page)).toHaveCount(2);
+    await expect(card(page, INES)).toBeVisible();
+    await narrowTo(page, '[data-filter-value="role:"]');
+
+    await narrowTo(page, '[data-filter-value="rank:citizen"]');
+    await expect(people(page)).toHaveCount(1);
+    await expect(card(page, LUCIA)).toBeVisible();
+    await narrowTo(page, '[data-filter-value="rank:"]');
+
+    await narrowTo(page, '[data-filter-value="owners"]');
+    await expect(people(page)).toHaveCount(1);
+    await expect(card(page, ME)).toBeVisible();
+  });
+
+  test('the list view is the table, ordered from its head', async ({ page }) => {
+    await signedIn(page);
+    await open(page);
+    await bar(page).locator('[data-view="list"]').click();
+    await expect(page.locator('[data-people-grid]')).toHaveCount(0);
+    const table = page.locator('[data-people-members] table');
+    await expect(table.locator('thead th')).toHaveText([
+      'Persona',
+      'Rango',
+      'Roles',
+      'Desde',
+      'Acciones',
+    ]);
+    await expect(people(page)).toHaveCount(5);
+    await table.locator('thead [data-metric="panel-people-sort"]').first().click();
+    const first = await people(page).first().getAttribute('data-person');
+    expect(first).not.toBeNull();
   });
 
   test('has no presence: no «en línea», no status dots, no AI agents group', async ({ page }) => {
     await signedIn(page);
     await open(page);
-    const list = page.locator('[data-gente-groups]');
+    const list = page.locator('[data-people-members]');
     await expect(list.getByText(/en línea|conectad|online|ausente|estado/i)).toHaveCount(0);
-    await expect(list.locator('[role="img"], .estado')).toHaveCount(0);
     await expect(list.getByText(/agentes|IA/)).toHaveCount(0);
   });
 
-  test('without ranks the list still shows, with no Oracles group and no rank chips', async ({
-    page,
-  }) => {
+  test('without ranks the cards still show, with a dash for every rank', async ({ page }) => {
     await signedIn(page, { ranks: 'down' });
     await open(page);
-    await expect(groups(page).first()).not.toHaveAttribute('data-gente-group', 'oracles');
-    await expect(page.locator('[data-gente-rank]')).toHaveCount(0);
-    await expect(page.locator('[data-gente-person]')).toHaveCount(5);
+    await expect(people(page)).toHaveCount(5);
+    await expect(page.locator('[data-rank]')).toHaveText(['—', '—', '—', '—', '—']);
   });
 
   test('a till that refuses says so and offers to try again', async ({ page }) => {
     await signedIn(page, { roles: 'refused' });
     await open(page);
-    const failed = page.locator('[data-gente-failed]');
-    await expect(failed).toBeVisible();
-    await expect(failed.locator('[data-metric="panel-gente-retry"]')).toBeVisible();
+    await expect(page.locator('[data-metric="panel-people-retry"]')).toBeVisible();
   });
 
-  test('is a piece of the rail, kept by the organization, and an off piece says so', async ({
+  test('is a line of the menu, kept by the community, and an off piece says so', async ({
     page,
   }) => {
     await signedIn(page);
@@ -213,17 +260,17 @@ test.describe('Gente', () => {
     await expect(link).toHaveAttribute('href', `/es/panel/gente/?org=${GAMES.id}`);
     await link.click();
     await expect(page).toHaveURL(new RegExp(`/es/panel/gente/\\?org=${GAMES.id}$`));
-    await expect(groups(page).first()).toBeVisible();
+    await expect(people(page).first()).toBeVisible();
   });
 
-  test('when the community turns it off the rail loses it and the address says so', async ({
+  test('when the community turns it off the menu loses it and the address says so', async ({
     page,
   }) => {
     await signedIn(page, { off: ['gente'] });
     await open(page);
     await expect(page.locator('[data-piece-off="gente"]')).toBeVisible();
     await expect(page.locator('[data-org-rail] a[data-metric="panel-nav-gente"]')).toHaveCount(0);
-    await expect(groups(page)).toHaveCount(0);
+    await expect(people(page)).toHaveCount(0);
   });
 
   test('every language titles it in its own words', async ({ page }) => {
@@ -237,7 +284,7 @@ test.describe('Gente', () => {
     for (const [path, title] of titles) {
       await open(page, path);
       await expect(page.locator('h1')).toHaveText(title);
-      await expect(groups(page).first()).toBeVisible();
+      await expect(people(page).first()).toBeVisible();
     }
   });
 
@@ -245,16 +292,19 @@ test.describe('Gente', () => {
     ['phone 390', { width: 390, height: 844 }],
     ['desktop', { width: 1280, height: 800 }],
   ] as const) {
-    test(`has no sideways scroll and is axe clean on ${name}`, async ({ page }) => {
-      await page.setViewportSize(size);
-      await signedIn(page);
-      await open(page);
-      await expect(groups(page).first()).toBeVisible();
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-      ).toBe(true);
-      const results = await new AxeBuilder({ page }).include('[data-org-panel]').analyze();
-      expect(results.violations).toEqual([]);
-    });
+    for (const view of ['grid', 'list'] as const) {
+      test(`has no sideways scroll and is axe clean on ${name}, as a ${view}`, async ({ page }) => {
+        await page.setViewportSize(size);
+        await signedIn(page);
+        await open(page);
+        await bar(page).locator(`[data-view="${view}"]`).click();
+        await expect(people(page).first()).toBeVisible();
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        ).toBe(true);
+        const results = await new AxeBuilder({ page }).include('[data-org-panel]').analyze();
+        expect(results.violations).toEqual([]);
+      });
+    }
   }
 });

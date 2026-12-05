@@ -1,10 +1,11 @@
 ---
 /**
- * «El panel»: an organization's panel — the screen the account menu's
- * «Paneles» opens. Five faces of one frame: `summary` (Resumen), `venues`
- * (Sedes: ./PanelSedes.tsx, the organization's worlds), `members`
- * (Miembros), `roles` (Roles), `agents` (Agentes: the community's AIs) and `balance` (Saldo y consumo); the people's
- * two are «La gente» (./PanelMiembros.tsx, ./PanelRoles.tsx), the balance
+ * «El panel»: a community's panel — the screen the account menu's
+ * «Paneles» opens. Faces of one frame: `summary` (Resumen), `venues`
+ * (Sedes: ./PanelSedes.tsx, the organization's worlds), `gente` (Gente: the
+ * people, one screen under a bar — ./PanelMiembros.tsx, which `members` keeps
+ * as its old address), `roles` (Roles: a tab of Ajustes, ./PanelRoles.tsx),
+ * `agents` (Agentes: the community's AIs) and `balance` (Saldo y consumo); the balance
  * hosts the screen Saldo already has, for the organization the address
  * names (`?org=<account id>`, lib/panel.ts). The page is static and the
  * island reads the session and the till (/api/saldo): nothing is made up
@@ -24,7 +25,7 @@ import { LEGAL_DOC_VERSION } from '../../lib/legal';
 import { MUNDOS_UI } from '../../i18n/mundos';
 import { COMMUNITY_FACE_UI } from '../../i18n/community-face';
 import { PEOPLE_UI } from '../../i18n/panel-people';
-import { GENTE_UI } from '../../i18n/panel-gente';
+import { LIST_HEAD_UI } from '../../i18n/list-head';
 import { AGENTES_UI } from '../../i18n/panel-agentes';
 import { SALDO_UI } from '../../i18n/saldo';
 import { COMMUNITY_REQUESTS_UI } from '../../i18n/community-requests';
@@ -33,7 +34,6 @@ import { REGISTER } from '../communities/register';
 import { localeHref, signInHref } from '../../lib/app-nav';
 import { PIECES, type BuiltPiece } from '../../lib/panel';
 import { PanelMiembros } from './PanelMiembros';
-import { PanelGente } from './PanelGente';
 import { PanelAgentes } from './PanelAgentes';
 import { PanelAjustes } from './PanelAjustes';
 import { PanelRoles } from './PanelRoles';
@@ -44,6 +44,7 @@ import { PanelSaldo } from './PanelSaldo';
 import '../saldo/saldo.css';
 // The invitation dialog is the world page's own (its rules, not a copy).
 import '../mundos/mundo.css';
+import '../../styles/list-bar.css';
 import './panel.css';
 
 interface Props {
@@ -64,7 +65,7 @@ const saldoHref = localeHref(locale, '/saldo/');
 const homeHref = localeHref(locale, '/panel/');
 // Which community each organization is of, for Members' «Peticiones».
 const communities =
-  face === 'members' || face === 'settings' ? await communityOfAccount(REGISTER) : {};
+  face === 'members' || face === 'gente' || face === 'settings' ? await communityOfAccount(REGISTER) : {};
 ---
 
 <BaseLayout
@@ -96,9 +97,11 @@ const communities =
     )
   }
   {
-    face === 'members' && (
+    (face === 'members' || face === 'gente') && (
       <PanelMiembros
         client:load
+        face={face}
+        list={LIST_HEAD_UI[locale]}
         locale={locale}
         words={words}
         signIn={signIn}
@@ -108,20 +111,6 @@ const communities =
         people={PEOPLE_UI[locale]}
         communities={communities}
         requests={COMMUNITY_REQUESTS_UI[locale].list}
-      />
-    )
-  }
-  {
-    face === 'gente' && (
-      <PanelGente
-        client:load
-        locale={locale}
-        words={words}
-        signIn={signIn}
-        saldoHref={saldoHref}
-        ui={SALDO_UI[locale]}
-        people={PEOPLE_UI[locale]}
-        gente={GENTE_UI[locale]}
       />
     )
   }

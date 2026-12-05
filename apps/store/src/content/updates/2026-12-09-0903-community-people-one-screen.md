@@ -1,0 +1,1 @@
+- UPD — «Gente» is one screen: the people of a community as cards or as a list, under one bar with a search and a filter by role, rank in the city or owners only. «Miembros» keeps its address and shows the same screen.

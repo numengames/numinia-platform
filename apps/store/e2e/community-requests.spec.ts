@@ -171,7 +171,7 @@ test.describe('a claim, from the strip to the Titular', () => {
     await expect(list).toContainText('No hay peticiones abiertas.');
 
     await page.goto(members('merge'));
-    const person = page.locator(`tr[data-person="${PABLO}"]`);
+    const person = page.locator(`[data-person="${PABLO}"]`);
     await expect(person).toBeVisible();
     await expect(person).toContainText('Superadministrador');
     await expect(page.locator('[data-requests="merge"]')).toHaveCount(0);
@@ -219,7 +219,7 @@ test.describe('a join, once somebody runs the community', () => {
     await expect(row).toContainText('Quiere entrar');
     await section.getByRole('button', { name: /Aceptar la petición de/ }).click();
     await expect(page.locator('[data-requests-notices]')).toContainText('Aceptada: ya es miembro.');
-    await expect(page.locator(`tr[data-person="${MARIA}"]`)).toBeVisible();
+    await expect(page.locator(`[data-person="${MARIA}"]`)).toBeVisible();
   });
 
   test('declining only writes it down', async ({ page, context }) => {
@@ -231,7 +231,7 @@ test.describe('a join, once somebody runs the community', () => {
     const section = page.locator(`[data-requests="merge"]`);
     await section.getByRole('button', { name: /Rechazar la petición de Lucía Vidal/ }).click();
     await expect(page.locator('[data-requests-notices]')).toContainText('Rechazada.');
-    await expect(page.locator(`tr[data-person="${LUCIA}"]`)).toHaveCount(0);
+    await expect(page.locator(`[data-person="${LUCIA}"]`)).toHaveCount(0);
     await expect(section).toBeHidden();
   });
 });

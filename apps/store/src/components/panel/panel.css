@@ -3145,3 +3145,76 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* «Gente»: the people of a community under the bar of a list — the search box, one filter with
+   its groups, the grid and the list — and a card a person. The bar itself is the shared one
+   (styles/list-bar.css); only what is the people's own is written here. */
+.gente-lista .lista-cuenta {
+  margin: 0 0 var(--s3);
+  color: var(--texto-2);
+  font-size: 0.875rem;
+}
+.gente-lista .gente-anadir {
+  margin-bottom: var(--s4);
+}
+.gente-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gente-rejilla > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+  padding: var(--s4);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-marco);
+  background: var(--superficie);
+}
+.gente-rejilla-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-width: 0;
+}
+.gente-rejilla-marcas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 26px;
+  margin: 0;
+}
+.gente-rejilla [data-rank]:not(.gente-tenue) {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--linea-f);
+  border-radius: 999px;
+  color: var(--texto-2);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.gente-rejilla-desde {
+  display: flex;
+  justify-content: space-between;
+  margin: auto 0 0;
+  padding-top: var(--s2);
+  color: var(--texto-2);
+  font-size: 0.875rem;
+}
+.gente-rejilla .gente-detalle {
+  padding-top: var(--s2);
+  border-top: 1px solid var(--linea);
+}
+@media (max-width: 40rem) {
+  .gente-lista .lista-barra > .btn {
+    flex: 1 1 100%;
+  }
+}

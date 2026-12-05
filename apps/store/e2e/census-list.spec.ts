@@ -154,7 +154,7 @@ test.describe('the house sees who has signed in', () => {
     await expect(row.locator('[data-citizen-orgs]')).toHaveText('1');
 
     await page.goto(members(NUMEN));
-    await expect(page.locator(`tr[data-person="${NUEVA}"]`)).toBeVisible();
+    await expect(page.locator(`[data-person="${NUEVA}"]`)).toBeVisible();
   });
 
   test('wears the bar of every list: a grid at first, a filter, the list with a head that orders', async ({
@@ -222,7 +222,7 @@ test.describe('the house sees who has signed in', () => {
     await expect(input).toHaveValue(LUCIA);
     await expect(page.getByRole('listbox')).toHaveCount(0);
     await page.locator('[data-metric="panel-member-add-save"]').click();
-    await expect(page.locator(`tr[data-person="${LUCIA}"]`)).toBeVisible();
+    await expect(page.locator(`[data-person="${LUCIA}"]`)).toBeVisible();
   });
 
   test('still takes a full wallet typed by hand', async ({ page, context }) => {
@@ -232,7 +232,7 @@ test.describe('the house sees who has signed in', () => {
     await expect(page.locator('#gente-cartera')).toHaveAttribute('role', 'combobox');
     await page.locator('#gente-cartera').fill(D4.toUpperCase().replace('0X', '0x'));
     await page.locator('[data-metric="panel-member-add-save"]').click();
-    await expect(page.locator(`tr[data-person="${D4}"]`)).toBeVisible();
+    await expect(page.locator(`[data-person="${D4}"]`)).toBeVisible();
   });
 });
 
@@ -265,7 +265,7 @@ test.describe('a community is an organization', () => {
 
     // The person is a member of the community's organization, the id derived from its own.
     await page.goto(members(communityAccount('merge')));
-    await expect(page.locator(`tr[data-person="${LUCIA}"]`)).toBeVisible();
+    await expect(page.locator(`[data-person="${LUCIA}"]`)).toBeVisible();
   });
 });
 
