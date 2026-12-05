@@ -11,6 +11,7 @@ import { accountsFrom } from '../../lib/accounts-source';
 import { readBornCommunity } from '../../lib/community-cards';
 import { readCommunityId } from '../../lib/community-teams';
 import { communityWorldCard, otherWorldCards } from '../../lib/community-world';
+import { withLocalCover } from '../../lib/local-cover';
 import { localHref } from '../../lib/local-worlds';
 import { runtimeBinding, runtimeEnv } from '../../lib/runtime-env';
 import { pick, type Community } from '../../lib/communities';
@@ -72,11 +73,15 @@ export async function loadCommunityWorlds(
           },
         ],
   );
+  // A world served on this machine wears the picture it serves itself (lib/local-cover.ts), not its community's.
+  const home = communityWorldCard(community, listed, sedeHref);
   return {
     status: 200,
     community,
-    card: communityWorldCard(community, listed, sedeHref),
-    others: otherWorldCards(community, others, listed),
+    card: home === null ? null : await withLocalCover(home),
+    others: await Promise.all(
+      otherWorldCards(community, others, listed).map((c) => withLocalCover(c)),
+    ),
     cache: CACHE,
   };
 }

@@ -35,6 +35,7 @@ import { worldDescription } from './world-descriptions';
 import { localeHref, signInHref } from '../../lib/app-nav';
 import { dayAndMonth, pick } from '../../lib/communities';
 import { runtimeEnv } from '../../lib/runtime-env';
+import { localHref } from '../../lib/local-worlds';
 import { readableWorldName, withAis } from '../../lib/world-index';
 import { hostOf, machineSheet, worldEncounters, worldLead } from '../../lib/world-page';
 import { fleetMachines } from '../../pages/api/mundos/_fleet';
@@ -45,6 +46,7 @@ import RsvpAction from '../communities/RsvpAction.astro';
 import Icon from '../chrome/Icon.astro';
 import RitualsLive from '../encuentros/RitualsLive.astro';
 import { loadWorldIndex } from './world-index-data';
+import { localWorldFace, registeredAddress } from '../../lib/local-cover';
 import { WorldView } from './WorldView';
 
 /** Settled at render (register.ts): never at module scope. */
@@ -74,6 +76,12 @@ const card = index.ok ? index.cards.find((entry) => entry.id === worldId) : unde
 // The heading and the index's card say the same name: the card's when the
 // world is listed, the id read as words when it is not. Never a raw slug.
 const name = card?.name ?? readableWorldName(worldId);
+// A world served on this machine wears the picture it serves itself: the sphere, the cards and the engine's loading screen show one image.
+const placeAt = card?.url ?? localHref(registeredAddress(COMMUNITIES, worldId) ?? '', runtimeEnv());
+const face = await localWorldFace(placeAt);
+const cover = face.cover ?? card?.cover ?? null;
+// The overlay the sphere opens into writes the name the engine's loading screen writes.
+const loadingName = face.title ?? name;
 const community = card ? COMMUNITIES.find((entry) => entry.id === card.community.id) : undefined;
 const communityHref = card ? `${prefix}/communities/${card.community.id}/` : null;
 // The register says whose a world is: its page sits under that community (strip, menu, «Mundos»).
@@ -215,7 +223,8 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
         aria-label={fill(words.sphereEnter, { x: name })}
         data-world-sphere
         data-world-name={name}
-        data-world-cover={card?.cover ?? undefined}
+        data-world-title={loadingName}
+        data-world-cover={cover ?? undefined}
         data-world-label={fill(words.sphereEnter, { x: name })}
         data-world-loading={words.loadingWorld}
         data-metric="world-sphere-enter"
@@ -223,7 +232,7 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
         <CommunitySphere
           id={worldId}
           name={name}
-          image={card?.cover ? { src: card.cover, alt: '' } : undefined}
+          image={cover ? { src: cover, alt: '' } : undefined}
           family="world"
         />
       </a>

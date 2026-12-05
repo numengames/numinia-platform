@@ -10,6 +10,8 @@ import localFleet from '../../../../fixtures/worlds/fleet-local.json';
 import fixtureFleet from '../../../../fixtures/worlds/fleet.json';
 import { accountsFrom } from '../../../lib/accounts-source';
 import { readMachine, type MachineView } from '../../../lib/fleet';
+import { COMMUNITIES } from '../../../components/communities/register';
+import { registeredLocalWorlds } from '../../../lib/local-cover';
 import { localFleetBase } from '../../../lib/local-worlds';
 import { runtimeBinding, runtimeEnv } from '../../../lib/runtime-env';
 import { FLEET_MACHINES } from '../../../lib/worlds';
@@ -42,7 +44,10 @@ async function fleet(): Promise<{ views: readonly MachineView[]; legacy: Legacy 
       readonly machines: readonly MachineView[];
       readonly legacy: Legacy;
     };
-    return { views: data.machines, legacy: data.legacy };
+    // The local twin's snapshot has none of the communities' own worlds that run on this PC: they join as hand-run ones.
+    const onThisPc =
+      process.env.FLEET_FIXTURE === 'local' ? registeredLocalWorlds(COMMUNITIES, runtimeEnv()) : [];
+    return { views: data.machines, legacy: [...data.legacy, ...onThisPc] };
   }
   const local = localFleetBase(runtimeEnv());
   const views = await Promise.all(

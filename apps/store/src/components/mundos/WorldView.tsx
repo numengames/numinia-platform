@@ -198,7 +198,7 @@ export function WorldView({
       void import('./world-enter-island').then(({ openWorld }) =>
         openWorld({
           sphere: ball,
-          name: sphere.dataset['worldName'] ?? '',
+          name: sphere.dataset['worldTitle'] ?? sphere.dataset['worldName'] ?? '',
           label: sphere.dataset['worldLabel'] ?? '',
           loading: sphere.dataset['worldLoading'] ?? '',
           cover: sphere.dataset['worldCover'] ?? null,

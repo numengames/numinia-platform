@@ -24,14 +24,16 @@
   filter: blur(24px) brightness(0.45);
   transform: scale(1.1);
 }
+/* The engine's own box (its .c-caja): a centred block in the page's 13px/1.45 type, so the moon, the lines and
+   the gap the inline moon leaves over «Loading» sit where the engine's do. */
 .mundo-carga .mc-col {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  text-align: center;
+  font:
+    13px/1.45 system-ui,
+    sans-serif;
 }
 .mundo-carga svg {
-  display: block;
   width: 64px;
   height: 64px;
 }
@@ -42,6 +44,10 @@
     sans-serif;
   letter-spacing: 0.04em;
   color: #eef2f6;
+}
+.mundo-carga .mc-piezas {
+  margin: 8px 0 0;
+  min-height: 16px;
 }
 .mundo-carga .mc-nombre {
   margin: 10px 0 0;

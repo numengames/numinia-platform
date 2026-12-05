@@ -115,7 +115,9 @@ function build(run: EnterRun): { root: HTMLElement; col: HTMLElement } {
   const name = document.createElement('p');
   name.className = 'mc-nombre';
   name.textContent = run.name;
-  col.append(moon(), text, name);
+  const pieces = document.createElement('p');
+  pieces.className = 'mc-piezas'; // the line the engine fills with its progress: empty here, but it takes the same room
+  col.append(moon(), text, name, pieces);
   root.append(col);
   return { root, col };
 }

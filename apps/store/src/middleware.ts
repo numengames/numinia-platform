@@ -12,7 +12,8 @@ import { doorman } from './lib/rate-limit';
 import { openDoorSession } from './lib/auth/open-door';
 import { SESSION_COOKIE } from './lib/auth/server';
 import { accountsFrom } from './lib/accounts-source';
-import { primeFromWorkerd, runtimeBinding } from './lib/runtime-env';
+import { allowLocalImages } from './lib/local-cover';
+import { primeFromWorkerd, runtimeBinding, runtimeEnv } from './lib/runtime-env';
 import { capMessage, logEvent } from './lib/telemetry';
 
 /* MISSION-025 + security hardening (2026-10-18): the walls. Static pages get
@@ -148,6 +149,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
       : null;
     for (const [name, value] of Object.entries(securityHeaders(pathname, contentType, hashes))) {
       response.headers.set(name, value);
+    }
+    // An install with worlds on this machine draws the pictures they serve (lib/local-cover.ts).
+    const policy = response.headers.get('content-security-policy');
+    if (policy !== null) {
+      response.headers.set('content-security-policy', allowLocalImages(policy, runtimeEnv()));
     }
     if (pathname.startsWith('/api/')) {
       logEvent({
