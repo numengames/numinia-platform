@@ -23,12 +23,14 @@ const WEBP = b64([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
 
 const face = (extra: Partial<DeskCommunityFaceInput> = {}): DeskCommunityFaceInput => ({
   communityId: 'vic',
+  name: 'Vic',
+  places: ['madrid'],
   does: { es: 'Hace.', en: null },
   kind: { es: 'Estudio', en: 'Studio' },
   summary: { es: 'S', en: 'S' },
   links: [],
   logo: null,
-  base: { name: 'Vic', places: ['madrid'], published: true },
+  base: { published: true },
   ...extra,
 });
 
@@ -67,17 +69,17 @@ describe('the doors', () => {
     ).toMatchObject({ ok: false });
   });
 
-  it('keeps a card’s own name, places and publication, and the house saving it whole keeps the face', async () => {
+  it('writes the name and the cities each time, keeps the publication, and the house saving it whole keeps the face', async () => {
     const { desk, account } = await scene();
     await desk.editCommunityFace(OWNER, false, account, face());
     await desk.editCommunityFace(
       OWNER,
       false,
       account,
-      face({ base: { name: 'Other', places: ['online'], published: false } }),
+      face({ name: 'Other', places: ['online', 'mesa'], base: { published: false } }),
     );
     expect(await desk.communityCards(true)).toMatchObject({
-      cards: [{ name: 'Vic', places: ['madrid'], published: true }],
+      cards: [{ name: 'Other', places: ['online', 'mesa'], published: true }],
     });
     await desk.putCommunityCard(HOUSE, true, {
       communityId: 'vic',

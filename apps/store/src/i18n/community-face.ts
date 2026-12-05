@@ -1,6 +1,7 @@
 /**
  * The words of a community's face, edited by whoever runs it (2026-12-04):
- * Ajustes › General («La portada») and the «Editar» of the cover, five
+ * its name, its cities, what it does, its kind, its summary, its links and
+ * its logo. Ajustes › General («La portada») and the «Editar» of the cover, five
  * locales. A community is «comunidad»; what it does, its kind and its summary
  * are written in Spanish and in English, and the other three locales read
  * the English, so the editors name both.
@@ -10,6 +11,10 @@ import type { SupportedLocale } from '@numinia/domain';
 
 export interface CommunityFaceWords {
   readonly title: string;
+  /** The community's name, written once for every language. */
+  readonly name: string;
+  /** Its cities: «ciudades» on screen. */
+  readonly places: string;
   readonly does: string;
   readonly kind: string;
   readonly summary: string;
@@ -36,12 +41,12 @@ export interface CommunityFaceWords {
   readonly logoSize: string;
   readonly logoFailed: string;
   readonly refused: string;
-  /** `{n}`, `{max}`: a field's counter. */
-  readonly counter: string;
 }
 
 const ES: CommunityFaceWords = {
   title: 'La portada de la comunidad',
+  name: 'Nombre',
+  places: 'Ciudades',
   does: 'Qué hace',
   kind: 'Tipo',
   summary: 'Resumen',
@@ -67,11 +72,12 @@ const ES: CommunityFaceWords = {
   logoSize: 'El logo pesa más de 200 KB.',
   logoFailed: 'No se ha podido subir el logo.',
   refused: 'Revisa los textos y los enlaces: algo no cabe.',
-  counter: '{n} / {max}',
 };
 
 const EN: CommunityFaceWords = {
   title: 'The community’s cover',
+  name: 'Name',
+  places: 'Cities',
   does: 'What it does',
   kind: 'Kind',
   summary: 'Summary',
@@ -97,12 +103,13 @@ const EN: CommunityFaceWords = {
   logoSize: 'The logo weighs more than 200 KB.',
   logoFailed: 'The logo could not be uploaded.',
   refused: 'Check the texts and the links: something does not fit.',
-  counter: '{n} / {max}',
 };
 
 const JA: CommunityFaceWords = {
   ...EN,
   title: 'コミュニティの表紙',
+  name: '名前',
+  places: '都市',
   does: '何をしているか',
   kind: '種類',
   summary: '概要',
@@ -131,6 +138,8 @@ const JA: CommunityFaceWords = {
 const KO: CommunityFaceWords = {
   ...EN,
   title: '커뮤니티 표지',
+  name: '이름',
+  places: '도시',
   does: '하는 일',
   kind: '유형',
   summary: '요약',
@@ -159,6 +168,8 @@ const KO: CommunityFaceWords = {
 const PT_BR: CommunityFaceWords = {
   ...EN,
   title: 'A capa da comunidade',
+  name: 'Nome',
+  places: 'Cidades',
   does: 'O que faz',
   kind: 'Tipo',
   summary: 'Resumo',

@@ -1,7 +1,8 @@
 /**
  * «La portada de la comunidad» (Ajustes › General, 2026-12-04): whoever runs
- * a community writes here what its cover says — what it does, its kind, its
- * summary, its links — and uploads its logo, with a small preview of how the
+ * a community writes here what its cover says — its name, its cities, what it
+ * does, its kind, its summary, its links — and uploads its logo, with a small
+ * preview of how the
  * sphere will look. It is drawn only for someone who may (the server says so:
  * GET /api/community-face answers `may`); for everybody else it is not there,
  * and the till judges every save again. The same fields can be edited on the
@@ -12,7 +13,14 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { SupportedLocale } from '@numinia/domain';
 import type { CommunityFaceWords } from '../../i18n/community-face';
 import { fill } from '../../lib/accounts';
-import { monogram } from '../../lib/communities';
+import {
+  PLACE_IDS,
+  PLACES,
+  monogram,
+  pick as localized,
+  placeShort,
+  type PlaceId,
+} from '../../lib/communities';
 import {
   DOES_MAX,
   faceSave,
@@ -22,11 +30,15 @@ import {
   uploadLogo,
   type FaceView,
 } from '../../lib/community-face-client';
+import { COMMUNITY_LIMITS } from '../../lib/community-limits';
+import { CharCounter } from '../CharCounter';
 import { PanelGlyph } from './PanelGlyph';
 
 type Status = 'idle' | 'saving' | 'saved' | 'failed' | 'refused' | 'type' | 'size' | 'logo';
 
 interface Draft {
+  readonly name: string;
+  readonly places: readonly string[];
   readonly doesEs: string;
   readonly doesEn: string;
   readonly kindEs: string;
@@ -40,12 +52,12 @@ interface Draft {
   readonly logoSrc: string | null;
 }
 
-const KIND_MAX = 120;
-const SUMMARY_MAX = 1200;
-const LINKS_MAX = 8;
+const { kind: KIND_MAX, summary: SUMMARY_MAX, links: LINKS_MAX } = COMMUNITY_LIMITS;
 
 function draftOf(face: FaceView): Draft {
   return {
+    name: face.name,
+    places: face.places,
     doesEs: face.does.es,
     doesEn: face.does.en,
     kindEs: face.kind.es,
@@ -61,6 +73,8 @@ function draftOf(face: FaceView): Draft {
 /** What a save sends of a draft: half-empty link rows go, the rest as written. */
 function saveOf(face: FaceView, draft: Draft) {
   return faceSave(face, {
+    name: draft.name.trim(),
+    places: draft.places,
     does: { es: draft.doesEs.trim() || null, en: draft.doesEn.trim() || null },
     kind: { es: draft.kindEs.trim(), en: draft.kindEn.trim() },
     summary: { es: draft.summaryEs.trim(), en: draft.summaryEn.trim() },
@@ -101,8 +115,11 @@ function Pair({
     onChange: (value: string) => void,
   ) => (
     <div className="gente-campo cara-campo">
-      <label htmlFor={`${id}-${lang}`}>
-        {label} · {name}
+      <label htmlFor={`${id}-${lang}`} className="cara-etiqueta">
+        <span>
+          {label} · {name}
+        </span>
+        <CharCounter length={value.length} max={max} />
       </label>
       {rows === undefined ? (
         <input
@@ -124,11 +141,6 @@ function Pair({
           required={required}
           onChange={(event) => onChange(event.target.value)}
         />
-      )}
-      {max <= DOES_MAX && (
-        <span className="saldo-nota cara-cuenta">
-          {fill(ui.counter, { n: String(value.length), max: String(max) })}
-        </span>
       )}
     </div>
   );
@@ -175,9 +187,12 @@ export function PanelCara({
   };
   const initial = draftOf(face);
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
-  const complete = [draft.kindEs, draft.kindEn, draft.summaryEs, draft.summaryEn].every(
-    (text) => text.trim() !== '',
-  );
+  const complete =
+    draft.name.trim() !== '' &&
+    draft.places.length >= 1 &&
+    [draft.kindEs, draft.kindEn, draft.summaryEs, draft.summaryEn].every(
+      (text) => text.trim() !== '',
+    );
   const busy = status === 'saving';
 
   const pick = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
@@ -210,6 +225,13 @@ export function PanelCara({
   const lang = locale === 'es' ? 'es' : 'en';
   const shownLogo = draft.logoKey !== null ? draft.logoSrc : face.uploaded ? null : face.logo;
   const spoken = lang === 'es' ? draft.doesEs : draft.doesEn;
+  const shownName = draft.name.trim() === '' ? face.name : draft.name.trim();
+  const togglePlace = (id: string): void =>
+    set({
+      places: draft.places.includes(id)
+        ? draft.places.filter((own) => own !== id)
+        : [...draft.places, id],
+    });
   const message: Readonly<Record<Status, string>> = {
     idle: '',
     saving: ui.saving,
@@ -232,16 +254,59 @@ export function PanelCara({
         {ui.title}
       </h2>
 
+      <div className="gente-campo cara-campo cara-nombre">
+        <label htmlFor="cara-nombre" className="cara-etiqueta">
+          <span>{ui.name}</span>
+          <CharCounter length={draft.name.length} max={COMMUNITY_LIMITS.name} />
+        </label>
+        <input
+          id="cara-nombre"
+          value={draft.name}
+          maxLength={COMMUNITY_LIMITS.name}
+          required
+          autoComplete="off"
+          data-face-name
+          onChange={(event) => set({ name: event.target.value })}
+        />
+      </div>
+
+      <fieldset className="cara-ciudades saldo-fieldset" data-face-places>
+        <legend>
+          {ui.places} <CharCounter length={draft.places.length} max={COMMUNITY_LIMITS.places} />
+        </legend>
+        <div className="cara-ciudades-lista">
+          {PLACE_IDS.map((id: PlaceId) => {
+            const on = draft.places.includes(id);
+            return (
+              <label
+                className={`cara-ciudad${on ? ' on' : ''}`}
+                key={id}
+                title={localized(PLACES[id], locale)}
+              >
+                <input
+                  type="checkbox"
+                  checked={on}
+                  disabled={!on && draft.places.length >= COMMUNITY_LIMITS.places}
+                  onChange={() => togglePlace(id)}
+                  data-metric="community-face-place-toggle"
+                />
+                <span>{placeShort(id, locale)}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
       <div className="cara-vista" aria-label={ui.preview}>
         <span className={`cara-bola${shownLogo === null ? '' : ' con-logo'}`} data-face-preview>
           {shownLogo === null ? (
-            <b aria-hidden="true">{monogram(face.name)}</b>
+            <b aria-hidden="true">{monogram(shownName)}</b>
           ) : (
             <img src={shownLogo} alt="" width={256} height={256} />
           )}
         </span>
         <span className="cara-vista-texto">
-          <b>{face.name}</b>
+          <b>{shownName}</b>
           <span>{lang === 'es' ? draft.kindEs : draft.kindEn}</span>
           {spoken !== '' && <span className="cara-hace">{spoken}</span>}
         </span>
@@ -317,35 +382,41 @@ export function PanelCara({
         <legend>{ui.links}</legend>
         {draft.links.map((link, index) => (
           <div className="cara-enlace" key={index}>
-            <input
-              aria-label={ui.linkLabel}
-              placeholder={ui.linkLabel}
-              value={link.label}
-              maxLength={60}
-              autoComplete="off"
-              onChange={(event) =>
-                set({
-                  links: draft.links.map((own, at) =>
-                    at === index ? { ...own, label: event.target.value } : own,
-                  ),
-                })
-              }
-            />
-            <input
-              aria-label={ui.linkHref}
-              placeholder={ui.linkHref}
-              type="url"
-              value={link.href}
-              maxLength={300}
-              autoComplete="off"
-              onChange={(event) =>
-                set({
-                  links: draft.links.map((own, at) =>
-                    at === index ? { ...own, href: event.target.value } : own,
-                  ),
-                })
-              }
-            />
+            <span className="cara-con-cuenta">
+              <input
+                aria-label={ui.linkLabel}
+                placeholder={ui.linkLabel}
+                value={link.label}
+                maxLength={COMMUNITY_LIMITS.linkLabel}
+                autoComplete="off"
+                onChange={(event) =>
+                  set({
+                    links: draft.links.map((own, at) =>
+                      at === index ? { ...own, label: event.target.value } : own,
+                    ),
+                  })
+                }
+              />
+              <CharCounter length={link.label.length} max={COMMUNITY_LIMITS.linkLabel} />
+            </span>
+            <span className="cara-con-cuenta">
+              <input
+                aria-label={ui.linkHref}
+                placeholder={ui.linkHref}
+                type="url"
+                value={link.href}
+                maxLength={COMMUNITY_LIMITS.linkHref}
+                autoComplete="off"
+                onChange={(event) =>
+                  set({
+                    links: draft.links.map((own, at) =>
+                      at === index ? { ...own, href: event.target.value } : own,
+                    ),
+                  })
+                }
+              />
+              <CharCounter length={link.href.length} max={COMMUNITY_LIMITS.linkHref} />
+            </span>
             <button
               type="button"
               className="btn btn-fantasma cara-quitar"
