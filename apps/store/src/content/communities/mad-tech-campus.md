@@ -3,6 +3,7 @@ name: Mad Tech Campus
 kind:
   en: Campus · coworking and community
   es: Campus · coworking y comunidad
+logo: /images/communities/mad-tech-campus-logo.svg
 places: [madrid]
 summary:
   en: >-

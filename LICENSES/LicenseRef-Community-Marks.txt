@@ -1,0 +1,10 @@
+Marks of the communities that appear on numinia.com.
+
+The files declared under this license reference are the logos and marks of the
+communities listed on numinia.com, each taken from that community's own official
+website and shown only to identify it. They belong to the respective communities.
+
+They are NOT licensed for reuse by this repository: publication here grants no
+rights, and no copying, modification or redistribution is permitted beyond what
+each community itself allows. A community may ask for its mark to be changed or
+removed at any time.

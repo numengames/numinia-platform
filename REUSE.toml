@@ -146,3 +146,14 @@ path = "packages/ui/src/assets/brand/**"
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Numen Games S.L."
 SPDX-License-Identifier = "LicenseRef-Numen-AllRightsReserved"
+
+# ── Communities' marks ───────────────────────────────────────────────────────
+# A community's logo (`logo:` in its file under src/content/communities/) is its
+# own mark, taken from its official website. It is shown only to identify the
+# community; it is not ours to license, and no right passes with its presence
+# here. Last match wins, so this block stays after the `apps/**` ones.
+[[annotations]]
+path = "apps/store/public/images/communities/*-logo.*"
+precedence = "closest"
+SPDX-FileCopyrightText = "The respective communities"
+SPDX-License-Identifier = "LicenseRef-Community-Marks"
