@@ -3,6 +3,11 @@ name: Commit Conf
 kind:
   en: Conference · once a year
   es: Congreso · una vez al año
+does:
+  en: Once a year it brings Spain's technology communities together, in Madrid.
+  es: Una vez al año junta en Madrid a las comunidades tecnológicas de España.
+logo: /images/communities/commit-conf-logo.webp
+logoGround: light
 places: [madrid]
 summary:
   en: >-
