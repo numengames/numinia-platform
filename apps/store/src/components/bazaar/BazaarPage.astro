@@ -462,7 +462,8 @@ const shelves = communityShelves(COMMUNITIES, items.length);
     grid-template-columns: repeat(auto-fill, minmax(min(13.5rem, 100%), 1fr));
   }
   @media (max-width: 30rem) {
-    [data-bazaar] .bazaar-grid {
+    /* Two goods a row on a phone; doubled to beat the narrow page's rule above. */
+    [data-bazaar][data-bazaar] .bazaar-grid {
       gap: var(--s3);
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
