@@ -112,6 +112,8 @@ import {
   type DeskCommunityCard,
   type DeskCommunityCardAnswer,
   type DeskCommunityCardsAnswer,
+  type DeskLogoAnswer,
+  type DeskLogoPutAnswer,
   type DeskCommunityFieldsAnswer,
   type DeskHappeningsAnswer,
   type DeskOverview,
@@ -450,6 +452,36 @@ const BAD_WALLET = 'wallet must be a lowercase 0x address';
 const refuse = (...problems: string[]): DeskRefusal => ({ ok: false, problems });
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
+type LogoType = 'image/png' | 'image/jpeg' | 'image/webp';
+const NO_SUCH_LOGO = 'this community has no such logo';
+const BAD_LOGO = 'a logo must be a PNG, JPEG or WebP picture of at most 200 KB, sent as base64';
+const LOGO_BYTES_MAX = 204_800;
+
+/** The type a picture's first bytes say it is: a type the browser claims is never taken on trust. */
+function typeOfBytes(bytes: Uint8Array): LogoType | undefined {
+  const starts = (...values: number[]): boolean => values.every((value, at) => bytes[at] === value);
+  if (starts(0x89, 0x50, 0x4e, 0x47)) return 'image/png';
+  if (starts(0xff, 0xd8, 0xff)) return 'image/jpeg';
+  if (starts(0x52, 0x49, 0x46, 0x46) && bytes[8] === 0x57 && bytes[9] === 0x45) return 'image/webp';
+  return undefined;
+}
+
+/** A logo as the till would keep it — its type by its own bytes, its size, its key — or undefined. */
+async function readPicture(
+  contentType: unknown,
+  data: unknown,
+): Promise<{ type: LogoType; size: number; data: string; key: string } | undefined> {
+  if (typeof data !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(data) || data.length % 4 !== 0) {
+    return undefined;
+  }
+  const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
+  const type = typeOfBytes(bytes);
+  if (type === undefined || type !== contentType || bytes.length > LOGO_BYTES_MAX) return undefined;
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const key = [...digest.slice(0, 16)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  return { type, size: bytes.length, data, key };
+}
+
 /** An organization's name: only a personal account has none. */
 /** The most communities one call to `openAllCommunities` opens (the till's own cap). */
 const OPEN_ALL_MAX = 50;
@@ -780,6 +812,8 @@ export function createAccountsFixtureDesk(
    * per community, shared by every wallet's copy; a put replaces the row.
    */
   const communityCards = new Map<string, DeskCommunityCard>();
+  /** A community's uploaded logos, as the till's `community_logos`: by community, then key. */
+  const communityLogos = new Map<string, Map<string, { type: LogoType; data: string }>>();
   /** What a member published, as the till's roles view adds it: absent when nothing. */
   const publishedBy = (wallet: string): Pick<DeskMemberDetail, 'name' | 'avatar'> => {
     const profile = profiles.get(wallet);
@@ -857,6 +891,22 @@ export function createAccountsFixtureDesk(
     // The owners and the house hold every act; a member only what the base role gives.
     if (found.as === 'member' && !BASE_ACTS.includes(act)) return refuse(needs(act));
     return found;
+  };
+
+  /**
+   * Who may write a community's face: the house, with or without a team behind
+   * the community, or whoever holds `manage-organization` in `accountId`.
+   */
+  const faceDoor = (
+    wallet: unknown,
+    house: unknown,
+    accountId: unknown,
+  ): { who: string } | DeskRefusal => {
+    const asking = asker(wallet, house);
+    if ('ok' in asking) return asking;
+    if (asking.house) return { who: asking.who };
+    const found = managed(wallet, accountId, 'manage-organization', false);
+    return 'ok' in found ? found : { who: asking.who };
   };
 
   // ---- Roles: the domain's own rules (STD-051, STD-052), the till's words -------
@@ -2341,8 +2391,75 @@ export function createAccountsFixtureDesk(
         editedBy: asking.who,
         editedAt: now().toISOString(),
       };
-      communityCards.set(written.communityId, written);
+      // A card the house saves whole leaves the face its community wrote alone.
+      const before = communityCards.get(written.communityId);
+      const kept = { ...written, does: before?.does, logo: before?.logo };
+      communityCards.set(written.communityId, kept);
+      return { ok: true, card: copy(kept) };
+    },
+
+    // ---- The face, written by whoever runs the community (2026-12-04) ----
+
+    editCommunityFace: async (wallet, house, accountId, face): Promise<DeskCommunityCardAnswer> => {
+      const mayWrite = faceDoor(wallet, house, accountId);
+      if ('problems' in mayWrite) return mayWrite;
+      const { communityId, does, kind, summary, links, logo, base } = face;
+      if (logo !== null && communityLogos.get(communityId)?.has(logo) !== true) {
+        return refuse(NO_SUCH_LOGO);
+      }
+      const before = communityCards.get(communityId);
+      const written: DeskCommunityCard = {
+        communityId,
+        // A card that exists keeps its name, places and publication.
+        name: before?.name ?? base.name,
+        places: before?.places ?? base.places,
+        published: before?.published ?? base.published,
+        kind,
+        summary,
+        links,
+        does,
+        logo,
+        editedBy: mayWrite.who,
+        editedAt: now().toISOString(),
+      };
+      communityCards.set(communityId, copy(written));
+      // Saving drops the community's other pictures, as the till does.
+      for (const key of [...(communityLogos.get(communityId)?.keys() ?? [])]) {
+        if (key !== logo) communityLogos.get(communityId)?.delete(key);
+      }
       return { ok: true, card: copy(written) };
+    },
+
+    putCommunityLogo: async (
+      wallet,
+      house,
+      accountId,
+      communityId,
+      contentType,
+      data,
+    ): Promise<DeskLogoPutAnswer> => {
+      const mayWrite = faceDoor(wallet, house, accountId);
+      if ('problems' in mayWrite) return mayWrite;
+      const community = readCommunityId(communityId);
+      const picture = await readPicture(contentType, data);
+      if (community === undefined || picture === undefined) {
+        return refuse(
+          ...(community === undefined ? [COMMUNITY_CARD_PROBLEMS.community] : []),
+          ...(picture === undefined ? [BAD_LOGO] : []),
+        );
+      }
+      const own = communityLogos.get(community) ?? new Map();
+      own.set(picture.key, { type: picture.type, data: picture.data });
+      communityLogos.set(community, own);
+      return { ok: true, key: picture.key, size: picture.size };
+    },
+
+    communityLogo: async (communityId, key): Promise<DeskLogoAnswer> => {
+      const community = typeof communityId === 'string' ? communityId : '';
+      const found = typeof key === 'string' ? communityLogos.get(community)?.get(key) : undefined;
+      return found === undefined
+        ? refuse(NO_SUCH_LOGO)
+        : { ok: true, contentType: found.type, data: found.data };
     },
 
     ...agents,
