@@ -12,6 +12,8 @@
 
 import type { Adventure, Reward, Season } from '../types/season.js';
 import type { LocalizedString } from '../types/i18n.js';
+import type { ThresholdId } from '../types/seal.js';
+import { SEALS, THRESHOLDS } from './seals.js';
 
 const SEASON_ID = 'season-001';
 
@@ -509,8 +511,173 @@ export const SEASON_ONE: Season = {
   // Dates are the Oracle's to set when the pass goes on sale (OPS-016).
   startsAt: null,
   endsAt: null,
+  hasPass: true,
+  anyOrder: false,
   adventures: SEASON_ONE_ADVENTURES,
 };
+
+/**
+ * Session Zero — the four thresholds, one per guild (canon: numinia-archive
+ * lore/adventures/virtual-worlds/session-zero.md). Four escape rooms of 10–15
+ * minutes that teach the guilds and the factions; each ends in a Treasure Room
+ * with two seals. They are crossed in any order. The eight seals are
+ * reforged at the Forge of Numinia (Sycamore District) into the Cyberdog avatar.
+ *
+ * ┌────────────────────────────────────────────────────────────────────┐
+ * │ THE FOUR ROOMS' ADDRESSES GO HERE, in SESSION_ZERO_WORLD_URLS below.  │
+ * │ A room with `null` shows «En preparación» instead of «Entrar»; the    │
+ * │ moment a https:// address is put in, its page shows the button.       │
+ * └────────────────────────────────────────────────────────────────────┘
+ *
+ * Names, mottos and seals are the existing THRESHOLDS and SEALS (seals.ts),
+ * so the board, the character card and these pages say the same thing. The
+ * chest seal is the room's free reward; the platform seal (a small
+ * platforming challenge and a symbolic amount, no price fixed yet) is the
+ * premium one. Rooms and guides' lines: ja/ko pending native QA (D9 queue).
+ */
+export const SESSION_ZERO_WORLD_URLS: Readonly<Record<ThresholdId, string | null>> = {
+  'threshold-of-thought': null,
+  'threshold-of-transformation': null,
+  'threshold-of-justice': null,
+  'threshold-of-valor': null,
+};
+
+const SESSION_ZERO_ID = 'season-000';
+
+interface SessionZeroRoom {
+  readonly id: string;
+  readonly thresholdId: ThresholdId;
+  readonly guide: string;
+  readonly description: LocalizedString;
+}
+
+/** The canon's order: Thought, Transformation, Justice, Valor. */
+const SESSION_ZERO_ROOMS: readonly SessionZeroRoom[] = [
+  {
+    id: 's0-thought',
+    thresholdId: 'threshold-of-thought',
+    guide: 'Lyra',
+    description: {
+      es: 'Lyra, maestra del Consejo de Exégetas, te recibe ante «El mural de las mil voces»: cuatro piezas de piedra desordenadas y una estatua, la Sibila del Velo, que pregunta por la identidad y los valores del gremio. Ordena el mural para abrir el camino hacia el cofre.',
+      en: 'Lyra, master of the Council of Exegetes, welcomes you before “The mural of a thousand voices”: four disordered stone pieces and a statue, the Sibyl of the Veil, who asks about the guild’s identity and values. Put the mural in order to open the way to the chest.',
+      ja: '釈義者評議会の長 Lyra が「千の声の壁画」の前であなたを迎える。並びの乱れた四つの石片と、ギルドの本質と価値を問う像「ヴェールの巫女」。壁画を整えて、宝箱への道を開こう。',
+      ko: '주해자 평의회의 수장 Lyra가 「천 개의 목소리의 벽화」 앞에서 당신을 맞는다. 흐트러진 네 개의 돌조각과 길드의 정체성과 가치를 묻는 석상 「베일의 무녀」. 벽화를 맞춰 보물 상자로 가는 길을 열어라.',
+      'pt-br':
+        'Lyra, mestra do Conselho dos Exegetas, recebe você diante d’«O mural das mil vozes»: quatro peças de pedra desordenadas e uma estátua, a Sibila do Véu, que pergunta pela identidade e pelos valores da guilda. Ponha o mural em ordem para abrir o caminho até o baú.',
+    },
+  },
+  {
+    id: 's0-transformation',
+    thresholdId: 'threshold-of-transformation',
+    guide: 'Ursa',
+    description: {
+      es: 'Ursa, la Susurradora de Máquinas, te recibe en un laboratorio alquímico en ruinas, ante «El Núcleo Reanimado»: un androide oxidado al que le faltan cuatro piezas que compartan la misma resonancia. Reconstrúyelo y dale su misión.',
+      en: 'Ursa, the Whisperer of Machines, welcomes you in a ruined alchemical laboratory, before “The Reanimated Core”: a rusted android missing four pieces that share the same resonance. Rebuild it and give it its mission.',
+      ja: '機械の囁き手 Ursa が、荒れ果てた錬金術の研究室で「蘇る核」の前に迎える。同じ共鳴を持つ四つの部品が欠けた錆びたアンドロイド。組み上げて、使命を与えよう。',
+      ko: '기계의 속삭임꾼 Ursa가 폐허가 된 연금술 연구실의 「되살아난 핵」 앞에서 당신을 맞는다. 같은 공명을 지닌 부품 네 개가 빠진 녹슨 안드로이드. 조립하고 임무를 맡겨라.',
+      'pt-br':
+        'Ursa, a Sussurradora de Máquinas, recebe você num laboratório alquímico em ruínas, diante d’«O Núcleo Reanimado»: um androide enferrujado ao qual faltam quatro peças que partilhem a mesma ressonância. Reconstrua-o e dê-lhe a sua missão.',
+    },
+  },
+  {
+    id: 's0-justice',
+    thresholdId: 'threshold-of-justice',
+    guide: 'Cepheus',
+    description: {
+      es: 'Cepheus, magistrado del Consejo de Procuradores, te recibe en «El Tribunal de las Sombras»: tres vidrieras con escenas de justicia y doce estatuas encapuchadas con sus pergaminos. Encuentra las tres que casan con las vidrieras y apunta sus cetros a la puerta.',
+      en: 'Cepheus, magistrate of the Council of Procurators, welcomes you in “The Tribunal of Shadows”: three stained-glass windows with scenes of justice and twelve hooded statues holding scrolls. Find the three that match the windows and point their scepters at the gate.',
+      ja: 'プロクラトル評議会の判事 Cepheus が「影の法廷」であなたを迎える。正義の場面を描く三枚のステンドグラスと、巻物を抱えた十二体のフード姿の像。ガラスに合う三体を見つけ、その笏を扉へ向けよう。',
+      ko: '프로쿠라토르 평의회의 판사 Cepheus가 「그림자의 법정」에서 당신을 맞는다. 정의의 장면을 담은 세 장의 스테인드글라스와 두루마리를 든 열두 개의 두건 쓴 석상. 유리창과 맞는 세 석상을 찾아 그 홀을 문으로 향하게 하라.',
+      'pt-br':
+        'Cepheus, magistrado do Conselho dos Procuradores, recebe você em «O Tribunal das Sombras»: três vitrais com cenas de justiça e doze estátuas encapuzadas com seus pergaminhos. Encontre as três que combinam com os vitrais e aponte seus cetros para o portão.',
+    },
+  },
+  {
+    id: 's0-valor',
+    thresholdId: 'threshold-of-valor',
+    guide: 'Pictor',
+    description: {
+      es: 'Pictor, capitán del Consejo de Centinelas, te recibe en una cámara circular bajo «El Reloj de las Dos Guardias»: un reloj sin manecillas entre un serafín que protege y un arcángel que guía. Reúne los principios de cada figura y coloca las manecillas en su hora.',
+      en: 'Pictor, captain of the Council of Sentinels, welcomes you in a circular chamber under “The Clock of the Two Watches”: a clock without hands between a seraph who protects and an archangel who guides. Gather each figure’s principles and set the hands to their hour.',
+      ja: 'センチネル評議会の隊長 Pictor が、円形の間の「二つの見張りの時計」の下であなたを迎える。針のない時計と、守る熾天使、導く大天使。それぞれの原則を集め、針を正しい刻に合わせよう。',
+      ko: '센티넬 평의회의 대장 Pictor가 원형 방의 「두 파수의 시계」 아래에서 당신을 맞는다. 바늘 없는 시계, 지키는 세라핌과 이끄는 대천사. 각 상의 원칙을 모아 바늘을 제 시각에 맞춰라.',
+      'pt-br':
+        'Pictor, capitão do Conselho dos Sentinelas, recebe você numa câmara circular sob «O Relógio das Duas Guardas»: um relógio sem ponteiros entre um serafim que protege e um arcanjo que guia. Reúna os princípios de cada figura e ponha os ponteiros na sua hora.',
+    },
+  },
+];
+
+function room(entry: SessionZeroRoom, index: number): Adventure {
+  const threshold = THRESHOLDS.find((candidate) => candidate.id === entry.thresholdId);
+  if (threshold === undefined) throw new Error(`No threshold ${entry.thresholdId}`);
+  const rewards = SEALS.filter((seal) => seal.thresholdId === entry.thresholdId).map((seal) =>
+    reward(
+      seal.id,
+      // The chest seal is the free one; the platforming seal (symbolic amount) is the premium one.
+      seal.obtainedBy === 'chest' ? 'free' : 'premium',
+      seal.name,
+      seal.description,
+    ),
+  );
+  return {
+    id: entry.id,
+    seasonId: SESSION_ZERO_ID,
+    order: index + 1,
+    name: threshold.name,
+    description: entry.description,
+    worldUrl: SESSION_ZERO_WORLD_URLS[entry.thresholdId],
+    requiresPass: false,
+    // «The duration of each challenge ranges between 10–15 minutes» — the longest, for the summary.
+    durationMinutes: 15,
+    // The canon sets no difficulty; a tutorial's gentlest figure. The pages do not show it.
+    difficulty: 1,
+    puzzle: 'escape-room',
+    thresholdId: entry.thresholdId,
+    guide: entry.guide,
+    rewards,
+  };
+}
+
+export const SEASON_ZERO_ADVENTURES: readonly Adventure[] = SESSION_ZERO_ROOMS.map(room);
+
+export const SEASON_ZERO: Season = {
+  id: SESSION_ZERO_ID,
+  status: 'upcoming',
+  name: {
+    es: 'Sesión Cero — Los Cuatro Umbrales',
+    en: 'Session Zero — The Four Thresholds',
+    ja: 'セッション・ゼロ — 四つの門',
+    ko: '세션 제로 — 네 개의 문',
+    'pt-br': 'Sessão Zero — Os Quatro Umbrais',
+  },
+  description: {
+    es: 'Cuatro umbrales, uno por gremio, que enseñan los gremios y las facciones de Numinia. Cruza cada uno, en el orden que quieras, y llévate sus dos sellos.',
+    en: 'Four thresholds, one per guild, that teach the guilds and factions of Numinia. Cross each one in any order and take its two seals.',
+    ja: 'ヌミニアのギルドと派閥を学ぶ、ギルドごとの四つの門。好きな順に越えて、それぞれの二つの印章を手に入れよう。',
+    ko: '누미니아의 길드와 파벌을 알려 주는, 길드마다 하나씩 네 개의 문. 원하는 순서로 넘어 각각의 인장 두 개를 얻어라.',
+    'pt-br':
+      'Quatro umbrais, um por guilda, que ensinam as guildas e as facções de Numinia. Atravesse cada um na ordem que quiser e leve seus dois selos.',
+  },
+  // No dates: the Oracle sets them (the platform never invents time).
+  startsAt: null,
+  endsAt: null,
+  hasPass: false,
+  anyOrder: true,
+  adventures: SEASON_ZERO_ADVENTURES,
+};
+
+/** Every season, in the order the Seasons page offers them: the entrance first. */
+export const SEASONS: readonly Season[] = [SEASON_ZERO, SEASON_ONE];
+
+/** The season with this id, or undefined. */
+export function seasonById(id: string): Season | undefined {
+  return SEASONS.find((season) => season.id === id);
+}
+
+/** The season an adventure belongs to, or undefined. */
+export function seasonOfAdventure(adventureId: string): Season | undefined {
+  return SEASONS.find((season) => season.adventures.some((door) => door.id === adventureId));
+}
 
 /** Total minutes to play every adventure of a season, for the page's summary line. */
 export function seasonMinutes(season: Season): number {

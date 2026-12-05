@@ -11,7 +11,7 @@
 import type { APIRoute } from 'astro';
 import { createPublicClient, defineChain, http } from 'viem';
 import { base, baseSepolia } from 'viem/chains';
-import { SEASON_ONE, type RewardToken } from '@numinia/domain';
+import { SEASON_ONE, seasonById, type RewardToken } from '@numinia/domain';
 import { viewerFrom } from '../../../lib/lap/gate';
 import { runtimeEnv } from '../../../lib/runtime-env';
 import {
@@ -69,31 +69,41 @@ const readChain: BalanceReader = async (owner, tokens) => {
   return out;
 };
 
-export const GET: APIRoute = async ({ cookies }) => {
+export const GET: APIRoute = async ({ cookies, url }) => {
+  // `?season=<id>` names the season (Session Zero is season-000); none means Season I,
+  // as before. An id that is no season is a mistake of the caller, not an empty answer.
+  const season = seasonById(url.searchParams.get('season') ?? SEASON_ONE.id);
+  if (season === undefined) {
+    return Response.json(
+      { error: 'unknown season' },
+      { status: 400, headers: { 'cache-control': 'private, no-store' } },
+    );
+  }
   const viewer = await viewerFrom(cookies);
   const holdings =
     viewer && /^0x[0-9a-fA-F]{40}$/.test(viewer.address)
       ? await holdingsOf(
           viewer.address as `0x${string}`,
-          SEASON_ONE,
-          passTokenFrom(runtimeEnv()),
+          season,
+          season.hasPass ? passTokenFrom(runtimeEnv()) : null,
           readChain,
         )
       : NOBODY;
-  const states = doorStates(SEASON_ONE, holdings);
+  const states = doorStates(season, holdings);
   const gated = holdings.hasPass
     ? Object.fromEntries(
-        SEASON_ONE.adventures
+        season.adventures
           .filter((door) => door.requiresPass && GATED_WORLD_URLS[door.id])
           .map((door) => [door.id, GATED_WORLD_URLS[door.id]]),
       )
     : {};
   return Response.json(
     {
+      season: season.id,
       signedIn: viewer !== null,
       hasPass: holdings.hasPass,
       held: [...holdings.held],
-      doors: SEASON_ONE.adventures.map((door, i) => ({ id: door.id, state: states[i] })),
+      doors: season.adventures.map((door, i) => ({ id: door.id, state: states[i] })),
       gated,
     },
     { headers: { 'cache-control': 'private, no-store' } },
