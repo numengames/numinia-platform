@@ -1095,3 +1095,62 @@ test.describe('t_a856c570: the house renames an existing world, and it persists'
     await expect(page.locator(`[data-world="${world}"] h3`)).toHaveText('La Reserva Nueva');
   });
 });
+
+test.describe('the worlds room wears the bar and the head of every list', () => {
+  test('the box narrows, the fold filters, the views switch and the head orders', async ({
+    page,
+    context,
+  }) => {
+    await signIn(context, HOUSE, 'oracle');
+    const state = await fleetState(page);
+    await page.goto(room());
+    const panel = page.locator('[data-worlds-panel]');
+    const bar = panel.locator('[data-list-bar]');
+    await expect(bar).toBeVisible();
+    await expect(bar.locator('[data-view="cards"]')).toHaveAttribute('aria-pressed', 'true');
+    const cards = panel.locator('article.mundo');
+    await expect(cards.first()).toBeVisible();
+    const all = await cards.count();
+    expect(all).toBeGreaterThan(2);
+
+    // The box narrows by what is typed.
+    const wanted = state.ids[0] ?? '';
+    await bar.getByRole('searchbox').fill(wanted);
+    await expect(panel.locator(`article.mundo[data-world="${wanted}"]`)).toBeVisible();
+    expect(await cards.count()).toBeLessThan(all);
+    await bar.getByRole('searchbox').fill('');
+    await expect(cards).toHaveCount(all);
+
+    // The fold keeps the worlds in one state.
+    await bar.locator('summary').click();
+    const option = bar
+      .locator('.filtro-opciones [data-metric="worlds-filter"]:not([data-filter-value="all"])')
+      .first();
+    const kept = (await option.getAttribute('data-filter-value')) ?? '';
+    await option.click();
+    await expect(bar.locator('.filtro-opciones')).toBeHidden();
+    const statuses = await cards.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute('data-status')),
+    );
+    expect(statuses.length).toBeGreaterThan(0);
+    expect(statuses.every((status) => status === kept)).toBe(true);
+    await bar.locator('summary').click();
+    await bar.locator('[data-filter-value="all"]').click();
+    await expect(cards).toHaveCount(all);
+
+    // The list: a head whose names put the rows in order, a second press turns them round.
+    await bar.locator('[data-view="list"]').click();
+    const head = panel.locator('th .lista-orden', { hasText: 'Mundo' });
+    await head.click();
+    await expect(head.locator('xpath=..')).toHaveAttribute('aria-sort', 'ascending');
+    const names = () => panel.locator('tbody .fila-mundo .nombre').allInnerTexts();
+    const byName = (a: string, b: string): number =>
+      a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+    const up = await names();
+    expect(up).toEqual([...up].sort(byName));
+    await head.click();
+    await expect(head.locator('xpath=..')).toHaveAttribute('aria-sort', 'descending');
+    const down = await names();
+    expect(down).toEqual([...down].sort(byName).reverse());
+  });
+});

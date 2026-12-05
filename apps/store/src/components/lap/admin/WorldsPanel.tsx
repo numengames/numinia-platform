@@ -46,6 +46,16 @@ import {
   type RecipeState,
 } from '../../../lib/fleet';
 import { openAllCommunities } from '../../../lib/org-choices';
+import { inOrder, type OrderValue } from '../../../lib/list-order';
+import type { ListHeadWords } from '../../../i18n/list-head';
+import {
+  FilterFold,
+  FilterGroup,
+  FilterOption,
+  SearchBox,
+  ViewSwitch,
+  type Order,
+} from './ListControls';
 import { counted, homesByWorld, loadHomes, namesByWorld, worldHref } from '../../../lib/mundos';
 import {
   ENGINE_NAMES,
@@ -97,6 +107,7 @@ import {
   type TransferAction,
   type TransferView,
   type WorldAction,
+  type WorldColumn,
 } from './WorldViews';
 import { hashZip } from './zip-hash';
 
@@ -127,6 +138,14 @@ type Panel =
 
 type View = 'cards' | 'list' | 'servers';
 
+/** What a world reads as in a column of the list's head. */
+const worldValue = (row: WorldRow, column: WorldColumn, room: WorldsRoomMessages): OrderValue =>
+  column === 'world'
+    ? row.title
+    : column === 'state'
+      ? room.status[row.status]
+      : (rowPlace(row)?.domain ?? null);
+
 /** A zip this tab is bringing back as a world: its slot, its file, and how far it got. */
 interface Transfer {
   readonly ticket: ImportTicket;
@@ -143,7 +162,6 @@ interface Transfer {
   readonly told: boolean;
 }
 
-const VIEWS: readonly View[] = ['cards', 'list', 'servers'];
 const STATUS_ORDER: readonly WorldStatus[] = [
   'running',
   'unreachable',
@@ -659,6 +677,7 @@ export function WorldsPanel({
   locale,
   sessionHref,
   covers,
+  list,
 }: {
   labels: WorldsLabels;
   room: WorldsRoomMessages;
@@ -669,9 +688,12 @@ export function WorldsPanel({
   sessionHref: string;
   /** Each community's picture by its till account: a world of it with no picture of its own wears it. */
   covers?: Readonly<Record<string, string>>;
+  /** The words every list of the site shares: its bar, its views, its head. */
+  list: ListHeadWords;
 }) {
   const [panel, setPanel] = useState<Panel>({ at: 'loading' });
   const [view, setView] = useState<View>('cards');
+  const [order, setOrder] = useState<Order<WorldColumn> | null>(null);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [server, setServer] = useState('');
@@ -1234,11 +1256,6 @@ export function WorldsPanel({
     made: versionJobs.made,
   };
   const onRename = (row: WorldRow): void => setRenaming({ id: row.id, title: row.title });
-  const viewName: Readonly<Record<View, string>> = {
-    cards: room.views.cards,
-    list: room.views.list,
-    servers: room.views.servers,
-  };
   // Before signing for a machine that is not obeying, say so: the request will wait in its queue.
   const notObeying = (alias: string): string | null => {
     const summary = fleet.machines.find((machine) => machine.alias === alias);
@@ -1269,7 +1286,14 @@ export function WorldsPanel({
     (transfer) => known.find((row) => row.id === transfer.ticket.world) ?? arrivingRow(transfer),
   );
   const pinnedIds = new Set(pinned.map((row) => row.id));
-  const shown = [...pinned, ...visible.filter((row) => !pinnedIds.has(row.id))];
+  // The list view's head puts the rest in order; the cards keep the room's own.
+  const others = visible.filter((row) => !pinnedIds.has(row.id));
+  const shown = [
+    ...pinned,
+    ...(view === 'list' && order !== null
+      ? inOrder(others, (row) => worldValue(row, order.key, room), order.down)
+      : others),
+  ];
   const transferViews = new Map<string, TransferView>(
     transfers.map((transfer) => [
       transfer.ticket.world,
@@ -1412,90 +1436,126 @@ export function WorldsPanel({
       <FleetEngineBanner fleet={fleet} room={room} onAction={onAction} />
       <Machines fleet={fleet} room={room} />
 
-      <div className="controles">
-        <label className="buscar">
-          <span className="visually-hidden">{room.search}</span>
-          <input
-            type="search"
-            placeholder={room.search}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            data-metric="worlds-search"
-          />
-        </label>
-        {servers.length > 1 && (
-          <label className="servidor">
-            <span className="visually-hidden">{room.serverFilter}</span>
-            <select
-              value={server}
-              onChange={(event) => setServer(event.target.value)}
-              data-metric="worlds-server"
-            >
-              <option value="">{room.allServers}</option>
-              {servers.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {homeOptions.length > 0 && (
-          <label className="organizacion">
-            <span className="visually-hidden">{room.homeFilter}</span>
-            <select
-              value={home}
-              onChange={(event) => setHome(event.target.value)}
-              data-metric="worlds-home-filter"
-            >
-              <option value="">{room.allHomes}</option>
-              {homeOptions.map((option) => (
-                <option key={option.accountId} value={option.accountId}>
-                  {option.accountName}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <div className="vistas" role="group" aria-label={room.views.label}>
-          {VIEWS.map((candidate) => (
-            <button
-              key={candidate}
-              type="button"
-              aria-pressed={view === candidate}
-              onClick={() => setView(candidate)}
-              data-metric="worlds-view"
-            >
-              {viewName[candidate]}
-            </button>
-          ))}
-        </div>
+      <div className="lista-barra" data-list-bar>
+        <SearchBox
+          label={room.search}
+          placeholder={room.search}
+          value={query}
+          onChange={setQuery}
+          metric="worlds-search"
+        />
+        <FilterFold
+          label={list.filterLabel}
+          chosen={
+            [
+              status === 'all' ? null : room.status[status],
+              server === '' ? null : server,
+              homeOptions.find((option) => option.accountId === home)?.accountName ?? null,
+            ]
+              .filter((name) => name !== null)
+              .join(' · ') || list.filterAll
+          }
+          metric="worlds-filter-open"
+        >
+          {(close) => (
+            <>
+              {rows.length > 0 && (
+                <>
+                  <FilterGroup label={list.state} />
+                  <FilterOption
+                    label={`${room.allStates} (${rows.length})`}
+                    pressed={status === 'all'}
+                    value="all"
+                    onPick={() => {
+                      setStatus('all');
+                      close();
+                    }}
+                    metric="worlds-filter"
+                  />
+                  {present.map((candidate) => (
+                    <FilterOption
+                      key={candidate}
+                      label={`${room.status[candidate]} (${rows.filter((row) => row.status === candidate).length})`}
+                      pressed={status === candidate}
+                      value={candidate}
+                      onPick={() => {
+                        setStatus(candidate);
+                        close();
+                      }}
+                      metric="worlds-filter"
+                    />
+                  ))}
+                </>
+              )}
+              {servers.length > 1 && (
+                <>
+                  <FilterGroup label={room.serverFilter} />
+                  <FilterOption
+                    label={room.allServers}
+                    pressed={server === ''}
+                    onPick={() => {
+                      setServer('');
+                      close();
+                    }}
+                    metric="worlds-server"
+                  />
+                  {servers.map((name) => (
+                    <FilterOption
+                      key={name}
+                      label={name}
+                      pressed={server === name}
+                      value={name}
+                      onPick={() => {
+                        setServer(name);
+                        close();
+                      }}
+                      metric="worlds-server"
+                    />
+                  ))}
+                </>
+              )}
+              {homeOptions.length > 0 && (
+                <>
+                  <FilterGroup label={room.homeFilter} />
+                  <FilterOption
+                    label={room.allHomes}
+                    pressed={home === ''}
+                    onPick={() => {
+                      setHome('');
+                      close();
+                    }}
+                    metric="worlds-home-filter"
+                  />
+                  {homeOptions.map((option) => (
+                    <FilterOption
+                      key={option.accountId}
+                      label={option.accountName}
+                      pressed={home === option.accountId}
+                      value={option.accountId}
+                      onPick={() => {
+                        setHome(option.accountId);
+                        close();
+                      }}
+                      metric="worlds-home-filter"
+                    />
+                  ))}
+                </>
+              )}
+            </>
+          )}
+        </FilterFold>
+        <ViewSwitch
+          label={room.views.label}
+          views={[
+            { key: 'cards', label: list.viewGrid, glyph: 'squares-four' },
+            { key: 'list', label: room.views.list, glyph: 'list' },
+            { key: 'servers', label: room.views.servers, glyph: 'desktop' },
+          ]}
+          value={view}
+          onChange={setView}
+          metric="worlds-view"
+        />
       </div>
-
-      {rows.length > 0 && (
-        <div className="filtros">
-          <button
-            type="button"
-            aria-pressed={status === 'all'}
-            onClick={() => setStatus('all')}
-            data-metric="worlds-filter"
-          >
-            {room.allStates} ({rows.length})
-          </button>
-          {present.map((candidate) => (
-            <button
-              key={candidate}
-              type="button"
-              aria-pressed={status === candidate}
-              data-status={candidate}
-              onClick={() => setStatus(candidate)}
-              data-metric="worlds-filter"
-            >
-              {room.status[candidate]} ({rows.filter((row) => row.status === candidate).length})
-            </button>
-          ))}
-        </div>
-      )}
 
       {fleetReady && (
         <div className="casas-barra" data-open-all-bar>
@@ -1599,6 +1659,7 @@ export function WorldsPanel({
           transfers={transferViews}
           onTransfer={onTransfer}
           placement={placement}
+          head={{ order, onOrder: setOrder, sortBy: list.sortBy }}
         />
       )}
       {shown.length > 0 && view === 'servers' && (

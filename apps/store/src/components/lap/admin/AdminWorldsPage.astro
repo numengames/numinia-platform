@@ -12,6 +12,8 @@ import { signInHref } from '../../../lib/app-nav';
 import { communityAccountId } from '../../../lib/community-teams';
 import { COMMUNITIES } from '../../communities/register';
 import LapShell from '../LapShell.astro';
+import { LIST_HEAD_UI } from '../../../i18n/list-head';
+import '../../../styles/list-bar.css';
 import { WorldsPanel } from './WorldsPanel';
 
 interface Props {
@@ -55,6 +57,7 @@ const covers = Object.fromEntries(
     locale={locale}
     sessionHref={sessionHref}
     covers={covers}
+    list={LIST_HEAD_UI[locale]}
   />
 </LapShell>
 
@@ -102,7 +105,7 @@ const covers = Object.fromEntries(
   }
 
   /* Toggles (views, filters, card picker) — the actions use the house .btn */
-  [data-worlds-panel] button:not(.btn) {
+  [data-worlds-panel] button:not(.btn, .lista-barra button) {
     display: inline-flex;
     align-items: center;
     gap: var(--s1);
@@ -120,7 +123,7 @@ const covers = Object.fromEntries(
       border-color 120ms var(--ciclo),
       color 120ms var(--ciclo);
   }
-  [data-worlds-panel] button:not(.btn):not([aria-pressed='true']):hover:not(:disabled) {
+  [data-worlds-panel] button:not(.btn, .lista-barra button):not([aria-pressed='true']):hover:not(:disabled) {
     background: var(--elevada);
   }
   [data-worlds-panel] a.btn {
@@ -188,18 +191,7 @@ const covers = Object.fromEntries(
     color: var(--coral);
   }
 
-  /* Controls */
-  [data-worlds-panel] .controles {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s3);
-    margin-bottom: var(--s3);
-  }
-  [data-worlds-panel] .buscar {
-    flex: 1 1 16rem;
-  }
-  [data-worlds-panel] input[type='search'],
+  /* Controls: the bar every list of the site wears (styles/list-bar.css); only the room's selects are its own. */
   [data-worlds-panel] select {
     width: 100%;
     min-height: 44px;
@@ -209,40 +201,6 @@ const covers = Object.fromEntries(
     background: var(--fondo);
     border: 1px solid var(--linea-f);
     border-radius: var(--radio-control);
-  }
-  [data-worlds-panel] .vistas {
-    display: inline-flex;
-    border: 1px solid var(--linea-f);
-    border-radius: var(--radio-control);
-    overflow: hidden;
-  }
-  [data-worlds-panel] .vistas button {
-    min-height: 42px;
-    border: none;
-    border-radius: 0;
-  }
-  [data-worlds-panel] .vistas button + button {
-    border-left: 1px solid var(--linea-f);
-  }
-  [data-worlds-panel] .vistas button[aria-pressed='true'],
-  [data-worlds-panel] .filtros button[aria-pressed='true'] {
-    color: var(--fondo);
-    background: var(--texto);
-    border-color: var(--texto);
-  }
-  [data-worlds-panel] .filtros {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-    margin-bottom: var(--s4);
-  }
-  [data-worlds-panel] .filtros button {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.05em;
-    min-height: 32px;
-    padding: 4px var(--s3);
-    color: var(--texto-2);
   }
   [data-worlds-panel] .vacio {
     padding: var(--s5) 0;
@@ -1194,12 +1152,17 @@ const covers = Object.fromEntries(
     [data-worlds-panel] .trio {
       grid-template-columns: 1fr;
     }
-    [data-worlds-panel] .vistas {
-      width: 100%;
+    [data-worlds-panel] .lista-barra .vista {
+      margin-left: 0;
     }
-    [data-worlds-panel] .vistas button {
-      flex: 1;
-      justify-content: center;
+    [data-worlds-panel] .lista-barra .vista button {
+      padding: 6px 12px;
+      font-size: 0;
+      gap: 0;
+    }
+    [data-worlds-panel] .lista-barra .vista button[aria-pressed='true'] {
+      font-size: 0.85rem;
+      gap: 6px;
     }
   }
 </style>

@@ -28,12 +28,36 @@ import {
   seenAt,
   type CitizensSheet,
 } from '../../../lib/census-list';
+import type { ListHeadWords } from '../../../i18n/list-head';
+import { inOrder, type OrderValue } from '../../../lib/list-order';
 import { pageSessionClient } from '../../../lib/island-session';
 import { LunaEspera } from '../../chrome/LunaEspera';
 import { PeopleGlyph } from '../../panel/PeopleGlyph';
 import { accountOf, choicesNotJoined } from '../../../lib/org-choices';
 import { OrgOptions } from './OrgOptions';
+import {
+  FilterFold,
+  FilterOption,
+  SearchBox,
+  SortHead,
+  ViewSwitch,
+  type Order,
+} from './ListControls';
 import { readTeams, type Teams } from './org-teams';
+
+/** What the list is put in order by, from its head. */
+type SortKey = 'person' | 'first' | 'last' | 'organizations';
+
+const sortValue = (person: Citizen, key: SortKey): OrderValue =>
+  key === 'person'
+    ? personLines(person).title
+    : key === 'first'
+      ? Date.parse(person.firstSeenAt)
+      : key === 'last'
+        ? Date.parse(person.lastSeenAt)
+        : person.organizations;
+
+import { WorldGlyph } from './WorldGlyph';
 
 type Sheet = { readonly at: 'waiting' } | { readonly at: 'loading' } | CitizensSheet;
 
@@ -77,15 +101,22 @@ export function CitizensList({
   locale,
   words,
   problems,
+  list,
 }: {
   readonly locale: SupportedLocale;
   readonly words: CensusListMessages;
   /** The Saldo panel's sentences for the till's refusals: an add that is refused says why. */
   readonly problems: SaldoMessages['problems'];
+  /** The words every list of the site shares: its bar, its views, its head. */
+  readonly list: ListHeadWords;
 }) {
   const [house, setHouse] = useState(false);
   const [sheet, setSheet] = useState<Sheet>({ at: 'waiting' });
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<Order<SortKey> | null>(null);
+  // Every list of the site opens as a grid; the rows are one press away.
+  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [belongs, setBelongs] = useState<'all' | 'with' | 'without'>('all');
   const [more, setMore] = useState(false);
   const [status, setStatus] = useState('');
   const [adding, setAdding] = useState<Citizen | null>(null);
@@ -234,24 +265,94 @@ export function CitizensList({
   };
 
   const who = adding === null ? '' : personLines(adding).title;
+  // What the bar leaves of the page read, in the head's order.
+  const kept =
+    sheet.at !== 'ready'
+      ? []
+      : sheet.people.filter(
+          (person) => belongs === 'all' || (belongs === 'with') === person.organizations > 0,
+        );
+  const people =
+    sort === null ? kept : inOrder(kept, (person) => sortValue(person, sort.key), sort.down);
+  const actions = (person: Citizen, title: string) => (
+    <>
+      <button
+        type="button"
+        className="btn btn-silencioso"
+        aria-label={fill(words.copyLabel, { who: title })}
+        onClick={() => void copy(person)}
+        data-metric="census-citizen-copy"
+      >
+        {words.copy}
+      </button>
+      <button
+        type="button"
+        className="btn btn-fantasma btn-icono"
+        aria-label={fill(words.addLabel, { who: title })}
+        data-tip={words.add}
+        onClick={(event) => open(person, event.currentTarget)}
+        data-metric="census-citizen-add"
+      >
+        <WorldGlyph name="user-plus" />
+      </button>
+    </>
+  );
 
   return (
     <div className="censo-lista" data-citizens-list>
-      <div className="censo-buscar">
-        <label htmlFor="censo-buscar">{words.searchLabel}</label>
-        <input
+      <div className="lista-barra" data-list-bar>
+        <SearchBox
           id="censo-buscar"
-          type="search"
-          value={query}
+          label={words.searchLabel}
           placeholder={words.searchPlaceholder}
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={100}
-          onChange={(event) => setQuery(event.target.value)}
-          data-metric="census-citizens-search"
+          value={query}
+          onChange={setQuery}
+          metric="census-citizens-search"
+        />
+        <FilterFold
+          label={list.filterLabel}
+          chosen={
+            belongs === 'all'
+              ? list.filterAll
+              : belongs === 'with'
+                ? list.withOrganization
+                : list.withoutOrganization
+          }
+          metric="census-citizens-filter-open"
+        >
+          {(close) =>
+            (
+              [
+                ['all', list.filterAll],
+                ['with', list.withOrganization],
+                ['without', list.withoutOrganization],
+              ] as const
+            ).map(([key, label]) => (
+              <FilterOption
+                key={key}
+                label={label}
+                value={key}
+                pressed={belongs === key}
+                onPick={() => {
+                  setBelongs(key);
+                  close();
+                }}
+                metric="census-citizens-filter"
+              />
+            ))
+          }
+        </FilterFold>
+        <ViewSwitch
+          label={list.viewLabel}
+          views={[
+            { key: 'grid', label: list.viewGrid, glyph: 'squares-four' },
+            { key: 'list', label: list.viewList, glyph: 'list' },
+          ]}
+          value={view}
+          onChange={setView}
+          metric="census-citizens-view"
         />
       </div>
-
       <p className="censo-estado" role="status" data-citizens-status>
         {status}
       </p>
@@ -278,85 +379,118 @@ export function CitizensList({
       {sheet.at === 'ready' && sheet.people.length === 0 && (
         <p className="estado">{query.trim() === '' ? words.empty : words.noMatch}</p>
       )}
-      {sheet.at === 'ready' && sheet.people.length > 0 && (
+      {sheet.at === 'ready' && sheet.people.length > 0 && people.length === 0 && (
+        <p className="estado">{words.noMatch}</p>
+      )}
+      {sheet.at === 'ready' && people.length > 0 && (
         <>
           <p className="censo-cuenta">
-            {fill(words.count, { shown: String(sheet.people.length), total: String(sheet.total) })}
+            {fill(words.count, { shown: String(people.length), total: String(sheet.total) })}
           </p>
-          <div className="censo-tabla" role="region" aria-label={words.title} tabIndex={0}>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{words.columns.person}</th>
-                  <th scope="col">{words.columns.first}</th>
-                  <th scope="col">{words.columns.last}</th>
-                  <th scope="col">{words.columns.organizations}</th>
-                  <th scope="col">
-                    <span className="sr-only">{words.columns.actions}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {sheet.people.map((person) => {
-                  const lines = personLines(person);
-                  return (
-                    <tr key={person.wallet} data-citizen={person.wallet}>
-                      <td>
-                        <span className="censo-persona">
-                          <Face person={person} />
-                          <span className="censo-quien">
-                            <span className={lines.sub === null ? 'mono' : 'censo-nombre'}>
-                              {lines.title}
-                            </span>
-                            {lines.sub !== null && (
-                              <span className="mono censo-sub">{lines.sub}</span>
-                            )}
-                          </span>
+          {view === 'grid' && (
+            <ul className="censo-rejilla" data-citizens-grid>
+              {people.map((person) => {
+                const lines = personLines(person);
+                return (
+                  <li key={person.wallet} data-citizen={person.wallet}>
+                    <span className="censo-persona">
+                      <Face person={person} />
+                      <span className="censo-quien">
+                        <span className={lines.sub === null ? 'mono' : 'censo-nombre'}>
+                          {lines.title}
                         </span>
-                      </td>
-                      <td data-label={words.columns.first}>
-                        <time dateTime={person.firstSeenAt}>
-                          {seenAt(person.firstSeenAt, locale)}
-                        </time>
-                      </td>
-                      <td data-label={words.columns.last}>
+                        {lines.sub !== null && <span className="mono censo-sub">{lines.sub}</span>}
+                      </span>
+                    </span>
+                    <dl>
+                      <dt>{words.columns.last}</dt>
+                      <dd>
                         <time dateTime={person.lastSeenAt}>
                           {seenAt(person.lastSeenAt, locale)}
                         </time>
-                      </td>
-                      <td
-                        className="censo-num"
-                        data-label={words.columns.organizations}
-                        data-citizen-orgs
-                      >
+                      </dd>
+                      <dt>{words.columns.organizations}</dt>
+                      <dd className="censo-num" data-citizen-orgs>
                         {person.organizations}
-                      </td>
-                      <td className="censo-acciones">
-                        <button
-                          type="button"
-                          className="btn btn-silencioso"
-                          aria-label={fill(words.copyLabel, { who: lines.title })}
-                          onClick={() => void copy(person)}
-                          data-metric="census-citizen-copy"
+                      </dd>
+                    </dl>
+                    <div className="censo-acciones">{actions(person, lines.title)}</div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {view === 'list' && (
+            <div className="censo-tabla" role="region" aria-label={words.title} tabIndex={0}>
+              <table>
+                <thead>
+                  <tr>
+                    {(
+                      [
+                        ['person', words.columns.person],
+                        ['first', words.columns.first],
+                        ['last', words.columns.last],
+                        ['organizations', words.columns.organizations],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <SortHead
+                        key={key}
+                        column={key}
+                        label={label}
+                        sortBy={list.sortBy}
+                        order={sort}
+                        onOrder={setSort}
+                        metric="census-citizens-sort"
+                      />
+                    ))}
+                    <th scope="col">
+                      <span className="sr-only">{words.columns.actions}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {people.map((person) => {
+                    const lines = personLines(person);
+                    return (
+                      <tr key={person.wallet} data-citizen={person.wallet}>
+                        <td>
+                          <span className="censo-persona">
+                            <Face person={person} />
+                            <span className="censo-quien">
+                              <span className={lines.sub === null ? 'mono' : 'censo-nombre'}>
+                                {lines.title}
+                              </span>
+                              {lines.sub !== null && (
+                                <span className="mono censo-sub">{lines.sub}</span>
+                              )}
+                            </span>
+                          </span>
+                        </td>
+                        <td data-label={words.columns.first}>
+                          <time dateTime={person.firstSeenAt}>
+                            {seenAt(person.firstSeenAt, locale)}
+                          </time>
+                        </td>
+                        <td data-label={words.columns.last}>
+                          <time dateTime={person.lastSeenAt}>
+                            {seenAt(person.lastSeenAt, locale)}
+                          </time>
+                        </td>
+                        <td
+                          className="censo-num"
+                          data-label={words.columns.organizations}
+                          data-citizen-orgs
                         >
-                          {words.copy}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-fantasma"
-                          aria-label={fill(words.addLabel, { who: lines.title })}
-                          onClick={(event) => open(person, event.currentTarget)}
-                          data-metric="census-citizen-add"
-                        >
-                          {words.add}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          {person.organizations}
+                        </td>
+                        <td className="censo-acciones">{actions(person, lines.title)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
           {sheet.next !== null && (
             <button
               type="button"
