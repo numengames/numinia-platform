@@ -164,7 +164,7 @@ export interface Community {
    * asset binaries): the page loads it through the media proxy, and without it
    * the cover keeps the flat mark.
    */
-  readonly model: string | undefined;
+  readonly model?: string | undefined;
   readonly weekly: readonly WeeklyRitual[];
   /** Its 3D home, once it has one. */
   readonly sede: Sede | undefined;
