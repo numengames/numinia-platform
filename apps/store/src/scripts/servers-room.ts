@@ -6,6 +6,7 @@
  * filters whatever is drawn. Text is only ever set as text.
  */
 import type { ServersWords as RoomWords } from '../i18n/servers';
+import { buildCard } from './card-dom';
 import {
   serverCards,
   serverSearch,
@@ -252,6 +253,7 @@ function icon(name: string): Node {
 
 interface Piece {
   readonly classes: string;
+  readonly size: 'list' | 'short';
   readonly cover: HTMLElement | null;
   readonly state: HTMLElement;
   readonly kind: (string | HTMLElement)[];
@@ -265,32 +267,22 @@ interface Piece {
   readonly note: string | null;
 }
 
-/**
- * The platform's one card (chrome/Card.astro, styles/card.css), built in the
- * browser: the same parts in the same order as a card the page is built with.
- */
+/** A server or one of its worlds, as the platform's one card (scripts/card-dom.ts). */
 function piece(p: Piece): HTMLElement {
-  const card = el('article', `tarjeta pieza srv ${p.classes}`.trim());
-  if (p.cover) card.append(p.cover);
-  const marks = el('span', 'fila marcas');
-  marks.append(p.state);
-  const body = el('div', 'cuerpo');
-  const kind = el('span', 'tipo');
-  kind.append(...p.kind);
-  const name = el('h3', 'nombre');
-  name.append(p.name);
-  const fact = el('span', 'dato');
-  fact.append(icon(p.factIcon), el('span', '', p.fact));
-  const foot = el('span', 'pie');
-  const live = el('span', 'pie-vivo');
-  live.append(icon('users'), el('span', '', p.inside));
-  foot.append(live);
-  if (p.act) foot.append(p.act);
-  body.append(kind, name, fact, el('p', 'desc', p.text));
   if (p.note !== null) p.state.title = p.note;
-  body.append(foot);
-  card.append(marks, body);
-  return card;
+  return buildCard({
+    classes: `srv ${p.classes}`.trim(),
+    size: p.size,
+    cover: p.cover,
+    marks: [p.state],
+    kind: p.kind,
+    name: p.name,
+    factIcon: icon(p.factIcon),
+    fact: p.fact,
+    text: p.text,
+    foot: [icon('users'), el('span', '', p.inside)],
+    act: p.act,
+  });
 }
 
 function serverCard(card: ServerCard, w: ServersWords): HTMLElement {
@@ -330,6 +322,7 @@ function serverCard(card: ServerCard, w: ServersWords): HTMLElement {
   cover.append(serverChart(card, w));
   const link = piece({
     classes: 'srv-servidor',
+    size: 'list',
     cover,
     state,
     kind,
@@ -357,7 +350,8 @@ function worldCard(world: ServerWorld, w: ServersWords): HTMLElement {
   enter.rel = 'noopener';
   enter.dataset.metric = 'servers-world-open';
   const card = piece({
-    classes: 'corta',
+    classes: '',
+    size: 'short',
     cover: null,
     state,
     kind: [w.kindWorld],

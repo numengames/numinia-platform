@@ -27,6 +27,7 @@ import {
   type WorldRow,
 } from '../../../lib/worlds';
 import { communityCover } from '../../../lib/world-index';
+import { Card, CardCover } from '../../chrome/Card';
 import type { WorldHome } from '../../../lib/worlds-homes';
 import { LunaEspera } from '../../chrome/LunaEspera';
 import { WorldGlyph } from './WorldGlyph';
@@ -823,37 +824,32 @@ function WorldCard({
   const inside = brief.inside.get(row.id) ?? null;
   const home = placement?.homes?.get(row.id)?.accountName ?? placement?.words.unplaced ?? null;
   return (
-    <article
-      className="mundo mundo-corto"
+    <Card
+      className="mundo-corto"
+      size="short"
       data-status={row.status}
       data-world={row.id}
       data-transfer={transfer?.state}
       data-open={brief.openId === row.id ? '' : undefined}
-    >
-      <div className="marco-caratula">
-        <Cover src={rowCover(row, placement)} title={row.title} room={room} />
-        <StatusPill row={row} room={room} transfer={transfer} />
-      </div>
-      <div className="cuerpo">
-        <h3>
-          <button
-            type="button"
-            className="mundo-abrir"
-            aria-label={fill(brief.list.openSheet, { w: row.title })}
-            aria-expanded={brief.openId === row.id}
-            onClick={() => brief.onOpen(row)}
-            data-metric="worlds-sheet-open"
-          >
-            {row.title}
-          </button>
-        </h3>
-        {home !== null && <p className="mundo-de">{home}</p>}
-        <p className="mundo-donde mono">
-          <span>{place?.server ?? '—'}</span>
-          {inside !== null && <PeopleInside count={inside} list={brief.list} />}
-        </p>
-      </div>
-    </article>
+      cover={<CardCover src={rowCover(row, placement)} name={row.title} />}
+      marks={<StatusPill row={row} room={room} transfer={transfer} />}
+      kind={home ?? ''}
+      name={
+        <button
+          type="button"
+          className="pieza-enlace mundo-abrir"
+          aria-label={fill(brief.list.openSheet, { w: row.title })}
+          aria-expanded={brief.openId === row.id}
+          onClick={() => brief.onOpen(row)}
+          data-metric="worlds-sheet-open"
+        >
+          {row.title}
+        </button>
+      }
+      factIcon={<WorldGlyph name="buildings" />}
+      fact={place?.server ?? '—'}
+      foot={inside !== null ? <PeopleInside count={inside} list={brief.list} /> : undefined}
+    />
   );
 }
 

@@ -21,6 +21,8 @@ import ListBar from '../../chrome/ListBar.astro';
 import ListHead from '../../chrome/ListHead.astro';
 import { COMMUNITY_LIMITS } from '../../../lib/community-limits';
 import LapShell from '../LapShell.astro';
+import '../../../styles/communities.css';
+import '../../../styles/card.css';
 
 interface Props {
   locale: SupportedLocale;
@@ -76,16 +78,17 @@ const hrefs = JSON.stringify({
       label={h.label}
       sortBy={h.sortBy}
       metric="house-communities-sort"
-      template="56px minmax(0, 1.4fr) minmax(0, 1.6fr) 8rem 11rem"
+      template="minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 1fr) 8rem 7rem"
       columns={[
-        { key: null, label: '' },
         { key: 'name', label: h.name },
         { key: 'kind', label: h.kind },
+        { key: 'place', label: h.place },
         { key: 'visibility', label: h.visibility },
         { key: null, label: '' },
       ]}
     />
     <ul class="lista" data-hc-list data-view="grid"></ul>
+    <template data-card-icon="map-pin"><Icon name="map-pin" size={14} /></template>
     <p class="small texto-2" data-hc-none hidden>{h.noneFound}</p>
   </section>
 
@@ -128,6 +131,7 @@ const hrefs = JSON.stringify({
 <script>
   import { COMMUNITY_LIMITS } from '../../../lib/community-limits';
   import { counterBeside } from '../../counter-dom';
+  import { buildCard, cardCover, cardIcon, cardLink } from '../../../scripts/card-dom';
 
   interface Entry {
     id: string;
@@ -171,44 +175,51 @@ const hrefs = JSON.stringify({
   function row(entry: Entry): HTMLLIElement {
     const li = document.createElement('li');
     li.id = `c-${entry.id}`;
+    const places = entry.places
+      .map((id) => register?.places.find((place) => place.id === id)?.label ?? id)
+      .join(' · ');
+    const visibility = entry.published ? words['published']! : words['prepared']!;
     li.dataset['sortName'] = entry.name;
     li.dataset['sortKind'] = entry.kind.es;
-    li.dataset['sortVisibility'] = entry.published ? words['published']! : words['prepared']!;
+    li.dataset['sortPlace'] = places;
+    li.dataset['sortVisibility'] = visibility;
     li.dataset['state'] = entry.published ? 'published' : 'prepared';
-    li.dataset['search'] = `${entry.id} ${entry.name} ${entry.kind.es} ${entry.kind.en}`.toLowerCase();
-    const pic = document.createElement('span');
-    pic.className = 'foto';
-    if (entry.image) pic.style.backgroundImage = `url(${entry.image})`;
-    const body = document.createElement('div');
-    const title = document.createElement('strong');
-    title.textContent = entry.name;
-    const tag = document.createElement('span');
-    tag.className = entry.published ? 'chip' : 'chip preparada';
-    tag.textContent = entry.published ? words['published']! : words['prepared']!;
-    const kind = document.createElement('small');
-    kind.textContent = entry.kind.es;
+    li.dataset['search'] = `${entry.id} ${entry.name} ${entry.kind.es} ${entry.kind.en} ${places}`.toLowerCase();
     const state = document.createElement('span');
-    state.className = 'visibilidad';
-    state.append(tag);
-    body.className = 'nombre';
-    body.append(title);
-    kind.className = 'tipo';
-    const actions = document.createElement('div');
-    actions.className = 'acciones';
+    state.className = entry.published ? 'chip publicada' : 'chip preparada';
+    state.textContent = visibility;
+    // A published community's name opens its page; a prepared one has no page yet, so its name opens the editor.
+    let name: HTMLElement;
+    if (entry.published) {
+      name = cardLink(entry.name, `${hrefs.view}${entry.id}/`, 'house-community-view');
+    } else {
+      name = document.createElement('button');
+      name.className = 'pieza-enlace';
+      name.textContent = entry.name;
+      (name as HTMLButtonElement).type = 'button';
+      name.dataset['metric'] = 'house-community-edit';
+      name.addEventListener('click', () => open(entry));
+    }
     const edit = document.createElement('button');
     edit.type = 'button';
+    edit.className = 'btn btn-fantasma btn-sm';
     edit.textContent = words['edit']!;
     edit.dataset['metric'] = 'house-community-edit';
     edit.addEventListener('click', () => open(entry));
-    actions.append(edit);
-    if (entry.published) {
-      const view = document.createElement('a');
-      view.href = `${hrefs.view}${entry.id}/`;
-      view.textContent = words['view']!;
-      view.dataset['metric'] = 'house-community-view';
-      actions.append(view);
-    }
-    li.append(pic, body, kind, state, actions);
+    li.append(
+      buildCard({
+        classes: 'hc',
+        cover: cardCover(entry.image, entry.name),
+        marks: [state],
+        kind: [entry.kind.es],
+        name,
+        factIcon: cardIcon('map-pin'),
+        fact: places,
+        text: entry.summary.es,
+        foot: [],
+        act: edit,
+      }),
+    );
     return li;
   }
 
@@ -406,9 +417,7 @@ const hrefs = JSON.stringify({
     max-width: 65ch;
   }
   .nueva,
-  .botones button,
-  .lista :global(button),
-  .lista :global(.acciones a) {
+  .botones button {
     min-height: 40px;
     padding: 0 var(--s4);
     border: 1px solid var(--linea);
@@ -443,57 +452,29 @@ const hrefs = JSON.stringify({
     padding: 0;
     display: grid;
     gap: var(--s4);
-    grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  }
+  .lista :global(li) {
+    display: flex;
+    min-width: 0;
   }
   .lista :global(li[hidden]) {
     display: none;
   }
-  /* The grid: a card a community — its picture, its name, what it is, whether it shows, what to do. */
-  .lista :global(li) {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s2);
-    padding: 0 0 var(--s3);
-    border: 1px solid var(--linea);
-    border-radius: var(--radio-marco);
-    background: var(--superficie);
-    overflow: hidden;
+  /* The grid: each community as the platform's one card (styles/card.css). */
+  .lista :global(.tarjeta.hc) {
+    flex: 1;
     min-width: 0;
   }
-  .lista :global(li:target) {
+  .lista :global(li:target .tarjeta.hc) {
     border-color: var(--enlace);
   }
-  .lista :global(li > :not(.foto)) {
-    margin-inline: var(--s3);
-  }
-  .lista :global(.foto) {
-    aspect-ratio: 16 / 9;
-    background: color-mix(in srgb, var(--texto) 8%, transparent) center / cover;
-  }
-  .lista :global(.nombre strong) {
-    font-size: 1.05rem;
-    font-weight: 600;
-  }
-  .lista :global(.tipo) {
-    color: var(--texto-2);
-    font-size: 0.875rem;
-  }
-  .lista :global(.chip) {
-    font-size: 0.75rem;
-    padding: 1px 8px;
-    border-radius: var(--radio-completo);
-    border: 1px solid var(--enlace);
+  .lista :global(.chip.publicada) {
+    border-color: color-mix(in srgb, var(--enlace) 45%, transparent);
     color: var(--enlace);
   }
   .lista :global(.chip.preparada) {
-    border-color: var(--linea-f);
     color: var(--texto-2);
-  }
-  .lista :global(.acciones) {
-    display: flex;
-    gap: var(--s2);
-    margin-top: auto;
-    padding-top: var(--s2);
   }
   /* The list: the same cards as rows, a column a fact, under the head that orders them. */
   .lista[data-view='list'] {
@@ -501,47 +482,66 @@ const hrefs = JSON.stringify({
     gap: 0;
     border-top: 1px solid var(--linea);
   }
-  .lista[data-view='list'] :global(li) {
+  .lista[data-view='list'] :global(.tarjeta.hc) {
     display: grid;
-    grid-template-columns: 56px minmax(0, 1.4fr) minmax(0, 1.6fr) 8rem 11rem;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 1fr) 8rem 7rem;
     align-items: center;
     gap: var(--s4);
+    min-height: 56px;
     padding: var(--s2) var(--s3);
     border: 0;
     border-bottom: 1px solid var(--linea);
     border-radius: 0;
     background: none;
+    box-shadow: none;
   }
-  .lista[data-view='list'] :global(li > *) {
+  .lista[data-view='list'] :global(.tarjeta.hc .cuerpo) {
+    display: contents;
+  }
+  .lista[data-view='list'] :global(.tarjeta.hc > .pieza-portada),
+  .lista[data-view='list'] :global(.tarjeta.hc .desc) {
+    display: none;
+  }
+  .lista[data-view='list'] :global(.tarjeta.hc .nombre) {
+    order: 1;
+    min-height: 0;
+    font-size: 1rem;
+  }
+  .lista[data-view='list'] :global(.tarjeta.hc .tipo) {
+    order: 2;
+  }
+  .lista[data-view='list'] :global(.tarjeta.hc .dato) {
+    order: 3;
+  }
+  .lista[data-view='list'] :global(.tarjeta.hc > .marcas) {
+    order: 4;
+    position: static;
+  }
+  .lista[data-view='list'] :global(.tarjeta.hc .pie) {
+    order: 5;
+    min-height: 0;
     margin: 0;
     padding: 0;
-    min-width: 0;
-  }
-  .lista[data-view='list'] :global(.foto) {
-    width: 56px;
-    aspect-ratio: 1;
-    border-radius: var(--radio-control);
+    border-top: 0;
+    justify-content: flex-end;
   }
   @media (max-width: 767px) {
-    .lista[data-view='list'] :global(li) {
-      grid-template-columns: 48px minmax(0, 1fr) auto;
+    .lista[data-view='list'] :global(.tarjeta.hc) {
+      grid-template-columns: minmax(0, 1fr) auto;
       gap: 2px var(--s3);
       padding: var(--s3) var(--s2);
     }
-    .lista[data-view='list'] :global(.foto) {
-      width: 48px;
-      grid-row: 1 / span 2;
+    .lista[data-view='list'] :global(.tarjeta.hc .tipo),
+    .lista[data-view='list'] :global(.tarjeta.hc .dato) {
+      grid-column: 1;
     }
-    .lista[data-view='list'] :global(.tipo) {
+    .lista[data-view='list'] :global(.tarjeta.hc > .marcas) {
       grid-column: 2;
-      grid-row: 2;
-    }
-    .lista[data-view='list'] :global(.visibilidad) {
-      grid-column: 3;
       grid-row: 1;
     }
-    .lista[data-view='list'] :global(.acciones) {
-      grid-column: 1 / -1;
+    .lista[data-view='list'] :global(.tarjeta.hc .pie) {
+      grid-column: 2;
+      grid-row: 2 / span 2;
     }
   }
   .ficha {

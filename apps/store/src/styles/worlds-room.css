@@ -1337,53 +1337,35 @@
 [data-worlds-panel] .rejilla {
   grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr));
 }
-[data-worlds-panel] .mundo-corto {
-  position: relative;
-}
+/* A world's short card is the platform's one card (styles/card.css, chrome/Card.tsx).
+   The room keeps only its own: the open card's ring, the state's pill over the
+   picture and the count of who is inside. */
 [data-worlds-panel] .mundo-corto[data-open] {
   border-color: var(--enlace);
   box-shadow: 0 0 0 1px var(--enlace);
 }
-[data-worlds-panel] .mundo-corto .caratula {
-  aspect-ratio: auto;
-  height: 5.75rem;
+[data-worlds-panel] .mundo-corto[data-status='unreachable'] {
+  border-color: var(--coral);
 }
-[data-worlds-panel] .mundo-corto .sin-caratula {
-  font-size: 2rem;
+[data-worlds-panel] .mundo-corto > .marcas .estado-mundo {
+  color: #d8cbbe;
+  background: rgba(20, 17, 15, 0.8);
+  backdrop-filter: blur(6px);
 }
-[data-worlds-panel] .mundo-corto .cuerpo {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: var(--s3) var(--s4) var(--s4);
+[data-worlds-panel] .mundo-corto > .marcas .estado-mundo[data-status='running'] {
+  color: #a6dad5;
 }
-[data-worlds-panel] .mundo-corto h3,
-[data-worlds-panel] .mundo-corto p {
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+[data-worlds-panel] .mundo-corto > .marcas .estado-mundo[data-status='unreachable'] {
+  color: #f35059;
 }
-[data-worlds-panel] .mundo-corto h3 {
-  font-size: 1rem;
-  font-weight: 500;
+[data-worlds-panel] .mundo-corto > .marcas .estado-mundo[data-status='changing'] {
+  color: #efa517;
 }
-[data-worlds-panel] .mundo-de,
-[data-worlds-panel] .mundo-donde {
-  font-size: 0.8rem;
-  color: var(--texto-2);
+[data-worlds-panel] .mundo-corto > .marcas .estado-mundo[data-status='unknown'] {
+  color: #4fc6d4;
 }
-[data-worlds-panel] .mundo-donde {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s2);
-}
-[data-worlds-panel] .mundo-donde > span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-[data-worlds-panel] .mundo-dentro {
+[data-worlds-panel] .mundo-dentro,
+[data-worlds-panel] .tarjeta.pieza .pie-vivo > .mundo-dentro {
   display: inline-flex;
   flex: none;
   align-items: center;
