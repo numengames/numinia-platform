@@ -1120,9 +1120,6 @@
 main:has(> .codex) {
   padding: 0;
 }
-main:has(> .codex) > .miga {
-  display: none;
-}
 .app .codex {
   --codex-arriba: 0px;
   --codex-abajo: 0px;

@@ -9,12 +9,11 @@
  * attribute, with the Sistema's own values.
  */
 /*
- * One path on an archive page (Pablo, 2026-12-04): the platform's crumb line
- * («community › Archivo») gives way to the archive's wayfinder, whose first
- * crumb leads to the community's archive home. Only where the page's main
- * holds an archive directly; every other page keeps its line.
+ * One path on an archive page (Pablo, 2026-12-05): the platform's trail
+ * («community › Archivo › the page») is the one path; the archive's own crumbs
+ * in its wayfinder give way to it. The depth bars and the compass stay.
  */
-main:has(> .suma) > .miga {
+.suma nav.crumbs[aria-label] {
   display: none;
 }
 .suma {

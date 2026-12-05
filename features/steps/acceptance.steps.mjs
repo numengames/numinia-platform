@@ -280,9 +280,7 @@ Then('each detail page leads back to the bazaar of its locale', async function (
       path.join(this.distDir, prefix, 'archive', id, 'index.html'),
       'utf8',
     );
-    const back = /<a[^>]*href="([^"]*)"[^>]*data-metric="archive-back"[^>]*>([^<]*)<\/a>/.exec(
-      html,
-    );
+    const back = /<a[^>]*href="([^"]*)"[^>]*data-metric="trail-tab"[^>]*>([^<]*)<\/a>/.exec(html);
     assert.ok(back, `archive/${id} (${prefix || 'en'}) has no way back`);
     assert.equal(back[1], `${prefix ? `/${prefix}` : ''}/bazaar/`);
     assert.equal(back[2], BAZAAR_TITLES[prefix]);

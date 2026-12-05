@@ -40,14 +40,9 @@ const card = findCard(await loadSumma(), asset.id);
   title={`${heading} — Numinia`}
   description={description}
   ogImage={asset.thumbnailUrl ?? undefined}
+  crumb={heading}
+  crumbTab={{ label: bazaar.title, href: bazaarHref(locale) }}
 >
-
-  <nav class="miga" aria-label={bazaar.breadcrumbLabel}>
-    <a href={bazaarHref(locale)} data-metric="archive-back">{bazaar.title}</a>
-    <span aria-hidden="true">/</span>
-    <span aria-current="page">{heading}</span>
-  </nav>
-
   <article>
     <h1>{heading}</h1>
     {line && <p>{line}</p>}
@@ -183,14 +178,5 @@ const card = findCard(await loadSumma(), asset.id);
   }
   [data-download-unavailable] {
     color: var(--texto-2);
-  }
-  /* The breadcrumb: the Bazaar, then this good (its name may break anywhere). */
-  .miga {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-    color: var(--texto-2);
-    font-size: 0.875rem;
-    overflow-wrap: anywhere;
   }
 </style>

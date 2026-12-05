@@ -1,8 +1,5 @@
 /* A world's page (cut 4). The cards are Saldo's (saldo-marco); secondary
    words are --texto-2 (AA on a card); every grid child may shrink. */
-.mundo-migas {
-  margin: 0 0 var(--s3);
-}
 
 /* ---- The cover as a card under the head: the name and «Entrar» over it ---- */
 .mundo-hero {

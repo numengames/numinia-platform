@@ -101,6 +101,7 @@ const homeCount = archive.total;
   title={page.kind === 'home' ? `${archive.name} — Archivo · Numinia` : `${title} · ${archive.name} — Numinia`}
   description={description === '' ? undefined : description}
   wide
+  crumb={page.kind === 'home' ? undefined : title}
 >
   {styles.map((url) => <link slot="head" rel="stylesheet" href={url} />)}
   {/* The archive's content is written in English: lang says so, and the browser's translator reads it. */}

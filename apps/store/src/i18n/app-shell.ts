@@ -16,6 +16,8 @@ import type { CityId, CreateId, YouId } from '../lib/app-nav';
 export interface AppShellMessages {
   /** The first stop of the keyboard: straight to the page. */
   readonly skip: string;
+  /** The landmark of the page's one trail (place › tab › page). */
+  readonly trail: string;
   /** The left rail's landmark and its navigation. */
   readonly cityRail: string;
   readonly cityNav: string;
@@ -102,6 +104,7 @@ export interface AppShellMessages {
 export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> = {
   es: {
     skip: 'Saltar al contenido',
+    trail: 'Ruta',
     cityRail: 'La ciudad',
     cityNav: 'Lugares de la ciudad',
     youRail: 'Tú',
@@ -195,6 +198,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
   },
   en: {
     skip: 'Skip to content',
+    trail: 'Breadcrumb',
     cityRail: 'The city',
     cityNav: "The city's places",
     youRail: 'You',
@@ -289,6 +293,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
   },
   ja: {
     skip: '本文へスキップ',
+    trail: 'パンくずリスト',
     cityRail: '街',
     cityNav: '街の場所',
     youRail: 'あなた',
@@ -383,6 +388,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
   },
   ko: {
     skip: '본문으로 건너뛰기',
+    trail: '이동 경로',
     cityRail: '도시',
     cityNav: '도시의 장소',
     youRail: '나',
@@ -471,6 +477,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
   },
   'pt-br': {
     skip: 'Pular para o conteúdo',
+    trail: 'Trilha de navegação',
     cityRail: 'A cidade',
     cityNav: 'Lugares da cidade',
     youRail: 'Você',

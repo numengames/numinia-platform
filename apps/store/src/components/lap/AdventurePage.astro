@@ -57,19 +57,13 @@ const position = a.position.replace('{i}', String(door.order)).replace('{t}', St
 const enterHref = door.worldUrl !== null && (state === 'current' || state === 'done') ? door.worldUrl : null;
 ---
 
-<LapShell locale={locale} current="seasons" title={`${name} — ${season.name[locale]} — Numinia`} description={door.description[locale]}>
+<LapShell locale={locale} current="seasons" title={`${name} — ${season.name[locale]} — Numinia`} description={door.description[locale]} crumb={name}>
   <article
     class="aventura"
     data-adventure={door.id}
     data-state={state}
     data-words={JSON.stringify({ states: a.states, notes: a.notes })}
   >
-    <p class="migas mundo-migas">
-      <a href={seasonHref} data-metric="adventure-crumb">{b.eyebrow}</a>
-      {' / '}
-      <span>{name}</span>
-    </p>
-
     <section class="mundo-hero aventura-hero">
       <div class="mh-fondo noche" aria-hidden="true">
         <span class="arco"></span>

@@ -3,16 +3,6 @@
  * the title, the toolbar, the files a composed view is read from. The text
  * itself uses the reading styles of the home rooms (.prosa in casa.css).
  */
-.archivo-migas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  font-size: 0.9rem;
-  color: var(--texto-3);
-}
-.archivo-migas a {
-  color: var(--texto-2);
-}
 .archivo-meta {
   display: flex;
   flex-wrap: wrap;

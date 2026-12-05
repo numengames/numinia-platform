@@ -21,7 +21,7 @@ interface Props {
 const { community, title, desc, back } = Astro.props;
 ---
 
-<BaseLayout locale="es" title={`${title} · ${community.name} — Numinia`} description={desc}>
+<BaseLayout locale="es" title={`${title} · ${community.name} — Numinia`} description={desc} crumb={back ? title : undefined}>
   <div class="columna casa">
     <div class="casa-cabeza">
       {back && <p class="casa-volver"><a href={back.href}>← {back.label}</a></p>}

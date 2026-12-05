@@ -141,9 +141,6 @@ const followWords = JSON.stringify({
         </p>
       )
     }
-    <p class="migas">
-      <a href={`${prefix}/`}>Numinia</a> / <a href={`${prefix}/communities/`}>{ui.crumbCommunities}</a> / <span data-card="name">{community.name}</span>
-    </p>
     <div class="lista-cab cabeza-com">
     <div class="cabeza" id={house ? undefined : 'miembros'}>
       <div class="fila">
@@ -711,10 +708,6 @@ const followWords = JSON.stringify({
     justify-content: center;
     gap: var(--s2) var(--s3);
     margin-block: var(--s2);
-  }
-  /* The cover draws its own path (Numinia / Comunidades / name): the shell's one-line crumb would be a second. */
-  :global(main:has(.cabeza-com) > .miga) {
-    display: none;
   }
   /* The head: the sentence on what the community does, big, under the name. */
   .hace {

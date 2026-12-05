@@ -111,7 +111,7 @@ test.describe('the Bazaar', () => {
     await expect(open).toHaveAttribute('href', `/archive/${id}/`);
     await open.click();
     await page.waitForURL(`**/archive/${id}/`);
-    const back = page.locator('[data-metric="archive-back"]');
+    const back = page.locator('[data-metric="trail-tab"]');
     await expect(back).toHaveAttribute('href', '/bazaar/');
     await expect(back).toHaveText('Bazaar');
   });

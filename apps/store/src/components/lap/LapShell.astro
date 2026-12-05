@@ -47,9 +47,11 @@ interface Props {
   /** Opt-out of the 85rem tool cap for views whose content demands the
       full canvas (today: the admin assets table). */
   fullCanvas?: boolean;
+  /** The page's own name when it sits inside a tab (an adventure): the trail's last step. */
+  crumb?: string | undefined;
 }
 
-const { locale, current, title, description, fullCanvas = false } = Astro.props;
+const { locale, current, title, description, fullCanvas = false, crumb } = Astro.props;
 const t = LAP_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 
@@ -126,7 +128,7 @@ const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon:
 ];
 ---
 
-<BaseLayout locale={locale} title={title} description={description} wide place={place}>
+<BaseLayout locale={locale} title={title} description={description} wide place={place} crumb={crumb}>
   <div class="lap" data-lap-shell data-place={place} data-canvas={fullCanvas ? '' : undefined}>
     <nav aria-label="LAP">
       <div class="cabecera">

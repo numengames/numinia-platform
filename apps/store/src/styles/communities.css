@@ -186,20 +186,6 @@ a.tarjeta:focus-visible {
 }
 
 /* ---- Page heads (a community, a ritual, the calendar) ------------------ */
-.migas {
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  color: var(--texto-2);
-  margin: var(--s5) 0 0;
-  letter-spacing: 0.04em;
-}
-.migas a {
-  color: var(--texto-2);
-  text-decoration: none;
-}
-.migas a:hover {
-  color: var(--texto);
-}
 .cabeza {
   padding: var(--s4) 0 var(--s6);
   display: grid;

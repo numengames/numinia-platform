@@ -173,20 +173,57 @@ html[data-rail-city='collapsed'] {
 .app .app-centro > .cabeza-tu {
   display: none;
 }
-/* Where you are: place › screen, the first line of every page. */
+/* Where you are: place › tab › page, linked, only on a page inside a tab (components/chrome/Trail.astro). */
 .miga {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   margin: 0 0 var(--s4);
   color: var(--texto-3);
   font: 500 0.7rem var(--mono);
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
-.miga-paso::before {
+.miga ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.miga li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.miga li + li::before {
   content: '›';
   margin-right: 8px;
+}
+.miga a {
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.miga a:hover,
+.miga a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.miga [aria-current='page'] {
+  color: var(--texto-2);
+}
+/* A finger needs a 44 px target: each step's link is that tall on a phone. */
+@media (max-width: 767px) {
+  .miga {
+    margin-bottom: var(--s2);
+  }
+  .miga a,
+  .miga li > span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 /* ---- The strip of places (2026-12-01) ---------------------------------- */
 .tira {

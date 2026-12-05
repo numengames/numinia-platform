@@ -44,6 +44,7 @@ const wayfinder = measureWayfinder(
   title={`${page.title} · ${community.name} — Numinia`}
   description={page.description}
   wide
+  crumb={path === '/' ? undefined : page.title}
 >
   {styles.map((href) => <link slot="head" rel="stylesheet" href={href} />)}
   {/*

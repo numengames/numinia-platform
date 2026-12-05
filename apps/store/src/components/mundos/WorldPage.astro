@@ -131,13 +131,8 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
   description={words.eyebrow}
   wide
   within={owner ?? undefined}
+  crumb={name}
 >
-  <p class="migas mundo-migas">
-    <a href={localeHref(locale, '/mundos/')} data-metric="world-page-index">{a.worldsTitle}</a>
-    {' / '}
-    <span>{name}</span>
-  </p>
-
   <header class="lista-cab mundo-cabeza">
     <div class="mundo-cabeza-texto">
       <p class="fila chips" data-world-chips>

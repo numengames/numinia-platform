@@ -222,8 +222,14 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - The index of worlds /mundos/: `worlds-filter-<all|people|city|communities>`,
 //   `worlds-card-enter` («Entrar»), `worlds-card-page` («Su página»),
 //   `worlds-card-title`, `worlds-card-community`, `worlds-crumb`; a world's
-//   page: `world-page-index` (its crumb back to the index).
+//   page: no crumb of its own now (the shell's one trail, below).
 // - The Bazar: `bazaar-community-shelf` (a community's chip).
+// ---- The one trail (2026-12-05): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`. The shell draws one
+// trail, place › tab › the page, only on a page inside a tab: `trail-place` (the place's
+// home, e.g. the community's cover) and `trail-tab` (THAT place's tab, e.g. its «Mundos»).
+// The page itself is plain text. It replaces `world-page-index`, `adventure-crumb` and
+// `archive-back`; the archive wayfinder's crumbs (`archive-wf-crumb`) are hidden for it.
 // ---- v3 lane 2 «Encuentros» (2026-10-16): its data-metric ids -------------------
 // No new event and no new prop: each travels as `cta_click.metricId`.
 // - /calendar/: `encuentros-view-list`, `encuentros-view-month` (the switch),
