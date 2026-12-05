@@ -113,13 +113,50 @@ async function ready(page: Page): Promise<void> {
   await expect(panel(page)).toHaveAttribute('data-state', 'ready');
 }
 
-async function openSettings(page: Page, org = NUMEN, path = '/es/panel/ajustes/'): Promise<void> {
-  await page.goto(`${origin}${path}?org=${org}`);
+async function openSettings(
+  page: Page,
+  org = NUMEN,
+  path = '/es/panel/ajustes/',
+  tab = '',
+): Promise<void> {
+  await page.goto(`${origin}${path}?org=${org}${tab}`);
   await ready(page);
   await expect(page.locator('[data-settings]')).toBeVisible();
 }
 
 test.describe('Ajustes', () => {
+  test('is tabbed — General, Roles, Normas, Agente IA, Registro — and each address lands on its tab', async ({
+    page,
+    context,
+  }) => {
+    await signIn(context, OWNER, 'nomad');
+    await openSettings(page);
+    const tabs = page.locator('[data-settings-tab]');
+    await expect(tabs).toHaveText(['General', 'Roles', 'Normas', 'Agente IA', 'Registro']);
+    await expect(page.locator('[data-settings-tab="general"]')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    for (const [hash, id, inside] of [
+      ['#roles', 'roles', '[data-people-roles]'],
+      ['#normas', 'terms', '[data-settings-terms]'],
+      ['#agente', 'ai', '[data-settings-ai-agent]'],
+      ['#registro', 'log', '[data-panel-log]'],
+    ] as const) {
+      await page.goto(`${origin}/es/panel/ajustes/?org=${NUMEN}${hash}`);
+      await ready(page);
+      await expect(page.locator(`[data-settings-tab="${id}"]`)).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await expect(page.locator(inside)).toBeVisible();
+    }
+    // Choosing a tab writes its address and keeps the community in it.
+    await page.locator('[data-settings-tab="general"]').click();
+    await expect(page).toHaveURL(new RegExp(`/es/panel/ajustes/\\?org=${NUMEN}#general$`));
+    await expect(page.locator('[data-settings-piece]').first()).toBeVisible();
+  });
+
   test('shows the pieces, the words and the house’s access as the wireframe does', async ({
     page,
     context,
@@ -129,12 +166,10 @@ test.describe('Ajustes', () => {
     await expect(page.locator('h1')).toHaveText('Ajustes');
     // The cover's own card («La portada de la comunidad») sits above them for who runs a community.
     const cards = page.locator('.ajustes-tarjeta:not(.cara)');
-    await expect(cards).toHaveCount(5);
+    await expect(cards).toHaveCount(3);
     await expect(cards.nth(0)).toContainText('Piezas');
     await expect(cards.nth(1)).toContainText('Cómo se llama cada cosa');
     await expect(cards.nth(2)).toContainText('Acceso de la casa');
-    await expect(cards.nth(3)).toContainText('Agente IA');
-    await expect(cards.nth(4)).toContainText('Normas de vuestros espacios');
     // The nine screens that exist; summary, gatherings and settings are always on, the other six have a switch.
     // Encuentros (v3 carril 5) stays on until the till knows how to turn it off (its own list).
     await expect(page.locator('[data-settings-piece]')).toHaveCount(9);
@@ -156,7 +191,8 @@ test.describe('Ajustes', () => {
     await expect(house).toContainText('sale en el registro, con nombre');
     await expect(house.getByRole('switch')).toHaveCount(0);
     await expect(house.getByRole('button')).toHaveCount(0);
-    // The organization's built-in AI agent (Historia 1 data, Historia 4 switch).
+    // The organization's built-in AI agent (Historia 1 data, Historia 4 switch), in its own tab.
+    await page.locator('[data-settings-tab="ai"]').click();
     const aiAgent = page.locator('[data-settings-ai-agent]');
     await expect(aiAgent).toHaveAttribute('data-ai-agent-enabled', 'true');
     await expect(aiAgent).toContainText('Agente IA: activo · gpt-5-nano · tope');
@@ -165,6 +201,11 @@ test.describe('Ajustes', () => {
     await expect(aiAgent.getByRole('switch')).toHaveAttribute(
       'data-metric',
       'panel-settings-ai-agent-toggle',
+    );
+    // The rules of their spaces have a tab as well.
+    await page.locator('[data-settings-tab="terms"]').click();
+    await expect(page.locator('.ajustes-tarjeta:not(.cara)').first()).toContainText(
+      'Normas de vuestros espacios',
     );
     // The rail has the new piece as a link, no longer «En construcción».
     await expect(rail(page).locator('a[data-metric="panel-nav-settings"]')).toHaveAttribute(
@@ -247,7 +288,7 @@ test.describe('Ajustes', () => {
     context,
   }) => {
     await signIn(context, OWNER, 'nomad');
-    await openSettings(page);
+    await openSettings(page, NUMEN, '/es/panel/ajustes/', '#agente');
     const aiAgent = aiAgentCard(page);
     await aiAgent.getByRole('switch').click();
     await expect(page.locator('[data-settings-status]')).toHaveAttribute(
@@ -276,7 +317,7 @@ test.describe('Ajustes', () => {
     context,
   }) => {
     await signIn(context, OWNER, 'nomad');
-    await openSettings(page);
+    await openSettings(page, NUMEN, '/es/panel/ajustes/', '#agente');
     await page.route('**/api/saldo/settings', (route) =>
       route.request().method() === 'POST'
         ? route.fulfill({ status: 403, json: { error: 'refused', problems: ['nope'] } })
@@ -305,6 +346,7 @@ test.describe('Ajustes', () => {
       await expect(piece(page, id).getByRole('switch')).toBeDisabled();
     }
     await expect(page.locator('.gente-seg button').first()).toBeDisabled();
+    await page.locator('[data-settings-tab="ai"]').click();
     await expect(aiAgentCard(page).getByRole('switch')).toBeDisabled();
   });
 
@@ -361,11 +403,11 @@ test.describe('Ajustes', () => {
     ['/ko', 'ko', '설정'],
     ['/pt-br', 'pt-br', 'Configurações'],
   ] as const) {
-    test(`speaks ${name}: the page, its three cards and the rail`, async ({ page, context }) => {
+    test(`speaks ${name}: the page, its cards and the rail`, async ({ page, context }) => {
       await signIn(context, OWNER, 'nomad');
       await openSettings(page, NUMEN, `${locale}/panel/ajustes/`);
       await expect(page.locator('h1')).toHaveText(title);
-      await expect(page.locator('.ajustes-tarjeta:not(.cara)')).toHaveCount(5);
+      await expect(page.locator('.ajustes-tarjeta:not(.cara)')).toHaveCount(3);
       await expect(rail(page).locator('a[data-metric="panel-nav-settings"]')).toHaveAttribute(
         'href',
         new RegExp(`^${locale}/panel/ajustes/`),

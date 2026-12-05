@@ -3055,3 +3055,37 @@
   align-items: center;
   gap: var(--s2) var(--s3);
 }
+
+/* «Ajustes»: its parts as tabs — one line under the title, scrolled sideways on a phone. */
+.ajustes-pestanas {
+  display: flex;
+  gap: var(--s1);
+  margin-bottom: var(--s5);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--linea);
+  scrollbar-width: none;
+}
+.ajustes-pestanas button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--s4);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--texto-2);
+  font: 400 0.95rem var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ajustes-pestanas button:hover {
+  color: var(--texto);
+}
+.ajustes-pestanas button[aria-selected='true'] {
+  border-bottom-color: var(--texto);
+  color: var(--texto);
+  font-weight: 600;
+}
+.ajustes-pestanas button:focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: -2px;
+}
