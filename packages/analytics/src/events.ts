@@ -350,9 +350,10 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // ---- The face of a community, edited by whoever runs it (2026-12-04): its data-metric ids ----
 // No new event and no new prop: each travels as `cta_click.metricId`.
 // - A community's cover («Editar», drawn only for who may): `community-face-edit`
-//   opens the fields in place; `community-face-save`, `community-face-cancel`.
+//   opens the form in place (the same fields as Ajustes › General); `community-face-save`,
+//   `community-face-cancel`.
 // - The same fields in Ajustes › General («La portada de la comunidad») and
 //   on the cover: `community-face-logo-upload`, `community-face-logo-remove`,
 //   `community-face-save`, `community-face-cancel`; the links are edited in both places
-//   (`community-face-link-add`, `community-face-link-remove`); in Ajustes also the cities,
+//   (`community-face-link-add`, `community-face-link-remove`) and so are the cities,
 //   each a checkbox: `community-face-place-toggle`.

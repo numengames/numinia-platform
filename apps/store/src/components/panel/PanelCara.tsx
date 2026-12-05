@@ -2,14 +2,15 @@
  * «La portada de la comunidad» (Ajustes › General, 2026-12-04): whoever runs
  * a community writes here what its cover says — its name, its cities, what it
  * does, its kind, its summary, its links — and uploads its logo, with a small
- * preview of how the
- * sphere will look. It is drawn only for someone who may (the server says so:
- * GET /api/community-face answers `may`); for everybody else it is not there,
- * and the till judges every save again. The same fields can be edited on the
- * cover itself (components/communities/face-edit-client.ts).
+ * preview of how the sphere will look. It is drawn only for someone who may
+ * (the server says so: GET /api/community-face answers `may`); for everybody
+ * else it is not there, and the till judges every save again. The same fields,
+ * in the same order, can be edited on the cover itself
+ * (components/communities/face-edit-client.ts); their list, their limits and
+ * what a save sends are one definition (lib/community-face-fields.ts).
  */
 
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import type { SupportedLocale } from '@numinia/domain';
 import type { CommunityFaceWords } from '../../i18n/community-face';
 import { fill } from '../../lib/accounts';
@@ -22,8 +23,22 @@ import {
   type PlaceId,
 } from '../../lib/communities';
 import {
-  DOES_MAX,
-  faceSave,
+  FACE_FIELDS,
+  FACE_LANGS,
+  LINK_START,
+  changed,
+  draftOf,
+  oneLine,
+  problemWords,
+  problemsOf,
+  saveOf,
+  shownLogo as logoShown,
+  type FaceDraft,
+  type FaceFieldSpec,
+  type FaceProblems,
+  type Lang,
+} from '../../lib/community-face-fields';
+import {
   loadFace,
   refreshCards,
   saveFace,
@@ -32,122 +47,72 @@ import {
 } from '../../lib/community-face-client';
 import { COMMUNITY_LIMITS } from '../../lib/community-limits';
 import { CharCounter } from '../CharCounter';
+import '../face-form.css';
 import { PanelGlyph } from './PanelGlyph';
 
 type Status = 'idle' | 'saving' | 'saved' | 'failed' | 'refused' | 'type' | 'size' | 'logo';
 
-interface Draft {
-  readonly name: string;
-  readonly places: readonly string[];
-  readonly doesEs: string;
-  readonly doesEn: string;
-  readonly kindEs: string;
-  readonly kindEn: string;
-  readonly summaryEs: string;
-  readonly summaryEn: string;
-  readonly links: readonly { readonly label: string; readonly href: string }[];
-  /** The key of the uploaded logo the cover will wear, or null. */
-  readonly logoKey: string | null;
-  /** Where that picture is served from (a preview before it is saved). */
-  readonly logoSrc: string | null;
-}
+type Pairs = 'does' | 'kind' | 'summary';
 
-const { kind: KIND_MAX, summary: SUMMARY_MAX, links: LINKS_MAX } = COMMUNITY_LIMITS;
-
-function draftOf(face: FaceView): Draft {
-  return {
-    name: face.name,
-    places: face.places,
-    doesEs: face.does.es,
-    doesEn: face.does.en,
-    kindEs: face.kind.es,
-    kindEn: face.kind.en,
-    summaryEs: face.summary.es,
-    summaryEn: face.summary.en,
-    links: face.links,
-    logoKey: face.logoKey,
-    logoSrc: face.uploaded ? face.logo : null,
-  };
-}
-
-/** What a save sends of a draft: half-empty link rows go, the rest as written. */
-function saveOf(face: FaceView, draft: Draft) {
-  return faceSave(face, {
-    name: draft.name.trim(),
-    places: draft.places,
-    does: { es: draft.doesEs.trim() || null, en: draft.doesEn.trim() || null },
-    kind: { es: draft.kindEs.trim(), en: draft.kindEn.trim() },
-    summary: { es: draft.summaryEs.trim(), en: draft.summaryEn.trim() },
-    links: draft.links
-      .map(({ label, href }) => ({ label: label.trim(), href: href.trim() }))
-      .filter(({ label, href }) => label !== '' || href !== ''),
-    logo: draft.logoKey,
-  });
-}
-
-function Pair({
-  id,
+/** One text of a pair, one language: its label with the counter at the right, its box, what is wrong with it. */
+function Text({
+  field,
   label,
-  ui,
-  es,
-  en,
-  max,
-  rows,
-  onEs,
-  onEn,
-  required,
+  lang,
+  value,
+  problem,
+  onChange,
 }: {
-  readonly id: string;
+  readonly field: FaceFieldSpec;
   readonly label: string;
-  readonly ui: CommunityFaceWords;
-  readonly es: string;
-  readonly en: string;
-  readonly max: number;
-  readonly rows?: number;
-  readonly onEs: (value: string) => void;
-  readonly onEn: (value: string) => void;
-  readonly required: boolean;
+  readonly lang: Lang | null;
+  readonly value: string;
+  readonly problem: string | undefined;
+  readonly onChange: (value: string) => void;
 }) {
-  const one = (
-    lang: 'es' | 'en',
-    name: string,
-    value: string,
-    onChange: (value: string) => void,
-  ) => (
+  const id = useId();
+  const sentence = field.id === 'does';
+  const common = {
+    id,
+    lang: lang ?? undefined,
+    value,
+    maxLength: field.max,
+    required: field.required,
+    'aria-invalid': problem !== undefined,
+    'aria-describedby': problem === undefined ? undefined : `${id}-p`,
+  };
+  return (
     <div className="gente-campo cara-campo">
-      <label htmlFor={`${id}-${lang}`} className="cara-etiqueta">
-        <span>
-          {label} · {name}
-        </span>
-        <CharCounter length={value.length} max={max} />
+      <label htmlFor={id} className="cara-etiqueta">
+        <span>{label}</span>
+        <CharCounter length={value.length} max={field.max} />
       </label>
-      {rows === undefined ? (
-        <input
-          id={`${id}-${lang}`}
-          lang={lang}
-          value={value}
-          maxLength={max}
-          required={required}
-          autoComplete="off"
-          onChange={(event) => onChange(event.target.value)}
+      {field.rows > 1 ? (
+        <textarea
+          {...common}
+          rows={field.rows}
+          data-face-control={lang === null ? field.id : `${field.id}-${lang}`}
+          // A sentence is one line: Enter does nothing, a paste folds to spaces.
+          onKeyDown={(event) => {
+            if (sentence && event.key === 'Enter') event.preventDefault();
+          }}
+          onChange={(event) =>
+            onChange(sentence ? oneLine(event.target.value) : event.target.value)
+          }
         />
       ) : (
-        <textarea
-          id={`${id}-${lang}`}
-          lang={lang}
-          rows={rows}
-          value={value}
-          maxLength={max}
-          required={required}
+        <input
+          {...common}
+          autoComplete="off"
+          data-face-control={lang === null ? field.id : `${field.id}-${lang}`}
           onChange={(event) => onChange(event.target.value)}
         />
       )}
-    </div>
-  );
-  return (
-    <div className="cara-par">
-      {one('es', ui.spanish, es, onEs)}
-      {one('en', ui.english, en, onEn)}
+      {problem !== undefined && (
+        <p className="cara-error" id={`${id}-p`}>
+          {problem}
+        </p>
+      )}
     </div>
   );
 }
@@ -162,7 +127,9 @@ export function PanelCara({
   readonly locale: SupportedLocale;
 }) {
   const [face, setFace] = useState<FaceView | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<FaceDraft | null>(null);
+  /** Where the logo just picked is served from (a preview before it is saved). */
+  const [picked, setPicked] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>('idle');
   const picker = useRef<HTMLInputElement>(null);
 
@@ -181,19 +148,19 @@ export function PanelCara({
   // Someone who may not edit never sees it: nothing is drawn.
   if (face === null || draft === null) return null;
 
-  const set = (change: Partial<Draft>): void => {
+  const set = (change: Partial<FaceDraft>): void => {
     setDraft({ ...draft, ...change });
     setStatus('idle');
   };
-  const initial = draftOf(face);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
-  const complete =
-    draft.name.trim() !== '' &&
-    draft.places.length >= 1 &&
-    [draft.kindEs, draft.kindEn, draft.summaryEs, draft.summaryEn].every(
-      (text) => text.trim() !== '',
-    );
+  const dirty = changed(face, draft);
+  // What is wrong shows once something was touched, next to the field it is about.
+  const problems: FaceProblems = dirty ? problemsOf(draft) : {};
+  const complete = Object.keys(problemsOf(draft)).length === 0;
   const busy = status === 'saving';
+  const say = (key: string): string | undefined => {
+    const problem = problems[key];
+    return problem === undefined ? undefined : problemWords(ui, problem);
+  };
 
   const pick = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = event.target.files?.[0];
@@ -202,7 +169,8 @@ export function PanelCara({
     setStatus('saving');
     const up = await uploadLogo(fetch, community, file);
     if (up.ok) {
-      setDraft({ ...draft, logoKey: up.key, logoSrc: up.src });
+      setDraft({ ...draft, logoKey: up.key });
+      setPicked(up.src);
       setStatus('idle');
     } else {
       setStatus(up.why === 'type' ? 'type' : up.why === 'size' ? 'size' : 'logo');
@@ -218,13 +186,14 @@ export function PanelCara({
     }
     setFace(saved.face);
     setDraft(draftOf(saved.face));
+    setPicked(null);
     setStatus('saved');
     void refreshCards(fetch);
   };
 
-  const lang = locale === 'es' ? 'es' : 'en';
-  const shownLogo = draft.logoKey !== null ? draft.logoSrc : face.uploaded ? null : face.logo;
-  const spoken = lang === 'es' ? draft.doesEs : draft.doesEn;
+  const lang: Lang = locale === 'es' ? 'es' : 'en';
+  const shownLogo = logoShown(face, draft.logoKey, picked);
+  const spoken = draft.does[lang];
   const shownName = draft.name.trim() === '' ? face.name : draft.name.trim();
   const togglePlace = (id: string): void =>
     set({
@@ -242,6 +211,214 @@ export function PanelCara({
     size: ui.logoSize,
     logo: ui.logoFailed,
   };
+  const labelOf: Readonly<Record<Pairs | 'name', string>> = {
+    name: ui.name,
+    does: ui.does,
+    kind: ui.kind,
+    summary: ui.summary,
+  };
+  const langName: Readonly<Record<Lang, string>> = { es: ui.spanish, en: ui.english };
+  const setPair = (field: Pairs, at: Lang, value: string): void =>
+    set({ [field]: { ...draft[field], [at]: value } } as Partial<FaceDraft>);
+  const setLink = (index: number, change: Partial<{ label: string; href: string }>): void =>
+    set({
+      links: draft.links.map((own, at) => (at === index ? { ...own, ...change } : own)),
+    });
+  const linksProblem = Object.keys(problems).find((key) => key.startsWith('link-'));
+
+  const drawField = (field: FaceFieldSpec) => {
+    switch (field.shape) {
+      case 'one':
+        return (
+          <div className="cara-nombre" key={field.id}>
+            <Text
+              field={field}
+              label={labelOf.name}
+              lang={null}
+              value={draft.name}
+              problem={say('name')}
+              onChange={(name) => set({ name })}
+            />
+          </div>
+        );
+      case 'cities':
+        return (
+          <fieldset
+            className="cara-ciudades saldo-fieldset"
+            data-face-places
+            key={field.id}
+            aria-describedby={problems['places'] === undefined ? undefined : 'cara-ciudades-p'}
+          >
+            <legend className="cara-etiqueta">
+              <span>{ui.places}</span>
+              <CharCounter length={draft.places.length} max={field.max} />
+            </legend>
+            <div className="cara-ciudades-lista">
+              {PLACE_IDS.map((id: PlaceId) => {
+                const on = draft.places.includes(id);
+                return (
+                  <label
+                    className={`cara-ciudad${on ? ' on' : ''}`}
+                    key={id}
+                    title={localized(PLACES[id], locale)}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      disabled={!on && draft.places.length >= field.max}
+                      onChange={() => togglePlace(id)}
+                      data-metric="community-face-place-toggle"
+                    />
+                    <span>{placeShort(id, locale)}</span>
+                  </label>
+                );
+              })}
+            </div>
+            {say('places') !== undefined && (
+              <p className="cara-error" id="cara-ciudades-p">
+                {say('places')}
+              </p>
+            )}
+          </fieldset>
+        );
+      case 'pair': {
+        const id = field.id as Pairs;
+        return (
+          <div className="cara-par" key={field.id}>
+            {FACE_LANGS.map((at) => (
+              <Text
+                key={at}
+                field={field}
+                label={`${labelOf[id]} · ${langName[at]}`}
+                lang={at}
+                value={draft[id][at]}
+                problem={say(`${id}-${at}`)}
+                onChange={(value) => setPair(id, at, value)}
+              />
+            ))}
+          </div>
+        );
+      }
+      case 'links':
+        return (
+          <fieldset className="cara-enlaces saldo-fieldset" key={field.id}>
+            <legend className="cara-etiqueta">
+              <span>{ui.links}</span>
+              <CharCounter length={draft.links.length} max={field.max} />
+            </legend>
+            {draft.links.map((link, index) => {
+              const wrong = problems[`link-${index}`] !== undefined;
+              return (
+                <div className="cara-enlace" key={index}>
+                  <span className="cara-con-cuenta">
+                    <input
+                      aria-label={ui.linkLabel}
+                      placeholder={ui.linkLabel}
+                      value={link.label}
+                      maxLength={COMMUNITY_LIMITS.linkLabel}
+                      aria-invalid={wrong}
+                      autoComplete="off"
+                      onChange={(event) => setLink(index, { label: event.target.value })}
+                    />
+                    <CharCounter length={link.label.length} max={COMMUNITY_LIMITS.linkLabel} />
+                  </span>
+                  <span className="cara-con-cuenta">
+                    <input
+                      aria-label={ui.linkHref}
+                      placeholder={ui.linkHref}
+                      type="url"
+                      value={link.href}
+                      maxLength={COMMUNITY_LIMITS.linkHref}
+                      aria-invalid={wrong}
+                      autoComplete="off"
+                      onChange={(event) => setLink(index, { href: event.target.value })}
+                    />
+                    <CharCounter length={link.href.length} max={COMMUNITY_LIMITS.linkHref} />
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-fantasma cara-quitar"
+                    aria-label={fill(ui.removeLink, { label: link.label })}
+                    onClick={() => set({ links: draft.links.filter((_, at) => at !== index) })}
+                    data-metric="community-face-link-remove"
+                  >
+                    <PanelGlyph name="trash" size={16} />
+                  </button>
+                </div>
+              );
+            })}
+            {linksProblem !== undefined && <p className="cara-error">{say(linksProblem)}</p>}
+            {draft.links.length < field.max && (
+              <button
+                type="button"
+                className="btn btn-fantasma"
+                onClick={() => set({ links: [...draft.links, { label: '', href: LINK_START }] })}
+                data-metric="community-face-link-add"
+              >
+                <PanelGlyph name="plus" size={16} />
+                {ui.addLink}
+              </button>
+            )}
+          </fieldset>
+        );
+      case 'logo':
+        return (
+          <div key={field.id} className="cara-logo-bloque">
+            <div className="cara-vista" aria-label={ui.preview}>
+              <span
+                className={`cara-bola${shownLogo === null ? '' : ' con-logo'}`}
+                data-face-preview
+              >
+                {shownLogo === null ? (
+                  <b aria-hidden="true">{monogram(shownName)}</b>
+                ) : (
+                  <img src={shownLogo} alt="" width={256} height={256} />
+                )}
+              </span>
+              <span className="cara-vista-texto">
+                <b>{shownName}</b>
+                <span>{draft.kind[lang]}</span>
+                {spoken !== '' && <span className="cara-hace">{spoken}</span>}
+              </span>
+            </div>
+            <div className="cara-logo">
+              <input
+                ref={picker}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+                aria-label={ui.logo}
+                data-face-file
+                onChange={(event) => void pick(event)}
+              />
+              <button
+                type="button"
+                className="btn btn-fantasma"
+                disabled={busy}
+                onClick={() => picker.current?.click()}
+                data-metric="community-face-logo-upload"
+              >
+                {shownLogo === null ? ui.uploadLogo : ui.changeLogo}
+              </button>
+              {draft.logoKey !== null && (
+                <button
+                  type="button"
+                  className="btn btn-fantasma"
+                  disabled={busy}
+                  onClick={() => {
+                    set({ logoKey: null });
+                    setPicked(null);
+                  }}
+                  data-metric="community-face-logo-remove"
+                >
+                  {ui.removeLogo}
+                </button>
+              )}
+            </div>
+          </div>
+        );
+    }
+  };
 
   return (
     <section
@@ -254,192 +431,7 @@ export function PanelCara({
         {ui.title}
       </h2>
 
-      <div className="gente-campo cara-campo cara-nombre">
-        <label htmlFor="cara-nombre" className="cara-etiqueta">
-          <span>{ui.name}</span>
-          <CharCounter length={draft.name.length} max={COMMUNITY_LIMITS.name} />
-        </label>
-        <input
-          id="cara-nombre"
-          value={draft.name}
-          maxLength={COMMUNITY_LIMITS.name}
-          required
-          autoComplete="off"
-          data-face-name
-          onChange={(event) => set({ name: event.target.value })}
-        />
-      </div>
-
-      <fieldset className="cara-ciudades saldo-fieldset" data-face-places>
-        <legend>
-          {ui.places} <CharCounter length={draft.places.length} max={COMMUNITY_LIMITS.places} />
-        </legend>
-        <div className="cara-ciudades-lista">
-          {PLACE_IDS.map((id: PlaceId) => {
-            const on = draft.places.includes(id);
-            return (
-              <label
-                className={`cara-ciudad${on ? ' on' : ''}`}
-                key={id}
-                title={localized(PLACES[id], locale)}
-              >
-                <input
-                  type="checkbox"
-                  checked={on}
-                  disabled={!on && draft.places.length >= COMMUNITY_LIMITS.places}
-                  onChange={() => togglePlace(id)}
-                  data-metric="community-face-place-toggle"
-                />
-                <span>{placeShort(id, locale)}</span>
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      <div className="cara-vista" aria-label={ui.preview}>
-        <span className={`cara-bola${shownLogo === null ? '' : ' con-logo'}`} data-face-preview>
-          {shownLogo === null ? (
-            <b aria-hidden="true">{monogram(shownName)}</b>
-          ) : (
-            <img src={shownLogo} alt="" width={256} height={256} />
-          )}
-        </span>
-        <span className="cara-vista-texto">
-          <b>{shownName}</b>
-          <span>{lang === 'es' ? draft.kindEs : draft.kindEn}</span>
-          {spoken !== '' && <span className="cara-hace">{spoken}</span>}
-        </span>
-      </div>
-
-      <div className="cara-logo">
-        <input
-          ref={picker}
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          hidden
-          data-face-file
-          onChange={(event) => void pick(event)}
-        />
-        <button
-          type="button"
-          className="btn btn-fantasma"
-          disabled={busy}
-          onClick={() => picker.current?.click()}
-          data-metric="community-face-logo-upload"
-        >
-          {shownLogo === null ? ui.uploadLogo : ui.changeLogo}
-        </button>
-        {draft.logoKey !== null && (
-          <button
-            type="button"
-            className="btn btn-fantasma"
-            disabled={busy}
-            onClick={() => set({ logoKey: null, logoSrc: null })}
-            data-metric="community-face-logo-remove"
-          >
-            {ui.removeLogo}
-          </button>
-        )}
-      </div>
-
-      <Pair
-        id="cara-hace"
-        label={ui.does}
-        ui={ui}
-        es={draft.doesEs}
-        en={draft.doesEn}
-        max={DOES_MAX}
-        required={false}
-        onEs={(doesEs) => set({ doesEs })}
-        onEn={(doesEn) => set({ doesEn })}
-      />
-      <Pair
-        id="cara-tipo"
-        label={ui.kind}
-        ui={ui}
-        es={draft.kindEs}
-        en={draft.kindEn}
-        max={KIND_MAX}
-        required
-        onEs={(kindEs) => set({ kindEs })}
-        onEn={(kindEn) => set({ kindEn })}
-      />
-      <Pair
-        id="cara-resumen"
-        label={ui.summary}
-        ui={ui}
-        es={draft.summaryEs}
-        en={draft.summaryEn}
-        max={SUMMARY_MAX}
-        rows={4}
-        required
-        onEs={(summaryEs) => set({ summaryEs })}
-        onEn={(summaryEn) => set({ summaryEn })}
-      />
-
-      <fieldset className="cara-enlaces saldo-fieldset">
-        <legend>{ui.links}</legend>
-        {draft.links.map((link, index) => (
-          <div className="cara-enlace" key={index}>
-            <span className="cara-con-cuenta">
-              <input
-                aria-label={ui.linkLabel}
-                placeholder={ui.linkLabel}
-                value={link.label}
-                maxLength={COMMUNITY_LIMITS.linkLabel}
-                autoComplete="off"
-                onChange={(event) =>
-                  set({
-                    links: draft.links.map((own, at) =>
-                      at === index ? { ...own, label: event.target.value } : own,
-                    ),
-                  })
-                }
-              />
-              <CharCounter length={link.label.length} max={COMMUNITY_LIMITS.linkLabel} />
-            </span>
-            <span className="cara-con-cuenta">
-              <input
-                aria-label={ui.linkHref}
-                placeholder={ui.linkHref}
-                type="url"
-                value={link.href}
-                maxLength={COMMUNITY_LIMITS.linkHref}
-                autoComplete="off"
-                onChange={(event) =>
-                  set({
-                    links: draft.links.map((own, at) =>
-                      at === index ? { ...own, href: event.target.value } : own,
-                    ),
-                  })
-                }
-              />
-              <CharCounter length={link.href.length} max={COMMUNITY_LIMITS.linkHref} />
-            </span>
-            <button
-              type="button"
-              className="btn btn-fantasma cara-quitar"
-              aria-label={fill(ui.removeLink, { label: link.label })}
-              onClick={() => set({ links: draft.links.filter((_, at) => at !== index) })}
-              data-metric="community-face-link-remove"
-            >
-              <PanelGlyph name="trash" size={16} />
-            </button>
-          </div>
-        ))}
-        {draft.links.length < LINKS_MAX && (
-          <button
-            type="button"
-            className="btn btn-fantasma"
-            onClick={() => set({ links: [...draft.links, { label: '', href: 'https://' }] })}
-            data-metric="community-face-link-add"
-          >
-            <PanelGlyph name="plus" size={16} />
-            {ui.addLink}
-          </button>
-        )}
-      </fieldset>
+      {FACE_FIELDS.map(drawField)}
 
       <div className="cara-acciones">
         <button
@@ -451,21 +443,20 @@ export function PanelCara({
         >
           {ui.save}
         </button>
-        {dirty && (
-          <button
-            type="button"
-            className="btn btn-fantasma"
-            disabled={busy}
-            onClick={() => {
-              setDraft(initial);
-              setStatus('idle');
-            }}
-            data-metric="community-face-cancel"
-          >
-            {ui.cancel}
-          </button>
-        )}
-        <span className="saldo-nota" role="status" data-face-status={status}>
+        <button
+          type="button"
+          className="btn btn-fantasma"
+          disabled={!dirty || busy}
+          onClick={() => {
+            setDraft(draftOf(face));
+            setPicked(null);
+            setStatus('idle');
+          }}
+          data-metric="community-face-cancel"
+        >
+          {ui.cancel}
+        </button>
+        <span className="cara-estado" role="status" data-face-status={status}>
           {message[status]}
         </span>
       </div>

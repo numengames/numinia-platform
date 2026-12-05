@@ -57,6 +57,29 @@ export function counterInside(input: HTMLInputElement, max: number): HTMLSpanEle
 }
 
 /**
+ * A counter for what is not a text — how many cities, how many links — to
+ * sit at the right of a legend. Returns the span and what repaints it.
+ */
+export function counterCount(
+  max: number,
+  start: number,
+): {
+  readonly span: HTMLSpanElement;
+  readonly set: (count: number) => void;
+} {
+  const span = document.createElement('span');
+  span.className = 'cuenta';
+  span.dataset['counter'] = '';
+  const set = (count: number): void => {
+    const state = counterOf(count, max);
+    span.textContent = state.text;
+    span.toggleAttribute('data-warn', state.warn);
+  };
+  set(start);
+  return { span, set };
+}
+
+/**
  * A counter inside a label that already stands in the page's markup (the
  * house's editor): appended to `host`, the text before the field. Returns what
  * repaints it, for a field whose value the page sets without typing.

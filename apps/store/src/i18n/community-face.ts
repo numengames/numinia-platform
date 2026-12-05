@@ -41,6 +41,12 @@ export interface CommunityFaceWords {
   readonly logoSize: string;
   readonly logoFailed: string;
   readonly refused: string;
+  /** Beside a required text left empty. */
+  readonly problemEmpty: string;
+  /** Under the cities when none is chosen. */
+  readonly problemPlaces: string;
+  /** Under a link that lacks its name or whose address is not an https one. */
+  readonly problemLink: string;
 }
 
 const ES: CommunityFaceWords = {
@@ -72,6 +78,9 @@ const ES: CommunityFaceWords = {
   logoSize: 'El logo pesa más de 200 KB.',
   logoFailed: 'No se ha podido subir el logo.',
   refused: 'Revisa los textos y los enlaces: algo no cabe.',
+  problemEmpty: 'Escribe algo aquí.',
+  problemPlaces: 'Elige al menos una ciudad.',
+  problemLink: 'Cada enlace lleva un nombre y una dirección que empieza por https://.',
 };
 
 const EN: CommunityFaceWords = {
@@ -103,6 +112,9 @@ const EN: CommunityFaceWords = {
   logoSize: 'The logo weighs more than 200 KB.',
   logoFailed: 'The logo could not be uploaded.',
   refused: 'Check the texts and the links: something does not fit.',
+  problemEmpty: 'Write something here.',
+  problemPlaces: 'Choose at least one city.',
+  problemLink: 'Each link needs a name and an address that starts with https://.',
 };
 
 const JA: CommunityFaceWords = {
@@ -133,6 +145,9 @@ const JA: CommunityFaceWords = {
   logoSize: 'ロゴが 200 KB を超えています。',
   logoFailed: 'ロゴをアップロードできませんでした。',
   refused: 'テキストとリンクを確認してください。',
+  problemEmpty: 'ここに入力してください。',
+  problemPlaces: '都市を少なくとも1つ選んでください。',
+  problemLink: 'リンクには名前と、https:// で始まるアドレスが必要です。',
 };
 
 const KO: CommunityFaceWords = {
@@ -163,6 +178,9 @@ const KO: CommunityFaceWords = {
   logoSize: '로고가 200 KB를 넘습니다.',
   logoFailed: '로고를 올리지 못했습니다.',
   refused: '글과 링크를 확인하세요.',
+  problemEmpty: '여기에 입력하세요.',
+  problemPlaces: '도시를 하나 이상 고르세요.',
+  problemLink: '링크에는 이름과 https:// 로 시작하는 주소가 필요합니다.',
 };
 
 const PT_BR: CommunityFaceWords = {
@@ -193,6 +211,9 @@ const PT_BR: CommunityFaceWords = {
   logoSize: 'O logo pesa mais de 200 KB.',
   logoFailed: 'Não foi possível enviar o logo.',
   refused: 'Confira os textos e os links: algo não cabe.',
+  problemEmpty: 'Escreva algo aqui.',
+  problemPlaces: 'Escolha pelo menos uma cidade.',
+  problemLink: 'Cada link precisa de um nome e de um endereço que comece com https://.',
 };
 
 export const COMMUNITY_FACE_UI: Readonly<Record<SupportedLocale, CommunityFaceWords>> = {
