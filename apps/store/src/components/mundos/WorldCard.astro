@@ -49,6 +49,10 @@ const Heading = heading;
   data-world-card={card.id}
   data-filters={filtersOf(card).join(' ')}
   data-search={`${card.name} ${card.community.name}`.toLowerCase()}
+  data-sort-state={card.state === null ? undefined : { on: 0, works: 1, off: 2 }[card.state]}
+  data-sort-world={card.name}
+  data-sort-owner={card.community.name}
+  data-sort-inside={card.inside ?? undefined}
   data-state={card.state ?? ''}
 >
   <a class="mt-portada" href={page} tabindex="-1" aria-hidden="true">

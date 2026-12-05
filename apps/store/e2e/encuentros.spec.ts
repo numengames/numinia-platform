@@ -69,6 +69,30 @@ test('the bar searches the list, hides a month left empty, and leaves the search
   await expect(box).toBeVisible();
 });
 
+test('the months are put in order from their head, mixed by name and back by date', async ({
+  page,
+}) => {
+  await page.goto('/es/calendar/');
+  const head = page.locator('.lista-cabecera');
+  await expect(head).toBeVisible();
+  const titles = async (): Promise<string[]> =>
+    (await page.locator('[data-enc-row]:visible h3').allInnerTexts()).map((n) => n.trim());
+  const byDate = await titles();
+  expect(byDate.length).toBeGreaterThan(1);
+  const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+
+  await head.locator('[data-sort="encounter"]').click();
+  const byName = await titles();
+  expect(byName).toEqual([...byName].sort(collator.compare));
+  expect([...byName].sort()).toEqual([...byDate].sort());
+  await head.locator('[data-sort="encounter"]').click();
+  expect(await titles()).toEqual([...byName].reverse());
+
+  // Back to the months, as they came.
+  await head.locator('[data-sort="date"]').click();
+  expect(await titles()).toEqual(byDate);
+});
+
 test('without JavaScript the list is there and no dead switch shows', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

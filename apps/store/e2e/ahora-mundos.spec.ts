@@ -130,7 +130,21 @@ test.describe('Mundos, the index of worlds', () => {
     await expect(grid).toHaveAttribute('data-view', 'list');
     await expect(page.locator('[data-world-view="list"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-world-card] .mt-portada').first()).toBeHidden();
+    // The rows are put in order from their head, which stands only over rows.
+    const head = page.locator('.lista-cabecera');
+    await expect(head).toBeVisible();
+    const names = async (): Promise<string[]> =>
+      (await page.locator('[data-world-card]:visible .mt-nombre').allInnerTexts()).map((n) =>
+        n.trim(),
+      );
+    await head.locator('[data-sort="world"]').click();
+    const up = await names();
+    const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+    expect(up).toEqual([...up].sort(collator.compare));
+    await head.locator('[data-sort="world"]').click();
+    expect(await names()).toEqual([...up].reverse());
     await page.locator('[data-world-view="grid"]').click();
+    await expect(head).toBeHidden();
     await expect(grid).toHaveAttribute('data-view', 'grid');
     await expect(page.locator('[data-world-card] .mt-portada').first()).toBeVisible();
   });

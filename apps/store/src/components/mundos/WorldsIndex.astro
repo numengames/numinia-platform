@@ -20,6 +20,8 @@ import { worldFilters } from '../../lib/world-index';
 import FilterFold from '../chrome/FilterFold.astro';
 import Icon from '../chrome/Icon.astro';
 import ListBar from '../chrome/ListBar.astro';
+import ListHead from '../chrome/ListHead.astro';
+import { LIST_HEAD_UI } from '../../i18n/list-head';
 import { loadWorldIndex } from './world-index-data';
 import WorldCard from './WorldCard.astro';
 import '../../styles/communities.css';
@@ -94,6 +96,19 @@ const chipName = {
 
   {
     cards.length > 0 ? (
+      <ListHead
+        rows="[data-world-grid]"
+        label={LIST_HEAD_UI[locale].label}
+        sortBy={LIST_HEAD_UI[locale].sortBy}
+        metric="worlds-sort"
+        template="7.5rem minmax(0, 1.2fr) minmax(0, 1.4fr) 4rem 13rem"
+        columns={[
+          { key: 'state', label: LIST_HEAD_UI[locale].state, numeric: true },
+          { key: 'world', label: LIST_HEAD_UI[locale].world },
+          { key: 'owner', label: LIST_HEAD_UI[locale].owner },
+          { key: 'inside', label: LIST_HEAD_UI[locale].inside, numeric: true },
+        ]}
+      />
       <div class="mundos-rejilla" data-world-grid>
         {cards.map((card) => (
           <WorldCard card={card} locale={locale} />
@@ -209,6 +224,10 @@ const chipName = {
     grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
   }
   .mundos-rejilla > :global([hidden]) {
+    display: none;
+  }
+  /* The head stands only over the rows. */
+  :global(.lista-cabecera:not(:has(~ [data-view='list']))) {
     display: none;
   }
   /* The list: one row per world — its state, its name and whose it is, who is inside, the way in. */

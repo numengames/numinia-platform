@@ -71,6 +71,36 @@ test('the communities list has the shared bar: search, filter and the grid-or-li
   await expect(grid).toHaveAttribute('data-view', 'grid');
 });
 
+test('the communities rows are put in order from their head, and a second press turns them round', async ({
+  page,
+}) => {
+  await page.goto('/es/communities/');
+  const head = page.locator('.lista-cabecera');
+  // The head stands only over the rows.
+  await expect(head).toBeHidden();
+  await page.locator('[data-view="list"]').click();
+  await expect(head).toBeVisible();
+  const names = async (): Promise<string[]> =>
+    (await page.locator('#communities [data-search]:visible h3').allInnerTexts()).map((n) =>
+      n.trim(),
+    );
+  const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+
+  await head.locator('[data-sort="name"]').click();
+  const up = await names();
+  expect(up).toEqual([...up].sort(collator.compare));
+  await expect(head.locator('[data-sort="name"]')).toHaveAttribute('data-dir', 'up');
+  await head.locator('[data-sort="name"]').click();
+  expect(await names()).toEqual([...up].reverse());
+  await expect(head.locator('[data-sort="name"]')).toHaveAttribute('data-dir', 'down');
+
+  // The search still narrows what is ordered.
+  await page.locator('[data-list-bar] input[type="search"]').fill('zzzz-nothing-called-this');
+  await expect(page.locator('#communities [data-search]:visible')).toHaveCount(0);
+  await page.locator('[data-list-bar] input[type="search"]').fill('');
+  await expect(page.locator('#communities [data-search]:visible')).toHaveCount(up.length);
+});
+
 test('without a session, «Sigues» is empty and the browser list is not read', async ({ page }) => {
   await page.goto('/es/belong/');
   await page.evaluate(() => localStorage.setItem('numinia-follows', '["trgcon"]'));
