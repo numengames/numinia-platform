@@ -3,6 +3,10 @@ name: MERGE
 kind:
   en: Conference · two editions a year
   es: Congreso · dos ediciones al año
+does:
+  en: It brings banks, regulators and fintechs from Europe and Latin America together on crypto and Web3.
+  es: Junta a bancos, reguladores y fintechs de Europa y Latinoamérica en torno a cripto y Web3.
+logo: /images/communities/merge-logo.webp
 places: [madrid, buenos-aires]
 summary:
   en: >-

@@ -3,6 +3,7 @@ name: Adigital
 kind:
   en: Association · the digital economy
   es: Asociación · economía digital
+logo: /images/communities/adigital-logo.webp
 places: [madrid]
 summary:
   en: >-
