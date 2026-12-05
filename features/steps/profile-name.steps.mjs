@@ -1,5 +1,5 @@
 /**
- * Step definitions for «Tu nombre en la ciudad» (features/profile-name.feature,
+ * Step definitions for «Cómo te ven los demás» (features/profile-name.feature,
  * cut «Tu nombre y tu cara», 2026-10-16): the built /lap/settings/ pages in
  * every locale. Kept in their own file so the shared acceptance.steps.mjs
  * stays untouched. The Bazar's avatars are read from the committed catalogue
@@ -16,11 +16,11 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const store = path.join(repoRoot, 'apps', 'store');
 
 const LOCALES = [
-  { prefix: 'es', title: 'Tu nombre en la ciudad', nobody: 'Nadie más.' },
-  { prefix: '', title: 'Your name in the city', nobody: 'Nobody else.' },
-  { prefix: 'ja', title: 'まちでのあなたの名前', nobody: 'それ以外の人には見えません。' },
-  { prefix: 'ko', title: '도시에서 쓰는 내 이름', nobody: '그 밖의 누구도 볼 수 없습니다.' },
-  { prefix: 'pt-br', title: 'Seu nome na cidade', nobody: 'Mais ninguém.' },
+  { prefix: 'es', title: 'Cómo te ven los demás', nobody: 'Nadie más.' },
+  { prefix: '', title: 'How others see you', nobody: 'Nobody else.' },
+  { prefix: 'ja', title: 'ほかの人からの見え方', nobody: 'それ以外の人には見えません。' },
+  { prefix: 'ko', title: '다른 사람에게 보이는 모습', nobody: '그 밖의 누구도 볼 수 없습니다.' },
+  { prefix: 'pt-br', title: 'Como os outros veem você', nobody: 'Mais ninguém.' },
 ];
 
 async function settingsHtml(distDir, prefix) {
@@ -43,7 +43,7 @@ function attr(tag, name) {
   return match ? (match[1] ?? '') : null;
 }
 
-/** The section «Tu nombre en la ciudad», from its opening tag to its own end. */
+/** The section «Cómo te ven los demás», from its opening tag to its own end. */
 function sectionOf(html, where) {
   const open = tagWith(html, 'id="nombre"');
   assert.ok(open?.startsWith('<section'), `${where}: no <section id="nombre">`);
@@ -66,23 +66,27 @@ async function bazaarAvatars() {
 }
 
 Then(
-  "every locale's settings page has the section «Tu nombre en la ciudad» at #nombre, right after the session's",
+  "every locale's settings page has the section «Cómo te ven los demás» at #nombre, first on the page",
   async function () {
     for (const { prefix, title } of LOCALES) {
       const html = await settingsHtml(this.distDir, prefix);
       const where = `${prefix || 'en'}/lap/settings/`;
       const { open, start } = sectionOf(html, where);
-      assert.equal(attr(open, 'aria-labelledby'), 's-nombre', `${where}: not labelled by its h3`);
+      assert.equal(attr(open, 'aria-labelledby'), 's-nombre', `${where}: not labelled by its h2`);
       const heading = tagWith(html, 'id="s-nombre"');
-      // An h3 since MIS-268: the section sits inside the «Cuenta» part (h2).
-      assert.ok(heading?.startsWith('<h3'), `${where}: the label is not an h3`);
+      // The settings are one page, no tabs: its sections are h2s.
+      assert.ok(heading?.startsWith('<h2'), `${where}: the label is not an h2`);
       const after = html.slice(html.indexOf(heading) + heading.length);
       assert.ok(after.startsWith(`${title}<`), `${where}: the title is not «${title}»`);
-      // Right after «Sesión»: the session's section ends, and this one is the next.
-      const session = html.indexOf('id="s-session"');
-      assert.ok(session > 0 && session < start, `${where}: not after the session`);
-      const between = html.slice(html.indexOf('</section>', session), start);
-      assert.ok(!between.includes('<section'), `${where}: another section sits in between`);
+      // The first block of the page: no other section sits between the page's opening and this one.
+      const page = html.indexOf('data-lap-settings');
+      assert.ok(page > 0 && page < start, `${where}: not inside the settings page`);
+      assert.ok(
+        !html.slice(page, start).includes('<section'),
+        `${where}: another section comes first`,
+      );
+      const notices = html.indexOf('id="s-notices"');
+      assert.ok(notices > start, `${where}: the notices do not come after it`);
     }
   },
 );

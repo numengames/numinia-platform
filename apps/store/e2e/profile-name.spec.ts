@@ -1,5 +1,5 @@
 /**
- * «Tu nombre en la ciudad» (cut «Tu nombre y tu cara», 2026-10-16) in a real
+ * «Cómo te ven los demás» (cut «Tu nombre y tu cara», 2026-10-16) in a real
  * browser against the built site: signed out there is no section and nothing
  * is asked; signed in, the local citizen name only fills the input — nothing
  * is sent until «Guardar» —, a name and a Bazar avatar are published,
@@ -21,7 +21,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createSessionToken } from '@numinia/auth';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { SHEET_RECORD_KEY, citizenToMarkdown, emptyCitizen } from '../src/lib/citizen-profile';
 import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
 
@@ -106,6 +106,18 @@ async function signIn(context: BrowserContext, wallet: string): Promise<void> {
   await context.addCookies([{ name: 'numinia_session', value, url: origin }]);
 }
 
+/** The ten faces stay folded behind the chosen one: open them to read or choose. */
+async function openFaces(section: Locator): Promise<void> {
+  await section.locator('[data-profile-faces]').evaluate((faces: HTMLDetailsElement) => {
+    faces.open = true;
+  });
+}
+
+async function chooseFace(section: Locator, name: string): Promise<void> {
+  await openFaces(section);
+  await section.getByRole('radio', { name }).check();
+}
+
 /** What the till keeps for the session's wallet, asked as the browser would. */
 async function profileOf(page: Page): Promise<unknown> {
   return (await page.request.get(`${origin}/api/profile`)).json();
@@ -143,12 +155,13 @@ test('the local citizen name only fills the input: nothing is sent until «Guard
   const methods = asked(page);
   await page.goto(`${origin}/es/lap/settings/`);
   const section = page.locator('#nombre');
-  await expect(section.getByRole('heading', { name: 'Tu nombre en la ciudad' })).toBeVisible();
+  await expect(section.getByRole('heading', { name: 'Cómo te ven los demás' })).toBeVisible();
   await expect(section.locator('[data-profile-who]')).toHaveText(
-    'Lo ven las personas de tus organizaciones y, mientras dura la alfa, el equipo de Numen Games cuando entra a ayudar. Nadie más.',
+    'Lo ven las personas de tus comunidades y, mientras dura la alfa, el equipo de Numen Games cuando entra a ayudar. Nadie más.',
   );
   const input = section.getByLabel('Tu nombre');
   await expect(input).toHaveValue('Rima Local');
+  await openFaces(section);
   await expect(section.getByRole('radio', { name: 'Sin avatar' })).toBeChecked();
   await expect(section.getByRole('button', { name: 'Dejar de mostrarlo' })).toBeHidden();
   await page.waitForLoadState('networkidle');
@@ -172,9 +185,9 @@ test('publish, change the avatar, stop showing it: the till keeps exactly what w
   const section = page.locator('#nombre');
   const status = section.locator('[data-profile-status]');
   await section.getByLabel('Tu nombre').fill('  Rima  ');
-  await section.getByRole('radio', { name: 'Avatar Arla' }).check();
+  await chooseFace(section, 'Avatar Arla');
   await section.getByRole('button', { name: 'Guardar' }).click();
-  await expect(status).toHaveText('Guardado. Ya lo ven las personas de tus organizaciones.');
+  await expect(status).toHaveText('Guardado. Ya lo ven las personas de tus comunidades.');
   expect(await profileOf(page)).toEqual({
     ok: true,
     profile: { name: 'Rima', avatar: ARLA, face: faceOf(ARLA) },
@@ -182,10 +195,11 @@ test('publish, change the avatar, stop showing it: the till keeps exactly what w
 
   await page.reload();
   await expect(section.getByLabel('Tu nombre')).toHaveValue('Rima');
+  await openFaces(section);
   await expect(section.getByRole('radio', { name: 'Avatar Arla' })).toBeChecked();
-  await section.getByRole('radio', { name: 'Avatar Lyra' }).check();
+  await chooseFace(section, 'Avatar Lyra');
   await section.getByRole('button', { name: 'Guardar' }).click();
-  await expect(status).toHaveText('Guardado. Ya lo ven las personas de tus organizaciones.');
+  await expect(status).toHaveText('Guardado. Ya lo ven las personas de tus comunidades.');
   expect(await profileOf(page)).toEqual({
     ok: true,
     profile: { name: 'Rima', avatar: LYRA, face: faceOf(LYRA) },
@@ -201,6 +215,7 @@ test('publish, change the avatar, stop showing it: the till keeps exactly what w
   await expect(status).toHaveText('Hecho: tu nombre ya no se muestra a nadie y no queda guardado.');
   expect(await profileOf(page)).toEqual({ ok: true, profile: null });
   await expect(remove).toBeHidden();
+  await openFaces(section);
   await expect(section.getByRole('radio', { name: 'Sin avatar' })).toBeChecked();
 });
 
@@ -240,8 +255,9 @@ test('in English the section speaks English', async ({ page, context }) => {
   await signIn(context, walletFor(6));
   await page.goto(`${origin}/lap/settings/`);
   const section = page.locator('#nombre');
-  await expect(section.getByRole('heading', { name: 'Your name in the city' })).toBeVisible();
+  await expect(section.getByRole('heading', { name: 'How others see you' })).toBeVisible();
   await expect(section.locator('[data-profile-who]')).toContainText('Nobody else.');
+  await openFaces(section);
   await expect(section.getByRole('radio', { name: 'No avatar' })).toBeChecked();
   await expect(section.getByRole('button', { name: 'Save' })).toBeVisible();
 });
@@ -274,4 +290,21 @@ test('on a community page a member sees the names and faces people published; a 
   await expect(you.locator('.gente-nombre')).toHaveCount(0);
   const axe = await new AxeBuilder({ page }).include('[data-people]').analyze();
   expect(axe.violations).toEqual([]);
+});
+
+test('«Así te ven» follows the name and the face as they are typed and chosen', async ({
+  page,
+  context,
+}) => {
+  await signIn(context, walletFor(8));
+  await page.goto(`${origin}/es/lap/settings/`);
+  const section = page.locator('#nombre');
+  const seen = section.locator('[data-profile-seen-name]');
+  await expect(seen).toHaveText('Sin nombre: te ven como una dirección abreviada.');
+  await section.getByLabel('Tu nombre').fill('Rima');
+  await expect(seen).toHaveText('Rima');
+  await chooseFace(section, 'Avatar Arla');
+  await expect(section.locator('[data-profile-seen-face]')).toBeVisible();
+  // Nothing was sent: it is a preview.
+  expect(await profileOf(page)).toEqual({ ok: true, profile: null });
 });
