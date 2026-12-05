@@ -86,6 +86,9 @@ const community = card ? COMMUNITIES.find((entry) => entry.id === card.community
 const communityHref = card ? `${prefix}/communities/${card.community.id}/` : null;
 // The register says whose a world is: its page sits under that community (strip, menu, «Mundos»).
 const owner = worldOwnerOf(COMMUNITIES, worldId);
+// The community card below names that same community when the index has no card for the world (a world served on this machine).
+const keeper = community ?? (owner === null ? undefined : COMMUNITIES.find((entry) => entry.id === owner));
+const keeperHref = keeper ? `${prefix}/communities/${keeper.id}/` : null;
 const encounters =
   card && index.ok
     ? worldEncounters(
@@ -390,20 +393,20 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
         )
       }
       {
-        card && community && communityHref && (
-          <a class="tarjeta mini-com" href={communityHref} data-world-community data-metric="world-community-card">
+        keeper && keeperHref && (
+          <a class="tarjeta mini-com" href={keeperHref} data-world-community data-metric="world-community-card">
             <Cover
-              id={community.id}
-              name={community.name}
+              id={keeper.id}
+              name={keeper.name}
               image={
-                community.image
-                  ? { src: community.image.src, alt: pick(community.image.alt, locale) }
+                keeper.image
+                  ? { src: keeper.image.src, alt: pick(keeper.image.alt, locale) }
                   : undefined
               }
             />
             <span class="mini-com-texto">
-              <b>{community.name}</b>
-              <span>{card.city ? own.community.keptForCity : own.community.home}</span>
+              <b>{keeper.name}</b>
+              <span>{card?.city ? own.community.keptForCity : own.community.home}</span>
             </span>
           </a>
         )
@@ -418,7 +421,7 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
     words={words}
     homeHref={localeHref(locale, '/')}
     fixture={fixture}
-    placed={card !== undefined}
+    placed={card !== undefined || keeper !== undefined}
     room={WORLDS_UI[locale]}
     roomHref={localeHref(locale, '/lap/admin/worlds/')}
     sessionHref={signIn}
