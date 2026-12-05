@@ -12,7 +12,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { COMMUNITIES_UI } from '../../i18n/communities';
 import { dayAndMonth, pick, ritualEndMs, sedeDomain, upcoming, worldOf } from '../../lib/communities';
 import { COMMUNITIES, rituals, communityOf } from './register';
+import Card from '../chrome/Card.astro';
 import Icon from '../chrome/Icon.astro';
+import Cover from './Cover.astro';
+import { CARD_UI } from '../../i18n/card';
 import Countdown from './Countdown.astro';
 import InsideCount from './InsideCount.astro';
 import WorldDoors from '../mundos/WorldDoors.astro';
@@ -28,6 +31,7 @@ interface Props {
 const { locale } = Astro.props;
 const ui = COMMUNITIES_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
+const kindWorld = CARD_UI[locale].world;
 const next = upcoming(RITUALS).slice(0, 6);
 const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
 // Every community with a door to a 3D home; the founder's is the commons it keeps.
@@ -56,26 +60,38 @@ const homes = COMMUNITIES.flatMap((community) => {
         homes
           .filter((home) => home.counted)
           .map(({ community, world }) => (
-            <li class="tarjeta casa" data-inside-row={community.id} hidden>
-              <div>
-                <h3>
-                  <a href={`${prefix}/communities/${community.id}/`} data-metric="live-now-community">
-                    {community.name}
-                  </a>
-                </h3>
-                <p class="dentro" data-inside={community.id} />
-              </div>
-              <a
-                class="btn btn-primario btn-sm"
-                href={world.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-world-door={world.worldId}
-                data-metric="live-now-enter"
+            <li class="casa" data-inside-row={community.id} hidden>
+              <Card
+                as="article"
+                size="short"
+                href={`${prefix}/communities/${community.id}/`}
+                nameMetric="live-now-community"
+                kind={kindWorld}
+                name={world.name}
+                factIcon="buildings"
+                fact={community.name}
               >
-                <Icon name="play" size={16} />
-                {ui.enter}
-              </a>
+                <Cover
+                  slot="cover"
+                  id={community.id}
+                  name={community.name}
+                  family="world"
+                  image={community.image ? { src: community.image.src, alt: '' } : undefined}
+                />
+                <span slot="foot" class="dentro" data-inside={community.id} />
+                <a
+                  slot="act"
+                  class="btn btn-primario btn-sm"
+                  href={world.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-world-door={world.worldId}
+                  data-metric="live-now-enter"
+                >
+                  <Icon name="play" size={16} />
+                  {ui.enter}
+                </a>
+              </Card>
             </li>
           ))
       }
@@ -96,27 +112,38 @@ const homes = COMMUNITIES.flatMap((community) => {
     <ul class="casas">
       {
         homes.map(({ community, world, counted }) => (
-          <li class="tarjeta casa">
-            <div>
-              <h3>
-                <a href={`${prefix}/communities/${community.id}/`} data-metric="live-home-community">
-                  {community.name}
-                </a>
-              </h3>
-              {world.name !== community.name && <p class="small texto-2">{world.name}</p>}
-              {counted && <p class="dentro small" data-inside={community.id} />}
-            </div>
-            <a
-              class="btn btn-fantasma btn-sm"
-              href={world.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-world-door={world.worldId}
-              data-metric="live-home-enter"
+          <li class="casa">
+            <Card
+              as="article"
+              size="short"
+              href={`${prefix}/communities/${community.id}/`}
+              nameMetric="live-home-community"
+              kind={kindWorld}
+              name={world.name}
+              factIcon="buildings"
+              fact={community.name}
             >
-              <Icon name="play" size={16} />
-              {ui.enter}
-            </a>
+              <Cover
+                slot="cover"
+                id={community.id}
+                name={community.name}
+                family="world"
+                image={community.image ? { src: community.image.src, alt: '' } : undefined}
+              />
+              {counted && <span slot="foot" class="dentro" data-inside={community.id} />}
+              <a
+                slot="act"
+                class="btn btn-fantasma btn-sm"
+                href={world.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-world-door={world.worldId}
+                data-metric="live-home-enter"
+              >
+                <Icon name="play" size={16} />
+                {ui.enter}
+              </a>
+            </Card>
           </li>
         ))
       }
@@ -186,17 +213,13 @@ const homes = COMMUNITIES.flatMap((community) => {
   .casa {
     min-width: 0;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s3);
   }
-  .casa h3 {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 500;
+  .casa[hidden] {
+    display: none;
   }
-  .casa p {
-    margin: 2px 0 0;
+  .casa > :global(.tarjeta) {
+    flex: 1;
+    min-width: 0;
   }
   .dentro:empty {
     display: none;
