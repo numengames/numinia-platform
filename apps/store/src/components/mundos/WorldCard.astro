@@ -48,6 +48,7 @@ const Heading = heading;
   class="tarjeta mundo-t"
   data-world-card={card.id}
   data-filters={filtersOf(card).join(' ')}
+  data-search={`${card.name} ${card.community.name}`.toLowerCase()}
   data-state={card.state ?? ''}
 >
   <a class="mt-portada" href={page} tabindex="-1" aria-hidden="true">

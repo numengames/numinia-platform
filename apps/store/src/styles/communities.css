@@ -395,6 +395,9 @@ html:not([data-js='on']) .flechas {
   padding: var(--s4) 0;
   border-top: 1px solid var(--linea);
 }
+.agenda-lista li[hidden] {
+  display: none;
+}
 .agenda-lista li:first-child {
   border-top: 0;
 }

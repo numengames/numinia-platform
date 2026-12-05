@@ -30,6 +30,47 @@ test('without a session, «Seguir» is the door to sign in and nothing is follow
   await expect(follow).toContainText('Seguir');
 });
 
+test('the communities list has the shared bar: search, filter and the grid-or-list switch', async ({
+  page,
+}) => {
+  await page.goto('/es/communities/');
+  const bar = page.locator('[data-list-bar]');
+  await expect(bar.locator('input[type="search"]')).toBeVisible();
+  const cards = page.locator('#communities [data-search]');
+  const all = await cards.count();
+  expect(all).toBeGreaterThan(1);
+
+  // The search narrows the cards and the count follows.
+  const first = (await cards.first().locator('h3').innerText()).trim();
+  await bar.locator('input[type="search"]').fill(first);
+  const found = await page.locator('#communities [data-search]:visible').count();
+  expect(found).toBeGreaterThan(0);
+  expect(found).toBeLessThanOrEqual(all);
+  await bar.locator('input[type="search"]').fill('zzzz-nothing-called-this');
+  await expect(page.locator('#none')).toBeVisible();
+  await bar.locator('input[type="search"]').fill('');
+  await expect(page.locator('#communities [data-search]:visible')).toHaveCount(all);
+
+  // A filter appears only when a place leaves some community out; when it does, choosing one narrows and says so.
+  const fold = bar.locator('[data-filter-fold]');
+  if ((await fold.count()) > 0) {
+    await fold.locator('summary').click();
+    const chip = fold.locator('[data-place]:not([data-place=""])').first();
+    await chip.click();
+    await expect(fold).not.toHaveAttribute('open', '');
+    await expect(fold.locator('[data-filter-chosen]')).not.toHaveText('Todas');
+    expect(await page.locator('#communities [data-search]:visible').count()).toBeLessThan(all);
+  }
+
+  // The switch draws the same cards as rows.
+  const grid = page.locator('#communities');
+  await bar.locator('[data-view="list"]').click();
+  await expect(grid).toHaveAttribute('data-view', 'list');
+  await expect(bar.locator('[data-view="list"]')).toHaveAttribute('aria-pressed', 'true');
+  await bar.locator('[data-view="grid"]').click();
+  await expect(grid).toHaveAttribute('data-view', 'grid');
+});
+
 test('without a session, «Sigues» is empty and the browser list is not read', async ({ page }) => {
   await page.goto('/es/belong/');
   await page.evaluate(() => localStorage.setItem('numinia-follows', '["trgcon"]'));

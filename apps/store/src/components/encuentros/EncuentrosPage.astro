@@ -32,7 +32,9 @@ import {
 } from '../../lib/communities';
 import { byMonth } from '../../lib/encuentros';
 import { rituals, communityOf } from '../communities/register';
+import FilterFold from '../chrome/FilterFold.astro';
 import Icon from '../chrome/Icon.astro';
+import ListBar from '../chrome/ListBar.astro';
 import Countdown from '../communities/Countdown.astro';
 import RitualsLive from './RitualsLive.astro';
 
@@ -51,6 +53,13 @@ const live = CREAR_ENCUENTRO_UI[locale].liveHeading;
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const coming = upcoming(RITUALS);
 const groups = byMonth(coming, locale);
+// How an encounter is held: a filter only when the encounters differ in it.
+const MODES = ['in-person', 'online', 'mixed'] as const;
+const modes = MODES.filter((mode) => coming.some((ritual) => ritual.mode === mode));
+const searchOf = (ritual: (typeof coming)[number]): string =>
+  [pick(ritual.title, locale), ritual.city ? ui.ofTheCity : communityOf(ritual.community).name, pick(ritual.where, locale)]
+    .join(' ')
+    .toLowerCase();
 const today = new Date();
 const from = firstMonth(coming, {
   year: today.getUTCFullYear(),
@@ -66,8 +75,36 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
     <p class="lead">{t.lead}</p>
   </header>
 
-  <div class="barra-enc">
-    <div class="vistas" role="group" aria-label={t.viewsLabel} data-enc-views hidden>
+  <ListBar id="enc-q" label={t.searchLabel} placeholder={t.searchPlaceholder} metric="encuentros-search">
+    {
+      modes.length > 1 && (
+        <FilterFold label={t.filterLabel} chosen={t.filterAll} metric="encuentros-filter-open">
+          <button
+            type="button"
+            class="chip"
+            data-enc-mode=""
+            data-label={t.filterAll}
+            aria-pressed="true"
+            data-metric="encuentros-filter"
+          >
+            {t.filterAll}
+          </button>
+          {modes.map((mode) => (
+            <button
+              type="button"
+              class="chip"
+              data-enc-mode={mode}
+              data-label={ui.modes[mode]}
+              aria-pressed="false"
+              data-metric="encuentros-filter"
+            >
+              {ui.modes[mode]}
+            </button>
+          ))}
+        </FilterFold>
+      )
+    }
+    <div class="vista" role="group" aria-label={t.viewsLabel} data-enc-views hidden>
       <button type="button" data-enc-view="list" aria-pressed="true" data-metric="encuentros-view-list">
         <Icon name="list" size={16} />
         {t.viewList}
@@ -77,6 +114,9 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
         {t.viewMonth}
       </button>
     </div>
+  </ListBar>
+
+  <div class="barra-enc">
     <span class="fila suscribir">
       <a class="btn btn-fantasma btn-sm" href="/calendar.ics" data-metric="calendar-subscribe">
         <Icon name="calendar-plus" size={16} />
@@ -104,7 +144,12 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
               {group.rituals.map((ritual) => {
                 const date = dayAndMonth(ritual, locale);
                 return (
-                  <li data-enc-row={ritual.id} data-until={ritualEndMs(ritual)}>
+                  <li
+                    data-enc-row={ritual.id}
+                    data-until={ritualEndMs(ritual)}
+                    data-search={searchOf(ritual)}
+                    data-mode={ritual.mode ?? ''}
+                  >
                     <span class="fecha">
                       <b>{date.day}</b>
                       {date.month}
@@ -140,6 +185,7 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
         </p>
       )
     }
+    <p class="vacio" data-enc-none hidden>{t.noneFound}</p>
     <RitualsLive locale={locale} metric="encuentros-row" heading={live} />
   </div>
 
@@ -284,8 +330,42 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
         const view = button.dataset['encView'];
         for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
         for (const panel of panels) panel.hidden = panel.dataset['encPanel'] !== view;
+        // The search and the filter act on the list; over the month grid they would do nothing.
+        document.querySelector('[data-list-bar]')?.toggleAttribute('data-bar-month', view === 'month');
       });
     }
+  }
+
+  // Search and filter over the list's rows: a month with none left is hidden with them.
+  const box = document.querySelector<HTMLInputElement>('#enc-q');
+  const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-enc-mode]'));
+  const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-enc-row]'));
+  const none = document.querySelector<HTMLElement>('[data-enc-none]');
+  let mode = '';
+  function apply(): void {
+    const q = (box?.value ?? '').trim().toLowerCase();
+    let shown = 0;
+    for (const row of rows) {
+      const ok = (!q || (row.dataset['search'] ?? '').includes(q)) && (!mode || row.dataset['mode'] === mode);
+      row.hidden = !ok;
+      if (ok) shown += 1;
+    }
+    for (const month of document.querySelectorAll<HTMLElement>('.mes-lista')) {
+      month.hidden = month.querySelector('[data-enc-row]:not([hidden])') === null;
+    }
+    if (none) none.hidden = shown > 0 || rows.length === 0;
+  }
+  box?.addEventListener('input', apply);
+  box?.form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    apply();
+  });
+  for (const button of modeButtons) {
+    button.addEventListener('click', () => {
+      mode = button.dataset['encMode'] ?? '';
+      for (const other of modeButtons) other.setAttribute('aria-pressed', String(other === button));
+      apply();
+    });
   }
 </script>
 
@@ -298,40 +378,9 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
     justify-content: space-between;
     margin: 0 0 var(--s5);
   }
-  .vistas {
-    display: inline-flex;
-    border: 1px solid var(--linea-f);
-    border-radius: 9999px;
-    padding: 2px;
-  }
-  .vistas[hidden] {
-    display: none;
-  }
   .suscribir {
     gap: var(--s2);
     flex-wrap: wrap;
-  }
-  .vistas button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font: inherit;
-    font-size: 0.85rem;
-    color: var(--texto-2);
-    background: transparent;
-    border: 0;
-    border-radius: 9999px;
-    padding: 6px 14px;
-    min-height: 36px;
-    cursor: pointer;
-  }
-  .vistas button[aria-pressed='true'] {
-    color: var(--texto);
-    background: color-mix(in srgb, var(--enlace) 14%, transparent);
-  }
-  .vistas button:focus-visible {
-    outline: 2px solid var(--enlace);
-    outline-offset: 2px;
   }
   .mes-lista {
     margin: 0 0 var(--s6);

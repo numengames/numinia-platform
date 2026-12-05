@@ -2,18 +2,24 @@
 /**
  * «Mundos» (/mundos/ in five locales, v3 cut C): every public world the
  * site knows — the fleet's worlds the house has placed in a community —
- * with the one world card (WorldCard.astro) and filters as chips: Todos,
- * Con gente ahora, De la ciudad, De comunidades — each only when some world
- * answers to it. Rendered on demand like a world's own page (/mundos/<id>/):
- * the fleet is read now, not at build.
+ * with the one world card (WorldCard.astro). Under the head, the list's bar
+ * (chrome/ListBar.astro): the search box, the filter — a fold with Todos,
+ * Con gente ahora, De la ciudad, De comunidades, each only when some world
+ * answers to it and the fold itself only when there is something to choose —
+ * and the grid-or-list switch. Rendered on demand like a world's own page
+ * (/mundos/<id>/): the fleet is read now, not at build.
  *
- * Without JavaScript every card shows and the chips stay away; «Entrar»
+ * Without JavaScript every card shows and the bar stays away; «Entrar»
  * then needs the world's own page («Su página»).
  */
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { AHORA_UI } from '../../i18n/ahora';
+import { COMMUNITIES_UI } from '../../i18n/communities';
 import { worldFilters } from '../../lib/world-index';
+import FilterFold from '../chrome/FilterFold.astro';
+import Icon from '../chrome/Icon.astro';
+import ListBar from '../chrome/ListBar.astro';
 import { loadWorldIndex } from './world-index-data';
 import WorldCard from './WorldCard.astro';
 import '../../styles/communities.css';
@@ -24,10 +30,13 @@ interface Props {
 
 const { locale } = Astro.props;
 const a = AHORA_UI[locale];
+const c = COMMUNITIES_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const index = await loadWorldIndex();
 const cards = index.ok ? index.cards : [];
 const chips = worldFilters(cards);
+// A filter that offers what the visitor already has is not drawn: some chip must leave a world out.
+const narrows = chips.some((chip) => chip.id !== 'all' && chip.count < cards.length);
 const chipName = {
   all: a.filterAll,
   people: a.filterPeople,
@@ -45,19 +54,41 @@ const chipName = {
 
   {
     cards.length > 0 && (
-      <div class="filtros" role="group" aria-label={a.filterLabel} data-world-filters>
-        {chips.map((chip) => (
-          <button
-            type="button"
-            class="chip"
-            aria-pressed={chip.id === 'all' ? 'true' : 'false'}
-            data-world-filter={chip.id}
-            data-metric={`worlds-filter-${chip.id}`}
-          >
-            {chipName[chip.id]} · {chip.count}
+      <ListBar
+        id="world-q"
+        label={a.worldsSearchLabel}
+        placeholder={a.worldsSearchPlaceholder}
+        metric="worlds-search"
+      >
+        {narrows && (
+          <FilterFold label={a.filterLabel} chosen={chipName.all} metric="worlds-filter-open">
+            <div class="chips-mundos" data-world-filters>
+              {chips.map((chip) => (
+                <button
+                  type="button"
+                  class="chip"
+                  aria-pressed={chip.id === 'all' ? 'true' : 'false'}
+                  data-world-filter={chip.id}
+                  data-label={chipName[chip.id]}
+                  data-metric={`worlds-filter-${chip.id}`}
+                >
+                  {chipName[chip.id]} · {chip.count}
+                </button>
+              ))}
+            </div>
+          </FilterFold>
+        )}
+        <div class="vista" role="group" aria-label={c.viewLabel} data-world-views>
+          <button type="button" aria-pressed="true" data-world-view="grid" data-metric="worlds-view">
+            <Icon name="squares-four" size={16} />
+            {c.viewGrid}
           </button>
-        ))}
-      </div>
+          <button type="button" aria-pressed="false" data-world-view="list" data-metric="worlds-view">
+            <Icon name="list" size={16} />
+            {c.viewList}
+          </button>
+        </div>
+      </ListBar>
     )
   }
 
@@ -81,21 +112,41 @@ const chipName = {
 <script>
   import { enterWorldInTab } from '../../lib/mundos';
 
-  // The chips: one filter at a time, «all» by default.
+  // The bar: the search box and the filter narrow the cards together; the switch only changes how they are drawn.
   const grid = document.querySelector<HTMLElement>('[data-world-grid]');
   const empty = document.querySelector<HTMLElement>('[data-world-filter-empty]');
+  const box = document.querySelector<HTMLInputElement>('#world-q');
   const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-world-filter]')];
+  let wanted = 'all';
+  function apply(): void {
+    const q = (box?.value ?? '').trim().toLowerCase();
+    let shown = 0;
+    for (const card of grid?.querySelectorAll<HTMLElement>('[data-world-card]') ?? []) {
+      const match =
+        (card.dataset.filters ?? '').split(' ').includes(wanted) && (!q || (card.dataset.search ?? '').includes(q));
+      card.hidden = !match;
+      if (match) shown += 1;
+    }
+    if (empty) empty.hidden = shown > 0;
+  }
+  box?.addEventListener('input', apply);
+  box?.form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    apply();
+  });
   for (const chip of chips) {
     chip.addEventListener('click', () => {
-      const wanted = chip.dataset.worldFilter ?? 'all';
+      wanted = chip.dataset.worldFilter ?? 'all';
       for (const other of chips) other.setAttribute('aria-pressed', String(other === chip));
-      let shown = 0;
-      for (const card of grid?.querySelectorAll<HTMLElement>('[data-world-card]') ?? []) {
-        const match = (card.dataset.filters ?? '').split(' ').includes(wanted);
-        card.hidden = !match;
-        if (match) shown += 1;
-      }
-      if (empty) empty.hidden = shown > 0;
+      apply();
+    });
+  }
+  // Grid or list: the same cards, drawn as rows. Not kept: a visit starts on the grid.
+  const switches = [...document.querySelectorAll<HTMLButtonElement>('[data-world-view]')];
+  for (const button of switches) {
+    button.addEventListener('click', () => {
+      grid?.setAttribute('data-view', button.dataset.worldView ?? 'grid');
+      for (const other of switches) other.setAttribute('aria-pressed', String(other === button));
     });
   }
 
@@ -149,17 +200,8 @@ const chipName = {
     max-width: 62ch;
     margin: 0;
   }
-  .filtros {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-    margin: 0 0 var(--s5);
-  }
-  .filtros .chip {
-    min-height: 32px;
-  }
-  :global(html:not([data-js='on'])) .filtros {
-    display: none;
+  .chips-mundos {
+    display: contents;
   }
   .mundos-rejilla {
     display: grid;
@@ -168,6 +210,97 @@ const chipName = {
   }
   .mundos-rejilla > :global([hidden]) {
     display: none;
+  }
+  /* The list: one row per world — its state, its name and whose it is, who is inside, the way in. */
+  .mundos-rejilla[data-view='list'] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--linea);
+  }
+  .mundos-rejilla[data-view='list'] :global(.mundo-t) {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--s4);
+    padding: var(--s2) var(--s3);
+    border: 0;
+    border-bottom: 1px solid var(--linea);
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+  }
+  .mundos-rejilla[data-view='list'] :global(.mt-portada) {
+    display: none;
+  }
+  .mundos-rejilla[data-view='list'] :global(.mt-estado) {
+    position: relative;
+    top: auto;
+    left: auto;
+    flex: none;
+    width: 7.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .mundos-rejilla[data-view='list'] :global(.mt-acc .btn) {
+    white-space: nowrap;
+  }
+  .mundos-rejilla[data-view='list'] :global(.mt-cuerpo) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 4rem 13rem;
+    align-items: center;
+    gap: var(--s1) var(--s4);
+    padding: 0;
+    min-width: 0;
+    flex: 1;
+  }
+  /* Each part keeps its own column, whether or not the world said how many are inside. */
+  .mundos-rejilla[data-view='list'] :global(.mt-nombre) {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 1rem;
+  }
+  .mundos-rejilla[data-view='list'] :global(.de) {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+  }
+  .mundos-rejilla[data-view='list'] :global(.mt-datos) {
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .mundos-rejilla[data-view='list'] :global(.mt-acc) {
+    grid-column: 4;
+    grid-row: 1;
+    margin: 0;
+    padding: 0;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+  }
+  @media (max-width: 40rem) {
+    .mundos-rejilla[data-view='list'] :global(.mundo-t) {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: var(--s2);
+      padding: var(--s3) var(--s2);
+    }
+    .mundos-rejilla[data-view='list'] :global(.mt-estado) {
+      width: auto;
+    }
+    .mundos-rejilla[data-view='list'] :global(.mt-cuerpo) {
+      grid-template-columns: minmax(0, 1fr);
+      width: 100%;
+    }
+    .mundos-rejilla[data-view='list'] :global(.mt-cuerpo) > :global(*) {
+      grid-column: 1;
+      grid-row: auto;
+    }
+    .mundos-rejilla[data-view='list'] :global(.mt-acc) {
+      justify-content: flex-start;
+    }
   }
   .vacio[hidden] {
     display: none;

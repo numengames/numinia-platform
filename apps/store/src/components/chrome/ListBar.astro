@@ -1,0 +1,37 @@
+---
+/**
+ * The bar over a list of the city: the search box, then whatever the page
+ * slots in — its filter (FilterFold.astro) and its view switch (`.vista`) —
+ * all in one row, the same on communities, encounters and worlds. The page's
+ * own script reads the box (`id`) and does the filtering.
+ */
+import Icon from './Icon.astro';
+import '../../styles/list-bar.css';
+
+interface Props {
+  /** The box's id: the page's script finds it by this. */
+  id?: string;
+  label: string;
+  placeholder: string;
+  metric: string;
+  /** Where the form goes without JavaScript; none: the box is hidden then. */
+  action?: string | undefined;
+}
+const { id = 'q', label, placeholder, metric, action } = Astro.props;
+---
+
+<div class="lista-barra" data-list-bar>
+  <form class="busca" role="search" action={action} method="get">
+    <Icon name="magnifying-glass" size={20} />
+    <input
+      id={id}
+      name="q"
+      type="search"
+      placeholder={placeholder}
+      aria-label={label}
+      autocomplete="off"
+      data-metric={metric}
+    />
+  </form>
+  <slot />
+</div>
