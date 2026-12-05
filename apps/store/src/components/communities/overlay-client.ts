@@ -19,6 +19,7 @@
  */
 
 import { PLACE_IDS, monogram } from '../../lib/communities';
+import { paintLogo } from './sphere-logo';
 import {
   cardDoes,
   cardPlaceShort,
@@ -68,24 +69,9 @@ function setDoes(el: HTMLElement, card: OverlayCard): void {
   el.hidden = false;
 }
 
-/** The sphere (or any square) marked `logo`: the uploaded picture instead of what it drew, on the dark ground. */
+/** The sphere marked `logo`: the uploaded picture instead of what it drew, on the dark ground. */
 function setLogo(el: HTMLElement, card: OverlayCard): void {
-  if (card.logo === null) return;
-  const picture = document.createElement('img');
-  picture.src = card.logo;
-  picture.alt = card.name;
-  picture.width = 256;
-  picture.height = 256;
-  picture.decoding = 'async';
-  // What it drew (picture, scene, monogram, 3D mark) gives way; the shading stays.
-  for (const old of Array.from(el.children)) {
-    if (old instanceof HTMLImageElement || old.classList.contains('arte') || old.tagName === 'B') {
-      old.remove();
-    }
-  }
-  el.prepend(picture);
-  el.classList.add('con-logo');
-  el.classList.remove('logo-claro');
+  if (card.logo !== null) paintLogo(el, card.logo, card.name);
 }
 
 /** Writes a card over what the scope draws of that community. */
