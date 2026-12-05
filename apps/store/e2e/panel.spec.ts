@@ -178,6 +178,7 @@ const SOON = [
 const ROOMS = [
   ['census', 'Censo', '/es/lap/admin/census/'],
   ['worlds', 'Mundos', '/es/lap/admin/worlds/'],
+  ['servers', 'Servidores', '/es/lap/admin/servers/'],
   ['prices', 'Precios', '/es/lap/admin/prices/'],
   ['assets', 'Assets', '/es/lap/admin/assets/'],
 ] as const;
@@ -520,7 +521,7 @@ test.describe('the pieces of the rail', () => {
     await expect(page.locator('[data-org-rooms]').first()).toBeHidden();
   });
 
-  test('the Oracle sees the four rooms, as links to the LAP’s own rooms', async ({ page }) => {
+  test('the Oracle sees the five rooms, as links to the LAP’s own rooms', async ({ page }) => {
     await signedIn(page, 'oracle');
     await page.goto('/es/panel/');
     await ready(page);
