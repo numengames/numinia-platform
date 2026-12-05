@@ -36,8 +36,8 @@ interface Props {
   textLang?: string | undefined;
   /** list — the size of the lists; short — no text, for rooms and rows that slide. */
   size?: 'list' | 'short';
-  /** wide (16:9) unless the kind's picture reads better square. */
-  shape?: 'wide' | 'square';
+  /** wide (16:9) unless the kind's picture reads better as a photo (4:3) or square. */
+  shape?: 'wide' | 'photo' | 'square';
   as?: 'a' | 'article';
   heading?: 'h2' | 'h3';
   /** The metric of the name's link, in a card that is an article. */
@@ -70,7 +70,7 @@ const Heading = heading;
 const whole = as === 'a';
 ---
 
-<Root class:list={['tarjeta', 'pieza', { corta: size === 'short' }, extra]} href={whole ? href : undefined} data-cover={shape === 'square' ? 'square' : undefined} {...rest}>
+<Root class:list={['tarjeta', 'pieza', { corta: size === 'short' }, extra]} href={whole ? href : undefined} data-cover={shape === 'wide' ? undefined : shape} {...rest}>
   <slot name="cover" />
   <slot name="marks" />
   <div class="cuerpo">

@@ -17,8 +17,8 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLElement>, 'children'>
   readonly className?: string;
   /** list — the lists' size; short — no text, the name on one line. */
   readonly size?: 'list' | 'short';
-  /** wide (16:9) unless the kind's picture reads better square. */
-  readonly shape?: 'wide' | 'square';
+  /** wide (16:9) unless the kind's picture reads better as a photo (4:3) or square. */
+  readonly shape?: 'wide' | 'photo' | 'square';
   readonly as?: Root;
   /** The picture: <CardCover> or the kind's own drawing. */
   readonly cover?: ReactNode;
@@ -82,7 +82,7 @@ export function Card({
     .filter((part) => part !== '')
     .join(' ');
   return (
-    <Tag className={classes} data-cover={shape === 'square' ? 'square' : undefined} {...rest}>
+    <Tag className={classes} data-cover={shape === 'wide' ? undefined : shape} {...rest}>
       {cover}
       {marks !== undefined && <span className="fila marcas">{marks}</span>}
       <div className="cuerpo">

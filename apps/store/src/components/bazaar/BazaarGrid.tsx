@@ -36,6 +36,9 @@ function BazaarCard({ item, selected, queued, labels, onSelect }: BazaarCardProp
   return (
     <Card
       className="bazar"
+      // Goods mix kinds in one grid, so one shape for all: 4:3, the shape most
+      // of their pictures are made in (avatars and models), so a figure keeps its head.
+      shape="photo"
       cover={
         <CardCover
           src={item.thumbnailUrl}

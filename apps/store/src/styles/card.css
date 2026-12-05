@@ -32,8 +32,8 @@ a.tarjeta.pieza:focus-visible,
 }
 /* The picture of a card a script or an island builds (a page's card brings
    communities/Cover.astro). 16:9 unless the card says another shape: a kind
-   whose picture reads better square sets data-cover="square" on the card,
-   one word to change. No picture: the thing's first letter. */
+   whose picture reads better as a photo or square sets data-cover="photo"
+   (4:3) or "square" on the card, one word to change. No picture: the thing's first letter. */
 .tarjeta.pieza > .pieza-portada {
   position: relative;
   flex: none;
@@ -41,6 +41,10 @@ a.tarjeta.pieza:focus-visible,
   overflow: hidden;
   background: var(--elevada);
   border-bottom: 1px solid var(--linea);
+}
+.tarjeta.pieza[data-cover='photo'] > .pieza-portada,
+.tarjeta.pieza[data-cover='photo'] > .cover.card {
+  aspect-ratio: 4 / 3;
 }
 .tarjeta.pieza[data-cover='square'] > .pieza-portada,
 .tarjeta.pieza[data-cover='square'] > .cover.card {
