@@ -536,10 +536,11 @@ export const SEASON_ONE: Season = {
  * premium one. Rooms and guides' lines: ja/ko pending native QA (D9 queue).
  */
 export const SESSION_ZERO_WORLD_URLS: Readonly<Record<ThresholdId, string | null>> = {
-  'threshold-of-thought': null,
-  'threshold-of-transformation': null,
-  'threshold-of-justice': null,
-  'threshold-of-valor': null,
+  // The 2024 prototype rooms (coloured doors). Their puzzles are not yet the canon's.
+  'threshold-of-thought': 'https://v2.oncyber.io/silver_door',
+  'threshold-of-transformation': 'https://v2.oncyber.io/purple_door',
+  'threshold-of-justice': 'https://v2.oncyber.io/golden_door',
+  'threshold-of-valor': 'https://v2.oncyber.io/black_door',
 };
 
 const SESSION_ZERO_ID = 'season-000';
