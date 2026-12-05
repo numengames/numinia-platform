@@ -12,6 +12,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
 import { COMMUNITY_TERMS_PAGE_UI } from '../../i18n/community-terms-page';
 import { signInHref } from '../../lib/app-nav';
+import { cardLang } from '../../lib/community-overlay';
 import {
   editHref,
   FOLLOWS_KEY,
@@ -30,6 +31,7 @@ import {
 import { rituals } from './register';
 import Icon from '../chrome/Icon.astro';
 import RitualsLive from '../encuentros/RitualsLive.astro';
+import CommunityOverlay from './CommunityOverlay.astro';
 import Cover from './Cover.astro';
 import CoverArt from './CoverArt.astro';
 import RitualCard from './RitualCard.astro';
@@ -84,21 +86,31 @@ const followWords = JSON.stringify({
   description={pick(community.summary, locale)}
   wide
 >
+  <CommunityOverlay locale={locale} community={community.id} />
   <Cover id={community.id} name={community.name} image={image} variant="cover" eager />
   <div class="columna">
     <p class="migas">
-      <a href={`${prefix}/`}>Numinia</a> / <a href={`${prefix}/communities/`}>{ui.crumbCommunities}</a> / {community.name}
+      <a href={`${prefix}/`}>Numinia</a> / <a href={`${prefix}/communities/`}>{ui.crumbCommunities}</a> / <span data-card="name">{community.name}</span>
     </p>
     <div class="cabeza">
       <div class="fila">
-        <span class="etiqueta">{pick(community.kind, locale)}</span>
+        <span class="etiqueta" data-card="kind" data-card-lang={cardLang(community.kind, locale)}>
+          {pick(community.kind, locale)}
+        </span>
         {founder && <span class="chip ambar">{ui.founder}</span>}
         {!founder && <span class="chip">{ui.openedByHouse}</span>}
         {community.operator && <span class="chip turquesa">{fill(ui.runBy, { x: community.operator })}</span>}
       </div>
-      <h1 class="display-m" data-community-field="name">{community.name}</h1>
-      <span class="lugar-linea"><Icon name="map-pin" size={16} />{placesLine(community.places, locale)}</span>
-      <p class="desc" data-community-field="summary">{pick(community.summary, locale)}</p>
+      <h1 class="display-m" data-community-field="name" data-card="name">{community.name}</h1>
+      <span class="lugar-linea"><Icon name="map-pin" size={16} /><span data-card="places">{placesLine(community.places, locale)}</span></span>
+      <p
+        class="desc"
+        data-community-field="summary"
+        data-card="summary"
+        data-card-lang={cardLang(community.summary, locale)}
+      >
+        {pick(community.summary, locale)}
+      </p>
       <div class="fila acciones-com">
         <button
           type="button"
@@ -113,17 +125,15 @@ const followWords = JSON.stringify({
           <span class="si-si"><Icon name="check" size={18} /></span>
           <span data-follow-label>{ui.follow}</span>
         </button>
-        {
-          community.links.length > 0 && (
-            <div class="enlaces">
-              {community.links.map((link) => (
-                <a href={link.href} target="_blank" rel="noopener noreferrer" data-metric="community-link">
-                  {link.label}
-                </a>
-              ))}
-            </div>
-          )
-        }
+        <div class="enlaces" data-card="links" hidden={community.links.length === 0}>
+          {
+            community.links.map((link) => (
+              <a href={link.href} target="_blank" rel="noopener noreferrer" data-metric="community-link">
+                {link.label}
+              </a>
+            ))
+          }
+        </div>
         <span class="small texto-2 siguen" data-follow-count={community.id} hidden></span>
       </div>
       {!founder && <ClaimStrip locale={locale} communityId={community.id} />}

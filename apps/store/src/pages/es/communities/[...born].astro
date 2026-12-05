@@ -1,0 +1,21 @@
+---
+/**
+ * A community the house opened from the site (house community cards,
+ * 2026-12-01), es: served on demand from the till's card, at the same address
+ * the register's pages have — the register builds the pages it knows, and
+ * this answers for any other id. See components/communities/BornCommunityPage.astro.
+ */
+import BornCommunityPage from '../../../components/communities/BornCommunityPage.astro';
+import { loadBornPage } from '../../../components/communities/born-load';
+
+export const prerender = false;
+
+const { born } = Astro.params;
+const loaded = await loadBornPage(born);
+if (loaded.status !== 200) {
+  return new Response(null, { status: loaded.status, headers: { 'cache-control': loaded.cache } });
+}
+Astro.response.headers.set('cache-control', loaded.cache);
+---
+
+<BornCommunityPage locale="es" community={loaded.community} />

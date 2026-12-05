@@ -1,8 +1,9 @@
 /**
  * What the public page of a community's terms needs, read on the server: the
  * community from the register (only a published one: anything else is a 404,
- * the same answer for «not on file» and «only prepared») and its terms from
- * the till. The page itself is the same in every locale; this is the one
+ * the same answer for «not on file» and «only prepared») — or one the house
+ * published from the site, a card of the till (house community cards,
+ * 2026-12-01) — and its terms from the till. The page itself is the same in every locale; this is the one
  * place the five routes ask.
  */
 
@@ -11,7 +12,8 @@ import { readCommunityId } from '../../lib/community-teams';
 import { PUBLIC_TERMS_CACHE, readPublicTerms, type PublicTermsDoc } from '../../lib/public-terms';
 import { runtimeBinding } from '../../lib/runtime-env';
 import type { Community } from '../../lib/communities';
-import { COMMUNITIES } from './register';
+import { readBornCommunity } from '../../lib/community-cards';
+import { COMMUNITIES, REGISTER } from './register';
 
 export type TermsPageLoad =
   | { readonly status: 404 }
@@ -25,12 +27,20 @@ export type TermsPageLoad =
 
 export async function loadTermsPage(id: string | undefined): Promise<TermsPageLoad> {
   const communityId = readCommunityId(id);
-  const community = COMMUNITIES.find((candidate) => candidate.id === communityId);
-  if (communityId === undefined || community === undefined) return { status: 404 };
-  const read = await readPublicTerms(
-    accountsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE }),
-    communityId,
+  if (communityId === undefined) return { status: 404 };
+  const desk = accountsFrom({
+    binding: runtimeBinding('TILL_ACCOUNTS'),
+    dataSource: process.env.DATA_SOURCE,
+  });
+  let community: Community | undefined = COMMUNITIES.find(
+    (candidate) => candidate.id === communityId,
   );
+  if (community === undefined) {
+    const born = await readBornCommunity(desk, REGISTER, communityId);
+    if (born.status !== 200) return { status: 404 };
+    community = born.community;
+  }
+  const read = await readPublicTerms(desk, communityId);
   if (read.ok) return { status: 200, community, doc: read.doc, cache: PUBLIC_TERMS_CACHE };
   return {
     status: read.response.status === 503 ? 503 : 502,

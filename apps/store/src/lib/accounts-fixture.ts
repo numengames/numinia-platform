@@ -109,6 +109,9 @@ import {
   type DeskRolesAnswer,
   type DeskSettings,
   type DeskSettingsAnswer,
+  type DeskCommunityCard,
+  type DeskCommunityCardAnswer,
+  type DeskCommunityCardsAnswer,
   type DeskCommunityFieldsAnswer,
   type DeskHappeningsAnswer,
   type DeskOverview,
@@ -136,6 +139,7 @@ import {
   type TopupKey,
 } from './accounts';
 import { createAgentsFixture, type HostEntry } from './agents-fixture';
+import { COMMUNITY_CARD_PROBLEMS, readCardInput } from './community-cards';
 import {
   COMMUNITY_FIELDS_PROBLEMS,
   communityFieldName,
@@ -771,6 +775,11 @@ export function createAccountsFixtureDesk(
     string,
     { name: string | null; summary: string | null; editedBy: string | null; editedAt: string }
   >();
+  /**
+   * House community cards (2026-12-01), as the till's `community_cards`: one
+   * per community, shared by every wallet's copy; a put replaces the row.
+   */
+  const communityCards = new Map<string, DeskCommunityCard>();
   /** What a member published, as the till's roles view adds it: absent when nothing. */
   const publishedBy = (wallet: string): Pick<DeskMemberDetail, 'name' | 'avatar'> => {
     const profile = profiles.get(wallet);
@@ -2308,6 +2317,32 @@ export function createAccountsFixtureDesk(
       const written = communityFieldOverrides.get(community);
       if (written === undefined) return { ok: true, fields: null };
       return { ok: true, fields: { communityId: community, ...written } };
+    },
+
+    // ---- House community cards (2026-12-01): the till's cards over the register ----
+
+    communityCards: async (house): Promise<DeskCommunityCardsAnswer> => ({
+      ok: true,
+      cards: copy(
+        [...communityCards.values()]
+          .filter((card) => house === true || card.published)
+          .sort((a, b) => a.communityId.localeCompare(b.communityId)),
+      ),
+    }),
+
+    putCommunityCard: async (wallet, house, card): Promise<DeskCommunityCardAnswer> => {
+      const asking = asker(wallet, house);
+      if ('ok' in asking) return refuse(...asking.problems);
+      if (!asking.house) return refuse(COMMUNITY_CARD_PROBLEMS.notHouse);
+      const read = readCardInput(card);
+      if (!read.ok) return refuse(...read.problems);
+      const written: DeskCommunityCard = {
+        ...copy(read.card),
+        editedBy: asking.who,
+        editedAt: now().toISOString(),
+      };
+      communityCards.set(written.communityId, written);
+      return { ok: true, card: copy(written) };
     },
 
     ...agents,

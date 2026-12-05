@@ -35,6 +35,8 @@ import HouseSphere from './HouseSphere.astro';
 import PeopleList from './PeopleList.astro';
 import RitualCard from './RitualCard.astro';
 import { COMMUNITY_TERMS_PAGE_UI } from '../../i18n/community-terms-page';
+import { cardLang } from '../../lib/community-overlay';
+import CommunityOverlay from './CommunityOverlay.astro';
 import { BAZAAR_VISIBLE } from '../../lib/app-nav';
 
 /** Settled at render (register.ts): never at module scope. */
@@ -75,16 +77,23 @@ const seals = [
   description={`${hui.cardLine}. ${hui.cardText}`}
 >
   <p class="migas">
-    <a href={`${prefix}/`}>Numinia</a> / <a href={`${prefix}/communities/`}>{ui.crumbCommunities}</a> / {community.name}
+    <a href={`${prefix}/`}>Numinia</a> / <a href={`${prefix}/communities/`}>{ui.crumbCommunities}</a> / <span data-card="name">{community.name}</span>
   </p>
+  <CommunityOverlay locale={locale} community={community.id} />
 
   <section class="casa-hero" data-house-figure aria-labelledby="casa-titulo">
     <div class="casa-hero-txt">
-      <div class="fila"><span class="chip ambar">{pick(community.kind, locale)}</span></div>
-      <h1 id="casa-titulo">{community.name}</h1>
+      <div class="fila">
+        <span class="chip ambar" data-card="kind" data-card-lang={cardLang(community.kind, locale)}>
+          {pick(community.kind, locale)}
+        </span>
+      </div>
+      <h1 id="casa-titulo" data-card="name">{community.name}</h1>
       <p class="sub">{hui.cardLine}</p>
       <p class="lead">{hui.lead}</p>
-      <p class="texto-2 resumen">{pick(community.summary, locale)}</p>
+      <p class="texto-2 resumen" data-card="summary" data-card-lang={cardLang(community.summary, locale)}>
+        {pick(community.summary, locale)}
+      </p>
       <blockquote class="cita">
         <p>{hui.quote}</p>
         <cite>{hui.quoteSource}</cite>
