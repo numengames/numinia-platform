@@ -127,6 +127,7 @@ describe('you', () => {
 const LINES = [
   'cover',
   'members',
+  'agents',
   'encounters',
   'worlds',
   'software',
@@ -138,7 +139,6 @@ const LINES = [
   'archive',
   'terms',
   'summary',
-  'agents',
   'balance',
   'settings',
 ];
@@ -163,9 +163,13 @@ describe('a community', () => {
     // Other lines with tools still lead to them for whoever runs the community.
     expect(view.items.find((entry) => entry.id === 'members')?.runPath).toBe('/panel/gente/');
     // What is theirs alone waits for whoever runs it; the rest is anyone's.
+    // Its agents are one public room too (2026-12-05).
+    expect(view.items.find((entry) => entry.id === 'agents')).toMatchObject({
+      path: '/communities/active-inference/agentes/',
+      rel: 'agentes/',
+    });
     expect(view.items.filter((entry) => entry.runs).map((entry) => entry.id)).toEqual([
       'summary',
-      'agents',
       'balance',
       'settings',
     ]);

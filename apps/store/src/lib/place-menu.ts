@@ -411,6 +411,9 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
     open('cover', '', 'house', w.cover),
     // Who, when, where — the city's order — then what is the community's own.
     open('members', '#miembros', 'users-three', w.members, '/panel/gente/'),
+    // Its digital agents, read from its archive, are one room for everyone (2026-12-05); whoever
+    // runs it reaches their tools (keys, presence) from the panel's menu, where this line leads.
+    open('agents', 'agentes/', 'robot', w.agents, '/panel/agentes/', true),
     // A home's encounters are its calendar: birthdays and its own days, all at home.
     open(
       'encounters',
@@ -440,7 +443,6 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
     open('archive', 'archivo/', 'archive', w.archive),
     open('terms', 'normas/', 'scroll', w.terms),
     item('summary', '/panel/', 'chart-bar', w.summary, 'own', runs),
-    item('agents', '/panel/agentes/', 'robot', w.agents, 'own', runs),
     item('balance', '/panel/saldo/', 'coins', w.balance, 'own', runs),
     item('settings', '/panel/ajustes/', 'gear', w.settings, 'foot', runs),
   ];

@@ -41,3 +41,5 @@ apps/store/public/og-card.png
 
 # No asset binaries in git: a community's 3D mark (`model:` in its file) is copied here for a local run
 apps/store/public/models/
+# An agent's portrait lives in its community's Bazar; a local copy is shown here until it does
+apps/store/public/agentes/

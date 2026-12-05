@@ -62,9 +62,13 @@ interface Props {
   cosas: string;
   /** The third column's name: what the card's fact says. */
   dato: string;
+  /** The pictures' shape, one for the whole grid (the card's `shape`; portraits take `square`). */
+  shape?: 'wide' | 'photo' | 'square';
+  /** The card's size: `short` drops the text (a room whose cards are a picture and a name). */
+  size?: 'list' | 'short';
 }
 
-const { id, items, grupos, cifras = [], placeholder, cosas, dato } = Astro.props;
+const { id, items, grupos, cifras = [], placeholder, cosas, dato, shape = 'wide', size = 'list' } = Astro.props;
 const conMarca = items.some((item) => item.mark !== undefined);
 const enPliegue = new Set(grupos.flatMap((g) => g.opciones.map((o) => `${g.id}=${o.valor}`)));
 const sueltos = cifras.flatMap((c) =>
@@ -170,8 +174,10 @@ const sueltos = cifras.flatMap((c) =>
             name={item.name}
             factIcon={item.icon}
             fact={item.fact}
-            text={item.text ?? ''}
+            text={size === 'short' ? undefined : (item.text ?? '')}
             class="casa-tarjeta"
+            shape={shape}
+            size={size}
             data-casa-item
             {...filters}
             {...sorts}
