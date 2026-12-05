@@ -22,6 +22,7 @@ import { PANEL_SETTINGS_UI } from '../../i18n/panel-settings';
 import { PANEL_TERMS_UI } from '../../i18n/panel-terms';
 import { LEGAL_DOC_VERSION } from '../../lib/legal';
 import { MUNDOS_UI } from '../../i18n/mundos';
+import { COMMUNITY_FACE_UI } from '../../i18n/community-face';
 import { PEOPLE_UI } from '../../i18n/panel-people';
 import { GENTE_UI } from '../../i18n/panel-gente';
 import { AGENTES_UI } from '../../i18n/panel-agentes';
@@ -62,7 +63,8 @@ const saldoHref = localeHref(locale, '/saldo/');
 // The panel's door: where leaving an organization lands.
 const homeHref = localeHref(locale, '/panel/');
 // Which community each organization is of, for Members' «Peticiones».
-const communities = face === 'members' ? await communityOfAccount(REGISTER) : {};
+const communities =
+  face === 'members' || face === 'settings' ? await communityOfAccount(REGISTER) : {};
 ---
 
 <BaseLayout
@@ -174,6 +176,8 @@ const communities = face === 'members' ? await communityOfAccount(REGISTER) : {}
         termsVersion={LEGAL_DOC_VERSION.terms}
         signIn={signIn}
         saldoHref={saldoHref}
+        faceWords={COMMUNITY_FACE_UI[locale]}
+        communities={communities}
       />
     )
   }

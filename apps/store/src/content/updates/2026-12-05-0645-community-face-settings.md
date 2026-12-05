@@ -1,0 +1,1 @@
+- NEW — In a community's Ajustes, whoever runs it now edits «La portada de la comunidad» at the top: what it does, its kind, its summary, its links and its logo, with a small preview of the sphere. Saved, it shows on the community's page at once.

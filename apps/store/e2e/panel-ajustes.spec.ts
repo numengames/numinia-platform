@@ -127,7 +127,8 @@ test.describe('Ajustes', () => {
     await signIn(context, OWNER, 'nomad');
     await openSettings(page);
     await expect(page.locator('h1')).toHaveText('Ajustes');
-    const cards = page.locator('.ajustes-tarjeta');
+    // The cover's own card («La portada de la comunidad») sits above them for who runs a community.
+    const cards = page.locator('.ajustes-tarjeta:not(.cara)');
     await expect(cards).toHaveCount(5);
     await expect(cards.nth(0)).toContainText('Piezas');
     await expect(cards.nth(1)).toContainText('Cómo se llama cada cosa');
@@ -364,7 +365,7 @@ test.describe('Ajustes', () => {
       await signIn(context, OWNER, 'nomad');
       await openSettings(page, NUMEN, `${locale}/panel/ajustes/`);
       await expect(page.locator('h1')).toHaveText(title);
-      await expect(page.locator('.ajustes-tarjeta')).toHaveCount(5);
+      await expect(page.locator('.ajustes-tarjeta:not(.cara)')).toHaveCount(5);
       await expect(rail(page).locator('a[data-metric="panel-nav-settings"]')).toHaveAttribute(
         'href',
         new RegExp(`^${locale}/panel/ajustes/`),
