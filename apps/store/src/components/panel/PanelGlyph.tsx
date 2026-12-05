@@ -8,6 +8,7 @@
 
 import { iconoClass, type IconoSize } from '../../lib/icono-size';
 import buildings from '../../../../../packages/ui/src/icons/buildings.svg?raw';
+import chartBar from '../../../../../packages/ui/src/icons/chart-bar.svg?raw';
 import calendarBlank from '../../../../../packages/ui/src/icons/calendar-blank.svg?raw';
 import caretDown from '../../../../../packages/ui/src/icons/caret-down.svg?raw';
 import coins from '../../../../../packages/ui/src/icons/coins.svg?raw';
@@ -88,6 +89,7 @@ const GLYPHS: Readonly<
   house,
   buildings,
   'calendar-blank': calendarBlank,
+  'chart-bar': chartBar,
   'users-three': usersThree,
   'shield-check': shieldCheck,
   'squares-four': squaresFour,

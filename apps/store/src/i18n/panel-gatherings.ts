@@ -34,7 +34,7 @@ export const PANEL_GATHERINGS_UI: Readonly<Record<SupportedLocale, PanelGatherin
     noUpcoming: 'Todavía no hay ninguno publicado.',
     noHeld: 'Aún no hay ninguno celebrado.',
     noCommunity: {
-      title: 'Esta organización no tiene todavía página en Comunidades',
+      title: 'Esta comunidad no tiene todavía página en Comunidades',
       text: 'Sus encuentros saldrán aquí cuando la tenga.',
     },
     publishNote: 'Por ahora, los encuentros los publica la casa en el registro de la ciudad.',

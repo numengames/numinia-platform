@@ -40,7 +40,8 @@ export type PieceIcon =
   | 'gear'
   | 'users'
   | 'planet'
-  | 'cloud';
+  | 'cloud'
+  | 'chart-bar';
 
 /** A screen of the panel, one of the rooms of the LAP, or a piece still to be built. */
 type PieceKind = 'built' | 'soon' | 'room';
@@ -93,12 +94,12 @@ export interface RoomEntry extends Piece {
  * last; two are drawn under construction and lead nowhere.
  */
 export const PIECES: readonly OrgEntry[] = [
-  { id: 'summary', kind: 'built', path: ROOT, icon: 'house' },
-  { id: 'venues', kind: 'built', path: `${ROOT}sedes/`, icon: 'buildings' },
+  { id: 'summary', kind: 'built', path: ROOT, icon: 'chart-bar' },
+  { id: 'venues', kind: 'built', path: `${ROOT}sedes/`, icon: 'planet' },
   { id: 'gatherings', kind: 'built', path: `${ROOT}encuentros/`, icon: 'calendar-blank' },
   { id: 'members', kind: 'built', path: `${ROOT}miembros/`, icon: 'users-three' },
   { id: 'roles', kind: 'built', path: `${ROOT}roles/`, icon: 'shield-check' },
-  { id: 'gente', kind: 'built', path: `${ROOT}gente/`, icon: 'users' },
+  { id: 'gente', kind: 'built', path: `${ROOT}gente/`, icon: 'users-three' },
   { id: 'agents', kind: 'built', path: `${ROOT}agentes/`, icon: 'robot' },
   { id: 'memory', kind: 'soon', path: null, icon: 'scroll' },
   { id: 'bazaar', kind: 'soon', path: null, icon: 'package' },
@@ -107,9 +108,33 @@ export const PIECES: readonly OrgEntry[] = [
 ];
 
 /**
- * The Oracle's rooms: the LAP's own, signposted from here and shown only to
- * the Oracle (the endpoint behind each one is the lock). They belong to the
- * city, not to an organization, so their addresses carry no `?org=`.
+ * The seven lines of a community's management, in the menu's order: the people are one
+ * screen — «Gente» —, and the roles are settings, so
+ * «Miembros» and «Roles» keep their addresses with no line of their own.
+ */
+const RAIL_ORDER: readonly BuiltPiece[] = [
+  'summary',
+  'gente',
+  'gatherings',
+  'venues',
+  'agents',
+  'balance',
+  'settings',
+];
+export const RAIL: readonly OrgEntry[] = RAIL_ORDER.flatMap((id) =>
+  PIECES.filter((piece) => piece.id === id),
+);
+
+/** The line a screen is lit under: its own, or the one that took it in. */
+export function railOf(face: BuiltPiece): BuiltPiece {
+  if (face === 'members') return 'gente';
+  return face === 'roles' ? 'settings' : face;
+}
+
+/**
+ * The Oracle's rooms: the LAP's own. No longer in a community's menu (they are the city's);
+ * kept as the table of their addresses (the endpoint behind each one is the lock).
+ * They belong to the city, not to an organization, so their addresses carry no `?org=`.
  */
 export const ROOMS: readonly RoomEntry[] = [
   { id: 'census', kind: 'room', path: '/lap/admin/census/', icon: 'users' },

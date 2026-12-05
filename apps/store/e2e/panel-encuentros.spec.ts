@@ -184,7 +184,7 @@ test.describe('the panel’s «Encuentros»', () => {
     await signedIn(page);
     await open(page, `/es/panel/encuentros/?org=${LONE.id}`);
     await expect(page.locator('[data-gatherings-none]')).toContainText(
-      'Esta organización no tiene todavía página en Comunidades',
+      'Esta comunidad no tiene todavía página en Comunidades',
     );
     await expect(page.locator('[data-gathering]')).toHaveCount(0);
   });

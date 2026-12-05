@@ -51,6 +51,12 @@ export interface PanelSummaryMessages {
     /** With nothing that costs (cut «gratis»): no warning, the calm truth instead. */
     readonly free: string;
   };
+  /** «Por hacer»: what asks for a hand today, said only when something does. */
+  readonly todo: {
+    readonly title: string;
+    readonly topUp: string;
+    readonly topUpGo: string;
+  };
   readonly latest: {
     readonly label: string;
     readonly title: string;
@@ -109,10 +115,11 @@ export const PANEL_SUMMARY_UI: Readonly<Record<SupportedLocale, PanelSummaryMess
       inDays: 'Empieza dentro de {n} días',
       soon: 'Empieza en menos de un día',
       none: 'Ningún encuentro a la vista',
-      noneNote: 'Aquí aparece el próximo encuentro de la comunidad de esta organización.',
+      noneNote: 'Aquí aparece el próximo encuentro de esta comunidad.',
     },
     people: { title: 'Gente', members: 'miembros', membersOne: 'miembro' },
     balance: { title: 'Saldo', ...ES.balance },
+    todo: { title: 'Por hacer', topUp: 'Recargar el saldo', topUpGo: 'Recargar' },
     latest: {
       label: 'Lo último',
       title: 'Qué ha pasado',
@@ -147,6 +154,7 @@ export const PANEL_SUMMARY_UI: Readonly<Record<SupportedLocale, PanelSummaryMess
     },
     people: { title: 'People', members: 'members', membersOne: 'member' },
     balance: { title: 'Balance', ...EN.balance },
+    todo: { title: 'To do', topUp: 'Top up the balance', topUpGo: 'Top up' },
     latest: {
       label: 'The latest',
       title: 'What happened',
@@ -181,6 +189,7 @@ export const PANEL_SUMMARY_UI: Readonly<Record<SupportedLocale, PanelSummaryMess
     },
     people: { title: 'メンバー', members: '人', membersOne: '人' },
     balance: { title: '残高', ...JA.balance },
+    todo: { title: 'やること', topUp: '残高をチャージする', topUpGo: 'チャージ' },
     latest: {
       label: '最新',
       title: '最近の出来事',
@@ -215,6 +224,7 @@ export const PANEL_SUMMARY_UI: Readonly<Record<SupportedLocale, PanelSummaryMess
     },
     people: { title: '사람', members: '명', membersOne: '명' },
     balance: { title: '잔액', ...KO.balance },
+    todo: { title: '할 일', topUp: '잔액 충전하기', topUpGo: '충전' },
     latest: {
       label: '최신',
       title: '최근 있었던 일',
@@ -249,6 +259,7 @@ export const PANEL_SUMMARY_UI: Readonly<Record<SupportedLocale, PanelSummaryMess
     },
     people: { title: 'Pessoas', members: 'membros', membersOne: 'membro' },
     balance: { title: 'Saldo', ...PT.balance },
+    todo: { title: 'Por fazer', topUp: 'Recarregar o saldo', topUpGo: 'Recarregar' },
     latest: {
       label: 'O mais recente',
       title: 'O que aconteceu',

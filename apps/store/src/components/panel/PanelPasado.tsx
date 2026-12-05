@@ -44,7 +44,7 @@ export function PanelPasado({
   readonly org: string;
   readonly locale: SupportedLocale;
   readonly words: PanelSummaryMessages['latest'];
-  /** The whole log, in «Miembros»; null while there is no such way. */
+  /** The whole record, a tab of the settings; null while there is no such way. */
   readonly logHref: string | null;
 }) {
   const [read, setRead] = useState<Read>({ at: 'loading' });
@@ -76,7 +76,6 @@ export function PanelPasado({
     <section className="saldo-seccion" aria-labelledby="summary-latest-t" data-summary-latest>
       <div className="saldo-cabeza">
         <div className="saldo-cabeza-texto">
-          <p className="etiqueta">{words.label}</p>
           <h2 id="summary-latest-t">{words.title}</h2>
         </div>
         {logHref !== null && (

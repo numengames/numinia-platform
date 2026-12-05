@@ -3089,3 +3089,59 @@
   outline: 2px solid var(--enlace);
   outline-offset: -2px;
 }
+
+/* «Por hacer», in the Summary: what asks for a hand today, a row each with its one button. */
+.resumen-hacer h2 {
+  margin: 0 0 var(--s3);
+  font: 500 1.2rem var(--sans);
+}
+.resumen-hacer ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.resumen-hacer li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-marco);
+  background: var(--superficie);
+}
+.resumen-hacer li > span:not(.icono) {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  min-width: 0;
+}
+.resumen-hacer strong {
+  font-weight: 500;
+}
+.resumen-hacer small {
+  color: var(--texto-2);
+  font-size: 0.875rem;
+}
+.resumen-hacer li > .icono {
+  flex: none;
+}
+.resumen-hacer .btn {
+  text-decoration: none;
+}
+/* The Summary's four figures: one row where the screen has room for it. */
+[data-face='summary'] .saldo-resumen {
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+}
+/* The community's name is the crumb's and the switcher's: over the title only a reader hears it. */
+.panel-titulo [data-org-name] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

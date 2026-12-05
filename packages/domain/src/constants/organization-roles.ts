@@ -40,7 +40,7 @@ export const ORGANIZATION_PERMISSION_LABELS: Readonly<
     'pt-br': 'Administrador',
   },
   'manage-organization': {
-    es: 'Gestionar la organización',
+    es: 'Gestionar la comunidad',
     en: 'Manage the organization',
     ja: '組織の管理',
     ko: '조직 관리',

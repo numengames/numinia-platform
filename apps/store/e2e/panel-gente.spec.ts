@@ -313,28 +313,34 @@ async function roles(page: Page): Promise<void> {
 }
 
 test.describe('the rail', () => {
-  test('eleven pieces: Miembros and Roles side by side, both keeping the organization', async ({
+  test('seven pieces: Gente is one line; Miembros stays lit under it and Roles is a tab of Ajustes', async ({
     page,
   }) => {
     await signedIn(page);
     await members(page);
-    await expect(rail(page).locator('.etiqueta').first()).toHaveText('Piezas · 11');
+    await expect(rail(page).locator('.etiqueta').first()).toHaveText('Piezas · 7');
     const ids = await rail(page)
       .locator('[data-piece-list] > li')
       .evaluateAll((rows) => rows.map((li) => li.getAttribute('data-piece')));
-    expect(ids.slice(3, 5)).toEqual(['members', 'roles']);
-    const people = rail(page).locator('a[data-metric="panel-nav-members"]');
-    await expect(people).toHaveText('Miembros');
+    expect(ids).toEqual([
+      'summary',
+      'gente',
+      'gatherings',
+      'venues',
+      'agents',
+      'balance',
+      'settings',
+    ]);
+    const people = rail(page).locator('a[data-metric="panel-nav-gente"]');
+    await expect(people).toHaveText('Gente');
     await expect(people).toHaveAttribute('aria-current', 'page');
-    const link = rail(page).locator('a[data-metric="panel-nav-roles"]');
-    await expect(link).toHaveText('Roles');
-    await expect(link).toHaveAttribute('href', `/es/panel/roles/?org=${GAMES.id}`);
-    await link.click();
-    await expect(page).toHaveURL(new RegExp(`/es/panel/roles/\\?org=${GAMES.id}$`));
+    await expect(rail(page).locator('a[data-metric="panel-nav-roles"]')).toHaveCount(0);
+    // The roles keep their address: the screen is still there, lit under Ajustes.
+    await page.goto(`/es/panel/roles/?org=${GAMES.id}`);
     await expect(page.locator('h1')).toHaveText('Roles');
     await expect(rail(page).locator('a[aria-current="page"]')).toHaveAttribute(
       'data-metric',
-      'panel-nav-roles',
+      'panel-nav-settings',
     );
   });
 

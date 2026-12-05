@@ -101,30 +101,8 @@ const FACES = [
   { segment: 'ajustes/', piece: 'settings' },
 ];
 
-const PIECES = [
-  'summary',
-  'venues',
-  'gatherings',
-  'members',
-  'roles',
-  'gente',
-  'agents',
-  'memory',
-  'bazaar',
-  'balance',
-  'settings',
-];
-const BUILT = [
-  'summary',
-  'venues',
-  'gatherings',
-  'members',
-  'roles',
-  'gente',
-  'agents',
-  'balance',
-  'settings',
-];
+const PIECES = ['summary', 'gente', 'gatherings', 'venues', 'agents', 'balance', 'settings'];
+const BUILT = PIECES;
 const SOON = ['memory', 'bazaar'];
 const ROOMS = ['census', 'worlds', 'servers', 'prices', 'assets'];
 
@@ -221,15 +199,13 @@ Then('every panel page draws the rail of pieces the same way in every locale', a
     assert.deepEqual(
       rows.map((row) => row.id),
       PIECES,
-      `${where}: the pieces are not the eleven of the prototype, in its order`,
+      `${where}: the pieces are not the seven lines of a community's management, in its order`,
     );
     const prefix = base(locale.prefix);
     const hrefs = {
       summary: `${prefix}/panel/`,
       venues: `${prefix}/panel/sedes/`,
       gatherings: `${prefix}/panel/encuentros/`,
-      members: `${prefix}/panel/miembros/`,
-      roles: `${prefix}/panel/roles/`,
       gente: `${prefix}/panel/gente/`,
       agents: `${prefix}/panel/agentes/`,
       balance: `${prefix}/panel/saldo/`,
@@ -240,69 +216,43 @@ Then('every panel page draws the rail of pieces the same way in every locale', a
       assert.ok(link?.startsWith('<a '), `${where}: ${id} is not a link`);
       assert.equal(attr(link, 'href'), hrefs[id], `${where}: ${id} leads elsewhere`);
     }
-    for (const id of SOON) {
-      const row = rows.find((entry) => entry.id === id);
-      assert.ok(hasFlag(row.tag, 'data-building'), `${where}: ${id} is not marked as building`);
-      assert.ok(
-        textOf(row.inner).includes(locale.building),
-        `${where}: ${id} does not say «${locale.building}»`,
-      );
-    }
     for (const id of BUILT) {
       const row = rows.find((entry) => entry.id === id);
       assert.ok(!hasFlag(row.tag, 'data-building'), `${where}: ${id} is marked as building`);
     }
-    const rooms = rail.slice(rail.indexOf('data-org-rooms'));
-    for (const room of ROOMS) {
-      const link = tagWith(rooms, `data-metric="panel-room-${room}"`);
-      assert.ok(link?.startsWith('<a '), `${where}: the room ${room} is not a link`);
-      assert.equal(attr(link, 'href'), `${prefix}/lap/admin/${room}/`, `${where}: room ${room}`);
+    // The people are one line, the roles a tab of the settings, and the house's rooms the city's.
+    for (const gone of ['members', 'roles', ...SOON]) {
+      assert.ok(!rows.some((entry) => entry.id === gone), `${where}: ${gone} has a line`);
     }
   }
 });
 
 Then('no panel page links a piece that is not built', async function () {
-  for await (const { where, face, html } of panelPages(this.distDir)) {
+  for await (const { where, html } of panelPages(this.distDir)) {
     const rail = railOf(html, where);
-    // Eight built pieces and five rooms: thirteen links, not one more.
-    assert.equal(
-      (rail.match(/<a\b/g) ?? []).length,
-      BUILT.length + ROOMS.length,
-      `${where}: rail links`,
-    );
+    // Seven lines and nothing else: not a room, not a piece under construction.
+    assert.equal((rail.match(/<a\b/g) ?? []).length, BUILT.length, `${where}: rail links`);
     for (const id of SOON) {
       assert.ok(
         !html.includes(`data-metric="panel-nav-${id}"`),
         `${where}: ${id} is a link in the rail`,
       );
-      assert.ok(!html.includes(`data-metric="panel-card-${id}"`), `${where}: ${id} is a link card`);
-      const card = tagWith(html, `data-org-card="${id}"`);
-      if (face.piece === 'summary') {
-        assert.ok(card, `${where}: no card for ${id}`);
-        assert.ok(!card.startsWith('<a '), `${where}: the card of ${id} is a link`);
-        assert.ok(hasFlag(card, 'data-building'), `${where}: the card of ${id} is not marked`);
-      }
+      assert.ok(!html.includes(`data-metric="panel-card-${id}"`), `${where}: ${id} is a card`);
     }
   }
 });
 
 Then(
-  "the Oracle's rooms stay hidden on every panel page until the session says Oracle",
+  "no panel page carries the Oracle's rooms: they are the city's, not a community's",
   async function () {
-    for await (const { where, face, html } of panelPages(this.distDir)) {
-      const zones = [...html.matchAll(/<[a-z]+\b[^>]*\bdata-org-rooms\b[^>]*>/g)].map((m) => m[0]);
-      // The rail's zone on every page; the cards' zone too on the summary.
-      assert.equal(zones.length, face.piece === 'summary' ? 2 : 1, `${where}: Oracle zones`);
-      for (const zone of zones) {
-        assert.equal(attr(zone, 'data-session-ranks'), 'oracle', `${where}: not Oracle only`);
-        assert.ok(hasFlag(zone, 'hidden'), `${where}: shown before the session answers`);
+    for await (const { where, html } of panelPages(this.distDir)) {
+      assert.ok(!html.includes('data-org-rooms'), `${where}: a zone of rooms`);
+      for (const room of ROOMS) {
+        assert.ok(
+          !html.includes(`data-metric="panel-room-${room}"`),
+          `${where}: the room ${room} is linked`,
+        );
       }
-      const links = (html.match(/data-metric="panel-room(-card)?-[a-z]+"/g) ?? []).length;
-      assert.equal(
-        links,
-        zones.length * ROOMS.length,
-        `${where}: a room link sits outside the Oracle's zones`,
-      );
     }
   },
 );

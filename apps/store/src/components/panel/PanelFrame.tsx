@@ -22,8 +22,8 @@ import type { SupportedLocale } from '@numinia/domain';
 import type { PanelMessages } from '../../i18n/panel';
 import { fill, readOverview, type DeskAccount, type DeskSettings } from '../../lib/accounts';
 import {
-  PIECES,
-  ROOMS,
+  RAIL,
+  railOf,
   chooseTeam,
   initialsOf,
   orgFromSearch,
@@ -224,7 +224,8 @@ export function PanelFrame({
     () => withVocabulary(words, settings?.vocabulary ?? DEFAULT_VOCABULARY, locale),
     [words, settings, locale],
   );
-  const visible = PIECES.filter((piece) => isOn(piece.id, off));
+  const visible = RAIL.filter((piece) => isOn(piece.id, off));
+  const lit = railOf(face);
   const faceIsOff = !isOn(face, off);
   const withAction = face === 'agents';
   const panel: PanelContext = {
@@ -315,7 +316,7 @@ export function PanelFrame({
               <li key={piece.id} data-piece={piece.id}>
                 <a
                   href={href}
-                  aria-current={piece.id === face ? 'page' : undefined}
+                  aria-current={piece.id === lit ? 'page' : undefined}
                   title={label}
                   data-metric={`panel-nav-${piece.id}`}
                 >
@@ -326,35 +327,12 @@ export function PanelFrame({
             );
           })}
         </ul>
-        <div
-          className="panel-salas"
-          data-org-rooms
-          data-session-ranks="oracle"
-          hidden
-          suppressHydrationWarning
-        >
-          <p className="etiqueta">{words.roomsLabel}</p>
-          <ul>
-            {ROOMS.map((room) => (
-              <li key={room.id}>
-                <a
-                  href={pieceHref(locale, room, org) ?? undefined}
-                  title={words.rooms[room.id].name}
-                  data-metric={`panel-room-${room.id}`}
-                >
-                  <PanelGlyph name={room.icon} size={18} />
-                  <span className="texto">{words.rooms[room.id].name}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
       </nav>
 
       <div className="panel-contenido" data-org-content>
         <header className="panel-titulo" data-con-accion={withAction ? '' : undefined}>
           {team !== null && (
-            <p className="etiqueta" data-org-name>
+            <p className="sr-only" data-org-name>
               {name}
             </p>
           )}

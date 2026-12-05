@@ -214,34 +214,33 @@ test.describe('Ajustes', () => {
     );
   });
 
-  test('turning a piece off takes it from the rail and the cards; its address says «apagada» and turns it on', async ({
+  test('turning a piece off takes it from the menu; its address says «apagada» and turns it on', async ({
     page,
     context,
   }) => {
     await signIn(context, OWNER, 'nomad');
     await openSettings(page);
-    await piece(page, 'roles').getByRole('switch').click();
+    await piece(page, 'venues').getByRole('switch').click();
     await expect(page.locator('[data-settings-status]')).toHaveAttribute(
       'data-settings-status',
       'saved',
     );
-    await expect(piece(page, 'roles')).toContainText('Apagada');
-    await expect(rail(page).locator('[data-piece="roles"]')).toHaveCount(0);
-    await expect(rail(page).locator('.etiqueta').first()).toHaveText('Piezas · 10');
-    // It persists: another visit still has it off, on the summary too.
+    await expect(piece(page, 'venues')).toContainText('Apagada');
+    await expect(rail(page).locator('[data-piece="venues"]')).toHaveCount(0);
+    await expect(rail(page).locator('.etiqueta').first()).toHaveText('Piezas · 6');
+    // It persists: another visit still has it off.
     await page.goto(`${origin}/es/panel/?org=${NUMEN}`);
     await ready(page);
-    await expect(page.locator('[data-org-cards] [data-org-card="roles"]')).toHaveCount(0);
+    await expect(rail(page).locator('[data-piece="venues"]')).toHaveCount(0);
     // Its address is a plain page, not an error, and the owner can turn it on from there.
-    await page.goto(`${origin}/es/panel/roles/?org=${NUMEN}`);
+    await page.goto(`${origin}/es/panel/sedes/?org=${NUMEN}`);
     await ready(page);
-    const off = page.locator('[data-piece-off="roles"]');
+    const off = page.locator('[data-piece-off="venues"]');
     await expect(off).toContainText('Esta pieza está apagada');
-    await expect(off).toContainText('«Roles» está apagada en esta comunidad.');
+    await expect(off).toContainText('«Sedes» está apagada en esta comunidad.');
     await off.getByRole('button', { name: 'Encenderla' }).click();
     await expect(off).toHaveCount(0);
-    await expect(rail(page).locator('[data-piece="roles"]')).toHaveCount(1);
-    await expect(page.locator('[data-roles]').or(page.locator('[data-org-content]'))).toBeVisible();
+    await expect(rail(page).locator('[data-piece="venues"]')).toHaveCount(1);
   });
 
   test('the three presets change what the panel says — the rail and the summary — and nothing else', async ({
@@ -264,8 +263,7 @@ test.describe('Ajustes', () => {
     await expect(presets.nth(0)).toHaveAttribute('aria-pressed', 'true');
     await page.goto(`${origin}/es/panel/?org=${NUMEN}`);
     await ready(page);
-    await expect(page.locator('[data-org-you]')).toContainText('Coordinación');
-    await expect(page.locator('[data-org-card="venues"]')).toContainText('Salas');
+    await expect(rail(page).locator('a[data-metric="panel-nav-venues"]')).toHaveText('Salas');
     // The back stays standard: the words changed, the address did not.
     await expect(rail(page).locator('a[data-metric="panel-nav-venues"]')).toHaveAttribute(
       'href',
