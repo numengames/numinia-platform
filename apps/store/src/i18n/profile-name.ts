@@ -1,9 +1,9 @@
 /**
- * «Tu nombre en la ciudad»'s words, five locales (cut «Tu nombre y tu cara»,
- * 2026-10-16): the settings section where a person may publish a name and
- * one of the Bazar's avatars for the people of their organizations
- * (STD-053). It says who will see it before it asks for anything, and
- * «organización» as Saldo says it.
+ * «Cómo te ven los demás»'s words, five locales (cut «Tu nombre y tu cara»,
+ * 2026-10-16; renamed with the one-page settings): the settings section where a
+ * person may publish a name and one of the Bazar's avatars for the people of
+ * their communities (STD-053). It says who will see it before it asks for
+ * anything.
  */
 
 import type { SupportedLocale } from '@numinia/domain';
@@ -49,8 +49,8 @@ export interface ProfileNameMessages {
 
 export const PROFILE_NAME_UI: Readonly<Record<SupportedLocale, ProfileNameMessages>> = {
   es: {
-    title: 'Tu nombre en la ciudad',
-    who: 'Lo ven las personas de tus organizaciones y, mientras dura la alfa, el equipo de Numen Games cuando entra a ayudar. Nadie más.',
+    title: 'Cómo te ven los demás',
+    who: 'Lo ven las personas de tus comunidades y, mientras dura la alfa, el equipo de Numen Games cuando entra a ayudar. Nadie más.',
     kept: 'Solo esto sale de tu navegador: el nombre y el avatar que guardes aquí, hasta que pulses «Dejar de mostrarlo».',
     nameLabel: 'Tu nombre',
     nameHint: 'De 1 a 60 caracteres. No se envía nada hasta que pulses «Guardar».',
@@ -60,8 +60,8 @@ export const PROFILE_NAME_UI: Readonly<Record<SupportedLocale, ProfileNameMessag
     saving: 'Guardando…',
     loading: 'Cargando…',
     notPublished: 'Todavía no se muestra a nadie.',
-    published: 'Publicado: se muestra a las personas de tus organizaciones.',
-    saved: 'Guardado. Ya lo ven las personas de tus organizaciones.',
+    published: 'Publicado: se muestra a las personas de tus comunidades.',
+    saved: 'Guardado. Ya lo ven las personas de tus comunidades.',
     remove: 'Dejar de mostrarlo',
     removeQuestion: 'Se borran tu nombre y tu avatar, sin copia. ¿Dejar de mostrarlos?',
     removeYes: 'Sí, dejar de mostrarlo',
@@ -78,8 +78,8 @@ export const PROFILE_NAME_UI: Readonly<Record<SupportedLocale, ProfileNameMessag
     signedOut: 'Tu sesión ha terminado. Vuelve a entrar para cambiar tu nombre.',
   },
   en: {
-    title: 'Your name in the city',
-    who: 'The people of your organizations see it and, while the alpha lasts, the Numen Games team when they step in to help. Nobody else.',
+    title: 'How others see you',
+    who: 'The people of your communities see it and, while the alpha lasts, the Numen Games team when they step in to help. Nobody else.',
     kept: 'Only this leaves your browser: the name and avatar you save here, until you press «Stop showing it».',
     nameLabel: 'Your name',
     nameHint: '1 to 60 characters. Nothing is sent until you press «Save».',
@@ -89,8 +89,8 @@ export const PROFILE_NAME_UI: Readonly<Record<SupportedLocale, ProfileNameMessag
     saving: 'Saving…',
     loading: 'Loading…',
     notPublished: 'Not shown to anyone yet.',
-    published: 'Published: shown to the people of your organizations.',
-    saved: 'Saved. The people of your organizations see it now.',
+    published: 'Published: shown to the people of your communities.',
+    saved: 'Saved. The people of your communities see it now.',
     remove: 'Stop showing it',
     removeQuestion: 'Your name and avatar are erased, with no copy kept. Stop showing them?',
     removeYes: 'Yes, stop showing it',
@@ -107,8 +107,8 @@ export const PROFILE_NAME_UI: Readonly<Record<SupportedLocale, ProfileNameMessag
     signedOut: 'Your session has ended. Sign in again to change your name.',
   },
   ja: {
-    title: 'まちでのあなたの名前',
-    who: 'あなたの組織の人たちと、アルファ版の間は手伝いに入るNumen Gamesのチームが見ます。それ以外の人には見えません。',
+    title: 'ほかの人からの見え方',
+    who: 'あなたのコミュニティの人たちと、アルファ版の間は手伝いに入るNumen Gamesのチームが見ます。それ以外の人には見えません。',
     kept: 'ブラウザの外に出るのは、ここで保存する名前とアバターだけです。「表示をやめる」を押すまで保存されます。',
     nameLabel: 'あなたの名前',
     nameHint: '1〜60文字。「保存」を押すまで何も送信されません。',
@@ -118,8 +118,8 @@ export const PROFILE_NAME_UI: Readonly<Record<SupportedLocale, ProfileNameMessag
     saving: '保存中…',
     loading: '読み込み中…',
     notPublished: 'まだ誰にも表示されていません。',
-    published: '公開中：あなたの組織の人たちに表示されています。',
-    saved: '保存しました。あなたの組織の人たちに表示されます。',
+    published: '公開中：あなたのコミュニティの人たちに表示されています。',
+    saved: '保存しました。あなたのコミュニティの人たちに表示されます。',
     remove: '表示をやめる',
     removeQuestion: 'あなたの名前とアバターは消去され、コピーは残りません。表示をやめますか？',
     removeYes: 'はい、表示をやめる',
@@ -136,8 +136,8 @@ export const PROFILE_NAME_UI: Readonly<Record<SupportedLocale, ProfileNameMessag
     signedOut: 'セッションが終了しました。名前を変更するには、もう一度ログインしてください。',
   },
   ko: {
-    title: '도시에서 쓰는 내 이름',
-    who: '내 조직의 사람들과, 알파 기간에는 도우러 들어오는 Numen Games 팀이 봅니다. 그 밖의 누구도 볼 수 없습니다.',
+    title: '다른 사람에게 보이는 모습',
+    who: '내 커뮤니티의 사람들과, 알파 기간에는 도우러 들어오는 Numen Games 팀이 봅니다. 그 밖의 누구도 볼 수 없습니다.',
     kept: '브라우저 밖으로 나가는 것은 여기에서 저장한 이름과 아바타뿐이며, «표시 중단»을 누를 때까지 보관됩니다.',
     nameLabel: '내 이름',
     nameHint: '1~60자. «저장»을 누르기 전에는 아무것도 보내지 않습니다.',
@@ -147,8 +147,8 @@ export const PROFILE_NAME_UI: Readonly<Record<SupportedLocale, ProfileNameMessag
     saving: '저장 중…',
     loading: '불러오는 중…',
     notPublished: '아직 누구에게도 표시되지 않습니다.',
-    published: '공개됨: 내 조직의 사람들에게 표시됩니다.',
-    saved: '저장했습니다. 이제 내 조직의 사람들이 볼 수 있습니다.',
+    published: '공개됨: 내 커뮤니티의 사람들에게 표시됩니다.',
+    saved: '저장했습니다. 이제 내 커뮤니티의 사람들이 볼 수 있습니다.',
     remove: '표시 중단',
     removeQuestion: '이름과 아바타가 사본 없이 지워집니다. 표시를 중단할까요?',
     removeYes: '네, 표시 중단',
@@ -165,8 +165,8 @@ export const PROFILE_NAME_UI: Readonly<Record<SupportedLocale, ProfileNameMessag
     signedOut: '세션이 끝났습니다. 이름을 바꾸려면 다시 로그인하세요.',
   },
   'pt-br': {
-    title: 'Seu nome na cidade',
-    who: 'Quem vê são as pessoas das suas organizações e, enquanto durar a alfa, a equipe da Numen Games quando entra para ajudar. Mais ninguém.',
+    title: 'Como os outros veem você',
+    who: 'Quem vê são as pessoas das suas comunidades e, enquanto durar a alfa, a equipe da Numen Games quando entra para ajudar. Mais ninguém.',
     kept: 'Só isto sai do seu navegador: o nome e o avatar que você salvar aqui, até clicar em «Deixar de mostrar».',
     nameLabel: 'Seu nome',
     nameHint: 'De 1 a 60 caracteres. Nada é enviado até você clicar em «Salvar».',
@@ -176,8 +176,8 @@ export const PROFILE_NAME_UI: Readonly<Record<SupportedLocale, ProfileNameMessag
     saving: 'Salvando…',
     loading: 'Carregando…',
     notPublished: 'Ainda não aparece para ninguém.',
-    published: 'Publicado: aparece para as pessoas das suas organizações.',
-    saved: 'Salvo. As pessoas das suas organizações já o veem.',
+    published: 'Publicado: aparece para as pessoas das suas comunidades.',
+    saved: 'Salvo. As pessoas das suas comunidades já o veem.',
     remove: 'Deixar de mostrar',
     removeQuestion: 'Seu nome e seu avatar são apagados, sem cópia. Deixar de mostrá-los?',
     removeYes: 'Sim, deixar de mostrar',

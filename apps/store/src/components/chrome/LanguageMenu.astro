@@ -1,56 +1,37 @@
 ---
 /**
  * The language, as a segmented control (v3, «La ciudad y tú»): five short
- * codes in a row at the foot of your rail, the current one pressed in. Plain
- * links: it works without JS. Each code carries its language's own name for
- * the screen reader (never translated, an a11y convention).
+ * codes in a row, the current one pressed in. Plain links: it works without
+ * JS. Each code carries its language's own name for the screen reader (never
+ * translated, an a11y convention). In Settings (`settings`) it sits beside
+ * «System»: while the device's language is the one followed, none of the five
+ * is pressed.
  */
 import { SUPPORTED_LOCALES, type SupportedLocale } from '@numinia/domain';
+import { LANGUAGE_NAMES, LANGUAGE_ORDER, LANGUAGE_SHORT, languagePath } from '../../lib/languages';
 
 interface Props {
   locale: SupportedLocale;
   basePath: string;
   label: string;
+  settings?: boolean;
 }
 
-const { locale, basePath, label } = Astro.props;
+const { locale, basePath, label, settings = false } = Astro.props;
 
-/** Language names in their own language — never translated (a11y convention). */
-const LANGUAGE_NAMES: Record<SupportedLocale, string> = {
-  es: 'Español',
-  en: 'English',
-  ja: '日本語',
-  ko: '한국어',
-  'pt-br': 'Português',
-};
-
-/** The short code drawn in the segment. */
-const SHORT: Record<SupportedLocale, string> = {
-  en: 'EN',
-  es: 'ES',
-  'pt-br': 'PT',
-  ja: '日本',
-  ko: '한국',
-};
-
-/** The wireframe's order: the two widest first, then the rest. */
-const ORDER: readonly SupportedLocale[] = ['en', 'es', 'pt-br', 'ja', 'ko'];
-
-const pathFor = (target: SupportedLocale): string =>
-  `${target === 'en' ? '' : `/${target}`}${basePath}`;
-const codes = ORDER.filter((code) => SUPPORTED_LOCALES.includes(code));
+const codes = LANGUAGE_ORDER.filter((code) => SUPPORTED_LOCALES.includes(code));
 ---
 
-<nav class="seg seg-idioma" aria-label={label} data-lang-menu>
+<nav class="seg seg-idioma" aria-label={label} data-lang-menu data-lang-settings={settings ? '' : undefined}>
   {
     codes.map((code) => (
       <a
-        href={pathFor(code)}
+        href={languagePath(code, basePath)}
         aria-current={code === locale ? 'true' : undefined}
         lang={code}
         data-metric={`lang-${code}`}
       >
-        {SHORT[code]}
+        {LANGUAGE_SHORT[code]}
         <span class="sr-solo">{LANGUAGE_NAMES[code]}</span>
       </a>
     ))
@@ -58,15 +39,6 @@ const codes = ORDER.filter((code) => SUPPORTED_LOCALES.includes(code));
 </nav>
 
 <script>
-  /* MISSION-029: an explicit language choice is a chrome preference (D17) —
-     it silences the first-visit auto-detection forever. */
-  document.querySelectorAll('[data-lang-menu] a[lang]').forEach((link) => {
-    link.addEventListener('click', () => {
-      try {
-        localStorage.setItem('numinia-lang', link.getAttribute('lang') ?? 'en');
-      } catch {
-        /* private mode: the choice lives in the URL they navigate to */
-      }
-    });
-  });
+  import { keepLanguageChoice } from '../../scripts/language-choice';
+  keepLanguageChoice();
 </script>

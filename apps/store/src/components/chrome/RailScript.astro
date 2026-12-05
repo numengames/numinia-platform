@@ -28,6 +28,8 @@
       return null;
     }
   };
+  /** Day or night: absent means «Sistema» (the OS decides). */
+  const MODE_KEY = 'numinia-modo';
   /** A device preference (decision D17); private mode keeps it for the page. */
   const keep = (key: string, value: string | null): void => {
     try {
@@ -69,7 +71,7 @@
   const modes = [...document.querySelectorAll<HTMLButtonElement>('[data-mode-set]')];
   const dark = matchMedia('(prefers-color-scheme: dark)');
   const applyMode = (): void => {
-    const kept = read('numinia-modo');
+    const kept = read(MODE_KEY);
     const chosen = kept === 'nocturno' || kept === 'diurno' ? kept : null;
     // Assign, never delete: the kit reads a MISSING attribute as Nocturno.
     root.dataset['modo'] = chosen ?? (dark.matches ? 'nocturno' : 'diurno');
@@ -82,7 +84,7 @@
   modes.forEach((button) =>
     button.addEventListener('click', () => {
       const mode = button.dataset['modeSet'] ?? 'system';
-      keep('numinia-modo', mode === 'system' ? null : mode);
+      keep(MODE_KEY, mode === 'system' ? null : mode);
       applyMode();
     }),
   );
