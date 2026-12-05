@@ -1,0 +1,27 @@
+---
+/**
+ * The mount of the cards' overlay (house community cards, 2026-12-01): the
+ * pages of the communities are built from the register, and a card the house
+ * keeps in the till must show without a new build. This marker tells the one
+ * shared script (overlay-client.ts) the page's language and, on a community's
+ * own page, which community it is; the script then fetches
+ * /api/community-cards and rewrites whatever is marked `data-card`. Without
+ * JavaScript, or when the till cannot be read, the page stays as built.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+
+interface Props {
+  locale: SupportedLocale;
+  /** A community's own page: the id its cards are read for. Absent on the index. */
+  community?: string | undefined;
+}
+
+const { locale, community } = Astro.props;
+const prefix = locale === 'en' ? '' : `/${locale}`;
+---
+
+<div hidden data-community-overlay data-locale={locale} data-prefix={prefix} data-overlay-community={community}></div>
+
+<script>
+  import './overlay-client';
+</script>

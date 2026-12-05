@@ -252,6 +252,9 @@ a.tarjeta:focus-visible {
   flex-wrap: wrap;
   gap: var(--s2);
 }
+.enlaces[hidden] {
+  display: none;
+}
 .enlaces a {
   font: 500 0.875rem var(--sans);
   text-decoration: none;

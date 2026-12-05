@@ -1,0 +1,1 @@
+- NEW — A card the house saves for a community shows on its page, in the communities list and on its rules page at once, without waiting for a new version.
