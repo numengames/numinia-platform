@@ -330,3 +330,12 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `connect-ai-panel` («Ver mis IAs en el panel»).
 // - The panel (2026-12-04): `panel-elsewhere-list` (the address named a community that is
 //   not yours: the way to your communities).
+
+// ---- A community's cover (2026-12-05): its doors' data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`.
+// - The world door: `community-world-door` (into the community's world) or,
+//   without one, `community-city-worlds` (to the city's worlds).
+// - The encounter door: `community-ritual` (its next encounter), else
+//   `community-subscribe` (its calendar feed) or `community-calendar`.
+// - The archive door: `community-archive-open` (to the archive card below).
+// - «Lo que ya han hecho»: `community-held-ritual`.
