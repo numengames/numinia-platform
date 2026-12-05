@@ -1,0 +1,2 @@
+- NEW — A community's cover is laid out like the Worlds page: its name, one sentence on what it does, who it is and where, and a sphere that holds its logo (or its picture), then its figures, three doors — its next encounter, its world and its archive — and the last encounters it has held. The rest of its page stays below.
+- NEW — The sphere can also turn a community's mark in 3D, once its file names a model of the resources depot; none does yet. It loads only in view, stays still if your device asks for less motion, and keeps the flat logo without 3D.

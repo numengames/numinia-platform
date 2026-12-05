@@ -1,0 +1,56 @@
+---
+/**
+ * A community's 3D mark: the canvas its model turns in (`model:` in the
+ * community's file, a GLB of the resources depot, reached through /api/media). Put it inside any round or square
+ * box that is `position: relative`; it fills the box, transparent, and is
+ * invisible until the model has drawn its first frame — the flat mark or
+ * picture under it stays the whole page without JavaScript, WebGL or the file.
+ *
+ * Once a canvas is in view (or about to be) the page imports logo-island.ts,
+ * the only place that imports three.js: it never reaches the page's own
+ * chunk. The island sets `data-model-ready` on the canvas when it is drawn;
+ * a parent can hide what the model replaces with
+ * `:has(canvas[data-model-ready])`.
+ */
+interface Props {
+  /** The GLB's same-origin address, e.g. `/api/media?src=…` (see lib/media-proxy.ts). */
+  model: string;
+}
+
+const { model } = Astro.props;
+---
+
+<canvas class="modelo-lienzo" aria-hidden="true" data-model={model}></canvas>
+
+<script>
+  const canvases = Array.from(document.querySelectorAll<HTMLCanvasElement>('canvas[data-model]'));
+  if (canvases.length > 0 && 'IntersectionObserver' in window) {
+    const watcher = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          watcher.unobserve(entry.target);
+          const canvas = entry.target as HTMLCanvasElement;
+          void import('./logo-island').then((island) => island.mountLogo(canvas));
+        }
+      },
+      { rootMargin: '160px' },
+    );
+    for (const canvas of canvases) watcher.observe(canvas);
+  }
+</script>
+
+<style>
+  .modelo-lienzo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 500ms var(--ciclo);
+    pointer-events: none;
+  }
+  .modelo-lienzo[data-model-ready] {
+    opacity: 1;
+  }
+</style>
