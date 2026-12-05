@@ -24,6 +24,7 @@ import {
   type ArrivingWorld,
   type Engine,
   type LeavingWorld,
+  type MachineDisk,
   type MachineSummary,
   type WorldOrder,
 } from './worlds';
@@ -1126,6 +1127,20 @@ export function readImports(body: unknown): Imports | null {
     : null;
 }
 
+/**
+ * A door's `/machine` → its disk (`disk: {freeBytes, totalBytes}`); null when
+ * it says nothing or says something that is not a disk (more free than there is).
+ */
+export function readDisk(body: unknown): MachineDisk | null {
+  if (!isObj(body) || !isObj(body['disk'])) return null;
+  const { freeBytes, totalBytes } = body['disk'];
+  const whole = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+  return whole(freeBytes) && whole(totalBytes) && totalBytes > 0 && freeBytes <= totalBytes
+    ? { freeBytes, totalBytes }
+    : null;
+}
+
 /** What a door says about versions of a world: how many a world keeps at most. */
 export interface VersionsSupport {
   readonly max: number;
@@ -1488,6 +1503,8 @@ export type MachineView =
       readonly release?: ReleaseState | null;
       /** What its recipe updater is doing (readRecipeUpdate); null when its door says nothing. */
       readonly recipeUpdate?: RecipeUpdate | null;
+      /** Its disk (readDisk); absent when its door says nothing. */
+      readonly disk?: MachineDisk;
     }
   | {
       readonly alias: string;
@@ -1517,6 +1534,7 @@ export async function readMachine(
   if (read === null) return { alias, open: false, reason: 'shape' };
   const release = machine.ok ? readRelease(machine.body) : null;
   const recipeUpdate = machine.ok ? readRecipeUpdate(machine.body) : null;
+  const disk = machine.ok ? readDisk(machine.body) : null;
   return {
     alias,
     open: true,
@@ -1531,6 +1549,7 @@ export async function readMachine(
     versions: machine.ok ? readVersionsSupport(machine.body) : null,
     ...(machine.ok && release !== null ? { release } : {}),
     ...(recipeUpdate !== null ? { recipeUpdate } : {}),
+    ...(disk !== null ? { disk } : {}),
   };
 }
 
@@ -1613,6 +1632,7 @@ export function gatherFleet(views: readonly MachineView[], historyLines = 30): G
       versions: view.open ? (view.versions ?? null) : null,
       ...(view.open && view.release ? { release: view.release } : {}),
       ...(view.open && view.recipeUpdate ? { recipeUpdate: view.recipeUpdate } : {}),
+      ...(view.open && view.disk ? { disk: view.disk } : {}),
     })),
     orders,
     phases,
