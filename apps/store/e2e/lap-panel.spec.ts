@@ -86,18 +86,16 @@ test('what does not work yet says so: the rail mark and the page banner', async 
   await expect(page.locator('[data-lap-building]')).toContainText('Fase 5');
 });
 
-test('Temporadas: Session Zero is the entrance, with four rooms in preparation', async ({
-  page,
-}) => {
+test('Temporadas: Session Zero is the entrance, with its four rooms open', async ({ page }) => {
   await page.goto('/es/lap/seasons/');
   await expect(page.locator('h1:visible')).toContainText('Sesión Cero');
   await expect(page.locator('[data-season-tab="season-000"].pestana')).toHaveAttribute(
     'aria-current',
     'true',
   );
-  // Four rooms, each honest about not being open yet, and no pass on this tab.
+  // Four rooms, each open on its address, and no pass on this tab.
   await expect(page.locator('[data-season-panel="season-000"] [data-door]')).toHaveCount(4);
-  await expect(page.locator('[data-door="s0-thought"]')).toHaveAttribute('data-state', 'preparing');
+  await expect(page.locator('[data-door="s0-thought"]')).toHaveAttribute('data-state', 'current');
   await expect(page.locator('[data-door="s0-thought"] a')).toHaveAttribute(
     'href',
     '/es/lap/seasons/s0-thought/',
