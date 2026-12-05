@@ -14,6 +14,7 @@ import type { SupportedLocale } from '@numinia/domain';
 import { AHORA_UI } from '../../i18n/ahora';
 import { CARD_UI } from '../../i18n/card';
 import { fill } from '../../i18n/communities';
+import { OWN_UI } from '../../i18n/own';
 import { worldHref } from '../../lib/mundos';
 import { filtersOf, withAis, type WorldCard } from '../../lib/world-index';
 import Card from '../chrome/Card.astro';
@@ -26,10 +27,13 @@ interface Props {
   /** The index draws «Entrar» and «Su página»; the world's own page has its own. */
   actions?: boolean;
   heading?: 'h2' | 'h3';
+  /** A world of a community you belong to: it carries the mark over its picture. */
+  yours?: boolean;
 }
 
-const { card, locale, actions = true, heading = 'h3' } = Astro.props;
+const { card, locale, actions = true, heading = 'h3', yours = false } = Astro.props;
 const a = AHORA_UI[locale];
+const mark = OWN_UI[locale].yoursMark;
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const page = worldHref(locale, card.id);
 const state = card.state === null ? null : a.states[card.state];
@@ -65,6 +69,7 @@ const owner = (card.city ? a.keptBy : a.homeOf).split('{x}');
   data-sort-owner={card.community.name}
   data-sort-inside={card.inside ?? undefined}
   data-state={card.state ?? ''}
+  data-yours={yours ? '' : undefined}
 >
   <span slot="cover" class="mt-portada">
     {
@@ -89,6 +94,13 @@ const owner = (card.city ? a.keptBy : a.homeOf).split('{x}');
         <span class="bocadillo" role="tooltip" id={tip}>
           {state.note}
         </span>
+      </span>
+    )
+  }
+  {
+    yours && (
+      <span slot="marks" class="marcas mt-tuyo-marca">
+        <span class="chip mt-tuyo">{mark}</span>
       </span>
     )
   }

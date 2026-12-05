@@ -150,6 +150,88 @@
   outline: 2px solid var(--enlace);
   outline-offset: 2px;
 }
+/* «Todas | Tuyas»: the same pill, made of two links; it sits before the filter. */
+.lista-barra .vista.propias {
+  margin-left: 0;
+}
+.lista-barra .vista a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  color: var(--texto-2);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.lista-barra .vista a[aria-current='page'] {
+  background: color-mix(in srgb, var(--enlace) 14%, transparent);
+  color: var(--texto);
+}
+.lista-barra .vista a:focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: 2px;
+}
+/* A world of yours carries its mark over its picture, at the card's other corner from its state. */
+.tarjeta.pieza > .marcas.mt-tuyo-marca {
+  left: auto;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.mt-tuyo-marca .mt-tuyo {
+  font-size: 0.7rem;
+  background: color-mix(in srgb, var(--enlace) 14%, var(--superficie));
+  color: var(--texto);
+}
+/* A community of yours: its card, then a strip under it — your role and what you can do with it. */
+.celda-tuya {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.celda-tuya > .tarjeta {
+  flex: 1;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.celda-tuya:has(> .tarjeta[hidden]) {
+  display: none;
+}
+.franja-tuya {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 44px;
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--linea);
+  border-top: 0;
+  border-radius: 0 0 var(--radio-marco) var(--radio-marco);
+  background: color-mix(in srgb, var(--enlace) 7%, var(--superficie));
+  font-size: 0.875rem;
+}
+.franja-tuya .papel {
+  font-weight: 600;
+  color: var(--texto);
+}
+.franja-tuya a,
+.franja-tuya button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--s2);
+  border: 0;
+  background: none;
+  color: var(--enlace);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.franja-tuya button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
 /* Without JavaScript nothing here could filter or switch: only a form that submits stays. */
 html:not([data-js='on']) .filtro-plegado,
 html:not([data-js='on']) .lista-barra .vista,

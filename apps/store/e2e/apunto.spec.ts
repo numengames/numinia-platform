@@ -177,7 +177,7 @@ test('it is in /agenda/ with its calendar file, and in «Avisos» as the same no
 }) => {
   await signIn(context, PABLO);
   await page.goto(`${origin}/es/agenda/`);
-  const card = page.locator('[data-agenda="upcoming"] [data-metric="ritual-card"]');
+  const card = page.locator('[data-agenda="upcoming"] [data-enc-row]');
   await expect(card).toHaveCount(1);
   await expect(page.locator('[data-agenda="upcoming"]')).toContainText(TITLE);
   const icsLink = page.locator(`[data-agenda="upcoming"] [data-metric="agenda-ics"]`);

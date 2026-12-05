@@ -1,0 +1,35 @@
+---
+/**
+ * «Todas | Tuyas»: the same list, all of them or only yours. Two links, one
+ * screen each side of the same component — the list of the city and the same
+ * list opened on yours — so the address says which one it is and the menu's
+ * entry for your own things lands on «Tuyas». The pill of the view switch
+ * (`.vista`, list-bar.css), in the bar's row. It is drawn only for a person
+ * with a session (the rail's script shows what is marked `data-session-in`),
+ * unless `always` (the «Tuyas» side draws its own door when signed out).
+ */
+interface Props {
+  label: string;
+  all: { href: string; text: string };
+  mine: { href: string; text: string };
+  current: 'all' | 'mine';
+  metric: string;
+  always?: boolean;
+}
+const { label, all, mine, current, metric, always = false } = Astro.props;
+---
+
+<nav
+  class="vista propias"
+  aria-label={label}
+  data-own-switch
+  data-session-in={always ? undefined : ''}
+  hidden={!always}
+>
+  <a href={all.href} aria-current={current === 'all' ? 'page' : undefined} data-metric={`${metric}-all`}>
+    {all.text}
+  </a>
+  <a href={mine.href} aria-current={current === 'mine' ? 'page' : undefined} data-metric={`${metric}-mine`}>
+    {mine.text}
+  </a>
+</nav>

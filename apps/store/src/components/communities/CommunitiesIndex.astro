@@ -13,12 +13,33 @@
  * city's three lists: the search box, the place filter (a fold holding the
  * buttons overlay-client.ts keeps in step; not drawn when no place narrows
  * the list) and the grid-or-list switch, in one row; the count under it.
+ *
+ * One screen, all of them or only yours: the bar's «Todas | Tuyas»
+ * (chrome/OwnSwitch.astro) leads to this same component opened on yours
+ * (/belong/, `mine`, the entry of your own menu). There every published
+ * community is drawn, the house too, and scripts/own-communities.ts leaves in
+ * sight only yours, each with a strip: your role and what you can do with it.
+ * On the city's side the same script marks yours and puts them first. The
+ * place filter and the house's sphere stay on the city's side.
  */
-import type { SupportedLocale } from '@numinia/domain';
+import { AGORA_PLAZA, type SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
 import { HOUSE_UI } from '../../i18n/house';
-import { PLACE_IDS, countForm, placeShort, searchText, type PlaceId } from '../../lib/communities';
+import { OWN_UI } from '../../i18n/own';
+import { SALDO_UI } from '../../i18n/saldo';
+import { CREATE_ITEMS, PANEL_PATH, localeHref, signInHref } from '../../lib/app-nav';
+import { belongFacts } from '../../lib/belong';
+import { communityAccountId } from '../../lib/community-teams';
+import OwnSwitch from '../chrome/OwnSwitch.astro';
+import {
+  FOLLOWS_KEY,
+  PLACE_IDS,
+  countForm,
+  placeShort,
+  searchText,
+  type PlaceId,
+} from '../../lib/communities';
 import { communityFromCard } from '../../lib/community-cards';
 import { communityActivity, ringChoice } from '../../lib/house-sphere';
 import { COMMUNITIES, rituals } from './register';
@@ -38,16 +59,21 @@ import '../../styles/communities.css';
 
 interface Props {
   locale: SupportedLocale;
+  /** Your own side (/belong/): the same list, opened on yours. */
+  mine?: boolean;
 }
 
-const { locale } = Astro.props;
+const { locale, mine = false } = Astro.props;
 const ui = COMMUNITIES_UI[locale];
 const hui = HOUSE_UI[locale];
+const own = OWN_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 
-// The house brings the others together: it is not one of them on this page.
+// The house brings the others together: it is not one of them on the city's side.
 const house = COMMUNITIES.find((community) => community.state === 'founder');
 const others = COMMUNITIES.filter((community) => community !== house);
+// Your own side draws the house too: it may be yours.
+const listed = mine ? COMMUNITIES : others;
 const ring = ringChoice(others, (community) => communityActivity(community, RITUALS));
 
 const counts = new Map<PlaceId, number>();
@@ -58,17 +84,35 @@ const places = PLACE_IDS.filter((place) => (counts.get(place) ?? 0) > 0);
 const placesWithSomeone = places.filter((place) => place !== 'tba').length;
 // A filter that offers what the visitor already has is not drawn: some place must leave someone out.
 const placeNarrows = places.some((place) => (counts.get(place) ?? 0) < others.length);
+
+// What the script of «yours» needs: the register's facts and the words it paints with.
+const roles = SALDO_UI[locale].roles;
+const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
+const facts = await belongFacts(COMMUNITIES, RITUALS, locale, prefix, commons, communityAccountId);
+const ownWords = {
+  roles: { admin: roles.owner, member: roles.member, follow: ui.youFollow },
+  manage: own.manage,
+  unfollow: ui.unfollow,
+  unfollowed: ui.unfollowed,
+  failed: ui.followFailed,
+  panelDoor: localeHref(locale, PANEL_PATH),
+  followsKey: FOLLOWS_KEY,
+};
+const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
+const openPath = CREATE_ITEMS.find((item) => item.id === 'community')?.path ?? '/communities/';
+const title = mine ? ui.belongTitle : ui.indexTitle;
+const lead = mine ? ui.belongLead : ui.indexLead;
 ---
 
-<BaseLayout locale={locale} title={`${ui.indexTitle} — Numinia`} description={ui.indexLead}>
-  <div class="com-cab">
+<BaseLayout locale={locale} title={`${title} — Numinia`} description={lead}>
+  <div class:list={['com-cab', { sola: mine }]}>
     <header class="titulo-vista com-cab-txt">
-      <p class="migas"><a href={`${prefix}/`}>Numinia</a> / {ui.crumbCommunities}</p>
-      <h1 class="display-m">{ui.indexTitle}</h1>
-      <p class="lead">{ui.indexLead}</p>
+      <p class="migas"><a href={`${prefix}/`}>Numinia</a> / {mine ? ui.belongTitle : ui.crumbCommunities}</p>
+      <h1 class="display-m">{title}</h1>
+      <p class="lead">{lead}</p>
     </header>
     {
-      house && (
+      house && !mine && (
         <figure class="casa-card" data-house-figure data-community={house.id}>
           <div class="casa-visual">
             <HouseSphere locale={locale} dots={ring.shown} rest={ring.rest.length} restHref="#communities" />
@@ -89,14 +133,35 @@ const placeNarrows = places.some((place) => (counts.get(place) ?? 0) < others.le
       )
     }
   </div>
+  {
+    mine && (
+      <div class="vacio puerta" data-session-out>
+        <Icon name="users-three" size={24} />
+        <span>{ui.memberDoor}</span>
+        <a class="btn btn-primario btn-sm" href={signInHref(locale, '/belong/')} data-metric="belong-sign-in">
+          <Icon name="sign-in" size={16} />
+          {ui.signIn}
+        </a>
+      </div>
+    )
+  }
+  <div class="lista-cuerpo" data-session-in={mine ? '' : undefined} hidden={mine}>
   <ListBar
     label={ui.searchLabel}
     placeholder={ui.searchPlaceholder}
     metric="communities-search"
-    action={`${prefix}/communities/`}
+    action={mine ? undefined : `${prefix}/communities/`}
   >
+    <OwnSwitch
+      label={own.switchLabel}
+      all={{ href: `${prefix}/communities/`, text: own.allCommunities }}
+      mine={{ href: `${prefix}/belong/`, text: own.mineCommunities }}
+      current={mine ? 'mine' : 'all'}
+      metric="communities-own"
+      always={mine}
+    />
     {
-      placeNarrows && (
+      placeNarrows && !mine && (
         <FilterFold label={ui.filterLabel} chosen={ui.filterAll} metric="communities-filter-open">
           <div class="lugares" data-filters>
             <button
@@ -145,11 +210,11 @@ const placeNarrows = places.some((place) => (counts.get(place) ?? 0) < others.le
       data-one-many={ui.countLine.oneMany}
       data-many-one={ui.countLine.manyOne}
       data-many-many={ui.countLine.manyMany}
-      >{fill(countForm(ui.countLine, others.length, placesWithSomeone), {
+      >{mine ? '' : fill(countForm(ui.countLine, others.length, placesWithSomeone), {
         n: others.length,
         m: placesWithSomeone,
       })}</span
-    >{house && <span>{hui.countHouse}</span>}
+    >{house && !mine && <span>{hui.countHouse}</span>}
   </p>
   <ListHead
     rows="#communities"
@@ -164,9 +229,9 @@ const placeNarrows = places.some((place) => (counts.get(place) ?? 0) < others.le
       { key: 'next', label: LIST_HEAD_UI[locale].next, numeric: true },
     ]}
   />
-  <div class="rejilla" id="communities">
+  <div class="rejilla" id="communities" data-own={mine ? 'mine' : 'all'}>
     {
-      others.map((community) => (
+      listed.map((community) => (
         <CommunityCard
           community={community}
           rituals={RITUALS}
@@ -182,6 +247,26 @@ const placeNarrows = places.some((place) => (counts.get(place) ?? 0) < others.le
     <Icon name="magnifying-glass" size={24} />
     <span><span data-none-text></span> <a href={`${prefix}/communities/`}>{ui.noResultsCta}</a></span>
   </p>
+  {
+    mine && (
+      <p class="vacio nada" data-own-empty hidden>
+        <Icon name="users-three" size={24} />
+        <span>
+          {own.emptyCommunities}{' '}
+          <a href={`${prefix}/communities/`} data-metric="belong-explore">
+            {own.seeAllCommunities}
+          </a>
+          {' · '}
+          <a href={localeHref(locale, openPath)} data-metric="belong-open-home">
+            {own.openOne}
+          </a>
+        </span>
+      </p>
+    )
+  }
+  </div>
+  <script is:inline type="application/json" data-belong-facts set:html={json(facts)} />
+  <script is:inline type="application/json" data-own-words set:html={json(ownWords)} />
 
   {/* The card of a community the house opened from the site: the overlay clones it (overlay-client.ts). */}
   <template data-born-card>
@@ -220,6 +305,9 @@ const placeNarrows = places.some((place) => (counts.get(place) ?? 0) < others.le
       if (!box || !grid || !none || !count) return;
       var filters = document.querySelector('[data-filters]');
       var place = '';
+      /* The «Tuyas» side: only the cards the session's script wrapped as yours (own-communities.ts). */
+      var mineOnly = grid.getAttribute('data-own') === 'mine';
+      var ownEmpty = document.querySelector('[data-own-empty]');
       function apply() {
         var q = box.value.trim().toLowerCase();
         var shown = 0;
@@ -229,7 +317,7 @@ const placeNarrows = places.some((place) => (counts.get(place) ?? 0) < others.le
         cards.forEach(function (card) {
           var text = card.getAttribute('data-search') || '';
           var own = (card.getAttribute('data-places') || '').split(' ');
-          var ok = (!q || text.indexOf(q) !== -1) && (!place || own.indexOf(place) !== -1);
+          var ok = (!q || text.indexOf(q) !== -1) && (!place || own.indexOf(place) !== -1) && (!mineOnly || card.parentNode !== grid);
           card.hidden = !ok;
           if (ok) {
             shown += 1;
@@ -238,7 +326,12 @@ const placeNarrows = places.some((place) => (counts.get(place) ?? 0) < others.le
             });
           }
         });
-        none.hidden = shown > 0;
+        var ready = !mineOnly || grid.hasAttribute('data-own-ready');
+        var bare = mineOnly && !q && shown === 0;
+        if (ownEmpty) ownEmpty.hidden = !(bare && ready);
+        if (mineOnly && !ready) { count.textContent = ''; none.hidden = true; return; }
+        none.hidden = shown > 0 || bare;
+        if (bare) { count.textContent = ''; return; }
         if (shown === 0) none.querySelector('[data-none-text]').textContent = none.getAttribute('data-template').replace('{q}', q);
         var found = Object.keys(places).length;
         /* Singular or plural for each of the two counts: «1 comunidad en 2 lugares». */
@@ -279,11 +372,12 @@ const placeNarrows = places.some((place) => (counts.get(place) ?? 0) < others.le
       }
       document.addEventListener('communities:changed', apply);
       var seed = new URLSearchParams(location.search).get('q');
-      if (seed) {
-        box.value = seed;
-        apply();
-      }
+      if (seed) box.value = seed;
+      if (seed || mineOnly) apply();
     })();
+  </script>
+  <script>
+    import '../../scripts/own-communities';
   </script>
 </BaseLayout>
 
@@ -403,7 +497,7 @@ const placeNarrows = places.some((place) => (counts.get(place) ?? 0) < others.le
     gap: 0;
     border-top: 1px solid var(--linea);
   }
-  :global(.rejilla[data-view='list'] > .tarjeta.com) {
+  :global(.rejilla[data-view='list'] .tarjeta.com) {
     display: block;
     border: 0;
     border-bottom: 1px solid var(--linea);
@@ -412,10 +506,10 @@ const placeNarrows = places.some((place) => (counts.get(place) ?? 0) < others.le
     box-shadow: none;
     transform: none;
   }
-  :global(.rejilla[data-view='list'] > .tarjeta.com:hover) {
+  :global(.rejilla[data-view='list'] .tarjeta.com:hover) {
     background: color-mix(in srgb, var(--enlace) 7%, transparent);
   }
-  :global(.rejilla[data-view='list'] > .tarjeta.com > :not(.cuerpo)),
+  :global(.rejilla[data-view='list'] .tarjeta.com > :not(.cuerpo)),
   :global(.rejilla[data-view='list'] .cuerpo > .desc),
   :global(.rejilla[data-view='list'] .cuerpo > .marcas) {
     display: none;
@@ -451,6 +545,33 @@ const placeNarrows = places.some((place) => (counts.get(place) ?? 0) < others.le
     :global(.rejilla[data-view='list'] .cuerpo > .tipo) {
       display: none;
     }
+  }
+  /* Yours in the list: the row, its strip at the end. */
+  :global(.rejilla[data-view='list'] > .celda-tuya) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-bottom: 1px solid var(--linea);
+  }
+  :global(.rejilla[data-view='list'] > .celda-tuya > .tarjeta.com) {
+    border-bottom: 0;
+  }
+  :global(.rejilla[data-view='list'] .franja-tuya) {
+    border: 0;
+    background: none;
+  }
+  .com-cab.sola {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lista-cuerpo[hidden] {
+    display: none;
+  }
+  .puerta {
+    flex-wrap: wrap;
+    margin-top: var(--s6);
+  }
+  .puerta span {
+    flex: 1 1 16rem;
   }
   .nada {
     margin-top: var(--s4);

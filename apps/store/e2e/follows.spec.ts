@@ -173,13 +173,12 @@ test.describe('signed in', () => {
     expect(scan.violations).toEqual([]);
 
     await page.goto(belongPage());
-    const card = page.locator('[data-belong-follow] .tuya');
+    // «Tuyas» is the communities' list: the follow is a cell with its strip under the card.
+    const card = page.locator('#communities .celda-tuya[data-mine="follow"]');
     await expect(card).toHaveCount(1);
-    await expect(card.locator('h3 a')).toHaveAttribute('href', `/es/communities/${TRGCON}/`);
-    // TRGCON has a home now: its card enters it instead of sending to the next encounter.
-    await expect(card.locator('[data-world-enter]')).toBeVisible();
-    await expect(card.locator('[data-see-ritual]')).toHaveCount(0);
-    await expect(page.locator('[data-belong-follow-empty]')).toBeHidden();
+    await expect(card.locator('a.tarjeta')).toHaveAttribute('href', `/es/communities/${TRGCON}/`);
+    await expect(card.locator('.papel')).toHaveText('La sigues');
+    await expect(page.locator('[data-own-empty]')).toBeHidden();
     await expect(page.locator(railCount)).toHaveText('2');
     const belongScan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(belongScan.violations).toEqual([]);
@@ -187,8 +186,6 @@ test.describe('signed in', () => {
     await card.locator('[data-metric="belong-unfollow"]').click();
     await expect(page.locator('.aviso[role="status"]')).toHaveText(/Ya no sigues/);
     await expect(card).toHaveCount(0);
-    await expect(page.locator('[data-belong-follow-empty]')).toBeVisible();
-    await expect(page.locator('[data-belong-follow]')).toBeHidden();
     await expect(page.locator(railCount)).toHaveText('1');
 
     await page.goto(communityPage(TRGCON));
@@ -235,9 +232,9 @@ test.describe('signed in', () => {
     await page.goto(belongPage());
     await page.evaluate((key) => localStorage.setItem(key, JSON.stringify(['trgcon'])), KEY);
     await page.reload();
-    const card = page.locator('[data-belong-follow] .tuya');
+    const card = page.locator('#communities .celda-tuya[data-mine="follow"]');
     await expect(card).toHaveCount(1);
-    await expect(card.locator('h3 a')).toHaveAttribute('href', `/es/communities/${TRGCON}/`);
+    await expect(card.locator('a.tarjeta')).toHaveAttribute('href', `/es/communities/${TRGCON}/`);
     await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
     await expect(page.locator(railCount)).toHaveText('2');
     const mine = await page.request.get(`${origin}/api/follow`);

@@ -323,6 +323,12 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `ritual-rsvp` / `ritual-rsvp-sign-in`.
 // - /agenda/: `agenda-ics` (each upcoming encounter's calendar file, the
 //   till's included — the file's page has the same under `ritual-add-calendar`).
+// - «Todas | Tuyas» (the personal lists are the public list opened on yours):
+//   `communities-own-all|mine`, `worlds-own-all|mine`, `encuentros-own-all|mine`
+//   and `agenda-own-all|mine` (the switch's two links); `agenda-search` (the
+//   search over the agenda's rows) and `agenda-sort` (its head). On yours,
+//   `belong-panel` («Gestionar») and `belong-unfollow` sit in the strip under
+//   the card.
 // ---- v3 carril 5 «Comunidad» (2026-10-17): its data-metric ids --------------------
 // No new event and no new prop: each travels as `cta_click.metricId`.
 // - The panel's «Encuentros» (/panel/encuentros/): `panel-gatherings-community`
