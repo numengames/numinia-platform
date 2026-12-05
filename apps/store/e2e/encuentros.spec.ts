@@ -40,6 +40,59 @@ test('Encuentros opens on the list by month, and «Mes» swaps it for the grid',
   await page.waitForURL(`**${href}`);
 });
 
+test('the bar searches the list, hides a month left empty, and leaves the search off the month grid', async ({
+  page,
+}) => {
+  await page.goto('/es/calendar/');
+  const box = page.locator('#enc-q');
+  const rows = page.locator('[data-enc-panel="list"] [data-enc-row]');
+  const all = await rows.count();
+  expect(all).toBeGreaterThan(1);
+
+  const name = (await rows.first().locator('h3 a').innerText()).trim();
+  await box.fill(name);
+  const found = await page.locator('[data-enc-row]:visible').count();
+  expect(found).toBeGreaterThan(0);
+  expect(found).toBeLessThanOrEqual(all);
+  await box.fill('zzzz-nothing-called-this');
+  await expect(page.locator('[data-enc-row]:visible')).toHaveCount(0);
+  await expect(page.locator('.mes-lista:visible')).toHaveCount(0);
+  await expect(page.locator('[data-enc-none]')).toBeVisible();
+  await box.fill('');
+  await expect(page.locator('[data-enc-row]:visible')).toHaveCount(all);
+  await expect(page.locator('[data-enc-none]')).toBeHidden();
+
+  // Over the month grid there is nothing to search: the box goes with the list.
+  await page.locator('[data-metric="encuentros-view-month"]').click();
+  await expect(box).toBeHidden();
+  await page.locator('[data-metric="encuentros-view-list"]').click();
+  await expect(box).toBeVisible();
+});
+
+test('the months are put in order from their head, mixed by name and back by date', async ({
+  page,
+}) => {
+  await page.goto('/es/calendar/');
+  const head = page.locator('.lista-cabecera');
+  await expect(head).toBeVisible();
+  const titles = async (): Promise<string[]> =>
+    (await page.locator('[data-enc-row]:visible h3').allInnerTexts()).map((n) => n.trim());
+  const byDate = await titles();
+  expect(byDate.length).toBeGreaterThan(1);
+  const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+
+  await head.locator('[data-sort="encounter"]').click();
+  const byName = await titles();
+  expect(byName).toEqual([...byName].sort(collator.compare));
+  expect([...byName].sort()).toEqual([...byDate].sort());
+  await head.locator('[data-sort="encounter"]').click();
+  expect(await titles()).toEqual([...byName].reverse());
+
+  // Back to the months, as they came.
+  await head.locator('[data-sort="date"]').click();
+  expect(await titles()).toEqual(byDate);
+});
+
 test('without JavaScript the list is there and no dead switch shows', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

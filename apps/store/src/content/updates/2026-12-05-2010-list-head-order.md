@@ -1,0 +1,1 @@
+- NEW — The rows of communities, encounters and worlds can be put in order: over a list drawn as rows, each column's name is a button that orders by it, and a second press turns it round.
