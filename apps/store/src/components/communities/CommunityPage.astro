@@ -14,6 +14,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
 import { COMMUNITY_TERMS_PAGE_UI } from '../../i18n/community-terms-page';
 import { COMMUNITY_COVER_UI } from '../../i18n/community-cover';
+import { COMMUNITY_FACE_UI } from '../../i18n/community-face';
 import { signInHref } from '../../lib/app-nav';
 import { cardLang } from '../../lib/community-overlay';
 import {
@@ -111,6 +112,9 @@ const followWords = JSON.stringify({
   wide
 >
   <CommunityOverlay locale={locale} community={community.id} />
+  <script>
+    import './face-edit-client';
+  </script>
   <div class="columna">
     <p class="migas">
       <a href={`${prefix}/`}>Numinia</a> / <a href={`${prefix}/communities/`}>{ui.crumbCommunities}</a> / <span data-card="name">{community.name}</span>
@@ -167,6 +171,18 @@ const followWords = JSON.stringify({
               ))
             }
           </div>
+          {/* Drawn by face-edit-client only when the server says this session runs the community. */}
+          <button
+            type="button"
+            class="btn btn-fantasma editar-cara"
+            hidden
+            data-face-edit
+            data-community={community.id}
+            data-words={JSON.stringify(COMMUNITY_FACE_UI[locale])}
+            data-metric="community-face-edit"
+          >
+            {COMMUNITY_FACE_UI[locale].edit}
+          </button>
           <span class="small texto-2 siguen" data-follow-count={community.id} hidden></span>
         </div>
       </div>
@@ -654,6 +670,35 @@ const followWords = JSON.stringify({
 </BaseLayout>
 
 <style>
+  /* The editor of the cover (face-edit-client.ts) draws its fields after the page is built. */
+  .editar-cara[hidden] {
+    display: none;
+  }
+  :global(.cara-edita) {
+    width: 100%;
+    max-width: 44rem;
+    min-width: 0;
+    padding: 8px var(--s3);
+    font: inherit;
+    color: inherit;
+    background: var(--fondo);
+    border: 1px solid var(--ambar);
+    border-radius: 8px;
+  }
+  :global(textarea.cara-edita) {
+    resize: vertical;
+  }
+  :global(.cara-barra),
+  :global(.cara-logo-barra) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2) var(--s3);
+    margin-block: var(--s2);
+  }
+  :global(.cara-logo-barra) {
+    justify-content: center;
+  }
   /* The head: the sentence on what the community does, big, under the name. */
   .hace {
     margin: var(--s3) 0 var(--s2);
