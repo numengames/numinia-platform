@@ -119,6 +119,10 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - The panel's Resumen: `panel-summary-next` (the next encounter),
 //   `panel-summary-people`, `panel-summary-balance`, `panel-summary-log`.
 
+// ---- «Agentes» room: talking to an agent (local installs, 2026-12-06) ----
+// No new event and no new prop: it travels as `cta_click.metricId`.
+// - An agent's page, where the install runs a chat service: `agentes-chat-send`.
+
 // ---- W14 «Agentes» (IAs de organización, 2026-10-17) ----
 // No new event and no new prop: each travels as `cta_click.metricId`.
 // - The panel's Agentes: `panel-nav-agents` (its rail door), `panel-agentes-retry`,

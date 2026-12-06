@@ -1,0 +1,1 @@
+- NEW — On an install that runs its own chat service (a local test, never numinia.com), an agent's page in the «Agentes» room has a box to talk to it: it answers in character, marks its replies «· IA» and keeps the conversation.

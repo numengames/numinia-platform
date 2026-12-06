@@ -10,6 +10,7 @@ import { ESTADO_AGENTE, type Agente } from '../../lib/agentes';
 import { archiveReader, pageHref } from '../../lib/archive-reader';
 import CasaDetalle, { type DetalleGrupo } from '../casa/CasaDetalle.astro';
 import Icon from '../chrome/Icon.astro';
+import { agentChatEnabled } from '../../lib/agentes-chat';
 import { retratoDe } from './agentes-source';
 import { TONO_ESTADO } from './tono';
 
@@ -21,6 +22,8 @@ interface Props {
 const { community, agente: a } = Astro.props;
 const base = `/es/communities/${community.id}`;
 const retrato = retratoDe(community.id, a.id);
+// A local install that runs the chat service (lib/agentes-chat.ts) lets a person talk to the agent from its page.
+const chat = agentChatEnabled(import.meta.env['PUBLIC_LOCAL_AGENTES_CHAT'] as string | undefined);
 const largo = (iso: string) =>
   iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 const reader = archiveReader(community.id);
@@ -94,6 +97,101 @@ const grupos: DetalleGrupo[] = [
       </dl>
     </div>
   </section>
+
+  {
+    chat && (
+      <section
+        class="tarjeta agente-bloque agente-chat"
+        aria-labelledby="hablar-t"
+        data-agent-chat
+        data-community={community.id}
+        data-agent={a.id}
+        data-name={a.name}
+        data-endpoint="/api/agentes/hablar"
+      >
+        <h2 id="hablar-t">
+          <Icon name="robot" size={18} />
+          Habla con {a.name}
+        </h2>
+        <p class="casa-nota">
+          Ensayo local: te contesta una IA con la ficha de {a.name} (Hermes, en este ordenador), no una persona.
+          {a.estado === 'draft' ? ' Su ficha está en borrador.' : ''}
+        </p>
+        <ol class="agente-chat-log" data-chat-log aria-live="polite" aria-label={`Conversación con ${a.name}`} />
+        <form class="agente-chat-form" autocomplete="off">
+          <label class="agente-chat-etiqueta" for="hablar-texto">Tu mensaje</label>
+          <input id="hablar-texto" name="texto" maxlength="1000" required placeholder={`Escríbele a ${a.name}…`} />
+          <button type="submit" class="btn btn-primario" data-metric="agentes-chat-send">Enviar</button>
+        </form>
+      </section>
+    )
+  }
+  {
+    chat && (
+      <script is:inline>
+        (function () {
+          var failures = {
+            busy: 'Todavía está contestando; espera un momento.',
+            agent: 'Este agente no tiene ficha para hablar.',
+            unavailable: 'Ahora no contesta. ¿Está el servicio de chat arrancado en este ordenador?',
+          };
+          var fallback = 'No se pudo enviar el mensaje.';
+          var box = document.querySelector('[data-agent-chat]');
+          if (!box) return;
+          var form = box.querySelector('form');
+          var log = box.querySelector('[data-chat-log]');
+          var input = box.querySelector('input[name="texto"]');
+          var send = box.querySelector('button[type="submit"]');
+          function line(who, text, kind) {
+            var item = document.createElement('li');
+            item.className = 'agente-chat-linea agente-chat-' + kind;
+            var name = document.createElement('strong');
+            name.textContent = who;
+            var body = document.createElement('span');
+            body.textContent = text;
+            item.append(name, ' ', body);
+            log.append(item);
+            item.scrollIntoView({ block: 'nearest' });
+            return item;
+          }
+          form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var text = input.value.trim().slice(0, input.maxLength > 0 ? input.maxLength : 1000);
+            if (text === '') return;
+            line('Tú', text, 'person');
+            input.value = '';
+            input.disabled = true;
+            send.disabled = true;
+            var waiting = line(box.dataset.name + ' · IA', '…', 'agent');
+            var span = waiting.querySelector('span');
+            var started = Date.now();
+            fetch(box.dataset.endpoint, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ community: box.dataset.community, agent: box.dataset.agent, text: text }),
+            })
+              .then(function (response) {
+                return response.json().catch(function () { return {}; }).then(function (body) {
+                  var failed = !response.ok || typeof body.text !== 'string';
+                  span.textContent = failed ? failures[body.error] || fallback : body.text;
+                  if (failed) waiting.classList.add('agente-chat-failure');
+                  else waiting.dataset.ms = String(Date.now() - started);
+                });
+              })
+              .catch(function () {
+                span.textContent = failures.unavailable;
+                waiting.classList.add('agente-chat-failure');
+              })
+              .finally(function () {
+                input.disabled = false;
+                send.disabled = false;
+                input.focus();
+              });
+          });
+        })();
+      </script>
+    )
+  }
 
   {
     (a.identity.length > 0 || a.mission.length > 0) && (
@@ -188,6 +286,58 @@ const grupos: DetalleGrupo[] = [
   }
   .agente-bloque {
     padding: var(--s4) var(--s5);
+  }
+  .agente-chat .casa-nota {
+    margin: 0 0 var(--s4);
+    max-width: none;
+  }
+  .agente-chat-log {
+    list-style: none;
+    margin: 0 0 var(--s3);
+    padding: 0;
+    display: grid;
+    gap: var(--s2);
+    max-height: 22rem;
+    overflow-y: auto;
+  }
+  .agente-chat-log:empty {
+    display: none;
+  }
+  .agente-chat-linea {
+    line-height: 1.5;
+    max-width: 68ch;
+    padding: var(--s2) var(--s3);
+    border-radius: 10px;
+    background: var(--superficie);
+  }
+  .agente-chat-person {
+    justify-self: end;
+  }
+  .agente-chat-failure {
+    border: 1px dashed var(--linea);
+    color: var(--texto-2);
+  }
+  .agente-chat-form {
+    display: flex;
+    gap: var(--s3);
+    align-items: center;
+  }
+  .agente-chat-form input {
+    flex: 1;
+    min-width: 0;
+    padding: var(--s2) var(--s3);
+    border: 1px solid var(--linea);
+    border-radius: 8px;
+    background: var(--superficie);
+    color: inherit;
+    font: inherit;
+  }
+  .agente-chat-etiqueta {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .agente-bloque p,
   .agente-bloque li {
