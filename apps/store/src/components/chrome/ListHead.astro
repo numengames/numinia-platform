@@ -1,0 +1,70 @@
+---
+/**
+ * The head of a list drawn as rows (2026-12-02): one name per column, each a
+ * button that puts the list in order by it; a second press turns it round.
+ * The same on every list of the site. The rows carry what each column reads
+ * as `data-sort-<key>`; scripts/list-head.ts does the ordering. Hidden until
+ * that script runs, and wherever the list is not drawn as rows (the page's
+ * styles say when).
+ */
+import '../../styles/list-head.css';
+
+export interface ListColumn {
+  /** The row attribute it reads (`data-sort-<key>`); none: a name only. */
+  key: string | null;
+  label: string;
+  /** Its values are numbers (a count, a moment). */
+  numeric?: boolean;
+}
+
+interface Props {
+  /** A selector for the element whose children are the rows. */
+  rows: string;
+  columns: readonly ListColumn[];
+  label: string;
+  /** «Ordenar por {c}». */
+  sortBy: string;
+  metric: string;
+  /** The rows' own columns, so the names stand over them. */
+  template?: string;
+  /** Rows kept in groups (months): the groups' selector and the key they are grouped by. */
+  groups?: string;
+  groupKey?: string;
+}
+const { rows, columns, label, sortBy, metric, template, groups, groupKey } = Astro.props;
+---
+
+<div
+  class="lista-cabecera"
+  role="group"
+  aria-label={label}
+  data-list-head={rows}
+  data-list-groups={groups}
+  data-list-group-key={groupKey}
+  data-columns={template ? '' : undefined}
+  style={template ? `--lista-columnas: ${template}` : undefined}
+  hidden
+>
+  {
+    columns.map((column) =>
+      column.key === null ? (
+        <span>{column.label}</span>
+      ) : (
+        <button
+          type="button"
+          aria-pressed="false"
+          data-sort={column.key}
+          data-sort-numeric={column.numeric ? '' : undefined}
+          data-metric={metric}
+          title={sortBy.replace('{c}', column.label.toLowerCase())}
+        >
+          {column.label}
+        </button>
+      ),
+    )
+  }
+</div>
+
+<script>
+  import '../../scripts/list-head';
+</script>

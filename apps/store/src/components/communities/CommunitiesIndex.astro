@@ -8,6 +8,11 @@
  * the grid and sits at the head's top right, in its sphere — one dot per
  * community on the ring (lib/house-sphere.ts) — with a line and a door to
  * its own page; under 960 px the card lies down (sphere left, text right).
+ *
+ * Under the head, the list's bar (chrome/ListBar.astro), the same on the
+ * city's three lists: the search box, the place filter (a fold holding the
+ * buttons overlay-client.ts keeps in step; not drawn when no place narrows
+ * the list) and the grid-or-list switch, in one row; the count under it.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -17,7 +22,11 @@ import { PLACE_IDS, countForm, placeShort, searchText, type PlaceId } from '../.
 import { communityFromCard } from '../../lib/community-cards';
 import { communityActivity, ringChoice } from '../../lib/house-sphere';
 import { COMMUNITIES, rituals } from './register';
+import FilterFold from '../chrome/FilterFold.astro';
 import Icon from '../chrome/Icon.astro';
+import ListBar from '../chrome/ListBar.astro';
+import ListHead from '../chrome/ListHead.astro';
+import { LIST_HEAD_UI } from '../../i18n/list-head';
 import CommunityCard from './CommunityCard.astro';
 import CommunityOverlay from './CommunityOverlay.astro';
 import Countdown from './Countdown.astro';
@@ -47,92 +56,114 @@ for (const community of others) {
 }
 const places = PLACE_IDS.filter((place) => (counts.get(place) ?? 0) > 0);
 const placesWithSomeone = places.filter((place) => place !== 'tba').length;
+// A filter that offers what the visitor already has is not drawn: some place must leave someone out.
+const placeNarrows = places.some((place) => (counts.get(place) ?? 0) < others.length);
 ---
 
 <BaseLayout locale={locale} title={`${ui.indexTitle} — Numinia`} description={ui.indexLead}>
   <div class="com-cab">
-  <div class="cabeza com-cab-txt">
-    <p class="migas"><a href={`${prefix}/`}>Numinia</a> / {ui.crumbCommunities}</p>
-    <p class="etiqueta entrada">{ui.indexEyebrow}</p>
-    <h1 class="display-m entrada-1">{ui.indexTitle}</h1>
-    <p class="desc entrada-2">{ui.indexLead}</p>
-  </div>
-  {
-    house && (
-      <figure class="casa-card" data-house-figure data-community={house.id}>
-        <div class="casa-visual">
-          <HouseSphere locale={locale} dots={ring.shown} rest={ring.rest.length} restHref="#communities" />
-        </div>
-        <figcaption>
-          <h2>
-            <a href={`${prefix}/communities/${house.id}/`} data-card="name" data-metric="communities-house-title">
-              {house.name}
-            </a>
-          </h2>
-          <p class="sub">{hui.cardLine}</p>
-          <p class="casa-txt">{hui.cardText}</p>
-          <a class="casa-entra" href={`${prefix}/communities/${house.id}/`} data-metric="communities-house-enter">
-            {hui.cardCta} <span aria-hidden="true">→</span>
-          </a>
-        </figcaption>
-      </figure>
-    )
-  }
-  <div class="com-cab-busca">
-    <form class="busca entrada-3" role="search" action={`${prefix}/communities/`} method="get">
-      <Icon name="magnifying-glass" size={20} />
-      <input
-        id="q"
-        name="q"
-        type="search"
-        placeholder={ui.searchPlaceholder}
-        aria-label={ui.searchLabel}
-        autocomplete="off"
-        data-metric="communities-search"
-      />
-    </form>
-    <p class="small texto-2 cuenta">
-      <span
-        id="count"
-        aria-live="polite"
-        data-one-one={ui.countLine.oneOne}
-        data-one-many={ui.countLine.oneMany}
-        data-many-one={ui.countLine.manyOne}
-        data-many-many={ui.countLine.manyMany}
-        >{fill(countForm(ui.countLine, others.length, placesWithSomeone), {
-          n: others.length,
-          m: placesWithSomeone,
-        })}</span
-      >{house && <span>{hui.countHouse}</span>}
-    </p>
-  <div class="filtros" role="group" aria-label={ui.filterLabel} data-filters>
-    <button
-      type="button"
-      class="chip"
-      data-place=""
-      data-label={ui.filterAll}
-      aria-pressed="true"
-      data-metric="communities-filter"
-    >
-      {ui.filterAll} · {others.length}
-    </button>
+    <header class="titulo-vista com-cab-txt">
+      <p class="migas"><a href={`${prefix}/`}>Numinia</a> / {ui.crumbCommunities}</p>
+      <h1 class="display-m">{ui.indexTitle}</h1>
+      <p class="lead">{ui.indexLead}</p>
+    </header>
     {
-      places.map((place) => (
-        <button
-          type="button"
-          class="chip"
-          data-place={place}
-          data-label={placeShort(place, locale)}
-          aria-pressed="false"
-          data-metric="communities-filter"
-        >
-          {placeShort(place, locale)} · {counts.get(place)}
-        </button>
-      ))
+      house && (
+        <figure class="casa-card" data-house-figure data-community={house.id}>
+          <div class="casa-visual">
+            <HouseSphere locale={locale} dots={ring.shown} rest={ring.rest.length} restHref="#communities" />
+          </div>
+          <figcaption>
+            <h2>
+              <a href={`${prefix}/communities/${house.id}/`} data-card="name" data-metric="communities-house-title">
+                {house.name}
+              </a>
+            </h2>
+            <p class="sub">{hui.cardLine}</p>
+            <p class="casa-txt">{hui.cardText}</p>
+            <a class="casa-entra" href={`${prefix}/communities/${house.id}/`} data-metric="communities-house-enter">
+              {hui.cardCta} <span aria-hidden="true">→</span>
+            </a>
+          </figcaption>
+        </figure>
+      )
     }
   </div>
-  </div>
-  </div>
+  <ListBar
+    label={ui.searchLabel}
+    placeholder={ui.searchPlaceholder}
+    metric="communities-search"
+    action={`${prefix}/communities/`}
+  >
+    {
+      placeNarrows && (
+        <FilterFold label={ui.filterLabel} chosen={ui.filterAll} metric="communities-filter-open">
+          <div class="lugares" data-filters>
+            <button
+              type="button"
+              class="chip"
+              data-place=""
+              data-label={ui.filterAll}
+              aria-pressed="true"
+              data-metric="communities-filter"
+            >
+              {ui.filterAll} · {others.length}
+            </button>
+            {places.map((place) => (
+              <button
+                type="button"
+                class="chip"
+                data-place={place}
+                data-label={placeShort(place, locale)}
+                aria-pressed="false"
+                data-metric="communities-filter"
+              >
+                {placeShort(place, locale)} · {counts.get(place)}
+              </button>
+            ))}
+          </div>
+        </FilterFold>
+      )
+    }
+    {/* The same switch as the encounters' «Lista | Mes»: a pill, an icon and a word each. */}
+    <div class="vista" role="group" aria-label={ui.viewLabel} data-view-switch>
+      <button type="button" aria-pressed="true" data-view="grid" data-metric="communities-view">
+        <Icon name="squares-four" size={16} />
+        {ui.viewGrid}
+      </button>
+      <button type="button" aria-pressed="false" data-view="list" data-metric="communities-view">
+        <Icon name="list" size={16} />
+        {ui.viewList}
+      </button>
+    </div>
+  </ListBar>
+  <p class="small texto-2 cuenta">
+    <span
+      id="count"
+      aria-live="polite"
+      data-one-one={ui.countLine.oneOne}
+      data-one-many={ui.countLine.oneMany}
+      data-many-one={ui.countLine.manyOne}
+      data-many-many={ui.countLine.manyMany}
+      >{fill(countForm(ui.countLine, others.length, placesWithSomeone), {
+        n: others.length,
+        m: placesWithSomeone,
+      })}</span
+    >{house && <span>{hui.countHouse}</span>}
+  </p>
+  <ListHead
+    rows="#communities"
+    label={LIST_HEAD_UI[locale].label}
+    sortBy={LIST_HEAD_UI[locale].sortBy}
+    metric="communities-sort"
+    template="minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.6fr)"
+    columns={[
+      { key: 'name', label: LIST_HEAD_UI[locale].name },
+      { key: 'kind', label: LIST_HEAD_UI[locale].kind },
+      { key: 'place', label: LIST_HEAD_UI[locale].place },
+      { key: 'next', label: LIST_HEAD_UI[locale].next, numeric: true },
+    ]}
+  />
   <div class="rejilla" id="communities">
     {
       others.map((community) => (
@@ -234,6 +265,18 @@ const placesWithSomeone = places.filter((place) => place !== 'tba').length;
           apply();
         });
       }
+      /* Grid or list: the same cards, drawn as rows. Not kept: a visit starts on the grid. */
+      var views = document.querySelector('[data-view-switch]');
+      if (views) {
+        views.addEventListener('click', function (event) {
+          var button = event.target && event.target.closest ? event.target.closest('[data-view]') : null;
+          if (!button) return;
+          grid.setAttribute('data-view', button.getAttribute('data-view'));
+          Array.prototype.forEach.call(views.querySelectorAll('[data-view]'), function (other) {
+            other.setAttribute('aria-pressed', String(other === button));
+          });
+        });
+      }
       document.addEventListener('communities:changed', apply);
       var seed = new URLSearchParams(location.search).get('q');
       if (seed) {
@@ -245,55 +288,28 @@ const placesWithSomeone = places.filter((place) => place !== 'tba').length;
 </BaseLayout>
 
 <style>
-  .busca {
-    position: relative;
-    max-width: 560px;
-  }
-  .busca input {
-    font: 1.05rem var(--sans);
-    color: var(--texto);
-    background: var(--superficie);
-    border: 1px solid var(--linea-f);
-    border-radius: var(--radio-control);
-    padding: 12px 16px 12px 46px;
-    width: 100%;
-    transition: border-color 120ms var(--ciclo);
-  }
-  .busca input::placeholder {
-    color: var(--texto-2);
-  }
-  .busca input:focus {
-    border-color: var(--turquesa);
-    outline: none;
-  }
-  .busca :global(.icono) {
-    position: absolute;
-    left: 16px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--texto-2);
-    pointer-events: none;
-  }
   .cuenta {
-    margin: var(--s3) 0;
+    margin: 0 0 var(--s4);
   }
-  /* The head: the words left, the house's sphere top right, the search under the words. */
+  .lugares {
+    display: contents;
+  }
+  /* The head stands only over the rows. */
+  :global(.lista-cabecera:not(:has(~ [data-view='list']))) {
+    display: none;
+  }
+  /* The head: the words left, the house's sphere top right. */
   .com-cab {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
-    grid-template-areas: 'txt casa' 'busca casa';
+    grid-template-areas: 'txt casa';
     gap: var(--s4) var(--s7);
-    align-items: end;
+    align-items: center;
     margin-bottom: var(--s5);
   }
   .com-cab-txt {
     grid-area: txt;
     margin-bottom: 0;
-  }
-  .com-cab-busca {
-    grid-area: busca;
-    align-self: start;
-    min-width: 0;
   }
   .casa-card {
     grid-area: casa;
@@ -352,7 +368,7 @@ const placesWithSomeone = places.filter((place) => place !== 'tba').length;
   @media (max-width: 960px) {
     .com-cab {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'txt' 'casa' 'busca';
+      grid-template-areas: 'txt' 'casa';
       align-items: start;
     }
     .casa-card {
@@ -381,36 +397,60 @@ const placesWithSomeone = places.filter((place) => place !== 'tba').length;
       font-size: 0.9rem;
     }
   }
-  .filtros {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-    margin-bottom: 0;
+  /* The list: one row per community — name, kind, place, next encounter; no picture, no summary. */
+  :global(.rejilla[data-view='list']) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--linea);
   }
-  /* On a phone the place chips are one row that slides, never four lines.
-     The row is the positioned ancestor, so nothing inside escapes its
-     scroll and widens the page. */
+  :global(.rejilla[data-view='list'] > .tarjeta.com) {
+    display: block;
+    border: 0;
+    border-bottom: 1px solid var(--linea);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+  }
+  :global(.rejilla[data-view='list'] > .tarjeta.com:hover) {
+    background: color-mix(in srgb, var(--enlace) 7%, transparent);
+  }
+  :global(.rejilla[data-view='list'] > .tarjeta.com > :not(.cuerpo)),
+  :global(.rejilla[data-view='list'] .cuerpo > .desc),
+  :global(.rejilla[data-view='list'] .cuerpo > .marcas) {
+    display: none;
+  }
+  :global(.rejilla[data-view='list'] .cuerpo) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.6fr);
+    align-items: center;
+    gap: var(--s4);
+    min-height: 56px;
+    padding: var(--s2) var(--s3);
+  }
+  :global(.rejilla[data-view='list'] .cuerpo > h3) {
+    order: -1;
+    margin: 0;
+    font-size: 1rem;
+  }
+  :global(.rejilla[data-view='list'] .cuerpo > .pie) {
+    margin: 0;
+    padding: 0;
+    align-items: center;
+  }
+  :global(.rejilla[data-view='list'] .cuerpo > .pie .icono) {
+    flex: none;
+    margin: 0;
+  }
   @media (max-width: 767px) {
-    .filtros {
-      position: relative;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
-      scroll-snap-type: x proximity;
-      -webkit-overflow-scrolling: touch;
-      padding-bottom: 2px;
+    :global(.rejilla[data-view='list'] .cuerpo) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+      padding: var(--s3) var(--s2);
     }
-    .filtros::-webkit-scrollbar {
+    :global(.rejilla[data-view='list'] .cuerpo > .tipo) {
       display: none;
     }
-    .filtros .chip {
-      flex: none;
-      scroll-snap-align: start;
-    }
-  }
-  /* Without JavaScript the chips could filter nothing. */
-  :global(html:not([data-js='on'])) .filtros {
-    display: none;
   }
   .nada {
     margin-top: var(--s4);

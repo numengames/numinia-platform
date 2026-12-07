@@ -26,6 +26,8 @@ const { community, rituals, locale, prefix, ui, searchText, href } = Astro.props
 const next = nextRitualOf(community.id, rituals);
 const last = held(ritualsOf(community.id, rituals))[0];
 const image = community.image ? { src: community.image.src, alt: pick(community.image.alt, locale) } : undefined;
+// What the list's head orders the «next» column by: the moment the next one starts, if there is one.
+const nextStart = next ? Date.parse(next.start) : undefined;
 
 let footLine: string;
 let footCountdown: string | undefined;
@@ -50,6 +52,10 @@ if (next) {
   data-community={community.id}
   data-search={searchText}
   data-places={community.places.join(' ')}
+  data-sort-name={community.name}
+  data-sort-kind={pick(community.kind, locale)}
+  data-sort-place={placesLine(community.places, locale)}
+  data-sort-next={nextStart}
 >
   <Cover id={community.id} name={community.name} image={image} />
   <div class="cuerpo">

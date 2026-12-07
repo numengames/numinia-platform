@@ -50,6 +50,9 @@ export interface AhoraMessages {
   readonly worldsTitle: string;
   readonly worldsLead: string;
   readonly crumbHome: string;
+  /** The worlds' search box. */
+  readonly worldsSearchPlaceholder: string;
+  readonly worldsSearchLabel: string;
   readonly filterLabel: string;
   readonly filterAll: string;
   readonly filterPeople: string;
@@ -106,6 +109,8 @@ const ES: AhoraMessages = {
   worldsLead:
     'Los espacios 3D de la ciudad: los de todos y la sede de cada comunidad. Se entra desde el navegador, también en el móvil.',
   crumbHome: 'Numinia',
+  worldsSearchPlaceholder: 'Nombre del mundo o de su comunidad',
+  worldsSearchLabel: 'Buscar un mundo',
   filterLabel: 'Qué mundos ver',
   filterAll: 'Todos',
   filterPeople: 'Con gente ahora',
@@ -167,6 +172,8 @@ const EN: AhoraMessages = {
   worldsLead:
     'The city’s 3D spaces: the ones of everyone and each community’s home. You enter from the browser, on your phone too.',
   crumbHome: 'Numinia',
+  worldsSearchPlaceholder: 'World or community name',
+  worldsSearchLabel: 'Search for a world',
   filterLabel: 'Which worlds to see',
   filterAll: 'All',
   filterPeople: 'With people now',
@@ -225,6 +232,8 @@ const JA: AhoraMessages = {
   worldsLead:
     '都市の3D空間：みんなのものと、各コミュニティの拠点。ブラウザから入れます。スマートフォンでも。',
   crumbHome: 'Numinia',
+  worldsSearchPlaceholder: 'ワールド名またはコミュニティ名',
+  worldsSearchLabel: 'ワールドを検索',
   filterLabel: '表示するワールド',
   filterAll: 'すべて',
   filterPeople: 'いま人がいる',
@@ -283,6 +292,8 @@ const KO: AhoraMessages = {
   worldsLead:
     '도시의 3D 공간: 모두의 것과 각 커뮤니티의 거점. 브라우저에서 들어갑니다. 휴대폰에서도.',
   crumbHome: 'Numinia',
+  worldsSearchPlaceholder: '월드 또는 커뮤니티 이름',
+  worldsSearchLabel: '월드 검색',
   filterLabel: '볼 월드',
   filterAll: '전체',
   filterPeople: '지금 사람 있음',
@@ -341,6 +352,8 @@ const PT_BR: AhoraMessages = {
   worldsLead:
     'Os espaços 3D da cidade: os de todos e a sede de cada comunidade. Entra-se pelo navegador, também no celular.',
   crumbHome: 'Numinia',
+  worldsSearchPlaceholder: 'Nome do mundo ou da comunidade',
+  worldsSearchLabel: 'Buscar um mundo',
   filterLabel: 'Quais mundos ver',
   filterAll: 'Todos',
   filterPeople: 'Com gente agora',

@@ -1,0 +1,1 @@
+- NEW — Communities, encounters and worlds now share one bar over their list: a search box, a filter and a switch between a grid (or the month grid) and a list of rows. The filter shows only when it has something to choose from, and the communities' head loses its small «The city» label.
