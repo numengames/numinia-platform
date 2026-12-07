@@ -307,6 +307,12 @@ export function draftToOrder(draft: OrderDraft): DraftResult {
 // Place: which machine, which address, and whether the address is free
 // ---------------------------------------------------------------------------
 
+/** A machine's disk as its door measures it, in bytes. */
+export interface MachineDisk {
+  readonly freeBytes: number;
+  readonly totalBytes: number;
+}
+
 /** A machine of the fleet as the room found it: its door answering, or not and why. */
 export interface MachineSummary {
   readonly alias: string;
@@ -344,6 +350,8 @@ export interface MachineSummary {
   readonly versions?: VersionsSupport | null;
   /** What its self-updating pass is doing, as its door says (`release`); absent when it says nothing. */
   readonly release?: ReleaseState;
+  /** Its disk as its door says (`disk`); absent when it says nothing. */
+  readonly disk?: MachineDisk;
   /**
    * What its recipe updater is doing, as its door says (`recipeUpdate`);
    * absent when it says nothing — a machine that does not follow `main` by

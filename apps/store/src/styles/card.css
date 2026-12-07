@@ -1,0 +1,246 @@
+/*
+ * The one card of the platform (2026-12-03): a community, an encounter, a
+ * world or a server is drawn with the same parts in the same order — picture
+ * (the state over it), what it is, name, one fact with its icon, text, and a
+ * foot pinned to the bottom: your part in it and a live fact on the left, one
+ * action on the right. Name and text are cut to a fixed number of lines, so
+ * every card of a row measures the same. Two sizes: the list's, and the short
+ * one (no text) of the Oracle's rooms and the rows that slide.
+ * Global on purpose: a card a script builds in the browser is drawn alike.
+ * Three builders draw the same markup: chrome/Card.astro (a page),
+ * scripts/card-dom.ts (a script) and chrome/Card.tsx (an island).
+ */
+.tarjeta.pieza {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+}
+a.tarjeta.pieza:hover,
+a.tarjeta.pieza:focus-visible,
+.tarjeta.pieza:has(.pieza-enlace:hover) {
+  border-color: var(--enlace);
+}
+.tarjeta.pieza .cuerpo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: var(--s4) 18px 14px;
+  gap: 6px;
+}
+/* The picture of a card a script or an island builds (a page's card brings
+   communities/Cover.astro). 16:9 unless the card says another shape: a kind
+   whose picture reads better as a photo or square sets data-cover="photo"
+   (4:3) or "square" on the card, one word to change. No picture: the thing's first letter. */
+.tarjeta.pieza > .pieza-portada {
+  position: relative;
+  flex: none;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--elevada);
+  border-bottom: 1px solid var(--linea);
+}
+.tarjeta.pieza[data-cover='photo'] > .pieza-portada,
+.tarjeta.pieza[data-cover='photo'] > .cover.card {
+  aspect-ratio: 4 / 3;
+}
+.tarjeta.pieza[data-cover='square'] > .pieza-portada,
+.tarjeta.pieza[data-cover='square'] > .cover.card {
+  aspect-ratio: 1 / 1;
+}
+.tarjeta.pieza > .pieza-portada > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tarjeta.pieza > .pieza-portada.sin-foto {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(120% 100% at 30% 0%, var(--elevada), var(--fondo));
+}
+.pieza-portada.sin-foto > b {
+  font-weight: 300;
+  font-size: 2.4rem;
+  letter-spacing: -0.04em;
+  color: var(--arena);
+}
+[data-modo='diurno'] .pieza-portada.sin-foto > b {
+  color: var(--texto);
+}
+.pieza-portada.sin-foto > .pieza-glifo {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  color: var(--texto-2);
+}
+.tarjeta.pieza .tipo {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--texto-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tarjeta.pieza .nombre {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  min-height: 2.5em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.tarjeta.pieza .dato {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  color: var(--texto-2);
+  font-size: 0.9rem;
+}
+.tarjeta.pieza .dato > .icono {
+  flex: none;
+}
+.tarjeta.pieza .dato > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tarjeta.pieza .desc {
+  margin: var(--s1) 0 0;
+  color: var(--texto-2);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  min-height: 4.5em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+/* The state, over the picture: it never adds a row, so no card grows by it. */
+.tarjeta.pieza {
+  position: relative;
+}
+.tarjeta.pieza > .marcas {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tarjeta.pieza > .marcas .chip {
+  background: var(--superficie);
+}
+.tarjeta.pieza .pie {
+  margin-top: auto;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--linea);
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  font-size: 0.85rem;
+  color: var(--texto-2);
+}
+.tarjeta.pieza .pie-vivo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.tarjeta.pieza .pie-vivo > .icono {
+  flex: none;
+}
+.tarjeta.pieza .pie-vivo > span {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+}
+/* The short size: no text, the name on one line. */
+.tarjeta.pieza.corta .cuerpo {
+  padding: var(--s3) 14px 10px;
+  gap: 4px;
+}
+.tarjeta.pieza.corta .nombre {
+  font-size: 1rem;
+  min-height: 0;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+.tarjeta.pieza.corta button.pieza-enlace {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+.tarjeta.pieza.corta .desc {
+  display: none;
+}
+.tarjeta.pieza.corta .pie {
+  min-height: 44px;
+  padding-top: var(--s2);
+}
+/* A card that holds something to press: its name is the link, stretched over
+   the whole card; what is pressed (and the state's note) sits over it. */
+.tarjeta.pieza .pieza-enlace {
+  color: inherit;
+  text-decoration: none;
+}
+/* A name that opens something on the page (a sheet, an editor) is a button drawn as the name. */
+.tarjeta.pieza button.pieza-enlace {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tarjeta.pieza .pieza-enlace::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.tarjeta.pieza .pieza-enlace:focus-visible {
+  outline: none;
+}
+.tarjeta.pieza:has(.pieza-enlace:focus-visible) {
+  outline: 2px solid var(--enlace);
+  outline-offset: 2px;
+}
+.tarjeta.pieza .dato a,
+.tarjeta.pieza .pie .btn,
+.tarjeta.pieza > .marcas {
+  position: relative;
+  z-index: 1;
+}
+.tarjeta.pieza > .marcas {
+  position: absolute;
+}

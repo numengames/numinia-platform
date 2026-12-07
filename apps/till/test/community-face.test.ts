@@ -35,12 +35,14 @@ const b64 = (bytes: readonly number[], padTo = 0): string =>
 
 const face = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
   communityId: 'arcasiles',
+  name: 'Arcasiles',
+  places: ['valencia'],
   does: { es: 'Hacemos mundos.', en: 'We make worlds.' },
   kind: { es: 'Estudio', en: 'Studio' },
   summary: { es: 'Un estudio.', en: 'A studio.' },
   links: [{ label: 'Site', href: 'https://numen.games/' }],
   logo: null,
-  base: { name: 'Arcasiles', places: ['valencia'], published: true },
+  base: { published: true },
   ...over,
 });
 
@@ -71,14 +73,14 @@ const rows = (s: Scene, table: string): Record<string, unknown>[] =>
     .map((row) => ({ ...row }));
 
 describe('the rules of a face', () => {
-  it('reads what a community does: a sentence of up to 160 characters, or null, in each language', () => {
+  it('reads what a community does: a sentence of up to 110 characters, or null, in each language', () => {
     expect(readCardDoes({ es: ' Hola. ', en: null })).toEqual({ es: 'Hola.', en: null });
-    expect(readCardDoes({ es: '   ', en: 'a'.repeat(160) })).toEqual({
+    expect(readCardDoes({ es: '   ', en: 'a'.repeat(110) })).toEqual({
       es: null,
-      en: 'a'.repeat(160),
+      en: 'a'.repeat(110),
     });
     for (const value of [
-      { es: 'a'.repeat(161), en: null },
+      { es: 'a'.repeat(111), en: null },
       { es: 'a\nb', en: null },
       { es: 7, en: null },
       { es: null },
@@ -113,12 +115,14 @@ describe('the rules of a face', () => {
       ok: true,
       face: {
         communityId: 'arcasiles',
+        name: 'Arcasiles',
+        places: ['valencia'],
         does: { es: 'Hola', en: null },
         kind: { es: 'Estudio', en: 'Studio' },
         summary: { es: 'Un estudio.', en: 'A studio.' },
         links: [{ label: 'Site', href: 'https://numen.games/' }],
         logo: null,
-        base: { name: 'Arcasiles', places: ['valencia'], published: true },
+        base: { published: true },
       },
     });
     const key = 'f'.repeat(32);
@@ -127,6 +131,8 @@ describe('the rules of a face', () => {
       ok: false,
       problems: [
         COMMUNITY_CARD_PROBLEMS.community,
+        COMMUNITY_CARD_PROBLEMS.name,
+        COMMUNITY_CARD_PROBLEMS.places,
         COMMUNITY_CARD_PROBLEMS.does,
         COMMUNITY_CARD_PROBLEMS.kind,
         COMMUNITY_CARD_PROBLEMS.summary,
@@ -138,18 +144,25 @@ describe('the rules of a face', () => {
     for (const value of [undefined, null, 7, 'face', [], {}]) {
       expect(readCommunityFace(value), JSON.stringify(value)).toEqual(all);
     }
-    for (const base of [
-      null,
-      { name: '', places: ['madrid'], published: true },
-      { name: 'A', places: [], published: true },
-      { name: 'A', places: ['madrid'], published: 'yes' },
-    ]) {
+    for (const base of [null, {}, { published: 'yes' }]) {
       expect(readCommunityFace(face({ base })), JSON.stringify(base)).toEqual({
         ok: false,
         problems: [COMMUNITY_CARD_PROBLEMS.base],
       });
     }
     expect(readCommunityFace(face({ logo: 'nope' }))).toMatchObject({ ok: false });
+    // The name and the cities are the face's own now: each one wrong is named alone.
+    for (const [over, problem] of [
+      [{ name: '' }, COMMUNITY_CARD_PROBLEMS.name],
+      [{ name: 'a'.repeat(46) }, COMMUNITY_CARD_PROBLEMS.name],
+      [{ places: [] }, COMMUNITY_CARD_PROBLEMS.places],
+      [{ places: ['nowhere'] }, COMMUNITY_CARD_PROBLEMS.places],
+    ] as const) {
+      expect(readCommunityFace(face(over)), JSON.stringify(over)).toEqual({
+        ok: false,
+        problems: [problem],
+      });
+    }
   });
 
   it('reads a logo by its own signature: PNG, JPEG or WebP up to 200 KB, never SVG', async () => {
@@ -280,7 +293,7 @@ describe('the account desk: whoever runs a community writes its face', () => {
     expect(await s.desk.communityCards()).toMatchObject({ ok: true, cards: [{ does: card.does }] });
   });
 
-  it("keeps the card's own name, places and publication when it is saved again", async () => {
+  it('writes the name and the cities each time, and keeps the publication of the card', async () => {
     const s = scene();
     const id = await team(s);
     await s.desk.editCommunityFace(PABLO, false, id, face());
@@ -292,13 +305,15 @@ describe('the account desk: whoever runs a community writes its face', () => {
         face({
           does: { es: 'Otra cosa.', en: null },
           links: [],
-          base: { name: 'Renamed', places: ['mesa'], published: false },
+          name: 'Renamed',
+          places: ['mesa', 'online'],
+          base: { published: false },
         }),
       ),
     );
     expect(again).toMatchObject({
-      name: 'Arcasiles',
-      places: ['valencia'],
+      name: 'Renamed',
+      places: ['mesa', 'online'],
       published: true,
       does: { es: 'Otra cosa.', en: null },
       links: [],
@@ -359,6 +374,8 @@ describe('the account desk: whoever runs a community writes its face', () => {
         ORG_PROBLEMS.house,
         COMMUNITY_CARD_PROBLEMS.account,
         COMMUNITY_CARD_PROBLEMS.community,
+        COMMUNITY_CARD_PROBLEMS.name,
+        COMMUNITY_CARD_PROBLEMS.places,
         COMMUNITY_CARD_PROBLEMS.does,
         COMMUNITY_CARD_PROBLEMS.kind,
         COMMUNITY_CARD_PROBLEMS.summary,

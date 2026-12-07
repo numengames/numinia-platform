@@ -102,7 +102,7 @@ test.describe('the Bazaar', () => {
     await expect(page.locator('[data-bazaar-preview]')).toHaveCount(0);
     const card = page.locator('[data-metric="bazaar-card"]').first();
     const id = await card.getAttribute('data-item');
-    const name = ((await card.locator('.nombre').textContent()) ?? '').trim();
+    const name = ((await card.textContent()) ?? '').trim();
     await card.click();
     await expect(card).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-bazaar-preview] h2')).toHaveText(name);
@@ -153,7 +153,8 @@ test.describe('the Bazaar', () => {
     await cards.nth(1).click();
     await toggle.click();
     await expect(count).toHaveText('2');
-    await expect(cards.nth(0).locator('.en-cola')).toBeVisible();
+    // The mark sits over the card's picture, beside the button that names it.
+    await expect(page.locator('[data-bazaar-grid] > li').nth(0).locator('.en-cola')).toBeVisible();
 
     // The same good again leaves the queue: no duplicates by construction.
     await toggle.click();
