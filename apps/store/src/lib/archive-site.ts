@@ -216,7 +216,7 @@ export function linkOf(site: ArchiveSite, href: string): SiteLink {
 const URL_ATTRS = 'href|src|data-md-url|data-book|action|poster';
 const TAG = /<[a-zA-Z][\w:-]*(?:"[^"]*"|'[^']*'|[^'">])*>/g;
 const ATTR = new RegExp(`(\\s)(${URL_ATTRS})=("([^"]*)"|'([^']*)')`, 'g');
-const BLOCKS = /(<script\b[\s\S]*?<\/script\s*>|<style\b[\s\S]*?<\/style\s*>)/gi;
+const BLOCKS = /(<script\b[\s\S]*?<\/script\b[^>]*>|<style\b[\s\S]*?<\/style\b[^>]*>)/gi;
 
 function rewriteTag(site: ArchiveSite, tag: string): string {
   let leaves = false;

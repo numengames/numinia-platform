@@ -19,7 +19,7 @@ const { locale, basePath, label } = Astro.props;
 ---
 
 <details class="idioma-pliegue" data-lang-menu>
-  <summary aria-label={`${label}: ${LANGUAGE_NAMES[locale]}`} data-metric="menu-language-open">
+  <summary title={label} data-metric="menu-language-open">
     <Icon name="globe" size={20} />
     <span class="rail-t">{LANGUAGE_NAMES[locale]}</span>
     <span class="cod" aria-hidden="true">{LANGUAGE_SHORT[locale]}</span>

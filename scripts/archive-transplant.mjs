@@ -90,7 +90,7 @@ const attr = (tag, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
 
 /** Every <script> of a slice of HTML. */
 function scriptsOf(html) {
-  return [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script\s*>/gi)].map((m) => ({
+  return [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)].map((m) => ({
     raw: m[0],
     attrs: m[1],
     body: m[2],

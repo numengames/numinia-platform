@@ -453,8 +453,8 @@ Then('every sampled page loads the cookie notice', async function () {
   // The notice's bootstrap reaches every page through one module chunk that
   // names the consent cookie.
   const html = await readFile(path.join(this.distDir, 'index.html'), 'utf8');
-  const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-  const srcs = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]);
+  const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map((m) => m[1]);
+  const srcs = [...html.matchAll(/<script[^>]*src="([^"]+)"/gi)].map((m) => m[1]);
   let found = scripts.some((body) => body.includes('numinia_consent'));
   for (const src of srcs) {
     if (found) break;

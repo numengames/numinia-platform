@@ -277,7 +277,10 @@ function inline(src: string, env: Env, inLink = false): string {
       i = dest.end;
     } else if ((c === '*' || c === '_') && emphasisAt(src, i) !== null) {
       const { n, close } = emphasisAt(src, i) as { n: number; close: number };
-      out += (EMPHASIS[n] as string).replace('$', inline(src.slice(i + n, close), env, inLink));
+      // Split, not String#replace: a replacement string reads `$&` and `$'`
+      // in the text as patterns.
+      const [open, shut] = (EMPHASIS[n] as string).split('$') as [string, string];
+      out += open + inline(src.slice(i + n, close), env, inLink) + shut;
       i = close + n;
     } else if (c === '*' || c === '_') {
       const run = runAt(src, i, c);
