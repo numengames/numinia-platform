@@ -1,9 +1,11 @@
 ---
 /**
  * «Tu agenda» (cut F, 2026-10-17): the encounters you said you are going to
- * with «Me apunto», soonest first, with the existing ritual card; the ones
- * already over folded under «Ya pasaron · N»; empty, a line and the way to
- * the encounters. Rendered on demand (the page is a person's: it reads the
+ * with «Me apunto», soonest first. It is the encounters' list (/calendar/)
+ * opened on «Tuyos»: the same header, the same bar (search, and the
+ * «Todos | Tuyos» switch) and the same rows (encuentros/EncounterRows.astro),
+ * each with the way to your own calendar; the ones already over folded under
+ * «Ya pasaron · N»; empty, a line and the way to the encounters. Rendered on demand (the page is a person's: it reads the
  * session cookie and asks the till), never cached, never a static file.
  * Signed out it explains and offers the door, which comes back here. The
  * till not there yet is said plainly.
@@ -12,8 +14,12 @@ import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { AGENDA_UI } from '../../i18n/agenda';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
+import { ENCUENTROS_UI } from '../../i18n/encuentros';
+import { LIST_HEAD_UI } from '../../i18n/list-head';
+import { OWN_UI } from '../../i18n/own';
 import { accountsFrom } from '../../lib/accounts-source';
 import { agendaOf } from '../../lib/agenda';
+import { byMonth } from '../../lib/encuentros';
 import { AGENDA_PATH, localeHref, signInHref } from '../../lib/app-nav';
 import { SESSION_COOKIE } from '../../lib/auth/server';
 import { sessionWallet } from '../../lib/auth/session-wallet';
@@ -21,9 +27,12 @@ import { rsvpsFrom } from '../../lib/rsvp-source';
 import { allRituals, tillRituals } from '../../lib/rituals-till';
 import { runtimeBinding } from '../../lib/runtime-env';
 import Icon from '../chrome/Icon.astro';
+import ListBar from '../chrome/ListBar.astro';
+import ListHead from '../chrome/ListHead.astro';
+import OwnSwitch from '../chrome/OwnSwitch.astro';
+import EncounterRows from '../encuentros/EncounterRows.astro';
 import Countdown from './Countdown.astro';
-import { COMMUNITIES, rituals, communityOf } from './register';
-import RitualCard from './RitualCard.astro';
+import { COMMUNITIES, rituals } from './register';
 
 /** Settled at render (register.ts): never at module scope. */
 const RITUALS = rituals();
@@ -36,6 +45,9 @@ interface Props {
 const { locale } = Astro.props;
 const words = AGENDA_UI[locale];
 const ui = COMMUNITIES_UI[locale];
+const enc = ENCUENTROS_UI[locale];
+const head = LIST_HEAD_UI[locale];
+const own = OWN_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const signIn = signInHref(locale, AGENDA_PATH);
 const encountersHref = localeHref(locale, '/calendar/');
@@ -80,23 +92,26 @@ const rows = await tillRituals(
   false,
 );
 const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime()), now);
+const coming = byMonth(agenda.upcoming, locale);
+const over = byMonth(agenda.past, locale);
 ---
 
 <BaseLayout locale={locale} title={`${words.title} — Numinia`} description={words.lead} wide>
   <header class="titulo-vista">
+    <p class="migas"><a href={`${prefix}/`}>Numinia</a> / {words.title}</p>
     <h1 class="display-m">{words.title}</h1>
     <p class="lead">{words.lead}</p>
   </header>
 
   {
     state === 'out' && (
-      <section class="tarjeta puerta" data-agenda="out">
-        <Icon name="check-circle" size={28} />
-        <p class="texto-2">{words.signedOutLead}</p>
-        <a class="btn btn-primario" href={signIn} data-metric="agenda-sign-in">
+      <div class="vacio puerta" data-agenda="out">
+        <Icon name="check-circle" size={24} />
+        <span>{words.signedOutLead}</span>
+        <a class="btn btn-primario btn-sm" href={signIn} data-metric="agenda-sign-in">
           {words.signIn}
         </a>
-      </section>
+      </div>
     )
   }
   {
@@ -108,29 +123,41 @@ const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime(
     )
   }
   {
+    state !== 'out' && (
+      <ListBar id="enc-q" label={enc.searchLabel} placeholder={enc.searchPlaceholder} metric="agenda-search">
+        <OwnSwitch
+          label={own.switchLabel}
+          all={{ href: `${prefix}/calendar/`, text: own.allThings }}
+          mine={{ href: localeHref(locale, AGENDA_PATH), text: own.mineThings }}
+          current="mine"
+          metric="agenda-own"
+          always
+        />
+      </ListBar>
+    )
+  }
+  {
     state === 'ok' &&
       (agenda.upcoming.length > 0 ? (
-        <ul class="lista-rit" data-agenda="upcoming">
-          {agenda.upcoming.map((ritual) => (
-            <li>
-              <RitualCard
-                ritual={ritual}
-                community={communityOf(ritual.community)}
-                locale={locale}
-                prefix={prefix}
-                ui={ui}
-              />
-              <a
-                class="btn btn-fantasma btn-sm ics"
-                href={`/rituals/${ritual.id}.ics`}
-                data-metric="agenda-ics"
-              >
-                <Icon name="calendar-plus" size={16} />
-                {words.addToCalendar}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <div data-agenda="upcoming">
+          {agenda.upcoming.length > 1 && (
+            <ListHead
+              rows="[data-agenda='upcoming'] [data-list-rows='mes']"
+              groups=".mes-lista"
+              groupKey="date"
+              label={head.label}
+              sortBy={head.sortBy}
+              metric="agenda-sort"
+              columns={[
+                { key: 'date', label: head.date, numeric: true },
+                { key: 'encounter', label: head.encounter },
+                { key: 'community', label: head.community },
+                { key: 'mode', label: head.mode },
+              ]}
+            />
+          )}
+          <EncounterRows groups={coming} locale={locale} prefix={prefix} ics={words.addToCalendar} />
+        </div>
       ) : (
         <p class="vacio" data-agenda="empty">
           <Icon name="calendar-blank" size={24} />
@@ -147,39 +174,47 @@ const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime(
     state === 'ok' && agenda.past.length > 0 && (
       <details class="pasados" data-agenda="past">
         <summary data-metric="agenda-past">{fill(words.past, { n: agenda.past.length })}</summary>
-        <ul class="lista-rit">
-          {agenda.past.map((ritual) => (
-            <li>
-              <RitualCard
-                ritual={ritual}
-                community={communityOf(ritual.community)}
-                locale={locale}
-                prefix={prefix}
-                ui={ui}
-              />
-            </li>
-          ))}
-        </ul>
+        <EncounterRows groups={over} locale={locale} prefix={prefix} />
       </details>
     )
   }
+  {state === 'ok' && <p class="vacio" data-enc-none hidden>{enc.noneFound}</p>}
 
   <Countdown ui={ui} />
 </BaseLayout>
 
-<style>
-  .lista-rit li .ics {
-    margin-top: var(--s2);
+<script>
+  // The search narrows the rows of the agenda; a month with none left goes with them.
+  const box = document.querySelector<HTMLInputElement>('#enc-q');
+  const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-enc-row]'));
+  const none = document.querySelector<HTMLElement>('[data-enc-none]');
+  function apply(): void {
+    const q = (box?.value ?? '').trim().toLowerCase();
+    let shown = 0;
+    for (const row of rows) {
+      const ok = !q || (row.dataset['search'] ?? '').includes(q);
+      row.hidden = !ok;
+      if (ok) shown += 1;
+    }
+    for (const month of document.querySelectorAll<HTMLElement>('.mes-lista')) {
+      month.hidden = month.querySelector('[data-enc-row]:not([hidden])') === null;
+    }
+    if (none) none.hidden = shown > 0 || rows.length === 0;
   }
+  box?.addEventListener('input', apply);
+  box?.form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    apply();
+  });
+</script>
 
+<style>
   .puerta {
-    display: grid;
-    gap: var(--s4);
-    justify-items: start;
-    max-width: 36rem;
+    flex-wrap: wrap;
+    margin-bottom: var(--s5);
   }
-  .puerta p {
-    margin: 0;
+  .puerta span {
+    flex: 1 1 16rem;
   }
   .pasados {
     margin-top: var(--s6);
@@ -193,21 +228,5 @@ const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime(
   }
   .pasados[open] summary {
     margin-bottom: var(--s4);
-  }
-  .lista-rit {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: var(--s3);
-    grid-template-columns: 1fr;
-  }
-  @media (min-width: 40rem) {
-    .lista-rit {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-  .lista-rit > * {
-    min-width: 0;
   }
 </style>

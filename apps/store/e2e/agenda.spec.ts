@@ -131,6 +131,7 @@ test.describe('signed out', () => {
 
     await page.goto(agendaPage());
     await expect(page.locator('[data-agenda="out"]')).toBeVisible();
+    await expect(page.locator('[data-own-switch]')).toHaveCount(0);
     const signIn = page.locator('[data-metric="agenda-sign-in"]');
     await expect(signIn).toHaveAttribute(
       'href',
@@ -176,7 +177,14 @@ test.describe('signed in', () => {
     await expect(page.locator(`[data-rsvp-count="${TRG}"]`)).toHaveText('1 persona va');
 
     await page.goto(agendaPage());
-    await expect(page.locator('[data-agenda="upcoming"] [data-metric="ritual-card"]')).toHaveCount(
+    // The encounters' list opened on «Tuyos»: the same bar and the same rows.
+    await expect(page.locator('[data-own-switch] a[aria-current="page"]')).toHaveText('Tuyos');
+    await expect(page.locator('[data-own-switch] a').first()).toHaveAttribute(
+      'href',
+      '/es/calendar/',
+    );
+    await expect(page.locator('[data-agenda="upcoming"] [data-enc-row]')).toHaveCount(1);
+    await expect(page.locator('[data-agenda="upcoming"] [data-metric="agenda-ics"]')).toHaveCount(
       1,
     );
     await expect(page.locator('[data-agenda="upcoming"]')).toContainText(TRG_TITLE);
