@@ -6,7 +6,9 @@
  * the encounters. Rendered on demand (the page is a person's: it reads the
  * session cookie and asks the till), never cached, never a static file.
  * Signed out it explains and offers the door, which comes back here. The
- * till not there yet is said plainly.
+ * till not there yet is said plainly. Since 2026-12-09 it wears the same list
+ * as «Encuentros»: the «discover» corner, the figures, the mode filter and the
+ * three views (grid, list, month), all over your own encounters.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import ListShell from '../chrome/ListShell.astro';
@@ -15,6 +17,13 @@ import OwnSwitch from '../chrome/OwnSwitch.astro';
 import EncounterMonths from '../encuentros/EncounterMonths.astro';
 import EncounterGrid from '../encuentros/EncounterGrid.astro';
 import EncounterViews from '../encuentros/EncounterViews.astro';
+import EncounterCalendar from '../encuentros/EncounterCalendar.astro';
+import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
+import FilterFold from '../chrome/FilterFold.astro';
+import ListFigures from '../chrome/ListFigures.astro';
+import { LIST_FIGURES_UI } from '../../i18n/list-figures';
+import { discoverWords } from '../../i18n/discover';
+import { calendarMonths, firstMonth, monthsToCover, pick } from '../../lib/communities';
 import { ENCUENTROS_UI } from '../../i18n/encuentros';
 import { YOU_UI } from '../../i18n/you';
 import { byMonth } from '../../lib/encuentros';
@@ -89,15 +98,56 @@ const rows = await tillRituals(
   false,
 );
 const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime()), now);
+const mine = agenda.upcoming;
+const lf = LIST_FIGURES_UI[locale];
+const dw = discoverWords(locale);
+// The «discover» corner: one of your coming weeks' encounters, as on the city's list.
+const SOON_MS = 42 * 24 * 60 * 60 * 1000;
+const soon = mine.filter((ritual) => Date.parse(ritual.start) - now.getTime() <= SOON_MS);
+const discover: DiscoverItem[] = (soon.length > 0 ? soon : mine.slice(0, 6)).map((ritual) => ({
+  id: ritual.id,
+  name: pick(ritual.title, locale),
+  href: `${prefix}/rituals/${ritual.id}/`,
+  image: ritual.image ? { src: ritual.image.src, alt: pick(ritual.image.alt, locale) } : undefined,
+  seed: ritual.mode ? `${ritual.id}:${ritual.mode}` : ritual.id,
+}));
+const MODES = ['in-person', 'online', 'mixed'] as const;
+const modes = MODES.filter((mode) => mine.some((ritual) => ritual.mode === mode));
+const from = firstMonth(mine, { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 });
+const months = calendarMonths(from, monthsToCover(from, mine, 4), mine, locale);
+const listed = state === 'ok' && mine.length > 0;
 ---
 
 <ListShell locale={locale} title={`${words.title} — Numinia`} description={words.lead} own="agenda">
-  <div class="lista-cab sola">
+  <div class="lista-cab">
     <div class="cabeza">
       <h1 class="display-m">{words.title}</h1>
       <p class="desc">{words.lead}</p>
     </div>
+    <div class="lista-cab-lado">
+      <Discover label={dw.encounter} open={dw.openEncounter} items={discover} metric="agenda-discover" />
+    </div>
   </div>
+
+  {
+    state === 'ok' && (
+      <ListFigures
+        label={lf.label.replace('{list}', words.title)}
+        metric="agenda-figure"
+        figures={[
+          { n: mine.length, label: lf.encounters, press: modes.length > 1 ? '[data-enc-mode=""]' : undefined },
+          ...(modes.length > 1
+            ? modes.map((mode) => ({
+                n: mine.filter((ritual) => ritual.mode === mode).length,
+                label: ui.modes[mode].toLowerCase(),
+                press: `[data-enc-mode="${mode}"]`,
+                reset: '[data-enc-mode=""]',
+              }))
+            : []),
+        ]}
+      />
+    )
+  }
 
   {
     state === 'out' && (
@@ -121,8 +171,20 @@ const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime(
           metric="encuentros-own"
           always
         />
-        {state === 'ok' && agenda.upcoming.length > 0 && (
-          <EncounterViews label={t.viewsLabel} grid={ui.viewGrid} list={t.viewList} metric="agenda" />
+        {listed && modes.length > 1 && (
+          <FilterFold label={t.filterLabel} chosen={t.filterAll} metric="agenda-filter-open">
+            <button type="button" class="chip" data-enc-mode="" data-label={t.filterAll} aria-pressed="true" data-metric="agenda-filter">
+              {t.filterAll}
+            </button>
+            {modes.map((mode) => (
+              <button type="button" class="chip" data-enc-mode={mode} data-label={ui.modes[mode]} aria-pressed="false" data-metric="agenda-filter">
+                {ui.modes[mode]}
+              </button>
+            ))}
+          </FilterFold>
+        )}
+        {listed && (
+          <EncounterViews label={t.viewsLabel} grid={ui.viewGrid} list={t.viewList} month={t.viewMonth} metric="agenda" />
         )}
       </ListBar>
     )
@@ -151,6 +213,7 @@ const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime(
             ics={words.addToCalendar}
           />
         </div>
+        <EncounterCalendar months={months} locale={locale} prefix={prefix} ui={ui} />
       </>) : (
         <p class="vacio" data-agenda="empty">
           <Icon name="calendar-blank" size={24} />
@@ -184,9 +247,6 @@ const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime(
 </ListShell>
 
 <style>
-  .lista-cab.sola {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .pasados {
     margin-top: var(--s6);
   }

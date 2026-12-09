@@ -1,0 +1,189 @@
+---
+/**
+ * The month view of the encounters (2026-12-09): one card per month with its
+ * day grid, each encounter on its day. Shared by «Encuentros» and «Tu agenda»
+ * so both lists wear the same three views. The `<template>` lets the city's
+ * page hang the till's live encounters on their days (EncuentrosPage's
+ * script); the agenda builds them all at render.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { fill, type CommunitiesMessages } from '../../i18n/communities';
+import { pick, type CalendarMonth } from '../../lib/communities';
+
+interface Props {
+  months: readonly CalendarMonth[];
+  locale: SupportedLocale;
+  prefix: string;
+  ui: CommunitiesMessages;
+}
+
+const { months, locale, prefix, ui } = Astro.props;
+---
+
+<div
+  class="meses"
+  data-enc-panel="month"
+  data-enc-grid
+  data-prefix={prefix}
+  data-one={ui.ritualOne}
+  data-many={ui.ritualMany}
+  hidden
+>
+  <template data-enc-live-ev>
+    <a class="ev" data-metric="calendar-ritual" data-enc-live-ev-link></a>
+  </template>
+  {
+    months.map((month) => (
+      <section class="tarjeta mes">
+        <h2>
+          {month.label}
+          <span data-month-count={`${month.year}-${String(month.month).padStart(2, '0')}`} data-n={month.count}>
+            {month.count === 1 ? ui.ritualOne : fill(ui.ritualMany, { n: month.count })}
+          </span>
+        </h2>
+        <table class="cal">
+          <thead>
+            <tr>
+              {ui.weekdays.map((day) => (
+                <th scope="col">{day}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {month.weeks.map((week) => (
+              <tr>
+                {week.map((cell) => (
+                  <td
+                    class:list={{ fuera: !cell.inMonth }}
+                    data-day={
+                      cell.inMonth
+                        ? `${month.year}-${String(month.month).padStart(2, '0')}-${String(cell.day).padStart(2, '0')}`
+                        : undefined
+                    }
+                  >
+                    {cell.inMonth && <span class="n">{cell.day}</span>}
+                    {cell.rituals.map((ritual) => (
+                      <a
+                        class:list={['ev', ritual.city ? 'ciudad' : (ritual.mode ?? 'tba')]}
+                        href={`${prefix}/rituals/${ritual.id}/`}
+                        title={pick(ritual.title, locale)}
+                        data-metric="calendar-ritual"
+                      >
+                        {pick(ritual.title, locale)}
+                      </a>
+                    ))}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .meses {
+    display: grid;
+    gap: var(--s4);
+    grid-template-columns: 1fr;
+  }
+  .meses[hidden] {
+    display: none;
+  }
+  @media (min-width: 53.75rem) {
+    .meses {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .mes {
+    padding: var(--s4);
+  }
+  .mes h2 {
+    margin: 0 0 var(--s3);
+    font-size: 1rem;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .mes h2 span {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--texto-2);
+  }
+  .cal {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 2px;
+  }
+  .cal th {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--texto-2);
+    text-align: center;
+    padding: 4px 0 6px;
+  }
+  .cal td {
+    vertical-align: top;
+    min-width: 0;
+    height: 62px;
+    border: 1px solid var(--linea);
+    border-radius: 4px;
+    padding: 3px 4px;
+    background: var(--fondo);
+  }
+  /* Days of the next or last month: an empty, quieter cell (no faded digits under AA). */
+  .cal td.fuera {
+    background: transparent;
+    border-style: dashed;
+  }
+  .cal .n {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--texto-2);
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+  .ev {
+    display: block;
+    font-size: 0.68rem;
+    line-height: 1.2;
+    padding: 2px 4px;
+    margin-top: 2px;
+    border-radius: 3px;
+    text-decoration: none;
+    color: var(--texto);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    border-left: 3px solid var(--texto-2);
+    background: color-mix(in srgb, var(--texto-2) 14%, transparent);
+  }
+  .ev.in-person {
+    border-left-color: var(--ambar);
+    background: color-mix(in srgb, var(--ambar) 16%, transparent);
+  }
+  .ev.online {
+    border-left-color: var(--turquesa);
+    background: color-mix(in srgb, var(--turquesa) 20%, transparent);
+  }
+  .ev.mixed {
+    border-left-color: var(--enlace);
+    background: color-mix(in srgb, var(--enlace) 16%, transparent);
+  }
+  .ev.ciudad {
+    border-left-color: var(--ambar);
+    background: transparent;
+    border-top: 1px dashed color-mix(in srgb, var(--ambar) 50%, transparent);
+    border-bottom: 1px dashed color-mix(in srgb, var(--ambar) 50%, transparent);
+  }
+</style>

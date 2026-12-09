@@ -250,7 +250,9 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - An encounter's page: `ritual-your-agenda` (the link to /agenda/).
 // - «Tu agenda» /agenda/: `agenda-sign-in` (the door, signed out),
 //   `agenda-encounters` (the empty state's link to the encounters),
-//   `agenda-past` (the fold «Ya pasaron · N»).
+//   `agenda-past` (the fold «Ya pasaron · N»). Since 2026-12-09 it wears the
+//   city's list: `agenda-discover`, `agenda-figure`, `agenda-filter(-open)`,
+//   `agenda-view-<grid|list|month>`, and the month grid keeps `calendar-ritual`.
 
 // ---- v3 «Hazla tuya» for real (cut G, 2026-10-17): its data-metric ids ---------
 // No new event and no new prop: each travels as `cta_click.metricId`. The

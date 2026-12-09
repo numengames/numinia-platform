@@ -1,0 +1,3 @@
+- UPD — «Tus comunidades» and «Tus mundos» wear the same list as the city's «Comunidades» and «Mundos»: the head with the «discover» sphere, the figures, the bar and the filter. On your side the sphere and the figures count only yours.
+- UPD — «Tu agenda» wears the same list as «Encuentros»: the sphere with one of your coming encounters, the figures by mode (pressing one filters), the mode filter and the three views, now with «Mes» too (the month grid is one piece shared by both pages).
+- FIX — In the local twin «Tus mundos» no longer says the worlds do not answer when a test wallet carried a community's account twice.
