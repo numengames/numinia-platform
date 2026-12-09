@@ -1,0 +1,641 @@
+---
+/**
+ * The Session Zero board («Las Puertas de Numinia», 2026-12-03), on the video
+ * game's page (Temporadas). The round
+ * table of the 2024 world «The Gates of Numinia», drawn as an engraving in
+ * perspective on the Veil's night: four thresholds, one per guild, each with
+ * its two seals as pips. A tap on a threshold opens its plate (the guild, the
+ * motto, the two seals and where each one waits).
+ *
+ * Drag, or the arrow keys on a threshold, turns the table; the plates stay
+ * facing you because each one turns back by the same angle (`--giro` is
+ * inherited). There is no seal record yet, so every pip is empty: the same
+ * 0/8 the citizen card shows. The sky is decorative (aria-hidden) and keeps
+ * still under prefers-reduced-motion, like the engraving's stroke.
+ */
+import { GUILDS, SEALS, THRESHOLDS, type SupportedLocale } from '@numinia/domain';
+import { LAP_UI } from '../../i18n/lap';
+import { ringSpot } from '../../lib/lap-board';
+import Icon from '../chrome/Icon.astro';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+const lap = LAP_UI[locale];
+const b = lap.board;
+
+/** The plates' ring and the table's own rings, in % of the board side. */
+const RING = 44;
+const DISC = 31;
+const START = -45;
+const rad = (deg: number): number => (deg * Math.PI) / 180;
+const at = (radius: number, deg: number): string =>
+  `${(50 + radius * Math.cos(rad(deg))).toFixed(2)},${(50 + radius * Math.sin(rad(deg))).toFixed(2)}`;
+const square = (offset: number): string =>
+  [0, 90, 180, 270].map((deg) => at(24, deg + offset)).join(' ');
+const ticks = Array.from({ length: 90 }, (_, i) => i * 4).map((deg) => ({
+  from: at(DISC, deg),
+  to: at(DISC - (deg % 45 === 0 ? 2.6 : 1), deg),
+}));
+
+const thresholds = THRESHOLDS.map((threshold, index) => {
+  const angle = START + (360 / THRESHOLDS.length) * index;
+  return {
+    id: threshold.id,
+    name: threshold.name[locale],
+    motto: threshold.description[locale],
+    guild: GUILDS.find((guild) => guild.id === threshold.guildId)?.name[locale] ?? '',
+    seals: SEALS.filter((seal) => seal.thresholdId === threshold.id),
+    spot: ringSpot(index, THRESHOLDS.length, RING, START),
+    path: { from: at(DISC, angle), to: at(36.5, angle) },
+  };
+});
+const line = (pair: string): { x: string; y: string } => {
+  const [x = '50', y = '50'] = pair.split(',');
+  return { x, y };
+};
+---
+
+<section class="escena" data-lap-board aria-label={b.sceneAria}>
+  <canvas class="cielo" aria-hidden="true" data-board-sky></canvas>
+  <p class="etiqueta rotulo">{b.sceneLabel}</p>
+  <p class="pildora obra">{lap.building.label}</p>
+
+  <div class="mundo" data-board-world>
+    <div class="tablero" data-board-table>
+      <svg class="grabado" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="disco" cx="50" cy="50" r={DISC}></circle>
+        <circle class="trazo dibuja" cx="50" cy="50" r="28.5" pathLength="100"></circle>
+        {
+          ticks.map((tick) => (
+            <line
+              class="trazo tenue"
+              x1={line(tick.from).x}
+              y1={line(tick.from).y}
+              x2={line(tick.to).x}
+              y2={line(tick.to).y}
+            />
+          ))
+        }
+        <polygon class="trazo dibuja" points={square(0)} pathLength="100"></polygon>
+        <polygon class="trazo dibuja" points={square(45)} pathLength="100"></polygon>
+        <circle class="trazo dibuja" cx="50" cy="50" r="11" pathLength="100"></circle>
+        <circle class="trazo tenue" cx="50" cy="50" r="7"></circle>
+        {
+          thresholds.map((threshold) => (
+            <g data-board-spot={threshold.id}>
+              <line
+                class="camino"
+                x1={line(threshold.path.from).x}
+                y1={line(threshold.path.from).y}
+                x2={line(threshold.path.to).x}
+                y2={line(threshold.path.to).y}
+              />
+              <circle class="plato" cx={threshold.spot.x} cy={threshold.spot.y} r="7.5" />
+              <circle class="trazo tenue" cx={threshold.spot.x} cy={threshold.spot.y} r="5" />
+            </g>
+          ))
+        }
+      </svg>
+
+      <div class="pie" style={{ left: '50%', top: '50%' }}>
+        <div class="cartel centro">
+          <span class="retrato"><Icon name="user" size={28} /></span>
+          <span class="mono quien" data-session-out>{lap.citizen.noSession}</span>
+          <span class="mono quien" data-session-in data-session-short hidden></span>
+        </div>
+      </div>
+      {
+        thresholds.map((threshold, index) => (
+          <div class="pie" style={{ left: `${threshold.spot.x}%`, top: `${threshold.spot.y}%` }}>
+            <div class="cartel">
+              <button
+                type="button"
+                class="placa"
+                style={{ '--orden': String(index) }}
+                aria-pressed="false"
+                aria-controls="lap-board-plate"
+                data-board-threshold={threshold.id}
+                data-metric="lap-threshold"
+              >
+                <span class="gremio">{threshold.guild}</span>
+                <span class="umbral">{threshold.name}</span>
+                <span class="pips">
+                  {threshold.seals.map(() => (
+                    <i class="pip" />
+                  ))}
+                </span>
+              </button>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="lamina" id="lap-board-plate" aria-live="polite" data-board-plate>
+    <div data-board-guide>
+      <p class="etiqueta">{lap.citizen.seals} · 0/8</p>
+      <h2>{b.guide}</h2>
+      <p class="lema">{b.guideText}</p>
+      <p class="mono consejo">{b.hint}</p>
+    </div>
+    {
+      thresholds.map((threshold) => (
+        <div data-board-detail={threshold.id} hidden>
+          <p class="etiqueta">{threshold.guild}</p>
+          <h2>{threshold.name}</h2>
+          <p class="lema" data-board-motto>
+            «{threshold.motto}»
+          </p>
+          <ul>
+            {threshold.seals.map((seal) => (
+              <li>
+                <i class="pip" />
+                <span>
+                  <b>{seal.name[locale]}</b> · {seal.obtainedBy === 'chest' ? b.chest : b.challenge}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<script>
+  import { tecleo } from '../../scripts/tecleo';
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /** The Veil's sky in the scene: the house's rarity weights, a slow drift, paused off screen. */
+  function sky(canvas: HTMLCanvasElement): void {
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const tiers: ReadonlyArray<readonly [number, string]> = [
+      [60, '249,235,220'],
+      [25, '143,196,107'],
+      [10, '93,155,214'],
+      [4, '169,139,224'],
+      [1, '239,165,23'],
+    ];
+    const pick = (): string => {
+      let roll = Math.random() * 100;
+      for (const [weight, color] of tiers) {
+        if (roll < weight) return color;
+        roll -= weight;
+      }
+      return '249,235,220';
+    };
+    const stars = Array.from({ length: 175 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() < 0.08 ? 1.3 : 0.7,
+      color: pick(),
+      alpha: 0.05 + Math.random() * 0.8,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.0002 + Math.random() * 0.0004,
+      drift: (Math.random() - 0.5) * 0.06,
+    }));
+    let width = 0;
+    let height = 0;
+    let running = false;
+    const size = (): void => {
+      const box = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      width = box.width;
+      height = box.height;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    };
+    const draw = (now: number): void => {
+      context.clearRect(0, 0, width, height);
+      for (const star of stars) {
+        const alpha = reduce
+          ? 0.45
+          : Math.max(0.05, Math.min(0.85, star.alpha + Math.sin(now * star.speed + star.phase) * 0.25));
+        if (!reduce) star.x = (star.x + star.drift / Math.max(width, 1) + 1) % 1;
+        context.fillStyle = `rgba(${star.color},${alpha})`;
+        context.beginPath();
+        context.arc(star.x * width, star.y * height, star.r, 0, Math.PI * 2);
+        context.fill();
+      }
+      if (running && !reduce) requestAnimationFrame(draw);
+    };
+    new ResizeObserver(() => {
+      size();
+      draw(performance.now());
+    }).observe(canvas);
+    new IntersectionObserver(([entry]) => {
+      const was = running;
+      running = entry?.isIntersecting === true && !document.hidden;
+      if (running && !was) requestAnimationFrame(draw);
+    }).observe(canvas);
+  }
+
+  function mount(root: HTMLElement): void {
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-board-sky]');
+    if (canvas) sky(canvas);
+    const world = root.querySelector<HTMLElement>('[data-board-world]');
+    const table = root.querySelector<HTMLElement>('[data-board-table]');
+    const guide = root.querySelector<HTMLElement>('[data-board-guide]');
+    if (!world || !table || !guide) return;
+    const plates = [...root.querySelectorAll<HTMLButtonElement>('[data-board-threshold]')];
+    const details = [...root.querySelectorAll<HTMLElement>('[data-board-detail]')];
+    const spots = [...root.querySelectorAll<SVGGElement>('[data-board-spot]')];
+
+    let chosen = '';
+    const choose = (id: string): void => {
+      chosen = chosen === id ? '' : id;
+      plates.forEach((plate) =>
+        plate.setAttribute('aria-pressed', String(plate.dataset['boardThreshold'] === chosen)),
+      );
+      spots.forEach((spot) => spot.classList.toggle('elegido', spot.dataset['boardSpot'] === chosen));
+      guide.hidden = chosen !== '';
+      for (const detail of details) {
+        const open = detail.dataset['boardDetail'] === chosen;
+        const motto = detail.querySelector<HTMLElement>('[data-board-motto]');
+        if (open && detail.hidden && motto) tecleo(motto);
+        detail.hidden = !open;
+      }
+    };
+
+    let turn = 0;
+    const setTurn = (deg: number): void => {
+      turn = deg;
+      table.style.setProperty('--giro', `${deg}deg`);
+    };
+
+    let startX: number | null = null;
+    let startTurn = 0;
+    let dragged = false;
+    world.addEventListener('pointerdown', (event) => {
+      startX = event.clientX;
+      startTurn = turn;
+      dragged = false;
+    });
+    window.addEventListener('pointermove', (event) => {
+      if (startX === null) return;
+      const dx = event.clientX - startX;
+      if (Math.abs(dx) > 4) dragged = true;
+      if (dragged) setTurn(startTurn + dx * 0.35);
+    });
+    window.addEventListener('pointerup', () => {
+      startX = null;
+    });
+    window.addEventListener('pointercancel', () => {
+      startX = null;
+    });
+
+    plates.forEach((plate) => {
+      plate.addEventListener('click', () => {
+        if (dragged) {
+          dragged = false;
+          return;
+        }
+        choose(plate.dataset['boardThreshold'] ?? '');
+      });
+      plate.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        setTurn(turn + (event.key === 'ArrowLeft' ? -15 : 15));
+      });
+    });
+    root.dataset['ready'] = '';
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-lap-board]').forEach(mount);
+</script>
+
+<style>
+  /* The scene is always night: a game viewport, whatever the page's mode. */
+  .escena {
+    --n-fondo: #14110f;
+    --n-superficie: #1e1a17;
+    --n-elevada: #292420;
+    --n-linea: #3a332d;
+    --n-texto: #f9ebdc;
+    --n-texto-2: #c4b5a6;
+    --n-texto-3: #8a7d72;
+    container-type: inline-size;
+    position: relative;
+    isolation: isolate;
+    /* clip, not hidden: a focused plate must not scroll the scene sideways. */
+    overflow: clip;
+    display: flex;
+    flex-direction: column;
+    margin: var(--s6) 0 0;
+    color: var(--n-texto);
+    background:
+      radial-gradient(90% 70% at 0% 100%, rgba(1, 142, 161, 0.07), transparent 60%),
+      radial-gradient(60% 50% at 60% 62%, rgba(249, 235, 220, 0.035), transparent 70%),
+      var(--n-fondo);
+    border: 1px solid var(--n-linea);
+    border-radius: var(--radio-marco);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .cielo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+  .escena .etiqueta {
+    color: var(--verdemar);
+    margin: 0;
+  }
+  /* Room on the right for the «under construction» pill, so the two never meet. */
+  .rotulo {
+    padding: var(--s4) calc(var(--s4) + 9rem) 0 var(--s4);
+  }
+  .obra {
+    position: absolute;
+    top: var(--s3);
+    right: var(--s4);
+    margin: 0;
+    font-size: 0.7rem;
+    color: var(--n-texto-2);
+  }
+
+  .mundo {
+    position: relative;
+    height: 270px;
+    perspective: 1300px;
+    perspective-origin: 50% 18%;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .mundo:active {
+    cursor: grabbing;
+  }
+  .tablero {
+    --lado: 290px;
+    position: absolute;
+    left: 50%;
+    top: 60%;
+    width: var(--lado);
+    height: var(--lado);
+    margin: calc(var(--lado) / -2) 0 0 calc(var(--lado) / -2);
+    transform-style: preserve-3d;
+    transform: rotateX(60deg) rotateZ(var(--giro, 0deg));
+  }
+  .grabado {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .grabado .disco {
+    fill: rgba(249, 235, 220, 0.045);
+    stroke: var(--n-texto-2);
+    stroke-width: 0.35;
+  }
+  .grabado .trazo {
+    fill: none;
+    stroke: var(--n-texto-2);
+    stroke-width: 0.25;
+  }
+  .grabado .tenue {
+    stroke: var(--n-linea);
+    stroke-width: 0.3;
+  }
+  .grabado .camino {
+    stroke: var(--verdemar);
+    stroke-width: 0.3;
+    stroke-dasharray: 0.8 1.2;
+    opacity: 0.55;
+  }
+  .grabado .plato {
+    fill: var(--n-superficie);
+    stroke: var(--n-linea);
+    stroke-width: 0.4;
+  }
+  .grabado .elegido .camino {
+    opacity: 1;
+    stroke-dasharray: none;
+  }
+  .grabado .elegido .plato {
+    stroke: var(--verdemar);
+    fill: #22302e;
+  }
+  /* Trazo (§13, 1.6 s): the engraving draws itself once. */
+  @media (prefers-reduced-motion: no-preference) {
+    .grabado .dibuja {
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+      animation: trazo 1.6s var(--ciclo) forwards;
+    }
+  }
+  @keyframes trazo {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  /* A plate stands on its spot and faces you: it turns back by the table's turn. */
+  .pie {
+    position: absolute;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+    transform: rotateZ(calc(-1 * var(--giro, 0deg)));
+  }
+  .cartel {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    transform-origin: 0 100%;
+    transform: rotateX(-60deg) translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .placa {
+    all: unset;
+    -webkit-tap-highlight-color: transparent;
+    box-sizing: border-box;
+    cursor: pointer;
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    padding: 5px 8px 6px;
+    background: rgba(30, 26, 23, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(58, 51, 45, 0.9);
+    border-radius: var(--radio-control);
+    transition:
+      border-color 120ms,
+      background 120ms;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .placa {
+      animation: revelado 320ms var(--ciclo) both;
+      animation-delay: calc(900ms + var(--orden, 0) * 80ms);
+    }
+  }
+  @keyframes revelado {
+    from {
+      opacity: 0;
+    }
+  }
+  .placa:hover {
+    border-color: rgba(166, 218, 213, 0.55);
+  }
+  .placa:focus-visible {
+    outline: 2px solid var(--verdemar);
+    outline-offset: 2px;
+  }
+  .placa[aria-pressed='true'] {
+    border-color: var(--verdemar);
+    background: rgba(34, 48, 46, 0.85);
+  }
+  .gremio {
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--verdemar);
+  }
+  .umbral {
+    display: none;
+    font-size: 0.78rem;
+    color: var(--n-texto-2);
+    white-space: nowrap;
+  }
+  .pips {
+    display: flex;
+    gap: 6px;
+  }
+  .pip {
+    display: inline-block;
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1.5px solid var(--n-texto-3);
+    box-sizing: border-box;
+  }
+  .centro {
+    gap: 6px;
+  }
+  .retrato {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--n-elevada);
+    border: 1px solid var(--n-texto-3);
+    color: var(--n-texto-2);
+    box-shadow:
+      0 0 0 5px rgba(20, 17, 15, 0.7),
+      0 0 0 6px rgba(166, 218, 213, 0.35);
+  }
+  .quien {
+    font-size: 0.66rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--n-texto-2);
+    background: rgba(20, 17, 15, 0.75);
+    padding: 2px 8px;
+    border-radius: var(--radio-control);
+    white-space: nowrap;
+  }
+  .quien[hidden] {
+    display: none;
+  }
+
+  /* The plate beside the table: the Veil's glass. */
+  .lamina {
+    margin: 0 var(--s3) var(--s3);
+    padding: var(--s4);
+    background: rgba(30, 26, 23, 0.65);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(58, 51, 45, 0.5);
+    border-radius: var(--radio-marco);
+  }
+  .lamina h2 {
+    margin: 6px 0 8px;
+    font-size: 1.15rem;
+    font-weight: 500;
+    color: var(--n-texto);
+  }
+  .lema {
+    margin: 0 0 var(--s3);
+    color: var(--n-texto-2);
+    line-height: 1.5;
+    font-size: 0.95rem;
+  }
+  .consejo {
+    margin: 0;
+    font-size: 0.7rem;
+    color: var(--n-texto-3);
+  }
+  .lamina ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+    font-size: 0.85rem;
+    color: var(--n-texto-2);
+  }
+  .lamina li {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .lamina b {
+    font-weight: 500;
+    color: var(--n-texto);
+  }
+  /* From 44rem of scene the table takes the stage and the plate floats over the night. */
+  @container (min-width: 44rem) {
+    .escena {
+      display: block;
+      height: 500px;
+    }
+    .mundo {
+      position: absolute;
+      inset: 0 0 0 36%;
+      height: auto;
+    }
+    .tablero {
+      --lado: min(430px, 50cqi);
+      left: 50%;
+      top: 56%;
+    }
+    .placa {
+      padding: 7px 12px 8px;
+      min-width: 7.5rem;
+    }
+    .gremio {
+      font-size: 0.66rem;
+      letter-spacing: 0.15em;
+    }
+    .umbral {
+      display: block;
+    }
+    .retrato {
+      width: 64px;
+      height: 64px;
+    }
+    .lamina {
+      position: absolute;
+      left: var(--s4);
+      bottom: var(--s4);
+      width: 18.25rem;
+      margin: 0;
+    }
+  }
+</style>
