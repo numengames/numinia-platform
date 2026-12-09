@@ -21,6 +21,14 @@ export interface ListHeadWords {
   readonly encounter: string;
   readonly community: string;
   readonly mode: string;
+  /** The house's rooms: their bar's own words. */
+  readonly filterLabel: string;
+  readonly filterAll: string;
+  readonly viewLabel: string;
+  readonly viewGrid: string;
+  readonly viewList: string;
+  readonly withOrganization: string;
+  readonly withoutOrganization: string;
 }
 
 const es: ListHeadWords = {
@@ -38,6 +46,13 @@ const es: ListHeadWords = {
   encounter: 'Encuentro',
   community: 'Comunidad',
   mode: 'Cómo',
+  filterLabel: 'Filtro',
+  filterAll: 'Todo',
+  viewLabel: 'Vista',
+  viewGrid: 'Cuadrícula',
+  viewList: 'Lista',
+  withOrganization: 'Con organización',
+  withoutOrganization: 'Sin organización',
 };
 
 const en: ListHeadWords = {
@@ -55,6 +70,13 @@ const en: ListHeadWords = {
   encounter: 'Gathering',
   community: 'Community',
   mode: 'How',
+  filterLabel: 'Filter',
+  filterAll: 'All',
+  viewLabel: 'View',
+  viewGrid: 'Grid',
+  viewList: 'List',
+  withOrganization: 'In an organization',
+  withoutOrganization: 'In no organization',
 };
 
 const ja: ListHeadWords = {
@@ -72,6 +94,13 @@ const ja: ListHeadWords = {
   encounter: '集まり',
   community: 'コミュニティ',
   mode: '形式',
+  filterLabel: '絞り込み',
+  filterAll: 'すべて',
+  viewLabel: '表示',
+  viewGrid: 'グリッド',
+  viewList: 'リスト',
+  withOrganization: '組織あり',
+  withoutOrganization: '組織なし',
 };
 
 const ko: ListHeadWords = {
@@ -89,6 +118,13 @@ const ko: ListHeadWords = {
   encounter: '모임',
   community: '커뮤니티',
   mode: '방식',
+  filterLabel: '필터',
+  filterAll: '전체',
+  viewLabel: '보기',
+  viewGrid: '격자',
+  viewList: '목록',
+  withOrganization: '조직 있음',
+  withoutOrganization: '조직 없음',
 };
 
 const ptBr: ListHeadWords = {
@@ -106,6 +142,13 @@ const ptBr: ListHeadWords = {
   encounter: 'Encontro',
   community: 'Comunidade',
   mode: 'Como',
+  filterLabel: 'Filtro',
+  filterAll: 'Tudo',
+  viewLabel: 'Vista',
+  viewGrid: 'Grade',
+  viewList: 'Lista',
+  withOrganization: 'Com organização',
+  withoutOrganization: 'Sem organização',
 };
 
 export const LIST_HEAD_UI: Readonly<Record<SupportedLocale, ListHeadWords>> = {

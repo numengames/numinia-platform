@@ -22,6 +22,8 @@ import { REGISTER } from '../../communities/register';
 import { CensusPanel } from './CensusPanel';
 import { CensusRequests } from './CensusRequests';
 import { CitizensList } from './CitizensList';
+import { LIST_HEAD_UI } from '../../../i18n/list-head';
+import '../../../styles/list-bar.css';
 import '../../saldo/saldo.css';
 import '../../panel/panel.css';
 
@@ -73,14 +75,14 @@ const labels = {
     hidden
   >
     <h2 id="censo-entradas-titulo">{listWords.title}</h2>
-    <p class="intro">{listWords.intro}</p>
-    <p class="censo-antes" data-citizens-before>{listWords.before}</p>
     <CitizensList
       client:load
       locale={locale}
       words={listWords}
       problems={SALDO_UI[locale].problems}
+      list={LIST_HEAD_UI[locale]}
     />
+    <p class="censo-antes" data-citizens-before>{listWords.before}</p>
   </section>
   <CensusPanel client:load labels={labels} ranks={ranks} />
 </LapShell>
@@ -137,6 +139,59 @@ const labels = {
     color: var(--texto);
     border: 1px solid var(--linea);
     border-radius: var(--radio-control);
+  }
+  /* The grid: a card a person — the face, the name, when, how many organizations, what to do. */
+  .censo-rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    gap: var(--s4);
+    margin: 0 0 var(--s4);
+    padding: 0;
+    list-style: none;
+  }
+  .censo-rejilla li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    min-width: 0;
+    padding: var(--s4);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-marco);
+    background: var(--superficie);
+  }
+  .censo-rejilla .censo-cara {
+    width: 48px;
+    height: 48px;
+  }
+  .censo-rejilla dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px var(--s3);
+    margin: 0;
+    font-size: 0.875rem;
+  }
+  .censo-rejilla dt {
+    color: var(--texto-2);
+  }
+  .censo-rejilla dd {
+    margin: 0;
+    text-align: right;
+  }
+  .censo-rejilla .censo-acciones {
+    margin-top: auto;
+    padding-top: var(--s2);
+    justify-content: space-between;
+    align-items: center;
+  }
+  .censo-lista .btn-icono {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .censo-tabla .censo-acciones {
+    flex-wrap: nowrap;
+    align-items: center;
   }
   .censo-estado:empty {
     display: none;
@@ -239,12 +294,22 @@ const labels = {
      beside the rail, a phone), each person reads as a card: who, first,
      last and how many on one line, the actions under them. */
   @container censo (max-width: 60rem) {
+    /* The head stays as a line of names that wraps: the list is still put in order from it. */
     .censo-tabla thead {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
+      display: block;
+    }
+    .censo-tabla thead tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s1) var(--s4);
+      padding: var(--s2);
+      border: 0;
+    }
+    .censo-tabla thead th {
+      padding: 0;
+    }
+    .censo-tabla thead th:last-child {
+      display: none;
     }
     .censo-tabla tr {
       display: grid;

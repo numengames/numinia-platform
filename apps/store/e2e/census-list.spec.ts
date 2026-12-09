@@ -131,19 +131,19 @@ test.describe('the house sees who has signed in', () => {
     await expect(list).toBeVisible();
     await expect(list.getByRole('heading', { name: 'Quién ha entrado' })).toBeVisible();
     await expect(list.locator('[data-citizens-before]')).toBeVisible();
-    await expect(list.locator('tr[data-citizen]')).toHaveCount(6);
+    await expect(list.locator('[data-citizen]')).toHaveCount(6);
     // A published name, with the short wallet below it and a face.
-    const lucia = list.locator(`tr[data-citizen="${LUCIA}"]`);
+    const lucia = list.locator(`[data-citizen="${LUCIA}"]`);
     await expect(lucia).toContainText('Lucía Vidal');
     await expect(lucia).toContainText('0x0000…00a1');
     await expect(lucia.locator('img')).toHaveAttribute('src', /\/thumbs\/1x\//);
 
     await list.getByRole('searchbox').fill('lucía');
-    await expect(list.locator('tr[data-citizen]')).toHaveCount(1);
+    await expect(list.locator('[data-citizen]')).toHaveCount(1);
     await list.getByRole('searchbox').fill('0a07');
-    await expect(list.locator('tr[data-citizen]')).toHaveCount(1);
+    await expect(list.locator('[data-citizen]')).toHaveCount(1);
 
-    const row = list.locator(`tr[data-citizen="${NUEVA}"]`);
+    const row = list.locator(`[data-citizen="${NUEVA}"]`);
     await expect(row.locator('[data-citizen-orgs]')).toHaveText('0');
     await row.locator('[data-metric="census-citizen-add"]').click();
     const dialog = page.getByRole('dialog');
@@ -155,6 +155,47 @@ test.describe('the house sees who has signed in', () => {
 
     await page.goto(members(NUMEN));
     await expect(page.locator(`tr[data-person="${NUEVA}"]`)).toBeVisible();
+  });
+
+  test('wears the bar of every list: a grid at first, a filter, the list with a head that orders', async ({
+    page,
+    context,
+  }) => {
+    await signIn(context, HOUSE, 'oracle');
+    await page.goto(census());
+    const list = page.locator('[data-citizens]');
+    await expect(list.locator('[data-list-bar]')).toBeVisible();
+    await expect(list.locator('[data-view="grid"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(list.locator('table')).toHaveCount(0);
+    await expect(list.locator('[data-citizen]')).toHaveCount(6);
+
+    // The filter keeps those in an organization, or those in none: the two halves make the whole.
+    await list.locator('[data-metric="census-citizens-filter-open"]').click();
+    await list.locator('[data-filter-value="without"]').click();
+    const none = await list.locator('[data-citizen-orgs]').allInnerTexts();
+    expect(none.every((count) => count === '0')).toBe(true);
+    await list.locator('[data-metric="census-citizens-filter-open"]').click();
+    await list.locator('[data-filter-value="with"]').click();
+    const some = await list.locator('[data-citizen-orgs]').allInnerTexts();
+    expect(some.length).toBeGreaterThan(0);
+    expect(some.every((count) => Number(count) > 0)).toBe(true);
+    expect(none.length + some.length).toBe(6);
+    await list.locator('[data-metric="census-citizens-filter-open"]').click();
+    await list.locator('[data-filter-value="all"]').click();
+    await expect(list.locator('[data-citizen]')).toHaveCount(6);
+
+    // The list: a head whose names put the rows in order, a second press turns them round.
+    await list.locator('[data-view="list"]').click();
+    await expect(list.locator('table')).toBeVisible();
+    const sorter = list.locator('th .lista-orden', { hasText: 'Organizaciones' });
+    await sorter.click();
+    await expect(sorter.locator('xpath=..')).toHaveAttribute('aria-sort', 'ascending');
+    const up = (await list.locator('td[data-citizen-orgs]').allInnerTexts()).map(Number);
+    expect(up).toEqual([...up].sort((a, b) => a - b));
+    await sorter.click();
+    await expect(sorter.locator('xpath=..')).toHaveAttribute('aria-sort', 'descending');
+    const down = (await list.locator('td[data-citizen-orgs]').allInnerTexts()).map(Number);
+    expect(down).toEqual([...down].sort((a, b) => b - a));
   });
 
   test('suggests people of the list in Members → Add member, by keyboard', async ({
@@ -202,7 +243,7 @@ test.describe('a community is an organization', () => {
   }) => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(census());
-    const row = page.locator(`tr[data-citizen="${LUCIA}"]`);
+    const row = page.locator(`[data-citizen="${LUCIA}"]`);
     await expect(row).toBeVisible();
     await row.locator('[data-metric="census-citizen-add"]').click();
     const dialog = page.getByRole('dialog');
@@ -239,7 +280,7 @@ test.describe('anyone else gets nothing', () => {
       await page.goto(census());
       await page.waitForLoadState('networkidle');
       await expect(page.locator('[data-citizens]')).toBeHidden();
-      await expect(page.locator('tr[data-citizen]')).toHaveCount(0);
+      await expect(page.locator('[data-citizen]')).toHaveCount(0);
       expect(asked).toEqual([]);
       const direct = await page.request.get(`${origin}/api/admin/citizens`);
       expect(direct.status()).toBe(403);
@@ -268,7 +309,7 @@ test.describe('fit and finish', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(context, HOUSE, 'oracle');
     await page.goto(census());
-    await expect(page.locator('tr[data-citizen]').first()).toBeVisible();
+    await expect(page.locator('[data-citizen]').first()).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -279,7 +320,7 @@ test.describe('fit and finish', () => {
     await signIn(context, HOUSE, 'oracle');
     for (const prefix of ['/es', '']) {
       await page.goto(census(prefix));
-      await expect(page.locator('tr[data-citizen]').first()).toBeVisible();
+      await expect(page.locator('[data-citizen]').first()).toBeVisible();
       const axe = await new AxeBuilder({ page }).include('[data-citizens]').analyze();
       expect(axe.violations).toEqual([]);
     }
@@ -300,13 +341,13 @@ test.describe('the dialog leaves out what the person already belongs to', () => 
     const dialog = page.getByRole('dialog');
     const select = dialog.getByRole('combobox');
 
-    await page.locator(`tr[data-citizen="${LUCIA}"] [data-metric="census-citizen-add"]`).click();
+    await page.locator(`[data-citizen="${LUCIA}"] [data-metric="census-citizen-add"]`).click();
     await expect(select).toBeVisible();
     await expect(select.locator('option', { hasText: 'R3S3T' })).toHaveCount(1);
     await expect(select.locator('option', { hasText: 'Numen Games' })).toHaveCount(0);
     await dialog.locator('[data-metric="census-citizen-add-cancel"]').click();
 
-    await page.locator(`tr[data-citizen="${D4}"] [data-metric="census-citizen-add"]`).click();
+    await page.locator(`[data-citizen="${D4}"] [data-metric="census-citizen-add"]`).click();
     await expect(select.locator('option', { hasText: 'Numen Games' })).toHaveCount(1);
     // A community the till already has needs nothing opened.
     await select.selectOption('c:numen-games');
@@ -329,7 +370,7 @@ test.describe('the dialog leaves out what the person already belongs to', () => 
       });
     });
     await page.goto(census());
-    await page.locator(`tr[data-citizen="${NUEVA}"] [data-metric="census-citizen-add"]`).click();
+    await page.locator(`[data-citizen="${NUEVA}"] [data-metric="census-citizen-add"]`).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('combobox').selectOption('c:reset');
     await dialog.locator('[data-metric="census-citizen-add-save"]').click();

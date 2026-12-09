@@ -30,7 +30,11 @@ import { communityCover } from '../../../lib/world-index';
 import type { WorldHome } from '../../../lib/worlds-homes';
 import { LunaEspera } from '../../chrome/LunaEspera';
 import { WorldGlyph } from './WorldGlyph';
+import { SortHead, type Order } from './ListControls';
 import { WorldVersions, type VersionsView } from './WorldVersions';
+
+/** The columns the list view is put in order by, from its head. */
+export type WorldColumn = 'world' | 'state' | 'address';
 
 /**
  * `update`: move a world of the Numinia Engine to its newest build
@@ -811,15 +815,34 @@ export function ListView({
   transfers,
   onTransfer,
   placement,
-}: Omit<ViewProps, 'onCode' | 'onRename'>) {
+  head,
+}: Omit<ViewProps, 'onCode' | 'onRename'> & {
+  /** The head's names put the rows in order. */
+  readonly head: {
+    readonly order: Order<WorldColumn> | null;
+    readonly onOrder: (order: Order<WorldColumn>) => void;
+    /** «Ordenar por {c}». */
+    readonly sortBy: string;
+  };
+}) {
+  const column = (key: WorldColumn, label: string) => (
+    <SortHead
+      column={key}
+      label={label}
+      sortBy={head.sortBy}
+      order={head.order}
+      onOrder={head.onOrder}
+      metric="worlds-sort"
+    />
+  );
   return (
     <div className="tabla-envoltura">
       <table>
         <thead>
           <tr>
-            <th scope="col">{room.fields.world}</th>
-            <th scope="col">{room.fields.state}</th>
-            <th scope="col">{room.fields.address}</th>
+            {column('world', room.fields.world)}
+            {column('state', room.fields.state)}
+            {column('address', room.fields.address)}
             <th scope="col">
               <span className="visually-hidden">{room.actions.open}</span>
             </th>

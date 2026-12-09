@@ -12,10 +12,16 @@
 import { iconoClass, type IconoSize } from '../../../lib/icono-size';
 import arrowSquareOut from '../../../../../../packages/ui/src/icons/arrow-square-out.svg?raw';
 import arrowsClockwise from '../../../../../../packages/ui/src/icons/arrows-clockwise.svg?raw';
+import caretDown from '../../../../../../packages/ui/src/icons/caret-down.svg?raw';
+import desktop from '../../../../../../packages/ui/src/icons/desktop.svg?raw';
 import downloadSimple from '../../../../../../packages/ui/src/icons/download-simple.svg?raw';
 import eye from '../../../../../../packages/ui/src/icons/eye.svg?raw';
+import funnel from '../../../../../../packages/ui/src/icons/funnel.svg?raw';
+import list from '../../../../../../packages/ui/src/icons/list.svg?raw';
+import magnifyingGlass from '../../../../../../packages/ui/src/icons/magnifying-glass.svg?raw';
 import mapPin from '../../../../../../packages/ui/src/icons/map-pin.svg?raw';
 import play from '../../../../../../packages/ui/src/icons/play.svg?raw';
+import squaresFour from '../../../../../../packages/ui/src/icons/squares-four.svg?raw';
 import stop from '../../../../../../packages/ui/src/icons/stop.svg?raw';
 import trash from '../../../../../../packages/ui/src/icons/trash.svg?raw';
 import userPlus from '../../../../../../packages/ui/src/icons/user-plus.svg?raw';
@@ -24,10 +30,16 @@ import x from '../../../../../../packages/ui/src/icons/x.svg?raw';
 const GLYPHS = {
   'arrow-square-out': arrowSquareOut,
   'arrows-clockwise': arrowsClockwise,
+  'caret-down': caretDown,
+  desktop,
   'download-simple': downloadSimple,
   eye,
+  funnel,
+  list,
+  'magnifying-glass': magnifyingGlass,
   'map-pin': mapPin,
   play,
+  'squares-four': squaresFour,
   stop,
   trash,
   'user-plus': userPlus,

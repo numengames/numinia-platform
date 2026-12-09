@@ -170,7 +170,9 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - The Census page's «Quién ha entrado» (the house only): `census-citizens-search`,
 //   `census-citizens-retry`, `census-citizens-more`, `census-citizen-copy`,
 //   `census-citizen-add` (opens the dialog), `census-citizen-add-org`,
-//   `census-citizen-add-save`, `census-citizen-add-cancel`.
+//   `census-citizen-add-save`, `census-citizen-add-cancel`; its bar (the list
+//   of every room of the house): `census-citizens-filter-open`,
+//   `census-citizens-filter`, `census-citizens-view`, `census-citizens-sort`.
 // - The panel's «Añadir miembro», for the house: `panel-member-add-suggestion`
 //   (a person picked from the suggestions).
 
@@ -180,7 +182,9 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `worlds-select-shown`, `worlds-select-clear`, `worlds-assign` (one row),
 //   `worlds-assign-chosen` (the chosen rows), `worlds-page-link` (to the
 //   world's own page), `worlds-assign-org`, `worlds-assign-save`,
-//   `worlds-assign-cancel` (the dialog).
+//   `worlds-assign-cancel` (the dialog); its bar: `worlds-search`,
+//   `worlds-filter-open`, `worlds-filter` (a state), `worlds-server`,
+//   `worlds-home-filter`, `worlds-view`, `worlds-sort` (a column of the list).
 // - The panel's «Sedes»: `panel-venue-open`, `panel-venue-enter`, `panel-venues-retry`.
 // - A world's page: `world-enter`, `world-page-retry`, `world-page-home`,
 //   `world-page-venues`, `world-page-members`, `world-page-balance`.
