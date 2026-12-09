@@ -6,12 +6,12 @@ card:
 updated: 2026-12-09
 ---
 
-**Threshold of Thought** (Umbral del Pensamiento) es el primero de los cuatro umbrales de la Sesión Cero y el del gremio de los Exégetas, el de quienes viven por las letras, la historia y la fantasía. Su lema: «Más allá de este umbral, las palabras no se leen: se desentierran».
+**Threshold of Thought** (Umbral del Pensamiento) es el primero de los cuatro umbrales de la Sesión Cero y el del gremio de los Exégetas, el de quienes viven por las letras, la historia y la fantasía.
 
-## La sala
+## La Sesión Cero
 
-Lyra, maestra del Consejo de Exégetas, te recibe ante «El mural de las mil voces»: cuatro piezas de piedra desordenadas y una estatua, la Sibila del Velo, que pregunta por la identidad y los valores del gremio. Ordena el mural para abrir el camino hacia el cofre.
+Son cuatro salas de 10 a 15 minutos, una por gremio, que se cruzan en el orden que quieras. Cada una termina en una sala del tesoro con dos sellos, y los ocho sellos se refunden en la Forja de Numinia, en el distrito Sycamore, en el avatar Cyberdog.
 
-## Los sellos
+## Los sellos de esta sala
 
-Cada umbral da dos sellos. Aquí, el Sello de la Cultura es la recompensa del cofre, y el Sello de la Sabiduría se gana al llegar a la Morada del Eco.
+El Sello de la Cultura es la recompensa del cofre. El Sello de la Sabiduría se gana al llegar a la Morada del Eco.
