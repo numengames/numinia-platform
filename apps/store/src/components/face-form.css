@@ -183,6 +183,213 @@
 [data-modo='diurno'] .cara-estado[data-face-status='logo'] {
   color: var(--grana);
 }
+/*
+ * The cover's editor (2026-12-09): its heading, and the switch that writes the
+ * two-language texts one language at a time (the other language's box hides).
+ */
+.cara-titulo {
+  margin: 0;
+  font-size: 1.728rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.cara-form[data-face-lang='es'] [data-face-lang-box='en'],
+.cara-form[data-face-lang='en'] [data-face-lang-box='es'] {
+  display: none;
+}
+.cara-idiomas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--linea-f);
+}
+.cara-idiomas-que {
+  margin-right: var(--s1);
+  font-size: 0.875rem;
+  color: var(--texto-2);
+}
+.cara-idioma {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--s3);
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--texto-2);
+  background: none;
+  border: 1px solid var(--linea-f);
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cara-idioma[aria-pressed='true'] {
+  color: var(--texto);
+  border-color: var(--ambar);
+  background: color-mix(in srgb, var(--ambar) 12%, transparent);
+}
+.cara-idioma:focus-visible {
+  outline: 2px solid var(--turquesa);
+  outline-offset: 2px;
+}
+.cara-idioma-punto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--coral);
+}
+.cara-idioma-punto[hidden] {
+  display: none;
+}
+
+/*
+ * The «zona delicada» at the foot of the cover's editor (2026-12-09), drawn
+ * only for an Oracle: a red frame, one row per act that changes the
+ * community for everyone, its words on the left and its button on the right.
+ */
+.zona-delicada {
+  margin-top: var(--s5);
+}
+.zona-delicada h3 {
+  margin: 0 0 var(--s1);
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+.zona-delicada > p {
+  margin: 0 0 var(--s3);
+  font-size: 0.875rem;
+  color: var(--texto-2);
+}
+.zona-marco {
+  border: 1px solid var(--coral);
+  border-radius: 8px;
+}
+[data-modo='diurno'] .zona-marco {
+  border-color: var(--grana);
+}
+.zona-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s4);
+}
+.zona-fila + .zona-fila {
+  border-top: 1px solid var(--linea-f);
+}
+.zona-fila > div {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+.zona-fila strong {
+  display: block;
+  font-weight: 500;
+}
+.zona-fila p {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+  color: var(--texto-2);
+  max-width: 60ch;
+}
+.zona-peligro {
+  min-height: 40px;
+  padding: 0 var(--s4);
+  font: inherit;
+  font-weight: 500;
+  color: var(--coral);
+  background: var(--superficie);
+  border: 1px solid var(--linea-f);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.zona-peligro:hover:not(:disabled) {
+  color: #fff;
+  background: var(--grana);
+  border-color: var(--grana);
+}
+[data-modo='diurno'] .zona-peligro {
+  color: var(--grana);
+}
+[data-modo='diurno'] .zona-peligro:hover:not(:disabled) {
+  color: #fff;
+}
+.zona-peligro:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.zona-estado {
+  margin: var(--s2) 0 0;
+  font-size: 0.875rem;
+  color: var(--coral);
+}
+[data-modo='diurno'] .zona-estado {
+  color: var(--grana);
+}
+.zona-dialogo {
+  width: min(32rem, 94vw);
+  padding: 0;
+  color: var(--texto);
+  background: var(--fondo);
+  border: 1px solid var(--coral);
+  border-radius: 12px;
+}
+.zona-dialogo::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+.zona-dialogo form {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s5);
+}
+.zona-dialogo h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+.zona-dialogo p {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.zona-dialogo label {
+  display: grid;
+  gap: var(--s1);
+  font-size: 0.875rem;
+}
+.zona-dialogo code {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--texto);
+}
+.zona-dialogo input {
+  min-height: 40px;
+  padding: 8px var(--s3);
+  font: inherit;
+  font-family: var(--mono);
+  color: inherit;
+  background: var(--superficie);
+  border: 1px solid var(--linea-f);
+  border-radius: 8px;
+}
+.zona-dialogo .zona-peligro:not(:disabled) {
+  color: #fff;
+  background: var(--grana);
+  border-color: var(--grana);
+}
+.zona-dialogo-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.zona-dialogo-botones > * {
+  flex: 1 1 10rem;
+}
+
 @media (max-width: 40rem) {
   /* A phone: the pairs and the link rows are one column, every control a thumb wide. */
   .cara-par {

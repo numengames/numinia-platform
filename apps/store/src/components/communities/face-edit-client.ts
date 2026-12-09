@@ -24,6 +24,7 @@ import {
 } from '../../lib/community-face-client';
 import { renameMenu } from './menu-name';
 import { buildForm, formButton, type FaceForm } from './face-form-dom';
+import { drawDangerZone, writeToRegister } from './danger-zone';
 import { drawn, paintLogo, paintMonogram, restore } from './sphere-logo';
 
 type Link = { label: string; href: string };
@@ -106,7 +107,15 @@ function begin(
     }
   };
   const form = buildForm(face, words, locale, () => refresh());
+  // The editing is its own screen in place: a heading says so (not «Portada»), the address says #editar.
+  const heading = make('h2', 'cara-titulo', words.editTitle);
+  heading.dataset['faceTitle'] = '';
+  form.root.prepend(heading);
   form.root.append(bar);
+  // At the foot, for an Oracle only, the acts that change the community for everyone.
+  void drawDangerZone(form.root, face.communityId, words, opener.dataset['room'] ?? '/');
+  document.querySelector<HTMLElement>('.cabeza-com')?.setAttribute('data-face-editing', '');
+  if (location.hash !== '#editar') history.replaceState(null, '', '#editar');
 
   const hidden = [...document.querySelectorAll<HTMLElement>(HEAD)];
   const title = document.querySelector<HTMLElement>('[data-community-field="name"]');
@@ -220,6 +229,9 @@ function drawLogoBar(editing: Editing, refresh: () => void): void {
 /** Leaves the editing: the form goes, the head shows again; unsaved, the sphere is put back as it was. */
 function end(editing: Editing, opener: HTMLElement, saved: boolean): void {
   editing.form.root.remove();
+  document.querySelector<HTMLElement>('.cabeza-com')?.removeAttribute('data-face-editing');
+  if (location.hash === '#editar')
+    history.replaceState(null, '', location.pathname + location.search);
   for (const el of editing.hidden) el.hidden = el.textContent?.trim() === '';
   // Unsaved, the page's own links come back; saved, `paintLinks` has set them.
   const enlaces = document.querySelector<HTMLElement>('[data-card="links"]');
@@ -257,6 +269,8 @@ async function commit(editing: Editing, opener: HTMLElement, locale: string): Pr
   // The next load of any page reads the new card, not the minute-old list.
   await refreshCards(fetch);
   const now = saved.face;
+  // An Oracle on the local site: the register's file takes the same fields.
+  if (editing.form.root.querySelector('[data-danger-zone]') !== null) await writeToRegister(now);
   paintTexts(now);
   // The name shows wherever the page says it (the path, the heading, the menu and the tab's title).
   const before =
@@ -308,12 +322,16 @@ async function run(): Promise<void> {
     const face = await loadFace(fetch, community);
     if (face === null) return;
     opener.hidden = false;
-    opener.addEventListener('click', () => {
+    const open = (): void => {
+      if (document.querySelector('[data-face-form]') !== null) return;
       // What the page shows may be newer than what was loaded: ask again for the editing.
       void loadFace(fetch, community).then((fresh) => {
         if (fresh !== null) begin(fresh, words, locale, opener);
       });
-    });
+    };
+    opener.addEventListener('click', open);
+    // «Editar» elsewhere (the house's room of communities) lands here with #editar: the editing opens at once.
+    if (location.hash === '#editar') open();
   };
   await check();
   if (!checked) {

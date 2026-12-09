@@ -193,9 +193,48 @@ async function guard(cookie: string | undefined): Promise<Response | null> {
   return asker?.house === true ? null : json({ ok: false }, 403);
 }
 
-export const GET: APIRoute = async ({ cookies }) => {
+/** The encounter files of a community: `rituals/<file>.md` whose `community:` names it. */
+async function encountersOf(io: Awaited<ReturnType<typeof disk>>, id: string): Promise<string[]> {
+  const dir = io.join(io.dir, 'rituals');
+  const files = (await io.readdir(dir)).filter((file) => file.endsWith('.md'));
+  const { readFile } = await import('node:fs/promises');
+  const own = await Promise.all(
+    files.map(async (file) => {
+      const head = /^---\n([\s\S]*?)\n---/.exec(await readFile(io.join(dir, file), 'utf8'));
+      const data = (head ? io.YAML.parse(head[1] ?? '') : null) as { community?: unknown } | null;
+      return data?.community === id ? file : null;
+    }),
+  );
+  return own.filter((file): file is string => file !== null);
+}
+
+/**
+ * The «zona delicada» of a community's cover asks first whether it may be
+ * drawn: `?id=` answers the one card (its visibility, whether it founded the
+ * city, how many encounters its deletion takes along) to an Oracle on the
+ * local site, and 404/403 to everyone else.
+ */
+async function one(id: string): Promise<Response> {
+  if (!ID.test(id)) return json({ ok: false, problem: 'id' }, 400);
+  const io = await disk();
+  if (!(await io.readdir(io.dir)).includes(`${id}.md`))
+    return json({ ok: false, problem: 'unknown' }, 404);
+  const community = parseCommunity(id, (await io.read(id)).doc.toJS());
+  return json({
+    ok: true,
+    id,
+    name: community.name,
+    published: community.visibility === 'public',
+    founder: community.state === 'founder',
+    encounters: (await encountersOf(io, id)).length,
+  });
+}
+
+export const GET: APIRoute = async ({ cookies, url }) => {
   const refused = await guard(cookies.get(SESSION_COOKIE)?.value);
   if (refused) return refused;
+  const wanted = url.searchParams.get('id');
+  if (wanted !== null) return one(wanted);
   const io = await disk();
   const ids = (await io.readdir(io.dir))
     .filter((file) => file.endsWith('.md'))
@@ -301,4 +340,70 @@ export const POST: APIRoute = async ({ cookies, request }) => {
     `---\n${next.endsWith('\n') ? next : `${next}\n`}---\n${rest}`,
   );
   return json({ ok: true, id: card.id });
+};
+
+/** Reads `{ id }` of a known community, or the answer that refuses it. */
+async function known(
+  body: unknown,
+): Promise<
+  { id: string; raw: Record<string, unknown>; io: Awaited<ReturnType<typeof disk>> } | Response
+> {
+  const raw = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
+  const id = typeof raw['id'] === 'string' && ID.test(raw['id']) ? raw['id'] : null;
+  if (id === null) return json({ ok: false, problem: 'id' }, 400);
+  const io = await disk();
+  if (!(await io.readdir(io.dir)).includes(`${id}.md`))
+    return json({ ok: false, problem: 'unknown' }, 404);
+  return { id, raw, io };
+}
+
+/**
+ * The «zona delicada», visibility: PATCH `{ id, published }` publishes a
+ * prepared community or puts a published one back to prepared, touching only
+ * its `visibility:` line. The community that founded the city stays published.
+ */
+export const PATCH: APIRoute = async ({ cookies, request }) => {
+  const refused = await guard(cookies.get(SESSION_COOKIE)?.value);
+  if (refused) return refused;
+  const found = await known(await request.json().catch(() => null));
+  if (found instanceof Response) return found;
+  const { id, raw, io } = found;
+  if (typeof raw['published'] !== 'boolean') return json({ ok: false, problem: 'published' }, 400);
+  const { source, doc, rest } = await io.read(id);
+  const before = (doc.toJS() ?? {}) as Record<string, unknown>;
+  if (parseCommunity(id, before).state === 'founder')
+    return json({ ok: false, problem: 'founder' }, 409);
+  const next = raw['published']
+    ? io.edit(source, doc, [{ path: ['visibility'], value: undefined }])
+    : before['visibility'] === 'house'
+      ? source
+      : io.edit(source, doc, [{ path: ['visibility'], value: 'house' }]);
+  await io.writeFile(
+    io.join(io.dir, `${id}.md`),
+    `---\n${next.endsWith('\n') ? next : `${next}\n`}---\n${rest}`,
+  );
+  return json({ ok: true, id, published: raw['published'] });
+};
+
+/**
+ * The «zona delicada», deletion: DELETE `{ id, confirm }`, with `confirm` the
+ * community's id typed again, removes its card from the register and the
+ * files of its encounters (a build refuses an encounter whose community is
+ * not on file). Its archive repository in the forge and its till account
+ * (balance, people) are not touched. The founder of the city is refused.
+ */
+export const DELETE: APIRoute = async ({ cookies, request }) => {
+  const refused = await guard(cookies.get(SESSION_COOKIE)?.value);
+  if (refused) return refused;
+  const found = await known(await request.json().catch(() => null));
+  if (found instanceof Response) return found;
+  const { id, raw, io } = found;
+  if (raw['confirm'] !== id) return json({ ok: false, problem: 'confirm' }, 400);
+  if (parseCommunity(id, (await io.read(id)).doc.toJS()).state === 'founder')
+    return json({ ok: false, problem: 'founder' }, 409);
+  const { unlink } = await import('node:fs/promises');
+  const encounters = await encountersOf(io, id);
+  for (const file of encounters) await unlink(io.join(io.dir, 'rituals', file));
+  await unlink(io.join(io.dir, `${id}.md`));
+  return json({ ok: true, id, encounters: encounters.length });
 };

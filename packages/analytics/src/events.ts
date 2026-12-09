@@ -381,6 +381,10 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `community-face-save`, `community-face-cancel`; the links are edited in both places
 //   (`community-face-link-add`, `community-face-link-remove`) and so are the cities,
 //   each a checkbox: `community-face-place-toggle`.
+// - The cover's editor (2026-12-09): `community-face-lang` (the «Español | English» switch of its
+//   texts); its «Zona delicada», drawn only for an Oracle on the local site:
+//   `community-danger-visibility` (publish / back to prepared), `community-danger-delete`, then in
+//   its dialog `community-danger-delete-confirm` and `community-danger-delete-cancel`.
 // ---- A world's description, edited by whoever runs its community (2026-12-05): its data-metric ids ----
 // No new event and no new prop: each travels as `cta_click.metricId`.
 // - A world's page, «Sobre este mundo» (the button is drawn only for who may): `world-description-edit`

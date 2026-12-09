@@ -266,6 +266,44 @@ export function buildForm(
     return set;
   };
 
+  /*
+   * The texts that come in two languages are written one language at a time:
+   * a switch over them says which, and each text shows its box in that one
+   * (Pablo, 2026-12-09: «Qué hace · Español / Qué hace · English» side by side
+   * read as two fields). It opens in the page's language; a language whose
+   * texts have something wrong wears a dot on its button.
+   */
+  let shown: Lang = locale === 'es' ? 'es' : 'en';
+  root.dataset['faceLang'] = shown;
+  const switcher = make('div', 'cara-idiomas');
+  switcher.setAttribute('role', 'group');
+  switcher.setAttribute('aria-label', words.textsIn);
+  switcher.append(make('span', 'cara-idiomas-que', words.textsIn));
+  const langButtons = new Map<Lang, HTMLButtonElement>();
+  for (const lang of FACE_LANGS) {
+    const button = make('button', 'cara-idioma', langName[lang]);
+    button.type = 'button';
+    button.lang = lang;
+    button.dataset['metric'] = 'community-face-lang';
+    button.dataset['faceLangPick'] = lang;
+    button.setAttribute('aria-pressed', String(lang === shown));
+    const dot = make('span', 'cara-idioma-punto');
+    dot.hidden = true;
+    dot.title = words.langProblem;
+    dot.setAttribute('role', 'img');
+    dot.setAttribute('aria-label', words.langProblem);
+    button.append(dot);
+    button.addEventListener('click', () => {
+      shown = lang;
+      root.dataset['faceLang'] = lang;
+      for (const [own, other] of langButtons)
+        other.setAttribute('aria-pressed', String(own === lang));
+    });
+    langButtons.set(lang, button);
+    switcher.append(button);
+  }
+  let switchPlaced = false;
+
   for (const spec of FACE_FIELDS) {
     if (spec.shape === 'one') {
       const wrap = make('div', 'cara-nombre');
@@ -274,11 +312,15 @@ export function buildForm(
     } else if (spec.shape === 'cities') {
       root.append(cities(spec));
     } else if (spec.shape === 'pair') {
+      if (!switchPlaced) {
+        root.append(switcher);
+        switchPlaced = true;
+      }
       const pair = make('div', 'cara-par');
       for (const lang of FACE_LANGS) {
-        pair.append(
-          text(spec, lang, `${spec.id}-${lang}`, `${title[spec.id as Pairs]} · ${langName[lang]}`),
-        );
+        const one = text(spec, lang, `${spec.id}-${lang}`, title[spec.id as Pairs]);
+        one.dataset['faceLangBox'] = lang;
+        pair.append(one);
       }
       root.append(pair);
     } else if (spec.shape === 'links') {
@@ -307,6 +349,11 @@ export function buildForm(
           control.setAttribute('aria-describedby', line.id);
         }
       }
+    }
+    // A language with something wrong wears its dot on the switch.
+    for (const [lang, button] of langButtons) {
+      const dot = button.querySelector<HTMLElement>('.cara-idioma-punto');
+      if (dot !== null) dot.hidden = !Object.keys(problems).some((key) => key.endsWith(`-${lang}`));
     }
     // The link rows: each input of a row that is wrong.
     root.querySelectorAll<HTMLElement>('[data-face-link]').forEach((row) => {

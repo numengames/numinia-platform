@@ -18,7 +18,7 @@ import { COMMUNITY_FACE_UI } from '../../i18n/community-face';
 import { communityArchive } from '../../lib/community-archive';
 import { archiveReader } from '../../lib/archive-reader';
 import { repoArchiveIds } from '../archive/repo-list';
-import { signInHref } from '../../lib/app-nav';
+import { localeHref, signInHref } from '../../lib/app-nav';
 import { placeWords } from '../../lib/place-menu';
 import { cardLang } from '../../lib/community-overlay';
 import {
@@ -204,6 +204,7 @@ const followWords = JSON.stringify({
           data-face-edit
           data-community={community.id}
           data-words={JSON.stringify(COMMUNITY_FACE_UI[locale])}
+          data-room={localeHref(locale, '/lap/admin/communities/')}
           data-metric="community-face-edit"
         >
           {COMMUNITY_FACE_UI[locale].edit}
@@ -700,6 +701,15 @@ const followWords = JSON.stringify({
   /* The editor of the cover (face-edit-client.ts) draws its form after the page is built; its look is face-form.css. */
   .editar-cara[hidden] {
     display: none;
+  }
+  /* While the cover is edited, the sphere and its logo buttons stand at the top, beside the form's heading. */
+  .cabeza-com:global([data-face-editing]) {
+    align-items: start;
+  }
+  .cabeza-com:global([data-face-editing]) :global(.lista-cab-lado) {
+    position: sticky;
+    top: var(--s5);
+    padding-top: var(--s6);
   }
   :global(.cara-logo-barra) {
     display: flex;

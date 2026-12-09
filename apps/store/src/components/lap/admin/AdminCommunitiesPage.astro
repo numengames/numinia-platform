@@ -20,6 +20,7 @@ import Icon from '../../chrome/Icon.astro';
 import ListBar from '../../chrome/ListBar.astro';
 import ListHead from '../../chrome/ListHead.astro';
 import { COMMUNITY_LIMITS } from '../../../lib/community-limits';
+import { COMMUNITIES } from '../../communities/register';
 import LapShell from '../LapShell.astro';
 import '../../../styles/communities.css';
 import '../../../styles/card.css';
@@ -42,6 +43,8 @@ const api = JSON.stringify(
 const hrefs = JSON.stringify({
   view: localeHref(locale, '/communities/'),
   panel: localeHref(locale, '/panel/'),
+  // The communities this build has a page for (the published, and locally the prepared ones it shows).
+  pages: COMMUNITIES.map((community) => community.id),
 });
 ---
 
@@ -153,7 +156,7 @@ const hrefs = JSON.stringify({
   const dialog = document.querySelector<HTMLDialogElement>('[data-hc-dialog]');
   const form = document.querySelector<HTMLFormElement>('[data-hc-form]');
   const words = JSON.parse(document.getElementById('hc-words')?.textContent ?? '{}') as Record<string, string>;
-  const hrefs = JSON.parse(root?.dataset['hrefs'] ?? '{}') as { view: string; panel: string };
+  const hrefs = JSON.parse(root?.dataset['hrefs'] ?? '{}') as { view: string; panel: string; pages?: string[] };
   let register: Register | null = null;
   let editing: Entry | null = null;
 
@@ -188,9 +191,12 @@ const hrefs = JSON.stringify({
     const state = document.createElement('span');
     state.className = entry.published ? 'chip publicada' : 'chip preparada';
     state.textContent = visibility;
-    // A published community's name opens its page; a prepared one has no page yet, so its name opens the editor.
+    // A community with a page: its name opens it, and «Editar» opens the same page in its editing
+    // (Pablo, 2026-12-09: one editor, the community's own, not a second card over this room).
+    // One with no page in this build (prepared, or made since it started): the dialog here.
+    const page = (hrefs.pages ?? []).includes(entry.id);
     let name: HTMLElement;
-    if (entry.published) {
+    if (page) {
       name = cardLink(entry.name, `${hrefs.view}${entry.id}/`, 'house-community-view');
     } else {
       name = document.createElement('button');
@@ -200,12 +206,20 @@ const hrefs = JSON.stringify({
       name.dataset['metric'] = 'house-community-edit';
       name.addEventListener('click', () => open(entry));
     }
-    const edit = document.createElement('button');
-    edit.type = 'button';
+    let edit: HTMLElement;
+    if (page) {
+      const link = document.createElement('a');
+      link.href = `${hrefs.view}${entry.id}/#editar`;
+      edit = link;
+    } else {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.addEventListener('click', () => open(entry));
+      edit = button;
+    }
     edit.className = 'btn btn-fantasma btn-sm';
     edit.textContent = words['edit']!;
     edit.dataset['metric'] = 'house-community-edit';
-    edit.addEventListener('click', () => open(entry));
     li.append(
       buildCard({
         classes: 'hc',

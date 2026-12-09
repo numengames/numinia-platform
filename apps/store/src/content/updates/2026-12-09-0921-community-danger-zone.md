@@ -1,0 +1,3 @@
+- NEW — An Oracle editing a community's cover on the local site finds a «Zona delicada» at its foot, framed in red: publish it or put it back to prepared, and delete it after typing its id again (its card and its encounters leave the register; its archive and its balance stay).
+- UPD — «Editar» in the house's room of communities opens the community's own page in its editing, instead of a second form over the room.
+- UPD — The cover's editor has a heading, «Editar la comunidad», and writes the texts one language at a time with an «Español | English» switch; the logo stands at the top beside the form.
