@@ -95,15 +95,18 @@ async function signIn(context: BrowserContext, wallet: string, rank: string): Pr
 }
 
 const room = (prefix = '/es') => `${origin}${prefix}/lap/admin/servers/`;
-const cards = (page: Page) => page.locator('#servers > a.tarjeta');
+// The platform's one card (scripts/card-dom.ts): an article whose name is its link.
+const cards = (page: Page) => page.locator('#servers > article.tarjeta');
+const serverCard = (page: Page, id: string) =>
+  cards(page).filter({ has: page.locator('h3', { hasText: id }) });
 
 test.describe('who may read it', () => {
   test('signed out: the refusal alone, no search, no server', async ({ page }) => {
     await page.goto(room());
-    const refusal = page.locator('[data-servers-room] .refuso');
+    const refusal = page.locator('[data-servers-room] [data-servers-note]');
     await expect(refusal).toContainText('Zona de Oráculos');
     await expect(page.locator('[data-servers-room]')).toHaveAttribute('data-state', 'forbidden');
-    await expect(page.locator('#servers-q')).toBeHidden();
+    await expect(page.locator('#q')).toBeHidden();
     await expect(page.locator('#servers')).toBeHidden();
     await expect(page.locator('[data-servers-room]')).not.toContainText('open-1');
     expect((await page.request.get(`${origin}/api/admin/worlds`)).status()).toBe(403);
@@ -112,9 +115,11 @@ test.describe('who may read it', () => {
   test('a citizen who is not an Oracle gets the same refusal', async ({ page, context }) => {
     await signIn(context, CITIZEN, 'citizen');
     await page.goto(room());
-    await expect(page.locator('[data-servers-room] .refuso')).toContainText('Zona de Oráculos');
+    await expect(page.locator('[data-servers-room] [data-servers-note]')).toContainText(
+      'Zona de Oráculos',
+    );
     await expect(cards(page)).toHaveCount(0);
-    await expect(page.locator('[data-metric="lap-nav-admin-servers"]')).toBeHidden();
+    await expect(page.locator('[data-metric$="-house-servers"]:visible')).toHaveCount(0);
   });
 });
 
@@ -126,21 +131,27 @@ test.describe('the Oracle reads the fleet, a server first', () => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(room());
     await expect(page.locator('[data-servers-room]')).toHaveAttribute('data-state', 'ready');
-    const door = page.locator('nav[aria-label="LAP"] [data-metric="lap-nav-admin-servers"]');
+    // The platform's rooms hang in the one place menu beside the strip (b3905983, d421a72a).
+    const door = page.locator('[data-place-menu] [data-metric$="-house-servers"]');
     await expect(door).toBeVisible();
     await expect(door).toHaveAttribute('href', '/es/lap/admin/servers/');
     await expect(door).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('h1')).toHaveText('Servidores');
 
     const names = await cards(page).locator('h3').allTextContents();
-    expect(names.slice(0, 4)).toEqual(['open-1', 'open-2', 'bronte-xs-ca-003', 'open-3']);
-    const first = cards(page).first();
-    await expect(first).toContainText('Mundos encendidos');
-    // The disk this machine's door measures is drawn as a bar; the one that does not say has none.
+    // The room puts the servers in order by name, as every list of the city does (046cf7ed).
+    expect(names.slice(0, 4)).toEqual(['bronte-xs-ca-003', 'legacy-1', 'open-1', 'open-2']);
+    const first = serverCard(page, 'open-1');
+    await expect(first).toContainText('Encendidos');
+    // The disk this machine's door measures is drawn as a bar; the one that does not say still
+    // has its line, which reads «Falta el dato» and has no bar (servers-room.ts, local line).
     await expect(first.locator('.srv-medida[data-core]')).toHaveCount(2);
-    await expect(cards(page).nth(1).locator('.srv-medida[data-core]')).toHaveCount(1);
+    const unsaid = serverCard(page, 'open-2').locator('.srv-medida[data-core]');
+    await expect(unsaid).toHaveCount(2);
+    await expect(unsaid.filter({ hasText: 'Falta el dato' })).toHaveCount(1);
+    await expect(unsaid.locator('.srv-barra')).toHaveCount(1);
     // The machine whose door does not answer says so, and no figure of who is inside.
-    const closed = cards(page).nth(3);
+    const closed = serverCard(page, 'open-3');
     await expect(closed).toContainText('No responde');
     await expect(closed).not.toContainText('Dentro ahora');
     expect(await page.locator('#servers .srv-medida-v').allTextContents()).not.toContain('NaN');
@@ -153,12 +164,12 @@ test.describe('the Oracle reads the fleet, a server first', () => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(room());
     await expect(cards(page).first()).toBeVisible();
-    await page.locator('#servers-q').fill('bronte');
+    await page.locator('#q').fill('bronte');
     await expect(cards(page).locator('visible=true')).toHaveCount(1);
-    await page.locator('#servers-q').fill('atrium');
+    await page.locator('#q').fill('atrium');
     await expect(cards(page).locator('visible=true')).toHaveCount(1);
     await expect(cards(page).locator('visible=true').locator('h3')).toHaveText('bronte-xs-ca-003');
-    await page.locator('#servers-q').fill('nothing-like-this');
+    await page.locator('#q').fill('nothing-like-this');
     await expect(page.locator('[data-servers-none]')).toBeVisible();
   });
 
@@ -191,7 +202,7 @@ test.describe('the Oracle reads the fleet, a server first', () => {
   }) => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(room());
-    await cards(page).first().click();
+    await serverCard(page, 'open-1').locator('a.srv-abre').click();
     await expect(page.locator('h1')).toHaveText('open-1');
     await expect(page.locator('[data-servers-one]')).toBeVisible();
     await expect(
@@ -206,7 +217,8 @@ test.describe('the Oracle reads the fleet, a server first', () => {
     await expect(page.locator('[data-view-switch] [data-view="chart"]')).toBeHidden();
     // Read only: no button but the view switch, and no form.
     await expect(page.locator('[data-servers-room] button:visible')).toHaveCount(2);
-    await expect(page.locator('[data-servers-room] form')).toHaveCount(0);
+    // The one form is the list bar's search box (a GET with no action on a machine).
+    await expect(page.locator('[data-servers-room] form:not([role="search"])')).toHaveCount(0);
     // Every interactive element carries its metric.
     const bare = await page
       .locator('[data-servers-room] :is(a, button, input)')
@@ -214,13 +226,18 @@ test.describe('the Oracle reads the fleet, a server first', () => {
     expect(bare).toBe(0);
   });
 
-  test('every locale says it in its own words', async ({ page, context }) => {
+  test('the room speaks Spanish and English; the other locales read it in English', async ({
+    page,
+    context,
+  }) => {
+    // The platform's rooms are the house's: SERVERS_UI gives ja, ko and pt-br the English words.
     await signIn(context, HOUSE, 'oracle');
     for (const [prefix, title] of [
+      ['/es', 'Servidores'],
       ['', 'Servers'],
-      ['/ja', 'サーバー'],
-      ['/ko', '서버'],
-      ['/pt-br', 'Servidores'],
+      ['/ja', 'Servers'],
+      ['/ko', 'Servers'],
+      ['/pt-br', 'Servers'],
     ] as const) {
       await page.goto(room(prefix));
       await expect(page.locator('h1')).toHaveText(title);

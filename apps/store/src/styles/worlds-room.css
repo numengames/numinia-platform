@@ -461,7 +461,9 @@
   padding: 4px var(--s3);
   font-size: 0.8rem;
 }
-[data-worlds-panel] .acciones .abrir {
+/* Only the quiet «open» button wears the sea green: the primary one (a running world) keeps its
+   own text colour, which the green on its teal ground made unreadable (axe, color-contrast). */
+[data-worlds-panel] .acciones .btn-fantasma.abrir {
   color: var(--verdemar);
   border-color: var(--verdemar);
 }

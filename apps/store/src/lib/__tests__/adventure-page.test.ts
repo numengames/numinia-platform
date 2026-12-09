@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SEASON_ONE, SEASON_ZERO, type Season } from '@numinia/domain';
+import { SEASON_ONE, SEASON_ZERO, type Adventure, type Season } from '@numinia/domain';
 import {
   adventurePath,
   adventurePlace,
@@ -76,6 +76,22 @@ describe('adventure-page', () => {
     ).toBe('adv-001');
     expect(playDoor([], [])).toBeNull();
   });
+
+  it('skips a door whose world does not answer yet when choosing where to play', () => {
+    // Door 1 crossed, door 2 open but in preparation: the next playable is door 3.
+    expect(playDoor(doors, ['done', 'current', 'current', 'current'])?.id).toBe('adv-003');
+  });
+
+  it('calls «preparing» an open door whose world does not answer, and leaves the rest', () => {
+    const [umbral, mirror, , , , , , veil] = doors;
+    expect(viewOfDoor(umbral as Adventure, 'current')).toBe('current');
+    expect(viewOfDoor(umbral as Adventure, 'done')).toBe('done');
+    expect(viewOfDoor(mirror as Adventure, 'current')).toBe('preparing');
+    expect(viewOfDoor(mirror as Adventure, 'done')).toBe('preparing');
+    // A door in the fog or behind the pass says so, whatever its world does.
+    expect(viewOfDoor(mirror as Adventure, 'fog')).toBe('fog');
+    expect(viewOfDoor(veil as Adventure, 'locked')).toBe('locked');
+  });
 });
 
 describe('adventure-page — Session Zero', () => {
@@ -101,9 +117,12 @@ describe('adventure-page — Session Zero', () => {
     expect(viewOfDoor({ ...rooms[0]!, worldUrl: null }, 'done')).toBe('preparing');
     expect(viewOfDoor(open, 'current')).toBe('current');
     expect(viewOfDoor(open, 'done')).toBe('done');
-    // The pass's door has no address in the page either, but the API gives it to pass holders.
+    // The pass's door has no address in the page by design, but the API gives it to pass holders…
     const gated = SEASON_ONE.adventures.find((door) => door.requiresPass)!;
-    expect(isPreparing(gated)).toBe(false);
-    expect(viewOfDoor(gated, 'locked')).toBe('locked');
+    expect(isPreparing({ ...gated, inPreparation: false })).toBe(false);
+    expect(viewOfDoor({ ...gated, inPreparation: false }, 'locked')).toBe('locked');
+    // …and while the address it hands out does not answer, it says «in preparation» once open.
+    expect(isPreparing(gated)).toBe(true);
+    expect(viewOfDoor(gated, 'current')).toBe('preparing');
   });
 });

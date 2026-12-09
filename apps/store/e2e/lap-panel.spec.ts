@@ -1,57 +1,14 @@
 /**
- * The LAP panel after the Oracle's walkthrough (2026-10-14): a quiet panel
- * by default whose choices stick, the updates out of the panel (2026-10-15:
- * their one door is the version), and the «en construcción» marks on what
- * does not work yet.
+ * The LAP panel after the Oracle's walkthrough (2026-10-14): the updates out of
+ * the panel (2026-10-15: their one door is the version) and the «en construcción»
+ * marks on what does not work yet. The quiet-panel switches of the old settings
+ * went with the rail they hid sections from (cc357829), and so did their test.
  */
 
 import { expect, test, type Page } from '@playwright/test';
 
-const QUIET = ['codex', 'portals', 'loot', 'stats'] as const;
-
 const row = (page: Page, section: string) =>
   page.locator(`[data-lap-shell] #lap-nav-items a[data-section="${section}"]`);
-
-/** The switch is a visually hidden checkbox: its label is what a person clicks. */
-const toggleLabel = (page: Page, section: string) =>
-  page.locator('.interruptores label').filter({
-    has: page.locator(`[data-section-toggle="${section}"]`),
-  });
-
-test('a first visit gets a quiet panel, and a choice — even «show all» — is kept', async ({
-  page,
-}) => {
-  await page.goto('/es/lap/');
-  for (const section of QUIET) await expect(row(page, section)).toBeHidden();
-  for (const section of ['overview', 'character', 'seasons', 'settings']) {
-    await expect(row(page, section)).toBeVisible();
-  }
-  // The page in view is never hidden.
-  await page.goto('/es/lap/stats/');
-  await expect(row(page, 'stats')).toBeVisible();
-  await expect(row(page, 'codex')).toBeHidden();
-
-  // The settings show the four off; turning one on stores the choice.
-  await page.goto('/es/lap/settings/');
-  for (const section of QUIET) {
-    await expect(page.locator(`[data-section-toggle="${section}"]`)).not.toBeChecked();
-  }
-  await toggleLabel(page, 'stats').click();
-  await expect(page.locator('[data-section-toggle="stats"]')).toBeChecked();
-  expect(await page.evaluate(() => localStorage.getItem('numinia-lap-hidden'))).toBe(
-    'codex,portals,loot',
-  );
-  await page.goto('/es/lap/');
-  await expect(row(page, 'stats')).toBeVisible();
-  await expect(row(page, 'codex')).toBeHidden();
-
-  // Everything on is a choice too: it persists as an empty value and wins.
-  await page.goto('/es/lap/settings/');
-  for (const section of ['codex', 'portals', 'loot']) await toggleLabel(page, section).click();
-  expect(await page.evaluate(() => localStorage.getItem('numinia-lap-hidden'))).toBe('');
-  await page.goto('/es/lap/');
-  for (const section of QUIET) await expect(row(page, section)).toBeVisible();
-});
 
 test('the updates have one door, the version: no «Novedades» in the panel', async ({ page }) => {
   await page.goto('/es/lap/');
@@ -61,12 +18,8 @@ test('the updates have one door, the version: no «Novedades» in the panel', as
   const response = await page.goto('/es/lap/updates/');
   expect(response?.url()).toMatch(/\/es\/updates\/$/);
   await expect(page.locator('[data-updates] > li').first()).toBeVisible();
-  // Settings' version is the same door.
-  await page.goto('/es/lap/settings/');
-  await expect(page.locator('[data-metric="settings-version"]')).toHaveAttribute(
-    'href',
-    '/es/updates/',
-  );
+  // The footer's version is the same door (the settings no longer carry an «about» card: cc357829).
+  await expect(page.locator('footer a[href="/es/updates/"]').first()).toBeAttached();
 });
 
 test('what does not work yet says so: the rail mark and the page banner', async ({ page }) => {
@@ -96,9 +49,11 @@ test('Temporadas: Session Zero is the entrance, with its four rooms open', async
   // Four rooms, each open on its address, and no pass on this tab.
   await expect(page.locator('[data-season-panel="season-000"] [data-door]')).toHaveCount(4);
   await expect(page.locator('[data-door="s0-thought"]')).toHaveAttribute('data-state', 'current');
+  // The first room has its world in the city: its card leads there (83c39a87); the room's own
+  // page stays reachable at /es/lap/seasons/s0-thought/ (checked below).
   await expect(page.locator('[data-door="s0-thought"] a')).toHaveAttribute(
     'href',
-    '/es/lap/seasons/s0-thought/',
+    '/es/mundos/threshold-of-thought/',
   );
   await expect(page.locator('[data-season-pass]')).toBeHidden();
   // The other season is one tab away, linkable, and the address says which is shown.
@@ -114,9 +69,10 @@ test('Temporadas: the doors come first, the pass below them', async ({ page }) =
       .locator(selector)
       .first()
       .evaluate((el) => el.getBoundingClientRect().top);
-  const progress = await top('[data-progress]');
-  const doors = await top('.pista');
-  const pass = await top('[data-season-pass]');
+  const panel = '[data-season-panel="season-001"]';
+  const progress = await top(`${panel} [data-progress]`);
+  const doors = await top(`${panel} .pista`);
+  const pass = await top(`${panel} [data-season-pass]`);
   expect(progress).toBeLessThan(doors);
   expect(doors).toBeLessThan(pass);
   await expect(page.locator('[data-progress]')).toHaveText('0 de 8 puertas cruzadas');
@@ -140,6 +96,16 @@ test('A door of the season has its own page, drawn like a world', async ({ page 
   await page.goto('/es/lap/seasons/adv-001/');
   await expect(page.locator('h1')).toContainText('Umbral');
   await expect(page.locator('.mundo-datos')).toContainText('25 minutos');
+  // A door whose world answers shows «Entrar», to a public address.
+  await expect(page.locator('[data-enter]')).toHaveAttribute(
+    'href',
+    'https://oncyber.io/door_of_anubis',
+  );
+  // A door whose world does not answer yet says so and offers no «Entrar».
+  await page.goto('/es/lap/seasons/adv-002/');
+  await expect(page.locator('[data-state-chip]')).toHaveText('En preparación');
+  await expect(page.locator('[data-note]')).toContainText('aún no está listo');
+  await expect(page.locator('[data-enter]')).toBeHidden();
   // The eighth door is locked: no «Entrar», and no link that jumps the page to the top.
   await page.goto('/es/lap/seasons/adv-008/');
   const eighth = page.locator('[data-enter]');
@@ -147,13 +113,16 @@ test('A door of the season has its own page, drawn like a world', async ({ page 
   await expect(eighth).not.toHaveAttribute('href', '#');
 });
 
-test('A room of Session Zero says «En preparación» instead of a dead button', async ({ page }) => {
+test('A room of Session Zero opens on its address, with no «En preparación»', async ({ page }) => {
   await page.goto('/es/lap/seasons/s0-thought/');
   await expect(page.locator('h1')).toContainText('Umbral del Pensamiento');
   await expect(page.locator('.mundo-datos')).toContainText('15 minutos');
   await expect(page.locator('.mundo-datos')).toContainText('Lyra');
-  await expect(page.locator('[data-soon]')).toContainText('En preparación');
-  await expect(page.locator('[data-enter]')).toBeHidden();
+  await expect(page.locator('[data-soon]')).toHaveCount(0);
+  await expect(page.locator('[data-enter]')).toHaveAttribute(
+    'href',
+    'https://v2.oncyber.io/silver_door',
+  );
   // Both seals, and the four rooms of the season on its road.
   await expect(page.locator('.botin li')).toHaveCount(2);
   await expect(page.locator('.mini li')).toHaveCount(4);
