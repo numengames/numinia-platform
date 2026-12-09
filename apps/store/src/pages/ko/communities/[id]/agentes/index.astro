@@ -1,0 +1,17 @@
+---
+import AgentesLista from '../../../../../components/agentes/AgentesLista.astro';
+import { agentesDeComunidad } from '../../../../../components/agentes/agentes-source';
+import { COMMUNITIES } from '../../../../../components/communities/register';
+
+// A room of every community: one whose archive has no agents shows it empty.
+export function getStaticPaths() {
+  return COMMUNITIES.map((community) => ({
+    params: { id: community.id },
+    props: { community, agentes: agentesDeComunidad(community.id) },
+  }));
+}
+
+const { community, agentes } = Astro.props;
+---
+
+<AgentesLista community={community} agentes={agentes} />

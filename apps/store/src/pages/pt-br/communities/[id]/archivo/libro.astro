@@ -1,0 +1,23 @@
+---
+import CasaLectura from '../../../../../components/casa/CasaLectura.astro';
+import { COMMUNITIES } from '../../../../../components/communities/register';
+import { HOUSE_IDS, houseOf } from '../../../../../lib/house-data';
+
+export function getStaticPaths() {
+  return COMMUNITIES.filter((c) => HOUSE_IDS.includes(c.id) && houseOf(c.id)!.lecturas['libro']).map((community) => ({
+    params: { id: community.id },
+    props: { community, reading: houseOf(community.id)!.lecturas['libro']! },
+  }));
+}
+
+const { community, reading } = Astro.props;
+---
+
+<CasaLectura
+  community={community}
+  reading={reading}
+  eyebrow="Archivo · El Libro"
+  title={reading.titulo.replace(/\.$/, '')}
+  desc={reading.entrada || 'Cómo está montada la casa y cómo se mantiene.'}
+  back={{ href: `/es/communities/${community.id}/archivo/`, label: 'Archivo' }}
+/>

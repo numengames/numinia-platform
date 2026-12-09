@@ -1,0 +1,17 @@
+---
+import CasaSoftware from '../../../../components/casa/CasaSoftware.astro';
+import { COMMUNITIES } from '../../../../components/communities/register';
+import { inventoryOf } from '../../../../lib/house-data';
+
+// A piece of every community: one with nothing written yet shows an empty room.
+export function getStaticPaths() {
+  return COMMUNITIES.map((community) => ({
+    params: { id: community.id },
+    props: { community, house: inventoryOf(community.id) },
+  }));
+}
+
+const { community, house } = Astro.props;
+---
+
+<CasaSoftware community={community} house={house} />

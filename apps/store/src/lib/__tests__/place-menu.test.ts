@@ -189,7 +189,7 @@ describe('a community', () => {
       keepsOrg: true,
     });
     expect(view.items.find((entry) => entry.id === 'archive')).toMatchObject({
-      path: '/communities/archivo/',
+      path: '/communities/',
       rel: 'archivo/',
     });
     expect(placeOf('es', '/panel/').current).toBe('summary');

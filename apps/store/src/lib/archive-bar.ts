@@ -200,7 +200,7 @@ export function siteBar(site: ArchiveSite, path: string): BarConfig {
     community: site.community,
     assets: assetUrl(site, '').replace(/\/$/, ''),
     home: pageUrl(site, '/'),
-    map: pageUrl(site, '/map'),
+    map: site.pages.has('/map') ? pageUrl(site, '/map') : undefined,
     here: path === '/' ? 'home' : path === '/map' ? 'map' : 'page',
     search: { kind: 'pagefind', url: assetUrl(site, 'pagefind/pagefind.js') },
     dial: true,

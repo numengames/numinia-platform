@@ -30,7 +30,7 @@ const reader = archiveReader(community.id);
 const papel = (file: string, name: string, fact: string) => ({
   name,
   fact,
-  ...(reader ? { href: pageHref(reader, `agents/${a.id}/${file}`) } : {}),
+  ...(reader && reader.pages.has(`agents/${a.id}/${file}`) ? { href: pageHref(reader, `agents/${a.id}/${file}`) } : {}),
 });
 
 // Its role and its state are said once, under its name: the sheet keeps the rest.

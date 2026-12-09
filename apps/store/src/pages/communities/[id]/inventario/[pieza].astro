@@ -1,0 +1,21 @@
+---
+import CasaPieza from '../../../../components/casa/CasaPieza.astro';
+import { piezasDe } from '../../../../components/casa/casa-hardware';
+import { COMMUNITIES } from '../../../../components/communities/register';
+import { inventoryOf } from '../../../../lib/house-data';
+
+// The second level of every inventory card: one page per piece, for every community.
+export function getStaticPaths() {
+  return COMMUNITIES.flatMap((community) => {
+    const house = inventoryOf(community.id);
+    return piezasDe(house).map((pieza) => ({
+      params: { id: community.id, pieza: pieza.id },
+      props: { community, house, pieza },
+    }));
+  });
+}
+
+const { community, house, pieza } = Astro.props;
+---
+
+<CasaPieza community={community} house={house} pieza={pieza} />

@@ -1,0 +1,21 @@
+---
+import CasaSoftwareDetalle from '../../../../components/casa/CasaSoftwareDetalle.astro';
+import { elementosDe } from '../../../../components/casa/casa-software';
+import { COMMUNITIES } from '../../../../components/communities/register';
+import { inventoryOf } from '../../../../lib/house-data';
+
+// The second level of every software card: one page per service and per piece.
+export function getStaticPaths() {
+  return COMMUNITIES.flatMap((community) => {
+    const house = inventoryOf(community.id);
+    return elementosDe(house).map((elemento) => ({
+      params: { id: community.id, elemento: elemento.id },
+      props: { community, house, elemento },
+    }));
+  });
+}
+
+const { community, house, elemento } = Astro.props;
+---
+
+<CasaSoftwareDetalle community={community} house={house} elemento={elemento} />

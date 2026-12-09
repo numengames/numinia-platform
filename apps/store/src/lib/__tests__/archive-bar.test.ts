@@ -329,11 +329,19 @@ describe('the bar of a transplanted archive', () => {
       community: 'numen-games',
       assets: '/archivo-assets/numen-games',
       home: `${ROOM}/`,
-      map: `${ROOM}/map/`,
+      map: site.pages.has('/map') ? `${ROOM}/map/` : undefined,
       here: 'home',
       search: { kind: 'pagefind', url: '/archivo-assets/numen-games/pagefind/pagefind.js' },
       dial: true,
     });
+  });
+
+  it('links the map only when the archive has one', () => {
+    const pages = new Map(site.pages);
+    pages.delete('/map');
+    expect(siteBar({ ...site, pages }, '/').map).toBeUndefined();
+    pages.set('/map', site.pages.get('/') as never);
+    expect(siteBar({ ...site, pages }, '/').map).toBe(`${ROOM}/map/`);
   });
 
   it('says which page is open: home, map, or any other', () => {

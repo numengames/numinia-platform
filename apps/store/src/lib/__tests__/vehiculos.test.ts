@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AccionInvalida, aplicar, filaDeObjeto, renovacionesDe, type Datos } from '../inventario';
-import { kmLinea, modeloLinea, vehiculosDe } from '../vehiculos';
+import { fotosVehiculo, kmLinea, lecturasDe, modeloLinea, tipoDe, vehiculosDe } from '../vehiculos';
 
 const vacio = (): Datos => ({});
 
@@ -57,5 +57,30 @@ describe('vehiculos', () => {
       ultima: '2026-06-01',
     } as never);
     expect((filaDeObjeto(datos, 'vehiculos/furgo')!['cuidados'] as unknown[]).length).toBe(1);
+  });
+});
+
+describe('vehiculos helpers', () => {
+  it('lists vehicles, tolerating a house without any', () => {
+    expect(vehiculosDe({} as never)).toEqual([]);
+    const v = vehiculosDe({ vehiculos: [{ n: 'Moto' }] } as never);
+    expect(v[0]?.name).toBe('Moto');
+    expect(v[0]?.objeto.endsWith(v[0]!.id)).toBe(true);
+  });
+
+  it('resolves kind, model line, readings and photos defensively', () => {
+    expect(tipoDe({ tipo: 'moto' })).toBe('moto');
+    expect(tipoDe({ tipo: 'nave' })).toBe('otro');
+    expect(tipoDe({})).toBe('otro');
+    expect(modeloLinea({ marca: 'A' })).toBe('A');
+    expect(modeloLinea({ año: 2000 })).toBe('2000');
+    expect(modeloLinea({})).toBe('');
+    expect(lecturasDe({})).toEqual([]);
+    expect(
+      lecturasDe({ km: [null, { km: 'x', fecha: 'f' }, { km: 5, fecha: 'f' }] } as never),
+    ).toHaveLength(1);
+    expect(kmLinea({})).toBe('');
+    expect(fotosVehiculo({})).toEqual([]);
+    expect(fotosVehiculo({ fotos: [null, { src: 1 }, { src: 'a.jpg' }] } as never)).toHaveLength(1);
   });
 });

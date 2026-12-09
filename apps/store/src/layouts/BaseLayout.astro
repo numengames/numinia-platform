@@ -86,10 +86,10 @@ const OG_LOCALES: Record<SupportedLocale, string> = {
 // SEO: canonical + hreflang alternates, derived from the current path.
 // Locale variants share the path minus the locale prefix; en is unprefixed.
 const site = (Astro.site?.toString() ?? '/').replace(/\/$/, '');
-const localePrefix = locale === DEFAULT_LOCALE ? '' : `/${locale}`;
-const basePath = Astro.url.pathname.startsWith(`${localePrefix}/`)
-  ? Astro.url.pathname.slice(localePrefix.length)
-  : Astro.url.pathname;
+// Any locale prefix is stripped, not only this page's: a room drawn in one
+// language only is also served under the other prefixes.
+const pathPrefix = /^\/(es|ja|ko|pt-br)(?=\/)/.exec(Astro.url.pathname)?.[0] ?? '';
+const basePath = Astro.url.pathname.slice(pathPrefix.length);
 const urlFor = (target: SupportedLocale): string =>
   `${site}${target === DEFAULT_LOCALE ? '' : `/${target}`}${basePath}`;
 // One skeleton (2026-12-01): the place this page belongs to, its menu, and

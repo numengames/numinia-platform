@@ -402,6 +402,9 @@ function houseItems(w: Words): readonly MenuItem[] {
  */
 function communityItems(w: Words, id: string | null, managing: boolean): readonly MenuItem[] {
   const home = `/communities/${id === null ? '' : `${id}/`}`;
+  // With no community named yet, a room's link is the list until the browser fills it (`rel`).
+  const at = (rel: string): string =>
+    id === null && !rel.startsWith('#') ? home : `${home}${rel}`;
   const org = { keepsOrg: true };
   const open = (
     name: string,
@@ -413,10 +416,10 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
     publicOnly = false,
   ): MenuItem =>
     runPath === undefined
-      ? item(name, `${home}${rel}`, icon, label, 'main', { rel })
+      ? item(name, at(rel), icon, label, 'main', { rel })
       : managing
         ? item(name, runPath, icon, label, 'main', org)
-        : item(name, `${home}${rel}`, icon, label, 'main', publicOnly ? { rel } : { rel, runPath });
+        : item(name, at(rel), icon, label, 'main', publicOnly ? { rel } : { rel, runPath });
   const runs = { keepsOrg: true, runs: true };
   return [
     open('cover', '', 'house', w.cover),

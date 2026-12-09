@@ -1,0 +1,19 @@
+---
+import AgenteDetalle from '../../../../components/agentes/AgenteDetalle.astro';
+import { agentesDeComunidad } from '../../../../components/agentes/agentes-source';
+import { COMMUNITIES } from '../../../../components/communities/register';
+
+// The second level of every agent's card: one page per agent, for every community.
+export function getStaticPaths() {
+  return COMMUNITIES.flatMap((community) =>
+    agentesDeComunidad(community.id).map((agente) => ({
+      params: { id: community.id, agente: agente.id },
+      props: { community, agente },
+    })),
+  );
+}
+
+const { community, agente } = Astro.props;
+---
+
+<AgenteDetalle community={community} agente={agente} />

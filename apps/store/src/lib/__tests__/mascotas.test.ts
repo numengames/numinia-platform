@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { AccionInvalida, aplicar, filaDeObjeto, idsDeAnimales, type Datos } from '../inventario';
-import { animalesDe, edadDe, seguridadDe, sexoLinea } from '../mascotas';
+import {
+  animalesDe,
+  edadDe,
+  fotosDe,
+  revisionesDe,
+  seguridadDe,
+  sexoDe,
+  sexoLinea,
+} from '../mascotas';
 
 const base = (): Datos => ({
   mascotas: [{ n: 'Ratón A', especie: 'Ratón', sexo: 'macho', seguridad: 70 }],
@@ -78,5 +86,41 @@ describe('mascotas', () => {
     expect(seguridadDe(undefined)).toBe('');
     expect(edadDe('2026-10-01', '2026-12-03')).toBe('9 semanas');
     expect(edadDe('2025-01-01', '2026-12-03')).toBe('23 meses');
+  });
+});
+
+describe('mascotas readers', () => {
+  it('lists animals of a house with or without any', () => {
+    expect(animalesDe({ mascotas: [{ n: 'Luna' }] } as never)[0]).toMatchObject({
+      id: 'luna',
+      objeto: 'mascotas/luna',
+      name: 'Luna',
+    });
+    expect(animalesDe({} as never)).toEqual([]);
+  });
+
+  it('reads sex, confidence, photos and reviews defensively', () => {
+    expect(sexoDe({ sexo: 'hembra' })).toBe('hembra');
+    expect(sexoDe({ sexo: 'x' })).toBe('sin-saber');
+    expect(sexoDe({ sexo: 3 })).toBe('sin-saber');
+    expect(seguridadDe(Infinity)).toBe('');
+    expect(seguridadDe(' 70-75 % ')).toBe('70-75 %');
+    expect(seguridadDe('  ')).toBe('');
+    expect(sexoLinea({ sexo: 'macho', seguridad: 70 })).toBe('Macho · 70 %');
+    expect(sexoLinea({})).toBe('Sin saber');
+    expect(fotosDe({ fotos: [{ src: 'a' }, { src: 3 }, null] })).toEqual([{ src: 'a' }]);
+    expect(fotosDe({})).toEqual([]);
+    expect(revisionesDe({ sexado: [{ fecha: 'x' }] })).toHaveLength(1);
+    expect(revisionesDe({})).toEqual([]);
+  });
+
+  it('says an age in plain words', () => {
+    expect(edadDe('mal', '2026-12-01')).toBe('');
+    expect(edadDe('2027-01-01', '2026-12-01')).toBe('');
+    expect(edadDe('2026-12-01', '2026-12-02')).toBe('1 día');
+    expect(edadDe('2026-11-25', '2026-12-02')).toBe('7 días');
+    expect(edadDe('2026-10-01', '2026-12-02')).toBe('8 semanas');
+    expect(edadDe('2026-01-01', '2026-12-02')).toBe('11 meses');
+    expect(edadDe('2020-01-01', '2026-12-02')).toBe('6 años');
   });
 });
