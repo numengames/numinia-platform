@@ -189,7 +189,8 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - A world's page: `world-enter`, `world-page-retry`, `world-page-home`,
 //   `world-page-venues`, `world-page-members`, `world-page-balance`.
 // - A world's page as the wireframe draws it (cut K, 2026-10-17):
-//   `world-enter-sign-in` (the door, signed out), `world-share`,
+//   `world-enter-sign-in` (the door, signed out), `world-sphere-enter` (a tap
+//   on the sphere: enters, or goes to the same door), `world-share`,
 //   `world-manage-act` («Gestionarlo»), `world-lead-community`,
 //   `world-fact-community`, `world-encounter`, `world-encounter-calendar`,
 //   `world-encounter-rsvp` (+ `-sign-in`), `world-encounters-calendar`

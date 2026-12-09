@@ -5,8 +5,10 @@
  * the title, the lead with its community linked, «Compartir» and — for the
  * community's people — «Gestionarlo», «Entrar» first among them (the pass
  * flow; signed out, the door and back), and on the right the world in a
- * sphere, as a community's cover has it; no cover card under it (Pablo,
- * 2026-12-04: the sphere is the cover); three facts; «Encuentros aquí»; the
+ * sphere, as a community's cover has it, that a tap opens into the world (it
+ * is a link to the sign-in door until the island makes it «Entrar»); no cover
+ * card under it (Pablo, 2026-12-04: the sphere is the cover); three facts;
+ * «Encuentros aquí»; the
  * machine sheet; the community's card; for those who run it, one
  * administration card. Rendered on demand like the Codex's
  * chapters: a world's id is a fleet's, not a build's.
@@ -187,12 +189,24 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
       </div>
     </div>
     <div class="mundo-cabeza-lado">
-      <CommunitySphere
-        id={worldId}
-        name={name}
-        image={card?.cover ? { src: card.cover, alt: '' } : undefined}
-        family="world"
-      />
+      <a
+        class="mundo-esfera"
+        href={signIn}
+        aria-label={fill(words.sphereEnter, { x: name })}
+        data-world-sphere
+        data-world-name={name}
+        data-world-cover={card?.cover ?? undefined}
+        data-world-label={fill(words.sphereEnter, { x: name })}
+        data-world-loading={words.loadingWorld}
+        data-metric="world-sphere-enter"
+      >
+        <CommunitySphere
+          id={worldId}
+          name={name}
+          image={card?.cover ? { src: card.cover, alt: '' } : undefined}
+          family="world"
+        />
+      </a>
     </div>
   </header>
 
