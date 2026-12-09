@@ -28,6 +28,8 @@ import { column, instant, text, type Row, type TillDatabase } from './repository
 /** A member as the till keeps them: the wallet stands for the person until people have ids of their own (MIS-179). */
 export interface TeamMember extends OrganizationMember {
   readonly addedAt: string;
+  /** An owner the house appointed for the time being (migration 0032); always an owner. */
+  readonly standIn: boolean;
 }
 
 export interface Organization {
@@ -78,7 +80,9 @@ export type LogAct =
   | 'ritual-cancelled'
   | 'agent-token-created'
   | 'agent-token-renewed'
-  | 'agent-token-revoked';
+  | 'agent-token-revoked'
+  | 'invitation-accepted'
+  | 'stand-in-appointed';
 
 const KNOWN: ReadonlySet<unknown> = new Set(ORGANIZATION_PERMISSIONS);
 const SETTINGS: ReadonlySet<unknown> = new Set(HOUSE_ACCESS_SETTINGS);
@@ -97,7 +101,7 @@ const SELECT_ROLES = `
    WHERE account_id = ?1 ORDER BY position DESC`;
 
 const SELECT_MEMBERS = `
-  SELECT wallet, owner, added_at FROM team_members WHERE account_id = ?1 ORDER BY added_at, wallet`;
+  SELECT wallet, owner, stand_in, added_at FROM team_members WHERE account_id = ?1 ORDER BY added_at, wallet`;
 
 const SELECT_HELD = 'SELECT wallet, role_id FROM team_member_roles WHERE account_id = ?1';
 
@@ -232,6 +236,7 @@ export async function loadOrganization(
         isOwner: whole(row, 'owner') === 1,
         roleIds: heldBy.get(wallet) ?? [],
         addedAt: instant(row, 'added_at'),
+        standIn: whole(row, 'stand_in') === 1,
       };
     }),
   };
@@ -309,4 +314,73 @@ export async function commit(
 ): Promise<boolean> {
   const results = await db.batch([...statements, last]);
   return results.at(-1)?.meta.changes === 1;
+}
+
+/** The wallet ?2 joins ?1 as an owner holding the legacy admin role, a stand-in (?6) or not, while the organization still holds revision ?5. */
+const ADD_OWNER = `
+  INSERT INTO team_members (account_id, wallet, role, added_by, added_at, owner, stand_in)
+  SELECT ?1, ?2, 'admin', ?3, ?4, 1, ?6
+   WHERE ${REVISION} = ?5`;
+
+/** A member already in: given the owner mark (stand-in or not) and the legacy admin role. */
+const MARK_OWNER = `
+  UPDATE team_members SET owner = 1, stand_in = ?4, role = 'admin'
+   WHERE account_id = ?1 AND wallet = ?2 AND ${REVISION} = ?3`;
+
+/** A stand-in owner steps down to administrator: owner mark and stand-in mark off together. */
+const STAND_IN_STEPS_DOWN = `
+  UPDATE team_members SET owner = 0, stand_in = 0
+   WHERE account_id = ?1 AND wallet = ?2 AND owner = 1 AND stand_in = 1 AND ${REVISION} = ?3`;
+
+/** The wallets of the owners that are only stand-ins, but for `except`. */
+export function standIns(org: Organization, except: string): string[] {
+  return org.members
+    .filter((member) => member.isOwner && member.standIn && member.personId !== except)
+    .map((member) => member.personId);
+}
+
+/**
+ * The statements that make `wallet` an owner of the organization holding the
+ * administrator role — a stand-in (`standIn`) the house appointed for the time
+ * being, or the person who will run it. A member already in keeps their place
+ * and is marked; a stand-in made the real owner loses the mark. The real owner
+ * also takes the stand-ins' place: each steps down to administrator, AFTER the
+ * new owner is written (an organization keeps at least one owner). `by` is who
+ * acts for the log; `addedBy` is who is written as having added the member.
+ */
+export function ownerStatements(
+  db: TillDatabase,
+  org: Organization,
+  by: Pick<Acting, 'wallet' | 'as'>,
+  wallet: string,
+  addedBy: string,
+  standIn: boolean,
+  now: Date,
+): D1PreparedStatement[] {
+  const { accountId, revision } = org;
+  const at = now.toISOString();
+  const mark = standIn ? 1 : 0;
+  const existing = memberIn(org, wallet);
+  const statements: D1PreparedStatement[] = [];
+  if (existing === undefined) {
+    statements.push(
+      db.prepare(ADD_OWNER).bind(accountId, wallet, addedBy, at, revision, mark),
+      logLine(db, accountId, now, by, 'member-added', wallet, { owner: 'yes' }, revision),
+    );
+  } else if (!existing.isOwner || (existing.standIn && !standIn)) {
+    statements.push(db.prepare(MARK_OWNER).bind(accountId, wallet, revision, mark));
+  }
+  const administrator = org.state.roles.find((role) => role.permissions.includes('administrator'));
+  if (administrator !== undefined && existing?.roleIds.includes(administrator.id) !== true) {
+    statements.push(
+      db.prepare(GIVE_ROLE).bind(accountId, wallet, administrator.id, revision),
+      logLine(db, accountId, now, by, 'role-given', wallet, { role: administrator.id }, revision),
+    );
+  }
+  if (!standIn) {
+    for (const stepping of standIns(org, wallet)) {
+      statements.push(db.prepare(STAND_IN_STEPS_DOWN).bind(accountId, stepping, revision));
+    }
+  }
+  return statements;
 }

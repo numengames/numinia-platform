@@ -75,6 +75,10 @@ function furnish(s: Shim, account: string): void {
     INSERT INTO community_follows (community_id, wallet, created_at) VALUES ('another', '${MARIA}', '2026-11-03T00:00:00.000Z');
     INSERT INTO community_requests (id, community_id, wallet, kind, created_at)
       VALUES ('req_${hex32}', '${COMMUNITY}', '${STRANGER}', 'join', '2026-11-03T00:00:00.000Z');
+    INSERT INTO community_invitations (id, community_id, community_name, account_id, token_hash, email, created_by, created_at, expires_at)
+      VALUES ('inv_${hex32}', '${COMMUNITY}', 'Madrid Game', '${account}', '${'cd'.repeat(32)}', 'ana@example.org', '${HOUSE}', '2026-11-03T00:00:00.000Z', '2026-11-10T00:00:00.000Z');
+    INSERT INTO community_invitations (id, community_id, community_name, token_hash, created_by, created_at, expires_at)
+      VALUES ('inv_${'12'.repeat(16)}', 'another', 'Another', '${'ef'.repeat(32)}', '${HOUSE}', '2026-11-03T00:00:00.000Z', '2026-11-10T00:00:00.000Z');
     INSERT INTO rituals (id, community_id, title, starts, ends, all_day, mode, where_text, created_by, created_at)
       VALUES ('rit_${'0a'.repeat(8)}', '${COMMUNITY}', 'Meet', '2027-02-01', '2027-02-01', 1, 'online', 'here', '${PABLO}', '2026-11-03T00:00:00.000Z');
     INSERT INTO ritual_rsvps (ritual_id, wallet, created_at)
@@ -398,6 +402,7 @@ describe('the purge: the page, the people and the content go; the books stay', (
     }
     for (const table of [
       'community_follows',
+      'community_invitations',
       'community_requests',
       'rituals',
       'community_cards',
@@ -405,6 +410,8 @@ describe('the purge: the page, the people and the content go; the books stay', (
     ]) {
       expect(count(s.sqlite, table, 'community_id = ?', COMMUNITY), table).toBe(0);
     }
+    // another community's invitation is not touched
+    expect(count(s.sqlite, 'community_invitations')).toBe(1);
     expect(count(s.sqlite, 'ritual_rsvps')).toBe(0);
     // another community's follow is not touched
     expect(count(s.sqlite, 'community_follows')).toBe(1);

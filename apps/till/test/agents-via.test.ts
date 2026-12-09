@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { AGENT_PROBLEMS, VIA_PANEL, readAgentDraft, readConnectedVia } from '../src/lib/agents';
 import { AccountDesk } from '../src/worker';
-import { migrationFiles, migratedTill, sqliteD1 } from './sqlite-d1';
+import { migrationFiles, migratedTill, seedTeam, sqliteD1 } from './sqlite-d1';
 
 const wallet = (pair: string): string => `0x${pair.repeat(20)}`;
 const PABLO = wallet('ab');
@@ -123,9 +123,9 @@ describe('migration 0022', () => {
       shim.sqlite.exec(readFileSync(join(MIGRATIONS, name), 'utf8'));
     }
     const desk = new AccountDesk(ctx, { TILL_DB: shim.db });
-    const made = await desk.createTeam(PABLO, 'Numen');
-    if (!made.ok) throw new Error(made.problems.join());
-    const accountId = made.account.id;
+    const accountId = 'acc_t_0022';
+    // The desk's own code reads the newest schema: the organization is written as it stood.
+    seedTeam(shim.sqlite, accountId, 'Numen', PABLO);
     shim.sqlite
       .prepare(
         `INSERT INTO team_agents (account_id, agent_id, name, auth_kind, token_hash, token_prefix, token_created_at, responsible_wallet, created_by, created_at, updated_at)
@@ -141,6 +141,15 @@ describe('migration 0022', () => {
     expect(shim.sqlite.prepare('SELECT * FROM team_agents').all()).toEqual(
       before.map((row) => ({ ...(row as object), connected_via: null })),
     );
+    // team_log is untouched: same act list, the founding trigger still there.
+    expect(
+      shim.sqlite.prepare("SELECT sql FROM sqlite_master WHERE name = 'team_log'").get(),
+    ).toEqual(logBefore);
+    expect(
+      shim.sqlite
+        .prepare("SELECT name FROM sqlite_master WHERE name = 'team_members_founded_as_before'")
+        .all(),
+    ).toHaveLength(1);
     // The later migrations (0023 adds hears) run over it, as in production.
     for (const name of names.slice(at + 1)) {
       shim.sqlite.exec(readFileSync(join(MIGRATIONS, name), 'utf8'));
@@ -156,15 +165,6 @@ describe('migration 0022', () => {
         worlds_mode: 'todos',
       })),
     );
-    // team_log is untouched: same act list, the founding trigger still there.
-    expect(
-      shim.sqlite.prepare("SELECT sql FROM sqlite_master WHERE name = 'team_log'").get(),
-    ).toEqual(logBefore);
-    expect(
-      shim.sqlite
-        .prepare("SELECT name FROM sqlite_master WHERE name = 'team_members_founded_as_before'")
-        .all(),
-    ).toHaveLength(1);
     // An agent made before is shown with no way, and still found by its token.
     const view = await desk.agents(PABLO, accountId);
     expect(view.ok && view.agents[0]).not.toHaveProperty('via');

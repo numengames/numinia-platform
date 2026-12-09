@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { AGENT_PROBLEMS, readAgentDraft, readTokenHash, readTokenPrefix } from '../src/lib/agents';
 import { AccountDesk } from '../src/worker';
-import { migrationFiles, migratedTill, sqliteD1 } from './sqlite-d1';
+import { migrationFiles, migratedTill, seedTeam, sqliteD1 } from './sqlite-d1';
 
 const wallet = (pair: string): string => `0x${pair.repeat(20)}`;
 const PABLO = wallet('ab');
@@ -107,12 +107,9 @@ describe('migration 0021', () => {
       shim.sqlite.exec(readFileSync(join(MIGRATIONS, name), 'utf8'));
     }
     const desk = new AccountDesk(ctx, { TILL_DB: shim.db });
-    const made = await desk.createTeam(PABLO, 'Numen');
-    if (!made.ok) throw new Error(made.problems.join());
-    const id = made.account.id;
-    const roles = await desk.roles(PABLO, id);
-    if (!roles.ok) throw new Error(roles.problems.join());
-    const member = roles.roles.find((r) => r.name === 'Member')?.id as string;
+    const id = 'acc_t_0021';
+    // The desk's own code reads the newest schema: the organization is written as it stood.
+    const { memberRoleId: member } = seedTeam(shim.sqlite, id, 'Numen', PABLO);
     // Written by the previous code (0011's columns): a key agent with a role.
     shim.sqlite
       .prepare(

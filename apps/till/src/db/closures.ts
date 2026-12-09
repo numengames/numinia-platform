@@ -24,6 +24,9 @@
  *                                                 a purged closure only)
  *   world_placements                              which worlds were placed in it
  *   community_requests, community_follows         claims, joins and followers
+ *   community_invitations                         invitations (an email, the
+ *                                                 wallets of who invited and
+ *                                                 who accepted)
  *   rituals and their ritual_rsvps                encounters and who was going
  *   community_cards, community_logos              the page: card, face, logo
  *   wallet_strip_layouts                          only the square of the
@@ -194,7 +197,12 @@ const ERASED_BY_ACCOUNT = [
 ] as const;
 
 /** The tables erased by the community's id. */
-const ERASED_BY_COMMUNITY = ['community_requests', 'community_follows'] as const;
+const ERASED_BY_COMMUNITY = [
+  'community_requests',
+  'community_follows',
+  // Invitations carry an email and the wallets that invited and accepted.
+  'community_invitations',
+] as const;
 
 /** Rituals go with their RSVPs, and the card with its logo: the page. */
 const ERASED_PAGE = [

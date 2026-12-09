@@ -71,6 +71,20 @@ import {
   type RequestAnswer,
   type RequestsAnswer,
 } from './db/community-requests';
+import {
+  acceptInvitation,
+  appointStandIn,
+  communityInvitations,
+  inviteOwner,
+  readInvitation,
+  revokeInvitation,
+  type AcceptInvitationAnswer,
+  type InvitationsAnswer,
+  type InviteAnswer,
+  type ReadInvitationAnswer,
+  type RevokeInvitationAnswer,
+  type StandInAnswer,
+} from './db/community-invitations';
 import { citizens, recordSignIn, type CitizensAnswer, type SignedInAnswer } from './db/census';
 import {
   follow,
@@ -870,6 +884,87 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
       requestId,
       accept,
       name,
+      new Date(),
+    );
+  }
+
+  // ---- Creating a community (2026-12-09): who runs it — a stand-in Oracle or an invited person ----
+
+  /**
+   * The house invites someone to run a community: `communityName` is kept for
+   * the organization to be opened with when the invitation is accepted, `email`
+   * is a note of whom it is for (never verified). Answers
+   * `{ ok: true, invitation, token }` — the token only here, once.
+   */
+  async inviteOwner(
+    wallet: unknown,
+    house: unknown,
+    communityId: unknown,
+    communityName: unknown,
+    email?: unknown,
+  ): Promise<InviteAnswer> {
+    return inviteOwner(
+      this.env.TILL_DB,
+      wallet,
+      house,
+      communityId,
+      communityName,
+      email,
+      new Date(),
+    );
+  }
+
+  /** The house reads the invitations of a community, newest first, without tokens. */
+  async communityInvitations(
+    wallet: unknown,
+    house: unknown,
+    communityId: unknown,
+  ): Promise<InvitationsAnswer> {
+    return communityInvitations(this.env.TILL_DB, wallet, house, communityId, new Date());
+  }
+
+  /** The house withdraws an invitation that is still open. */
+  async revokeInvitation(
+    wallet: unknown,
+    house: unknown,
+    invitationId: unknown,
+  ): Promise<RevokeInvitationAnswer> {
+    return revokeInvitation(this.env.TILL_DB, wallet, house, invitationId, new Date());
+  }
+
+  /** Public: what an invitation's link is for and where it stands. */
+  async readInvitation(token: unknown): Promise<ReadInvitationAnswer> {
+    return readInvitation(this.env.TILL_DB, token, new Date());
+  }
+
+  /**
+   * The signed-in wallet accepts an invitation and becomes the community's
+   * owner. Never as the house, even for an Oracle's session: there is no
+   * `house` argument. Logged.
+   */
+  async acceptInvitation(wallet: unknown, token: unknown): Promise<AcceptInvitationAnswer> {
+    return acceptInvitation(this.env.TILL_DB, wallet, token, new Date());
+  }
+
+  /**
+   * The house names an Oracle as the owner of a community for the time being
+   * (the store checks it is one). `communityName` opens the organization when
+   * it is not open yet. Logged.
+   */
+  async appointStandIn(
+    wallet: unknown,
+    house: unknown,
+    communityId: unknown,
+    oracleWallet: unknown,
+    communityName?: unknown,
+  ): Promise<StandInAnswer> {
+    return appointStandIn(
+      this.env.TILL_DB,
+      wallet,
+      house,
+      communityId,
+      oracleWallet,
+      communityName,
       new Date(),
     );
   }
