@@ -3132,9 +3132,11 @@
 .resumen-hacer .btn {
   text-decoration: none;
 }
-/* The Summary's four figures: one row where the screen has room for it. */
+/* The Summary's four figures: one row where the screen has room for it. Beside the strip, the
+   place's menu and the panel's own rail a 1280px laptop leaves the page ~608px, so a figure may
+   be as narrow as 130px (its text wraps) before the row breaks. */
 [data-face='summary'] .saldo-resumen {
-  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
 }
 /* The community's name is the crumb's and the switcher's: over the title only a reader hears it. */
 .panel-titulo [data-org-name] {

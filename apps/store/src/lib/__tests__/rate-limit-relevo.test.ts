@@ -221,6 +221,7 @@ describe('the doorman rules', () => {
       ['POST', '/api/admin/census', 'census-write'],
       ['POST', '/api/admin/prices', 'prices-desk'],
       ['GET', '/api/admin/prices', 'admin-read'],
+      ['GET', '/api/admin/communities', 'admin-communities'],
       ['GET', '/api/admin/anything/else', 'admin-read'],
       ['POST', '/api/saldo', 'saldo-write'],
       ['POST', '/api/saldo/signature', 'saldo-sign'],

@@ -84,8 +84,8 @@ const panelHref = localeHref(locale, '/panel/');
   /* Once signed in: a square per community you belong to (initials, name on
      hover), each opening the community's cover. An Oracle sees every community
      of the register. */
-  import { readBelongOrgs } from '../../lib/belong';
-  import { initialsOf, orgFromSearch } from '../../lib/panel';
+  import { readBelongOrgs } from '../../lib/belong-orgs';
+  import { initialsOf, orgFromSearch } from '../../lib/org-param';
   import { readSaldoOnce } from '../../lib/saldo-once';
   import { pageSession } from '../../lib/session-client';
 
@@ -106,12 +106,34 @@ const panelHref = localeHref(locale, '/panel/');
     return response?.ok ? response.json() : null;
   }
 
+  /* The register is read with an Oracle's key from a metered route (the doorman allows 60 reads a
+     minute per address to everything under /api/admin/), and every page asks: the answer is kept
+     for the tab for a minute, so browsing never spends the budget the admin rooms need. */
+  const KEPT = 'numinia-strip-register';
+  const KEEP_MS = 60_000;
+
+  async function kept(url: string): Promise<unknown> {
+    try {
+      const stored = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null') as { at: number; body: unknown } | null;
+      if (stored !== null && Date.now() - stored.at < KEEP_MS) return stored.body;
+    } catch {
+      /* nothing kept, or not readable: ask */
+    }
+    const body = await json(url);
+    try {
+      if (body !== null) sessionStorage.setItem(KEPT, JSON.stringify({ at: Date.now(), body }));
+    } catch {
+      /* private mode: asked again on the next page */
+    }
+    return body;
+  }
+
   async function squares(oracle: boolean): Promise<Square[]> {
     const mine = readBelongOrgs(await readSaldoOnce((input, init) => fetch(input, init))) ?? [];
     const opened = new Set(mine.map((org) => org.id));
     const own: Square[] = mine.map((org) => ({ account: org.id, name: org.name, community: null, opened: true }));
     if (!oracle) return own;
-    const register = (await json('/api/admin/communities')) as {
+    const register = (await kept('/api/admin/communities')) as {
       communities?: { id: string; name: string; team: string | null; account: string }[];
     } | null;
     const all = (register?.communities ?? []).map((entry): Square => {
