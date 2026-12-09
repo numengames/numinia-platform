@@ -151,6 +151,7 @@ const hrefs = JSON.stringify({
     <form method="dialog" data-hc-link-form>
       <h2 data-hc-link-title data-template={w.linkFor}></h2>
       <input name="link" readonly aria-label={w.copyLink} data-hc-link />
+      <p data-hc-link-until hidden></p>
       <div class="botones">
         <button type="button" data-hc-copy data-metric="house-community-copy-link">{w.copyLink}</button>
         <button type="submit" class="primario" data-metric="house-community-link-done">{w.done}</button>
@@ -458,11 +459,16 @@ const hrefs = JSON.stringify({
   /** The link dialog: the address to hand over, shown once, with «Copiar enlace». */
   const linkDialog = document.querySelector<HTMLDialogElement>('[data-hc-link-dialog]');
   const STASH = 'house-community-link';
-  function showLink(name: string, token: string): void {
+  function showLink(name: string, token: string, expiresAt?: string): void {
     if (!linkDialog) return;
     const title = linkDialog.querySelector<HTMLElement>('[data-hc-link-title]')!;
     title.textContent = say(title.dataset['template'] ?? '', { name });
     linkDialog.querySelector<HTMLInputElement>('[data-hc-link]')!.value = invitationLink(location.origin, hrefs.invite, token);
+    const until = linkDialog.querySelector<HTMLElement>('[data-hc-link-until]')!;
+    until.textContent = expiresAt
+      ? say(words['openUntil']!, { date: untilDate(expiresAt, document.documentElement.lang || 'es') })
+      : '';
+    until.hidden = !expiresAt;
     linkDialog.showModal();
   }
   linkDialog?.querySelector('[data-hc-copy]')?.addEventListener('click', (event) => {
@@ -488,7 +494,7 @@ const hrefs = JSON.stringify({
     if (!editing) return;
     const made = await inviteOwner(fetch, editing.id, editing.name, (event.currentTarget as HTMLElement).dataset['email'] ?? '');
     if (made.ok) {
-      showLink(editing.name, made.token);
+      showLink(editing.name, made.token, made.invitation.expiresAt);
       await setupOwner(editing);
     }
   });
@@ -505,13 +511,13 @@ const hrefs = JSON.stringify({
   function showStashedLink(): void {
     const stored = sessionStorage.getItem(STASH);
     if (stored === null) return;
-    let kept: { name: string; token: string } | null = null;
+    let kept: { name: string; token: string; expiresAt?: string } | null = null;
     try {
-      kept = JSON.parse(stored) as { name: string; token: string };
+      kept = JSON.parse(stored) as { name: string; token: string; expiresAt?: string };
     } catch {
       // Nothing readable was kept: the house invites again from the card.
     }
-    if (kept !== null) showLink(kept.name, kept.token);
+    if (kept !== null) showLink(kept.name, kept.token, kept.expiresAt);
   }
 
   /** A new community led by someone from outside: the invitation is made before the card, so a refusal writes nothing. */
@@ -522,7 +528,10 @@ const hrefs = JSON.stringify({
     if (!ownerActive || chosen() !== 'outside') return { ok: true, invitationId: null };
     const made = await inviteOwner(fetch, id, name, inBox<HTMLInputElement>('input[name="email"]').value);
     if (!made.ok) return { ok: false, why: made.why === 'email' ? 'email' : 'other' };
-    sessionStorage.setItem(STASH, JSON.stringify({ name, token: made.token }));
+    sessionStorage.setItem(
+      STASH,
+      JSON.stringify({ name, token: made.token, expiresAt: made.invitation.expiresAt }),
+    );
     return { ok: true, invitationId: made.invitation.id };
   }
 

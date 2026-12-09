@@ -68,7 +68,9 @@ const words = JSON.stringify({
             <p class="titulo-s" data-invitation-lead>
               {fill(t.lead, { name })}
             </p>
-            <p class="texto-2">{fill(t.until, { date: untilDate(invitation.expiresAt, locale) })}</p>
+            <p class="texto-2" data-invitation-until>
+              {fill(t.until, { date: untilDate(invitation.expiresAt, locale) })}
+            </p>
           </>
         )
       }
@@ -150,6 +152,12 @@ const words = JSON.stringify({
           done.querySelector<HTMLAnchorElement>('[data-invitation-go]')!.href =
             card.dataset['communityHref'] ?? '/';
           card.querySelector<HTMLElement>('.acciones')!.hidden = true;
+          // Once accepted, the invitation's own lines no longer hold: only «Ya llevas…» stays.
+          for (const line of card.querySelectorAll<HTMLElement>(
+            '[data-invitation-lead], [data-invitation-until]',
+          )) {
+            line.hidden = true;
+          }
           done.hidden = false;
           return;
         }
