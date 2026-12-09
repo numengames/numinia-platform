@@ -528,7 +528,7 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       zeroLabel: 'El tablero',
       zeroTitle: 'Cuatro umbrales, ocho sellos',
       zeroText:
-        'Cuatro umbrales, uno por gremio, con dos sellos cada uno: uno en el cofre de la sala y otro tras un pequeño desafío de plataformas. Con los ocho sellos se forja el avatar Cyberdog en la Forja de Numinia. Las salas están en preparación.',
+        'Cuatro umbrales, uno por gremio, con dos sellos cada uno: uno en el cofre de la sala y otro tras un pequeño desafío de plataformas. Con los ocho sellos se forja el avatar Cyberdog en la Forja de Numinia.',
       sceneLabel: 'Sesión Cero · cuatro umbrales, ocho sellos',
       sceneAria: 'El tablero de la Sesión Cero',
       hint: 'Arrastra para girar el tablero',
@@ -850,7 +850,7 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       zeroLabel: 'The board',
       zeroTitle: 'Four thresholds, eight seals',
       zeroText:
-        'Four thresholds, one per guild, with two seals each: one in the room’s chest and one behind a small platforming challenge. The eight seals are reforged into the Cyberdog avatar at the Forge of Numinia. The rooms are in preparation.',
+        'Four thresholds, one per guild, with two seals each: one in the room’s chest and one behind a small platforming challenge. The eight seals are reforged into the Cyberdog avatar at the Forge of Numinia.',
       sceneLabel: 'Session Zero · four thresholds, eight seals',
       sceneAria: 'The Session Zero board',
       hint: 'Drag to turn the board',
@@ -1166,7 +1166,7 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       zeroLabel: '盤',
       zeroTitle: '四つの門、八つの印章',
       zeroText:
-        'ギルドごとに一つ、四つの門があり、それぞれに二つの印章があります。一つは部屋の宝箱に、もう一つは小さなプラットフォームの挑戦の先に。八つの印章はヌミニアの鍛冶場で鍛え直され、サイバードッグのアバターになります。各部屋は準備中です。',
+        'ギルドごとに一つ、四つの門があり、それぞれに二つの印章があります。一つは部屋の宝箱に、もう一つは小さなプラットフォームの挑戦の先に。八つの印章はヌミニアの鍛冶場で鍛え直され、サイバードッグのアバターになります。',
       sceneLabel: 'セッションゼロ · 四つの門、八つの印章',
       sceneAria: 'セッションゼロの盤',
       hint: 'ドラッグで盤を回す',
@@ -1474,7 +1474,7 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       zeroLabel: '판',
       zeroTitle: '네 개의 문, 여덟 개의 인장',
       zeroText:
-        '길드마다 하나씩 네 개의 문이 있고, 각각 두 개의 인장이 있습니다. 하나는 방의 보물 상자에, 다른 하나는 작은 플랫폼 도전 너머에 있습니다. 여덟 개의 인장은 누미니아의 대장간에서 다시 벼려 사이버독 아바타가 됩니다. 각 방은 준비 중입니다.',
+        '길드마다 하나씩 네 개의 문이 있고, 각각 두 개의 인장이 있습니다. 하나는 방의 보물 상자에, 다른 하나는 작은 플랫폼 도전 너머에 있습니다. 여덟 개의 인장은 누미니아의 대장간에서 다시 벼려 사이버독 아바타가 됩니다.',
       sceneLabel: '세션 제로 · 네 개의 문, 여덟 개의 인장',
       sceneAria: '세션 제로의 판',
       hint: '드래그해서 판을 돌린다',
@@ -1826,7 +1826,7 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       zeroLabel: 'O tabuleiro',
       zeroTitle: 'Quatro umbrais, oito selos',
       zeroText:
-        'Quatro umbrais, um por guilda, com dois selos cada: um no baú da sala e outro depois de um pequeno desafio de plataformas. Com os oito selos forja-se o avatar Cyberdog na Forja de Numinia. As salas estão em preparação.',
+        'Quatro umbrais, um por guilda, com dois selos cada: um no baú da sala e outro depois de um pequeno desafio de plataformas. Com os oito selos forja-se o avatar Cyberdog na Forja de Numinia.',
       sceneLabel: 'Sessão Zero · quatro umbrais, oito selos',
       sceneAria: 'O tabuleiro da Sessão Zero',
       hint: 'Arraste para girar o tabuleiro',

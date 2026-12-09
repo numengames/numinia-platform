@@ -153,7 +153,9 @@ const tabIds = JSON.stringify(panels.map((panel) => panel.season.id));
                 <span>{panel.copy.units}</span>
                 <span>{seasonMinutes(panel.season)} min</span>
                 {panel.entrance ? (
-                  <span data-season-status>{z.status}</span>
+                  panel.season.adventures.some((room) => room.worldUrl === null) ? (
+                    <span data-season-status>{z.status}</span>
+                  ) : null
                 ) : (
                   <>
                     <span data-progress>
