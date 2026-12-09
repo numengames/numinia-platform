@@ -40,6 +40,11 @@ people:
     ciudad; programas como Hacktivate Mesa juntan a estudiantes de bachillerato
     con mentores de universidades y empresas para trabajar con los datos
     abiertos de la ciudad.
+# Its world, born new from an engine template (Pablo, 2026-12-09: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://city-of-mesa.numinia.com/
+  world: city-of-mesa
 image:
   src: /images/communities/city-of-mesa.webp
   alt:

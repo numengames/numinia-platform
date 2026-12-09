@@ -150,6 +150,7 @@ describe('the register on disk', () => {
       ...[
         'arcasiles',
         'backfund',
+        'city-of-mesa',
         'commit-conf',
         'cps',
         'fundacion-veron',
@@ -161,10 +162,9 @@ describe('the register on disk', () => {
       ['trgcon', 'https://trgcon.numinia.com/', 'trgcon'],
       ['vic', 'https://vic.numinia.com/', 'vic'],
     ]);
-    // City of Mesa's world is on its way (Pablo, 2026-12-04).
-    expect(REGISTER.filter((entry) => entry.sede === undefined).map((entry) => entry.id)).toEqual([
-      'city-of-mesa',
-    ]);
+    expect(REGISTER.filter((entry) => entry.sede === undefined).map((entry) => entry.id)).toEqual(
+      [],
+    );
   });
 
   it('points every ritual at a community that exists', () => {
