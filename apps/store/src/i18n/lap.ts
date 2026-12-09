@@ -4,7 +4,7 @@
  * identity option NAMES come localized from @numinia/domain, not from here.
  */
 
-import type { SupportedLocale } from '@numinia/domain';
+import type { PuzzleType, SupportedLocale } from '@numinia/domain';
 import type { SheetLabels } from '../components/lap/sheet/sheet-props';
 
 export interface LapMessages {
@@ -86,6 +86,59 @@ export interface LapMessages {
     readonly prisma: string;
     readonly enter: string;
     readonly dashboardIntro: string;
+  };
+  /** The game board on the LAP's front page («Las Puertas de Numinia», 2026-12-03). */
+  /** The video game's page (the Oracle, 2026-12-04: «no parece un videojuego»): a title screen with one line and «Jugar», the eight doors as a map, then Session Zero. */
+  readonly board: {
+    /** Above the title: the menu's name for the page. */
+    readonly eyebrow: string;
+    /** One line under the season's name: what the game is. */
+    readonly tagline: string;
+    readonly play: string;
+    /** Under «Jugar»: `{i}` order, `{name}` door. */
+    readonly playFrom: string;
+    readonly mapLabel: string;
+    readonly mapHint: string;
+    readonly zeroLabel: string;
+    readonly zeroTitle: string;
+    readonly zeroText: string;
+    readonly sceneLabel: string;
+    readonly sceneAria: string;
+    readonly hint: string;
+    readonly guide: string;
+    readonly guideText: string;
+    readonly chest: string;
+    readonly challenge: string;
+    /** An adventure's own page, drawn like a world's (/lap/seasons/<id>/). */
+    readonly adventure: {
+      readonly kind: string;
+      /** `{i}` order, `{t}` doors. */
+      readonly position: string;
+      /** Under «Entrar»: `{season}` name, `{m}` minutes. */
+      readonly line: string;
+      readonly states: Readonly<
+        Record<'done' | 'current' | 'fog' | 'locked' | 'preparing', string>
+      >;
+      readonly notes: Readonly<Record<'done' | 'current' | 'fog' | 'locked' | 'preparing', string>>;
+      readonly facts: {
+        readonly minutes: string;
+        readonly difficulty: string;
+        readonly puzzle: string;
+        readonly enters: string;
+      };
+      /** `{m}` minutes. */
+      readonly minutes: string;
+      readonly everyone: string;
+      readonly passOnly: string;
+      readonly loot: string;
+      readonly lootNote: string;
+      readonly season: string;
+      readonly prev: string;
+      readonly next: string;
+      readonly all: string;
+      readonly fogStory: string;
+    };
+    readonly puzzles: Readonly<Record<PuzzleType, string>>;
   };
   readonly stats: {
     readonly title: string;
@@ -428,6 +481,71 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
       'Los portales se cartografían con la Fase 5. El mapa llegará antes que la niebla.',
     emptyLoot: 'El botín llega con las Temporadas (Fase 3). Lo que ganes, será tuyo.',
     emptySeasons: 'Temporada I: ocho puertas abiertas a todos y un pase con el botín premium.',
+    board: {
+      eyebrow: 'Videojuego',
+      tagline: 'Ocho puertas, ocho mundos con su enigma. Crúzalas en orden y llévate su botín.',
+      play: 'Jugar',
+      playFrom: 'Empiezas en la puerta {i}: {name}',
+      mapLabel: 'Las ocho puertas',
+      mapHint: 'Toca una puerta para entrar en ella.',
+      zeroLabel: 'Lo que viene',
+      zeroTitle: 'La Sesión Cero',
+      zeroText:
+        'Antes de las puertas, cuatro umbrales, uno por gremio, con dos sellos cada uno. Con los ocho sellos te haces Ciudadano. Está en construcción.',
+      sceneLabel: 'Sesión Cero · cuatro umbrales, ocho sellos',
+      sceneAria: 'El tablero de la Sesión Cero',
+      hint: 'Arrastra para girar el tablero',
+      guide: 'Ocho sellos en cuatro umbrales',
+      guideText:
+        'Cada gremio guarda un umbral. Toca uno para ver su lema y sus dos sellos: uno está en un cofre y el otro tras un desafío.',
+      chest: 'en el cofre',
+      challenge: 'tras el desafío',
+      adventure: {
+        kind: 'Aventura',
+        position: 'Puerta {i} de {t}',
+        line: '{season} · {m} minutos · se abre en otra pestaña',
+        states: {
+          done: 'Cruzada',
+          current: 'Abierta',
+          fog: 'En la niebla',
+          locked: 'Solo con el pase',
+          preparing: 'En preparación',
+        },
+        notes: {
+          done: 'Ya la cruzaste: puedes volver cuando quieras.',
+          current: 'Está abierta: puedes entrar ahora.',
+          fog: 'Se abre cuando cruzas la puerta anterior.',
+          locked: 'Se abre con el pase de temporada.',
+          preparing: 'Su mundo aún no está listo: por ahora no se puede entrar.',
+        },
+        facts: {
+          minutes: 'Duración',
+          difficulty: 'Dificultad',
+          puzzle: 'Enigma',
+          enters: 'Quién entra',
+        },
+        minutes: '{m} minutos',
+        everyone: 'Cualquiera. Con tu wallet, cuenta tu avance.',
+        passOnly: 'Quien tiene el pase de temporada',
+        loot: 'Lo que ganas',
+        lootNote:
+          'El botín gratis es tuyo al cruzar la puerta; el dorado, si además tienes el pase.',
+        season: 'La temporada',
+        prev: 'Anterior',
+        next: 'Siguiente',
+        all: 'Ver las ocho puertas',
+        fogStory: 'Su historia se desvela cuando cruzas la puerta anterior.',
+      },
+      puzzles: {
+        hieroglyph: 'Jeroglíficos',
+        logic: 'Lógica',
+        'brain-puzzle': 'Rompecabezas',
+        'visual-acuity': 'Agudeza visual',
+        'escape-room': 'Sala de escape',
+        'easter-egg': 'Secreto escondido',
+        maze: 'Laberinto',
+      },
+    },
     season: {
       intro:
         'Ocho puertas, ocho enigmas. Cada puerta que cruzas te da su botín y destapa la siguiente. La última solo se abre con el pase de temporada, que además suma el botín dorado de todas.',
@@ -649,6 +767,72 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     emptyPortals: 'Portals are charted in Phase 5. The map arrives before the fog.',
     emptyLoot: 'Loot arrives with the Seasons (Phase 3). What you earn will be yours.',
     emptySeasons: 'Season I: eight doors open to all, and a pass with the premium rewards.',
+    board: {
+      eyebrow: 'Video game',
+      tagline:
+        'Eight doors, eight worlds, each with its enigma. Cross them in order and take their loot.',
+      play: 'Play',
+      playFrom: 'You start at door {i}: {name}',
+      mapLabel: 'The eight doors',
+      mapHint: 'Tap a door to step into it.',
+      zeroLabel: 'Coming next',
+      zeroTitle: 'Session Zero',
+      zeroText:
+        'Before the doors, four thresholds, one per guild, with two seals each. All eight seals make you a Citizen. It is under construction.',
+      sceneLabel: 'Session Zero · four thresholds, eight seals',
+      sceneAria: 'The Session Zero board',
+      hint: 'Drag to turn the board',
+      guide: 'Eight seals in four thresholds',
+      guideText:
+        'Each guild keeps a threshold. Tap one to see its motto and its two seals: one is in a chest, the other behind a challenge.',
+      chest: 'in the chest',
+      challenge: 'behind the challenge',
+      adventure: {
+        kind: 'Adventure',
+        position: 'Door {i} of {t}',
+        line: '{season} · {m} minutes · opens in a new tab',
+        states: {
+          done: 'Crossed',
+          current: 'Open',
+          fog: 'In the fog',
+          locked: 'Pass only',
+          preparing: 'In preparation',
+        },
+        notes: {
+          done: 'You crossed it: come back whenever you like.',
+          current: 'It is open: you can enter now.',
+          fog: 'It opens when you cross the door before it.',
+          locked: 'It opens with the season pass.',
+          preparing: 'Its world is not ready yet: you cannot enter it for now.',
+        },
+        facts: {
+          minutes: 'Length',
+          difficulty: 'Difficulty',
+          puzzle: 'Enigma',
+          enters: 'Who enters',
+        },
+        minutes: '{m} minutes',
+        everyone: 'Anyone. With your wallet, your progress counts.',
+        passOnly: 'Season pass holders',
+        loot: 'What you win',
+        lootNote:
+          'The free loot is yours when you cross the door; the golden one too, if you hold the pass.',
+        season: 'The season',
+        prev: 'Previous',
+        next: 'Next',
+        all: 'See the eight doors',
+        fogStory: 'Its story is revealed when you cross the door before it.',
+      },
+      puzzles: {
+        hieroglyph: 'Hieroglyphs',
+        logic: 'Logic',
+        'brain-puzzle': 'Brain puzzle',
+        'visual-acuity': 'Visual acuity',
+        'escape-room': 'Escape room',
+        'easter-egg': 'Hidden secret',
+        maze: 'Maze',
+      },
+    },
     season: {
       intro:
         'Eight doors, eight puzzles. Each door you cross gives you its reward and reveals the next. The last one opens only with the season pass, which also adds the gold reward of every door.',
@@ -866,6 +1050,70 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     emptyPortals: 'ポータルはフェーズ5で地図化されます。',
     emptyLoot: '戦利品はシーズン(フェーズ3)とともに届きます。',
     emptySeasons: 'シーズンI:誰にでも開かれた8つの扉と、プレミアム報酬付きのパス。',
+    board: {
+      eyebrow: 'ビデオゲーム',
+      tagline: '八つの扉、謎を秘めた八つの世界。順番にくぐって、その戦利品を手に入れよう。',
+      play: 'プレイ',
+      playFrom: '扉{i}から始まります：{name}',
+      mapLabel: '八つの扉',
+      mapHint: '扉をタップして中に入ろう。',
+      zeroLabel: '次に来るもの',
+      zeroTitle: 'セッション・ゼロ',
+      zeroText:
+        '扉の前に、ギルドごとに一つ、四つの敷居があり、それぞれに二つの封印があります。八つの封印を集めると市民になれます。現在制作中です。',
+      sceneLabel: 'セッションゼロ · 四つの門、八つの印章',
+      sceneAria: 'セッションゼロの盤',
+      hint: 'ドラッグで盤を回す',
+      guide: '四つの門に八つの印章',
+      guideText:
+        '各ギルドが一つの門を守ります。門を選ぶと、その銘と二つの印章が見られます。一つは宝箱に、もう一つは挑戦の先に。',
+      chest: '宝箱の中',
+      challenge: '挑戦の先',
+      adventure: {
+        kind: 'アドベンチャー',
+        position: '扉 {i} / {t}',
+        line: '{season} · {m}分 · 新しいタブで開きます',
+        states: {
+          done: '通過済み',
+          current: '開いている',
+          fog: '霧の中',
+          locked: 'パス専用',
+          preparing: '準備中',
+        },
+        notes: {
+          done: '通過済みです。いつでも戻れます。',
+          current: '開いています。今すぐ入れます。',
+          fog: '前の扉をくぐると開きます。',
+          locked: 'シーズンパスで開きます。',
+          preparing: 'この扉の世界はまだ準備中です。今は入れません。',
+        },
+        facts: {
+          minutes: '所要時間',
+          difficulty: '難易度',
+          puzzle: '謎',
+          enters: '入れる人',
+        },
+        minutes: '{m}分',
+        everyone: '誰でも。ウォレットがあれば進行が記録されます。',
+        passOnly: 'シーズンパスの保有者',
+        loot: '手に入るもの',
+        lootNote: '無料の戦利品は扉をくぐると手に入ります。金色のものはパスがあれば手に入ります。',
+        season: 'シーズン',
+        prev: '前へ',
+        next: '次へ',
+        all: '八つの扉を見る',
+        fogStory: '前の扉をくぐると、その物語が明かされます。',
+      },
+      puzzles: {
+        hieroglyph: 'ヒエログリフ',
+        logic: '論理',
+        'brain-puzzle': '頭脳パズル',
+        'visual-acuity': '視覚の鋭さ',
+        'escape-room': '脱出ゲーム',
+        'easter-egg': '隠された秘密',
+        maze: '迷路',
+      },
+    },
     season: {
       intro:
         '8つの扉、8つの謎。扉をくぐるたびに報酬が手に入り、次の扉が現れる。最後の扉はシーズンパスでのみ開き、パスはすべての扉の金の報酬も加える。',
@@ -1076,6 +1324,71 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     emptyPortals: '포털은 5단계에서 지도화됩니다.',
     emptyLoot: '전리품은 시즌(3단계)과 함께 옵니다.',
     emptySeasons: '시즌 I: 누구에게나 열린 여덟 개의 문과 프리미엄 보상이 담긴 패스.',
+    board: {
+      eyebrow: '비디오 게임',
+      tagline: '여덟 개의 문, 수수께끼를 품은 여덟 개의 세계. 차례로 통과하고 전리품을 가져가세요.',
+      play: '플레이',
+      playFrom: '{i}번 문에서 시작합니다: {name}',
+      mapLabel: '여덟 개의 문',
+      mapHint: '문을 눌러 안으로 들어가세요.',
+      zeroLabel: '다음에 올 것',
+      zeroTitle: '세션 제로',
+      zeroText:
+        '문 앞에는 길드마다 하나씩 네 개의 문턱이 있고, 각각 두 개의 봉인이 있습니다. 여덟 개의 봉인을 모으면 시민이 됩니다. 현재 제작 중입니다.',
+      sceneLabel: '세션 제로 · 네 개의 문, 여덟 개의 인장',
+      sceneAria: '세션 제로의 판',
+      hint: '드래그해서 판을 돌린다',
+      guide: '네 개의 문에 여덟 개의 인장',
+      guideText:
+        '길드마다 문 하나를 지킨다. 문을 고르면 그 문구와 두 개의 인장이 보인다. 하나는 보물 상자에, 다른 하나는 도전 너머에.',
+      chest: '보물 상자 안',
+      challenge: '도전 너머',
+      adventure: {
+        kind: '모험',
+        position: '{t}개 중 {i}번 문',
+        line: '{season} · {m}분 · 새 탭에서 열립니다',
+        states: {
+          done: '통과함',
+          current: '열림',
+          fog: '안개 속',
+          locked: '패스 전용',
+          preparing: '준비 중',
+        },
+        notes: {
+          done: '이미 통과했습니다. 언제든 다시 올 수 있습니다.',
+          current: '열려 있습니다. 지금 들어갈 수 있습니다.',
+          fog: '앞의 문을 통과하면 열립니다.',
+          locked: '시즌 패스로 열립니다.',
+          preparing: '이 문의 세계는 아직 준비되지 않았습니다. 지금은 들어갈 수 없습니다.',
+        },
+        facts: {
+          minutes: '소요 시간',
+          difficulty: '난이도',
+          puzzle: '수수께끼',
+          enters: '입장 가능',
+        },
+        minutes: '{m}분',
+        everyone: '누구나. 지갑이 있으면 진행이 기록됩니다.',
+        passOnly: '시즌 패스 보유자',
+        loot: '얻는 것',
+        lootNote:
+          '무료 전리품은 문을 통과하면 얻습니다. 황금 전리품은 패스가 있으면 함께 얻습니다.',
+        season: '시즌',
+        prev: '이전',
+        next: '다음',
+        all: '여덟 개의 문 보기',
+        fogStory: '앞의 문을 통과하면 이야기가 드러납니다.',
+      },
+      puzzles: {
+        hieroglyph: '상형문자',
+        logic: '논리',
+        'brain-puzzle': '두뇌 퍼즐',
+        'visual-acuity': '시각 예리함',
+        'escape-room': '방탈출',
+        'easter-egg': '숨겨진 비밀',
+        maze: '미로',
+      },
+    },
     season: {
       intro:
         '여덟 개의 문, 여덟 개의 수수께끼. 문을 지날 때마다 보상을 받고 다음 문이 드러난다. 마지막 문은 시즌 패스로만 열리며, 패스는 모든 문의 황금 보상도 더한다.',
@@ -1328,6 +1641,72 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     emptyPortals: 'Os portais são cartografados na Fase 5.',
     emptyLoot: 'O espólio chega com as Temporadas (Fase 3). O que você ganhar será seu.',
     emptySeasons: 'Temporada I: oito portas abertas a todos e um passe com as recompensas premium.',
+    board: {
+      eyebrow: 'Videogame',
+      tagline:
+        'Oito portas, oito mundos com seu enigma. Atravesse-as em ordem e leve o seu espólio.',
+      play: 'Jogar',
+      playFrom: 'Você começa pela porta {i}: {name}',
+      mapLabel: 'As oito portas',
+      mapHint: 'Toque numa porta para entrar nela.',
+      zeroLabel: 'O que vem por aí',
+      zeroTitle: 'A Sessão Zero',
+      zeroText:
+        'Antes das portas, quatro limiares, um por guilda, com dois selos cada. Com os oito selos você vira Cidadão. Está em construção.',
+      sceneLabel: 'Sessão Zero · quatro umbrais, oito selos',
+      sceneAria: 'O tabuleiro da Sessão Zero',
+      hint: 'Arraste para girar o tabuleiro',
+      guide: 'Oito selos em quatro umbrais',
+      guideText:
+        'Cada guilda guarda um umbral. Toque em um para ver seu lema e seus dois selos: um está num baú, o outro depois de um desafio.',
+      chest: 'no baú',
+      challenge: 'depois do desafio',
+      adventure: {
+        kind: 'Aventura',
+        position: 'Porta {i} de {t}',
+        line: '{season} · {m} minutos · abre em outra aba',
+        states: {
+          done: 'Atravessada',
+          current: 'Aberta',
+          fog: 'Na névoa',
+          locked: 'Só com o passe',
+          preparing: 'Em preparação',
+        },
+        notes: {
+          done: 'Você já a atravessou: pode voltar quando quiser.',
+          current: 'Está aberta: você pode entrar agora.',
+          fog: 'Abre quando você atravessa a porta anterior.',
+          locked: 'Abre com o passe de temporada.',
+          preparing: 'O mundo desta porta ainda não está pronto: por enquanto não dá para entrar.',
+        },
+        facts: {
+          minutes: 'Duração',
+          difficulty: 'Dificuldade',
+          puzzle: 'Enigma',
+          enters: 'Quem entra',
+        },
+        minutes: '{m} minutos',
+        everyone: 'Qualquer pessoa. Com sua wallet, seu progresso conta.',
+        passOnly: 'Quem tem o passe de temporada',
+        loot: 'O que você ganha',
+        lootNote:
+          'O espólio grátis é seu ao atravessar a porta; o dourado também, se você tiver o passe.',
+        season: 'A temporada',
+        prev: 'Anterior',
+        next: 'Próxima',
+        all: 'Ver as oito portas',
+        fogStory: 'Sua história se revela quando você atravessa a porta anterior.',
+      },
+      puzzles: {
+        hieroglyph: 'Hieróglifos',
+        logic: 'Lógica',
+        'brain-puzzle': 'Quebra-cabeça',
+        'visual-acuity': 'Acuidade visual',
+        'escape-room': 'Sala de fuga',
+        'easter-egg': 'Segredo escondido',
+        maze: 'Labirinto',
+      },
+    },
     season: {
       intro:
         'Oito portas, oito enigmas. Cada porta que você atravessa lhe dá sua recompensa e revela a seguinte. A última só se abre com o passe de temporada, que também soma a recompensa dourada de todas.',
