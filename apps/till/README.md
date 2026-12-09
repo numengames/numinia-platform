@@ -326,6 +326,9 @@ creating a world is `MIS-179`/`MIS-185`.
 | `migrations/0006_wallet_profiles.sql`        | the name and Bazar avatar a person publishes: one row per wallet, replaced on change, deleted on removal                                   |
 | `src/db/profiles.ts`                         | read one's own, upsert, delete; what an organization's members published, for its roles view                                               |
 | `src/lib/profiles.ts`                        | what numinia.com sends to publish a name and an avatar, read: 1 to 60 visible characters, no control or direction mark                     |
+| `migrations/0029_wallet_strip_layouts.sql`   | the order of each person's strip of communities and its folders: one row per wallet, replaced whole                                        |
+| `src/db/strip-layouts.ts`                    | read one's own strip, replace it (`AccountDesk.stripLayout`, `setStripLayout`)                                                             |
+| `src/lib/strip-layouts.ts`                   | what numinia.com sends to sort the strip, read: account ids and folders, each square once, 200 at most, folder names of 0 to 40 characters |
 | `src/lib/organizations.ts`                   | the house flag, the words of refusals and who holds each act, the Saldo screen's «admin»                                                   |
 | `migrations/0004_organization_roles.sql`     | owners, roles and who holds them, the house's access, each organization's log; the Team template for those founded before                  |
 | `migrations/0003_accounts_and_checkouts.sql` | wallets' accounts, organizations and members, checkouts, the poll's cursor                                                                 |
