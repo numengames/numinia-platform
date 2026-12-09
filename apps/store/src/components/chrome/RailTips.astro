@@ -37,7 +37,15 @@
     }
     clearTimeout(timer);
     owner = element;
-    tip.textContent = element.dataset['railTip'] ?? '';
+    // The name, and under it what the place is when the item says it (a community's kind).
+    tip.replaceChildren(element.dataset['railTip'] ?? '');
+    const sub = element.dataset['railTipSub'];
+    if (sub) {
+      const line = document.createElement('span');
+      line.className = 'tip-sub';
+      line.textContent = sub;
+      tip.append(line);
+    }
     tip.hidden = false;
     const place = placeTip(
       element.getBoundingClientRect(),

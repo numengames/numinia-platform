@@ -93,6 +93,10 @@ export interface AppShellMessages {
     readonly city: string;
     readonly you: string;
     readonly more: string;
+    /** A folder of squares with no name of its own. */
+    readonly folder: string;
+    /** The question a folder's rename asks. */
+    readonly folderName: string;
   };
   /** The words of the one menu beside the strip (lib/place-menu.ts). */
   readonly menu: {
@@ -210,7 +214,14 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetCard: 'Tu ficha',
     sheetSettings: 'Ajustes · aspecto e idioma',
     trail: 'Ruta',
-    strip: { label: 'Tus sitios', city: 'Numinia, la ciudad', you: 'Tú', more: 'Crear' },
+    strip: {
+      label: 'Tus sitios',
+      city: 'Numinia, la ciudad',
+      you: 'Tú',
+      more: 'Crear',
+      folder: 'Carpeta',
+      folderName: 'Nombre de la carpeta (vacío: sin nombre)',
+    },
     menu: {
       city: 'La ciudad',
       community: 'Comunidad',
@@ -325,7 +336,14 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetCard: 'Your card',
     sheetSettings: 'Settings · appearance and language',
     trail: 'Breadcrumb',
-    strip: { label: 'Your places', city: 'Numinia, the city', you: 'You', more: 'Create' },
+    strip: {
+      label: 'Your places',
+      city: 'Numinia, the city',
+      you: 'You',
+      more: 'Create',
+      folder: 'Folder',
+      folderName: 'Folder name (empty: no name)',
+    },
     menu: {
       city: 'The city',
       community: 'Community',
@@ -440,7 +458,14 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetCard: 'あなたのカード',
     sheetSettings: '設定・外観と言語',
     trail: 'パンくずリスト',
-    strip: { label: 'あなたの場所', city: 'Numinia・街', you: 'あなた', more: '作成' },
+    strip: {
+      label: 'あなたの場所',
+      city: 'Numinia・街',
+      you: 'あなた',
+      more: '作成',
+      folder: 'フォルダー',
+      folderName: 'フォルダー名（空欄で名前なし）',
+    },
     menu: {
       city: '街',
       community: 'コミュニティ',
@@ -549,7 +574,14 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetCard: '내 카드',
     sheetSettings: '설정 · 화면과 언어',
     trail: '이동 경로',
-    strip: { label: '내 장소', city: 'Numinia, 도시', you: '나', more: '만들기' },
+    strip: {
+      label: '내 장소',
+      city: 'Numinia, 도시',
+      you: '나',
+      more: '만들기',
+      folder: '폴더',
+      folderName: '폴더 이름 (비우면 이름 없음)',
+    },
     menu: {
       city: '도시',
       community: '커뮤니티',
@@ -664,7 +696,14 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetCard: 'Sua ficha',
     sheetSettings: 'Configurações · aparência e idioma',
     trail: 'Trilha de navegação',
-    strip: { label: 'Seus lugares', city: 'Numinia, a cidade', you: 'Você', more: 'Criar' },
+    strip: {
+      label: 'Seus lugares',
+      city: 'Numinia, a cidade',
+      you: 'Você',
+      more: 'Criar',
+      folder: 'Pasta',
+      folderName: 'Nome da pasta (vazio: sem nome)',
+    },
     menu: {
       city: 'A cidade',
       community: 'Comunidade',

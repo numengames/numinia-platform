@@ -1,0 +1,2 @@
+- NEW — Sort the communities in the left strip by dragging them: grab a square and drop it above or below another. Drop one on another to make a folder, rename it, open it and close it. Hover a square to see its name and what the community is.
+- UPD — The order and the folders belong to your account, so every browser and every phone shows the same strip; this browser keeps a copy so the strip paints at once.
