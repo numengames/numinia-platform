@@ -220,9 +220,10 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
      names (its community's name heads the menu, the arrow leads to its
      cover, every management link keeps it) and whether you run the community
      whose cover you are on (then what is theirs alone shows). */
-  import { readBelongOrgs } from '../../lib/belong';
+  import { readBelongOrgs } from '../../lib/belong-orgs';
   import { SWITCHED_LINES, linesOff } from '../../lib/menu-pieces';
-  import { orgFromSearch } from '../../lib/panel';
+  import { orgFromSearch } from '../../lib/org-param';
+  import { readSaldoOnce } from '../../lib/saldo-once';
   import { pageSession } from '../../lib/session-client';
 
   const menu = document.querySelector<HTMLElement>('[data-place-menu]');
@@ -297,8 +298,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
 
   pageSession().subscribe(async (session) => {
     if (!menu || session.status !== 'in') return;
-    const response = await fetch('/api/saldo', { headers: { accept: 'application/json' } }).catch(() => null);
-    const mine = readBelongOrgs(response?.ok ? await response.json() : null) ?? [];
+    const mine = readBelongOrgs(await readSaldoOnce((input, init) => fetch(input, init))) ?? [];
     if (managing) {
       // An organization with no community in the register: its own name.
       const org = asked ?? mine[0]?.id;

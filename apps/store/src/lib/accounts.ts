@@ -28,6 +28,17 @@ import {
 import { localeHref } from './app-nav';
 import type { SafeSeat } from './safe-act-gate';
 import { isVocabulary } from './panel-settings';
+import {
+  formatEuros,
+  isAccount,
+  isRecord,
+  isTextOrNull,
+  readOverview,
+  readOwnProfile,
+  type OwnProfile,
+} from './accounts-read';
+
+export { formatEuros, readOverview, readOwnProfile, type OwnProfile };
 
 // ---- The contract with the till's desk (SPEC «AccountDesk methods») -------
 
@@ -1390,16 +1401,6 @@ export function fill(template: string, values: Readonly<Record<string, string | 
 
 // ---- Money, days and months for people ------------------------------------
 
-/** Cents in a language's own way: «4,20 €», «€4.20». `-0` prints as 0. */
-export function formatEuros(cents: number, lang: string): string {
-  return new Intl.NumberFormat(lang, {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(cents === 0 ? 0 : cents / 100);
-}
-
 /** A whole-euro top-up amount: «10 €», «€10». */
 export function formatTopup(key: TopupKey, lang: string): string {
   return new Intl.NumberFormat(lang, {
@@ -1666,28 +1667,6 @@ export function vueltaParams(search: string): VueltaParams {
 }
 
 // ---- Reading the API's answers in the browser (no zod in an island) --------
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isAccount(value: unknown): value is DeskAccount {
-  return (
-    isRecord(value) &&
-    typeof value['id'] === 'string' &&
-    (value['kind'] === 'personal' || value['kind'] === 'team') &&
-    (value['name'] === null || typeof value['name'] === 'string') &&
-    typeof value['role'] === 'string' &&
-    typeof value['balanceCents'] === 'number'
-  );
-}
-
-/** GET /api/saldo: the accounts this wallet sees, or null when the body is not that. */
-export function readOverview(json: unknown): DeskAccount[] | null {
-  if (!isRecord(json) || !Array.isArray(json['accounts'])) return null;
-  const accounts = json['accounts'] as unknown[];
-  return accounts.every(isAccount) ? accounts : null;
-}
 
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
@@ -1978,32 +1957,6 @@ export type DeskProfileAnswer = { ok: true; profile: DeskProfile | null } | Desk
 
 /** `{ name, avatar }` publishes or replaces them; null stops showing them — the till deletes the row. */
 export type DeskProfileChange = { name: string; avatar: string | null } | null;
-
-/** One's own profile as GET and POST /api/profile answer it: the avatar's id (it is yours) and its face. */
-export interface OwnProfile {
-  readonly name: string;
-  readonly avatar: string | null;
-  readonly face: string | null;
-}
-
-const isTextOrNull = (value: unknown): value is string | null =>
-  value === null || typeof value === 'string';
-
-/**
- * GET or POST /api/profile, read in the browser: `{ profile }` — the three
- * fields it knows, or null when nothing is published — or null when the
- * body is not that.
- */
-export function readOwnProfile(json: unknown): { readonly profile: OwnProfile | null } | null {
-  if (!isRecord(json) || json['ok'] !== true || !('profile' in json)) return null;
-  const { profile } = json;
-  if (profile === null) return { profile: null };
-  if (!isRecord(profile)) return null;
-  const { name, avatar, face } = profile;
-  return typeof name === 'string' && isTextOrNull(avatar) && isTextOrNull(face)
-    ? { profile: { name, avatar, face } }
-    : null;
-}
 
 // ---- «El censo» (2026-10-16, STD-053): who has signed in, for the house alone ----
 
