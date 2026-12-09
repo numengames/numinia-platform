@@ -20,6 +20,7 @@ import Icon from '../../chrome/Icon.astro';
 import ListBar from '../../chrome/ListBar.astro';
 import ListHead from '../../chrome/ListHead.astro';
 import { COMMUNITY_LIMITS } from '../../../lib/community-limits';
+import { INVITATION_PATH } from '../../../lib/invitation-client';
 import { COMMUNITIES } from '../../communities/register';
 import LapShell from '../LapShell.astro';
 import '../../../styles/communities.css';
@@ -45,6 +46,7 @@ const hrefs = JSON.stringify({
   panel: localeHref(locale, '/panel/'),
   // The communities this build has a page for (the published, and locally the prepared ones it shows).
   pages: COMMUNITIES.map((community) => community.id),
+  invite: localeHref(locale, INVITATION_PATH),
 });
 ---
 
@@ -119,11 +121,39 @@ const hrefs = JSON.stringify({
         <textarea name="links" rows="3"></textarea>
         <small>{w.linksHint}</small>
       </label>
-      <label class="casilla"><input type="checkbox" name="published" /> <span>{w.visibility}</span></label>
+      <fieldset data-hc-owner hidden>
+        <legend>{w.owner}</legend>
+        <div class="lugares" data-hc-owner-choice>
+          <label class="casilla"><input type="radio" name="owner" value="oracle" checked data-metric="house-community-owner-oracle" /> <span>{w.ownerOracle}</span></label>
+          <label class="casilla"><input type="radio" name="owner" value="outside" data-metric="house-community-owner-outside" /> <span>{w.ownerOutside}</span></label>
+        </div>
+        <label data-hc-oracle-row><span>{w.oracleLabel}</span><select name="oracle" data-hc-oracle data-metric="house-community-oracle"></select></label>
+        <label data-hc-email-row hidden><span>{w.emailLabel}</span><input type="email" name="email" maxlength="254" autocomplete="off" /></label>
+        <div class="invitacion" data-hc-invitation hidden>
+          <p data-hc-invitation-line></p>
+          <div class="botones">
+            <button type="button" data-hc-revoke data-metric="house-community-invite-revoke" hidden>{w.revoke}</button>
+            <button type="button" data-hc-again data-metric="house-community-invite-again" hidden>{w.inviteAgain}</button>
+          </div>
+        </div>
+        <p data-hc-held hidden>{w.heldByOracle}</p>
+      </fieldset>
+      <label class="casilla" data-hc-published-row><input type="checkbox" name="published" /> <span>{w.visibility}</span></label>
       <p class="problema" data-hc-problem role="alert" hidden></p>
       <div class="botones">
         <button type="button" value="cancel" data-hc-cancel data-metric="house-community-cancel">{w.cancel}</button>
         <button type="submit" class="primario" data-metric="house-community-save">{w.save}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="ficha" data-hc-link-dialog>
+    <form method="dialog" data-hc-link-form>
+      <h2 data-hc-link-title data-template={w.linkFor}></h2>
+      <input name="link" readonly aria-label={w.copyLink} data-hc-link />
+      <div class="botones">
+        <button type="button" data-hc-copy data-metric="house-community-copy-link">{w.copyLink}</button>
+        <button type="submit" class="primario" data-metric="house-community-link-done">{w.done}</button>
       </div>
     </form>
   </dialog>
@@ -133,6 +163,18 @@ const hrefs = JSON.stringify({
 
 <script>
   import { COMMUNITY_LIMITS } from '../../../lib/community-limits';
+  import { loadMine } from '../../../lib/community-requests-client';
+  import {
+    appointOracle,
+    invitationLink,
+    inviteOwner,
+    loadInvitations,
+    loadOracles,
+    openOne,
+    revokeInvitation,
+    untilDate,
+    type OracleChoice,
+  } from '../../../lib/invitation-client';
   import { counterBeside } from '../../counter-dom';
   import { buildCard, cardCover, cardIcon, cardLink } from '../../../scripts/card-dom';
 
@@ -156,9 +198,13 @@ const hrefs = JSON.stringify({
   const dialog = document.querySelector<HTMLDialogElement>('[data-hc-dialog]');
   const form = document.querySelector<HTMLFormElement>('[data-hc-form]');
   const words = JSON.parse(document.getElementById('hc-words')?.textContent ?? '{}') as Record<string, string>;
-  const hrefs = JSON.parse(root?.dataset['hrefs'] ?? '{}') as { view: string; panel: string; pages?: string[] };
+  const hrefs = JSON.parse(root?.dataset['hrefs'] ?? '{}') as { view: string; panel: string; pages?: string[]; invite: string };
   let register: Register | null = null;
   let editing: Entry | null = null;
+  // «Quién la lleva»: whether the choice is on for this save, the Oracles read once, and the newest read.
+  let ownerActive = false;
+  let oracles: OracleChoice[] | null = null;
+  let ownerRead = 0;
 
   const field = <T extends HTMLElement>(name: string): T => form!.elements.namedItem(name) as unknown as T;
 
@@ -316,6 +362,170 @@ const hrefs = JSON.stringify({
     }
   }
 
+  const say = (template: string, values: Record<string, string>): string =>
+    template.replace(/\{(\w+)\}/g, (hole, key: string) => values[key] ?? hole);
+
+  const ownerBox = (): HTMLElement => form!.querySelector<HTMLElement>('[data-hc-owner]')!;
+  const inBox = <T extends HTMLElement>(selector: string): T => ownerBox().querySelector<T>(selector)!;
+  const chosen = (): string => form!.querySelector<HTMLInputElement>('input[name="owner"]:checked')?.value ?? '';
+
+  /** The oracle and email rows follow the radio: nothing chosen shows neither. */
+  function followChoice(): void {
+    const which = chosen();
+    inBox('[data-hc-oracle-row]').hidden = which !== 'oracle';
+    inBox('[data-hc-email-row]').hidden = which !== 'outside';
+    ownerActive = which !== '';
+  }
+  form?.querySelectorAll('input[name="owner"]').forEach((radio) => radio.addEventListener('change', followChoice));
+
+  /** Show the choice: read the Oracles once and fill the list, the one asking first. Hidden when they cannot be read. */
+  async function showChoice(preset: boolean): Promise<void> {
+    oracles ??= await loadOracles(fetch);
+    if (!oracles) {
+      ownerBox().hidden = true;
+      ownerActive = false;
+      return;
+    }
+    const select = inBox<HTMLSelectElement>('[data-hc-oracle]');
+    select.replaceChildren(
+      ...oracles.map((one) => {
+        const option = document.createElement('option');
+        option.value = one.wallet;
+        option.textContent = one.name;
+        return option;
+      }),
+    );
+    inBox('[data-hc-owner-choice]').hidden = false;
+    form!.querySelectorAll<HTMLInputElement>('input[name="owner"]').forEach((radio) => {
+      radio.checked = preset && radio.value === 'oracle';
+    });
+    ownerBox().hidden = false;
+    followChoice();
+  }
+
+  /** The invitation a community has, and what the house may do with it. */
+  function showInvitation(entry: Entry, line: string, kind: 'open' | 'closed', email: string): void {
+    inBox('[data-hc-owner-choice]').hidden = true;
+    inBox('[data-hc-oracle-row]').hidden = true;
+    inBox('[data-hc-email-row]').hidden = true;
+    inBox('[data-hc-invitation]').hidden = false;
+    inBox('[data-hc-invitation-line]').textContent = line;
+    inBox<HTMLButtonElement>('[data-hc-revoke]').hidden = kind !== 'open';
+    inBox<HTMLButtonElement>('[data-hc-again]').hidden = kind !== 'closed';
+    inBox<HTMLButtonElement>('[data-hc-again]').dataset['email'] = email;
+    ownerBox().hidden = false;
+    ownerBox().dataset['for'] = entry.id;
+  }
+
+  /** «Quién la lleva» for the card in the dialog: a new one chooses; an existing one shows where it stands. */
+  async function setupOwner(entry: Entry | null): Promise<void> {
+    const mine = ++ownerRead;
+    ownerActive = false;
+    ownerBox().hidden = true;
+    inBox('[data-hc-invitation]').hidden = true;
+    inBox('[data-hc-held]').hidden = true;
+    form!.querySelector<HTMLElement>('[data-hc-published-row]')!.hidden = entry === null;
+    if (entry === null) {
+      await showChoice(true);
+      return;
+    }
+    const [sheet, list] = await Promise.all([loadMine(fetch, entry.id), loadInvitations(fetch, entry.id)]);
+    if (mine !== ownerRead || sheet.at !== 'ready') return;
+    const standing = sheet.mine.standing;
+    if (standing.hasOwner && standing.heldByStandIn !== true) return;
+    if (standing.hasOwner) {
+      inBox('[data-hc-owner-choice]').hidden = true;
+      inBox('[data-hc-oracle-row]').hidden = true;
+      inBox('[data-hc-email-row]').hidden = true;
+      inBox('[data-hc-held]').hidden = false;
+      ownerBox().hidden = false;
+      return;
+    }
+    const open = list ? openOne(list) : undefined;
+    const last = open ?? list?.[0];
+    if (!last) {
+      await showChoice(false);
+    } else if (open) {
+      const date = untilDate(open.expiresAt, document.documentElement.lang || 'es');
+      showInvitation(entry, say(words['openUntil']!, { date }), 'open', open.email ?? '');
+      inBox('[data-hc-revoke]').dataset['id'] = open.id;
+    } else {
+      const said = last.state === 'revoked' ? 'invRevoked' : last.state === 'accepted' ? 'invAccepted' : 'invExpired';
+      showInvitation(entry, words[said]!, 'closed', last.email ?? '');
+    }
+  }
+
+  /** The link dialog: the address to hand over, shown once, with «Copiar enlace». */
+  const linkDialog = document.querySelector<HTMLDialogElement>('[data-hc-link-dialog]');
+  const STASH = 'house-community-link';
+  function showLink(name: string, token: string): void {
+    if (!linkDialog) return;
+    const title = linkDialog.querySelector<HTMLElement>('[data-hc-link-title]')!;
+    title.textContent = say(title.dataset['template'] ?? '', { name });
+    linkDialog.querySelector<HTMLInputElement>('[data-hc-link]')!.value = invitationLink(location.origin, hrefs.invite, token);
+    linkDialog.showModal();
+  }
+  linkDialog?.querySelector('[data-hc-copy]')?.addEventListener('click', (event) => {
+    const input = linkDialog.querySelector<HTMLInputElement>('[data-hc-link]')!;
+    input.select();
+    const button = event.currentTarget as HTMLButtonElement;
+    void navigator.clipboard?.writeText(input.value).then(() => {
+      const was = button.textContent;
+      button.textContent = words['copied']!;
+      setTimeout(() => (button.textContent = was), 1800);
+    });
+  });
+  linkDialog?.addEventListener('close', () => {
+    sessionStorage.removeItem(STASH);
+    void load();
+  });
+
+  inBox<HTMLButtonElement>('[data-hc-revoke]').addEventListener('click', async (event) => {
+    const id = (event.currentTarget as HTMLElement).dataset['id'] ?? '';
+    if (await revokeInvitation(fetch, id)) await setupOwner(editing);
+  });
+  inBox<HTMLButtonElement>('[data-hc-again]').addEventListener('click', async (event) => {
+    if (!editing) return;
+    const made = await inviteOwner(fetch, editing.id, editing.name, (event.currentTarget as HTMLElement).dataset['email'] ?? '');
+    if (made.ok) {
+      showLink(editing.name, made.token);
+      await setupOwner(editing);
+    }
+  });
+
+  /** After the card is saved: an Oracle chosen is put in charge. Says whether it failed. An invitation was made before the card (see `inviteFirst`). */
+  async function placeOwner(id: string, name: string): Promise<{ failed: boolean }> {
+    if (!ownerActive || chosen() !== 'oracle') return { failed: false };
+    const wallet = inBox<HTMLSelectElement>('[data-hc-oracle]').value;
+    return { failed: !(await appointOracle(fetch, id, name, wallet)) };
+  }
+
+  // The link must outlive the page: on a local install saving a card writes a file, and the dev server reloads the page
+  // right after. The link waits in this tab's session storage from the moment it is made until its dialog is closed.
+  function showStashedLink(): void {
+    const stored = sessionStorage.getItem(STASH);
+    if (stored === null) return;
+    let kept: { name: string; token: string } | null = null;
+    try {
+      kept = JSON.parse(stored) as { name: string; token: string };
+    } catch {
+      // Nothing readable was kept: the house invites again from the card.
+    }
+    if (kept !== null) showLink(kept.name, kept.token);
+  }
+
+  /** A new community led by someone from outside: the invitation is made before the card, so a refusal writes nothing. */
+  async function inviteFirst(
+    id: string,
+    name: string,
+  ): Promise<{ ok: true; invitationId: string | null } | { ok: false; why: 'email' | 'other' }> {
+    if (!ownerActive || chosen() !== 'outside') return { ok: true, invitationId: null };
+    const made = await inviteOwner(fetch, id, name, inBox<HTMLInputElement>('input[name="email"]').value);
+    if (!made.ok) return { ok: false, why: made.why === 'email' ? 'email' : 'other' };
+    sessionStorage.setItem(STASH, JSON.stringify({ name, token: made.token }));
+    return { ok: true, invitationId: made.invitation.id };
+  }
+
   function open(entry: Entry | null): void {
     if (!form || !dialog) return;
     editing = entry;
@@ -337,6 +547,7 @@ const hrefs = JSON.stringify({
     });
     form.querySelector<HTMLElement>('[data-hc-problem]')!.hidden = true;
     dialog.showModal();
+    void setupOwner(entry);
   }
 
   form?.addEventListener('submit', async (event) => {
@@ -363,6 +574,12 @@ const hrefs = JSON.stringify({
       links,
       published: field<HTMLInputElement>('published').checked,
     };
+    const invited = editing === null ? await inviteFirst(body.id, body.name) : { ok: true as const, invitationId: null };
+    if (!invited.ok) {
+      problem.textContent = words['inviteFailed']!;
+      problem.hidden = false;
+      return;
+    }
     const response = await fetch(api.write, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -374,12 +591,19 @@ const hrefs = JSON.stringify({
       archive?: { state: string; problem?: string };
     } | null;
     if (!response?.ok || answer?.ok !== true) {
-      problem.textContent = answer?.problem ?? String(response?.status ?? 'red');
+      // Nothing was written: the invitation made for it is withdrawn.
+      if (invited.invitationId !== null) {
+        sessionStorage.removeItem(STASH);
+        await revokeInvitation(fetch, invited.invitationId);
+      }
+      problem.textContent = answer?.problem === 'owner' ? words['needsOwner']! : (answer?.problem ?? String(response?.status ?? 'red'));
       problem.hidden = false;
       return;
     }
     dialog?.close();
     history.replaceState(null, '', `#c-${body.id}`);
+    // The card is saved: an Oracle chosen is put in charge, and an invitation's link opens apart.
+    const placed = await placeOwner(body.id, body.name);
     await load();
     // The card is saved either way; say when its archive repository could not be made.
     const archive = answer.archive;
@@ -390,18 +614,26 @@ const hrefs = JSON.stringify({
         note.hidden = false;
       }
     }
+    if (placed.failed) {
+      const note = root?.querySelector<HTMLElement>('[data-hc-state]');
+      if (note) {
+        note.textContent = `${body.name} · ${words['ownerFailed']!}`;
+        note.hidden = false;
+      }
+    }
+    showStashedLink();
     document.getElementById(`c-${body.id}`)?.scrollIntoView({ block: 'center' });
   });
   document.querySelector('[data-hc-cancel]')?.addEventListener('click', () => dialog?.close());
   document.querySelector('[data-hc-new]')?.addEventListener('click', () => open(null));
 
   const signedIn = (): boolean => document.documentElement.dataset['session'] === 'in';
-  if (signedIn()) void load();
+  if (signedIn()) void load().then(showStashedLink);
   else {
     const watcher = new MutationObserver(() => {
       if (!signedIn()) return;
       watcher.disconnect();
-      void load();
+      void load().then(showStashedLink);
     });
     watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-session'] });
   }
@@ -584,7 +816,8 @@ const hrefs = JSON.stringify({
   .ficha label[hidden] {
     display: none;
   }
-  .ficha input:not([type='checkbox']),
+  .ficha input:not([type='checkbox']):not([type='radio']),
+  .ficha select,
   .ficha textarea {
     padding: var(--s2) var(--s3);
     background: var(--superficie);
@@ -592,6 +825,21 @@ const hrefs = JSON.stringify({
     border: 1px solid var(--linea);
     border-radius: var(--radio-control);
     font: inherit;
+  }
+  .ficha fieldset[hidden],
+  .ficha [hidden] {
+    display: none;
+  }
+  .ficha .invitacion {
+    display: grid;
+    gap: var(--s2);
+  }
+  .ficha .invitacion p,
+  .ficha fieldset p {
+    margin: 0;
+  }
+  .ficha .botones button {
+    min-height: 40px;
   }
   .ficha small {
     color: var(--texto-2);

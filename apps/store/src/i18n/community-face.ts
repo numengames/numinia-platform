@@ -61,6 +61,8 @@ export interface CommunityFaceWords {
   readonly visibilityPrepared: string;
   readonly publish: string;
   readonly unpublish: string;
+  /** Publishing refused: a community is published once someone runs it (D-133). */
+  readonly needsOwner: string;
   /** Closing (D-131): the trash, then the erasing, then the books. `{trashDays}`, `{years}` and `{refundDays}` are filled from the named terms. */
   readonly closeTitle: string;
   readonly closeText: string;
@@ -146,6 +148,7 @@ const ES: CommunityFaceWords = {
   visibilityPrepared: 'Preparada: no sale en la ciudad; solo la casa la ve.',
   publish: 'Publicar',
   unpublish: 'Pasar a preparada',
+  needsOwner: 'Una comunidad se publica cuando tiene quien la lleve.',
   closeTitle: 'Cerrar esta comunidad',
   closeText: 'Cerrar una comunidad tiene tres fases:',
   closePhase1:
@@ -226,6 +229,7 @@ const EN: CommunityFaceWords = {
   visibilityPrepared: 'Prepared: it does not show in the city; only the house sees it.',
   publish: 'Publish',
   unpublish: 'Make it prepared',
+  needsOwner: 'A community is published once someone runs it.',
   closeTitle: 'Close this community',
   closeText: 'Closing a community has three phases:',
   closePhase1:
@@ -305,6 +309,7 @@ const JA: CommunityFaceWords = {
   visibilityPrepared: '準備中：街には表示されず、運営だけが見られます。',
   publish: '公開する',
   unpublish: '準備中に戻す',
+  needsOwner: 'コミュニティは運営する人が決まってから公開されます。',
   closeTitle: 'このコミュニティを閉鎖',
   closeText: 'コミュニティの閉鎖には3つの段階があります：',
   closePhase1:
@@ -382,6 +387,7 @@ const KO: CommunityFaceWords = {
   visibilityPrepared: '준비 중: 도시에 보이지 않고 운영진만 봅니다.',
   publish: '공개하기',
   unpublish: '준비 중으로 돌리기',
+  needsOwner: '커뮤니티는 운영하는 사람이 생기면 공개됩니다.',
   closeTitle: '이 커뮤니티 폐쇄',
   closeText: '커뮤니티 폐쇄는 세 단계입니다:',
   closePhase1:
@@ -459,6 +465,7 @@ const PT_BR: CommunityFaceWords = {
   visibilityPrepared: 'Preparada: não aparece na cidade; só a casa a vê.',
   publish: 'Publicar',
   unpublish: 'Voltar a preparada',
+  needsOwner: 'Uma comunidade é publicada quando tem quem a leve.',
   closeTitle: 'Encerrar esta comunidade',
   closeText: 'Encerrar uma comunidade tem três fases:',
   closePhase1:

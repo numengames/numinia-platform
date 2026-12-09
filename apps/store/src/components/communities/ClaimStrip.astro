@@ -8,7 +8,10 @@
  * opens one small dialog with one optional line, up to 280 characters, and
  * POSTs the ask; the strip then says it was asked. Nothing is sent to anybody:
  * the community sees it in «Peticiones». A community the desk still holds with
- * no owner shows no strip at all.
+ * no owner shows no strip at all. A community an Oracle holds for the time
+ * being (a stand-in, creating a community 2026-12-09) offers one more button,
+ * «¿Es tu comunidad? Escríbenos»: the same dialog, a claim, which reaches the
+ * house and, accepted, hands the community over.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { COMMUNITY_REQUESTS_UI } from '../../i18n/community-requests';
@@ -46,6 +49,15 @@ const back = signInHref(locale, `/communities/${communityId}/`);
     hidden
   >
     {t.joinCta}
+  </button>
+  <button
+    type="button"
+    class="btn btn-fantasma"
+    data-metric="community-claim-open"
+    data-claim-ask="claim"
+    hidden
+  >
+    {t.claimCta}
   </button>
 
   <dialog class="peticion-dialogo" data-claim-dialog aria-labelledby="peticion-titulo">
@@ -95,6 +107,7 @@ const back = signInHref(locale, `/communities/${communityId}/`);
   import { loadFields } from '../../lib/community-fields-client';
   import {
     loadMine,
+    offersClaim,
     sendRequest,
     stripFace,
     type Mine,
@@ -123,18 +136,30 @@ const back = signInHref(locale, `/communities/${communityId}/`);
     let busy = false;
     // Only the newest read may paint.
     let asked = 0;
+    // What the open dialog asks: to enter, or to write to the house.
+    let kind: 'join' | 'claim' = 'join';
+    // Whether the community is held by an Oracle for the time being, as the last read said.
+    let offered = false;
+    const title = pick<HTMLElement>('[data-claim-title]');
 
     /** One face at a time: the sentence and its button; nothing when there is nothing to ask. */
     const show = (face: 'join' | 'sent' | 'none' | 'out', said = ''): void => {
       faces.forEach((p) => (p.hidden = p.dataset['claimFace'] !== (face === 'out' ? 'join' : face)));
       sent.textContent = said;
       signIn.hidden = face !== 'out';
-      asks.forEach((button) => (button.hidden = button.dataset['claimAsk'] !== face));
+      asks.forEach(
+        (button) =>
+          (button.hidden = !(
+            face === 'join' &&
+            (button.dataset['claimAsk'] === 'join' || offered)
+          )),
+      );
       root.hidden = face === 'none';
     };
 
     const paint = (mine: Mine): void => {
       const face = stripFace(mine);
+      offered = offersClaim(mine);
       if (face.face === 'sent') {
         show('sent', face.kind === 'claim' ? words.sentClaim : words.sentJoin);
       } else {
@@ -146,7 +171,10 @@ const back = signInHref(locale, `/communities/${communityId}/`);
     const answered = (sheet: MineSheet): void => {
       if (sheet.at === 'ready') paint(sheet.mine);
       // Signed out, or a store without this door: the strip is what it was, the way to sign in.
-      else show('out');
+      else {
+        offered = false;
+        show('out');
+      }
     };
 
     const read = async (): Promise<void> => {
@@ -162,14 +190,20 @@ const back = signInHref(locale, `/communities/${communityId}/`);
       else note.setAttribute('aria-invalid', 'true');
     };
 
-    const open = (): void => {
+    const open = (ask: 'join' | 'claim'): void => {
+      kind = ask;
+      title.textContent = ask === 'claim' ? words.claimDialog : words.joinDialog;
       note.value = '';
       sayProblem(null);
       dialog.showModal();
       note.focus();
     };
 
-    asks.forEach((button) => button.addEventListener('click', open));
+    asks.forEach((button) =>
+      button.addEventListener('click', () =>
+        open(button.dataset['claimAsk'] === 'claim' ? 'claim' : 'join'),
+      ),
+    );
     cancel.addEventListener('click', () => dialog.close());
 
     form.addEventListener('submit', (event) => {
@@ -177,7 +211,7 @@ const back = signInHref(locale, `/communities/${communityId}/`);
       if (busy) return;
       busy = true;
       send.disabled = true;
-      void sendRequest(fetch, community, 'join', note.value).then((result) => {
+      void sendRequest(fetch, community, kind, note.value).then((result) => {
         busy = false;
         send.disabled = false;
         if (result.ok) {

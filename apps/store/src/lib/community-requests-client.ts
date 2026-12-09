@@ -71,9 +71,10 @@ export function readEntry(value: unknown): DeskCommunityRequestEntry | null {
 
 function readStanding(value: unknown): DeskCommunityStanding | undefined {
   if (!isRecord(value)) return undefined;
-  const { member, hasOwner } = value;
+  const { member, hasOwner, heldByStandIn } = value;
   if (typeof member !== 'boolean' || typeof hasOwner !== 'boolean') return undefined;
-  return { member, hasOwner };
+  // Absent from an older till: nobody is told «Escríbenos» then.
+  return { member, hasOwner, ...(heldByStandIn === true ? { heldByStandIn: true } : {}) };
 }
 
 function readList<T>(value: unknown, one: (item: unknown) => T | null): T[] | null {
@@ -140,6 +141,16 @@ export function stripFace(mine: Mine): StripFace {
   if (open('claim')) return { face: 'sent', kind: 'claim' };
   if (open('join')) return { face: 'sent', kind: 'join' };
   return { face: mine.standing.hasOwner ? 'join' : 'claim' };
+}
+
+/**
+ * Whether the strip also offers «¿Es tu comunidad? Escríbenos»: the community is
+ * held by an Oracle for the time being (a stand-in), the person is not a member
+ * and has no claim already open. The ask is a `claim`, which reaches the house.
+ */
+export function offersClaim(mine: Mine): boolean {
+  if (mine.standing.member || mine.standing.heldByStandIn !== true) return false;
+  return !mine.requests.some((request) => request.kind === 'claim' && request.state === 'open');
 }
 
 export type Sent =

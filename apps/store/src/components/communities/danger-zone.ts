@@ -67,13 +67,25 @@ async function card(id: string): Promise<Card | null> {
 }
 
 async function send(method: 'PATCH' | 'DELETE', body: unknown): Promise<boolean> {
+  return (await sendWhy(method, body)) === 'ok';
+}
+
+/** The same ask, saying why it was refused when the house's gate said so: `owner` (D-133) or any other. */
+async function sendWhy(
+  method: 'PATCH' | 'DELETE',
+  body: unknown,
+): Promise<'ok' | 'owner' | 'failed'> {
   const response = await fetch(API, {
     method,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   }).catch(() => null);
-  const answer = (await response?.json().catch(() => null)) as { ok?: boolean } | null;
-  return response?.ok === true && answer?.ok === true;
+  const answer = (await response?.json().catch(() => null)) as {
+    ok?: boolean;
+    problem?: string;
+  } | null;
+  if (response?.ok === true && answer?.ok === true) return 'ok';
+  return answer?.problem === 'owner' ? 'owner' : 'failed';
 }
 
 /**
@@ -294,10 +306,10 @@ export async function drawDangerZone(
   flip.addEventListener('click', () => {
     flip.disabled = true;
     status.hidden = true;
-    void send('PATCH', { id: found.id, published: !published }).then((done) => {
+    void sendWhy('PATCH', { id: found.id, published: !published }).then((done) => {
       flip.disabled = false;
-      if (!done) {
-        status.textContent = words.failed;
+      if (done !== 'ok') {
+        status.textContent = done === 'owner' ? words.needsOwner : words.failed;
         status.hidden = false;
         return;
       }

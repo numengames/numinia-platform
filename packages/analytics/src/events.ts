@@ -406,3 +406,15 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - A world's page, «Sobre este mundo» (the button is drawn only for who may): `world-description-edit`
 //   opens the form in place (card in two languages, description); `world-description-save`,
 //   `world-description-cancel`.
+
+// ---- Creating a community (2026-12-09): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`.
+// - The house's «Nueva comunidad» form, «Quién la lleva»: `house-community-owner-oracle` and
+//   `house-community-owner-outside` (the two choices), `house-community-oracle` (which Oracle);
+//   on a prepared community with an invitation: `house-community-invite-revoke` («Anular»),
+//   `house-community-invite-again` («Invitar de nuevo»); the link's own dialog:
+//   `house-community-copy-link` («Copiar enlace») and `house-community-link-done`.
+// - The invitation's page, /invitacion/?t=…: `invitation-sign-in` (signed out), `invitation-accept`
+//   and, once accepted, `invitation-go` (to the community).
+// - A community an Oracle holds for the time being: its strip also offers «¿Es tu comunidad?
+//   Escríbenos», which keeps `community-claim-open` (a claim that reaches the house).

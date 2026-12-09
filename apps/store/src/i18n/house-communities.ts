@@ -32,6 +32,27 @@ export interface HouseCommunitiesMessages {
   readonly saved: string;
   readonly localOnly: string;
   readonly empty: string;
+  /** «Quién la lleva»: who runs a community the house prepared. */
+  readonly owner: string;
+  readonly ownerOracle: string;
+  readonly ownerOutside: string;
+  readonly oracleLabel: string;
+  readonly emailLabel: string;
+  readonly makeLink: string;
+  readonly linkFor: string;
+  readonly copyLink: string;
+  readonly copied: string;
+  readonly revoke: string;
+  readonly inviteAgain: string;
+  readonly openUntil: string;
+  readonly invRevoked: string;
+  readonly invExpired: string;
+  readonly invAccepted: string;
+  readonly heldByOracle: string;
+  readonly needsOwner: string;
+  readonly ownerFailed: string;
+  readonly done: string;
+  readonly inviteFailed: string;
 }
 
 export const HOUSE_COMMUNITIES_UI: Record<SupportedLocale, HouseCommunitiesMessages> = {
@@ -64,6 +85,27 @@ export const HOUSE_COMMUNITIES_UI: Record<SupportedLocale, HouseCommunitiesMessa
     localOnly:
       'Solo en la web local: guardar escribe la ficha en el registro y sale en el próximo PR.',
     empty: 'No se pudo leer el registro.',
+    owner: 'Quién la lleva',
+    ownerOracle: 'Un Oráculo',
+    ownerOutside: 'Una persona de fuera',
+    oracleLabel: 'Oráculo',
+    emailLabel: 'Correo (opcional)',
+    makeLink: 'Crear enlace',
+    linkFor: 'Enlace para llevar {name}',
+    copyLink: 'Copiar enlace',
+    copied: 'Copiado',
+    revoke: 'Anular',
+    inviteAgain: 'Invitar de nuevo',
+    openUntil: 'Invitación abierta hasta el {date}',
+    invRevoked: 'Invitación anulada',
+    invExpired: 'Invitación caducada',
+    invAccepted: 'Invitación aceptada',
+    heldByOracle: 'La lleva un Oráculo, de momento.',
+    needsOwner: 'Una comunidad se publica cuando tiene quien la lleve.',
+    ownerFailed:
+      'La comunidad está guardada, pero no se pudo dejar a nadie al cargo. Ábrela y vuelve a probar.',
+    done: 'Hecho',
+    inviteFailed: 'No se pudo crear la invitación. Revisa el correo.',
   },
   en: {
     title: 'Communities',
@@ -94,6 +136,27 @@ export const HOUSE_COMMUNITIES_UI: Record<SupportedLocale, HouseCommunitiesMessa
     localOnly:
       'Local site only: saving writes the card into the register and ships with the next PR.',
     empty: 'The register could not be read.',
+    owner: 'Who runs it',
+    ownerOracle: 'An Oracle',
+    ownerOutside: 'Someone from outside',
+    oracleLabel: 'Oracle',
+    emailLabel: 'Email (optional)',
+    makeLink: 'Create link',
+    linkFor: 'Link to run {name}',
+    copyLink: 'Copy link',
+    copied: 'Copied',
+    revoke: 'Withdraw',
+    inviteAgain: 'Invite again',
+    openUntil: 'Invitation open until {date}',
+    invRevoked: 'Invitation withdrawn',
+    invExpired: 'Invitation expired',
+    invAccepted: 'Invitation accepted',
+    heldByOracle: 'An Oracle runs it for now.',
+    needsOwner: 'A community is published once someone runs it.',
+    ownerFailed:
+      'The community is saved, but nobody could be put in charge. Open it and try again.',
+    done: 'Done',
+    inviteFailed: 'The invitation could not be made. Check the email.',
   },
   ja: {
     title: 'コミュニティ',
@@ -123,6 +186,27 @@ export const HOUSE_COMMUNITIES_UI: Record<SupportedLocale, HouseCommunitiesMessa
     saved: '保存しました。',
     localOnly: 'ローカルのみ：保存すると登録に書き込まれ、次のPRで公開されます。',
     empty: '登録を読み込めませんでした。',
+    owner: '運営する人',
+    ownerOracle: 'オラクル',
+    ownerOutside: '外部の人',
+    oracleLabel: 'オラクル',
+    emailLabel: 'メール（任意）',
+    makeLink: 'リンクを作る',
+    linkFor: '{name} を運営するためのリンク',
+    copyLink: 'リンクをコピー',
+    copied: 'コピーしました',
+    revoke: '取り消す',
+    inviteAgain: 'もう一度招待する',
+    openUntil: '招待は {date} まで有効',
+    invRevoked: '招待は取り消されました',
+    invExpired: '招待の期限が切れました',
+    invAccepted: '招待は承認されました',
+    heldByOracle: '今のところオラクルが運営しています。',
+    needsOwner: 'コミュニティは運営する人が決まってから公開されます。',
+    ownerFailed:
+      'コミュニティは保存されましたが、運営者を決められませんでした。開いてもう一度お試しください。',
+    done: '完了',
+    inviteFailed: '招待を作成できませんでした。メールをご確認ください。',
   },
   ko: {
     title: '커뮤니티',
@@ -151,6 +235,26 @@ export const HOUSE_COMMUNITIES_UI: Record<SupportedLocale, HouseCommunitiesMessa
     saved: '저장했습니다.',
     localOnly: '로컬 사이트 전용: 저장하면 등록부에 기록되고 다음 PR로 나갑니다.',
     empty: '등록부를 읽을 수 없습니다.',
+    owner: '운영하는 사람',
+    ownerOracle: '오라클',
+    ownerOutside: '외부 사람',
+    oracleLabel: '오라클',
+    emailLabel: '이메일(선택)',
+    makeLink: '링크 만들기',
+    linkFor: '{name} 운영 링크',
+    copyLink: '링크 복사',
+    copied: '복사됨',
+    revoke: '취소',
+    inviteAgain: '다시 초대',
+    openUntil: '초대는 {date}까지 유효합니다',
+    invRevoked: '초대가 취소되었습니다',
+    invExpired: '초대가 만료되었습니다',
+    invAccepted: '초대가 수락되었습니다',
+    heldByOracle: '지금은 오라클이 운영합니다.',
+    needsOwner: '커뮤니티는 운영하는 사람이 생기면 공개됩니다.',
+    ownerFailed: '커뮤니티는 저장되었지만 운영자를 정하지 못했습니다. 열어서 다시 시도하세요.',
+    done: '완료',
+    inviteFailed: '초대를 만들 수 없습니다. 이메일을 확인하세요.',
   },
   'pt-br': {
     title: 'Comunidades',
@@ -180,5 +284,26 @@ export const HOUSE_COMMUNITIES_UI: Record<SupportedLocale, HouseCommunitiesMessa
     saved: 'Salvo.',
     localOnly: 'Só no site local: salvar escreve a ficha no registro e sai no próximo PR.',
     empty: 'Não foi possível ler o registro.',
+    owner: 'Quem a leva',
+    ownerOracle: 'Um Oráculo',
+    ownerOutside: 'Uma pessoa de fora',
+    oracleLabel: 'Oráculo',
+    emailLabel: 'E-mail (opcional)',
+    makeLink: 'Criar link',
+    linkFor: 'Link para levar {name}',
+    copyLink: 'Copiar link',
+    copied: 'Copiado',
+    revoke: 'Anular',
+    inviteAgain: 'Convidar de novo',
+    openUntil: 'Convite aberto até {date}',
+    invRevoked: 'Convite anulado',
+    invExpired: 'Convite expirado',
+    invAccepted: 'Convite aceito',
+    heldByOracle: 'Um Oráculo a leva, por enquanto.',
+    needsOwner: 'Uma comunidade é publicada quando tem quem a leve.',
+    ownerFailed:
+      'A comunidade foi salva, mas ninguém pôde ser deixado no comando. Abra-a e tente de novo.',
+    done: 'Pronto',
+    inviteFailed: 'Não foi possível criar o convite. Confira o e-mail.',
   },
 };

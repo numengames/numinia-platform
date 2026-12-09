@@ -38,6 +38,7 @@ import { sessionAsker } from '../../../lib/auth/session-wallet';
 import { closureCard, mayRemoveFromRegister } from '../../../lib/community-closure';
 import { readClosedFile, writeClosedFile } from '../../../lib/community-closed-file';
 import { closureOf, openClosure, undoClosure } from '../../../lib/community-closure-door';
+import { mayPublish, ownerStateOf } from '../../../lib/community-publish-gate';
 import { PLACES, PLACE_IDS, parseCommunity, type PlaceId } from '../../../lib/communities';
 import { runtimeBinding } from '../../../lib/runtime-env';
 import { logEvent } from '../../../lib/telemetry';
@@ -217,9 +218,9 @@ async function houseAsker(cookie: string | undefined): Promise<Asker | Response>
   return asker?.house === true ? asker : json({ ok: false }, 403);
 }
 
-async function guard(cookie: string | undefined): Promise<Response | null> {
-  const found = await houseAsker(cookie);
-  return found instanceof Response ? found : null;
+/** D-133 (2026-12-09): a community is published only once it has its owner — an invited person or an Oracle named for the time being. */
+async function mayPublishNow(asker: Asker, id: string): Promise<boolean> {
+  return mayPublish(await ownerStateOf(desk(), asker.wallet, id));
 }
 
 /** The encounter files of a community: `rituals/<file>.md` whose `community:` names it. */
@@ -297,14 +298,21 @@ export const GET: APIRoute = async ({ cookies, url }) => {
 };
 
 export const POST: APIRoute = async ({ cookies, request }) => {
-  const refused = await guard(cookies.get(SESSION_COOKIE)?.value);
-  if (refused) return refused;
+  const asker = await houseAsker(cookies.get(SESSION_COOKIE)?.value);
+  if (asker instanceof Response) return asker;
   const card = readCard(await request.json().catch(() => null));
   if (typeof card === 'string') return json({ ok: false, problem: card }, 400);
   const io = await disk();
   const exists = (await io.readdir(io.dir)).includes(`${card.id}.md`);
   if (card.create === exists)
     return json({ ok: false, problem: card.create ? 'taken' : 'unknown' }, 409);
+  // D-133: a card is written published only when its community has an owner.
+  const wasPublished = exists
+    ? parseCommunity(card.id, (await io.read(card.id)).doc.toJS()).visibility === 'public'
+    : false;
+  if (card.published && !wasPublished && !(await mayPublishNow(asker, card.id))) {
+    return json({ ok: false, problem: 'owner' }, 409);
+  }
   if (!exists) {
     const fresh = {
       name: card.name,
@@ -458,6 +466,9 @@ export const PATCH: APIRoute = async ({ cookies, request }) => {
     return json({ ok: false, problem: 'founder' }, 409);
   const standing = await closureOf(desk(), asker.house, id, logEvent);
   if (standing.ok && standing.value !== null) return json({ ok: false, problem: 'closed' }, 409);
+  if (raw['published'] && !(await mayPublishNow(asker, id))) {
+    return json({ ok: false, problem: 'owner' }, 409);
+  }
   await setVisibility(io, id, raw['published']);
   return json({ ok: true, id, published: raw['published'] });
 };
