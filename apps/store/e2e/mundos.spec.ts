@@ -87,6 +87,20 @@ test.beforeAll(async () => {
   await waitUntilAnswering(`${origin}/api/auth/session`);
 });
 
+/**
+ * The doorman counts the admin read per address (60 a minute), and one server answers every test of
+ * this file: the room's reads, the world pages' server card and the sign-in checks add up to the
+ * limit, and the last test of the file was the one refused. Each test comes from its own address
+ * (the header the edge would set), so what one test reads never eats what the next one is owed.
+ */
+let callers = 0;
+test.beforeEach(async ({ context }) => {
+  callers += 1;
+  await context.setExtraHTTPHeaders({
+    'cf-connecting-ip': `10.${(callers >> 16) & 255}.${(callers >> 8) & 255}.${callers & 255}`,
+  });
+});
+
 test.afterAll(async () => {
   const stopping = server;
   if (stopping === undefined) return;
