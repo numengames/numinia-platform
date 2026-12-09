@@ -108,7 +108,7 @@ const panel = (page: Page) => page.locator('[data-org-panel]');
 const section = (page: Page) => page.locator('[data-settings-terms]');
 
 async function openSettings(page: Page, org = NUMEN, path = '/es/panel/ajustes/'): Promise<void> {
-  await page.goto(`${origin}${path}?org=${org}`);
+  await page.goto(`${origin}${path}?org=${org}#normas`);
   await expect(panel(page)).toHaveAttribute('data-state', 'ready');
   await expect(section(page)).toHaveAttribute('data-state', 'ready');
 }

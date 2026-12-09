@@ -141,7 +141,7 @@ test.describe('the Oracle on a community with no titular yet', () => {
   }) => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(members(COMMUNITY));
-    const rows = page.locator('tbody tr[data-person]');
+    const rows = page.locator('[data-person]');
     await expect(rows).toHaveCount(1);
     const first = rows.first();
     await expect(first).toHaveAttribute('data-person', HOUSE);

@@ -11,7 +11,9 @@ import { PANEL_PATH, localeHref } from '../app-nav';
 import {
   ORG_PARAM,
   PIECES,
+  RAIL,
   ROOMS,
+  railOf,
   chooseTeam,
   initialsOf,
   orgFromSearch,
@@ -84,8 +86,7 @@ describe('the pieces of the panel', () => {
     expect(new Set(everyone.map((entry) => entry.id)).size).toBe(everyone.length);
     expect(new Set(everyone.map((entry) => entry.icon))).toEqual(
       new Set([
-        'house',
-        'buildings',
+        'chart-bar',
         'calendar-blank',
         'users-three',
         'shield-check',
@@ -298,5 +299,22 @@ describe('what the person is in an organization', () => {
 
   it('holds nothing when the desk did not say who is asking', () => {
     expect(standingIn(view('member', ['r1']), null)).toEqual({ as: 'member', roles: [] });
+  });
+});
+
+describe('the management’s seven lines', () => {
+  it('lists the people once and keeps the roles under the settings', () => {
+    expect(RAIL.map((entry) => entry.id)).toEqual([
+      'summary',
+      'gente',
+      'gatherings',
+      'venues',
+      'agents',
+      'balance',
+      'settings',
+    ]);
+    expect(railOf('members')).toBe('gente');
+    expect(railOf('roles')).toBe('settings');
+    expect(railOf('balance')).toBe('balance');
   });
 });

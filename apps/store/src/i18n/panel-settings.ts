@@ -50,6 +50,15 @@ export interface PanelSettingsMessages {
     readonly exhausted: string;
   };
   readonly readOnly: string;
+  /** The screen's tabs: its general part, the roles, the norms, the AI agent and the record. */
+  readonly tabs: {
+    readonly label: string;
+    readonly general: string;
+    readonly roles: string;
+    readonly terms: string;
+    readonly aiAgent: string;
+    readonly log: string;
+  };
   readonly saving: string;
   readonly saved: string;
   readonly failed: string;
@@ -68,7 +77,7 @@ export const PANEL_SETTINGS_UI: Readonly<Record<SupportedLocale, PanelSettingsMe
     },
     words: {
       title: 'Cómo se llama cada cosa',
-      note: 'Sede, ritual, propietario… o sus palabras: sala, reunión, coordinación. Solo cambia lo que se lee en el panel.',
+      note: 'Sede, encuentro, propietario… o sus palabras: sala, reunión, coordinación. Solo cambia lo que se lee en el panel.',
       presets: { simple: 'Sencillo', mixed: 'Mixto', numinia: 'Numinia' },
       now: 'Ahora se lee: {venues} · {gatherings} · {owner}',
       label: 'Palabras del panel',
@@ -89,6 +98,14 @@ export const PANEL_SETTINGS_UI: Readonly<Record<SupportedLocale, PanelSettingsMe
         'Has agotado tu prueba de {cap}: el agente se ha parado solo. La comunidad sigue conectada; recárgalo para seguir usándolo.',
     },
     readOnly: 'Solo quien administra la comunidad puede cambiar esto.',
+    tabs: {
+      label: 'Partes de los ajustes',
+      general: 'General',
+      roles: 'Roles',
+      terms: 'Normas',
+      aiAgent: 'Agente IA',
+      log: 'Registro',
+    },
     saving: 'Guardando…',
     saved: 'Guardado.',
     failed: 'No se ha podido guardar. Inténtalo otra vez.',
@@ -126,6 +143,14 @@ export const PANEL_SETTINGS_UI: Readonly<Record<SupportedLocale, PanelSettingsMe
         'Your {cap} trial is spent: the agent stopped itself. The community stays connected; recharge it to keep using it.',
     },
     readOnly: 'Only whoever manages the community can change this.',
+    tabs: {
+      label: 'Parts of the settings',
+      general: 'General',
+      roles: 'Roles',
+      terms: 'Rules',
+      aiAgent: 'AI agent',
+      log: 'Record',
+    },
     saving: 'Saving…',
     saved: 'Saved.',
     failed: 'It could not be saved. Try again.',
@@ -163,6 +188,14 @@ export const PANEL_SETTINGS_UI: Readonly<Record<SupportedLocale, PanelSettingsMe
         '試用枠{cap}を使い切り、エージェントは自ら停止しました。コミュニティの接続は続いています。チャージすると再び使えます。',
     },
     readOnly: 'これを変更できるのはコミュニティの管理者だけです。',
+    tabs: {
+      label: '設定の区分',
+      general: '全般',
+      roles: 'ロール',
+      terms: '規約',
+      aiAgent: 'AIエージェント',
+      log: '記録',
+    },
     saving: '保存中…',
     saved: '保存しました。',
     failed: '保存できませんでした。もう一度お試しください。',
@@ -200,6 +233,14 @@ export const PANEL_SETTINGS_UI: Readonly<Record<SupportedLocale, PanelSettingsMe
         '체험 한도 {cap}을 다 써서 에이전트가 스스로 멈췄습니다. 커뮤니티는 계속 연결되어 있습니다. 충전하면 다시 쓸 수 있습니다.',
     },
     readOnly: '이 설정은 커뮤니티 관리자만 바꿀 수 있습니다.',
+    tabs: {
+      label: '설정 구분',
+      general: '일반',
+      roles: '역할',
+      terms: '규칙',
+      aiAgent: 'AI 에이전트',
+      log: '기록',
+    },
     saving: '저장 중…',
     saved: '저장했습니다.',
     failed: '저장하지 못했습니다. 다시 시도해 주세요.',
@@ -237,6 +278,14 @@ export const PANEL_SETTINGS_UI: Readonly<Record<SupportedLocale, PanelSettingsMe
         'Seu teste de {cap} acabou: o agente parou por conta própria. A comunidade continua conectada; recarregue para usá-lo de novo.',
     },
     readOnly: 'Só quem administra a comunidade pode mudar isto.',
+    tabs: {
+      label: 'Partes dos ajustes',
+      general: 'Geral',
+      roles: 'Papéis',
+      terms: 'Normas',
+      aiAgent: 'Agente de IA',
+      log: 'Registro',
+    },
     saving: 'Salvando…',
     saved: 'Salvo.',
     failed: 'Não foi possível salvar. Tente de novo.',
