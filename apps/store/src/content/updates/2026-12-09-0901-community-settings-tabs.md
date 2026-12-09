@@ -1,0 +1,1 @@
+- UPD — A community's «Ajustes» is one screen in tabs — General, Roles, Normas, Agente IA and Registro — each with its own address (`#general`, `#roles`, `#normas`, `#agente`, `#registro`), so a link lands on the tab it names. Roles and the record of what has been done (the people's log) now live here.

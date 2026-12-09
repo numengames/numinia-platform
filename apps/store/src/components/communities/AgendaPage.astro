@@ -1,9 +1,11 @@
 ---
 /**
  * «Tu agenda» (cut F, 2026-10-17): the encounters you said you are going to
- * with «Me apunto», soonest first, with the existing ritual card; the ones
- * already over folded under «Ya pasaron · N»; empty, a line and the way to
- * the encounters. Rendered on demand (the page is a person's: it reads the
+ * with «Me apunto», soonest first. It is the encounters' list (/calendar/)
+ * opened on «Tuyos»: the same header, the same bar (search, and the
+ * «Todos | Tuyos» switch) and the same rows (encuentros/EncounterRows.astro),
+ * each with the way to your own calendar; the ones already over folded under
+ * «Ya pasaron · N»; empty, a line and the way to the encounters. Rendered on demand (the page is a person's: it reads the
  * session cookie and asks the till), never cached, never a static file.
  * Signed out it explains and offers the door, which comes back here. The
  * till not there yet is said plainly. Since 2026-12-09 it wears the same list
@@ -29,8 +31,12 @@ import { YOU_UI } from '../../i18n/you';
 import { byMonth } from '../../lib/encuentros';
 import { AGENDA_UI } from '../../i18n/agenda';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
+import { ENCUENTROS_UI } from '../../i18n/encuentros';
+import { LIST_HEAD_UI } from '../../i18n/list-head';
+import { OWN_UI } from '../../i18n/own';
 import { accountsFrom } from '../../lib/accounts-source';
 import { agendaOf } from '../../lib/agenda';
+import { byMonth } from '../../lib/encuentros';
 import { AGENDA_PATH, localeHref, signInHref } from '../../lib/app-nav';
 import { SESSION_COOKIE } from '../../lib/auth/server';
 import { sessionWallet } from '../../lib/auth/session-wallet';
@@ -38,6 +44,10 @@ import { rsvpsFrom } from '../../lib/rsvp-source';
 import { allRituals, tillRituals } from '../../lib/rituals-till';
 import { runtimeBinding } from '../../lib/runtime-env';
 import Icon from '../chrome/Icon.astro';
+import ListBar from '../chrome/ListBar.astro';
+import ListHead from '../chrome/ListHead.astro';
+import OwnSwitch from '../chrome/OwnSwitch.astro';
+import EncounterRows from '../encuentros/EncounterRows.astro';
 import Countdown from './Countdown.astro';
 import { COMMUNITIES, rituals } from './register';
 
@@ -198,6 +208,20 @@ const listed = state === 'ok' && mine.length > 0;
     )
   }
   {
+    state !== 'out' && (
+      <ListBar id="enc-q" label={enc.searchLabel} placeholder={enc.searchPlaceholder} metric="agenda-search">
+        <OwnSwitch
+          label={own.switchLabel}
+          all={{ href: `${prefix}/calendar/`, text: own.allThings }}
+          mine={{ href: localeHref(locale, AGENDA_PATH), text: own.mineThings }}
+          current="mine"
+          metric="agenda-own"
+          always
+        />
+      </ListBar>
+    )
+  }
+  {
     state === 'ok' &&
       (agenda.upcoming.length > 0 ? (<>
         <div data-enc-panel="grid">
@@ -242,6 +266,7 @@ const listed = state === 'ok' && mine.length > 0;
       </details>
     )
   }
+  {state === 'ok' && <p class="vacio" data-enc-none hidden>{enc.noneFound}</p>}
 
   <Countdown ui={ui} />
 </ListShell>

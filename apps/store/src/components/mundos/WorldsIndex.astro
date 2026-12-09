@@ -46,6 +46,9 @@ const { locale, mine = false } = Astro.props;
 const you = YOU_UI[locale].own;
 const my = MY_WORLDS_UI[locale];
 const a = AHORA_UI[locale];
+const c = COMMUNITIES_UI[locale];
+const my = MY_WORLDS_UI[locale];
+const own = OWN_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const index = await loadWorldIndex();
 

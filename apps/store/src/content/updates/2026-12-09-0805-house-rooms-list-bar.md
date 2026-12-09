@@ -1,0 +1,2 @@
+- NEW — The house's worlds room now wears the same bar as every list: a search box, one filter that gathers state, server and community, and a switch between a grid, a list and the servers view. The list's column names put the worlds in order.
+- NEW — The census does the same: a search box, a filter (everyone, in an organization, in none), a grid of people to start with, and a list whose head puts people in order.

@@ -1,9 +1,10 @@
 /**
- * v3 «La ciudad y tú»: the city's rail on the left, you at the page's top
- * right (a sticky band with your face; its menu holds what the right rail
- * did), the rail's fold and tooltips, the menu beside its button, and the
- * phone's bottom bar with the «Tú» sheet — against the built site. The e2e
- * server has no auth secrets, so a session is played by the browser.
+ * The app shell's frame against the built site: the strip of places (64 px)
+ * and the one menu beside it (240 px) on the left, the page taking the rest;
+ * the strip's tooltips; the signed-out and signed-in strip; the appearance
+ * in Settings; a phone on its side keeping both; and the phone's bottom bar
+ * with the «Tú» sheet. The e2e server has no auth secrets, so a session is
+ * played by the browser.
  */
 
 import { expect, test, type Page } from '@playwright/test';
@@ -14,260 +15,208 @@ const box = async (page: Page, selector: string) => {
   return rect;
 };
 
-/** A person who is in (the face and its whole menu show). */
-const signedIn = async (page: Page): Promise<void> => {
+/** A person who is in (the strip shows you and «+»). */
+const signedIn = async (page: Page, rank = 'nomad'): Promise<void> => {
   await page.route('**/api/auth/session', (route) =>
     route.fulfill({
       status: 200,
-      json: { address: '0x42e6000000000000000000000000000000ca26', rank: 'nomad' },
+      json: { address: '0x42e6000000000000000000000000000000ca26', rank },
     }),
   );
 };
 
+const STRIP = '[data-place-strip]';
+const MENU = '[data-place-menu]';
+
 test.describe('desktop', () => {
-  test('1600: the city rail on the left, you at the top right; no right rail, the page takes the width', async ({
+  test('1600: the strip and the menu on the left, no right rail, the page takes the width', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await signedIn(page);
     await page.goto('/es/communities/');
-    const city = await box(page, 'aside.rail-ciudad');
-    expect(city.x).toBe(0);
-    expect(city.width).toBe(256);
+    const strip = await box(page, STRIP);
+    expect(strip.x).toBe(0);
+    expect(strip.width).toBe(64);
+    const menu = await box(page, MENU);
+    expect(menu.x).toBe(64);
+    expect(menu.width).toBe(240);
     await expect(page.locator('aside.rail-tu')).toHaveCount(0);
     await expect(page.locator('html')).not.toHaveAttribute('data-rail-you', /.*/);
-    const band = await box(page, '.cabeza-tu');
-    expect(band.x + band.width).toBe(1600);
-    expect(band.x).toBe(256);
-    expect(band.height).toBeGreaterThanOrEqual(56);
+    // The old band at the page's top right is gone: nothing of it shows.
+    await expect(page.locator('.cabeza-tu')).toBeHidden();
     const main = await box(page, 'main#contenido');
+    expect(main.x).toBe(304);
     expect(main.x + main.width).toBe(1600);
-    expect(band.y + band.height).toBeLessThanOrEqual(main.y + 1);
-    // The face sits at the band's right end.
-    const face = await box(page, '[data-metric="chrome-account"]');
-    expect(face.x + face.width).toBeLessThanOrEqual(1600 - 24);
-    expect(face.x).toBeGreaterThan(1600 - 200);
-    // The place you are on takes the fill icon and aria-current.
-    const current = page.locator('.rail-ciudad [data-metric="nav-communities"]');
-    await expect(current).toHaveAttribute('aria-current', 'page');
-    await expect(current.locator('use')).toHaveAttribute('href', '#i-users-three-fill');
+    // You and «+» close the strip, at its bottom.
+    const you = await box(page, '[data-metric="strip-you"]');
+    expect(you.x + you.width).toBeLessThanOrEqual(64);
+    expect(you.y).toBeGreaterThan(900 / 2);
+    // The place you are in is lit on the strip, and the page you are on in the menu.
+    await expect(page.locator('[data-metric="strip-city"]')).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    await expect(page.locator(`${MENU} [data-metric="menu-city-communities"]`)).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
-  test('your band stays at the top while the page scrolls', async ({ page }) => {
+  test('the strip and the menu stay at the top while the page scrolls', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 500 });
     await page.goto('/es/');
     await page.evaluate(() => window.scrollTo(0, 400));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
-    const band = await box(page, '.cabeza-tu');
-    expect(band.y).toBeGreaterThanOrEqual(0);
-    expect(band.y).toBeLessThanOrEqual(2);
-    await expect(page.locator('[data-metric="you-menu"]')).toBeInViewport();
+    for (const selector of [STRIP, MENU]) {
+      const rect = await box(page, selector);
+      expect(rect.y).toBeGreaterThanOrEqual(0);
+      expect(rect.y).toBeLessThanOrEqual(2);
+    }
+    await expect(page.locator('[data-metric="strip-city"]')).toBeInViewport();
   });
 
-  test('the city rail’s counters sit right after their words', async ({ page }) => {
+  test('a line of the menu has its icon first, then its word', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto('/es/');
-    const item = page.locator('.rail-ciudad [data-metric="nav-communities"]');
+    const item = page.locator(`${MENU} [data-metric="menu-city-communities"]`);
+    const row = await item.boundingBox();
+    const icon = await item.locator('svg').first().boundingBox();
     const word = await item.locator('.rail-t').boundingBox();
-    const count = await item.locator('.rail-n').boundingBox();
-    expect(count!.x - (word!.x + word!.width)).toBeGreaterThanOrEqual(0);
-    expect(count!.x - (word!.x + word!.width)).toBeLessThanOrEqual(12);
+    expect(icon!.x - row!.x).toBeLessThanOrEqual(24);
+    expect(word!.x - (icon!.x + icon!.width)).toBeGreaterThanOrEqual(0);
+    expect(word!.x - (icon!.x + icon!.width)).toBeLessThanOrEqual(16);
+    await expect(item.locator('.rail-t')).toHaveText('Comunidades');
   });
 
-  test('1280: the city rail opens and keeps its fold; yours has none', async ({ page }) => {
+  test('1280: the strip and the menu are both open, and nothing folds', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/es/');
-    await expect(page.locator('html')).toHaveAttribute('data-rail-city', 'expanded');
+    await expect(page.locator('[data-metric="nav-collapse"]')).toHaveCount(0);
     await expect(page.locator('[data-rail-fold="you"], [data-metric="you-collapse"]')).toHaveCount(
       0,
     );
-    await page.locator('[data-metric="nav-collapse"]').click();
-    await expect(page.locator('html')).toHaveAttribute('data-rail-city', 'collapsed');
-    await expect(page.locator('[data-metric="nav-collapse"]')).toHaveAttribute(
-      'aria-expanded',
-      'false',
+    expect((await box(page, STRIP)).width).toBe(64);
+    expect((await box(page, MENU)).width).toBe(240);
+    await expect(page.locator(`${MENU} [data-metric="menu-city-worlds"] .rail-t`)).toBeVisible();
+    await expect(page.locator(`${MENU} [data-metric="menu-city-worlds"] .rail-t`)).toHaveText(
+      'Mundos',
     );
-    expect(await page.evaluate(() => localStorage.getItem('numinia-sidebar'))).toContain(
-      'city=collapsed',
-    );
-    // The page takes the width the rail gave back; your band follows it.
-    expect((await box(page, 'aside.rail-ciudad')).width).toBe(72);
-    const band = await box(page, '.cabeza-tu');
-    expect(band.x).toBe(72);
-    expect(band.x + band.width).toBe(1280);
+    // The page takes the width the strip and the menu leave.
+    const main = await box(page, 'main#contenido');
+    expect(main.x).toBe(304);
+    expect(main.x + main.width).toBe(1280);
     await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-rail-city', 'collapsed');
+    expect((await box(page, MENU)).width).toBe(240);
   });
 
-  test('folded, a place shows its name on hover and on focus; Escape hides it (WCAG 1.4.13)', async ({
+  test('a place of the strip shows its name beside it on hover and on focus; Escape hides it (WCAG 1.4.13)', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1000, height: 800 });
+    await signedIn(page);
     await page.goto('/es/');
-    await expect(page.locator('html')).toHaveAttribute('data-rail-city', 'collapsed');
     const tip = page.locator('#rail-tip');
-    await page.locator('.rail-ciudad [data-metric="nav-worlds"]').hover();
+    const city = page.locator('[data-metric="strip-city"]');
+    await city.hover();
     await expect(tip).toBeVisible();
-    await expect(tip).toHaveText('Mundos');
+    await expect(tip).toHaveText('Numinia, la ciudad');
+    const cityBox = await box(page, '[data-metric="strip-city"]');
+    const tipBox = await tip.boundingBox();
+    expect(tipBox!.x).toBeGreaterThanOrEqual(cityBox.x + cityBox.width - 1);
     await page.keyboard.press('Escape');
     await expect(tip).toBeHidden();
-    // Your face names itself the same way, under its button (the band is at the top).
-    await page.locator('[data-metric="you-menu"]').focus();
+    // «You» and «+» name themselves the same way, by keyboard.
+    await expect(page.locator('[data-metric="strip-you"]')).toBeVisible();
+    await page.locator('[data-metric="strip-you"]').focus();
     await expect(tip).toBeVisible();
-    await expect(tip).toHaveText('Tu menú');
-    const tipBox = await tip.boundingBox();
-    const face = await box(page, '[data-metric="you-menu"]');
-    expect(tipBox!.y).toBeGreaterThanOrEqual(face.y + face.height - 1);
-    expect(tipBox!.x).toBeGreaterThanOrEqual(0);
-    expect(tipBox!.x + tipBox!.width).toBeLessThanOrEqual(1000);
+    await expect(tip).toHaveText('Tú');
+    await page.locator('[data-metric="strip-more"]').focus();
+    await expect(tip).toHaveText('Crear');
+    const more = await box(page, '[data-metric="strip-more"]');
+    const moreTip = await tip.boundingBox();
+    expect(moreTip!.x).toBeGreaterThanOrEqual(more.x + more.width - 1);
+    expect(moreTip!.x + moreTip!.width).toBeLessThanOrEqual(1000);
+    expect(moreTip!.y).toBeGreaterThanOrEqual(0);
+    expect(moreTip!.y + moreTip!.height).toBeLessThanOrEqual(800);
   });
 
-  test('open, tooltip still shows alongside the words', async ({ page }) => {
-    await page.setViewportSize({ width: 1600, height: 900 });
-    await page.goto('/es/');
-    await expect(page.locator('html')).toHaveAttribute('data-rail-city', 'expanded');
-    await page.locator('.rail-ciudad [data-metric="nav-worlds"]').hover();
-    const tip = page.locator('#rail-tip');
-    await expect(tip).toBeVisible();
-    await expect(tip).toHaveText('Mundos');
-  });
-
-  test('your face shows «Tu menú» under it on hover, Escape hides it, a click gives way to the menu', async ({
+  test('signed out the strip has only the city, and the menu’s foot has the door, the help and the language', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto('/es/');
-    const tip = page.locator('#rail-tip');
-    const face = page.locator('[data-metric="you-menu"]');
-    await face.hover();
-    await expect(tip).toBeVisible();
-    await expect(tip).toHaveText('Tu menú');
-    const tipBox = await tip.boundingBox();
-    const faceBox = await box(page, '[data-metric="you-menu"]');
-    expect(tipBox!.y).toBeGreaterThanOrEqual(faceBox.y + faceBox.height - 1);
-    expect(tipBox!.x + tipBox!.width).toBeLessThanOrEqual(1600);
-    await page.keyboard.press('Escape');
-    await expect(tip).toBeHidden();
-    await face.hover({ position: { x: 5, y: 5 } });
-    await expect(tip).toBeVisible();
-    await face.click();
-    await expect(page.locator('#menu-cara')).toBeVisible();
-    await expect(tip).toBeHidden();
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('[data-metric="strip-city"]')).toBeVisible();
+    await expect(page.locator('[data-metric="strip-you"]')).toBeHidden();
+    await expect(page.locator('[data-metric="strip-more"]')).toBeHidden();
+    await expect(page.locator('[data-metric="strip-org"]')).toHaveCount(0);
+    const foot = page.locator(`${MENU} .rail-pie`);
+    await expect(foot.locator('[data-metric="menu-sign-in"]')).toBeVisible();
+    await expect(foot.locator('[data-metric="menu-sign-in"]')).toHaveText('Entrar');
+    await expect(foot.locator('[data-metric="menu-help"]')).toHaveText('Cómo funciona');
+    await expect(foot.locator('[data-lang-menu] summary')).toBeVisible();
+    // What is yours is for people who are in.
+    await expect(foot.locator('[data-metric="menu-sign-out"]')).toHaveCount(0);
+    await expect(page.locator(`${MENU} [data-metric="menu-city-platform"]`)).toBeHidden();
+    await expect(page.locator('[data-metric="menu-you-notices"]')).toHaveCount(0);
   });
 
-  test('signed out, the face opens a short menu: the door, the settings, the appearance, the language', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1600, height: 900 });
-    await page.goto('/es/');
-    await expect(page.locator('a.tu-entrar')).toBeVisible();
-    await expect(page.locator('a.tu-entrar')).toHaveText('Entrar');
-    await page.locator('[data-metric="you-menu"]').click();
-    const menu = page.locator('#menu-cara');
-    await expect(menu).toBeVisible();
-    await expect(menu.locator('[data-metric="you-menu-sign-in"]')).toBeVisible();
-    await expect(menu.locator('[data-metric="chrome-account-settings"]')).toBeVisible();
-    await expect(menu.locator('[data-metric="chrome-mode-system"]')).toBeVisible();
-    await expect(menu.locator('[data-metric="lang-ja"]')).toBeVisible();
-    // What is yours, and «Crear», are for people who are in.
-    await expect(menu.locator('[data-metric="you-notices"]')).toBeHidden();
-    await expect(menu.locator('[data-metric="you-create-community"]')).toBeHidden();
-    await expect(menu.locator('[data-metric="chrome-sign-out"]')).toBeHidden();
-  });
-
-  test('signed in, the face opens one menu with your places and «Crear» (real destinations only); Escape gives the focus back', async ({
+  test('signed in, the strip leads to you and to «Crear» (real destinations), and no one is offered the door', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await signedIn(page);
     await page.goto('/es/');
-    const button = page.locator('[data-metric="chrome-account"]');
-    await expect(button).toBeVisible();
-    await expect(page.locator('[data-metric="you-menu"]')).toBeHidden();
-    await expect(page.locator('a.tu-entrar')).toBeHidden();
-    await button.click();
-    const menu = page.locator('#menu-cara');
-    await expect(menu).toBeVisible();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    // Everything the right rail held.
-    const places = await menu
-      .locator(
-        'a[data-metric^="you-"]:not([data-metric^="you-create-"], [data-metric^="you-menu"])',
-      )
-      .evaluateAll((links) => links.map((link) => link.getAttribute('data-metric')));
-    expect(places).toEqual([
-      'you-notices',
-      'you-your-communities',
-      'you-agenda',
-      'you-worlds',
-      'you-balance',
-      'you-loot',
-    ]);
-    const create = menu.locator('a[data-metric^="you-create-"]');
-    await expect(create).toHaveCount(3);
-    await expect(create.first()).toHaveAttribute('href', '/es/how-it-works/#open');
-    await expect(create.nth(1)).toHaveAttribute('href', '/es/crear/encuentro/');
-    await expect(create.nth(2)).toHaveAttribute('href', '/es/lap/admin/worlds/');
-    await expect(menu).not.toContainText('Pronto');
-    // Icon first, then the word, as in the city's rail.
-    const notices = menu.locator('[data-metric="you-notices"]');
-    const icon = await notices.locator('svg').first().boundingBox();
-    const row = await notices.boundingBox();
-    expect(icon!.x - row!.x).toBeLessThanOrEqual(24);
-    // The menu hangs under the face, inside the window, and fits it.
-    const menuBox = await menu.boundingBox();
-    const faceBox = await button.boundingBox();
-    expect(menuBox!.y).toBeGreaterThanOrEqual(faceBox!.y + faceBox!.height - 1);
-    expect(menuBox!.x).toBeGreaterThanOrEqual(0);
-    expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(1600);
-    expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(900);
-    // Ajustes, then the way out.
-    await expect(menu.locator('[data-metric="chrome-account-settings"]')).toBeVisible();
-    await expect(menu.locator('[data-metric="chrome-sign-out"]')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(menu).toBeHidden();
-    await expect(button).toBeFocused();
+    const you = page.locator('[data-metric="strip-you"]');
+    const more = page.locator('[data-metric="strip-more"]');
+    await expect(you).toBeVisible();
+    await expect(more).toBeVisible();
+    await expect(page.locator('[data-metric="menu-sign-in"]')).toBeHidden();
+    await expect(you).toHaveAttribute('href', '/es/lap/');
+    await expect(more).toHaveAttribute('href', '/es/crear/');
+    // Entering your place opens its menu beside the strip, and lights the strip's square.
+    await you.click();
+    await page.waitForURL('**/es/lap/');
+    await expect(page.locator(`${MENU}[data-kind="you"]`)).toBeVisible();
+    await expect(you).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('[data-metric="strip-city"]')).not.toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  });
+
+  test('«Gestión» hangs at the city menu’s foot for an Oracle only', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await signedIn(page, 'nomad');
+    await page.goto('/es/');
+    await expect(page.locator('[data-metric="strip-you"]')).toBeVisible();
+    await expect(page.locator(`${MENU} [data-metric="menu-city-platform"]`)).toBeHidden();
+
+    const oracle = await page.context().newPage();
+    await signedIn(oracle, 'oracle');
+    await oracle.setViewportSize({ width: 1600, height: 900 });
+    await oracle.goto('/es/');
+    const manage = oracle.locator(`${MENU} [data-metric="menu-city-platform"]`);
+    await expect(manage).toBeVisible();
+    await expect(manage).toHaveText('Gestión');
+    await expect(manage).toHaveAttribute('href', '/es/lap/admin/census/');
+    await oracle.close();
   });
 
   test('«/» opens the search from anywhere but a field', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto('/es/');
     await page.keyboard.press('/');
-    await page.waitForURL('**/es/communities/');
+    await page.waitForURL(/\/es\/communities\/(#q)?$/);
   });
 
-  test('t_7c4d3d1e: «Entrar al mundo» opens at your top right once a world has people', async ({
-    page,
-  }) => {
+  test('the appearance is a segmented control in Settings that remembers', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
-    await page.route('**/api/live', (route) =>
-      route.fulfill({ status: 200, json: { inside: { vic: 3 } } }),
-    );
-    await page.goto('/es/');
-    // One door row per world with a home (TRGCON's too); only the one with people shows.
-    const door = page.locator('[data-metric="you-live-world"][data-world-door="vic"]');
-    await expect(door).toBeVisible();
-    await expect(door).toHaveText('Entrar al mundo');
-    await expect(door).toHaveAttribute('href', 'https://vic.numinia.com/');
-    await expect(door).toHaveAttribute('target', '_blank');
-  });
-
-  test('t_7c4d3d1e: nobody inside, no door at your top right (the fixture answers zero)', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1600, height: 900 });
-    await page.goto('/es/');
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator('[data-metric="you-live-world"]:visible')).toHaveCount(0);
-  });
-
-  test('the appearance is a segmented control that remembers', async ({ page }) => {
-    await page.setViewportSize({ width: 1600, height: 900 });
-    await page.goto('/es/');
-    await page.locator('[data-metric="you-menu"]').click();
-    await page.locator('[data-metric="chrome-mode-day"]').click();
+    await page.goto('/es/lap/settings/');
+    await page.locator('[data-metric="settings-mode-day"]').click();
     await expect(page.locator('html')).toHaveAttribute('data-modo', 'diurno');
-    await expect(page.locator('[data-metric="chrome-mode-day"]')).toHaveAttribute(
+    await expect(page.locator('[data-metric="settings-mode-day"]')).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -275,16 +224,15 @@ test.describe('desktop', () => {
     await expect(page.locator('html')).toHaveAttribute('data-modo', 'diurno');
   });
 
-  test('a phone on its side keeps the city rail as an icon edge, and your face at the top right', async ({
-    page,
-  }) => {
+  test('a phone on its side keeps the strip and the menu, and no bottom bar', async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 });
     await page.goto('/es/');
-    await expect(page.locator('html')).toHaveAttribute('data-rail-city', 'collapsed');
     await expect(page.locator('html')).not.toHaveAttribute('data-rail-you', /.*/);
-    await expect(page.locator('[data-metric="you-menu"]')).toBeVisible();
+    await expect(page.locator('[data-metric="strip-city"]')).toBeVisible();
+    await expect(page.locator(MENU)).toBeVisible();
     await expect(page.locator('nav.barra-movil')).toBeHidden();
-    expect((await box(page, 'aside.rail-ciudad')).width).toBe(72);
+    expect((await box(page, STRIP)).width).toBe(64);
+    expect((await box(page, MENU)).width).toBe(240);
   });
 });
 
@@ -293,11 +241,12 @@ test.describe('phone', () => {
     await page.setViewportSize({ width: 390, height: 844 });
   });
 
-  test('the rail and your band give way to a header and a bottom bar of four places and «Tú»', async ({
+  test('the strip, the menu and the old band give way to a header and a bottom bar of four places and «Tú»', async ({
     page,
   }) => {
     await page.goto('/es/communities/');
-    await expect(page.locator('aside.rail-ciudad')).toBeHidden();
+    await expect(page.locator(STRIP)).toBeHidden();
+    await expect(page.locator(MENU)).toBeHidden();
     await expect(page.locator('.cabeza-tu')).toBeHidden();
     // The Bazar is hidden (BAZAAR_VISIBLE): the header keeps only the search.
     await expect(page.locator('header.borde-movil [data-metric="phone-bazaar"]')).toHaveCount(0);

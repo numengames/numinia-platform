@@ -1,0 +1,1 @@
+- UPD — The goods of the Bazaar and the open homes of «Now» are drawn as one card, the same one the platform is moving every list to: the picture with its state over it, what it is, the name, one fact, and the foot. Every card in a row has the same height, and on a phone the Bazaar shows two goods a row.

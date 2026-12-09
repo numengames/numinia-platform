@@ -12,6 +12,7 @@ import Icon from '../chrome/Icon.astro';
 import { LAB_UI } from '../../i18n/lab';
 import { SERVERS_UI } from '../../i18n/servers';
 import { LAP_UI } from '../../i18n/lap';
+import { SERVERS_UI } from '../../i18n/servers';
 import { isUnderConstruction } from '../../lib/lap-sections';
 import { APP_SHELL_UI } from '../../i18n/app-shell';
 import { YOU_ITEMS, localeHref, signInHref } from '../../lib/app-nav';
@@ -126,6 +127,8 @@ const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon:
   { id: 'admin-communities', href: `${prefix}/lap/admin/communities/`, label: HOUSE_COMMUNITIES_UI[locale].title, icon: 'users-three' },
   { id: 'admin-servers', href: `${prefix}/lap/admin/servers/`, label: SERVERS_UI[locale].title, icon: 'monitor' },
   { id: 'admin-worlds', href: `${prefix}/lap/admin/worlds/`, label: t.worlds.title, icon: 'planet' },
+  // The machines and the worlds inside them, read only.
+  { id: 'admin-servers', href: `${prefix}/lap/admin/servers/`, label: SERVERS_UI[locale].title, icon: 'cloud' },
   // The till's tariff and the calculator behind it (MIS-184).
   { id: 'admin-prices', href: `${prefix}/lap/admin/prices/`, label: t.prices.title, icon: 'coins' },
   { id: 'admin-lab', href: `${prefix}/lap/admin/lab/`, label: LAB_UI[locale].title, icon: 'flask' },

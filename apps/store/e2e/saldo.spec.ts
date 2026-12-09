@@ -127,9 +127,12 @@ test('your own account: the balance, the low-balance warning, usage and movement
   await expect(page.locator('[data-saldo-seller]')).toContainText('LINK.COM* NUMEN GAMES');
   await expect(page.locator('[data-saldo-lines] tbody tr')).toHaveCount(2);
   await expect(page.locator('[data-saldo-team]')).toHaveCount(0);
-  // Your face's menu opens Saldo once you are signed in.
-  await page.locator('[data-metric="chrome-account"]').click();
-  await expect(page.locator('[data-metric="you-balance"]')).toBeVisible();
+  // Your own menu offers Saldo at its foot, lit while you are on it.
+  const balance = page.locator(
+    '[data-place-menu][data-kind="you"] [data-metric="menu-you-balance"]',
+  );
+  await expect(balance).toBeVisible();
+  await expect(balance).toHaveAttribute('aria-current', 'page');
 });
 
 /** What a till of this cut adds to the personal statement: the split, the worlds, the minutes, the pace, the tariff. */

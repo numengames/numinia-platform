@@ -307,34 +307,47 @@ async function members(page: Page): Promise<void> {
   await expect(page.locator('[data-person]').first()).toBeVisible();
 }
 
+/** The people open as a grid; the table is the other view of the same bar. */
+async function asList(page: Page): Promise<void> {
+  const list = page.locator('[data-metric="panel-people-view"]').filter({ hasText: 'Lista' });
+  await list.click();
+  await expect(list).toHaveAttribute('aria-pressed', 'true');
+}
+
 async function roles(page: Page): Promise<void> {
   await open(page, `/es/panel/roles/?org=${GAMES.id}`);
   await expect(page.locator('[data-roles-list] [data-role]').first()).toBeVisible();
 }
 
 test.describe('the rail', () => {
-  test('eleven pieces: Miembros and Roles side by side, both keeping the organization', async ({
+  test('seven pieces: Gente is one line; Miembros stays lit under it and Roles is a tab of Ajustes', async ({
     page,
   }) => {
     await signedIn(page);
     await members(page);
-    await expect(rail(page).locator('.etiqueta').first()).toHaveText('Piezas · 11');
+    await expect(rail(page).locator('.etiqueta').first()).toHaveText('Piezas · 7');
     const ids = await rail(page)
       .locator('[data-piece-list] > li')
       .evaluateAll((rows) => rows.map((li) => li.getAttribute('data-piece')));
-    expect(ids.slice(3, 5)).toEqual(['members', 'roles']);
-    const people = rail(page).locator('a[data-metric="panel-nav-members"]');
-    await expect(people).toHaveText('Miembros');
+    expect(ids).toEqual([
+      'summary',
+      'gente',
+      'gatherings',
+      'venues',
+      'agents',
+      'balance',
+      'settings',
+    ]);
+    const people = rail(page).locator('a[data-metric="panel-nav-gente"]');
+    await expect(people).toHaveText('Gente');
     await expect(people).toHaveAttribute('aria-current', 'page');
-    const link = rail(page).locator('a[data-metric="panel-nav-roles"]');
-    await expect(link).toHaveText('Roles');
-    await expect(link).toHaveAttribute('href', `/es/panel/roles/?org=${GAMES.id}`);
-    await link.click();
-    await expect(page).toHaveURL(new RegExp(`/es/panel/roles/\\?org=${GAMES.id}$`));
+    await expect(rail(page).locator('a[data-metric="panel-nav-roles"]')).toHaveCount(0);
+    // The roles keep their address: the screen is still there, lit under Ajustes.
+    await page.goto(`/es/panel/roles/?org=${GAMES.id}`);
     await expect(page.locator('h1')).toHaveText('Roles');
     await expect(rail(page).locator('a[aria-current="page"]')).toHaveAttribute(
       'data-metric',
-      'panel-nav-roles',
+      'panel-nav-settings',
     );
   });
 
@@ -358,6 +371,7 @@ test.describe('Miembros', () => {
   }) => {
     const { asked } = await signedIn(page);
     await members(page);
+    await asList(page);
     await expect(page.locator('h1')).toHaveText('Miembros');
     await expect(page.locator('.panel-lead')).toHaveText(
       'Quién está dentro, su rango en la ciudad (es suyo, viaja con la persona) y sus roles aquí.',
@@ -370,13 +384,13 @@ test.describe('Miembros', () => {
       'Desde',
       'Acciones',
     ]);
-    await expect(page.locator('[data-people-count]')).toHaveText('3 miembros');
+    await expect(page.locator('[data-people-count]')).toHaveText('3 de 3');
 
     // The owner: the crown and the chip, «(tú)» on the person's own row.
     const mine = row(page, ME);
     await expect(mine).toContainText(short(ME));
     await expect(mine).toContainText('(tú)');
-    await expect(mine.locator('[data-owner-chip]')).toHaveText('Titular');
+    await expect(mine.locator('[data-owner-chip]')).toHaveText('Superadministrador');
     await expect(mine.locator('[data-rank]')).toHaveText('Oráculo');
 
     // A member: the short wallet only, her role as a chip with its dot, the rank the city gives.
@@ -430,7 +444,7 @@ test.describe('Miembros', () => {
     await search.fill('A1A1');
     await expect(page.locator('[data-person]')).toHaveCount(1);
     await expect(row(page, ANA)).toBeVisible();
-    await expect(page.locator('[data-people-count]')).toHaveText('1 miembro');
+    await expect(page.locator('[data-people-count]')).toHaveText('1 de 3');
     await search.fill(short(TEO));
     await expect(page.locator('[data-person]')).toHaveCount(1);
     await expect(row(page, TEO)).toBeVisible();
@@ -468,10 +482,10 @@ test.describe('Miembros', () => {
       { action: 'set-member', accountId: GAMES.id, wallet: NEW, role: 'member' },
     ]);
     await expect(row(page, NEW).locator('[data-rank]')).toHaveText('Nómada');
-    await expect(page.locator('[data-people-count]')).toHaveText('4 miembros');
+    await expect(page.locator('[data-people-count]')).toHaveText('4 de 4');
   });
 
-  test('«Quitar de la organización» asks first, then takes the person out', async ({ page }) => {
+  test('«Quitar de la comunidad» asks first, then takes the person out', async ({ page }) => {
     const { organization } = await signedIn(page);
     await members(page);
     await row(page, TEO).locator('[data-metric="panel-member-menu"]').click();
@@ -552,7 +566,7 @@ test.describe('Miembros', () => {
     // Their own menu lets them leave; another’s has nothing but the copy.
     await row(page, ME).locator('[data-metric="panel-member-menu"]').click();
     await expect(page.locator('[data-metric="panel-member-remove"]')).toHaveText(
-      'Salir de la organización',
+      'Salir de la comunidad',
     );
     await row(page, TEO).locator('[data-metric="panel-member-menu"]').click();
     await expect(page.locator(`[data-person-detail="${TEO}"]`)).toBeVisible();
@@ -581,7 +595,7 @@ test.describe('Roles', () => {
     await roles(page);
     await expect(page.locator('h1')).toHaveText('Roles');
     const owners = page.locator('[data-roles-owners]');
-    await expect(owners).toContainText('Titulares');
+    await expect(owners).toContainText('Superadministradores');
     await expect(owners).toContainText('No es un rol: lo pueden todo.');
     await expect(owners).toContainText(short(ME));
     const list = page.locator('[data-roles-list] [data-role]');
@@ -700,12 +714,12 @@ test.describe('Roles', () => {
     await page.locator('[data-metric="panel-role-tab-permissions"]').click();
     const sheet = page.locator('[data-role-permissions]');
     await expect(sheet.locator('h3')).toHaveText([
-      'La organización',
+      'La comunidad',
       'Gente',
       'Encuentros',
       'Sedes',
       'Dinero',
-      'Solo titulares · no se puede dar',
+      'Solo superadministradores · no se puede dar',
     ]);
     const switches = sheet.getByRole('switch');
     await expect(switches).toHaveCount(17);
@@ -884,6 +898,7 @@ test.describe('on a phone', () => {
   test('the table of people scrolls inside its own region', async ({ page }) => {
     await signedIn(page);
     await members(page);
+    await asList(page);
     const region = page.getByRole('region', { name: 'Miembros', exact: true });
     await expect(region).toHaveAttribute('tabindex', '0');
     const scroll = await region.evaluate((element) => ({

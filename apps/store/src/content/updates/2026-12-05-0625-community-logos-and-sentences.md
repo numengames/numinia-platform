@@ -1,0 +1,3 @@
+- NEW — A community's file can now carry its own logo, taken from its official website, and one sentence on what it does: 15 communities gain a logo and 11 that sentence. Their pages start showing both with the new cover.
+- UPD — Numen Games now reads as «Estudio de juegos» and Arcasiles Group as «Eventos, tecnología y comunidad».
+- FIX — The name of Comunidad #CPS is no longer cut at the «#» when its file is read.

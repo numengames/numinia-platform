@@ -1,0 +1,3 @@
+- UPD — A community's management has seven lines in its menu, on the desktop and on the phone: Resumen, Gente, Encuentros, Sedes, Agentes, Saldo y consumo and Ajustes. The house's rooms are no longer in it.
+- UPD — Resumen shows four figures in one row, what asks for a hand when something does, and what has happened with a link to the full record.
+- UPD — The Spanish management strings say «comunidad».

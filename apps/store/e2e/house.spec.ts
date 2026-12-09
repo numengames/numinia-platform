@@ -164,8 +164,8 @@ test('an Oracle sees four organizations in Miembros and enters the others as the
   await page.locator('[data-metric="panel-log-toggle"]').click();
   await expect(page.locator('[data-panel-log] li').first()).toContainText('La casa ha mirado');
 
-  // Its roles too, with the owners apart.
-  await page.locator('a[data-metric="panel-nav-roles"]').click();
+  // Its roles too, with the owners apart (a tab of Ajustes lit, the screen keeps its address).
+  await page.goto(`${origin}/es/panel/roles/?org=${TARUGO}`);
   await expect(page.locator('[data-panel-house]')).toContainText('Entras como la casa');
   await expect(page.locator('[data-roles-list] [data-role]').first()).toBeVisible();
 
@@ -288,16 +288,12 @@ test('the panel offers an Oracle the same four organizations and says «La casa�
     'La Tarugo',
     'Reset',
   ]);
-  const you = page.locator('[data-org-you]');
-  await expect(you).toContainText('Eres titular');
 
   await switcher.selectOption({ label: 'Active Inference Institute' });
   await expect(page).toHaveURL(new RegExp(`/es/panel/\\?org=${INSTITUTE}$`));
-  await expect(you).toContainText('La casa');
-  await expect(you).toContainText('Entras como la casa');
 
   // The hosted Members screen keeps the organization and shows the strip too.
-  await page.locator('a[data-metric="panel-nav-members"]').click();
+  await page.goto(`${origin}/es/panel/miembros/?org=${INSTITUTE}`);
   await expect(page).toHaveURL(new RegExp(`/es/panel/miembros/\\?org=${INSTITUTE}$`));
   await expect(page.locator('[data-panel-house]')).toContainText('Entras como la casa');
 });
@@ -307,10 +303,13 @@ test('the panel of a citizen offers its own organization only, whatever ?org= na
   context,
 }) => {
   await signIn(context, CITIZEN, 'nomad');
+  // Another community's address: said so, never the citizen's own under its name.
   await page.goto(`${origin}/es/panel/?org=${TARUGO}`);
+  await expect(page.locator('[data-org-elsewhere]')).toContainText('no está entre las que llevas');
+  await expect(page.locator('[data-org-name]')).toHaveCount(0);
+  // With no address the citizen's own opens.
+  await page.goto(`${origin}/es/panel/`);
   await expect(page.locator('[data-org-name]')).toHaveText('Numen Games');
   await expect(page.locator('#org-switch')).toHaveCount(0);
-  await expect(page.locator('[data-org-you]')).toContainText('Eres titular');
-  // The Oracle's rooms are signage for an Oracle only.
-  await expect(page.locator('[data-org-rooms]').first()).toBeHidden();
+  await expect(page.locator('[data-org-rooms]')).toHaveCount(0);
 });

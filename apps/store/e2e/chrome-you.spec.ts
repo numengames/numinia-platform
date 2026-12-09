@@ -1,28 +1,14 @@
 /**
- * Cut I, «Tu agenda» and «Tus mundos» in your face's menu (it was the right
- * rail's): the two new places sit between «Tus comunidades» and «Tu saldo» —
- * in the menu, in the phone's «Tú» sheet — in five languages, and their
- * counters appear only once there is something to count: how many
- * encounters you are going to that are still ahead (`/api/rsvp`), how many
- * worlds your communities have (`/api/mundos/mine`) — and, since cut
- * «Seguir», how many communities you belong to or follow (`/api/follow`,
- * each counted once). Signed out nothing is asked and nothing is shown. The
- * e2e server has no auth secrets, so the session and the reads are played
- * by the browser (`page.route`).
+ * «Tu agenda» and «Tus mundos» in your own menu (the 'you' place of the left
+ * menu): the two lines sit between «Tus comunidades» and the foot (balance,
+ * settings) — in the menu and in the phone's «Tú» sheet — in five languages,
+ * each to its page and lit on its own page. The counters that once hung from
+ * them are gone on purpose; what stays pinned is that, signed out, nothing is
+ * asked. The e2e server has no auth secrets, so the session and the reads are
+ * played by the browser (`page.route`).
  */
 
-import { createHash } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
-import { aheadRituals } from './support/ahead';
-
-const sha = async (text: string): Promise<string> =>
-  createHash('sha256').update(text).digest('hex');
-
-const WALLET = '0x42e6000000000000000000000000000000ca26';
-/** An encounter still to come TODAY, read from the register (never named: they end). */
-const TRG = aheadRituals()[0]?.id ?? '';
-/** One already held: never counted. */
-const HELD = 'commit-conf-2026';
+import { expect, test } from '@playwright/test';
 
 const LOCALES = [
   { path: '/es/', agenda: 'Tu agenda', worlds: 'Tus mundos' },
@@ -32,86 +18,34 @@ const LOCALES = [
   { path: '/pt-br/', agenda: 'Sua agenda', worlds: 'Seus mundos' },
 ] as const;
 
-async function signedIn(
-  page: Page,
-  reads: {
-    readonly mine: readonly string[];
-    readonly worlds: number;
-    readonly teams?: readonly string[];
-    readonly follows?: readonly string[];
-  } | null,
-): Promise<{ asked: () => string[] }> {
-  const asked: string[] = [];
-  await page.route('**/api/auth/session', (route) =>
-    route.fulfill({ status: 200, json: { address: WALLET, rank: 'nomad' } }),
-  );
-  await page.route('**/api/rsvp**', (route) => {
-    // The page's own «Me apunto» asks `?ids=…`; the rail's read carries no query.
-    asked.push(new URL(route.request().url()).search === '' ? 'rsvp' : 'rsvp-ids');
-    return reads === null
-      ? route.fulfill({ status: 401, json: { error: 'signed-out' } })
-      : route.fulfill({ status: 200, json: { mine: reads.mine, counts: {} } });
-  });
-  await page.route('**/api/mundos/mine', (route) => {
-    asked.push('mine');
-    return reads === null
-      ? route.fulfill({ status: 401, json: { error: 'signed-out' } })
-      : route.fulfill({
-          status: 200,
-          json: {
-            ok: true,
-            count: reads.worlds,
-            communities: (reads.teams ?? []).map((accountId) => ({
-              accountId,
-              name: accountId,
-              worldIds: [],
-            })),
-          },
-        });
-  });
-  await page.route('**/api/follow**', (route) => {
-    asked.push(new URL(route.request().url()).search === '' ? 'follow' : 'follow-ids');
-    return reads === null
-      ? route.fulfill({ status: 401, json: { error: 'signed-out' } })
-      : route.fulfill({ status: 200, json: { mine: reads.follows ?? [], counts: {} } });
-  });
-  return { asked: () => asked };
-}
-
-/** Your face opens «Tu menú»: what is yours is only visible from there. */
-const openMenu = async (page: Page): Promise<void> => {
-  await page.locator('[data-metric="chrome-account"]').click();
-  await expect(page.locator('#menu-cara')).toBeVisible();
-};
-
 test.describe('the two places, in five languages', () => {
-  test('in the menu, between «Tus comunidades» and «Tu saldo», each to its page', async ({
+  test('in your menu, between «Tus comunidades» and the foot, each to its page', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     for (const locale of LOCALES) {
-      await page.goto(locale.path);
       const prefix = locale.path === '/' ? '' : locale.path.slice(0, -1);
-      const agenda = page.locator('#menu-cara [data-metric="you-agenda"]');
-      const worlds = page.locator('#menu-cara [data-metric="you-worlds"]');
+      // Your own menu is the place of /agenda/ (and of the other pages that are yours).
+      await page.goto(`${prefix}/agenda/`);
+      const menu = page.locator('[data-place-menu][data-kind="you"]');
+      const agenda = menu.locator('[data-metric="menu-you-agenda"]');
+      const worlds = menu.locator('[data-metric="menu-you-your-worlds"]');
       await expect(agenda, locale.path).toContainText(locale.agenda);
       await expect(worlds, locale.path).toContainText(locale.worlds);
       await expect(agenda).toHaveAttribute('href', `${prefix}/agenda/`);
       await expect(worlds).toHaveAttribute('href', `${prefix}/mis-mundos/`);
-      // Signed out: no counter at all, and nothing asked.
-      await expect(agenda.locator('[data-you-count]')).toBeHidden();
-      await expect(worlds.locator('[data-you-count]')).toBeHidden();
     }
     const metrics = await page
-      .locator('#menu-cara nav a[data-metric^="you-"]:not([data-metric^="you-create-"])')
+      .locator('[data-place-menu][data-kind="you"] a[data-metric^="menu-you-"]')
       .evaluateAll((links) => links.map((link) => link.getAttribute('data-metric')));
     expect(metrics).toEqual([
-      'you-notices',
-      'you-your-communities',
-      'you-agenda',
-      'you-worlds',
-      'you-balance',
-      'you-loot',
+      'menu-you-notices',
+      'menu-you-summary',
+      'menu-you-your-communities',
+      'menu-you-agenda',
+      'menu-you-your-worlds',
+      'menu-you-balance',
+      'menu-you-settings',
     ]);
   });
 
@@ -133,87 +67,16 @@ test.describe('the two places, in five languages', () => {
   test('«Tu agenda» is lit on /agenda/ and «Tus mundos» on /mis-mundos/', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto('/es/agenda/');
-    await expect(page.locator('#menu-cara [data-metric="you-agenda"]')).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    const lit = page.locator('[data-place-menu][data-kind="you"] a.rail-item[aria-current]');
+    await expect(lit).toHaveCount(1);
+    await expect(lit).toHaveAttribute('data-metric', 'menu-you-agenda');
     await page.goto('/es/mis-mundos/');
-    await expect(page.locator('#menu-cara [data-metric="you-worlds"]')).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    await expect(lit).toHaveCount(1);
+    await expect(lit).toHaveAttribute('data-metric', 'menu-you-your-worlds');
   });
 });
 
-test.describe('the counters', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.setViewportSize({ width: 1600, height: 900 });
-  });
-
-  test('signed in, each read once; the figures say what is ahead and what your communities have', async ({
-    page,
-  }) => {
-    test.skip(TRG === '', 'the register needs an encounter still ahead');
-    // The till's id for the community «trgcon» (lib/you-counts.ts derives it the same way):
-    // belonging to it and following it count as one.
-    const trgcon = 'acc_t_' + (await sha('numinia-till community trgcon')).slice(0, 32);
-    const session = await signedIn(page, {
-      mine: [TRG, HELD],
-      worlds: 3,
-      teams: [trgcon, 'acc_t_other'],
-      follows: ['trgcon', 'merge'],
-    });
-    await page.goto('/es/');
-    await openMenu(page);
-    const agenda = page.locator('#menu-cara [data-metric="you-agenda"] [data-you-count]');
-    const worlds = page.locator('#menu-cara [data-metric="you-worlds"] [data-you-count]');
-    const communities = page.locator(
-      '#menu-cara [data-metric="you-your-communities"] [data-you-count]',
-    );
-    await expect(agenda).toBeVisible();
-    await expect(agenda).toHaveText('1');
-    await expect(worlds).toHaveText('3');
-    await expect(communities).toHaveText('3');
-    // The phone sheet's figures are painted too (hidden with the sheet, but written).
-    await expect(page.locator('#hoja-tu [data-metric="sheet-worlds"] [data-you-count]')).toHaveText(
-      '3',
-    );
-    await page.waitForLoadState('networkidle');
-    expect(
-      session
-        .asked()
-        .filter((read) => read !== 'rsvp-ids')
-        .sort(),
-    ).toEqual(['follow', 'mine', 'rsvp']);
-  });
-
-  test('never a «0»: with no RSVP ahead and no world the figures stay hidden', async ({ page }) => {
-    await signedIn(page, { mine: [HELD], worlds: 0 });
-    await page.goto('/es/');
-    await openMenu(page);
-    await expect(
-      page.locator('#menu-cara [data-metric="you-agenda"] [data-you-count]'),
-    ).toBeHidden();
-    await expect(
-      page.locator('#menu-cara [data-metric="you-worlds"] [data-you-count]'),
-    ).toBeHidden();
-    await expect(
-      page.locator('#menu-cara [data-metric="you-your-communities"] [data-you-count]'),
-    ).toBeHidden();
-  });
-
-  test('a refusal leaves the figures hidden', async ({ page }) => {
-    await signedIn(page, null);
-    await page.goto('/es/');
-    await openMenu(page);
-    await expect(
-      page.locator('#menu-cara [data-metric="you-agenda"] [data-you-count]'),
-    ).toBeHidden();
-    await expect(
-      page.locator('#menu-cara [data-metric="you-worlds"] [data-you-count]'),
-    ).toBeHidden();
-  });
-
+test.describe('signed out', () => {
   test('signed out nothing is asked', async ({ page }) => {
     const asked: string[] = [];
     await page.route('**/api/rsvp**', (route) => {

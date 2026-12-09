@@ -11,6 +11,7 @@
  * Imported by the page's script too, so: no zod, no import of server code.
  */
 
+import { isRecord, isText, type BelongOrg } from './belong-orgs';
 import type { Community, Ritual, World } from './communities';
 import {
   monogram,
@@ -21,6 +22,8 @@ import {
   sedeDomain,
   worldOf,
 } from './communities';
+
+export { readBelongOrgs, type BelongOrg } from './belong-orgs';
 
 /** What a card says about the person's standing in the community. */
 type BelongRole = 'admin' | 'member' | 'follow';
@@ -54,13 +57,6 @@ export interface BelongFact {
   readonly next: BelongNext | null;
 }
 
-/** One organization of yours, as the till's `overview` lists it. */
-export interface BelongOrg {
-  readonly id: string;
-  readonly name: string;
-  readonly role: 'admin' | 'member';
-}
-
 /** One card of the page. */
 export interface BelongCard {
   /** The community's id when the register knows it; else the organization's account id. */
@@ -80,10 +76,6 @@ export interface BelongGroups {
   readonly member: readonly BelongCard[];
   readonly follow: readonly BelongCard[];
 }
-
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
 
 /**
  * The facts the page bakes: every published community, with its next
@@ -125,26 +117,6 @@ export async function belongFacts(
       };
     }),
   );
-}
-
-/**
- * The organizations the wallet is in, from GET /api/saldo's body: the teams,
- * never the personal account and never one entered as the house. Null when
- * the body is not an overview.
- */
-export function readBelongOrgs(overview: unknown): readonly BelongOrg[] | null {
-  if (!isRecord(overview) || !Array.isArray(overview['accounts'])) return null;
-  const orgs: BelongOrg[] = [];
-  for (const entry of overview['accounts'] as unknown[]) {
-    if (!isRecord(entry) || entry['kind'] !== 'team' || entry['as'] === 'house') continue;
-    if (!isText(entry['id'])) return null;
-    orgs.push({
-      id: entry['id'],
-      name: isText(entry['name']) ? entry['name'] : entry['id'],
-      role: entry['role'] === 'admin' ? 'admin' : 'member',
-    });
-  }
-  return orgs;
 }
 
 /** GET /api/follow's body: the ids of the communities followed, or an empty list. */

@@ -28,6 +28,8 @@
       return null;
     }
   };
+  /** Day or night: absent means «Sistema» (the OS decides). */
+  const MODE_KEY = 'numinia-modo';
   /** A device preference (decision D17); private mode keeps it for the page. */
   const keep = (key: string, value: string | null): void => {
     try {

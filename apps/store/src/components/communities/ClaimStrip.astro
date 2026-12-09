@@ -158,6 +158,9 @@ const back = signInHref(locale, `/communities/${communityId}/`);
     };
 
     const paint = (mine: Mine): void => {
+      // Whoever belongs to it has no use for «Seguir»: the community's page hides it on this mark.
+      if (mine.standing.member) document.documentElement.dataset['belongs'] = community;
+      else delete document.documentElement.dataset['belongs'];
       const face = stripFace(mine);
       offered = offersClaim(mine);
       if (face.face === 'sent') {

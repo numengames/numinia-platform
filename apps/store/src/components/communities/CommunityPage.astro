@@ -949,6 +949,10 @@ const followWords = JSON.stringify({
   .seguir[aria-pressed='true'] .si-si {
     display: inline-flex;
   }
+  /* A member already belongs: following is for those outside (the mark is the claim strip's). */
+  :global(html[data-belongs]) .seguir {
+    display: none;
+  }
   /* Without JavaScript there is nowhere to keep the choice: no button. */
   .preparada {
     display: flex;

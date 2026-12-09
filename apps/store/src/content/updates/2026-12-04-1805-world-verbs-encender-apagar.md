@@ -1,0 +1,1 @@
+- FIX — Spanish: a world is «encendido» or «apagado» everywhere — the Worlds room (counts, states, buttons, confirmations, history), prices and balance — instead of a mix of «en marcha», «parado», «arrancar» and «parar».

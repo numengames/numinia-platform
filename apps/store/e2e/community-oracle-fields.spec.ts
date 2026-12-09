@@ -129,7 +129,7 @@ test.describe('the Oracle on a community with no titular yet', () => {
     await expect(panel).toBeVisible();
     await panel.locator('[data-oracle-join]').click();
     await expect(panel.locator('[data-oracle-join-said]')).toContainText(
-      'Ya eres titular y primer miembro.',
+      'Ya eres superadministrador y primer miembro.',
     );
     // Added: the panel's own join action no longer shows (the community has a titular now).
     await expect(panel).toBeHidden();
@@ -141,11 +141,11 @@ test.describe('the Oracle on a community with no titular yet', () => {
   }) => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(members(COMMUNITY));
-    const rows = page.locator('tbody tr[data-person]');
+    const rows = page.locator('[data-person]');
     await expect(rows).toHaveCount(1);
     const first = rows.first();
     await expect(first).toHaveAttribute('data-person', HOUSE);
-    await expect(first).toContainText('Titular');
+    await expect(first).toContainText('Superadministrador');
   });
 });
 

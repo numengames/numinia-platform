@@ -327,13 +327,13 @@ test.describe('an organization at /panel/saldo/', () => {
 });
 
 test.describe('the panel’s Resumen', () => {
-  test('four cards under «Tu lugar aquí», then «Lo último», and the pieces below as before', async ({
+  test('four figures in one row, then «Qué ha pasado»; no card per piece below', async ({
     page,
     context,
   }) => {
     await signIn(context, CITIZEN, 'nomad');
     await page.goto(`${origin}/es/panel/?org=${NUMEN}`);
-    await expect(page.locator('[data-org-you]')).toContainText('Tu lugar aquí');
+    await expect(page.locator('[data-org-you]')).toHaveCount(0);
     const cards = page.locator('[data-summary-cards]');
     await expect(cards).toBeVisible();
     const venues = cards.locator('[data-summary-card="venues"]');
@@ -346,7 +346,7 @@ test.describe('the panel’s Resumen', () => {
     const people = cards.locator('[data-summary-card="people"]');
     await expect(people).toContainText('3');
     await expect(people).toContainText('miembros');
-    await expect(people.locator('a')).toHaveAttribute('href', `/es/panel/miembros/?org=${NUMEN}`);
+    await expect(people.locator('a')).toHaveAttribute('href', `/es/panel/gente/?org=${NUMEN}`);
     const balance = cards.locator('[data-summary-card="balance"]');
     await expect(balance).toContainText(/0,88\s€/);
     await expect(balance.locator('a')).toHaveAttribute('href', `/es/panel/saldo/?org=${NUMEN}`);
@@ -369,18 +369,18 @@ test.describe('the panel’s Resumen', () => {
     await expect(entries.first().locator('time')).toHaveAttribute('datetime', /Z$/);
     await expect(latest.locator('[data-metric="panel-summary-log"]')).toHaveAttribute(
       'href',
-      `/es/panel/miembros/?org=${NUMEN}`,
+      `/es/panel/ajustes/?org=${NUMEN}#registro`,
     );
-    await expect(page.locator('[data-org-cards]')).toBeVisible();
-    // The cards come before the pieces.
-    const order = await page.evaluate(() => {
-      const cardsAt = document.querySelector('[data-summary-cards]');
-      const piecesAt = document.querySelector('[data-org-cards]');
-      return cardsAt !== null && piecesAt !== null
-        ? Boolean(cardsAt.compareDocumentPosition(piecesAt) & Node.DOCUMENT_POSITION_FOLLOWING)
-        : false;
+    await expect(latest.locator('[data-metric="panel-summary-log"]')).toContainText(
+      'Ver el registro completo',
+    );
+    // One row for the four figures, and no card per piece under them.
+    await expect(page.locator('[data-org-cards]')).toHaveCount(0);
+    const row = await cards.locator('[data-summary-card]').evaluateAll((all) => {
+      const tops = new Set(all.map((card) => Math.round(card.getBoundingClientRect().top)));
+      return { figures: all.length, rows: tops.size };
     });
-    expect(order).toBe(true);
+    expect(row).toEqual({ figures: 4, rows: 1 });
   });
 });
 

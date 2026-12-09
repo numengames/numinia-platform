@@ -174,7 +174,9 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - The Census page's «Quién ha entrado» (the house only): `census-citizens-search`,
 //   `census-citizens-retry`, `census-citizens-more`, `census-citizen-copy`,
 //   `census-citizen-add` (opens the dialog), `census-citizen-add-org`,
-//   `census-citizen-add-save`, `census-citizen-add-cancel`.
+//   `census-citizen-add-save`, `census-citizen-add-cancel`; its bar (the list
+//   of every room of the house): `census-citizens-filter-open`,
+//   `census-citizens-filter`, `census-citizens-view`, `census-citizens-sort`.
 // - The panel's «Añadir miembro», for the house: `panel-member-add-suggestion`
 //   (a person picked from the suggestions).
 
@@ -184,7 +186,9 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `worlds-select-shown`, `worlds-select-clear`, `worlds-assign` (one row),
 //   `worlds-assign-chosen` (the chosen rows), `worlds-page-link` (to the
 //   world's own page), `worlds-assign-org`, `worlds-assign-save`,
-//   `worlds-assign-cancel` (the dialog).
+//   `worlds-assign-cancel` (the dialog); its bar: `worlds-search`,
+//   `worlds-filter-open`, `worlds-filter` (a state), `worlds-server`,
+//   `worlds-home-filter`, `worlds-view`, `worlds-sort` (a column of the list).
 // - The panel's «Sedes»: `panel-venue-open`, `panel-venue-enter`, `panel-venues-retry`.
 // - A world's page: `world-enter`, `world-page-retry`, `world-page-home`,
 //   `world-page-venues`, `world-page-members`, `world-page-balance`.
@@ -195,6 +199,13 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `world-fact-community`, `world-encounter`, `world-encounter-calendar`,
 //   `world-encounter-rsvp` (+ `-sign-in`), `world-encounters-calendar`
 //   (none yet → the community's calendar), `world-community-card`.
+
+// ---- The servers room (2026-12-05): its data-metric ids ----------------------------
+// No new event and no new prop: each travels as `cta_click.metricId`.
+// - The Oracle's Servers room, read only: `servers-search`, `servers-view` (grid, list or
+//   charts), `servers-open` (a server's card), `servers-back`, `servers-manage` (to the
+//   worlds room), `servers-world-open` (a world's own address). The menu door is
+//   `lap-nav-admin-servers`; the panel's rooms: `panel-room-servers`, `panel-room-card-servers`.
 
 // ---- «IA» on a world's page (cut 2026-10-16): its data-metric ids -----------------
 // No new event and no new prop: each travels as `cta_click.metricId`.
@@ -334,6 +345,12 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `ritual-rsvp` / `ritual-rsvp-sign-in`.
 // - /agenda/: `agenda-ics` (each upcoming encounter's calendar file, the
 //   till's included — the file's page has the same under `ritual-add-calendar`).
+// - «Todas | Tuyas» (the personal lists are the public list opened on yours):
+//   `communities-own-all|mine`, `worlds-own-all|mine`, `encuentros-own-all|mine`
+//   and `agenda-own-all|mine` (the switch's two links); `agenda-search` (the
+//   search over the agenda's rows) and `agenda-sort` (its head). On yours,
+//   `belong-panel` («Gestionar») and `belong-unfollow` sit in the strip under
+//   the card.
 // ---- v3 carril 5 «Comunidad» (2026-10-17): its data-metric ids --------------------
 // No new event and no new prop: each travels as `cta_click.metricId`.
 // - The panel's «Encuentros» (/panel/encuentros/): `panel-gatherings-community`

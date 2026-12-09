@@ -59,6 +59,16 @@ import {
   type RecipeState,
 } from '../../../lib/fleet';
 import { openAllCommunities } from '../../../lib/org-choices';
+import { inOrder, type OrderValue } from '../../../lib/list-order';
+import type { ListHeadWords } from '../../../i18n/list-head';
+import {
+  FilterFold,
+  FilterGroup,
+  FilterOption,
+  SearchBox,
+  ViewSwitch,
+  type Order,
+} from './ListControls';
 import { counted, homesByWorld, loadHomes, namesByWorld, worldHref } from '../../../lib/mundos';
 import {
   ENGINE_NAMES,
@@ -112,6 +122,7 @@ import {
   type TransferAction,
   type TransferView,
   type WorldAction,
+  type WorldColumn,
 } from './WorldViews';
 import { hashZip } from './zip-hash';
 
@@ -141,6 +152,14 @@ type Panel =
   | { readonly at: 'ready'; readonly fleet: Fleet };
 
 type View = 'cards' | 'list' | 'charts';
+
+/** What a world reads as in a column of the list's head. */
+const worldValue = (row: WorldRow, column: WorldColumn, room: WorldsRoomMessages): OrderValue =>
+  column === 'world'
+    ? row.title
+    : column === 'state'
+      ? room.status[row.status]
+      : (rowPlace(row)?.domain ?? null);
 
 /** A zip this tab is bringing back as a world: its slot, its file, and how far it got. */
 interface Transfer {
@@ -739,6 +758,8 @@ export function WorldsPanel({
   sessionHref: string;
   /** Each community's picture by its till account: a world of it with no picture of its own wears it. */
   covers?: Readonly<Record<string, string>>;
+  /** The words every list of the site shares: its bar, its views, its head. */
+  list: ListHeadWords;
 }) {
   const [panel, setPanel] = useState<Panel>({ at: 'loading' });
   const [view, setView] = useState<View>('cards');
@@ -1344,7 +1365,14 @@ export function WorldsPanel({
     (transfer) => known.find((row) => row.id === transfer.ticket.world) ?? arrivingRow(transfer),
   );
   const pinnedIds = new Set(pinned.map((row) => row.id));
-  const shown = [...pinned, ...visible.filter((row) => !pinnedIds.has(row.id))];
+  // The list view's head puts the rest in order; the cards keep the room's own.
+  const others = visible.filter((row) => !pinnedIds.has(row.id));
+  const shown = [
+    ...pinned,
+    ...(view === 'list' && order !== null
+      ? inOrder(others, (row) => worldValue(row, order.key, room), order.down)
+      : others),
+  ];
   const transferViews = new Map<string, TransferView>(
     transfers.map((transfer) => [
       transfer.ticket.world,

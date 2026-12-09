@@ -106,22 +106,47 @@ test.describe('Mundos, the index of worlds', () => {
     await expect(page.locator('[data-world-card] .mt-datos')).toHaveCount(0);
   });
 
-  test('the chips filter the worlds, and a chip of nothing is never drawn', async ({ page }) => {
+  test('the bar searches the worlds, switches grid and list, and draws no filter that narrows nothing', async ({
+    page,
+  }) => {
     await page.goto('/es/mundos/');
-    const chips = page.locator('[data-world-filter]');
-    // Nobody is inside and every placed world is the city's: those two chips alone.
-    await expect(chips).toHaveText(['Todos · 3', 'De la ciudad · 3']);
-    await expect(page.locator('[data-world-filter="communities"]')).toHaveCount(0);
-    await expect(page.locator('[data-world-filter="people"]')).toHaveCount(0);
-    await page.locator('[data-world-filter="city"]').click();
+    // Nobody is inside and every placed world is the city's: no filter would leave one out, so none is drawn.
     await expect(page.locator('[data-world-card]:visible')).toHaveCount(3);
-    await expect(page.locator('[data-world-filter="city"]')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await page.locator('[data-world-filter="all"]').click();
+    await expect(page.locator('.lista-barra .busca input')).toBeVisible();
+    await expect(page.locator('[data-filter-fold]')).toHaveCount(0);
+    await expect(page.locator('[data-world-filter]')).toHaveCount(0);
+
+    await page.locator('#world-q').fill('alchemists');
+    await expect(page.locator('[data-world-card]:visible')).toHaveCount(1);
+    await expect(page.locator('[data-world-card="alchemists-tower"]')).toBeVisible();
+    await page.locator('#world-q').fill('zzz');
+    await expect(page.locator('[data-world-card]:visible')).toHaveCount(0);
+    await expect(page.locator('[data-world-filter-empty]')).toBeVisible();
+    await page.locator('#world-q').fill('');
     await expect(page.locator('[data-world-card]:visible')).toHaveCount(3);
-    await expect(page.locator('[data-world-filter="all"]')).toHaveAttribute('aria-pressed', 'true');
+
+    const grid = page.locator('[data-world-grid]');
+    await page.locator('[data-world-view="list"]').click();
+    await expect(grid).toHaveAttribute('data-view', 'list');
+    await expect(page.locator('[data-world-view="list"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-world-card] .mt-portada').first()).toBeHidden();
+    // The rows are put in order from their head, which stands only over rows.
+    const head = page.locator('.lista-cabecera');
+    await expect(head).toBeVisible();
+    const names = async (): Promise<string[]> =>
+      (await page.locator('[data-world-card]:visible .mt-nombre').allInnerTexts()).map((n) =>
+        n.trim(),
+      );
+    await head.locator('[data-sort="world"]').click();
+    const up = await names();
+    const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+    expect(up).toEqual([...up].sort(collator.compare));
+    await head.locator('[data-sort="world"]').click();
+    expect(await names()).toEqual([...up].reverse());
+    await page.locator('[data-world-view="grid"]').click();
+    await expect(head).toBeHidden();
+    await expect(grid).toHaveAttribute('data-view', 'grid');
+    await expect(page.locator('[data-world-card] .mt-portada').first()).toBeVisible();
   });
 
   test('a state explains itself on focus and closes with Esc', async ({ page }) => {

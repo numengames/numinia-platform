@@ -19,6 +19,7 @@
 import type { SupportedLocale } from '@numinia/domain';
 import type { BuiltPiece, OrgPiece, RoomPiece, SoonPiece } from '../lib/panel';
 import { LAP_UI } from './lap';
+import { SERVERS_UI } from './servers';
 import { SALDO_UI } from './saldo';
 
 export interface PanelMessages {
@@ -71,12 +72,14 @@ export interface PanelMessages {
 function shared(locale: SupportedLocale) {
   const lap = LAP_UI[locale];
   const saldo = SALDO_UI[locale];
+  const servers = SERVERS_UI[locale];
   return {
     building: lap.building.label,
     desk: { notBound: saldo.notBound, failed: saldo.failed, retry: saldo.retry },
     rooms: {
       census: { name: lap.census.title, note: lap.census.intro },
       worlds: { name: lap.worlds.title, note: lap.worlds.intro },
+      servers: { name: servers.title, note: servers.intro },
       prices: { name: lap.prices.title, note: lap.prices.intro },
       assets: { name: lap.admin.assets, note: lap.admin.assetsIntro },
     },

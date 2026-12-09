@@ -1,0 +1,124 @@
+---
+/**
+ * The rows of the encounters' list: one section per month, each row with its
+ * day, its name, who holds it, where, how and the countdown. One component
+ * for the city's list (/calendar/) and for yours (/agenda/, the same list
+ * opened on «Tuyos»), so the two cannot drift apart. The scripts of the
+ * pages read `data-enc-row` (search, filter) and the head's `data-sort-*`.
+ */
+import { COMMUNITIES_UI } from '../../i18n/communities';
+import type { SupportedLocale } from '@numinia/domain';
+import { pick, dayAndMonth, ritualEndMs } from '../../lib/communities';
+import type { MonthGroup } from '../../lib/encuentros';
+import Icon from '../chrome/Icon.astro';
+import { communityOf } from '../communities/register';
+
+interface Props {
+  groups: readonly MonthGroup[];
+  locale: SupportedLocale;
+  prefix: string;
+  /** The way to take one to your own calendar (the agenda): its words, or none. */
+  ics?: string | undefined;
+  /** What to say when there is no row at all. */
+  empty?: string | undefined;
+}
+
+const { groups, locale, prefix, ics, empty } = Astro.props;
+const ui = COMMUNITIES_UI[locale];
+const holder = (ritual: MonthGroup['rituals'][number]): string =>
+  ritual.city ? ui.ofTheCity : communityOf(ritual.community).name;
+const searchOf = (ritual: MonthGroup['rituals'][number]): string =>
+  [pick(ritual.title, locale), holder(ritual), pick(ritual.where, locale)].join(' ').toLowerCase();
+---
+
+<div data-list-rows="mes">
+  {
+    groups.length > 0 ? (
+      groups.map((group) => (
+        <section class="mes-lista" aria-labelledby={`mes-${group.key}`}>
+          <h2 id={`mes-${group.key}`}>{group.label}</h2>
+          <ul class="agenda-lista">
+            {group.rituals.map((ritual) => {
+              const date = dayAndMonth(ritual, locale);
+              return (
+                <li
+                  data-enc-row={ritual.id}
+                  data-until={ritualEndMs(ritual)}
+                  data-search={searchOf(ritual)}
+                  data-mode={ritual.mode ?? ''}
+                  data-sort-date={Date.parse(ritual.start)}
+                  data-sort-encounter={pick(ritual.title, locale)}
+                  data-sort-community={holder(ritual)}
+                  data-sort-mode={ritual.mode ? ui.modes[ritual.mode] : undefined}
+                >
+                  <span class="fecha">
+                    <b>{date.day}</b>
+                    {date.month}
+                  </span>
+                  <div class="fila-enc">
+                    <div>
+                      <h3>
+                        <a href={`${prefix}/rituals/${ritual.id}/`} data-metric="encuentros-row">
+                          {pick(ritual.title, locale)}
+                        </a>
+                      </h3>
+                      <p>
+                        {holder(ritual)} · {pick(ritual.where, locale)}
+                        <span class="falta" data-countdown={ritual.start} data-countdown-end={ritualEndMs(ritual)} />
+                      </p>
+                    </div>
+                    <span class="fila modo">
+                      {ritual.mode && <span class="chip">{ui.modes[ritual.mode]}</span>}
+                      {ritual.city && <span class="chip ambar">{ui.ofTheCity}</span>}
+                      {ics && (
+                        <a class="btn btn-fantasma btn-sm" href={`/rituals/${ritual.id}.ics`} data-metric="agenda-ics">
+                          <Icon name="calendar-plus" size={16} />
+                          {ics}
+                        </a>
+                      )}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))
+    ) : (
+      empty && (
+        <p class="vacio">
+          <Icon name="hourglass" size={24} />
+          <span>{empty}</span>
+        </p>
+      )
+    )
+  }
+</div>
+
+<style>
+  .mes-lista {
+    margin: 0 0 var(--s6);
+  }
+  .mes-lista h2 {
+    margin: 0 0 var(--s2);
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+  .fila-enc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    align-items: center;
+    justify-content: space-between;
+  }
+  .fila-enc > div {
+    min-width: 0;
+    flex: 1 1 18rem;
+  }
+  .falta:not(:empty)::before {
+    content: ' · ';
+  }
+  .falta {
+    color: var(--enlace);
+  }
+</style>

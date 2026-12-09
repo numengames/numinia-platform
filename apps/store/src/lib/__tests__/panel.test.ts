@@ -71,10 +71,11 @@ describe('the pieces of the panel', () => {
     for (const entry of soon) expect(entry.path).toBeNull();
   });
 
-  it("the Oracle's four rooms are the LAP's own rooms, not copies", () => {
+  it("the Oracle's five rooms are the LAP's own rooms, not copies", () => {
     expect(ROOMS.map((entry) => [entry.id, entry.kind, entry.path])).toEqual([
       ['census', 'room', '/lap/admin/census/'],
       ['worlds', 'room', '/lap/admin/worlds/'],
+      ['servers', 'room', '/lap/admin/servers/'],
       ['prices', 'room', '/lap/admin/prices/'],
       ['assets', 'room', '/lap/admin/assets/'],
     ]);
@@ -96,6 +97,7 @@ describe('the pieces of the panel', () => {
         'gear',
         'users',
         'planet',
+        'cloud',
       ]),
     );
   });

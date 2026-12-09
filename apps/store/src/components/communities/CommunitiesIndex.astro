@@ -68,7 +68,7 @@ const { locale, mine = false } = Astro.props;
 const ui = COMMUNITIES_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 
-// The house brings the others together: it is not one of them on this page.
+// The house brings the others together: it is not one of them on the city's side.
 const house = COMMUNITIES.find((community) => community.state === 'founder');
 const others = COMMUNITIES.filter((community) => community !== house);
 // Your own side draws the house too: it may be yours.
@@ -556,6 +556,13 @@ const lead = mine ? ui.belongLead : ui.indexLead;
   }
   .lista-cuerpo[hidden] {
     display: none;
+  }
+  .puerta {
+    flex-wrap: wrap;
+    margin-top: var(--s6);
+  }
+  .puerta span {
+    flex: 1 1 16rem;
   }
   .nada {
     margin-top: var(--s4);

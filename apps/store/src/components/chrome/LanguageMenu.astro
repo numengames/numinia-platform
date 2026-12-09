@@ -12,9 +12,10 @@ interface Props {
   locale: SupportedLocale;
   basePath: string;
   label: string;
+  settings?: boolean;
 }
 
-const { locale, basePath, label } = Astro.props;
+const { locale, basePath, label, settings = false } = Astro.props;
 
 const codes = LANGUAGE_ORDER.filter((code) => SUPPORTED_LOCALES.includes(code));
 ---

@@ -151,6 +151,10 @@ async function signedIn(page: Page, rank: string, accounts: object[] = [PERSONAL
       ? route.fulfill({ json: { accounts } })
       : route.fulfill({ json: { result: { ok: true } } }),
   );
+  // An Oracle's strip also reads the register of every community (the e2e server has no secrets).
+  await page.route('**/api/admin/communities', (route: Route) =>
+    route.fulfill({ json: { communities: [] } }),
+  );
   return seen;
 }
 
@@ -162,84 +166,122 @@ async function ready(page: Page): Promise<void> {
 }
 
 const BUILT = [
-  'venues',
-  'gatherings',
-  'members',
-  'roles',
+  'summary',
   'gente',
+  'gatherings',
+  'venues',
   'agents',
   'balance',
   'settings',
 ] as const;
-const SOON = [
-  ['memory', 'Memoria · la Summa'],
-  ['bazaar', 'Objetos del Bazar'],
-] as const;
-const ROOMS = [
-  ['census', 'Censo', '/es/lap/admin/census/'],
-  ['worlds', 'Mundos', '/es/lap/admin/worlds/'],
-  ['prices', 'Precios', '/es/lap/admin/prices/'],
-  ['assets', 'Assets', '/es/lap/admin/assets/'],
-] as const;
+
+/** The till's account of the community «numen-games» in the register: the strip and the menu know it by it. */
+const NUMEN_GAMES = {
+  id: 'acc_t_2e2dd18c880ba974da1512dc7cde2431',
+  kind: 'team',
+  name: 'Numen Games',
+  role: 'admin',
+  balanceCents: 14_280,
+};
 
 test.describe('the door', () => {
-  test('«Paneles» sits between Perfil and Ajustes in the account menu, once you are in', async ({
+  test('whoever runs a community finds «Gestión» at the foot of its menu, and the way to its panel', async ({
     page,
   }) => {
-    await signedIn(page, 'nomad', [PERSONAL]);
+    await signedIn(page, 'nomad', [PERSONAL, NUMEN_GAMES]);
+    await page.goto('/es/communities/numen-games/');
+    const door = page.locator(
+      '[data-place-menu][data-kind="org"] .rail-pie [data-metric="menu-org-manage"]',
+    );
+    await expect(door).toBeVisible();
+    await expect(door).toHaveText('Gestión');
+    await expect(door).toHaveAttribute('href', `/es/panel/?org=${NUMEN_GAMES.id}`);
+    // The strip carries a square for the community, lit while you are on it.
+    const square = page.locator('[data-place-strip] [data-metric="strip-org"]');
+    await expect(square).toHaveCount(1);
+    await expect(square).toHaveAttribute('href', '/es/communities/numen-games/');
+    await expect(square).toHaveAttribute('aria-current', 'true');
+    await door.click();
+    await expect(page).toHaveURL(new RegExp(`/es/panel/\\?org=${NUMEN_GAMES.id}$`));
+    await ready(page);
+  });
+
+  test('signed out the menu offers no «Gestión», and signing in is one line of it', async ({
+    page,
+  }) => {
+    await page.goto('/es/communities/numen-games/');
+    await expect(page.locator('[data-metric="menu-org-manage"]')).toBeHidden();
+    await expect(page.locator('[data-metric="strip-org"]')).toHaveCount(0);
+    await expect(page.locator('[data-place-menu] [data-metric="menu-sign-in"]')).toBeVisible();
+  });
+
+  test('someone who does not run the community has no «Gestión» on its menu', async ({ page }) => {
+    await signedIn(page, 'nomad', [PERSONAL, ACTIVE]);
+    await page.goto('/es/communities/numen-games/');
+    await expect(page.locator('[data-place-strip] [data-metric="strip-org"]')).toHaveCount(1);
+    await expect(page.locator('[data-metric="menu-org-manage"]')).toBeHidden();
+  });
+
+  test('the strip asks the till for your communities, a square each, and a square opens the panel of one that has no cover', async ({
+    page,
+  }) => {
+    const seen = await signedIn(page, 'nomad');
     await page.goto('/es/communities/');
-    await page.locator('[data-metric="chrome-account"]').click();
-    // The menu's own rows (your places and «Crear» are `you-…`).
-    const entries = page.locator('#menu-cara a.opc[data-metric^="chrome-"]');
-    await expect(entries).toHaveCount(4);
+    const squares = page.locator('[data-place-strip] [data-metric="strip-org"]');
+    await expect(squares).toHaveCount(TEAMS.length);
     expect(
-      await entries.evaluateAll((all) => all.map((a) => a.getAttribute('data-metric'))),
-    ).toEqual(['chrome-profile', 'chrome-panels', 'chrome-account-settings', 'chrome-sign-out']);
-    const door = page.locator('[data-metric="chrome-panels"]');
-    await expect(door).toHaveText('Paneles');
-    await expect(door).toHaveAttribute('href', '/es/panel/');
-    // The same icon your menu gives «Tus comunidades»: it is already in the page's sprite.
-    await expect(door.locator('svg use')).toHaveAttribute('href', '#i-users-three');
+      await squares.evaluateAll((all) => all.map((a) => a.getAttribute('data-rail-tip'))),
+    ).toEqual(TEAMS.map((team) => team.name));
+    await expect(squares.first()).toHaveAttribute('href', `/es/panel/?org=${GAMES.id}`);
+    expect(seen.saldo.length).toBeGreaterThan(0);
+    expect(new Set(seen.saldo)).toEqual(new Set(['/api/saldo']));
+    await squares.nth(1).click();
+    await expect(page).toHaveURL(/\/es\/panel\/\?org=acc_t_active$/);
+    await ready(page);
+    await expect(page.locator('[data-org-name]')).toHaveText('Active Inference Institute');
   });
 
-  test('signed out the menu offers no panels, and the door never hides behind another page', async ({
-    page,
-  }) => {
+  test('signed out nothing asks the till', async ({ page }) => {
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.startsWith('/api/saldo')) asked.push(request.url());
+    });
     await page.goto('/es/communities/');
-    await expect(page.locator('[data-metric="chrome-panels"]')).toBeHidden();
-    await expect(page.locator('[data-metric="chrome-sign-in"]')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('html')).toHaveAttribute('data-session', 'out');
+    expect(asked).toEqual([]);
   });
 
-  test('only opening the menu asks the till, once; any other page asks nothing', async ({
+  // The list of communities reads the till too, on purpose: «Todas | Tuyas» draws your
+  // role and your panel's door on your own cards, and that is what the till knows
+  // (own-communities.ts). It shares the one read with the strip and the menu
+  // (lib/saldo-once.ts), so the till is asked once and the page settles.
+  test('the list of communities asks the till once, for the strip, the menu and the cards of yours, and settles', async ({
     page,
   }) => {
     const seen = await signedIn(page, 'oracle');
     await page.goto('/es/communities/');
     await page.waitForLoadState('networkidle');
-    expect(seen.saldo).toEqual([]);
-    await page.locator('[data-metric="chrome-account"]').click();
-    await expect(page.locator('[data-metric="chrome-panel-org"]').first()).toBeVisible();
-    await page.keyboard.press('Escape');
-    await page.locator('[data-metric="chrome-account"]').click();
-    expect(seen.saldo).toEqual(['/api/saldo']);
-    await page.goto('/es/lap/');
-    await page.waitForLoadState('networkidle');
     expect(seen.saldo).toEqual(['/api/saldo']);
   });
 
-  test('every language names the door in its own words', async ({ page }) => {
-    await signedIn(page, 'nomad', [PERSONAL]);
+  test('every language names «Gestión» in its own words, to the panel of the same language', async ({
+    page,
+  }) => {
+    await signedIn(page, 'nomad', [PERSONAL, NUMEN_GAMES]);
     const words: Array<[string, string, string]> = [
-      ['/communities/', 'Panels', '/panel/'],
-      ['/ja/communities/', 'パネル', '/ja/panel/'],
-      ['/ko/communities/', '패널', '/ko/panel/'],
-      ['/pt-br/communities/', 'Painéis', '/pt-br/panel/'],
+      ['/es/communities/numen-games/', 'Gestión', '/es/panel/'],
+      ['/communities/numen-games/', 'Admin', '/panel/'],
+      ['/ja/communities/numen-games/', '管理', '/ja/panel/'],
+      ['/ko/communities/numen-games/', '관리', '/ko/panel/'],
+      ['/pt-br/communities/numen-games/', 'Gestão', '/pt-br/panel/'],
     ];
     for (const [path, word, href] of words) {
       await page.goto(path);
-      const door = page.locator('[data-metric="chrome-panels"]');
-      await expect(door).toHaveText(word);
-      await expect(door).toHaveAttribute('href', href);
+      const door = page.locator('[data-place-menu] .rail-pie [data-metric="menu-org-manage"]');
+      await expect(door).toBeVisible();
+      await expect(door).toContainText(word);
+      await expect(door).toHaveAttribute('href', `${href}?org=${NUMEN_GAMES.id}`);
     }
   });
 });
@@ -264,7 +306,6 @@ test.describe('without a session, or without an organization', () => {
       await expect(door).toHaveAttribute('data-metric', 'panel-sign-in');
       // Nothing of the panel is offered to someone who is out.
       await expect(rail(page)).toBeHidden();
-      await expect(page.locator('[data-org-rooms]').first()).toBeHidden();
     }
   });
 
@@ -274,7 +315,7 @@ test.describe('without a session, or without an organization', () => {
     await signedIn(page, 'nomad', [PERSONAL]);
     await page.goto('/es/panel/');
     const none = page.locator('[data-org-none]');
-    await expect(none).toContainText('Todavía no estás en ninguna organización');
+    await expect(none).toContainText('Todavía no estás en ninguna comunidad');
     await expect(none.locator('a')).toHaveAttribute('href', '/es/saldo/');
     await expect(none.locator('a')).toHaveAttribute('data-metric', 'panel-none-saldo');
     await expect(panel(page)).toHaveAttribute('data-state', 'empty');
@@ -357,8 +398,8 @@ test.describe('the organization in the address', () => {
     await ready(page);
     const paths: Record<string, string> = {
       summary: '/es/panel/',
-      members: '/es/panel/miembros/',
-      roles: '/es/panel/roles/',
+      gente: '/es/panel/gente/',
+      settings: '/es/panel/ajustes/',
       balance: '/es/panel/saldo/',
     };
     for (const [id, path] of Object.entries(paths)) {
@@ -367,15 +408,10 @@ test.describe('the organization in the address', () => {
         `${path}?org=${ACTIVE.id}`,
       );
     }
-    // The Oracle's rooms belong to the city: no organization in them.
-    for (const [id, , href] of ROOMS) {
-      await expect(rail(page).locator(`a[data-metric="panel-room-${id}"]`)).toHaveAttribute(
-        'href',
-        href,
-      );
-    }
-    await rail(page).locator('a[data-metric="panel-nav-members"]').click();
-    await expect(page).toHaveURL(new RegExp(`/es/panel/miembros/\\?org=${ACTIVE.id}$`));
+    // The house's rooms are the city's, not the community's: none of them in its menu.
+    await expect(rail(page).locator('a[data-metric^="panel-room-"]')).toHaveCount(0);
+    await rail(page).locator('a[data-metric="panel-nav-gente"]').click();
+    await expect(page).toHaveURL(new RegExp(`/es/panel/gente/\\?org=${ACTIVE.id}$`));
     await ready(page);
     await expect(page.locator('[data-org-name]')).toHaveText('Active Inference Institute');
   });
@@ -386,9 +422,9 @@ test.describe('the organization in the address', () => {
     await ready(page);
     await page.getByLabel('Panel de').selectOption(TARUGO.id);
     await expect(page).toHaveURL(/\/es\/panel\/saldo\/\?org=acc_t_tarugo$/);
-    await expect(rail(page).locator('a[data-metric="panel-nav-members"]')).toHaveAttribute(
+    await expect(rail(page).locator('a[data-metric="panel-nav-gente"]')).toHaveAttribute(
       'href',
-      `/es/panel/miembros/?org=${TARUGO.id}`,
+      `/es/panel/gente/?org=${TARUGO.id}`,
     );
     await expect(page.locator('[data-saldo-balance]')).toHaveText(/36,50\s€/);
     await page.goBack();
@@ -396,111 +432,74 @@ test.describe('the organization in the address', () => {
     await expect(page.locator('[data-org-name]')).toHaveText('Numen Games');
   });
 
-  test('«Tus comunidades» stays lit while you are in the panel, and «Tú» on a phone', async ({
+  test('the management menu lights «Resumen» and the strip lights the community while you are in the panel, and «Tú» on a phone', async ({
     page,
   }) => {
     await signedIn(page, 'nomad');
-    await page.goto('/es/panel/');
+    await page.goto(`/es/panel/?org=${GAMES.id}`);
     await ready(page);
-    await expect(page.locator('[data-metric="you-your-communities"]')).toHaveAttribute(
-      'aria-current',
-      'true',
+    const menu = page.locator('[data-place-menu][data-kind="org"][data-managing]');
+    await expect(menu.locator('a.rail-item[aria-current]')).toHaveAttribute(
+      'data-metric',
+      'menu-org-summary',
     );
+    // The community's square in the strip is the lit one.
+    await expect(
+      page.locator('[data-place-strip] [data-metric="strip-org"][aria-current]'),
+    ).toHaveAttribute('data-rail-tip', 'Numen Games');
     await expect(page.locator('[data-metric="tab-you"]')).toHaveAttribute('aria-current', 'true');
-    await expect(page.locator('[data-metric="nav-communities"]')).not.toHaveAttribute(
-      'aria-current',
-    );
+    // The city is not the place you are in.
+    await expect(page.locator('[data-metric="strip-city"]')).not.toHaveAttribute('aria-current');
   });
 });
 
 test.describe('Resumen', () => {
-  test('says what you are in the organization, and the roles you hold in it', async ({ page }) => {
-    await signedIn(page, 'nomad');
-    const you = page.locator('[data-org-you]');
-
-    await page.goto(`/es/panel/?org=${GAMES.id}`);
-    await ready(page);
-    await expect(you).toContainText('Titular');
-    await expect(you).toContainText('Eres titular');
-
-    await page.goto(`/es/panel/?org=${ACTIVE.id}`);
-    await ready(page);
-    await expect(you).toContainText('Miembro');
-    await expect(you.locator('[data-org-role]')).toHaveText(['Finanzas']);
-
-    await page.goto(`/es/panel/?org=${TARUGO.id}`);
-    await ready(page);
-    await expect(you).toContainText('La casa');
-    await expect(you).toContainText('Entras como la casa');
-    await expect(you.locator('[data-org-role]')).toHaveCount(0);
-  });
-
-  test('has a card per piece: the built ones are links, the rest say «En construcción» and are not', async ({
+  test('has no card per piece and no «Tu lugar aquí»: the menu already says where everything is', async ({
     page,
   }) => {
     await signedIn(page, 'nomad');
     await page.goto(`/es/panel/?org=${ACTIVE.id}`);
     await ready(page);
-    const cards = page.locator('[data-org-cards]');
-    for (const id of BUILT) {
-      const card = cards.locator(`[data-org-card="${id}"]`);
-      await expect(card).toBeVisible();
-      await expect(card).toHaveAttribute('href', new RegExp(`\\?org=${ACTIVE.id}$`));
-      await expect(card).toHaveAttribute('data-metric', `panel-card-${id}`);
-    }
-    for (const [id, name] of SOON) {
-      const card = cards.locator(`[data-org-card="${id}"]`);
-      await expect(card).toBeVisible();
-      await expect(card).toContainText(name);
-      await expect(card).toContainText('En construcción');
-      await expect(card).toHaveAttribute('data-building', '');
-      expect(await card.evaluate((element) => element.tagName)).not.toBe('A');
-      await expect(card.locator('a')).toHaveCount(0);
-    }
+    await expect(page.locator('[data-org-cards]')).toHaveCount(0);
+    await expect(page.locator('[data-org-card]')).toHaveCount(0);
+    await expect(page.locator('[data-org-you]')).toHaveCount(0);
+    await expect(page.locator('[data-org-rooms]')).toHaveCount(0);
+  });
+
+  test('says «comunidad», not «organización», in the Spanish management strings', async ({
+    page,
+  }) => {
+    await signedIn(page, 'nomad');
+    await page.goto(`/es/panel/?org=${ACTIVE.id}`);
+    await ready(page);
+    await expect(rail(page)).toHaveAttribute('aria-label', 'Piezas de la comunidad');
+    await expect(page.locator('main')).not.toContainText(/organizaci[óo]n/i);
   });
 });
 
 test.describe('the pieces of the rail', () => {
-  test('nine are links, two are marked as under construction and are not, in the order of the prototype', async ({
+  test('seven lines, in the menu’s order, each a link keeping the organization', async ({
     page,
   }) => {
     await signedIn(page, 'nomad');
     await page.goto('/es/panel/');
     await ready(page);
-    await expect(rail(page).locator('.etiqueta').first()).toHaveText('Piezas · 11');
+    await expect(rail(page).locator('.etiqueta').first()).toHaveText('Piezas · 7');
     expect(
       await rail(page)
         .locator('[data-piece-list] > li')
         .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-piece'))),
-    ).toEqual([
-      'summary',
-      'venues',
-      'gatherings',
-      'members',
-      'roles',
-      'gente',
-      'agents',
-      'memory',
-      'bazaar',
-      'balance',
-      'settings',
-    ]);
-    await expect(rail(page).locator('[data-piece-list] a')).toHaveCount(9);
+    ).toEqual(BUILT);
+    await expect(rail(page).locator('[data-piece-list] a')).toHaveCount(7);
+    // The people are one line; the roles are a tab of the settings; the rooms are the city's.
+    await expect(rail(page).locator('a[data-metric="panel-nav-gente"]')).toHaveText('Gente');
     await expect(rail(page).locator('a[data-metric="panel-nav-gatherings"]')).toHaveText(
       'Encuentros',
     );
     await expect(rail(page).locator('a[data-metric="panel-nav-venues"]')).toHaveText('Sedes');
-    await expect(rail(page).locator('a[data-metric="panel-nav-members"]')).toHaveText('Miembros');
-    await expect(rail(page).locator('a[data-metric="panel-nav-roles"]')).toHaveText('Roles');
     await expect(rail(page).locator('a[data-metric="panel-nav-agents"]')).toHaveText('Agentes');
-    for (const [id, name] of SOON) {
-      const row = rail(page).locator(`[data-piece="${id}"]`);
-      await expect(row).toContainText(name);
-      await expect(row).toContainText('En construcción');
-      await expect(row).toHaveAttribute('data-building', '');
-      await expect(row.locator('a')).toHaveCount(0);
-      // Not even a way to fail: the name is a link nowhere in the panel.
-      await expect(panel(page).getByRole('link', { name, exact: true })).toHaveCount(0);
+    for (const gone of ['members', 'roles', 'memory', 'bazaar']) {
+      await expect(rail(page).locator(`[data-piece="${gone}"]`)).toHaveCount(0);
     }
     await expect(rail(page).locator('a[aria-current="page"]')).toHaveCount(1);
     await expect(rail(page).locator('a[aria-current="page"]')).toHaveAttribute(
@@ -509,31 +508,30 @@ test.describe('the pieces of the rail', () => {
     );
   });
 
-  test('a person who is not the Oracle sees none of the Oracle’s rooms', async ({ page }) => {
-    await signedIn(page, 'citizen');
-    await page.goto('/es/panel/');
-    await ready(page);
-    for (const [id] of ROOMS) {
-      await expect(rail(page).locator(`a[data-metric="panel-room-${id}"]`)).toBeHidden();
-      await expect(page.locator(`[data-org-card="${id}"]`)).toBeHidden();
+  test('«Miembros» is lit under «Gente» and «Roles» under «Ajustes»', async ({ page }) => {
+    await signedIn(page, 'nomad');
+    for (const [path, lit] of [
+      ['/es/panel/miembros/', 'panel-nav-gente'],
+      ['/es/panel/roles/', 'panel-nav-settings'],
+    ] as const) {
+      await page.goto(`${path}?org=${ACTIVE.id}`);
+      await ready(page);
+      await expect(rail(page).locator('a[aria-current="page"]')).toHaveAttribute(
+        'data-metric',
+        lit,
+      );
     }
-    await expect(page.locator('[data-org-rooms]').first()).toBeHidden();
   });
 
-  test('the Oracle sees the four rooms, as links to the LAP’s own rooms', async ({ page }) => {
-    await signedIn(page, 'oracle');
-    await page.goto('/es/panel/');
-    await ready(page);
-    await expect(rail(page).locator('[data-org-rooms] .etiqueta')).toHaveText('Salas del Oráculo');
-    for (const [id, name, href] of ROOMS) {
-      const link = rail(page).locator(`a[data-metric="panel-room-${id}"]`);
-      await expect(link).toBeVisible();
-      await expect(link).toContainText(name);
-      await expect(link).toHaveAttribute('href', href);
-      const card = page.locator(`[data-org-card="${id}"]`);
-      await expect(card).toBeVisible();
-      await expect(card).toHaveAttribute('href', href);
-      await expect(card).toHaveAttribute('data-metric', `panel-room-card-${id}`);
+  test('nobody sees the house’s rooms in a community’s menu, the Oracle included', async ({
+    page,
+  }) => {
+    for (const rank of ['citizen', 'oracle'] as const) {
+      await signedIn(page, rank);
+      await page.goto('/es/panel/');
+      await ready(page);
+      await expect(rail(page).locator('a[data-metric^="panel-room-"]')).toHaveCount(0);
+      await expect(page.locator('[data-org-rooms]')).toHaveCount(0);
     }
   });
 
@@ -669,7 +667,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
         await signedIn(page, 'oracle');
         await page.goto(`${path}?org=${ACTIVE.id}`);
         await ready(page);
-        await expect(page.locator('[data-org-rooms]').first()).toBeVisible();
+        await expect(rail(page)).toBeVisible();
         await page.waitForLoadState('networkidle');
         await page.evaluate(() =>
           Promise.race([

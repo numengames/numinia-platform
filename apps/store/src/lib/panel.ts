@@ -17,6 +17,7 @@
 
 import type { SupportedLocale } from '@numinia/domain';
 import type { DeskRole, DeskRoles } from './accounts';
+import { ORG_PARAM } from './org-param';
 
 /** The panel's root (lib/app-nav.ts's PANEL_PATH: a test keeps them one). */
 const ROOT = '/panel/';
@@ -59,7 +60,7 @@ export type BuiltPiece =
 /** The pieces still to be built: drawn under construction, never a link. */
 export type SoonPiece = 'memory' | 'bazaar';
 /** The Oracle's rooms, the LAP's own. */
-export type RoomPiece = 'census' | 'worlds' | 'prices' | 'assets';
+export type RoomPiece = 'census' | 'worlds' | 'servers' | 'prices' | 'assets';
 /** The organization's own eleven pieces. */
 export type OrgPiece = BuiltPiece | SoonPiece;
 type PieceId = OrgPiece | RoomPiece;
@@ -81,7 +82,7 @@ export type OrgEntry =
   | (Piece & { readonly id: BuiltPiece; readonly kind: 'built'; readonly path: string })
   | (Piece & { readonly id: SoonPiece; readonly kind: 'soon'; readonly path: null });
 
-/** One of the Oracle's four rooms. */
+/** One of the Oracle's five rooms. */
 export interface RoomEntry extends Piece {
   readonly id: RoomPiece;
 }
@@ -138,21 +139,13 @@ export function railOf(face: BuiltPiece): BuiltPiece {
 export const ROOMS: readonly RoomEntry[] = [
   { id: 'census', kind: 'room', path: '/lap/admin/census/', icon: 'users' },
   { id: 'worlds', kind: 'room', path: '/lap/admin/worlds/', icon: 'planet' },
+  { id: 'servers', kind: 'room', path: '/lap/admin/servers/', icon: 'cloud' },
   { id: 'prices', kind: 'room', path: '/lap/admin/prices/', icon: 'coins' },
   { id: 'assets', kind: 'room', path: '/lap/admin/assets/', icon: 'package' },
 ];
 
-/** The address names the organization here. */
-export const ORG_PARAM = 'org';
-
-/** What an account id looks like (`acc_t_…`): anything else in the address is not one. */
-const ORG_SHAPE = /^[A-Za-z0-9_-]{1,64}$/;
-
-/** The organization the address (`location.search`) names, or null. */
-export function orgFromSearch(search: string): string | null {
-  const value = new URLSearchParams(search).get(ORG_PARAM);
-  return value !== null && ORG_SHAPE.test(value) ? value : null;
-}
+/** The address names the organization here (lib/org-param.ts keeps it, the chrome reads it too). */
+export { ORG_PARAM, orgFromSearch, initialsOf } from './org-param';
 
 /** An address's query with the organization set, the rest of it kept (leading `?`). */
 export function searchWithOrg(search: string, org: string): string {
@@ -199,14 +192,12 @@ export function ownCommunitiesHref(locale: SupportedLocale): string {
   return localized(locale, OWN_COMMUNITIES);
 }
 
-/** The letters of an organization's avatar: the first of its first two words, or two of one word. */
-export function initialsOf(name: string): string {
-  const words = name.split(/\s+/u).filter((word) => word !== '');
-  const letters =
-    words.length > 1
-      ? words.slice(0, 2).map((word) => Array.from(word)[0])
-      : Array.from(words.join('')).slice(0, 2);
-  return letters.join('').toUpperCase();
+/** The list of the person's communities, where the panel sends whoever asked for one that is not theirs. */
+const OWN_COMMUNITIES = '/belong/';
+
+/** The way out of «that community is not among yours», under the visitor's locale. */
+export function ownCommunitiesHref(locale: SupportedLocale): string {
+  return localized(locale, OWN_COMMUNITIES);
 }
 
 /** What the person is in an organization, as the desk says it, and the roles they hold there. */

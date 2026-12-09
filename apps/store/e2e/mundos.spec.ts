@@ -87,6 +87,20 @@ test.beforeAll(async () => {
   await waitUntilAnswering(`${origin}/api/auth/session`);
 });
 
+/**
+ * The doorman counts the admin read per address (60 a minute), and one server answers every test of
+ * this file: the room's reads, the world pages' server card and the sign-in checks add up to the
+ * limit, and the last test of the file was the one refused. Each test comes from its own address
+ * (the header the edge would set), so what one test reads never eats what the next one is owed.
+ */
+let callers = 0;
+test.beforeEach(async ({ context }) => {
+  callers += 1;
+  await context.setExtraHTTPHeaders({
+    'cf-connecting-ip': `10.${(callers >> 16) & 255}.${(callers >> 8) & 255}.${callers & 255}`,
+  });
+});
+
 test.afterAll(async () => {
   const stopping = server;
   if (stopping === undefined) return;
@@ -145,6 +159,18 @@ async function settle(page: Page): Promise<void> {
         .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
         .map((animation) => animation.finished.catch(() => undefined)),
     ),
+  );
+}
+
+/**
+ * A world's page asks the admin read for its server card, and that read is throttled per address
+ * (60 a minute); this file opens that page as a manager many times. The pages under test here
+ * are not about the server, so it is answered «nothing to show» and the room's read is kept for
+ * the tests that are.
+ */
+async function quietServer(page: Page): Promise<void> {
+  await page.route('**/api/admin/worlds', (route) =>
+    route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }),
   );
 }
 
@@ -289,6 +315,8 @@ test.describe('the house places worlds', () => {
 });
 
 test.describe('the «IA» section of a world’s page', () => {
+  test.beforeEach(async ({ page }) => quietServer(page));
+
   const KEY = `ed25519:${'Q'.repeat(43)}`;
   /** Optional: IA_SHOTS_DIR=<dir> keeps a picture of each state for a person to look at. */
   const shot = async (page: Page, name: string): Promise<void> => {
@@ -443,6 +471,8 @@ test.describe('the «IA» section of a world’s page', () => {
 });
 
 test.describe('the «Funciones de este mundo» block of a world’s page', () => {
+  test.beforeEach(async ({ page }) => quietServer(page));
+
   const shot = async (page: Page, name: string): Promise<void> => {
     const dir = process.env.IA_SHOTS_DIR;
     if (dir) await page.screenshot({ path: `${dir}/funciones-${name}.png`, fullPage: true });
@@ -896,6 +926,8 @@ test.describe('fit and finish', () => {
 });
 
 test.describe('the world’s page as the wireframe draws it (cut K)', () => {
+  test.beforeEach(async ({ page }) => quietServer(page));
+
   test('a stranger: the hero with the door as «Entrar», the facts, no «Gestionarlo», the machine, the community', async ({
     browser,
   }) => {
@@ -987,7 +1019,7 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
     await expect(page.locator('main .btn-primario:visible')).toHaveCount(1);
     // «Quién entra»: the organization's rule, read from the till, replaces the guest line.
     await expect(page.locator('[data-world-fact="enters"] [data-world-enters-rule]')).toHaveText(
-      /Entra cualquier persona de la comunidad|Los titulares entran siempre|\S+/,
+      /Entra cualquier persona de la comunidad|Los superadministradores entran siempre|\S+/,
     );
     await expect(page.locator('[data-world-fact="enters"] dd')).not.toHaveText(
       'Entras como invitado',
@@ -1142,5 +1174,64 @@ test.describe('t_a856c570: the house renames an existing world, and it persists'
     // Still the renamed name: the refused attempt wrote nothing.
     await page.goto(room());
     await expect(page.locator(`[data-world="${world}"] h3`)).toHaveText('La Reserva Nueva');
+  });
+});
+
+test.describe('the worlds room wears the bar and the head of every list', () => {
+  test('the box narrows, the fold filters, the views switch and the head orders', async ({
+    page,
+    context,
+  }) => {
+    await signIn(context, HOUSE, 'oracle');
+    const state = await fleetState(page);
+    await page.goto(room());
+    const panel = page.locator('[data-worlds-panel]');
+    const bar = panel.locator('[data-list-bar]');
+    await expect(bar).toBeVisible();
+    await expect(bar.locator('[data-view="cards"]')).toHaveAttribute('aria-pressed', 'true');
+    const cards = panel.locator('article.mundo');
+    await expect(cards.first()).toBeVisible();
+    const all = await cards.count();
+    expect(all).toBeGreaterThan(2);
+
+    // The box narrows by what is typed.
+    const wanted = state.ids[0] ?? '';
+    await bar.getByRole('searchbox').fill(wanted);
+    await expect(panel.locator(`article.mundo[data-world="${wanted}"]`)).toBeVisible();
+    expect(await cards.count()).toBeLessThan(all);
+    await bar.getByRole('searchbox').fill('');
+    await expect(cards).toHaveCount(all);
+
+    // The fold keeps the worlds in one state.
+    await bar.locator('summary').click();
+    const option = bar
+      .locator('.filtro-opciones [data-metric="worlds-filter"]:not([data-filter-value="all"])')
+      .first();
+    const kept = (await option.getAttribute('data-filter-value')) ?? '';
+    await option.click();
+    await expect(bar.locator('.filtro-opciones')).toBeHidden();
+    const statuses = await cards.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute('data-status')),
+    );
+    expect(statuses.length).toBeGreaterThan(0);
+    expect(statuses.every((status) => status === kept)).toBe(true);
+    await bar.locator('summary').click();
+    await bar.locator('[data-filter-value="all"]').click();
+    await expect(cards).toHaveCount(all);
+
+    // The list: a head whose names put the rows in order, a second press turns them round.
+    await bar.locator('[data-view="list"]').click();
+    const head = panel.locator('th .lista-orden', { hasText: 'Mundo' });
+    await head.click();
+    await expect(head.locator('xpath=..')).toHaveAttribute('aria-sort', 'ascending');
+    const names = () => panel.locator('tbody .fila-mundo .nombre').allInnerTexts();
+    const byName = (a: string, b: string): number =>
+      a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+    const up = await names();
+    expect(up).toEqual([...up].sort(byName));
+    await head.click();
+    await expect(head.locator('xpath=..')).toHaveAttribute('aria-sort', 'descending');
+    const down = await names();
+    expect(down).toEqual([...down].sort(byName).reverse());
   });
 });

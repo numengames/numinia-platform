@@ -114,9 +114,10 @@ test('Temporadas: the doors come first, the pass below them', async ({ page }) =
       .locator(selector)
       .first()
       .evaluate((el) => el.getBoundingClientRect().top);
-  const progress = await top('[data-progress]');
-  const doors = await top('.pista');
-  const pass = await top('[data-season-pass]');
+  const panel = '[data-season-panel="season-001"]';
+  const progress = await top(`${panel} [data-progress]`);
+  const doors = await top(`${panel} .pista`);
+  const pass = await top(`${panel} [data-season-pass]`);
   expect(progress).toBeLessThan(doors);
   expect(doors).toBeLessThan(pass);
   await expect(page.locator('[data-progress]')).toHaveText('0 de 8 puertas cruzadas');

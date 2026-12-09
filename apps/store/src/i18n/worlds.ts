@@ -841,7 +841,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       uploadLabel: 'Subida máxima (MB)',
       confirmIntro:
         'Tu cartera te pedirá firmar esta petición. La máquina comprueba la firma y crea el mundo; nadie más tiene que aprobar nada.',
-      powerLabel: '¿Arranca al crearse?',
+      powerLabel: '¿Se enciende al crearse?',
       powerOn: 'Encendido',
       powerOff: 'Apagado',
       powerHint:

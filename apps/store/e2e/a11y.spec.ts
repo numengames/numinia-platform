@@ -43,6 +43,7 @@ const PAGES = [
   '/es/lap/codex/ficha/',
   '/es/lap/portals/',
   '/es/lap/seasons/',
+  '/es/lap/seasons/adv-001/', // a door's page, drawn like a world's
   '/es/lap/settings/',
   '/es/notifications/', // the «Más» bell (2026-10-15): signed out, the door; the tabs in notifications.spec.ts
   '/es/lap/session/',
@@ -128,7 +129,7 @@ for (const mode of MODES) {
   });
 }
 
-test('keyboard: skip link, the city, then you (top right), then the page — and the focus ring is the system turquoise', async ({
+test('keyboard: skip link, the strip, the one menu (its foot last), then the page — and the focus ring is the system turquoise', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
@@ -154,23 +155,20 @@ test('keyboard: skip link, the city, then you (top right), then the page — and
       sawSystemOutline = true;
     }
   }
-  // v3 «La ciudad y tú»: the skip link, the city's rail top to bottom —
-  // brand, fold, search, its places, «Ahora en la ciudad», its foot — then
-  // you at the top right (the door, your face: its menu is shut, so its rows
-  // are not stops), then the page.
+  // One skeleton: the skip link, the strip of places (a signed-out visitor
+  // has the city only), the one menu top to bottom — search, the city's
+  // lines, its foot with the door and the globe — then the page.
   const expected = [
     'nav-skip',
-    'nav-home',
-    'nav-collapse',
-    'nav-search',
-    'nav-now',
-    'nav-communities',
-    'nav-encounters',
-    'nav-worlds',
-    'nav-more-how',
+    'strip-city',
+    'menu-search',
+    'menu-city-now',
+    'menu-city-communities',
+    'menu-city-encounters',
+    'menu-city-worlds',
+    'menu-help',
+    'menu-sign-in',
     'footer-epitaph',
-    'chrome-sign-in',
-    'you-menu',
     'main',
   ];
   expect(stops[0], stops.join(' → ')).toBe('nav-skip');
@@ -180,14 +178,12 @@ test('keyboard: skip link, the city, then you (top right), then the page — and
     [...positions].sort((a, b) => a - b),
     stops.join(' → '),
   ).toEqual(positions);
-  // Nothing of the chrome comes back once the page has been reached, and the shut menu is skipped.
-  expect(stops.lastIndexOf('you-menu'), stops.join(' → ')).toBeLessThan(stops.indexOf('main'));
-  expect(stops.filter((metric) => metric.startsWith('you-') && metric !== 'you-menu')).toEqual([]);
+  // Nothing of the chrome comes back once the page has been reached.
+  expect(stops.lastIndexOf('menu-sign-in'), stops.join(' → ')).toBeLessThan(stops.indexOf('main'));
   expect(sawSystemOutline, `outlines seen on: ${stops.join(' → ')}`).toBe(true);
 });
 
-/* The app shell at three widths (1600 and 1280 with the city rail and your
-   face, 390 a phone), in both modes, with the face's menu open and the rail folded:
+/* The app shell at three widths (1600 and 1280 with the strip and the menu, 390 a phone), in both modes, with the «Tú» sheet open:
    the chrome is on every page, so its own states are measured here, not
    only the pages. */
 const SHELL_PAGES = [
@@ -249,7 +245,7 @@ for (const mode of MODES) {
         });
       }
 
-      test('WCAG A/AA with the folded footer open, then with your face’s menu or the «Tú» sheet open', async ({
+      test('WCAG A/AA with the folded footer open, then with the «Tú» sheet open', async ({
         page,
       }) => {
         await page.goto('/es/');
@@ -261,21 +257,21 @@ for (const mode of MODES) {
         if (viewport.width < 768) {
           await page.locator('[data-metric="tab-you"]').click();
           await expect(page.locator('#hoja-tu')).toBeVisible();
+          const violations = await axe(page);
+          expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
         } else {
-          await page.locator('[data-metric="you-menu"]').click();
-          await expect(page.locator('#menu-cara')).toBeVisible();
+          // The language globe at the menu's foot, open.
+          await page.locator('[data-metric="menu-language-open"]:visible').click();
+          const violations = await axe(page);
+          expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
         }
-        const violations = await axe(page);
-        expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
       });
 
       if (viewport.width >= 768) {
-        test('WCAG A/AA with the city rail folded, a tooltip showing', async ({ page }) => {
+        test('WCAG A/AA with a strip tooltip showing', async ({ page }) => {
           await page.goto('/es/');
           await page.waitForLoadState('networkidle');
-          const fold = page.locator('[data-metric="nav-collapse"]');
-          if ((await fold.getAttribute('aria-expanded')) === 'true') await fold.click();
-          await page.locator('[data-metric="nav-communities"]').hover();
+          await page.locator('[data-metric="strip-city"]').hover();
           await expect(page.locator('#rail-tip')).toBeVisible();
           const violations = await axe(page);
           expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);

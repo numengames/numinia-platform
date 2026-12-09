@@ -1,0 +1,1 @@
+- FIX — The panel no longer opens the first community you run when the address names another one that is not yours: it says so and leads to your communities.

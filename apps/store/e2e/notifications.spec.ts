@@ -45,7 +45,11 @@ const LIST = {
       id: 'decision:req_b2',
       kind: 'community',
       at: daysAgo(1),
-      text: { before: '', subject: 'Adigital', after: ' te ha aceptado. Ya eres Titular.' },
+      text: {
+        before: '',
+        subject: 'Adigital',
+        after: ' te ha aceptado. Ya eres Superadministrador.',
+      },
       when: 'ayer',
       href: '/communities/adigital/',
     },
@@ -77,6 +81,14 @@ async function signedIn(page: Page): Promise<void> {
   await page.route('**/api/auth/session', (route) =>
     route.fulfill({ status: 200, json: { address: WALLET, rank: 'oracle' } }),
   );
+  // The chrome reads the till once to know which communities are yours (the strip's squares);
+  // an Oracle's strip also reads the register of every community.
+  await page.route('**/api/saldo', (route) =>
+    route.fulfill({ status: 200, json: { accounts: [] } }),
+  );
+  await page.route('**/api/admin/communities', (route) =>
+    route.fulfill({ status: 200, json: { communities: [] } }),
+  );
 }
 
 /** Plays /api/notices: the list, with `unseen` counted against `?since=`. */
@@ -102,21 +114,20 @@ const rows = (page: Page) => page.locator('[data-notices-list] [data-notice]');
 const chip = (page: Page, id: string) => page.locator(`[data-metric="notifications-chip-${id}"]`);
 const visibleRows = (page: Page) => page.locator('[data-notices-list] [data-notice]:not([hidden])');
 
-test('your face’s menu rings the bell for the notices, and nothing lists the updates', async ({
+test('your menu rings the bell for the notices, and nothing lists the updates', async ({
   page,
 }) => {
-  // Signed in, with nothing new: the bell is there, and neither the face nor the row shows a dot.
+  // Signed in, with nothing new: the bell is beside your name, and it shows no dot.
   await signedIn(page);
   const asked = await withNotices(page, { ok: true, unseen: 0, notices: [] });
-  await page.goto('/es/');
+  await page.goto('/es/agenda/');
   await expect.poll(() => asked.length).toBe(1);
-  await page.locator('[data-metric="chrome-account"]').click();
-  const bell = page.locator('#menu-cara [data-metric="you-notices"]');
+  const bell = page.locator('[data-place-menu][data-kind="you"] [data-metric="menu-you-notices"]');
   await expect(bell).toBeVisible();
   await expect(bell).toHaveAttribute('href', '/es/notifications/');
-  await expect(bell).toContainText('Avisos');
+  await expect(bell).toHaveAttribute('aria-label', 'Avisos');
   await expect(page.locator('[data-metric="footer-updates"]')).toHaveCount(0);
-  await expect(page.locator('.rail-ciudad [data-metric="footer-version"]')).toHaveAttribute(
+  await expect(page.locator('[data-place-menu] [data-metric="footer-version"]')).toHaveAttribute(
     'href',
     '/es/updates/',
   );
@@ -127,16 +138,15 @@ test('your face’s menu rings the bell for the notices, and nothing lists the u
   await expect(page.locator('[data-notices-dot]:visible')).toHaveCount(0);
 });
 
-test('signed out, the menu has no bell and nothing asks for the notices', async ({ page }) => {
+test('signed out, the city menu has no bell and nothing asks for the notices', async ({ page }) => {
   const asked: string[] = [];
   await page.route('**/api/notices**', (route) => {
     asked.push(route.request().url());
     return route.fulfill({ status: 401, json: { error: 'signed-out' } });
   });
   await page.goto('/es/');
-  await page.locator('[data-metric="you-menu"]').click();
-  await expect(page.locator('#menu-cara')).toBeVisible();
-  await expect(page.locator('#menu-cara [data-metric="you-notices"]')).toBeHidden();
+  await expect(page.locator('[data-place-menu][data-kind="city"]')).toBeVisible();
+  await expect(page.locator('[data-metric="menu-you-notices"]')).toHaveCount(0);
   await page.waitForLoadState('networkidle');
   await expect(page.locator('[data-notices-dot]:visible')).toHaveCount(0);
   expect(asked).toEqual([]);
@@ -167,7 +177,9 @@ test('signed in, one list of the four kinds, newest first, with the quiet action
   const enter = rows(page).nth(0).locator('[data-metric="notifications-enter"]');
   await expect(enter).toHaveText('Entrar');
   await expect(enter).toHaveAttribute('href', 'https://vic.numinia.com/');
-  await expect(rows(page).nth(1)).toContainText('Adigital te ha aceptado. Ya eres Titular.');
+  await expect(rows(page).nth(1)).toContainText(
+    'Adigital te ha aceptado. Ya eres Superadministrador.',
+  );
   await expect(rows(page).nth(1).locator('[data-action]')).toHaveCount(0);
   await expect(rows(page).nth(2)).toContainText('Lucía Vidal quiere entrar en Vic.');
   await expect(rows(page).nth(2).locator('[data-metric="notifications-accept"]')).toHaveText(
@@ -280,24 +292,19 @@ test('nothing to show says «Estás al día»; a list that cannot be read offers
   await expect(rows(page)).toHaveCount(4);
 });
 
-test('the face and the bell show a dot when there is something new, and a visit makes it go', async ({
+test('the bell shows a dot when there is something new, and a visit makes it go', async ({
   page,
 }) => {
   await signedIn(page);
   const asked = await withNotices(page);
-  await page.goto('/es/');
-  // The dot rides on the face, so it is seen with the menu closed.
-  const faceDot = page.locator('[data-metric="chrome-account"] [data-notices-dot]');
-  await expect(faceDot).toBeVisible();
-  await expect(faceDot).toHaveAttribute('aria-label', 'Hay algo nuevo');
+  await page.goto('/es/agenda/');
+  // The dot rides on the bell beside your name in your own menu (the city menu has none).
+  const bell = page.locator('[data-place-menu][data-kind="you"] [data-metric="menu-you-notices"]');
+  const dot = bell.locator('[data-notices-dot]');
+  await expect(dot).toBeVisible();
+  await expect(dot).toHaveAttribute('aria-label', 'Hay algo nuevo');
   await expect.poll(() => asked.length).toBe(1);
   expect(asked[0]).not.toContain('since=');
-
-  await page.locator('[data-metric="chrome-account"]').click();
-  const bell = page.locator('#menu-cara [data-metric="you-notices"]');
-  const rowDot = bell.locator('[data-notices-dot]');
-  await expect(rowDot).toBeVisible();
-  await expect(rowDot.locator('[role="img"]')).toHaveAttribute('aria-label', 'Hay algo nuevo');
   await expect(bell).not.toContainText(/\d/);
 
   await bell.click();
@@ -307,7 +314,7 @@ test('the face and the bell show a dot when there is something new, and a visit 
   // Only the page asked here; the chrome did not ask twice.
   expect(asked).toHaveLength(2);
 
-  await page.goto('/es/');
+  await page.goto('/es/agenda/');
   await expect.poll(() => asked.length).toBe(3);
   expect(asked[2]).toContain('since=');
   await expect(page.locator('[data-notices-dot]:visible')).toHaveCount(0);

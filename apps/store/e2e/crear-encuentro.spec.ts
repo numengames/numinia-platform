@@ -116,20 +116,37 @@ test('signed out, the form is the door', async ({ page }) => {
   expect(href).toContain('/es/lap/session/?vuelta=%2Fes%2Fcrear%2Fencuentro%2F');
 });
 
-test('«Crear» in your face’s menu offers «Un encuentro» after the community', async ({
+test('«Crear» is the strip’s «+»: its menu offers «Un encuentro» after the community', async ({
   page,
   context,
 }) => {
   await signIn(context, PABLO);
   await page.goto(`${origin}/es/`);
-  await page.locator('[data-metric="chrome-account"]').click();
-  const items = page.locator('#menu-cara [data-metric^="you-create-"]');
-  await expect(items).toHaveCount(3);
-  const item = page.locator('#menu-cara [data-metric="you-create-encounter"]');
+  const more = page.locator('[data-place-strip] [data-metric="strip-more"]');
+  await expect(more).toBeVisible();
+  await expect(more).toHaveAttribute('href', '/es/crear/');
+  await expect(more).toHaveAttribute('aria-label', 'Crear');
+  // «Crear» lists a community, an encounter and a world: here, the encounter's own page.
+  await page.goto(`${origin}/es/crear/encuentro/`);
+  const menu = page.locator('[data-place-menu][data-kind="create"]');
+  await expect(menu).toBeVisible();
+  await expect(page.locator('[data-place-strip] [data-metric="strip-more"]')).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  // What to create, then a community, an encounter, a world — in that order.
+  const items = menu.locator('nav a.rail-item');
+  await expect(items).toHaveCount(4);
+  await expect(items.nth(0)).toHaveAttribute('data-metric', 'menu-create-what');
+  await expect(items.nth(1)).toHaveAttribute('data-metric', 'menu-create-community');
+  const item = menu.locator('[data-metric="menu-create-encounter"]');
   await expect(item).toBeVisible();
   await expect(item).toHaveAttribute('href', '/es/crear/encuentro/');
   await expect(item).toContainText('Un encuentro');
-  await expect(items.first()).toHaveAttribute('data-metric', 'you-create-community');
+  await expect(items.nth(2)).toHaveAttribute('data-metric', 'menu-create-encounter');
+  await expect(items.nth(3)).toHaveAttribute('data-metric', 'menu-create-world');
+  // The line of the page you are on is the lit one.
+  await expect(item).toHaveAttribute('aria-current', 'page');
 });
 
 test('an administrator fills the form, publishes, and lands on the page with the toast', async ({

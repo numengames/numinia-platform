@@ -1,0 +1,1 @@
+- UPD — Spanish: a community's three rungs are «Superadministrador», «Administrador» and «Miembro». «Titular» and «Admin» leave the Spanish screens — people, roles, balance, requests, notices, the claim strip and the worlds' entry rules. The other languages are unchanged.
