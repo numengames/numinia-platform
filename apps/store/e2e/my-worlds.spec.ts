@@ -1,10 +1,10 @@
 /**
  * «Tus mundos» (/mis-mundos/, cut I) in a real browser against the built
- * site: signed in, the worlds' list opened on «Tuyos» (the same bar and cards
- * as /mundos/, with the mark on each of yours) shows the worlds of the
- * communities you belong to; a wallet whose communities have no world
+ * site: signed in, the worlds of the communities you belong to, grouped by
+ * community, each with its card; a wallet whose communities have no world
  * reads the empty line and the way to the city's worlds; signed out, the
- * door comes back here. Your own menu lights «Tus mundos» on the page. Like e2e/agenda.spec.ts
+ * door comes back here. The rail's counter beside «Tus mundos» says the
+ * same figure, read from the real /api/mundos/mine. Like e2e/agenda.spec.ts
  * it starts the built server a second time (the page is rendered on
  * demand), on a free port, with throwaway secrets; the fixture desk is the
  * data, per process, so each test uses its own wallet — the seed puts every
@@ -23,7 +23,6 @@ import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
 const PABLO = `0x${'ab'.repeat(20)}`;
 const MARIA = `0x${'cd'.repeat(20)}`;
 const GAMES = 'acc_t_2e2dd18c880ba974da1512dc7cde2431';
-const worldsPage = (prefix = '/es') => `${origin}${prefix}/mundos/`;
 
 let server: ChildProcess | undefined;
 let origin = '';
@@ -118,7 +117,6 @@ test.describe('signed out', () => {
       `/es/lap/session/?vuelta=${encodeURIComponent('/es/mis-mundos/')}`,
     );
     await expect(page.locator('[data-world-card]')).toHaveCount(0);
-    await expect(page.locator('[data-own-switch]')).toHaveCount(0);
     const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(scan.violations).toEqual([]);
     expect((await page.request.get(`${origin}/api/mundos/mine`)).status()).toBe(401);
@@ -126,7 +124,10 @@ test.describe('signed out', () => {
 });
 
 test.describe('signed in', () => {
-  test('the worlds of your communities, grouped, each with its card', async ({ page, context }) => {
+  test('the worlds of your communities, grouped, each with its card; the rail counts them', async ({
+    page,
+    context,
+  }) => {
     await signIn(context, PABLO);
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto(myWorldsPage());
@@ -141,11 +142,17 @@ test.describe('signed in', () => {
       'href',
       /\/es\/mundos\/[a-z-]+\/$/,
     );
+    // Only your communities: the ones the wallet is not in are not here.
+    await expect(page.locator('[data-my-worlds-community]')).toHaveCount(1);
     await expect(page.locator('[data-my-worlds="empty"]')).toHaveCount(0);
-    // Your own menu lights «Tus mundos» (the counter that was beside it is gone on purpose).
+    // The menu's counter reads the same figure from the real API.
     await expect(
-      page.locator('[data-place-menu][data-kind="you"] a.rail-item[aria-current]'),
-    ).toHaveAttribute('data-metric', 'menu-you-your-worlds');
+      page.locator('#menu-cara [data-metric="you-worlds"] [data-you-count="worlds"]'),
+    ).toHaveText('3');
+    await expect(page.locator('#menu-cara [data-metric="you-worlds"]')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(scan.violations).toEqual([]);
 
@@ -184,25 +191,11 @@ test.describe('signed in', () => {
       '/es/mundos/',
     );
     await expect(page.locator('[data-world-card]')).toHaveCount(0);
+    // Never a «0» in the menu.
+    await expect(page.locator('[data-metric="chrome-account"]')).toBeVisible();
+    await expect(page.locator('[data-you-count="worlds"]').first()).toBeHidden();
     const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(scan.violations).toEqual([]);
-  });
-
-  test('on the city’s list yours carry the mark and go first, and «Tuyos» leads to /mis-mundos/', async ({
-    page,
-    context,
-  }) => {
-    await signIn(context, PABLO);
-    await page.goto(worldsPage());
-    const toggle = page.locator('[data-own-switch]');
-    await expect(toggle.locator('a[aria-current="page"]')).toHaveText('Todos');
-    await expect(page.locator('[data-world-grid] > :first-child')).toHaveAttribute(
-      'data-yours',
-      '',
-    );
-    await expect(page.locator('[data-world-card] .mt-tuyo').first()).toHaveText('Tuyo');
-    await toggle.locator('a', { hasText: 'Tuyos' }).click();
-    await expect(page).toHaveURL(/\/es\/mis-mundos\/$/);
   });
 
   test('the five languages', async ({ page, context }) => {

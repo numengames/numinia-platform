@@ -65,6 +65,7 @@ export interface CommunitiesMessages {
   readonly modes: Readonly<Record<'in-person' | 'online' | 'mixed', string>>;
 
   // ── /communities/
+  readonly indexEyebrow: string;
   readonly indexTitle: string;
   readonly indexLead: string;
   readonly searchPlaceholder: string;
@@ -316,6 +317,7 @@ const ES: CommunitiesMessages = {
   heldChip: 'Celebrado',
   modes: { 'in-person': 'En persona', online: 'En línea', mixed: 'En persona y en línea' },
 
+  indexEyebrow: 'La ciudad',
   indexTitle: 'Las comunidades',
   indexLead:
     'Todas las comunidades de la ciudad. Entra en una para ver sus encuentros y sus mundos.',
@@ -555,8 +557,10 @@ const EN: CommunitiesMessages = {
   heldChip: 'Held',
   modes: { 'in-person': 'In person', online: 'Online', mixed: 'In person and online' },
 
+  indexEyebrow: 'The city',
   indexTitle: 'The communities',
-  indexLead: 'The communities with a home in Numinia.',
+  indexLead:
+    'Those with a home in Numinia. A hidden community is reached by its link; a private one is seen by its members only.',
   searchPlaceholder: 'Name, city or gathering',
   searchLabel: 'Search for a community',
   filterLabel: 'Filter by place',
@@ -817,8 +821,10 @@ const JA: CommunitiesMessages = {
   ofTheCity: '都市の集まり',
   heldChip: '開催済み',
   modes: { 'in-person': '対面', online: 'オンライン', mixed: '対面とオンライン' },
+  indexEyebrow: '都市',
   indexTitle: 'コミュニティ',
-  indexLead: 'Numinia に拠点を持つコミュニティ。',
+  indexLead:
+    'Numinia に拠点を持つコミュニティ。非公開のものはリンクから、プライベートなものはメンバーだけが見られます。',
   searchPlaceholder: '名前、都市、集まり',
   searchLabel: 'コミュニティを検索',
   filterLabel: '場所で絞り込む',
@@ -1044,8 +1050,10 @@ const KO: CommunitiesMessages = {
   ofTheCity: '도시의 모임',
   heldChip: '개최됨',
   modes: { 'in-person': '대면', online: '온라인', mixed: '대면과 온라인' },
+  indexEyebrow: '도시',
   indexTitle: '커뮤니티',
-  indexLead: 'Numinia에 거점을 둔 커뮤니티.',
+  indexLead:
+    'Numinia에 거점을 둔 커뮤니티. 숨겨진 커뮤니티는 링크로, 비공개 커뮤니티는 구성원만 볼 수 있습니다.',
   searchPlaceholder: '이름, 도시, 모임',
   searchLabel: '커뮤니티 검색',
   filterLabel: '장소로 필터',
@@ -1271,8 +1279,10 @@ const PT_BR: CommunitiesMessages = {
   ofTheCity: 'Da cidade',
   heldChip: 'Realizado',
   modes: { 'in-person': 'Presencial', online: 'On-line', mixed: 'Presencial e on-line' },
+  indexEyebrow: 'A cidade',
   indexTitle: 'As comunidades',
-  indexLead: 'As comunidades que têm sede na Numinia.',
+  indexLead:
+    'As que têm sede na Numinia. A uma comunidade oculta se chega pelo link; uma privada só os membros veem.',
   searchPlaceholder: 'Nome, cidade ou encontro',
   searchLabel: 'Buscar uma comunidade',
   filterLabel: 'Filtrar por lugar',

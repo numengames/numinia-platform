@@ -5,10 +5,6 @@
  * community reads, only whoever may manage it (`manage-organization`)
  * changes, and every change is a line of the log.
  *
- * It is one screen in tabs — General, Roles, Normas, Agente IA and Registro —
- * each with its address (`#general`, `#roles`, `#normas`, `#agente`,
- * `#registro`), so a link lands on the tab it names.
- *
  * The house's access is text, not a switch: it stays always-on during the
  * alpha, and a control that did nothing would be a lie.
  */
@@ -361,57 +357,6 @@ function Settings({
         <PanelNormas org={org} ui={terms} locale={locale} termsVersion={termsVersion} />
       )}
 
-      {tab === 'ai' && (
-        <section
-          className="tarjeta ajustes-tarjeta"
-          aria-labelledby="settings-ai-agent-t"
-          data-settings-ai-agent
-          data-ai-agent-enabled={mine.aiAgent.enabled ? 'true' : 'false'}
-        >
-          <h2 className="ajustes-h2" id="settings-ai-agent-t">
-            <PanelGlyph name="robot" size={18} />
-            {ui.aiAgent.title}
-          </h2>
-          <div className="ajustes-pieza">
-            <span className="ajustes-pieza-cuerpo">
-              <p data-ai-agent-line>
-                {fill(mine.aiAgent.enabled ? ui.aiAgent.lineOn : ui.aiAgent.lineOff, {
-                  model: mine.aiAgent.model,
-                  cap: formatUsdCents(mine.aiAgent.trialCapCents, locale),
-                })}
-              </p>
-              <p className="saldo-nota" data-ai-agent-spend>
-                {mine.aiAgent.spentCents >= mine.aiAgent.trialCapCents
-                  ? fill(ui.aiAgent.exhausted, {
-                      cap: formatUsdCents(mine.aiAgent.trialCapCents, locale),
-                    })
-                  : fill(ui.aiAgent.remaining, {
-                      left: formatUsdCents(
-                        mine.aiAgent.trialCapCents - mine.aiAgent.spentCents,
-                        locale,
-                      ),
-                      cap: formatUsdCents(mine.aiAgent.trialCapCents, locale),
-                    })}
-              </p>
-              <p className="saldo-nota">{ui.aiAgent.note}</p>
-            </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={mine.aiAgent.enabled}
-              aria-label={ui.aiAgent.switchLabel}
-              className="gente-interruptor"
-              disabled={!editable || saving === 'saving'}
-              onClick={toggleAiAgent}
-              data-metric="panel-settings-ai-agent-toggle"
-            />
-          </div>
-        </section>
-      )}
-
-      {tab === 'terms' && (
-        <PanelNormas org={org} ui={terms} locale={locale} termsVersion={termsVersion} />
-      )}
       <p className="saldo-nota" role="status" data-settings-status={saving}>
         {saving === 'saving' && ui.saving}
         {saving === 'saved' && ui.saved}

@@ -35,14 +35,6 @@ import { LunaEspera } from '../../chrome/LunaEspera';
 import { PeopleGlyph } from '../../panel/PeopleGlyph';
 import { accountOf, choicesNotJoined } from '../../../lib/org-choices';
 import { OrgOptions } from './OrgOptions';
-import {
-  FilterFold,
-  FilterOption,
-  SearchBox,
-  SortHead,
-  ViewSwitch,
-  type Order,
-} from './ListControls';
 import { readTeams, type Teams } from './org-teams';
 
 /** What the list is put in order by, from its head. */
@@ -386,6 +378,7 @@ export function CitizensList({
           ))}
         </div>
       </div>
+
       <p className="censo-estado" role="status" data-citizens-status>
         {status}
       </p>

@@ -11,7 +11,9 @@
  * IO, no dates read from the clock unless they are passed in.
  */
 
+import { localHref } from './local-worlds';
 import { WORLD_ID_SHAPE } from './mundos';
+import { runtimeEnv } from './runtime-env';
 import { WORLD_ZONES } from './worlds';
 
 /**
@@ -855,7 +857,12 @@ export function worldOf(
   if (ritual?.city === true) return commons;
   if (community.sede) {
     const name = community.sede.name ? pick(community.sede.name, locale) : community.name;
-    return { href: community.sede.href, name, worldId: community.sede.world };
+    // A self-hosted install serves some homes from this machine (LOCAL_WORLD_ORIGINS); unset, the link is the file's.
+    return {
+      href: localHref(community.sede.href, runtimeEnv()),
+      name,
+      worldId: community.sede.world,
+    };
   }
   if (community.state === 'founder') return commons;
   return undefined;

@@ -31,11 +31,7 @@ import { Card, CardCover } from '../../chrome/Card';
 import type { WorldHome } from '../../../lib/worlds-homes';
 import { LunaEspera } from '../../chrome/LunaEspera';
 import { WorldGlyph } from './WorldGlyph';
-import { SortHead, type Order } from './ListControls';
 import { WorldVersions, type VersionsView } from './WorldVersions';
-
-/** The columns the list view is put in order by, from its head. */
-export type WorldColumn = 'world' | 'state' | 'address';
 
 /**
  * `update`: move a world of the Numinia Engine to its newest build

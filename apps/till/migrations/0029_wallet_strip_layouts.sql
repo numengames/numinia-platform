@@ -11,8 +11,9 @@
 -- that it is a JSON array. Saving again replaces the row; no history is
 -- kept: an order is not money and not an organization's custody.
 --
--- 0001 to 0028 are applied to the live database and never edited. The
--- Worker still running during the deploy never reads this table.
+-- The migrations already on main are applied to the live database and never
+-- edited; this one only adds a table. The Worker still running during the
+-- deploy never reads it.
 
 CREATE TABLE wallet_strip_layouts (
   wallet TEXT NOT NULL PRIMARY KEY CHECK (

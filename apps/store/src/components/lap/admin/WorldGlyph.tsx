@@ -27,6 +27,7 @@ import stop from '../../../../../../packages/ui/src/icons/stop.svg?raw';
 import trash from '../../../../../../packages/ui/src/icons/trash.svg?raw';
 import userPlus from '../../../../../../packages/ui/src/icons/user-plus.svg?raw';
 import x from '../../../../../../packages/ui/src/icons/x.svg?raw';
+import desktop from '../../../../../../packages/ui/src/icons/desktop.svg?raw';
 import dotsThree from '../../../../../../packages/ui/src/icons/dots-three.svg?raw';
 import users from '../../../../../../packages/ui/src/icons/users.svg?raw';
 import plus from '../../../../../../packages/ui/src/icons/plus.svg?raw';
@@ -34,6 +35,7 @@ import plus from '../../../../../../packages/ui/src/icons/plus.svg?raw';
 const GLYPHS = {
   'arrow-square-out': arrowSquareOut,
   'dots-three': dotsThree,
+  desktop,
   plus,
   users,
   'arrows-clockwise': arrowsClockwise,
@@ -46,12 +48,8 @@ const GLYPHS = {
   'magnifying-glass': magnifyingGlass,
   'squares-four': squaresFour,
   eye,
-  funnel,
-  list,
-  'magnifying-glass': magnifyingGlass,
   'map-pin': mapPin,
   play,
-  'squares-four': squaresFour,
   stop,
   trash,
   'user-plus': userPlus,

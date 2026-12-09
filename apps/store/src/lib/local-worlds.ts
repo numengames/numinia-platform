@@ -50,6 +50,19 @@ export function worldOrigin(host: string, env: Env): string {
   return localWorldOrigins(env).get(host.toLowerCase()) ?? `https://${host}`;
 }
 
+/**
+ * A world link as this install serves it: `https://<domain>/<rest>` becomes
+ * `<loopback origin>/<rest>` when LOCAL_WORLD_ORIGINS serves that domain on
+ * this machine; any other link comes back untouched.
+ */
+export function localHref(href: string, env: Env): string {
+  const match = /^https:\/\/([^/:?#]+)(.*)$/i.exec(href);
+  const origin = match ? localWorldOrigins(env).get((match[1] as string).toLowerCase()) : undefined;
+  if (match === null || origin === undefined) return href;
+  const rest = match[2] as string;
+  return `${origin}${rest.startsWith('/') ? rest : `/${rest}`}`;
+}
+
 /** Where the local fleet's doors are, or null for the public fleet. */
 export function localFleetBase(env: Env): string | null {
   return loopbackOrigin(env['LOCAL_FLEET_URL']);

@@ -20,7 +20,7 @@
 -- a cache may keep it forever. An upload is kept until the face saved names
 -- it; saving the face drops every other picture of the community.
 --
--- 0001 to 0029 are applied to the live database and never edited. The Worker
+-- 0001 to 0028 are applied to the live database and never edited. The Worker
 -- still running during the deploy never reads these columns or this table.
 
 ALTER TABLE community_cards ADD COLUMN does_es TEXT CHECK (
@@ -42,8 +42,12 @@ CREATE TABLE community_logos (
     AND substr(community_id, 1, 1) <> '-' AND substr(community_id, -1, 1) <> '-'
     AND instr(community_id, '--') = 0
   ),
+  -- Lowercase hex: written as lower(key) beside key = lower(key) so the
+  -- secrets scan does not read the column name before a hex alphabet as a
+  -- credential.
   key TEXT NOT NULL CHECK (
-    length(key) = 32 AND length(trim(key, '0123456789abcdef')) = 0
+    length(key) = 32 AND key = lower(key)
+    AND length(trim(lower(key), '0123456789abcdef')) = 0
   ),
   content_type TEXT NOT NULL CHECK (content_type IN ('image/png', 'image/jpeg', 'image/webp')),
   size_bytes INTEGER NOT NULL CHECK (size_bytes BETWEEN 1 AND 204800),

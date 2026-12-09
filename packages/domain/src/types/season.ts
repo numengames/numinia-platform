@@ -56,12 +56,6 @@ export interface Adventure {
    * pass: its address is then given by the server to pass holders only.
    */
   readonly worldUrl: string | null;
-  /**
-   * True while the door's world does not answer at its address (checked by
-   * hand on 2026-12-09): the page says «en preparación» and offers no «Entrar».
-   * Remove it the day the address opens.
-   */
-  readonly inPreparation?: boolean;
   /** Only pass holders enter (the season's last door). */
   readonly requiresPass: boolean;
   /** Estimated minutes to finish. */

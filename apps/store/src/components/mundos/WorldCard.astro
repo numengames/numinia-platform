@@ -15,7 +15,6 @@ import type { SupportedLocale } from '@numinia/domain';
 import { AHORA_UI } from '../../i18n/ahora';
 import { CARD_UI } from '../../i18n/card';
 import { fill } from '../../i18n/communities';
-import { OWN_UI } from '../../i18n/own';
 import { worldHref } from '../../lib/mundos';
 import { cardLine } from '../../lib/world-description-client';
 import { filtersOf, withAis, type WorldCard } from '../../lib/world-index';
@@ -30,13 +29,10 @@ interface Props {
   /** The index draws «Entrar» and «Su página»; the world's own page has its own. */
   actions?: boolean;
   heading?: 'h2' | 'h3';
-  /** A world of a community you belong to: it carries the mark over its picture. */
-  yours?: boolean;
 }
 
-const { card, locale, actions = true, heading = 'h3', yours = false } = Astro.props;
+const { card, locale, actions = true, heading = 'h3' } = Astro.props;
 const a = AHORA_UI[locale];
-const mark = OWN_UI[locale].yoursMark;
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const page = worldHref(locale, card.id);
 const state = card.state === null ? null : a.states[card.state];
@@ -68,11 +64,6 @@ const owner = (card.city ? a.keptBy : a.homeOf).split('{x}');
   text={written ?? state?.note ?? ''}
   data-world-card={card.id}
   data-filters={filtersOf(card).join(' ')}
-  data-search={`${card.name} ${card.community.name}`.toLowerCase()}
-  data-sort-state={card.state === null ? undefined : { on: 0, works: 1, off: 2 }[card.state]}
-  data-sort-world={card.name}
-  data-sort-owner={card.community.name}
-  data-sort-inside={card.inside ?? undefined}
   data-state={card.state ?? ''}
   data-sort-state={card.state === null ? undefined : { on: 0, works: 1, off: 2 }[card.state]}
   data-sort-world={card.name}

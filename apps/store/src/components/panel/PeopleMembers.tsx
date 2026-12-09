@@ -88,7 +88,6 @@ export function PeopleMembers({
 }) {
   const desk = usePeopleDesk(org, ui, words, locale);
   const said = words.members;
-  const bar = said.bar;
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
   const [typed, setTyped] = useState('');

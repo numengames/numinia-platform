@@ -102,46 +102,6 @@ export interface AppShellMessages {
   readonly sheetClose: string;
   readonly sheetCard: string;
   readonly sheetSettings: string;
-  /** The landmark of the page's one trail (place › tab › page). */
-  readonly trail: string;
-  /** The strip of places: the city, you, «+» and each community of yours. */
-  readonly strip: {
-    readonly label: string;
-    readonly city: string;
-    readonly you: string;
-    readonly more: string;
-    /** A folder of squares with no name of its own. */
-    readonly folder: string;
-    /** The question a folder's rename asks. */
-    readonly folderName: string;
-  };
-  /** The words of the one menu beside the strip (lib/place-menu.ts). */
-  readonly menu: {
-    readonly city: string;
-    readonly community: string;
-    readonly account: string;
-    readonly platform: string;
-    readonly platformManage: string;
-    readonly game: string;
-    readonly videogame: string;
-    readonly rpg: string;
-    readonly search: string;
-    readonly summary: string;
-    readonly cover: string;
-    readonly members: string;
-    readonly people: string;
-    readonly venues: string;
-    readonly agents: string;
-    readonly rules: string;
-    readonly balance: string;
-    readonly createWhat: string;
-    readonly runs: string;
-    readonly asOracle: string;
-    readonly census: string;
-    readonly prices: string;
-    readonly assets: string;
-    readonly servers: string;
-  };
 }
 
 export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> = {
@@ -243,41 +203,6 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetClose: 'Cerrar',
     sheetCard: 'Tu ficha',
     sheetSettings: 'Ajustes · aspecto e idioma',
-    trail: 'Ruta',
-    strip: {
-      label: 'Tus sitios',
-      city: 'Numinia, la ciudad',
-      you: 'Tú',
-      more: 'Crear',
-      folder: 'Carpeta',
-      folderName: 'Nombre de la carpeta (vacío: sin nombre)',
-    },
-    menu: {
-      city: 'La ciudad',
-      community: 'Comunidad',
-      account: 'Tu cuenta',
-      platform: 'La plataforma',
-      platformManage: 'Gestión',
-      game: 'El juego',
-      videogame: 'Videojuego',
-      rpg: 'Juego de rol',
-      search: 'Buscar',
-      summary: 'Resumen',
-      cover: 'Portada',
-      members: 'Miembros',
-      people: 'Gente',
-      venues: 'Sedes',
-      agents: 'Agentes',
-      rules: 'Normas',
-      balance: 'Saldo',
-      createWhat: 'Qué quieres crear',
-      runs: 'La llevas tú',
-      asOracle: 'Como Oráculo',
-      census: 'Censo',
-      prices: 'Precios',
-      assets: 'Assets',
-      servers: 'Servidores',
-    },
   },
   en: {
     skip: 'Skip to content',
@@ -378,41 +303,6 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetClose: 'Close',
     sheetCard: 'Your card',
     sheetSettings: 'Settings · appearance and language',
-    trail: 'Breadcrumb',
-    strip: {
-      label: 'Your places',
-      city: 'Numinia, the city',
-      you: 'You',
-      more: 'Create',
-      folder: 'Folder',
-      folderName: 'Folder name (empty: no name)',
-    },
-    menu: {
-      city: 'The city',
-      community: 'Community',
-      account: 'Your account',
-      platform: 'The platform',
-      platformManage: 'Admin',
-      game: 'The game',
-      videogame: 'Video game',
-      rpg: 'Role-playing game',
-      search: 'Search',
-      summary: 'Overview',
-      cover: 'Cover',
-      members: 'Members',
-      people: 'People',
-      venues: 'Venues',
-      agents: 'Agents',
-      rules: 'Rules',
-      balance: 'Balance',
-      createWhat: 'What to create',
-      runs: 'You run it',
-      asOracle: 'As an Oracle',
-      census: 'Census',
-      prices: 'Prices',
-      assets: 'Assets',
-      servers: 'Servers',
-    },
   },
   ja: {
     skip: '本文へスキップ',
@@ -513,41 +403,6 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetClose: '閉じる',
     sheetCard: 'あなたのカード',
     sheetSettings: '設定・外観と言語',
-    trail: 'パンくずリスト',
-    strip: {
-      label: 'あなたの場所',
-      city: 'Numinia・街',
-      you: 'あなた',
-      more: '作成',
-      folder: 'フォルダー',
-      folderName: 'フォルダー名（空欄で名前なし）',
-    },
-    menu: {
-      city: '街',
-      community: 'コミュニティ',
-      account: 'あなたのアカウント',
-      platform: 'プラットフォーム',
-      platformManage: '管理',
-      game: 'ゲーム',
-      videogame: 'ビデオゲーム',
-      rpg: 'ロールプレイングゲーム',
-      search: '検索',
-      summary: '概要',
-      cover: 'トップ',
-      members: 'メンバー',
-      people: 'メンバー',
-      venues: '拠点',
-      agents: 'エージェント',
-      rules: 'ルール',
-      balance: '残高',
-      createWhat: '何を作りますか',
-      runs: 'あなたが運営',
-      asOracle: 'オラクルとして',
-      census: '住民台帳',
-      prices: '料金',
-      assets: 'アセット',
-      servers: 'サーバー',
-    },
   },
   ko: {
     skip: '본문으로 건너뛰기',
@@ -642,41 +497,6 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetClose: '닫기',
     sheetCard: '내 카드',
     sheetSettings: '설정 · 화면과 언어',
-    trail: '이동 경로',
-    strip: {
-      label: '내 장소',
-      city: 'Numinia, 도시',
-      you: '나',
-      more: '만들기',
-      folder: '폴더',
-      folderName: '폴더 이름 (비우면 이름 없음)',
-    },
-    menu: {
-      city: '도시',
-      community: '커뮤니티',
-      account: '내 계정',
-      platform: '플랫폼',
-      platformManage: '관리',
-      game: '게임',
-      videogame: '비디오 게임',
-      rpg: '롤플레잉 게임',
-      search: '검색',
-      summary: '개요',
-      cover: '표지',
-      members: '멤버',
-      people: '사람들',
-      venues: '거점',
-      agents: '에이전트',
-      rules: '규칙',
-      balance: '잔액',
-      createWhat: '무엇을 만들까요',
-      runs: '내가 운영',
-      asOracle: '오라클로서',
-      census: '주민 명부',
-      prices: '요금',
-      assets: '에셋',
-      servers: '서버',
-    },
   },
   'pt-br': {
     skip: 'Pular para o conteúdo',
@@ -777,40 +597,5 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetClose: 'Fechar',
     sheetCard: 'Sua ficha',
     sheetSettings: 'Configurações · aparência e idioma',
-    trail: 'Trilha de navegação',
-    strip: {
-      label: 'Seus lugares',
-      city: 'Numinia, a cidade',
-      you: 'Você',
-      more: 'Criar',
-      folder: 'Pasta',
-      folderName: 'Nome da pasta (vazio: sem nome)',
-    },
-    menu: {
-      city: 'A cidade',
-      community: 'Comunidade',
-      account: 'Sua conta',
-      platform: 'A plataforma',
-      platformManage: 'Gestão',
-      game: 'O jogo',
-      videogame: 'Videogame',
-      rpg: 'Jogo de RPG',
-      search: 'Buscar',
-      summary: 'Resumo',
-      cover: 'Capa',
-      members: 'Membros',
-      people: 'Pessoas',
-      venues: 'Sedes',
-      agents: 'Agentes',
-      rules: 'Regras',
-      balance: 'Saldo',
-      createWhat: 'O que você quer criar',
-      runs: 'Você a conduz',
-      asOracle: 'Como Oráculo',
-      census: 'Censo',
-      prices: 'Preços',
-      assets: 'Assets',
-      servers: 'Servidores',
-    },
   },
 };

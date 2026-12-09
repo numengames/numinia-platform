@@ -38,7 +38,6 @@ import ListBar from '../chrome/ListBar.astro';
 import ListFigures from '../chrome/ListFigures.astro';
 import { LIST_FIGURES_UI } from '../../i18n/list-figures';
 import Countdown from '../communities/Countdown.astro';
-import EncounterRows from './EncounterRows.astro';
 import RitualsLive from './RitualsLive.astro';
 import EncounterMonths from './EncounterMonths.astro';
 import EncounterGrid from './EncounterGrid.astro';
@@ -59,8 +58,6 @@ interface Props {
 const { locale } = Astro.props;
 const ui = COMMUNITIES_UI[locale];
 const t = ENCUENTROS_UI[locale];
-const head = LIST_HEAD_UI[locale];
-const own = OWN_UI[locale];
 const live = CREAR_ENCUENTRO_UI[locale].liveHeading;
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const coming = upcoming(RITUALS);
