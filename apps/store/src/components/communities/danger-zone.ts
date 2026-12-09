@@ -2,7 +2,10 @@
  * The «zona delicada» at the foot of a community's cover editor (2026-12-09,
  * Pablo: «como las que salen en rojo en GitHub»): one red frame with the acts
  * that change the community for everyone — its visibility (published or
- * prepared) and its deletion, which asks for the community's id typed again.
+ * prepared) and its closing (D-131): three phases, a trash of TRASH_DAYS days
+ * that can be undone, then the erasing, then the books. Closing asks for the
+ * community's id typed again; in the trash the zone says when it is erased and
+ * offers «Recuperar»; once erased it offers «Retirar del registro».
  * Drawn only when /api/admin/community-file answers the card, that is, for an
  * Oracle on the local site that writes the register's files; everyone else,
  * and every built site, gets no zone at all. No framework; text goes in as
@@ -10,6 +13,7 @@
  */
 
 import type { CommunityFaceWords } from '../../i18n/community-face';
+import { dayWords, euroWords, withTerms, type ClosureCard } from '../../lib/community-closure';
 
 const API = '/api/admin/community-file';
 
@@ -19,6 +23,10 @@ interface Card {
   readonly published: boolean;
   readonly founder: boolean;
   readonly encounters: number;
+  /** Whether the till could say where the closure stands. */
+  readonly till: boolean;
+  /** Null while the community is open. */
+  readonly closure: ClosureCard | null;
 }
 
 function make<K extends keyof HTMLElementTagNameMap>(
@@ -66,31 +74,55 @@ async function send(method: 'PATCH' | 'DELETE', body: unknown): Promise<boolean>
   return response?.ok === true && answer?.ok === true;
 }
 
-/** Opens the dialog that asks for the id before deleting; it removes itself once closed. */
-function askToDelete(found: Card, words: CommunityFaceWords, room: string): void {
+/**
+ * Opens the dialog that asks for the id before closing a community or removing it from the
+ * register; it removes itself once closed. `then` runs when the act is done.
+ */
+function askToConfirm(
+  found: Card,
+  words: CommunityFaceWords,
+  act: 'close' | 'remove',
+  then: () => void,
+): void {
+  const closing = act === 'close';
   const dialog = make('dialog', 'zona-dialogo');
   dialog.dataset['dangerDialog'] = '';
   const form = make('form');
   form.method = 'dialog';
-  const title = make('h2', undefined, words.deleteAsk.replace('{name}', found.name));
+  const title = make(
+    'h2',
+    undefined,
+    (closing ? words.closeAsk : words.removeAsk).replace('{name}', found.name),
+  );
   title.id = 'zona-dialogo-titulo';
   dialog.setAttribute('aria-labelledby', title.id);
-  const text = make('p', undefined, words.deleteText.replace('{n}', String(found.encounters)));
+  const text = make(
+    'p',
+    undefined,
+    closing
+      ? withTerms(words.closeDialog)
+      : words.removeText.replace('{n}', String(found.encounters)),
+  );
   const label = make('label');
   const input = make('input');
   input.autocomplete = 'off';
   input.spellcheck = false;
   input.dataset['dangerConfirmInput'] = '';
-  label.append(sentence(words.deleteType, 'id', found.id), input);
+  label.append(sentence(words.closeType, 'id', found.id), input);
   const status = make('p', 'zona-estado');
   status.setAttribute('role', 'status');
   status.hidden = true;
-  const go = danger(words.deleteConfirm, 'community-danger-delete-confirm');
+  const go = danger(
+    closing ? words.closeConfirm : words.removeConfirm,
+    closing ? 'community-danger-close-confirm' : 'community-danger-remove-confirm',
+  );
   go.type = 'submit';
   go.disabled = true;
   const cancel = make('button', 'btn btn-fantasma', words.cancel);
   cancel.type = 'button';
-  cancel.dataset['metric'] = 'community-danger-delete-cancel';
+  cancel.dataset['metric'] = closing
+    ? 'community-danger-close-cancel'
+    : 'community-danger-remove-cancel';
   const buttons = make('div', 'zona-dialogo-botones');
   buttons.append(go, cancel);
   form.append(title, text, label, status, buttons);
@@ -108,14 +140,17 @@ function askToDelete(found: Card, words: CommunityFaceWords, room: string): void
     go.disabled = true;
     cancel.disabled = true;
     status.hidden = false;
-    status.textContent = words.deleting;
-    void send('DELETE', { id: found.id, confirm: found.id }).then((done) => {
+    status.textContent = closing ? words.closing : words.removing;
+    const body = closing
+      ? { id: found.id, confirm: found.id }
+      : { id: found.id, confirm: found.id, remove: true };
+    void send('DELETE', body).then((done) => {
       if (done) {
-        // The community is gone: back to the house's room of communities.
-        window.location.assign(room);
+        dialog.close();
+        then();
         return;
       }
-      status.textContent = words.deleteFailed;
+      status.textContent = closing ? words.closeFailed : words.removeFailed;
       cancel.disabled = false;
       go.disabled = false;
     });
@@ -124,15 +159,122 @@ function askToDelete(found: Card, words: CommunityFaceWords, room: string): void
   input.focus();
 }
 
+/** The closing's row: the three phases and the button; or, in the trash, the date and «Recuperar»; or, erased, «Retirar». */
+function closingRow(
+  found: Card,
+  words: CommunityFaceWords,
+  locale: string,
+  room: string,
+  redraw: () => void,
+): { row: HTMLElement; buttons: HTMLButtonElement[] } {
+  const row = make('div', 'zona-fila');
+  const text = make('div');
+  const buttons: HTMLButtonElement[] = [];
+  const status = make('p', 'zona-estado');
+  status.setAttribute('role', 'status');
+  status.hidden = true;
+  const closure = found.closure;
+
+  if (closure === null) {
+    const phases = make('ol', 'zona-fases');
+    for (const line of [words.closePhase1, words.closePhase2, words.closePhase3]) {
+      phases.append(make('li', undefined, withTerms(line)));
+    }
+    text.append(
+      make('strong', undefined, words.closeTitle),
+      make('p', undefined, words.closeText),
+      phases,
+      make('p', 'zona-por-confirmar', words.closeToConfirm),
+    );
+    if (!found.till) text.append(make('p', 'zona-estado', words.closeNoTill));
+    const close = danger(words.closeButton, 'community-danger-close');
+    close.disabled = !found.till;
+    close.addEventListener('click', () => askToConfirm(found, words, 'close', redraw));
+    buttons.push(close);
+    row.append(text, close);
+  } else if (closure.state === 'trash') {
+    text.append(
+      make('strong', undefined, words.trashTitle),
+      make(
+        'p',
+        undefined,
+        words.trashText.replace('{date}', dayWords(closure.restoreUntil, locale)),
+      ),
+      status,
+    );
+    const restore = danger(words.restoreButton, 'community-danger-restore');
+    restore.addEventListener('click', () => {
+      restore.disabled = true;
+      status.hidden = false;
+      status.textContent = words.restoring;
+      void send('PATCH', { id: found.id, action: 'restore' }).then((done) => {
+        if (done) {
+          redraw();
+          return;
+        }
+        status.textContent = words.restoreFailed;
+        restore.disabled = false;
+      });
+    });
+    buttons.push(restore);
+    row.append(text, restore);
+  } else if (closure.state === 'due') {
+    text.append(
+      make('strong', undefined, words.trashTitle),
+      make(
+        'p',
+        undefined,
+        words.trashDue.replace('{date}', dayWords(closure.restoreUntil, locale)),
+      ),
+    );
+    row.append(text);
+  } else {
+    text.append(
+      make('strong', undefined, words.purgedTitle),
+      make(
+        'p',
+        undefined,
+        words.purgedText.replace(
+          '{date}',
+          closure.booksLockedUntil === null ? '—' : dayWords(closure.booksLockedUntil, locale),
+        ),
+      ),
+    );
+    if (closure.refundDueCents > 0) {
+      text.append(
+        make(
+          'p',
+          undefined,
+          words.purgedRefund.replace('{amount}', euroWords(closure.refundDueCents, locale)),
+        ),
+      );
+    }
+    text.append(
+      make('strong', 'zona-aparte', words.removeTitle),
+      make('p', undefined, words.removeText.replace('{n}', String(found.encounters))),
+    );
+    const remove = danger(words.removeButton, 'community-danger-remove');
+    // The card leaves the register: back to the house's room of communities.
+    remove.addEventListener('click', () =>
+      askToConfirm(found, words, 'remove', () => window.location.assign(room)),
+    );
+    buttons.push(remove);
+    row.append(text, remove);
+  }
+  return { row, buttons };
+}
+
 /**
- * Appends the zone to `host` when the session may write the register;
- * `room` is where a deletion leaves the Oracle (the house's communities).
+ * Appends the zone to `host` when the session may write the register; `room` is where
+ * «Retirar del registro» leaves the Oracle (the house's communities), `locale` the language of
+ * the dates. Closing, recovering and the visibility redraw the zone in place.
  */
 export async function drawDangerZone(
   host: HTMLElement,
   community: string,
   words: CommunityFaceWords,
   room: string,
+  locale = 'es',
 ): Promise<void> {
   const found = await card(community);
   if (found === null || !host.isConnected) return;
@@ -176,25 +318,23 @@ export async function drawDangerZone(
   });
   visibility.append(visibilityWords, flip);
 
-  // Deletion: the card and its encounters leave the register.
-  const removal = make('div', 'zona-fila');
-  const removalWords = make('div');
-  removalWords.append(
-    make('strong', undefined, words.deleteTitle),
-    make('p', undefined, words.deleteText.replace('{n}', String(found.encounters))),
-  );
-  const remove = danger(words.deleteButton, 'community-danger-delete');
-  remove.addEventListener('click', () => askToDelete(found, words, room));
-  removal.append(removalWords, remove);
+  // Closing: the trash, the erasing and the books; or its state.
+  const redraw = (): void => {
+    zone.remove();
+    void drawDangerZone(host, community, words, room, locale);
+  };
+  const closing = closingRow(found, words, locale, room, redraw);
 
+  // A closed community's page stays off: its visibility is not the Oracle's to flip.
+  if (found.closure !== null) flip.disabled = true;
   if (found.founder) {
-    // The founder of the city is never hidden nor deleted: the zone says so and offers nothing.
+    // The founder of the city is never hidden nor closed: the zone says so and offers nothing.
     flip.disabled = true;
-    remove.disabled = true;
+    for (const button of closing.buttons) button.disabled = true;
     const locked = make('p', undefined, words.founderLocked);
     zone.insertBefore(locked, frame);
   }
-  frame.append(visibility, removal);
+  frame.append(visibility, closing.row);
   host.append(zone);
 }
 

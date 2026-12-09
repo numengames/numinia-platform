@@ -61,17 +61,46 @@ export interface CommunityFaceWords {
   readonly visibilityPrepared: string;
   readonly publish: string;
   readonly unpublish: string;
-  readonly deleteTitle: string;
-  /** `{n}`: how many encounters go with it. */
-  readonly deleteText: string;
-  readonly deleteButton: string;
+  /** Closing (D-131): the trash, then the erasing, then the books. `{trashDays}`, `{years}` and `{refundDays}` are filled from the named terms. */
+  readonly closeTitle: string;
+  readonly closeText: string;
+  readonly closePhase1: string;
+  readonly closePhase2: string;
+  readonly closePhase3: string;
+  /** Said under the phases: the terms are still to be confirmed. */
+  readonly closeToConfirm: string;
+  readonly closeButton: string;
   /** `{name}`. */
-  readonly deleteAsk: string;
+  readonly closeAsk: string;
+  readonly closeDialog: string;
   /** `{id}`: what to type to confirm. */
-  readonly deleteType: string;
-  readonly deleteConfirm: string;
-  readonly deleting: string;
-  readonly deleteFailed: string;
+  readonly closeType: string;
+  readonly closeConfirm: string;
+  readonly closing: string;
+  readonly closeFailed: string;
+  readonly closeNoTill: string;
+  readonly trashTitle: string;
+  /** `{date}`: when it is erased. */
+  readonly trashText: string;
+  /** `{date}`: the term that ran out. */
+  readonly trashDue: string;
+  readonly restoreButton: string;
+  readonly restoring: string;
+  readonly restoreFailed: string;
+  readonly purgedTitle: string;
+  /** `{date}`: until when the books stay locked. */
+  readonly purgedText: string;
+  /** `{amount}`: what is still to be sent back to whoever paid it. */
+  readonly purgedRefund: string;
+  readonly removeTitle: string;
+  /** `{n}`: how many encounters go with it. */
+  readonly removeText: string;
+  readonly removeButton: string;
+  /** `{name}`. */
+  readonly removeAsk: string;
+  readonly removeConfirm: string;
+  readonly removing: string;
+  readonly removeFailed: string;
   readonly founderLocked: string;
 }
 
@@ -118,16 +147,44 @@ const ES: CommunityFaceWords = {
   visibilityPrepared: 'Preparada: no sale en la ciudad; solo la casa la ve.',
   publish: 'Publicar',
   unpublish: 'Pasar a preparada',
-  deleteTitle: 'Eliminar esta comunidad',
-  deleteText:
-    'Se borra su ficha del registro: su portada, su sitio en las listas y en los menús, y sus encuentros ({n}). Su archivo y su saldo no se tocan. No se puede deshacer desde aquí.',
-  deleteButton: 'Eliminar comunidad',
-  deleteAsk: '¿Eliminar {name}?',
-  deleteType: 'Para confirmarlo, escribe {id}',
-  deleteConfirm: 'Sí, eliminarla',
-  deleting: 'Eliminando…',
-  deleteFailed: 'No se ha podido eliminar. Inténtalo de nuevo.',
-  founderLocked: 'La comunidad que fundó la ciudad no se puede ocultar ni eliminar.',
+  closeTitle: 'Cerrar esta comunidad',
+  closeText: 'Cerrar una comunidad tiene tres fases:',
+  closePhase1:
+    'Papelera, {trashDays} días: su página deja de verse, pero puedes recuperarla cuando quieras dentro de ese plazo.',
+  closePhase2:
+    'Después se borran la página, las personas y el contenido, y se devuelve el saldo pagado a quien pagó cada recarga (lo regalado no se devuelve; la devolución llega en unos {refundDays} días hábiles).',
+  closePhase3: 'La contabilidad se guarda bloqueada {years} años y luego se destruye.',
+  closeToConfirm: 'Estos plazos están por confirmar con la gestoría y el abogado.',
+  closeButton: 'Cerrar la comunidad',
+  closeAsk: '¿Cerrar {name}?',
+  closeDialog:
+    'Irá a la papelera {trashDays} días y su página dejará de verse. Dentro de ese plazo puedes recuperarla; después se borra.',
+  closeType: 'Para confirmarlo, escribe {id}',
+  closeConfirm: 'Sí, cerrarla',
+  closing: 'Cerrando…',
+  closeFailed: 'No se ha podido cerrar. Inténtalo de nuevo.',
+  closeNoTill: 'La caja no responde: ahora no se puede cerrar ni recuperar.',
+  trashTitle: 'En la papelera',
+  trashText:
+    'Cerrada. Se borrará el {date}; hasta entonces puedes recuperarla. Su página no se ve.',
+  trashDue:
+    'Su plazo en la papelera terminó el {date}: se borra en el próximo cierre de la noche y ya no se puede recuperar.',
+  restoreButton: 'Recuperar',
+  restoring: 'Recuperando…',
+  restoreFailed: 'No se ha podido recuperar. Inténtalo de nuevo.',
+  purgedTitle: 'Borrada',
+  purgedText:
+    'Se han borrado su página, sus personas y su contenido. La contabilidad queda bloqueada hasta el {date} y luego se destruye (plazo por confirmar con la gestoría y el abogado).',
+  purgedRefund: 'Saldo por devolver a quien lo pagó: {amount}.',
+  removeTitle: 'Retirar del registro',
+  removeText:
+    'Quita su ficha del registro: su portada y sus encuentros ({n}). Su archivo no se toca. No se puede deshacer desde aquí.',
+  removeButton: 'Retirar del registro',
+  removeAsk: '¿Retirar {name} del registro?',
+  removeConfirm: 'Sí, retirarla',
+  removing: 'Retirando…',
+  removeFailed: 'No se ha podido retirar. Inténtalo de nuevo.',
+  founderLocked: 'La comunidad que fundó la ciudad no se puede ocultar ni cerrar.',
 };
 
 const EN: CommunityFaceWords = {
@@ -172,16 +229,44 @@ const EN: CommunityFaceWords = {
   visibilityPrepared: 'Prepared: it does not show in the city; only the house sees it.',
   publish: 'Publish',
   unpublish: 'Make it prepared',
-  deleteTitle: 'Delete this community',
-  deleteText:
-    'Its card leaves the register: its cover, its place in the lists and menus, and its encounters ({n}). Its archive and its balance are not touched. It cannot be undone from here.',
-  deleteButton: 'Delete community',
-  deleteAsk: 'Delete {name}?',
-  deleteType: 'To confirm, type {id}',
-  deleteConfirm: 'Yes, delete it',
-  deleting: 'Deleting…',
-  deleteFailed: 'It could not be deleted. Try again.',
-  founderLocked: 'The community that founded the city cannot be hidden or deleted.',
+  closeTitle: 'Close this community',
+  closeText: 'Closing a community has three phases:',
+  closePhase1:
+    'Trash, {trashDays} days: its page stops showing, but you can take it back at any time within that term.',
+  closePhase2:
+    'Then its page, its people and its content are erased, and the paid balance goes back to whoever paid each top-up (what was given is not given back; the refund takes about {refundDays} business days).',
+  closePhase3: 'The books are kept locked for {years} years and then destroyed.',
+  closeToConfirm: 'These terms are still to be confirmed with the accountant and the lawyer.',
+  closeButton: 'Close the community',
+  closeAsk: 'Close {name}?',
+  closeDialog:
+    'It goes to the trash for {trashDays} days and its page stops showing. Within that term you can take it back; after it, it is erased.',
+  closeType: 'To confirm, type {id}',
+  closeConfirm: 'Yes, close it',
+  closing: 'Closing…',
+  closeFailed: 'It could not be closed. Try again.',
+  closeNoTill: 'The till does not answer: it cannot be closed or taken back now.',
+  trashTitle: 'In the trash',
+  trashText:
+    'Closed. It will be erased on {date}; until then you can take it back. Its page is not shown.',
+  trashDue:
+    'Its term in the trash ended on {date}: it is erased at the next nightly close and can no longer be taken back.',
+  restoreButton: 'Take it back',
+  restoring: 'Taking it back…',
+  restoreFailed: 'It could not be taken back. Try again.',
+  purgedTitle: 'Erased',
+  purgedText:
+    'Its page, its people and its content have been erased. The books stay locked until {date} and are then destroyed (term to be confirmed with the accountant and the lawyer).',
+  purgedRefund: 'Balance still to be sent back to whoever paid it: {amount}.',
+  removeTitle: 'Remove from the register',
+  removeText:
+    'Takes its card out of the register: its cover and its encounters ({n}). Its archive is not touched. It cannot be undone from here.',
+  removeButton: 'Remove from the register',
+  removeAsk: 'Remove {name} from the register?',
+  removeConfirm: 'Yes, remove it',
+  removing: 'Removing…',
+  removeFailed: 'It could not be removed. Try again.',
+  founderLocked: 'The community that founded the city cannot be hidden or closed.',
 };
 
 const JA: CommunityFaceWords = {
@@ -225,16 +310,42 @@ const JA: CommunityFaceWords = {
   visibilityPrepared: '準備中：街には表示されず、運営だけが見られます。',
   publish: '公開する',
   unpublish: '準備中に戻す',
-  deleteTitle: 'このコミュニティを削除',
-  deleteText:
-    '登録からカードが消えます：表紙、一覧とメニューの項目、集まり（{n} 件）。アーカイブと残高はそのままです。ここからは元に戻せません。',
-  deleteButton: 'コミュニティを削除',
-  deleteAsk: '{name} を削除しますか？',
-  deleteType: '確認のため {id} と入力してください',
-  deleteConfirm: 'はい、削除する',
-  deleting: '削除中…',
-  deleteFailed: '削除できませんでした。もう一度お試しください。',
-  founderLocked: '街を創設したコミュニティは非公開にも削除にもできません。',
+  closeTitle: 'このコミュニティを閉鎖',
+  closeText: 'コミュニティの閉鎖には3つの段階があります：',
+  closePhase1:
+    'ごみ箱、{trashDays} 日間：ページは表示されなくなりますが、この期間内ならいつでも元に戻せます。',
+  closePhase2:
+    'その後、ページ、メンバー、コンテンツが削除され、支払われた残高は各チャージを支払った人に返金されます（贈られた分は返金されません。返金には約 {refundDays} 営業日かかります）。',
+  closePhase3: '帳簿は {years} 年間ロックして保管され、その後破棄されます。',
+  closeToConfirm: 'これらの期間は、税理士と弁護士に確認中です。',
+  closeButton: 'コミュニティを閉鎖',
+  closeAsk: '{name} を閉鎖しますか？',
+  closeDialog:
+    '{trashDays} 日間ごみ箱に入り、ページは表示されなくなります。この期間内なら元に戻せます。過ぎると削除されます。',
+  closeType: '確認のため {id} と入力してください',
+  closeConfirm: 'はい、閉鎖する',
+  closing: '閉鎖中…',
+  closeFailed: '閉鎖できませんでした。もう一度お試しください。',
+  closeNoTill: 'レジが応答しません。今は閉鎖も復元もできません。',
+  trashTitle: 'ごみ箱の中',
+  trashText: '閉鎖済み。{date} に削除されます。それまでは元に戻せます。ページは表示されません。',
+  trashDue: 'ごみ箱の期間は {date} に終了しました。次の夜間締めで削除され、元に戻せません。',
+  restoreButton: '元に戻す',
+  restoring: '元に戻しています…',
+  restoreFailed: '元に戻せませんでした。もう一度お試しください。',
+  purgedTitle: '削除済み',
+  purgedText:
+    'ページ、メンバー、コンテンツは削除されました。帳簿は {date} までロックされ、その後破棄されます（期間は税理士と弁護士に確認中）。',
+  purgedRefund: '支払った人に返金予定の残高：{amount}。',
+  removeTitle: '登録から外す',
+  removeText:
+    '登録からカードを外します：表紙と集まり（{n} 件）。アーカイブはそのままです。ここからは元に戻せません。',
+  removeButton: '登録から外す',
+  removeAsk: '{name} を登録から外しますか？',
+  removeConfirm: 'はい、外す',
+  removing: '外しています…',
+  removeFailed: '外せませんでした。もう一度お試しください。',
+  founderLocked: '街を創設したコミュニティは非公開にも閉鎖にもできません。',
 };
 
 const KO: CommunityFaceWords = {
@@ -278,16 +389,42 @@ const KO: CommunityFaceWords = {
   visibilityPrepared: '준비 중: 도시에 보이지 않고 운영진만 봅니다.',
   publish: '공개하기',
   unpublish: '준비 중으로 돌리기',
-  deleteTitle: '이 커뮤니티 삭제',
-  deleteText:
-    '등록부에서 카드가 지워집니다: 표지, 목록과 메뉴의 자리, 모임({n}개). 아카이브와 잔액은 그대로입니다. 여기서는 되돌릴 수 없습니다.',
-  deleteButton: '커뮤니티 삭제',
-  deleteAsk: '{name}을(를) 삭제할까요?',
-  deleteType: '확인하려면 {id} 을(를) 입력하세요',
-  deleteConfirm: '네, 삭제합니다',
-  deleting: '삭제 중…',
-  deleteFailed: '삭제하지 못했습니다. 다시 시도하세요.',
-  founderLocked: '도시를 세운 커뮤니티는 숨기거나 삭제할 수 없습니다.',
+  closeTitle: '이 커뮤니티 폐쇄',
+  closeText: '커뮤니티 폐쇄는 세 단계입니다:',
+  closePhase1:
+    '휴지통, {trashDays}일: 페이지는 보이지 않게 되지만 이 기간 안에는 언제든 되돌릴 수 있습니다.',
+  closePhase2:
+    '그다음 페이지, 구성원, 콘텐츠가 삭제되고, 결제된 잔액은 각 충전을 결제한 사람에게 환불됩니다(선물로 받은 금액은 환불되지 않으며, 환불에는 영업일 약 {refundDays}일이 걸립니다).',
+  closePhase3: '장부는 {years}년 동안 잠금 상태로 보관된 뒤 파기됩니다.',
+  closeToConfirm: '이 기간들은 세무사와 변호사에게 확인할 예정입니다.',
+  closeButton: '커뮤니티 폐쇄',
+  closeAsk: '{name}을(를) 폐쇄할까요?',
+  closeDialog:
+    '{trashDays}일 동안 휴지통에 들어가며 페이지는 보이지 않게 됩니다. 이 기간 안에는 되돌릴 수 있고, 지나면 삭제됩니다.',
+  closeType: '확인하려면 {id} 을(를) 입력하세요',
+  closeConfirm: '네, 폐쇄합니다',
+  closing: '폐쇄 중…',
+  closeFailed: '폐쇄하지 못했습니다. 다시 시도하세요.',
+  closeNoTill: '정산 창구가 응답하지 않습니다. 지금은 폐쇄도 복구도 할 수 없습니다.',
+  trashTitle: '휴지통에 있음',
+  trashText: '폐쇄됨. {date}에 삭제됩니다. 그때까지 되돌릴 수 있습니다. 페이지는 보이지 않습니다.',
+  trashDue: '휴지통 기간이 {date}에 끝났습니다. 다음 야간 마감에 삭제되며 더는 되돌릴 수 없습니다.',
+  restoreButton: '되돌리기',
+  restoring: '되돌리는 중…',
+  restoreFailed: '되돌리지 못했습니다. 다시 시도하세요.',
+  purgedTitle: '삭제됨',
+  purgedText:
+    '페이지, 구성원, 콘텐츠가 삭제되었습니다. 장부는 {date}까지 잠겨 있다가 파기됩니다(기간은 세무사와 변호사에게 확인할 예정).',
+  purgedRefund: '결제한 사람에게 돌려줄 잔액: {amount}.',
+  removeTitle: '등록부에서 제거',
+  removeText:
+    '등록부에서 카드를 제거합니다: 표지와 모임({n}개). 아카이브는 그대로입니다. 여기서는 되돌릴 수 없습니다.',
+  removeButton: '등록부에서 제거',
+  removeAsk: '{name}을(를) 등록부에서 제거할까요?',
+  removeConfirm: '네, 제거합니다',
+  removing: '제거 중…',
+  removeFailed: '제거하지 못했습니다. 다시 시도하세요.',
+  founderLocked: '도시를 세운 커뮤니티는 숨기거나 폐쇄할 수 없습니다.',
 };
 
 const PT_BR: CommunityFaceWords = {
@@ -331,16 +468,44 @@ const PT_BR: CommunityFaceWords = {
   visibilityPrepared: 'Preparada: não aparece na cidade; só a casa a vê.',
   publish: 'Publicar',
   unpublish: 'Voltar a preparada',
-  deleteTitle: 'Excluir esta comunidade',
-  deleteText:
-    'A ficha sai do registro: a capa, o lugar nas listas e nos menus, e os encontros ({n}). O arquivo e o saldo não mudam. Não dá para desfazer daqui.',
-  deleteButton: 'Excluir comunidade',
-  deleteAsk: 'Excluir {name}?',
-  deleteType: 'Para confirmar, digite {id}',
-  deleteConfirm: 'Sim, excluir',
-  deleting: 'Excluindo…',
-  deleteFailed: 'Não foi possível excluir. Tente de novo.',
-  founderLocked: 'A comunidade que fundou a cidade não pode ser ocultada nem excluída.',
+  closeTitle: 'Encerrar esta comunidade',
+  closeText: 'Encerrar uma comunidade tem três fases:',
+  closePhase1:
+    'Lixeira, {trashDays} dias: a página deixa de aparecer, mas você pode recuperá-la quando quiser dentro desse prazo.',
+  closePhase2:
+    'Depois, a página, as pessoas e o conteúdo são apagados, e o saldo pago volta para quem pagou cada recarga (o que foi dado de presente não volta; o reembolso leva cerca de {refundDays} dias úteis).',
+  closePhase3: 'A contabilidade fica guardada, bloqueada, por {years} anos e depois é destruída.',
+  closeToConfirm: 'Esses prazos ainda serão confirmados com a contabilidade e o advogado.',
+  closeButton: 'Encerrar a comunidade',
+  closeAsk: 'Encerrar {name}?',
+  closeDialog:
+    'Ela vai para a lixeira por {trashDays} dias e a página deixa de aparecer. Dentro desse prazo você pode recuperá-la; depois, ela é apagada.',
+  closeType: 'Para confirmar, digite {id}',
+  closeConfirm: 'Sim, encerrar',
+  closing: 'Encerrando…',
+  closeFailed: 'Não foi possível encerrar. Tente de novo.',
+  closeNoTill: 'O caixa não responde: agora não dá para encerrar nem recuperar.',
+  trashTitle: 'Na lixeira',
+  trashText:
+    'Encerrada. Será apagada em {date}; até lá você pode recuperá-la. A página não aparece.',
+  trashDue:
+    'O prazo na lixeira terminou em {date}: ela é apagada no próximo fechamento da noite e não dá mais para recuperar.',
+  restoreButton: 'Recuperar',
+  restoring: 'Recuperando…',
+  restoreFailed: 'Não foi possível recuperar. Tente de novo.',
+  purgedTitle: 'Apagada',
+  purgedText:
+    'A página, as pessoas e o conteúdo foram apagados. A contabilidade fica bloqueada até {date} e depois é destruída (prazo a confirmar com a contabilidade e o advogado).',
+  purgedRefund: 'Saldo ainda a devolver a quem pagou: {amount}.',
+  removeTitle: 'Retirar do registro',
+  removeText:
+    'Tira a ficha do registro: a capa e os encontros ({n}). O arquivo não é tocado. Não dá para desfazer daqui.',
+  removeButton: 'Retirar do registro',
+  removeAsk: 'Retirar {name} do registro?',
+  removeConfirm: 'Sim, retirar',
+  removing: 'Retirando…',
+  removeFailed: 'Não foi possível retirar. Tente de novo.',
+  founderLocked: 'A comunidade que fundou a cidade não pode ser ocultada nem encerrada.',
 };
 
 export const COMMUNITY_FACE_UI: Readonly<Record<SupportedLocale, CommunityFaceWords>> = {

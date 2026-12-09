@@ -13,17 +13,41 @@
  * Creating a card also makes the community's archive repository from the mould
  * in the forge the environment names (`archive` in the answer), and places it
  * where the Archivo reads it: no fetch, no restart.
+ *
+ * Closing a community (D-131): DELETE `{ id, confirm }` no longer deletes: it opens the
+ * till's closure (the community goes to a trash of TRASH_DAYS days), turns the card's
+ * page off (`visibility: house`) and remembers in `closed.json` (lib/community-closed-file.ts)
+ * whether it was published and what the fixture desk needs to bring the closure back after a
+ * restart. Closing replaces the old deletion, so nothing writes `deleted.json` any more: the
+ * ids it already holds (communities deleted before D-131) stay as legacy, counted as erased.
+ * PATCH `{ id, action: 'restore' }` takes it back within the trash and puts the visibility
+ * back as it was. Only once the till has erased it (closure `purged`) does DELETE
+ * `{ id, confirm, remove: true }` — «Retirar del registro» — remove the card and its
+ * encounters from the register (its `closed.json` entry stays: the till keeps the closure).
+ * PATCH `{ id, action: 'expire' }` is for the fixture only: it makes a closure run out at once
+ * (the local twin's walk-through) and writes when, and how much is due back, in `closed.json`.
  */
 
 import type { APIRoute } from 'astro';
 import { OrgRepoError } from '@numinia/org-repo';
+import { accountsFrom, expireFixtureClosure } from '../../../lib/accounts-source';
 import { ArchiveForgeConfigError } from '../../../lib/archive-forge';
 import { SESSION_COOKIE } from '../../../lib/auth/server';
+import type { Asker } from '../../../lib/accounts';
 import { sessionAsker } from '../../../lib/auth/session-wallet';
+import { closureCard, mayRemoveFromRegister } from '../../../lib/community-closure';
+import { readClosedFile, writeClosedFile } from '../../../lib/community-closed-file';
+import { closureOf, openClosure, undoClosure } from '../../../lib/community-closure-door';
 import { PLACES, PLACE_IDS, parseCommunity, type PlaceId } from '../../../lib/communities';
+import { runtimeBinding } from '../../../lib/runtime-env';
+import { logEvent } from '../../../lib/telemetry';
 import { forgePen } from './_archive-pen';
 
 export const prerender = false;
+
+// DATA_SOURCE is frozen at build, like Saldo's: the local twin reads the fixture desk.
+const desk = () =>
+  accountsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE });
 
 const ID = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const json = (body: unknown, status = 200): Response =>
@@ -187,10 +211,15 @@ async function makeArchive(
   }
 }
 
-async function guard(cookie: string | undefined): Promise<Response | null> {
+async function houseAsker(cookie: string | undefined): Promise<Asker | Response> {
   if (!import.meta.env.DEV) return json({ ok: false }, 404);
   const asker = await sessionAsker(cookie);
-  return asker?.house === true ? null : json({ ok: false }, 403);
+  return asker?.house === true ? asker : json({ ok: false }, 403);
+}
+
+async function guard(cookie: string | undefined): Promise<Response | null> {
+  const found = await houseAsker(cookie);
+  return found instanceof Response ? found : null;
 }
 
 /** The encounter files of a community: `rituals/<file>.md` whose `community:` names it. */
@@ -211,15 +240,17 @@ async function encountersOf(io: Awaited<ReturnType<typeof disk>>, id: string): P
 /**
  * The «zona delicada» of a community's cover asks first whether it may be
  * drawn: `?id=` answers the one card (its visibility, whether it founded the
- * city, how many encounters its deletion takes along) to an Oracle on the
- * local site, and 404/403 to everyone else.
+ * city, how many encounters its removal takes along, and where its closure
+ * stands: `closure`, null while it is open, and `till`, whether the till could say)
+ * to an Oracle on the local site, and 404/403 to everyone else.
  */
-async function one(id: string): Promise<Response> {
+async function one(id: string, asker: Asker): Promise<Response> {
   if (!ID.test(id)) return json({ ok: false, problem: 'id' }, 400);
   const io = await disk();
   if (!(await io.readdir(io.dir)).includes(`${id}.md`))
     return json({ ok: false, problem: 'unknown' }, 404);
   const community = parseCommunity(id, (await io.read(id)).doc.toJS());
+  const closure = await closureOf(desk(), asker.house, id, logEvent);
   return json({
     ok: true,
     id,
@@ -227,14 +258,16 @@ async function one(id: string): Promise<Response> {
     published: community.visibility === 'public',
     founder: community.state === 'founder',
     encounters: (await encountersOf(io, id)).length,
+    till: closure.ok,
+    closure: closure.ok ? closureCard(closure.value) : null,
   });
 }
 
 export const GET: APIRoute = async ({ cookies, url }) => {
-  const refused = await guard(cookies.get(SESSION_COOKIE)?.value);
-  if (refused) return refused;
+  const asker = await houseAsker(cookies.get(SESSION_COOKIE)?.value);
+  if (asker instanceof Response) return asker;
   const wanted = url.searchParams.get('id');
-  if (wanted !== null) return one(wanted);
+  if (wanted !== null) return one(wanted, asker);
   const io = await disk();
   const ids = (await io.readdir(io.dir))
     .filter((file) => file.endsWith('.md'))
@@ -357,23 +390,15 @@ async function known(
   return { id, raw, io };
 }
 
-/**
- * The «zona delicada», visibility: PATCH `{ id, published }` publishes a
- * prepared community or puts a published one back to prepared, touching only
- * its `visibility:` line. The community that founded the city stays published.
- */
-export const PATCH: APIRoute = async ({ cookies, request }) => {
-  const refused = await guard(cookies.get(SESSION_COOKIE)?.value);
-  if (refused) return refused;
-  const found = await known(await request.json().catch(() => null));
-  if (found instanceof Response) return found;
-  const { id, raw, io } = found;
-  if (typeof raw['published'] !== 'boolean') return json({ ok: false, problem: 'published' }, 400);
+/** Publishes the card (no `visibility:` line) or puts it back to prepared (`visibility: house`), touching only that line. */
+async function setVisibility(
+  io: Awaited<ReturnType<typeof disk>>,
+  id: string,
+  published: boolean,
+): Promise<void> {
   const { source, doc, rest } = await io.read(id);
   const before = (doc.toJS() ?? {}) as Record<string, unknown>;
-  if (parseCommunity(id, before).state === 'founder')
-    return json({ ok: false, problem: 'founder' }, 409);
-  const next = raw['published']
+  const next = published
     ? io.edit(source, doc, [{ path: ['visibility'], value: undefined }])
     : before['visibility'] === 'house'
       ? source
@@ -382,54 +407,106 @@ export const PATCH: APIRoute = async ({ cookies, request }) => {
     io.join(io.dir, `${id}.md`),
     `---\n${next.endsWith('\n') ? next : `${next}\n`}---\n${rest}`,
   );
+}
+
+/** The refusal of a call to the till, as the editor reads it. */
+const tillRefused = (outcome: { status: number; problems: readonly string[] }): Response =>
+  json({ ok: false, problem: 'till', problems: outcome.problems }, outcome.status);
+
+/**
+ * The «zona delicada», visibility and the trash: PATCH `{ id, published }` publishes a
+ * prepared community or puts a published one back to prepared, touching only its
+ * `visibility:` line (refused while the community is closed). The community that founded the
+ * city stays published. PATCH `{ id, action: 'restore' }` takes a community out of the trash
+ * and sets its visibility back to what it was; `{ id, action: 'expire' }` makes a closure run
+ * out at once, on the fixture desk only.
+ */
+export const PATCH: APIRoute = async ({ cookies, request }) => {
+  const asker = await houseAsker(cookies.get(SESSION_COOKIE)?.value);
+  if (asker instanceof Response) return asker;
+  const found = await known(await request.json().catch(() => null));
+  if (found instanceof Response) return found;
+  const { id, raw, io } = found;
+  if (raw['action'] === 'expire') {
+    if (!(await expireFixtureClosure(id))) {
+      return json({ ok: false, problem: 'nothing-to-expire' }, 409);
+    }
+    // Remember when it ran out and what is due back, so a restart finds it erased.
+    const erased = await closureOf(desk(), asker.house, id, logEvent);
+    const card = erased.ok ? closureCard(erased.value) : null;
+    const all = await readClosedFile(io.dir);
+    const entry = all[id];
+    if (card !== null && entry !== undefined) {
+      all[id] = { ...entry, purgedAt: card.restoreUntil, refundCents: card.refundDueCents };
+      await writeClosedFile(io.dir, all);
+    }
+    return json({ ok: true, id });
+  }
+  if (raw['action'] === 'restore') {
+    const restored = await undoClosure(desk(), asker, id, logEvent);
+    if (!restored.ok) return tillRefused(restored);
+    const all = await readClosedFile(io.dir);
+    const published = all[id]?.published ?? false;
+    await setVisibility(io, id, published);
+    delete all[id];
+    await writeClosedFile(io.dir, all);
+    return json({ ok: true, id, published });
+  }
+  if (typeof raw['published'] !== 'boolean') return json({ ok: false, problem: 'published' }, 400);
+  const { doc } = await io.read(id);
+  if (parseCommunity(id, doc.toJS()).state === 'founder')
+    return json({ ok: false, problem: 'founder' }, 409);
+  const standing = await closureOf(desk(), asker.house, id, logEvent);
+  if (standing.ok && standing.value !== null) return json({ ok: false, problem: 'closed' }, 409);
+  await setVisibility(io, id, raw['published']);
   return json({ ok: true, id, published: raw['published'] });
 };
 
 /**
- * The «zona delicada», deletion: DELETE `{ id, confirm }`, with `confirm` the
- * community's id typed again, removes its card from the register and the
- * files of its encounters (a build refuses an encounter whose community is
- * not on file). Its archive repository in the forge and its till account
- * (balance, people) are not touched; its id goes into `deleted.json`, so no
- * list shows that account any more. The founder of the city is refused.
+ * The «zona delicada», closing: DELETE `{ id, confirm }`, with `confirm` the community's id
+ * typed again, closes the community: the till's closure opens (a trash of TRASH_DAYS days),
+ * the card's page goes off (`visibility: house`) and `closed.json` remembers whether it was
+ * published. Nothing is erased here: the till erases when the trash runs out. The founder of
+ * the city is refused.
+ *
+ * With `remove: true` it is «Retirar del registro» instead, allowed only once the closure is
+ * purged: it removes the card from the register and the files of its encounters (a build
+ * refuses an encounter whose community is not on file). Its archive repository in the forge
+ * is not touched, and the till keeps the purged closure, so no list shows the account.
  */
 export const DELETE: APIRoute = async ({ cookies, request }) => {
-  const refused = await guard(cookies.get(SESSION_COOKIE)?.value);
-  if (refused) return refused;
+  const asker = await houseAsker(cookies.get(SESSION_COOKIE)?.value);
+  if (asker instanceof Response) return asker;
   const found = await known(await request.json().catch(() => null));
   if (found instanceof Response) return found;
   const { id, raw, io } = found;
   if (raw['confirm'] !== id) return json({ ok: false, problem: 'confirm' }, 400);
-  if (parseCommunity(id, (await io.read(id)).doc.toJS()).state === 'founder')
-    return json({ ok: false, problem: 'founder' }, 409);
-  const { unlink } = await import('node:fs/promises');
-  const encounters = await encountersOf(io, id);
-  for (const file of encounters) await unlink(io.join(io.dir, 'rituals', file));
-  await unlink(io.join(io.dir, `${id}.md`));
-  await rememberDeleted(io, id);
-  return json({ ok: true, id, encounters: encounters.length });
-};
+  const community = parseCommunity(id, (await io.read(id)).doc.toJS());
+  if (community.state === 'founder') return json({ ok: false, problem: 'founder' }, 409);
+  const till = desk();
+  const standing = await closureOf(till, asker.house, id, logEvent);
+  if (!standing.ok) return tillRefused(standing);
+  const stage = closureCard(standing.value)?.state ?? null;
 
-/**
- * Writes the deleted id into the register's `deleted.json`, so the lists stop
- * showing the till account it leaves behind (register.ts `GONE_ACCOUNTS`).
- */
-async function rememberDeleted(io: Awaited<ReturnType<typeof disk>>, id: string): Promise<void> {
-  const { readFile } = await import('node:fs/promises');
-  const file = io.join(io.dir, 'deleted.json');
-  const before: unknown = await readFile(file, 'utf8')
-    .then((text) => JSON.parse(text) as unknown)
-    .catch(() => []);
-  const ids = new Set(
-    (Array.isArray(before) ? before : []).filter((one): one is string => typeof one === 'string'),
-  );
-  ids.add(id);
-  // One line, as prettier writes a short list.
-  await io.writeFile(
-    file,
-    `[${[...ids]
-      .sort()
-      .map((one) => JSON.stringify(one))
-      .join(', ')}]\n`,
-  );
-}
+  if (raw['remove'] === true) {
+    if (!mayRemoveFromRegister(stage)) return json({ ok: false, problem: 'not-purged' }, 409);
+    const { unlink } = await import('node:fs/promises');
+    const encounters = await encountersOf(io, id);
+    for (const file of encounters) await unlink(io.join(io.dir, 'rituals', file));
+    await unlink(io.join(io.dir, `${id}.md`));
+    return json({ ok: true, id, encounters: encounters.length });
+  }
+
+  if (stage !== null) return json({ ok: false, problem: 'closed' }, 409);
+  const closed = await openClosure(till, asker, id, logEvent);
+  if (!closed.ok) return tillRefused(closed);
+  const all = await readClosedFile(io.dir);
+  all[id] = {
+    published: community.visibility === 'public',
+    requestedAt: closed.value.requestedAt,
+    accountId: closed.value.accountId,
+  };
+  await writeClosedFile(io.dir, all);
+  await setVisibility(io, id, false);
+  return json({ ok: true, id, closure: closureCard(closed.value) });
+};

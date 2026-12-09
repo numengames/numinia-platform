@@ -30,6 +30,10 @@ apps/store/test-results/
 # (npm run lore:fetch). Lore never re-enters this repository's git tree.
 apps/store/.lore/
 
+# What the local twin remembers of the communities it closed (D-131), next to the register:
+# local state, never part of the register.
+apps/store/src/content/communities/closed.json
+
 # Local wrangler dev secrets (never committed)
 .dev.vars
 

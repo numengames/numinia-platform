@@ -112,6 +112,9 @@ import {
   type DeskCommunityCard,
   type DeskCommunityCardAnswer,
   type DeskCommunityCardsAnswer,
+  type DeskClosure,
+  type DeskClosureAnswer,
+  type DeskClosuresAnswer,
   type DeskLogoAnswer,
   type DeskLogoPutAnswer,
   type DeskCommunityFieldsAnswer,
@@ -148,6 +151,14 @@ import {
   communityFieldSummary,
 } from './community-fields';
 import { communityAccountId, readCommunityId } from './community-teams';
+import {
+  BOOKS_KEPT_YEARS,
+  FOUNDER_COMMUNITY,
+  TRASH_DAYS,
+  closingOfEntry,
+  plusYears,
+  type ClosedEntry,
+} from './community-closure';
 import {
   REQUEST_PROBLEMS,
   readRequestId,
@@ -487,6 +498,29 @@ async function readPicture(
 const OPEN_ALL_MAX = 50;
 const ONLY_HOUSE_OPENS = 'only the house opens the organization of a community';
 
+/** The words of the fixture's closures: a fake of the till's, which holds the real rules. */
+const CLOSURE_PROBLEMS = {
+  founder: 'the community that founded the city cannot be closed',
+  notAllowed: 'only the house or an owner of the community closes it',
+  already: 'the community is already closed',
+  none: 'the community has nothing in the trash',
+  late: 'the trash has run out: the community is erased',
+  closed: 'a closed community takes no top-ups',
+} as const;
+
+/** A closure as the fixture keeps it; its state is read off the clock, never stored. */
+interface FixtureClosing {
+  readonly communityId: string;
+  readonly accountId: string | null;
+  readonly requestedAt: string;
+  restoreUntil: string;
+  restoredAt: string | null;
+  readonly refundCents: number;
+}
+
+/** A desk's way to make a closure run out at once, for the local twin's walk-through. */
+const closureControls = new WeakMap<AccountDesk, (communityId: string) => Promise<boolean>>();
+
 const nameOf = (book: Book): string => book.name as string;
 
 /** The flag as the till reads it: absent is false, anything but a boolean is a problem. */
@@ -740,11 +774,21 @@ function booksFor(seed: AccountsSeed, wallet: string, now: Date): Book[] {
   return [personal, ...teams];
 }
 
-/** A desk in memory, seeded as given, on the clock given (the real one by default). */
+/**
+ * A desk in memory, seeded as given, on the clock given (the real one by default). `trashMs` is
+ * how long a closed community stays in the trash; `closed` reads, once and when a closure is
+ * first asked about, the closures the local twin kept on disk (`closed.json`), so that a restart
+ * does not bring a closed community back.
+ */
 export function createAccountsFixtureDesk(
   seed: AccountsSeed,
   now: () => Date = () => new Date(),
+  options: {
+    readonly trashMs?: number;
+    readonly closed?: () => Promise<Readonly<Record<string, ClosedEntry>>>;
+  } = {},
 ): AccountDesk {
+  const trashMs = options.trashMs ?? TRASH_DAYS * DAY_MS;
   const wallets = new Map<string, Book[]>();
   const checkouts = new Map<string, Checkout>();
   /**
@@ -1315,7 +1359,87 @@ export function createAccountsFixtureDesk(
     now,
   );
 
-  return {
+  // ---- Closing a community (D-131): the trash, in memory ----
+
+  const closings: FixtureClosing[] = [];
+
+  /** The closures kept on disk, taken up once before the first call that reads or writes one. */
+  let seeding: Promise<void> | undefined;
+  const seeded = (): Promise<void> =>
+    (seeding ??= (async () => {
+      const kept = (await options.closed?.()) ?? {};
+      for (const [community, entry] of Object.entries(kept)) {
+        const closing = closingOfEntry(community, entry, trashMs);
+        if (closing !== null) closings.push({ ...closing, restoredAt: null });
+      }
+    })());
+
+  /** The book of a community's account — the one the house opened, or the seed's team — or null. */
+  const accountBookOf = async (who: string, community: string): Promise<Book | null> =>
+    communityBooks.get(await communityAccountId(community)) ??
+    booksOf(who).find(
+      (candidate) => candidate.kind === 'team' && candidate.id === seededTeamOf(community),
+    ) ??
+    null;
+
+  /** Who may close or restore: the house, or an owner of the community's account. */
+  const closureDoor = async (
+    wallet: unknown,
+    communityId: unknown,
+    house: unknown,
+  ): Promise<{ community: string; book: Book | null; who: string } | DeskRefusal> => {
+    const asking = asker(wallet, house);
+    const community = readCommunityId(communityId);
+    if ('ok' in asking || community === undefined) {
+      return refuse(
+        ...('ok' in asking ? asking.problems : []),
+        ...(community === undefined ? ['communityId must be a community id'] : []),
+      );
+    }
+    if (community === FOUNDER_COMMUNITY) return refuse(CLOSURE_PROBLEMS.founder);
+    const book = await accountBookOf(asking.who, community);
+    const as =
+      book === null ? (asking.house ? 'house' : null) : standing(book, asking.who, asking.house);
+    if (as === null || as === 'member') return refuse(CLOSURE_PROBLEMS.notAllowed);
+    return { community, book, who: asking.who };
+  };
+
+  /** The closure as the till shows it now: in the trash, or — its term run out — erased. */
+  const closureView = (closing: FixtureClosing): DeskClosure => {
+    const state =
+      closing.restoredAt !== null
+        ? 'restored'
+        : now().getTime() >= Date.parse(closing.restoreUntil)
+          ? 'purged'
+          : 'trash';
+    return {
+      communityId: closing.communityId,
+      accountId: closing.accountId,
+      state,
+      requestedAt: closing.requestedAt,
+      restoreUntil: closing.restoreUntil,
+      booksLockedUntil:
+        state === 'purged' ? plusYears(new Date(closing.restoreUntil), BOOKS_KEPT_YEARS) : null,
+      refunds:
+        state === 'purged' && closing.refundCents > 0
+          ? [{ amountCents: closing.refundCents, state: 'due' }]
+          : [],
+    };
+  };
+
+  /** The community's closure that was not taken back, if any. */
+  const standingClosing = (community: string): FixtureClosing | undefined =>
+    closings.find((closing) => closing.communityId === community && closing.restoredAt === null);
+
+  const expire = async (community: string): Promise<boolean> => {
+    await seeded();
+    const closing = standingClosing(community);
+    if (closing === undefined || closureView(closing).state !== 'trash') return false;
+    closing.restoreUntil = new Date(now().getTime() - 1).toISOString();
+    return true;
+  };
+
+  const desk: AccountDesk = {
     overview: async (wallet): Promise<DeskOverview | DeskRefusal> => {
       const who = typeof wallet === 'string' ? walletOf(wallet) : null;
       if (who === null) return refuse(BAD_WALLET);
@@ -1648,6 +1772,10 @@ export function createAccountsFixtureDesk(
       const found = find(wallet, accountId, house);
       if ('ok' in found) return found;
       if (!isTopupKey(amountKey)) return refuse('amount must be 10, 50 or 100');
+      await seeded();
+      if (closings.some((c) => c.accountId === found.book.id && c.restoredAt === null)) {
+        return refuse(CLOSURE_PROBLEMS.closed);
+      }
       if (typeof returnBase !== 'string' || !RETURN_BASES.some((b) => returnBase.startsWith(b))) {
         return refuse('returnBase is not this site');
       }
@@ -2462,6 +2590,54 @@ export function createAccountsFixtureDesk(
         : { ok: true, contentType: found.type, data: found.data };
     },
 
+    // ---- Closing a community (D-131): to the trash, back from it, and the list ----
+
+    closeCommunity: async (wallet, communityId, house): Promise<DeskClosureAnswer> => {
+      await seeded();
+      const door = await closureDoor(wallet, communityId, house);
+      if ('ok' in door) return door;
+      if (standingClosing(door.community) !== undefined) return refuse(CLOSURE_PROBLEMS.already);
+      const topups = (door.book?.lines ?? [])
+        .filter((line) => line.kind === 'topup')
+        .reduce((sum, line) => sum + line.amountCents, 0);
+      const closing: FixtureClosing = {
+        communityId: door.community,
+        accountId: door.book?.id ?? null,
+        requestedAt: now().toISOString(),
+        restoreUntil: new Date(now().getTime() + trashMs).toISOString(),
+        restoredAt: null,
+        // An estimate: what the account holds, up to what was paid in. The till works it out lot by lot.
+        refundCents: door.book === null ? 0 : Math.max(0, Math.min(balanceOf(door.book), topups)),
+      };
+      closings.push(closing);
+      return { ok: true, closure: closureView(closing) };
+    },
+
+    restoreCommunity: async (wallet, communityId, house): Promise<DeskClosureAnswer> => {
+      await seeded();
+      const door = await closureDoor(wallet, communityId, house);
+      if ('ok' in door) return door;
+      const closing = standingClosing(door.community);
+      if (closing === undefined) return refuse(CLOSURE_PROBLEMS.none);
+      if (closureView(closing).state !== 'trash') return refuse(CLOSURE_PROBLEMS.late);
+      closing.restoredAt = now().toISOString();
+      return { ok: true, closure: closureView(closing) };
+    },
+
+    closures: async (house): Promise<DeskClosuresAnswer> => {
+      await seeded();
+      return isFlag(house)
+        ? { ok: true, closures: closings.map(closureView) }
+        : refuse(HOUSE_BOOLEAN);
+    },
+
     ...agents,
   };
+  closureControls.set(desk, expire);
+  return desk;
+}
+
+/** Fixture only: makes a community's closure run out now (accounts-source `expireFixtureClosure`). */
+export async function expireClosureOf(desk: AccountDesk, communityId: string): Promise<boolean> {
+  return (await closureControls.get(desk)?.(communityId)) ?? false;
 }

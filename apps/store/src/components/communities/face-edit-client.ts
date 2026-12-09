@@ -113,7 +113,7 @@ function begin(
   form.root.prepend(heading);
   form.root.append(bar);
   // At the foot, for an Oracle only, the acts that change the community for everyone.
-  void drawDangerZone(form.root, face.communityId, words, opener.dataset['room'] ?? '/');
+  void drawDangerZone(form.root, face.communityId, words, opener.dataset['room'] ?? '/', locale);
   document.querySelector<HTMLElement>('.cabeza-com')?.setAttribute('data-face-editing', '');
   if (location.hash !== '#editar') history.replaceState(null, '', '#editar');
 

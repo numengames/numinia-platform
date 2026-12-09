@@ -53,14 +53,16 @@ export const REGISTER: readonly Community[] = showPreparedLocally(
 export const COMMUNITIES: readonly Community[] = published(REGISTER);
 
 /**
- * The ids deleted from the register (`deleted.json`, written by the house's
- * «Borrar» on a local install), as till accounts the lists no longer show.
+ * The ids deleted from the register before closing existed (`deleted.json`, written by the
+ * old «Borrar» on a local install; nothing writes it any more, D-131), as till accounts the
+ * lists no longer show. They count as already erased: the lists merge them with the till's
+ * closures (community-closure-door.ts `closedAccounts`).
  */
 const deletedModules = import.meta.glob<unknown>('../../content/communities/deleted.json', {
   eager: true,
   import: 'default',
 });
-export const GONE_ACCOUNTS: Promise<ReadonlySet<string>> = goneAccounts(
+export const LEGACY_GONE_ACCOUNTS: Promise<ReadonlySet<string>> = goneAccounts(
   Object.values(deletedModules)[0],
   REGISTER,
 );

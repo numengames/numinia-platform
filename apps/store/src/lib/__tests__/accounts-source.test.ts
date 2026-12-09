@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createThirdwebClient } from 'thirdweb';
 import { verifyEOASignature } from 'thirdweb/auth';
 import { privateKeyToAccount, type Account } from 'thirdweb/wallets';
 import {
+  DESK_METHODS,
   FRESH_SIGNATURE,
   SIGNATURE_EXPIRED,
   SIGNATURE_MISMATCH,
@@ -20,6 +24,7 @@ import {
   answerSignature as answerSignatureAs,
   answerStatement as answerStatementAs,
   boundAccounts,
+  expireFixtureClosure,
   fixtureAccounts,
   readSaldoRequest,
   resetFixtureAccountsForTests,
@@ -1515,5 +1520,90 @@ describe('the house: an Oracle’s session lists and enters every organization (
     const refused = await rolesOf({ wallet: ME, house: false });
     expect(refused.status).toBe(403);
     expect(await refused.json()).toEqual({ error: 'refused', problems: ['not a member'] });
+  });
+});
+
+describe('closing a community (D-131) through the binding and the fixture', () => {
+  const all = (): Record<string, unknown> =>
+    Object.fromEntries(DESK_METHODS.map((method) => [method, vi.fn(async () => ({ ok: true }))]));
+  const without = (): Record<string, unknown> =>
+    Object.fromEntries(
+      Object.entries(all()).filter(
+        ([method]) => !['closeCommunity', 'restoreCommunity', 'closures'].includes(method),
+      ),
+    );
+
+  it('is still a desk without the three methods, and passes each through once the till has them', async () => {
+    const old = boundAccounts(without());
+    expect(old).not.toBeNull();
+    await expect(old?.closeCommunity('0x1', 'vic', true)).rejects.toThrow(/does not implement/);
+    await expect(old?.restoreCommunity('0x1', 'vic', true)).rejects.toThrow(/does not implement/);
+    await expect(old?.closures(true)).rejects.toThrow(/does not implement/);
+    const binding = all();
+    const desk = boundAccounts(binding);
+    await desk?.closeCommunity('0x1', 'vic', true);
+    await desk?.restoreCommunity('0x1', 'vic', false);
+    await desk?.closures(true);
+    expect(binding['closeCommunity']).toHaveBeenCalledWith('0x1', 'vic', true);
+    expect(binding['restoreCommunity']).toHaveBeenCalledWith('0x1', 'vic', false);
+    expect(binding['closures']).toHaveBeenCalledWith(true);
+  });
+
+  it('keeps the fixture’s closures for the whole process, and lets the walk-through expire one', async () => {
+    resetFixtureAccountsForTests();
+    expect(await expireFixtureClosure('vic')).toBe(false);
+    const desk = fixtureAccounts();
+    expect(await desk.closeCommunity(`0x${'99'.repeat(20)}`, 'vic', true)).toMatchObject({
+      ok: true,
+    });
+    expect(await expireFixtureClosure('vic')).toBe(true);
+    expect(await fixtureAccounts().closures(true)).toMatchObject({
+      ok: true,
+      closures: [{ communityId: 'vic', state: 'purged' }],
+    });
+    resetFixtureAccountsForTests();
+  });
+
+  it('takes up again, after a restart, the closures the local editor kept in closed.json', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'twin-'));
+    const register = join(dir, 'src/content/communities');
+    await mkdir(register, { recursive: true });
+    await writeFile(
+      join(register, 'closed.json'),
+      JSON.stringify({
+        vic: {
+          published: true,
+          requestedAt: '2026-12-09T10:00:00.000Z',
+          accountId: 'acc_t_vic',
+        },
+      }),
+    );
+    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    try {
+      resetFixtureAccountsForTests();
+      expect(await fixtureAccounts().closures(true)).toMatchObject({
+        ok: true,
+        closures: [{ communityId: 'vic', accountId: 'acc_t_vic', state: expect.any(String) }],
+      });
+      // A built site has no such file: nothing is read, nothing comes back.
+      vi.stubEnv('DEV', false);
+      resetFixtureAccountsForTests();
+      expect(await fixtureAccounts().closures(true)).toEqual({ ok: true, closures: [] });
+    } finally {
+      vi.unstubAllEnvs();
+      cwd.mockRestore();
+      resetFixtureAccountsForTests();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('shortens the fixture’s trash to CLOSURE_TRASH_SECONDS', async () => {
+    resetFixtureAccountsForTests();
+    vi.stubEnv('CLOSURE_TRASH_SECONDS', '90');
+    const answer = await fixtureAccounts().closeCommunity(`0x${'99'.repeat(20)}`, 'vic', true);
+    vi.unstubAllEnvs();
+    resetFixtureAccountsForTests();
+    const closure = (answer as { closure: { requestedAt: string; restoreUntil: string } }).closure;
+    expect(Date.parse(closure.restoreUntil) - Date.parse(closure.requestedAt)).toBe(90_000);
   });
 });

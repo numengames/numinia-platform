@@ -289,6 +289,10 @@
   display: block;
   font-weight: 500;
 }
+/* A second heading inside one row (the erased community's «Retirar del registro»): a gap above it. */
+.zona-fila .zona-aparte {
+  margin-top: var(--s4);
+}
 .zona-fila p {
   margin: 2px 0 0;
   font-size: 0.875rem;
@@ -320,6 +324,15 @@
 .zona-peligro:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+.zona-fases {
+  margin: var(--s2) 0 0;
+  padding-left: 1.25rem;
+}
+.zona-por-confirmar {
+  margin: var(--s2) 0 0;
+  font-size: 0.875rem;
+  font-style: italic;
 }
 .zona-estado {
   margin: var(--s2) 0 0;

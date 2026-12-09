@@ -903,7 +903,48 @@ export interface AccountDesk {
   ): Promise<DeskLogoPutAnswer>;
   /** Public: one picture of a community by its key, as base64 (optional). */
   communityLogo(communityId: string, key: string): Promise<DeskLogoAnswer>;
+  /**
+   * Closing a community (D-131, 2026-12-09): the owner of the community's account, or the house,
+   * puts it in the trash — reversible for a term (`restoreUntil`) — and when the term runs out the
+   * till erases its people and content and sends the paid balance back (optional: an older till
+   * answers 503). The founder of the city, `numen-games`, is refused.
+   */
+  closeCommunity(wallet: string, communityId: string, house?: boolean): Promise<DeskClosureAnswer>;
+  /** The same people take a community out of the trash, while the term has not run out (optional). */
+  restoreCommunity(
+    wallet: string,
+    communityId: string,
+    house?: boolean,
+  ): Promise<DeskClosureAnswer>;
+  /** Every closure the till keeps, restored ones included, for the lists to hide what is closed (optional). */
+  closures(house?: boolean): Promise<DeskClosuresAnswer>;
 }
+
+/** Where a closure stands: in the trash, its term run out and waiting for the nightly close, erased, or taken back. */
+export type DeskClosureState = 'trash' | 'due' | 'purged' | 'restored';
+
+/** One refund order of the purge: the paid balance of one top-up, back to whoever paid it. */
+export interface DeskClosureRefund {
+  amountCents: number;
+  state: 'due' | 'sent' | 'failed' | 'manual';
+}
+
+/** A community's closure as the till keeps it (apps/till `community_closures`). */
+export interface DeskClosure {
+  communityId: string;
+  /** The community's till account; null when it never had one. */
+  accountId: string | null;
+  state: DeskClosureState;
+  requestedAt: string;
+  /** Until when the trash may be undone. */
+  restoreUntil: string;
+  /** Set at the purge: until when the books stay locked, before they are destroyed. */
+  booksLockedUntil: string | null;
+  refunds: DeskClosureRefund[];
+}
+
+export type DeskClosureAnswer = { ok: true; closure: DeskClosure } | DeskRefusal;
+export type DeskClosuresAnswer = { ok: true; closures: DeskClosure[] } | DeskRefusal;
 
 /** «Crear → Un encuentro»: an encounter as the till keeps it. */
 export type DeskRitualMode = 'in-person' | 'online' | 'mixed';
@@ -1061,6 +1102,9 @@ export const DESK_METHODS = [
   'editCommunityFace',
   'putCommunityLogo',
   'communityLogo',
+  'closeCommunity',
+  'restoreCommunity',
+  'closures',
 ] as const satisfies readonly (keyof AccountDesk)[];
 
 /**
@@ -1081,6 +1125,8 @@ export const DESK_METHODS = [
  * encuentro» (cut M): the ritual routes answer 503 and the lists show the files alone. And one
  * without `communityTerms`, `publishTerms` and `publicTerms` («Normas de vuestros espacios»): the terms routes answer 503.
  * And one without `organizationRepository` and `linkRepository`: /api/admin/community-repository answers 503.
+ * And one without `closeCommunity`, `restoreCommunity` and `closures` (D-131, closing a community): closing
+ * answers 503 and the lists hide nothing.
  */
 export const OPTIONAL_DESK_METHODS: readonly (typeof DESK_METHODS)[number][] = [
   'directory',
@@ -1133,6 +1179,9 @@ export const OPTIONAL_DESK_METHODS: readonly (typeof DESK_METHODS)[number][] = [
   'editCommunityFace',
   'putCommunityLogo',
   'communityLogo',
+  'closeCommunity',
+  'restoreCommunity',
+  'closures',
 ];
 
 export const SPEND_RANGES: readonly SpendRange[] = ['7d', '30d', '12m'];

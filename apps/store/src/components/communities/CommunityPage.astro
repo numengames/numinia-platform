@@ -707,9 +707,14 @@ const followWords = JSON.stringify({
     align-items: start;
   }
   .cabeza-com:global([data-face-editing]) :global(.lista-cab-lado) {
-    position: sticky;
-    top: var(--s5);
     padding-top: var(--s6);
+  }
+  /* Only where the sphere has a column of its own (list-bar.css stacks it above 960px): stacked, it would float over the form. */
+  @media (min-width: 961px) {
+    .cabeza-com:global([data-face-editing]) :global(.lista-cab-lado) {
+      position: sticky;
+      top: var(--s5);
+    }
   }
   :global(.cara-logo-barra) {
     display: flex;

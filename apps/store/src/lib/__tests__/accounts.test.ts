@@ -72,16 +72,16 @@ describe('the desk contract', () => {
   });
 
   it('has one’s own name and avatar, which a till older than the store may still lack', () => {
-    expect(DESK_METHODS.slice(-49, -47)).toEqual(['profile', 'setProfile']);
+    expect(DESK_METHODS.slice(-52, -50)).toEqual(['profile', 'setProfile']);
     for (const method of OPTIONAL_DESK_METHODS) expect(DESK_METHODS).toContain(method);
   });
 
   it('has the census (cut «El censo»), optional too: a till without it changes nothing', () => {
-    expect(DESK_METHODS.slice(-47, -45)).toEqual(['signedIn', 'citizens']);
+    expect(DESK_METHODS.slice(-50, -48)).toEqual(['signedIn', 'citizens']);
   });
 
   it('has where worlds belong (cut «Mundos ↔ organizaciones»), optional as well', () => {
-    expect(DESK_METHODS.slice(-45, -41)).toEqual([
+    expect(DESK_METHODS.slice(-48, -44)).toEqual([
       'placeWorld',
       'placements',
       'worldsOf',
@@ -98,6 +98,8 @@ describe('the desk contract', () => {
       'changeSettings',
       'citizens',
       'claimAgentPass',
+      'closeCommunity',
+      'closures',
       'communityCards',
       'communityFields',
       'communityLogo',
@@ -128,6 +130,7 @@ describe('the desk contract', () => {
       'renameWorld',
       'renewAgentToken',
       'requestCommunity',
+      'restoreCommunity',
       'revokeAgentToken',
       'ritual',
       'ritualsOf',
@@ -142,20 +145,20 @@ describe('the desk contract', () => {
   });
 
   it('has opening a community’s account (cut «Una comunidad ES una organización»), optional too', () => {
-    expect(DESK_METHODS.at(-39)).toBe('ensureCommunityTeam');
+    expect(DESK_METHODS.at(-42)).toBe('ensureCommunityTeam');
   });
 
   it('has the settings and «Qué ha pasado» (cut «Ajustes de la comunidad»), optional too', () => {
-    expect(DESK_METHODS.slice(-38, -35)).toEqual(['settings', 'changeSettings', 'happenings']);
+    expect(DESK_METHODS.slice(-41, -38)).toEqual(['settings', 'changeSettings', 'happenings']);
   });
 
   it('has opening every community at once (cut 7), optional too', () => {
-    expect(DESK_METHODS.at(-35)).toBe('openAllCommunities');
+    expect(DESK_METHODS.at(-38)).toBe('openAllCommunities');
     expect(OPTIONAL_DESK_METHODS).toContain('openAllCommunities');
   });
 
   it('has the AIs of an organization (cut «IAs de organización»), then «Hazla tuya» (cut G) and ends with «Un encuentro» (cut M), then the Oracle’s card edit (card t_371c917d), then the AIs’ access token (cut «token de acceso») and «MCP remoto»’s worlds and token lookup (W2), optional too', () => {
-    expect(DESK_METHODS.slice(-34, -14)).toEqual([
+    expect(DESK_METHODS.slice(-37, -17)).toEqual([
       'agents',
       'createAgent',
       'changeAgent',
@@ -178,30 +181,35 @@ describe('the desk contract', () => {
       'putCommunityCard',
     ]);
     // …and their access token (cut «token de acceso»), then «MCP remoto» (W2), last of all.
-    expect(DESK_METHODS.slice(-14, -12)).toEqual(['renewAgentToken', 'revokeAgentToken']);
-    expect(DESK_METHODS.slice(-12, -10)).toEqual(['agentWorlds', 'agentByToken']);
-    for (const method of DESK_METHODS.slice(-34)) expect(OPTIONAL_DESK_METHODS).toContain(method);
+    expect(DESK_METHODS.slice(-17, -15)).toEqual(['renewAgentToken', 'revokeAgentToken']);
+    expect(DESK_METHODS.slice(-15, -13)).toEqual(['agentWorlds', 'agentByToken']);
+    for (const method of DESK_METHODS.slice(-37)) expect(OPTIONAL_DESK_METHODS).toContain(method);
   });
 
   it('has where an AI lives (S20), right before the terms, optional too', () => {
-    expect(DESK_METHODS.slice(-10, -9)).toEqual(['changeAgentPresence']);
-    expect(DESK_METHODS.slice(-9, -8)).toEqual(['setAgentWorlds']);
+    expect(DESK_METHODS.slice(-13, -12)).toEqual(['changeAgentPresence']);
+    expect(DESK_METHODS.slice(-12, -11)).toEqual(['setAgentWorlds']);
   });
 
   it('has the terms a community writes for its worlds (cut «Normas de vuestros espacios») and their public reading (condiciones/w3), optional too', () => {
-    expect(DESK_METHODS.slice(-8, -5)).toEqual(['communityTerms', 'publishTerms', 'publicTerms']);
+    expect(DESK_METHODS.slice(-11, -8)).toEqual(['communityTerms', 'publishTerms', 'publicTerms']);
     expect(OPTIONAL_DESK_METHODS).toEqual(
       expect.arrayContaining(['communityTerms', 'publishTerms', 'publicTerms']),
     );
   });
 
   it('ends with the link to each organization’s repository, optional too', () => {
-    expect(DESK_METHODS.slice(-5, -3)).toEqual(['organizationRepository', 'linkRepository']);
-    expect(DESK_METHODS.slice(-3)).toEqual([
+    expect(DESK_METHODS.slice(-8, -6)).toEqual(['organizationRepository', 'linkRepository']);
+    expect(DESK_METHODS.slice(-6, -3)).toEqual([
       'editCommunityFace',
       'putCommunityLogo',
       'communityLogo',
     ]);
+    // …and the closing of a community (D-131), last of all, optional too.
+    expect(DESK_METHODS.slice(-3)).toEqual(['closeCommunity', 'restoreCommunity', 'closures']);
+    expect(OPTIONAL_DESK_METHODS).toEqual(
+      expect.arrayContaining(['closeCommunity', 'restoreCommunity', 'closures']),
+    );
     expect(OPTIONAL_DESK_METHODS).toEqual(
       expect.arrayContaining(['organizationRepository', 'linkRepository']),
     );
