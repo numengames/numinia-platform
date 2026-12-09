@@ -17,8 +17,9 @@
  * own menu (/belong/, `mine`). There every published community is drawn,
  * the house too, and scripts/own-communities.ts leaves in sight only yours,
  * each with a strip: your role and what you can do with it. Here the same
- * script marks yours and puts them first. The place filter and the
- * «discover» corner stay on the city's side.
+ * script marks yours and puts them first. Both sides wear the same head,
+ * figures, filter and «discover» corner (2026-12-09): on yours they count and
+ * show only yours, once the session's script has said which (in the browser).
  */
 import { AGORA_PLAZA, type SupportedLocale } from '@numinia/domain';
 import { discoverWords } from '../../i18n/discover';
@@ -34,6 +35,7 @@ import {
   countForm,
   pick,
   placeShort,
+  ritualsOf,
   searchText,
   type PlaceId,
 } from '../../lib/communities';
@@ -72,7 +74,8 @@ const others = COMMUNITIES.filter((community) => community !== house);
 const listed = mine ? COMMUNITIES : others;
 const dw = discoverWords(locale);
 // The «discover» corner: any of them, one at random on each visit (the browser picks).
-const discover: DiscoverItem[] = others.map((community) => ({
+// On your own side every listed one is drawn, and the browser keeps only yours.
+const discover: DiscoverItem[] = listed.map((community) => ({
   id: community.id,
   name: community.name,
   href: `${prefix}/communities/${community.id}/`,
@@ -80,13 +83,20 @@ const discover: DiscoverItem[] = others.map((community) => ({
 }));
 
 const counts = new Map<PlaceId, number>();
-for (const community of others) {
+for (const community of listed) {
   for (const place of community.places) counts.set(place, (counts.get(place) ?? 0) + 1);
 }
 const places = PLACE_IDS.filter((place) => (counts.get(place) ?? 0) > 0);
 const placesWithSomeone = places.filter((place) => place !== 'tba').length;
 const lf = LIST_FIGURES_UI[locale];
 const comingCount = RITUALS.filter((ritual) => Date.parse(ritual.start) > Date.now()).length;
+/** Your own side counts in the browser: each community's encounters still to come. */
+const comingOf = Object.fromEntries(
+  listed.map((community) => [
+    community.id,
+    ritualsOf(community.id, RITUALS).filter((ritual) => Date.parse(ritual.start) > Date.now()).length,
+  ]),
+);
 
 const you = YOU_UI[locale];
 const lh = LIST_HEAD_UI[locale];
@@ -109,18 +119,14 @@ const lead = mine ? ui.belongLead : ui.indexLead;
 ---
 
 <ListShell locale={locale} title={`${title} — Numinia`} description={lead} own={mine ? 'your-communities' : undefined}>
-  <div class:list={['lista-cab', { sola: mine }]}>
+  <div class="lista-cab">
     <div class="cabeza">
       <h1 class="display-m entrada-1">{title}</h1>
       <p class="desc entrada-2">{lead}</p>
     </div>
-    {
-      !mine && (
-        <div class="lista-cab-lado">
-          <Discover label={dw.community} open={dw.openCommunity} items={discover} metric="communities-discover" />
-        </div>
-      )
-    }
+    <div class="lista-cab-lado">
+      <Discover label={dw.community} open={dw.openCommunity} items={discover} metric="communities-discover" wait={mine} />
+    </div>
   </div>
   {
     mine && (
@@ -135,19 +141,15 @@ const lead = mine ? ui.belongLead : ui.indexLead;
     )
   }
   <div class="lista-cuerpo" data-session-in={mine ? '' : undefined} hidden={mine}>
-  {
-    !mine && (
-      <ListFigures
-        label={lf.label.replace('{list}', title)}
-        metric="communities-figure"
-        figures={[
-          { n: others.length, label: lf.communities, press: '[data-filters] [data-place=""]' },
-          { n: placesWithSomeone, label: lf.places },
-          { n: comingCount, label: lf.comingEncounters },
-        ]}
-      />
-    )
-  }
+  <ListFigures
+    label={lf.label.replace('{list}', title)}
+    metric="communities-figure"
+    figures={[
+      { n: mine ? '–' : others.length, label: lf.communities, press: '[data-filters] [data-place=""]', key: 'communities' },
+      { n: mine ? '–' : placesWithSomeone, label: lf.places, key: 'places' },
+      { n: mine ? '–' : comingCount, label: lf.comingEncounters, key: 'coming' },
+    ]}
+  />
   <ListBar
     label={ui.searchLabel}
     placeholder={ui.searchPlaceholder}
@@ -165,10 +167,9 @@ const lead = mine ? ui.belongLead : ui.indexLead;
   {/* One filter, as on every list: by place and, with a session, by what you are in each (2026-12-03). */}
   <FilterFold label={lh.filterLabel} chosen={lh.filterLabel} metric="communities-filter-open" many>
   <div class="lugares" data-filter-groups data-filter-word={lh.filterLabel}>
-    {/* By place on the whole list only: on your own side the counts would be the city's, not yours. */}
-    {!mine && <p class="filtro-grupo">{lh.place}</p>}
+    {/* By place on both sides: on yours the browser recounts each chip over yours. */}
+    <p class="filtro-grupo">{lh.place}</p>
     {/* Its own box: the cards' overlay adds and removes place chips in here (overlay-client.ts). */}
-    {!mine && (
     <div class="lugares" data-filters>
     <button
       type="button"
@@ -178,7 +179,7 @@ const lead = mine ? ui.belongLead : ui.indexLead;
       aria-pressed="true"
       data-metric="communities-filter"
     >
-      {ui.filterAll} · {others.length}
+      {ui.filterAll} · {listed.length}
     </button>
     {
       places.map((place) => (
@@ -195,7 +196,6 @@ const lead = mine ? ui.belongLead : ui.indexLead;
       ))
     }
     </div>
-    )}
     <p class="filtro-grupo" data-session-in hidden>{you.own.roleFilter}</p>
     {
       ([['', ui.filterAll], ['admin', you.overview.roles.admin], ['member', you.overview.roles.member], ['follow', you.overview.roles.follow]] as const).map(([role, word]) => (
@@ -288,6 +288,7 @@ const lead = mine ? ui.belongLead : ui.indexLead;
   </div>
   <script is:inline type="application/json" data-own-facts set:html={json(facts)} />
   <script is:inline type="application/json" data-own-words set:html={json(ownWords)} />
+  <script is:inline type="application/json" data-own-coming set:html={json(comingOf)} />
 
   {/* The card of a community the house opened from the site: the overlay clones it (overlay-client.ts). */}
   <template data-born-card>
@@ -402,6 +403,46 @@ const lead = mine ? ui.belongLead : ui.indexLead;
           });
         });
       }
+      /* Your own side: the figures, the place chips and the sphere count only yours, once known. */
+      var coming = {};
+      try { coming = JSON.parse((document.querySelector('[data-own-coming]') || {}).textContent || '{}'); } catch (e) { coming = {}; }
+      var narrowed = false;
+      function recount() {
+        if (!mineOnly || !grid.hasAttribute('data-own-ready')) return;
+        var yours = Array.prototype.slice.call(grid.querySelectorAll(':scope > .celda-tuya > [data-community]'));
+        var at = {};
+        var soon = 0;
+        var ids = [];
+        yours.forEach(function (card) {
+          var id = card.getAttribute('data-community') || '';
+          ids.push(id);
+          soon += coming[id] || 0;
+          (card.getAttribute('data-places') || '').split(' ').forEach(function (p) {
+            if (p) at[p] = (at[p] || 0) + 1;
+          });
+        });
+        var real = Object.keys(at).filter(function (p) { return p !== 'tba'; }).length;
+        var put = function (key, n) {
+          var b = document.querySelector('[data-figure="' + key + '"]');
+          if (b) b.textContent = String(n);
+        };
+        put('communities', yours.length);
+        put('places', real);
+        put('coming', soon);
+        if (filters) {
+          Array.prototype.forEach.call(filters.querySelectorAll('[data-place]'), function (chip) {
+            var p = chip.getAttribute('data-place') || '';
+            var n = p ? at[p] || 0 : yours.length;
+            chip.hidden = p !== '' && n === 0;
+            chip.textContent = (chip.getAttribute('data-label') || '') + ' · ' + n;
+          });
+        }
+        if (!narrowed) {
+          narrowed = true;
+          document.dispatchEvent(new CustomEvent('discover:only', { detail: { ids: ids } }));
+        }
+      }
+      document.addEventListener('communities:changed', recount);
       document.addEventListener('communities:changed', apply);
       var seed = new URLSearchParams(location.search).get('q');
       if (seed) box.value = seed;
@@ -492,9 +533,6 @@ const lead = mine ? ui.belongLead : ui.indexLead;
   :global(.rejilla[data-view='list'] .franja-tuya) {
     border: 0;
     background: none;
-  }
-  .lista-cab.sola {
-    grid-template-columns: minmax(0, 1fr);
   }
   .lista-cuerpo[hidden] {
     display: none;

@@ -13,6 +13,8 @@ export interface Figure {
   readonly press?: string | undefined;
   /** For a single-choice filter: the chip that clears it, pressed when the figure is pressed again. */
   readonly reset?: string | undefined;
+  /** A name for the number (`data-figure`), when the page counts it in the browser (your own side). */
+  readonly key?: string | undefined;
 }
 
 interface Props {
@@ -36,13 +38,13 @@ const { label, figures, metric } = Astro.props;
             data-figure-reset={f.reset}
             data-metric={metric}
           >
-            <b>{f.n}</b>
+            <b data-figure={f.key}>{f.n}</b>
             <span>{f.label}</span>
           </button>
         </li>
       ) : (
         <li>
-          <b>{f.n}</b>
+          <b data-figure={f.key}>{f.n}</b>
           <span>{f.label}</span>
         </li>
       ),

@@ -1957,9 +1957,11 @@ export function createAccountsFixtureDesk(
           ...(account === undefined ? [PLACEMENT_PROBLEMS.account] : []),
         );
       }
-      const book = booksOf(asking.who).find(
+      // A wallet's seeded books may carry the same account twice: the one it belongs to wins.
+      const same = booksOf(asking.who).filter(
         (candidate) => candidate.kind === 'team' && candidate.id === account,
       );
+      const book = same.find((candidate) => roleIn(candidate, asking.who) !== null) ?? same[0];
       if (asking.house) {
         if (book === undefined) return refuse(PLACEMENT_PROBLEMS.noAccount);
       } else if (book === undefined || roleIn(book, asking.who) === null) {

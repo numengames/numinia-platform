@@ -99,18 +99,15 @@ const chipName = {
 ---
 
 <ListShell locale={locale} title={`${title} — Numinia`} description={lead} own={mine ? 'worlds' : undefined} wide>
-  <div class:list={['lista-cab', { sola: mine }]}>
+  {/* Both sides wear the same head, with the «discover» corner over the cards they list (2026-12-09). */}
+  <div class="lista-cab">
     <div class="cabeza">
       <h1 class="display-m">{title}</h1>
       <p class="desc">{lead}</p>
     </div>
-    {
-      !mine && (
-        <div class="lista-cab-lado">
-          <Discover label={dw.world} open={dw.openWorld} items={discover} metric="worlds-discover" family="world" />
-        </div>
-      )
-    }
+    <div class="lista-cab-lado">
+      <Discover label={dw.world} open={dw.openWorld} items={discover} metric="worlds-discover" family="world" />
+    </div>
   </div>
   {
     own === 'out' && (
@@ -423,9 +420,6 @@ const chipName = {
       grid-template-columns: minmax(0, 1fr);
       width: 100%;
     }
-  }
-  .lista-cab.sola {
-    grid-template-columns: minmax(0, 1fr);
   }
   .vacio[hidden] {
     display: none;
