@@ -1,0 +1,3 @@
+- NEW — A world can keep a profile in its community's archive (`worlds/<id>/profile.yaml`, beside its description): the kind of world and of experience, mechanics, duration and a difficulty grade named from provisional taxonomies (`world-taxonomies.yaml`, es/en/ja/ko/pt-br). A file that does not hold is ignored; an unknown value is left out, never shown raw. The page does not draw it yet.
+- NEW — Threshold of Thought, the first threshold of Session Zero, is a world of Numen Games, with its description and its profile.
+- UPD — On the Seasons map the card of the first Session Zero door leads to the world's page; the door's own page stays and links to the world.

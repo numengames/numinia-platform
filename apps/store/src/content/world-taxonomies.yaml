@@ -1,0 +1,237 @@
+# The taxonomies a world's profile (`worlds/<id>/profile.yaml` in its community's
+# archive) names its values from: what kind of world it is, what kind of
+# experience, which mechanics, how hard.
+#
+# PROVISIONAL (Pablo, 2026-12-09). The values are the first draft's §5 («Taxonomías
+# iniciales», configurables, no definitivas): the team has still to study, define
+# and validate them. They are DATA, not code: an id can be added, renamed or
+# retired here without touching the site, and a profile that names an id this file
+# does not have simply loses that value on the page (it is never shown raw).
+#
+# Rules kept by lib/world-taxonomies.ts:
+#   - an `id` is stable and independent of its labels: lowercase letters, digits
+#     and single underscores. Never change an id that a profile already names;
+#     add a new one.
+#   - a label says what the id means in each locale; es and en are required and
+#     the other locales read English when they are missing.
+#   - ja, ko and pt-br below are PENDING NATIVE REVIEW (D9 queue), like the
+#     domain's.
+#   - difficulty is an editorial grade, not a measure (draft §5.4): the overall
+#     grade is not the mean of its dimensions.
+
+version: 1
+status: provisional
+
+# §5.1 The nature of the world: one main type and any number of secondary ones.
+# They are not guilds or factions.
+worldTypes:
+  - id: adventure
+    label: { es: Aventura, en: Adventure, ja: 冒険, ko: 모험, pt-br: Aventura }
+  - id: exploration
+    label: { es: Exploración, en: Exploration, ja: 探索, ko: 탐험, pt-br: Exploração }
+  - id: social
+    label: { es: Social, en: Social, ja: ソーシャル, ko: 소셜, pt-br: Social }
+  - id: educational
+    label: { es: Educativo, en: Educational, ja: 教育, ko: 교육, pt-br: Educativo }
+  - id: artistic
+    label: { es: Artístico, en: Artistic, ja: アート, ko: 예술, pt-br: Artístico }
+  - id: operational
+    label:
+      {
+        es: Operativo o corporativo,
+        en: Operational or corporate,
+        ja: 業務・企業,
+        ko: 업무·기업,
+        pt-br: Operacional ou corporativo,
+      }
+  - id: commercial
+    label: { es: Comercial, en: Commercial, ja: 商業, ko: 상업, pt-br: Comercial }
+  - id: event
+    label:
+      {
+        es: Evento o presentación,
+        en: Event or presentation,
+        ja: イベント・発表,
+        ko: 이벤트·발표,
+        pt-br: Evento ou apresentação,
+      }
+  - id: transit
+    label: { es: Tránsito, en: Transit, ja: 通過, ko: 경유, pt-br: Trânsito }
+  - id: residential
+    label: { es: Residencial, en: Residential, ja: 居住, ko: 주거, pt-br: Residencial }
+
+# §5.2 The kind of experience (what the player does) …
+experienceTypes:
+  - id: escape_room
+    label: { es: Escape room, en: Escape room, ja: 脱出ゲーム, ko: 방탈출, pt-br: Escape room }
+  - id: investigation
+    label: { es: Investigación, en: Investigation, ja: 調査, ko: 조사, pt-br: Investigação }
+  - id: search
+    label: { es: Búsqueda, en: Search, ja: 探し物, ko: 탐색, pt-br: Busca }
+  - id: guided_exploration
+    label:
+      {
+        es: Exploración guiada,
+        en: Guided exploration,
+        ja: ガイド付き探索,
+        ko: 가이드 탐험,
+        pt-br: Exploração guiada,
+      }
+  - id: skill_challenge
+    label:
+      {
+        es: Desafío de habilidad,
+        en: Skill challenge,
+        ja: スキルチャレンジ,
+        ko: 기술 도전,
+        pt-br: Desafio de habilidade,
+      }
+  - id: narrative_mission
+    label:
+      {
+        es: Misión narrativa,
+        en: Narrative mission,
+        ja: 物語ミッション,
+        ko: 이야기 임무,
+        pt-br: Missão narrativa,
+      }
+  - id: simulation
+    label:
+      { es: Simulación, en: Simulation, ja: シミュレーション, ko: 시뮬레이션, pt-br: Simulação }
+  - id: competition
+    label: { es: Competición, en: Competition, ja: 競技, ko: 경쟁, pt-br: Competição }
+  - id: collaborative_creation
+    label:
+      {
+        es: Creación colaborativa,
+        en: Collaborative creation,
+        ja: 共同制作,
+        ko: 공동 창작,
+        pt-br: Criação colaborativa,
+      }
+  - id: free_activity
+    label:
+      {
+        es: Actividad libre,
+        en: Free activity,
+        ja: 自由な活動,
+        ko: 자유 활동,
+        pt-br: Atividade livre,
+      }
+
+# … and its genre. An independent dimension.
+genres:
+  - id: mystery
+    label: { es: Misterio, en: Mystery, ja: ミステリー, ko: 미스터리, pt-br: Mistério }
+  - id: horror
+    label: { es: Terror, en: Horror, ja: ホラー, ko: 공포, pt-br: Terror }
+  - id: fantasy
+    label: { es: Fantasía, en: Fantasy, ja: ファンタジー, ko: 판타지, pt-br: Fantasia }
+  - id: science_fiction
+    label: { es: Ciencia ficción, en: Science fiction, ja: SF, ko: SF, pt-br: Ficção científica }
+  - id: historical
+    label: { es: Histórico, en: Historical, ja: 歴史, ko: 역사, pt-br: Histórico }
+  - id: adventure
+    label: { es: Aventura, en: Adventure, ja: 冒険, ko: 모험, pt-br: Aventura }
+  - id: other
+    label: { es: Otros, en: Other, ja: その他, ko: 기타, pt-br: Outros }
+
+# §5.3 Mechanic families. The family names the mechanic; the kind of riddle,
+# when a world needs it, will refine the problem (a later taxonomy). Not every
+# mechanic is a riddle.
+mechanicFamilies:
+  - id: exploration
+    label: { es: Exploración, en: Exploration, ja: 探索, ko: 탐험, pt-br: Exploração }
+  - id: observation
+    label: { es: Observación, en: Observation, ja: 観察, ko: 관찰, pt-br: Observação }
+  - id: logic
+    label: { es: Lógica, en: Logic, ja: 論理, ko: 논리, pt-br: Lógica }
+  - id: decoding
+    label: { es: Descodificación, en: Decoding, ja: 解読, ko: 해독, pt-br: Decodificação }
+  - id: interpretation
+    label: { es: Interpretación, en: Interpretation, ja: 解釈, ko: 해석, pt-br: Interpretação }
+  - id: investigation
+    label: { es: Investigación, en: Investigation, ja: 調査, ko: 조사, pt-br: Investigação }
+  - id: manipulation
+    label: { es: Manipulación, en: Manipulation, ja: 操作, ko: 조작, pt-br: Manipulação }
+  - id: platforming
+    label:
+      { es: Plataformas, en: Platforming, ja: プラットフォーム, ko: 플랫폼, pt-br: Plataformas }
+  - id: strategy
+    label: { es: Estrategia, en: Strategy, ja: 戦略, ko: 전략, pt-br: Estratégia }
+  - id: social
+    label: { es: Social, en: Social, ja: ソーシャル, ko: 소셜, pt-br: Social }
+  - id: combat
+    label: { es: Combate, en: Combat, ja: 戦闘, ko: 전투, pt-br: Combate }
+  - id: creation
+    label: { es: Creación, en: Creation, ja: 創作, ko: 창작, pt-br: Criação }
+  - id: narrative_choice
+    label:
+      {
+        es: Decisión narrativa,
+        en: Narrative choice,
+        ja: 物語の選択,
+        ko: 이야기 선택,
+        pt-br: Decisão narrativa,
+      }
+
+# §4.2 How many play, and how the experience is laid out.
+playModes:
+  - id: individual
+    label: { es: Individual, en: Solo, ja: ひとり, ko: 혼자, pt-br: Individual }
+  - id: cooperative
+    label: { es: Cooperativa, en: Cooperative, ja: 協力, ko: 협동, pt-br: Cooperativa }
+  - id: competitive
+    label: { es: Competitiva, en: Competitive, ja: 対戦, ko: 경쟁, pt-br: Competitiva }
+
+structures:
+  - id: linear
+    label: { es: Lineal, en: Linear, ja: 一本道, ko: 선형, pt-br: Linear }
+  - id: open
+    label: { es: Abierta, en: Open, ja: オープン, ko: 개방형, pt-br: Aberta }
+  - id: branching
+    label: { es: Ramificada, en: Branching, ja: 分岐, ko: 분기형, pt-br: Ramificada }
+  - id: emergent
+    label: { es: Emergente, en: Emergent, ja: 創発, ko: 창발형, pt-br: Emergente }
+
+# §5.4 Difficulty: the overall grade (1–5, editorial) and the optional dimensions
+# a profile may grade one by one.
+difficultyLevels:
+  - level: 1
+    label: { es: Introductoria, en: Introductory, ja: 入門, ko: 입문, pt-br: Introdutória }
+  - level: 2
+    label: { es: Fácil, en: Easy, ja: やさしい, ko: 쉬움, pt-br: Fácil }
+  - level: 3
+    label: { es: Intermedia, en: Intermediate, ja: 中級, ko: 중급, pt-br: Intermediária }
+  - level: 4
+    label: { es: Difícil, en: Hard, ja: 難しい, ko: 어려움, pt-br: Difícil }
+  - level: 5
+    label: { es: Experta, en: Expert, ja: 上級者向け, ko: 전문가, pt-br: Especialista }
+
+difficultyDimensions:
+  - id: logic
+    label: { es: Lógica, en: Logic, ja: 論理, ko: 논리, pt-br: Lógica }
+  - id: observation
+    label: { es: Observación, en: Observation, ja: 観察, ko: 관찰, pt-br: Observação }
+  - id: interpretation
+    label: { es: Interpretación, en: Interpretation, ja: 解釈, ko: 해석, pt-br: Interpretação }
+  - id: motor_skill
+    label:
+      {
+        es: Habilidad motriz,
+        en: Motor skill,
+        ja: 運動スキル,
+        ko: 운동 기술,
+        pt-br: Habilidade motora,
+      }
+  - id: strategy
+    label: { es: Estrategia, en: Strategy, ja: 戦略, ko: 전략, pt-br: Estratégia }
+  - id: social_interaction
+    label:
+      {
+        es: Interacción social,
+        en: Social interaction,
+        ja: 社会的やりとり,
+        ko: 사회적 상호작용,
+        pt-br: Interação social,
+      }

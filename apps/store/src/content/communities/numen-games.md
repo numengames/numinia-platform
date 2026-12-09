@@ -47,6 +47,13 @@ sede:
     ja: Numen Games ポートフォリオ
     ko: Numen Games 포트폴리오
     pt-br: Portfólio da Numen Games
+# Its other worlds, after its home. Threshold of Thought is the first threshold of
+# Session Zero (door s0-thought, the Exegetes'): its profile and description live in this
+# community's archive, under worlds/threshold-of-thought/.
+worlds:
+  - href: https://threshold-of-thought.numinia.com/
+    world: threshold-of-thought
+    name: Threshold of Thought
 # Its mark in 3D, turned inside the sphere on its cover. Not in git (no asset
 # binaries): the file is put in apps/store/public/models/ for a local run.
 model: /models/logo-khepri.glb

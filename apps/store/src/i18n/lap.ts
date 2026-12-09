@@ -176,6 +176,8 @@ export interface LapMessages {
         readonly lootNote: string;
         readonly seasonRoad: string;
         readonly all: string;
+        /** The link to the room's world page, when the city has one for it (ja, ko and pt-br pending native review). */
+        readonly seeWorld: string;
       };
     };
   };
@@ -617,6 +619,7 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
             'El primer sello es tuyo al abrir el cofre de la sala. El segundo está tras un pequeño desafío de plataformas hasta la Morada del Eco, y se paga con una cantidad simbólica que aún no está fijada.',
           seasonRoad: 'Los cuatro umbrales',
           all: 'Ver los cuatro umbrales',
+          seeWorld: 'Ver el mundo',
         },
       },
     },
@@ -938,6 +941,7 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
             'The first seal is yours when you open the room’s chest. The second waits behind a small platforming challenge up to the Dwelling of the Echo, and is paid for with a symbolic amount that is not set yet.',
           seasonRoad: 'The four thresholds',
           all: 'See the four thresholds',
+          seeWorld: 'See the world',
         },
       },
     },
@@ -1253,6 +1257,7 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
             '一つ目の印章は、部屋の宝箱を開けると手に入ります。二つ目は「こだまの住処」へ至る小さなプラットフォームの挑戦の先にあり、象徴的な金額で受け取ります（金額はまだ決まっていません）。',
           seasonRoad: '四つの門',
           all: '四つの門を見る',
+          seeWorld: 'ワールドを見る',
         },
       },
     },
@@ -1562,6 +1567,7 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
             '첫 번째 인장은 방의 보물 상자를 열면 얻습니다. 두 번째는 메아리의 거처로 이어지는 작은 플랫폼 도전 너머에 있으며, 상징적인 금액을 내고 받습니다(금액은 아직 정해지지 않았습니다).',
           seasonRoad: '네 개의 문',
           all: '네 개의 문 보기',
+          seeWorld: '월드 보기',
         },
       },
     },
@@ -1915,6 +1921,7 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
             'O primeiro selo é seu ao abrir o baú da sala. O segundo espera depois de um pequeno desafio de plataformas até a Morada do Eco, e se paga com uma quantia simbólica que ainda não está definida.',
           seasonRoad: 'Os quatro umbrais',
           all: 'Ver os quatro umbrais',
+          seeWorld: 'Ver o mundo',
         },
       },
     },

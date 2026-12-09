@@ -19,6 +19,19 @@ export function adventurePath(id: string): string {
   return `/lap/seasons/${id}/`;
 }
 
+/** The path of a world's page, without the locale prefix. */
+export function worldPath(worldId: string): string {
+  return `/mundos/${worldId}/`;
+}
+
+/**
+ * Where a door's card on the season map leads: its world's page when the city has one for it,
+ * otherwise the door's own page (which stays reachable either way).
+ */
+export function doorPath(door: Adventure): string {
+  return door.worldId === undefined ? adventurePath(door.id) : worldPath(door.worldId);
+}
+
 export interface AdventurePlace {
   readonly door: Adventure;
   /** 0-based position in the season. */
