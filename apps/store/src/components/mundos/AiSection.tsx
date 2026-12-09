@@ -447,11 +447,11 @@ export function AiSection({
 
   return (
     <section
-      className="saldo-marco mundo-ia"
+      className="mundo-gestion-parte mundo-ia"
       aria-labelledby="mundo-ia-t"
       data-world-ai={failure ?? (agents === null ? 'loading' : 'ready')}
     >
-      <h2 id="mundo-ia-t">{words.title}</h2>
+      <h3 id="mundo-ia-t">{words.title}</h3>
       <p className="saldo-nota">{words.note}</p>
       {agents === null && failure === null && (
         <p className="saldo-estado" role="status">

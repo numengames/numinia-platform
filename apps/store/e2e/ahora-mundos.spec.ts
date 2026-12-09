@@ -167,11 +167,11 @@ test.describe('Mundos, the index of worlds', () => {
     });
   }
 
-  test('a world’s page says the same as its card — its name, its state, its community — in a hero, no card', async ({
+  test('a world’s page says the same as its card — its name, its state, its community — in its head, no card', async ({
     page,
   }) => {
     await page.goto('/es/mundos/agora-plaza/');
-    await expect(page.locator('[data-world-hero] .mh-nombre')).toHaveText('Agora Plaza');
+    await expect(page.locator('h1[data-world-id]')).toHaveText('Agora Plaza');
     await expect(page.locator('[data-world-state="on"]')).toHaveText(/Encendido/);
     await expect(page.locator('[data-world-org]')).toHaveText('Numen Games');
     await expect(page.locator('[data-world-card]')).toHaveCount(0);

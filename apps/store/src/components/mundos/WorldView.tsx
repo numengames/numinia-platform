@@ -5,22 +5,27 @@
  * and says whose the world is. It draws into the page's slots: «Entrar»
  * (the pass flow) in the hero for a signed-in person, «Gestionarlo» and
  * «Quién entra» for the people of the world's organization (and the
- * house), who also get the «Administración» block below: the organization
- * that pays for a world is the one that administers it. Nothing is stored.
+ * house), who also get the «Administración» card below: the organization
+ * that pays for a world is the one that administers it. One card, its parts
+ * one under the other (2026-12-04): the server (only for whoever the house's
+ * server room lets in), who enters, the IAs, the functions, the community's
+ * shortcuts. Nothing is stored.
  */
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { SupportedLocale } from '@numinia/domain';
 import type { WorldPageMessages } from '../../i18n/mundos';
+import type { WorldsRoomMessages } from '../../i18n/worlds';
 import { fill, readRoles, type DeskRoles } from '../../lib/accounts';
 import { enterersOf, personLabel, shownPeople } from '../../lib/world-people';
-import { enterWorldInTab, loadWorldPage, type PageSheet } from '../../lib/mundos';
+import { enterWorld, loadWorldPage, type PageSheet } from '../../lib/mundos';
 import { PIECES, pieceHref } from '../../lib/panel';
 import { LunaEspera } from '../chrome/LunaEspera';
 import { AiSection } from './AiSection';
 import { FunctionsSection } from './FunctionsSection';
 import { useWorldDoor } from './use-world-door';
+import { WorldServer } from './WorldServer';
 
 type Read = { readonly at: 'loading' } | PageSheet;
 
@@ -88,11 +93,11 @@ function Enters({ org, words }: { readonly org: string; readonly words: WorldPag
         <span data-world-enters-rule>{rule}</span>
       </Into>
       <section
-        className="saldo-marco mundo-entran"
+        className="mundo-gestion-parte mundo-entran"
         aria-labelledby="mundo-entran-t"
         data-world-enters
       >
-        <h2 id="mundo-entran-t">{words.enters.title}</h2>
+        <h3 id="mundo-entran-t">{words.enters.title}</h3>
         {found.everyone ? (
           <p className="saldo-nota">{words.enters.everyone}</p>
         ) : (
@@ -110,7 +115,7 @@ function Enters({ org, words }: { readonly org: string; readonly words: WorldPag
           )
         )}
         <p className="saldo-nota">{words.enters.owners}</p>
-        <h3 className="etiqueta">{words.enters.people}</h3>
+        <h4 className="etiqueta">{words.enters.people}</h4>
         {list.length === 0 ? (
           <p className="saldo-nota">{words.enters.none}</p>
         ) : (
@@ -135,6 +140,9 @@ export function WorldView({
   homeHref,
   fixture,
   placed,
+  room,
+  roomHref,
+  sessionHref,
 }: {
   readonly worldId: string;
   readonly locale: SupportedLocale;
@@ -145,6 +153,12 @@ export function WorldView({
   readonly fixture: boolean;
   /** Whether the page already drew the world's community (the index lists it). */
   readonly placed: boolean;
+  /** The server room's words: its dialogs open here for this world. */
+  readonly room: WorldsRoomMessages;
+  /** The server room (LAP → Mundos) in this locale. */
+  readonly roomHref: string;
+  /** Where a wallet the room cannot find is connected again. */
+  readonly sessionHref: string;
 }) {
   const [read, setRead] = useState<Read>({ at: 'loading' });
   const [entering, setEntering] = useState(false);
@@ -169,25 +183,58 @@ export function WorldView({
   }, []);
 
   const page = read.at === 'ready' ? read.page : null;
+  const guest = page?.url ?? null;
+
+  // A tap on the sphere is «Entrar» (2026-12-04): signed in, the sphere opens into the
+  // world (the island is fetched only now); signed out, the link goes to the sign-in door
+  // as it is. A drag never reaches here (the sphere's own drag shuts the click).
+  useEffect(() => {
+    const sphere = document.querySelector<HTMLAnchorElement>('[data-world-sphere]');
+    if (sphere === null) return;
+    const onTap = (event: MouseEvent): void => {
+      if (document.documentElement.dataset['session'] !== 'in') return;
+      event.preventDefault();
+      const ball = sphere.querySelector<HTMLElement>('.descubre-bola') ?? sphere;
+      void import('./world-enter-island').then(({ openWorld }) =>
+        openWorld({
+          sphere: ball,
+          name: sphere.dataset['worldName'] ?? '',
+          label: sphere.dataset['worldLabel'] ?? '',
+          loading: sphere.dataset['worldLoading'] ?? '',
+          cover: sphere.dataset['worldCover'] ?? null,
+          fetchAddress: () => enterWorld(fetch, worldId, guest),
+          go: (address) => window.location.assign(address),
+          failed: () => setEnterFailed(true),
+        }),
+      );
+    };
+    sphere.addEventListener('click', onTap);
+    return () => sphere.removeEventListener('click', onTap);
+  }, [worldId, guest]);
+
   const home = page?.home ?? null;
   const manages = page !== null && page.manage && home !== null;
   // One door for the blocks that manage the world: one pass asked for, one pass renewed.
   const door = useWorldDoor(worldId, page?.url ?? null, fixture);
 
   /**
-   * Opens a new tab (card t_677de28a) on the click, works out the address
-   * (with the pass for a member) and sends that tab there — the current
-   * tab keeps whatever the person had open; says so when there is none.
+   * «Entrar» goes in this same tab (Pablo, 2026-12-04): works out the
+   * address (with the pass for a member, the guest address otherwise) and
+   * sends the tab there. The button stays busy while the pass is fetched
+   * and after, until the browser has left; when there is no address the
+   * person stays here and the page says so. Coming back (bfcache) resets.
    */
   const enter = useCallback(
     async (fallback: string | null): Promise<void> => {
       setEntering(true);
       setEnterFailed(false);
-      const tab = window.open(fallback ?? undefined, '_blank');
-      if (tab) tab.opener = null;
-      const address = await enterWorldInTab(fetch, worldId, fallback, tab);
-      setEntering(false);
-      if (address === null) setEnterFailed(true);
+      const address = await enterWorld(fetch, worldId, fallback);
+      if (address === null) {
+        setEntering(false);
+        setEnterFailed(true);
+        return;
+      }
+      window.location.assign(address);
     },
     [worldId],
   );
@@ -274,41 +321,54 @@ export function WorldView({
           )}
         </section>
       )}
-      {manages && <Enters org={home.accountId} words={words} />}
-      {manages && <AiSection door={door} words={words.ai} retryLabel={words.retry} />}
-      {manages && (
-        <FunctionsSection
-          door={door}
-          words={words.functions}
-          aiFailures={words.ai.failures}
-          retryLabel={words.retry}
-        />
-      )}
       {manages && (
         <section
-          className="saldo-marco mundo-admin"
+          className="saldo-marco mundo-admin mundo-gestion"
           id="mundo-admin"
           aria-labelledby="mundo-admin-t"
           tabIndex={-1}
           data-world-manage
         >
-          <h2 id="mundo-admin-t">{words.manage.title}</h2>
-          <p className="saldo-nota">{words.manage.note}</p>
-          <ul className="mundo-enlaces">
-            {MANAGE_PIECES.map((id) => {
-              const piece = PIECES.find((entry) => entry.id === id);
-              const href = piece === undefined ? null : pieceHref(locale, piece, home.accountId);
-              return (
-                href !== null && (
-                  <li key={id}>
-                    <a className="btn btn-fantasma" href={href} data-metric={`world-page-${id}`}>
-                      {words.manage[id]}
-                    </a>
-                  </li>
-                )
-              );
-            })}
-          </ul>
+          <header className="mundo-gestion-cab">
+            <h2 id="mundo-admin-t">{words.manage.title}</h2>
+            <p className="saldo-nota">{words.manage.note}</p>
+          </header>
+          <WorldServer
+            worldId={worldId}
+            room={room}
+            title={words.manage.server}
+            note={words.manage.serverNote}
+            runs={words.manage.serverRuns}
+            roomLabel={words.manage.serverRoom}
+            roomHref={roomHref}
+            sessionHref={sessionHref}
+          />
+          <Enters org={home.accountId} words={words} />
+          <AiSection door={door} words={words.ai} retryLabel={words.retry} />
+          <FunctionsSection
+            door={door}
+            words={words.functions}
+            aiFailures={words.ai.failures}
+            retryLabel={words.retry}
+          />
+          <section className="mundo-gestion-parte" aria-labelledby="mundo-atajos-t">
+            <h3 id="mundo-atajos-t">{words.manage.shortcuts}</h3>
+            <ul className="mundo-enlaces">
+              {MANAGE_PIECES.map((id) => {
+                const piece = PIECES.find((entry) => entry.id === id);
+                const href = piece === undefined ? null : pieceHref(locale, piece, home.accountId);
+                return (
+                  href !== null && (
+                    <li key={id}>
+                      <a className="btn btn-fantasma" href={href} data-metric={`world-page-${id}`}>
+                        {words.manage[id]}
+                      </a>
+                    </li>
+                  )
+                );
+              })}
+            </ul>
+          </section>
         </section>
       )}
     </div>

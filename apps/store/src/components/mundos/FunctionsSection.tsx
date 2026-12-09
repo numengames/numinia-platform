@@ -164,11 +164,11 @@ export function FunctionsSection({
 
   return (
     <section
-      className="saldo-marco mundo-fun"
+      className="mundo-gestion-parte mundo-fun"
       aria-labelledby="mundo-fun-t"
       data-world-functions={shown}
     >
-      <h2 id="mundo-fun-t">{words.title}</h2>
+      <h3 id="mundo-fun-t">{words.title}</h3>
       <p className="saldo-nota">{words.note}</p>
       {read.at === 'loading' && (
         <p className="saldo-estado" role="status">

@@ -218,6 +218,14 @@ export interface WorldPageMessages {
     readonly venues: string;
     readonly members: string;
     readonly balance: string;
+    /** The section titles inside the one administration card. */
+    readonly shortcuts: string;
+    /** The world on its machine: what the house's server room does, for this world alone. */
+    readonly server: string;
+    readonly serverNote: string;
+    /** `{m}`: the machine; `{s}`: its state in words. */
+    readonly serverRuns: string;
+    readonly serverRoom: string;
   };
   /** «Quién entra»: read from the organization's roles, for people in it and the house. */
   readonly enters: {
@@ -234,6 +242,10 @@ export interface WorldPageMessages {
   /** «Entrar», the page's primary button, and what it says while it works. */
   readonly enter: string;
   readonly entering: string;
+  /** The sphere's name for a screen reader, `{x}` the world's name: «Entrar en {x}». */
+  readonly sphereEnter: string;
+  /** The loading screen's word under the moon (the engine's own: «Cargando»). */
+  readonly loadingWorld: string;
   /** Under the button, for a member: «{org}» is the organization's name. */
   readonly enterMember: string;
   /** Under the button, for everyone else. */
@@ -249,8 +261,6 @@ export interface WorldPageMessages {
 
 /** The world's page, v3 cut K. `{x}` is the community's name; `{machine}` the machine's. */
 interface WorldOwnMessages {
-  /** Under «Entrar» in the hero. */
-  readonly heroLine: string;
   /** «Compartir» and its toasts. */
   readonly share: string;
   readonly shareCopied: string;
@@ -358,6 +368,12 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         venues: 'Sedes de la comunidad',
         members: 'Miembros',
         balance: 'Saldo y consumo',
+        shortcuts: 'Atajos de la comunidad',
+        server: 'Servidor',
+        serverNote:
+          'Solo lo ves porque llevas los servidores de la ciudad. Cada acción la firma tu cartera.',
+        serverRuns: 'En {m} · {s}',
+        serverRoom: 'Abrir en Servidores',
       },
       enters: {
         title: 'Quién entra',
@@ -371,12 +387,12 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       back: 'Volver al inicio',
       enter: 'Entrar',
       entering: 'Entrando…',
+      sphereEnter: 'Entrar en {x}',
+      loadingWorld: 'Cargando',
       enterMember: 'Entras con tu nombre y tus roles de {org}',
       enterGuest: 'Entras como invitado',
       enterFailed: 'No se pudo abrir el mundo. Inténtalo de nuevo.',
       own: {
-        heroLine:
-          'Entras con tu nombre y tu avatar. Lo que puedes hacer dentro lo dicen tus roles.',
         share: 'Compartir',
         shareCopied: 'Enlace copiado',
         shareFailed: 'No se pudo copiar el enlace.',
@@ -570,6 +586,12 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         venues: "The community's homes",
         members: 'Members',
         balance: 'Balance and usage',
+        shortcuts: 'Community shortcuts',
+        server: 'Server',
+        serverNote:
+          'You see this only because you run the city’s servers. Your wallet signs each action.',
+        serverRuns: 'On {m} · {s}',
+        serverRoom: 'Open in Servers',
       },
       enters: {
         title: 'Who may enter',
@@ -583,12 +605,12 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       back: 'Back to the start',
       enter: 'Enter',
       entering: 'Entering…',
+      sphereEnter: 'Enter {x}',
+      loadingWorld: 'Loading',
       enterMember: 'You go in with your name and your roles in {org}',
       enterGuest: 'You go in as a guest',
       enterFailed: 'Could not open the world. Try again.',
       own: {
-        heroLine:
-          'You go in with your name and your avatar. What you can do inside, your roles say.',
         share: 'Share',
         shareCopied: 'Link copied',
         shareFailed: 'Could not copy the link.',
@@ -785,6 +807,12 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         venues: 'コミュニティの拠点',
         members: 'メンバー',
         balance: '残高と利用',
+        shortcuts: 'コミュニティのショートカット',
+        server: 'サーバー',
+        serverNote:
+          '街のサーバーを管理しているため表示されています。各操作はあなたのウォレットで署名します。',
+        serverRuns: '{m} · {s}',
+        serverRoom: 'サーバーで開く',
       },
       enters: {
         title: '入れる人',
@@ -798,11 +826,12 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       back: 'トップへ戻る',
       enter: '入る',
       entering: '入っています…',
+      sphereEnter: '{x}に入る',
+      loadingWorld: '読み込み中',
       enterMember: '{org}での名前とロールで入ります',
       enterGuest: 'ゲストとして入ります',
       enterFailed: 'ワールドを開けませんでした。もう一度お試しください。',
       own: {
-        heroLine: '自分の名前とアバターで入ります。中でできることはロールが決めます。',
         share: '共有',
         shareCopied: 'リンクをコピーしました',
         shareFailed: 'リンクをコピーできませんでした。',
@@ -993,6 +1022,11 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         venues: '커뮤니티의 거점',
         members: '구성원',
         balance: '잔액과 사용량',
+        shortcuts: '커뮤니티 바로가기',
+        server: '서버',
+        serverNote: '도시의 서버를 관리하기 때문에 보입니다. 모든 작업은 지갑으로 서명합니다.',
+        serverRuns: '{m} · {s}',
+        serverRoom: '서버에서 열기',
       },
       enters: {
         title: '입장할 수 있는 사람',
@@ -1006,11 +1040,12 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       back: '처음으로',
       enter: '입장',
       entering: '입장하는 중…',
+      sphereEnter: '{x} 입장',
+      loadingWorld: '불러오는 중',
       enterMember: '{org}에서의 이름과 역할로 입장합니다',
       enterGuest: '게스트로 입장합니다',
       enterFailed: '월드를 열 수 없습니다. 다시 시도해 주세요.',
       own: {
-        heroLine: '내 이름과 아바타로 들어갑니다. 안에서 할 수 있는 일은 역할이 정합니다.',
         share: '공유',
         shareCopied: '링크를 복사했습니다',
         shareFailed: '링크를 복사할 수 없습니다.',
@@ -1198,6 +1233,12 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         venues: 'Sedes da comunidade',
         members: 'Membros',
         balance: 'Saldo e consumo',
+        shortcuts: 'Atalhos da comunidade',
+        server: 'Servidor',
+        serverNote:
+          'Você vê isto só porque cuida dos servidores da cidade. Cada ação é assinada pela sua carteira.',
+        serverRuns: 'Em {m} · {s}',
+        serverRoom: 'Abrir em Servidores',
       },
       enters: {
         title: 'Quem entra',
@@ -1211,12 +1252,12 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       back: 'Voltar ao início',
       enter: 'Entrar',
       entering: 'Entrando…',
+      sphereEnter: 'Entrar em {x}',
+      loadingWorld: 'Carregando',
       enterMember: 'Você entra com seu nome e seus papéis em {org}',
       enterGuest: 'Você entra como convidado',
       enterFailed: 'Não foi possível abrir o mundo. Tente de novo.',
       own: {
-        heroLine:
-          'Você entra com seu nome e seu avatar. O que pode fazer lá dentro, seus papéis dizem.',
         share: 'Compartilhar',
         shareCopied: 'Link copiado',
         shareFailed: 'Não foi possível copiar o link.',
