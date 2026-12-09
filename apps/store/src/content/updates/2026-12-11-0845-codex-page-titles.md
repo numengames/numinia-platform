@@ -1,0 +1,1 @@
+- FIX — The Codex glossary and the printable character sheet now have a proper page title for screen readers; nothing changes on screen.
