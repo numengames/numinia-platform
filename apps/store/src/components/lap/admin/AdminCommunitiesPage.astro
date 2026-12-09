@@ -636,17 +636,26 @@ const hrefs = JSON.stringify({
   document.querySelector('[data-hc-cancel]')?.addEventListener('click', () => dialog?.close());
   document.querySelector('[data-hc-new]')?.addEventListener('click', () => open(null));
   // «Crear → Una comunidad» from this very page only changes the hash: open the form all the same.
-  window.addEventListener('hashchange', () => {
-    if (location.hash === '#nueva') open(null);
-  });
+  // The hash is dropped once used, so the same door opens the form again later.
+  const openNew = (): void => {
+    if (location.hash !== '#nueva') return;
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!linkDialog?.open) open(null);
+  };
+  window.addEventListener('hashchange', openNew);
 
+  // Landing here with #nueva: the form opens once the room has loaded.
+  const opened = (): void => {
+    showStashedLink();
+    openNew();
+  };
   const signedIn = (): boolean => document.documentElement.dataset['session'] === 'in';
-  if (signedIn()) void load().then(showStashedLink);
+  if (signedIn()) void load().then(opened);
   else {
     const watcher = new MutationObserver(() => {
       if (!signedIn()) return;
       watcher.disconnect();
-      void load().then(showStashedLink);
+      void load().then(opened);
     });
     watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-session'] });
   }
