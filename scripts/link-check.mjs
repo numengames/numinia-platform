@@ -63,6 +63,7 @@ function isOnDemand(clean) {
     /^\/rituals\/[^/]+\.ics$/.test(withoutLocale) ||
     /^\/calendar-live\.ics$/.test(withoutLocale) ||
     /^\/communities\/[^/]+\/normas\/?$/.test(withoutLocale) ||
+    /^\/communities\/[^/]+\/mundos\/?$/.test(withoutLocale) ||
     withoutLocale.startsWith('/api/')
   );
 }

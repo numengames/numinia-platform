@@ -357,6 +357,9 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `community-subscribe` (its calendar feed) or `community-calendar`.
 // - The archive door: `community-archive-open` (to the archive card below).
 // - «Lo que ya han hecho»: `community-held-ritual`.
+// - «Mundos» of a community, /communities/<id>/mundos/: `community-worlds-back` (the «Por abrir»
+//   state's way back to the community), `community-worlds-all` (to the city's list); the card
+//   keeps `worlds-card-title`, `worlds-card-community` and `worlds-card-enter`.
 
 // ---- The face of a community, edited by whoever runs it (2026-12-04): its data-metric ids ----
 // No new event and no new prop: each travels as `cta_click.metricId`.
