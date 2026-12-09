@@ -139,6 +139,7 @@ describe('the migration', () => {
       '0028_community_cards.sql',
       '0029_wallet_strip_layouts.sql',
       '0030_community_card_face.sql',
+      '0031_community_closures.sql',
     ]);
     const { db, sqlite } = migratedTill();
     const tables = rows(
@@ -152,7 +153,9 @@ describe('the migration', () => {
         'at_zero_periods',
         'checkouts',
         'close_reports',
+        'closure_refunds',
         'community_cards',
+        'community_closures',
         'community_follows',
         'community_logos',
         'community_requests',

@@ -184,6 +184,15 @@ import {
 } from './db/roles';
 import { checkDraft, readDesk, scheduleDraft, type DeskSchedule, type DeskView } from './db/desk';
 import { runClose, type CloseRun, type TillDatabase } from './db/repository';
+import {
+  closeCommunity,
+  listClosures,
+  purgeDue,
+  restoreCommunity,
+  type CloseAnswer,
+  type ClosuresAnswer,
+  type RestoreAnswer,
+} from './db/closures';
 import { parseTopupPrices } from './lib/accounts';
 import { Stripe, type Fetcher } from './lib/stripe';
 import {
@@ -251,12 +260,20 @@ export function meterFor(name: string | undefined): Meter {
   throw new Error(`TILL_METER must be "none" or "fake", not ${JSON.stringify(name)}`);
 }
 
-/** The nightly close for the UTC date of the event's scheduled time. */
+/**
+ * The nightly close for the UTC date of the event's scheduled time, then the
+ * purge of every closed community whose trash has run out (D-131): after the
+ * close, so the world days it really used are charged before its remainder is
+ * worked out. A close that throws purges nothing; the next night tries again.
+ */
 export async function handleScheduled(
   controller: Pick<ScheduledController, 'scheduledTime'>,
   env: Env,
 ): Promise<CloseRun> {
-  return runClose(env.TILL_DB, meterFor(env.TILL_METER), new Date(controller.scheduledTime));
+  const at = new Date(controller.scheduledTime);
+  const run = await runClose(env.TILL_DB, meterFor(env.TILL_METER), at);
+  await purgeDue(env.TILL_DB, at);
+  return run;
 }
 
 /**
@@ -527,6 +544,35 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     house?: unknown,
   ): Promise<MembersAnswer> {
     return removeMember(this.env.TILL_DB, wallet, accountId, memberWallet, house, new Date());
+  }
+
+  /**
+   * Closes a community (D-131): to the trash for 30 days, restorable. The
+   * community's owner or the house (`house`) may; never `numen-games`.
+   */
+  async closeCommunity(
+    wallet: unknown,
+    communityId: unknown,
+    house?: unknown,
+  ): Promise<CloseAnswer> {
+    return closeCommunity(this.env.TILL_DB, wallet, communityId, house, new Date());
+  }
+
+  /** Takes a community out of the trash while its 30 days last; after them, or once purged, it refuses. */
+  async restoreCommunity(
+    wallet: unknown,
+    communityId: unknown,
+    house?: unknown,
+  ): Promise<RestoreAnswer> {
+    return restoreCommunity(this.env.TILL_DB, wallet, communityId, house, new Date());
+  }
+
+  /**
+   * Every closure not over (trash, due, purged), for numinia.com to hide the
+   * communities and show «Recuperar». Refund amounts only when `house` is true.
+   */
+  async closures(house?: unknown): Promise<ClosuresAnswer> {
+    return listClosures(this.env.TILL_DB, house, new Date());
   }
 
   /** Opens a Stripe Checkout Session of 10, 50 or 100 € for the wallet's account or an organization where it may top up. */

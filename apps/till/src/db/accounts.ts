@@ -63,6 +63,7 @@ import {
   type WorldSpend,
 } from '../lib/accounts';
 import { compareLines, lineId, lotsAt, type LedgerLine, type WorldDayLine } from '../lib/ledger';
+import { CLOSURE_PROBLEMS } from '../lib/closures';
 import {
   ACTS,
   ORG_PROBLEMS,
@@ -416,11 +417,15 @@ const SELECT_MEMBERS = `
       FROM team_members AS m WHERE m.account_id = ?1)
    ORDER BY role = 'member', added_at, wallet`;
 
-const SELECT_LINES = `
+export const SELECT_LINES = `
   SELECT id, account_id, kind, amount_cents, at, vat_cents, stripe_payment_id, stripe_invoice_id,
          world_id, machine, day, minutes_running, minutes_stopped, size, tariff_version_id,
          "by", reason, corrects_line_id, lot_line_id, stripe_event_id
     FROM ledger_lines WHERE account_id = ?1 ORDER BY at, id`;
+
+/** A closure of the account that is not over (trash, due or purged): a restored one is over. */
+const SELECT_LIVE_CLOSURE_OF_ACCOUNT = `
+  SELECT 1 AS found FROM community_closures WHERE account_id = ?1 AND restored_at IS NULL`;
 
 /**
  * Whether the account has anything that costs: a world the till charges to
@@ -1304,6 +1309,10 @@ export async function startTopup(
     const refused = lacking({ org, acting }, 'top-up');
     if (refused !== null) return refused;
   }
+  // A community in the trash (or already purged) takes no top-ups: what it
+  // holds goes back to whoever paid it, and more money would only be refunded.
+  const closure = await db.prepare(SELECT_LIVE_CLOSURE_OF_ACCOUNT).bind(accountId).first<Row>();
+  if (closure !== null) return refuse(CLOSURE_PROBLEMS.closed);
   if (payments === null) return refuse(PROBLEMS.notConfigured);
   const session = await payments.stripe.createCheckoutSession(
     checkoutParams(payments.prices[amountKey], accountId, wallet, returnBase),
