@@ -41,7 +41,7 @@ test('what does not work yet says so: the rail mark and the page banner', async 
 
 test('Temporadas: Session Zero is the entrance, with its four rooms open', async ({ page }) => {
   await page.goto('/es/lap/seasons/');
-  await expect(page.locator('h1:visible')).toContainText('Sesión Cero');
+  await expect(page.locator('[data-game-title]:visible')).toContainText('Sesión Cero');
   await expect(page.locator('[data-season-tab="season-000"].pestana')).toHaveAttribute(
     'aria-current',
     'true',
@@ -59,7 +59,7 @@ test('Temporadas: Session Zero is the entrance, with its four rooms open', async
   // The other season is one tab away, linkable, and the address says which is shown.
   await page.locator('.pestana[data-season-tab="season-001"]').click();
   await expect(page).toHaveURL(/\?season=season-001$/);
-  await expect(page.locator('h1:visible')).toContainText('El Despertar del Velo');
+  await expect(page.locator('[data-game-title]:visible')).toContainText('El Despertar del Velo');
 });
 
 test('Temporadas: the doors come first, the pass below them', async ({ page }) => {

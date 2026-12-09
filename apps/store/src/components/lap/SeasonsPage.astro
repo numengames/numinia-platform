@@ -146,9 +146,15 @@ const tabIds = JSON.stringify(panels.map((panel) => panel.season.id));
             <div class="cielo" aria-hidden="true" />
             <div class="titulo">
               <p class="etiqueta mono">{b.eyebrow}</p>
-              <h1 id={`${panel.season.id}-titulo`} data-game-title>
-                {panel.season.name[locale]}
-              </h1>
+              {panel.index === 0 ? (
+                <h1 id={`${panel.season.id}-titulo`} data-game-title>
+                  {panel.season.name[locale]}
+                </h1>
+              ) : (
+                <h2 id={`${panel.season.id}-titulo`} data-game-title aria-level="2">
+                  {panel.season.name[locale]}
+                </h2>
+              )}
               <p class="lema">{panel.copy.tagline}</p>
               <p class="hud mono">
                 <span>{panel.copy.units}</span>
@@ -326,7 +332,11 @@ const tabIds = JSON.stringify(panels.map((panel) => panel.season.id));
   function show(id: string): void {
     if (!page) return;
     page.dataset.tabsReady = '';
-    for (const panel of panels) panel.hidden = panel.dataset.seasonPanel !== id;
+    for (const panel of panels) {
+      panel.hidden = panel.dataset.seasonPanel !== id;
+      // Only one title is the page's heading at a time: the one on screen.
+      panel.querySelector('[data-game-title]')?.setAttribute('aria-level', panel.hidden ? '2' : '1');
+    }
     for (const tab of document.querySelectorAll<HTMLElement>('.pestana')) {
       if (tab.dataset.seasonTab === id) tab.setAttribute('aria-current', 'true');
       else tab.removeAttribute('aria-current');
@@ -504,7 +514,8 @@ const tabIds = JSON.stringify(panels.map((panel) => panel.season.id));
     color: var(--brillo);
     margin: 0;
   }
-  h1 {
+  .titulo h1,
+  .titulo h2 {
     font-size: clamp(2.074rem, 4.5vw, 3.583rem);
     font-weight: 400;
     letter-spacing: -0.03em;
