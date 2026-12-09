@@ -422,3 +422,9 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   Escríbenos», which keeps `community-claim-open` (a claim that reaches the house).
 // - The communities list's head: `communities-create` («Crear»). It and every «Crear → Una
 //   comunidad» door lead an Oracle to the house's form (`#nueva`), everybody else to «Escríbenos».
+
+// ---- The house's rooms wear the city's list figures (2026-12-09): their data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`.
+// - LAP «Comunidades»: `house-communities-figure` (all, published, prepared; pressing one filters).
+// - LAP «Mundos»: `worlds-figure` (all, running, stopped, not answering; pressing one filters).
+// - LAP «Servidores»: `servers-figure` (servers, answering, worlds running; figures only).

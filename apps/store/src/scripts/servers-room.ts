@@ -367,6 +367,23 @@ function worldCard(world: ServerWorld, w: ServersWords): HTMLElement {
   return card;
 }
 
+/** The figures over the bar (chrome/ListFigures.astro): the city's servers, as on every list. */
+function figures(cards: readonly ServerCard[]): void {
+  const box = document.querySelector<HTMLElement>('[data-servers-figures]');
+  if (!box || new URLSearchParams(location.search).has('s')) return;
+  const put = (key: string, n: number): void => {
+    const node = box.querySelector<HTMLElement>(`[data-figure="${key}"]`);
+    if (node) node.textContent = String(n);
+  };
+  put('servers', cards.length);
+  put('answering', cards.filter((card) => card.state === 'open').length);
+  put(
+    'running',
+    cards.reduce((sum, card) => sum + card.running, 0),
+  );
+  box.hidden = false;
+}
+
 export function startServersRoom(): void {
   const room = document.querySelector<HTMLElement>('[data-servers-room]');
   const grid = document.getElementById('servers');
@@ -501,6 +518,7 @@ export function startServersRoom(): void {
       const body = (await answer.json()) as Answer;
       say(null);
       all = serverCards(body.machines, body.rows);
+      figures(all);
       draw();
     })
     .catch(() => say(w.failed));

@@ -30,6 +30,7 @@ import {
 } from 'react';
 import { WorldGlyph } from './WorldGlyph';
 import type { ListHeadWords } from '../../../i18n/list-head';
+import { LIST_FIGURES_UI } from '../../../i18n/list-figures';
 import type { SupportedLocale } from '@numinia/domain';
 import type { PlacementMessages } from '../../../i18n/mundos';
 import type { ServersWords } from '../../../i18n/servers';
@@ -1441,6 +1442,40 @@ export function WorldsPanel({
 
   return (
     <div data-worlds-panel>
+      {/* The figures of every list of the city (chrome/ListFigures.astro): pressing one filters. */}
+      {rows.length > 0 && (
+        <ul
+          className="cifras"
+          aria-label={LIST_FIGURES_UI[locale].label.replace(
+            '{list}',
+            LIST_FIGURES_UI[locale].worlds.replace(/^./, (first) => first.toUpperCase()),
+          )}
+          data-list-figures
+        >
+          {(
+            [
+              ['all', stats.total, LIST_FIGURES_UI[locale].worlds],
+              ['running', stats.running, LIST_FIGURES_UI[locale].running],
+              ['stopped', stats.stopped, LIST_FIGURES_UI[locale].stopped],
+              ...(stats.problems > 0
+                ? ([['unreachable', stats.problems, LIST_FIGURES_UI[locale].unreachable]] as const)
+                : []),
+            ] as const
+          ).map(([key, n, label]) => (
+            <li key={key}>
+              <button
+                type="button"
+                aria-pressed={status === key}
+                onClick={() => setStatus(key === 'all' || status === key ? 'all' : key)}
+                data-metric="worlds-figure"
+              >
+                <b>{n}</b>
+                <span>{label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="lista-barra" data-list-bar>
         <form className="busca" role="search" onSubmit={(event) => event.preventDefault()}>
           <WorldGlyph name="magnifying-glass" size={20} />
@@ -1593,18 +1628,6 @@ export function WorldsPanel({
       <div className="casas-barra" data-place-bar>
         <p className="lista-cuenta" aria-live="polite" data-shown-count>
           {list.countOf.replace('{n}', String(shown.length)).replace('{m}', String(rows.length))}
-          {' · '}
-          {room.stats.running} {stats.running}
-          {' · '}
-          {room.stats.stopped} {stats.stopped}
-          {stats.problems > 0 && (
-            <>
-              {' · '}
-              <span className="fallo">
-                {room.stats.problems} {stats.problems}
-              </span>
-            </>
-          )}
         </p>
         {chosenRows.length > 0 && (
           <>

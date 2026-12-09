@@ -18,6 +18,8 @@ import { LIST_HEAD_UI } from '../../../i18n/list-head';
 import FilterFold from '../../chrome/FilterFold.astro';
 import Icon from '../../chrome/Icon.astro';
 import ListBar from '../../chrome/ListBar.astro';
+import ListFigures from '../../chrome/ListFigures.astro';
+import { LIST_FIGURES_UI } from '../../../i18n/list-figures';
 import ListHead from '../../chrome/ListHead.astro';
 import { COMMUNITY_LIMITS } from '../../../lib/community-limits';
 import { INVITATION_PATH } from '../../../lib/invitation-client';
@@ -57,7 +59,16 @@ const hrefs = JSON.stringify({
     {local && <p class="nota-local">{w.localOnly}</p>}
   </header>
   <section class="comunidades" data-house-communities data-hrefs={hrefs} data-api={api} data-session-ranks="oracle" hidden>
-    {/* The same bar as every list of the site: the box, the filter, grid or list. */}
+    {/* The figures and the bar of every list of the site: the box, the filter, grid or list. */}
+    <ListFigures
+      label={LIST_FIGURES_UI[locale].label.replace('{list}', w.title)}
+      metric="house-communities-figure"
+      figures={[
+        { n: '·', label: LIST_FIGURES_UI[locale].communities, key: 'all', press: '[data-hc-filter=""]' },
+        { n: '·', label: LIST_FIGURES_UI[locale].published, key: 'published', press: '[data-hc-filter="published"]', reset: '[data-hc-filter=""]' },
+        { n: '·', label: LIST_FIGURES_UI[locale].prepared, key: 'prepared', press: '[data-hc-filter="prepared"]', reset: '[data-hc-filter=""]' },
+      ]}
+    />
     <ListBar id="hc-q" label={h.search} placeholder={h.search} metric="house-communities-search">
       <FilterFold label={h.filterLabel} chosen={h.filterAll} metric="house-communities-filter-open">
         <button type="button" class="chip" data-hc-filter="" data-label={h.filterAll} aria-pressed="true" data-metric="house-communities-filter">{h.filterAll}</button>
@@ -307,6 +318,14 @@ const hrefs = JSON.stringify({
     }
     const none = root?.querySelector<HTMLElement>('[data-hc-none]');
     if (none) none.hidden = shown > 0 || rows.length === 0;
+    // The figures count the whole register, as on the city's lists.
+    const figure = (key: string, n: number): void => {
+      const node = root?.querySelector<HTMLElement>(`[data-figure="${key}"]`);
+      if (node) node.textContent = String(n);
+    };
+    figure('all', rows.length);
+    figure('published', rows.filter((item) => item.dataset['state'] === 'published').length);
+    figure('prepared', rows.filter((item) => item.dataset['state'] === 'prepared').length);
   }
   box?.addEventListener('input', narrow);
   box?.form?.addEventListener('submit', (event) => event.preventDefault());

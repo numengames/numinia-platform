@@ -12,6 +12,8 @@ import { CARD_UI } from '../../../i18n/card';
 import { SERVERS_UI } from '../../../i18n/servers';
 import Icon from '../../chrome/Icon.astro';
 import ListBar from '../../chrome/ListBar.astro';
+import ListFigures from '../../chrome/ListFigures.astro';
+import { LIST_FIGURES_UI } from '../../../i18n/list-figures';
 import LapShell from '../LapShell.astro';
 import '../../../styles/communities.css';
 import '../../../styles/card.css';
@@ -40,6 +42,17 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
       </a>
       <a href={`${prefix}/lap/admin/worlds/`} data-metric="servers-manage">{w.manage}</a>
     </p>
+    <div data-servers-figures hidden>
+      <ListFigures
+        label={LIST_FIGURES_UI[locale].label.replace('{list}', w.title)}
+        metric="servers-figure"
+        figures={[
+          { n: '·', label: LIST_FIGURES_UI[locale].servers, key: 'servers' },
+          { n: '·', label: LIST_FIGURES_UI[locale].answering, key: 'answering' },
+          { n: '·', label: LIST_FIGURES_UI[locale].worldsRunning, key: 'running' },
+        ]}
+      />
+    </div>
     <ListBar label={w.searchLabel} placeholder={w.searchPlaceholder} metric="servers-search">
       <div class="vista" role="group" aria-label={w.viewLabel} data-view-switch>
         <button type="button" aria-pressed="true" data-view="grid" data-metric="servers-view">

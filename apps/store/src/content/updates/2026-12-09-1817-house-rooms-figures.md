@@ -1,0 +1,1 @@
+- UPD — The house's rooms in LAP wear the city's list figures over their bar: «Comunidades» (all, published, prepared), «Mundos» (all, running, stopped, and not answering when any) and «Servidores» (servers, answering, worlds running). In «Comunidades» and «Mundos» pressing a figure filters, as on the city's lists.
