@@ -1,0 +1,1 @@
+- UPD — The «Laboratorio» room no longer leaves a blank line above its card while it has nothing to say.

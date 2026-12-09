@@ -97,6 +97,9 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
   [data-lab-room] [hidden] {
     display: none !important;
   }
+  [data-lab-note]:empty {
+    display: none;
+  }
   .lab-tarjeta {
     display: flex;
     flex-direction: column;
