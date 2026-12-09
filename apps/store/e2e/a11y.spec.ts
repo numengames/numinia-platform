@@ -43,6 +43,7 @@ const PAGES = [
   '/es/lap/codex/ficha/',
   '/es/lap/portals/',
   '/es/lap/seasons/',
+  '/es/lap/seasons/adv-001/', // a door's page, drawn like a world's
   '/es/lap/settings/',
   '/es/notifications/', // the «Más» bell (2026-10-15): signed out, the door; the tabs in notifications.spec.ts
   '/es/lap/session/',
