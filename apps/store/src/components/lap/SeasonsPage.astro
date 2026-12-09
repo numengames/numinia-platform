@@ -1,15 +1,17 @@
 ---
 /**
- * Seasons (LAP): the season drawn as a game's pass track. One row of doors
- * joined by a path; above each door two reward boxes — the pass's gold one
- * and the free one. A crossed door is lit; the next one is open; the ones
- * after it wait in the fog; the last carries a padlock until you hold the pass.
+ * The video game (the Oracle, 2026-12-04: «no parece un videojuego… tener los
+ * ocho círculos… si los clicas te metes en el umbral»): a title screen on the
+ * Veil's night — the season's name, one line, «Jugar» and what you carry —
+ * and on it the eight doors as a map, eight circles on a winding road. Each
+ * circle opens the door's own page, drawn like a world's
+ * (./AdventurePage.astro). Below, what comes next (Session Zero) and the pass.
  *
  * What a wallet has crossed is read from what it HOLDS (each door's free
  * reward, the pass token) by /api/seasons/progress; this page renders the
  * newcomer's view and the script redraws it for the signed-in wallet. The
  * gated door's address is never in this HTML: the API hands it to pass
- * holders only.
+ * holders only, on the door's own page.
  *
  * Price and payment link come from the archive record OPS-016 (STD-033
  * PAY-003). The pass is on sale only when its link can really take money:
@@ -21,11 +23,14 @@
  * in-game purchases).
  */
 import type { SupportedLocale } from '@numinia/domain';
-import { SEASON_ONE, rewardOn, seasonMinutes } from '@numinia/domain';
+import { SEASON_ONE, seasonMinutes } from '@numinia/domain';
 import { LAP_UI } from '../../i18n/lap';
+import { localeHref } from '../../lib/app-nav';
+import { adventurePath, doorsInOrder, playDoor } from '../../lib/adventure-page';
 import { formatEur, loadSeasonPass, onSale } from '../../lib/season-pass';
 import { doorStates, NOBODY } from '../../lib/season-progress';
 import Icon from '../chrome/Icon.astro';
+import LapBoard from './LapBoard.astro';
 import LapShell from './LapShell.astro';
 
 interface Props {
@@ -35,14 +40,25 @@ interface Props {
 const { locale } = Astro.props;
 const t = LAP_UI[locale];
 const s = t.season;
+const b = t.board;
 const season = SEASON_ONE;
-const doors = [...season.adventures].sort((a, b) => a.order - b.order);
+const doors = doorsInOrder(season);
 const states = doorStates(season, NOBODY);
 const pass = loadSeasonPass();
 const payable = onSale(pass);
 const intl = locale === 'pt-br' ? 'pt-BR' : locale;
 const total = doors.length;
 const price = formatEur(pass.priceEur, intl);
+const first = playDoor(doors, states);
+const hrefOf = (id: string): string => localeHref(locale, adventurePath(id));
+const fromText = (order: number, name: string): string =>
+  b.playFrom.replace('{i}', String(order)).replace('{name}', name);
+
+/* The road: eight stops across, one high and one low, in a 800 × 150 box
+   the map stretches to its width (the circles sit on the same points). */
+const STOP_Y = [42, 108];
+const stops = doors.map((_, i) => ({ x: (i + 0.5) * 100, y: STOP_Y[i % 2] as number }));
+const playWords = JSON.stringify({ from: b.playFrom });
 ---
 
 <LapShell
@@ -58,99 +74,96 @@ const price = formatEur(pass.priceEur, intl);
     data-total={total}
     data-label-pass={s.passActive}
     data-label-nopass={s.noPass}
+    data-words={playWords}
   >
-    {/* Progress first, money after (the Oracle, 2026-10-14: «esta parte
-        debería ser la primera… y lo del dinero vendría abajo»): the title,
-        the progress line and the doors, then the pass below the track. */}
-    <header class="cabeza">
-      <p class="etiqueta">{t.sections.seasons}</p>
-      <h1>{season.name[locale]}</h1>
-      <p class="intro">{s.intro}</p>
-      <p class="letra">
-        {`${total} ${s.doors.toLowerCase()}`} · {seasonMinutes(season)} min{season.startsAt === null && <> · {s.datesPending}</>}
-      </p>
-    </header>
-
-    <div class="estado">
-      <p class="letra" data-progress>{s.progress.replace('{n}', '0').replace('{t}', String(total))}</p>
-      <div class="barra" aria-hidden="true"><i data-bar></i></div>
-      <p class="letra" data-pass-label>{s.noPass}</p>
-    </div>
-    <p class="letra" data-signin-hint>{s.signIn}</p>
-
-    <div class="pista" role="region" aria-label={season.name[locale]} tabindex="0">
-      <ol class="rejilla" data-style={JSON.stringify({ '--n': String(total) })}>
+    <section class="pantalla" aria-labelledby="juego-titulo">
+      <div class="cielo" aria-hidden="true"></div>
+      <div class="titulo">
+        <p class="etiqueta mono">{b.eyebrow}</p>
+        <h1 id="juego-titulo" data-game-title>{season.name[locale]}</h1>
+        <p class="lema">{b.tagline}</p>
+        <p class="hud mono">
+          <span>{`${total} ${s.doors.toLowerCase()}`}</span>
+          <span>{seasonMinutes(season)} min</span>
+          <span data-progress>{s.progress.replace('{n}', '0').replace('{t}', String(total))}</span>
+          <span data-pass-label>{s.noPass}</span>
+        </p>
         {
-          doors.map((door, i) => {
-            const free = rewardOn(door, 'free');
-            const premium = rewardOn(door, 'premium');
-            return (
-              <li class="columna" data-door={door.id} data-state={states[i]}>
-                <div class="caja oro" data-reward={premium?.id} data-earned="false" title={premium?.description[locale]}>
-                  <span class="lado">{s.passTrack}</span>
-                  <span class="glifo" aria-hidden="true">
-                    ✦
-                  </span>
-                  <span class="nombre-botin">{premium?.name[locale]}</span>
-                  <span class="candado" aria-hidden="true">
-                    🔒
-                  </span>
-                </div>
-                <div class="caja libre" data-reward={free?.id} data-earned="false" title={free?.description[locale]}>
-                  <span class="lado">{s.freeTrack}</span>
-                  <span class="glifo" aria-hidden="true">
-                    ◆
-                  </span>
-                  <span class="nombre-botin">{free?.name[locale]}</span>
-                </div>
-                <div class="nodo">
-                  <span class="circulo">
-                    <span class="n">{door.order}</span>
-                    <span class="hecho" aria-hidden="true">
-                      ✓
-                    </span>
-                    <span class="cerrado" aria-hidden="true">
-                      🔒
-                    </span>
-                    <span class="niebla" aria-hidden="true">
-                      ?
-                    </span>
-                  </span>
-                </div>
-                <h2 class="puerta">{door.name[locale]}</h2>
-                <p class="meta">
-                  {door.durationMinutes} min ·{' '}
-                  <span aria-label={`${s.difficulty} ${door.difficulty}/5`}>
-                    {'●'.repeat(door.difficulty)}
-                    {'○'.repeat(5 - door.difficulty)}
-                  </span>
-                </p>
-                <p class="bloqueo">{s.locked}</p>
-                <p class="enniebla">{s.fog}</p>
-                {/* No world address, no link: an anchor without href is not
-                    a link, so a locked or unbuilt door can never jump the
-                    page to the top. The script sets the href for a pass
-                    holder when the API hands the gated address over. */}
-                <a
-                  class="btn btn-fantasma entrar"
-                  href={door.worldUrl ?? undefined}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-enter
-                  data-gated={door.requiresPass ? 'true' : undefined}
-                  hidden={door.requiresPass || door.worldUrl === null}
-                  data-metric="season-door-enter"
-                  title={door.description[locale]}
-                >
-                  {s.play}
-                  <Icon name="globe" size={16} />
-                </a>
-              </li>
-            );
-          })
+          first && (
+            <div class="arranque">
+              <a
+                class="btn btn-primario btn-grande jugar"
+                href={hrefOf(first.id)}
+                data-play
+                data-metric="season-play"
+              >
+                <Icon name="play" size={20} />
+                {b.play}
+              </a>
+              <p class="mono desde" data-play-from>
+                {fromText(first.order, first.name[locale])}
+              </p>
+            </div>
+          )
         }
-      </ol>
-    </div>
+      </div>
+
+      {/* The eight doors as a map: a circle per door on a winding road. */}
+      <nav class="pista" aria-label={b.mapLabel} data-season-map>
+        <div class="mapa">
+          <svg class="camino" viewBox="0 0 800 150" preserveAspectRatio="none" aria-hidden="true">
+            {
+              stops.slice(1).map((stop, i) => (
+                <line
+                  x1={stops[i]?.x}
+                  y1={stops[i]?.y}
+                  x2={stop.x}
+                  y2={stop.y}
+                  data-road={doors[i]?.id}
+                  vector-effect="non-scaling-stroke"
+                />
+              ))
+            }
+          </svg>
+          <ol class="paradas">
+            {
+              doors.map((door, i) => (
+                <li class:list={['parada', i % 2 === 0 ? 'alta' : 'baja']} data-door={door.id} data-state={states[i]}>
+                  <a href={hrefOf(door.id)} data-metric="season-door-open">
+                    <span class="medalla">
+                      <span class="n mono">{door.order}</span>
+                      <span class="hecho" aria-hidden="true">
+                        <Icon name="check" size={22} />
+                      </span>
+                      <span class="cerrado" aria-hidden="true">
+                        <Icon name="lock-key" size={20} />
+                      </span>
+                    </span>
+                    <span class="nombre claro">{door.name[locale]}</span>
+                    <span class="nombre velado">{s.fog}</span>
+                    <span class="meta mono">
+                      {door.durationMinutes} min
+                      <span class="pase"> · {s.locked}</span>
+                    </span>
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </nav>
+      <p class="mono pie-mapa">
+        <span>{b.mapHint}</span>
+        <span data-signin-hint>{s.signIn}</span>
+      </p>
+    </section>
+
+    <section class="cero" aria-labelledby="cero-titulo">
+      <p class="etiqueta">{b.zeroLabel}</p>
+      <h2 id="cero-titulo">{b.zeroTitle}</h2>
+      <p class="intro">{b.zeroText}</p>
+      <LapBoard locale={locale} />
+    </section>
 
     <section class="compra tarjeta" data-season-pass data-on-sale={payable ? 'true' : 'false'}>
       <div class="oferta">
@@ -202,6 +215,11 @@ const price = formatEur(pass.priceEur, intl);
 </LapShell>
 
 <script>
+  import { tecleo } from '../../scripts/tecleo';
+
+  const gameTitle = document.querySelector<HTMLElement>('[data-game-title]');
+  if (gameTitle) tecleo(gameTitle);
+
   interface Progress {
     signedIn: boolean;
     hasPass: boolean;
@@ -214,23 +232,27 @@ const price = formatEur(pass.priceEur, intl);
 
   function draw(p: Progress): void {
     if (!root) return;
-    const held = new Set(p.held);
     let crossed = 0;
+    let play: HTMLAnchorElement | null = null;
     for (const { id, state } of p.doors) {
-      const col = root.querySelector<HTMLElement>(`[data-door="${id}"]`);
-      if (!col) continue;
-      col.dataset.state = state;
+      const stop = root.querySelector<HTMLElement>(`[data-door="${id}"]`);
+      if (!stop) continue;
+      stop.dataset.state = state;
       if (state === 'done') crossed += 1;
-      const enter = col.querySelector<HTMLAnchorElement>('[data-enter]');
-      if (enter && enter.dataset.gated === 'true') {
-        const url = p.gated[id];
-        if (url) enter.href = url;
-        enter.hidden = !url;
-      }
+      if (!play && state === 'current') play = stop.querySelector('a');
+      root.querySelector(`[data-road="${id}"]`)?.toggleAttribute('data-lit', state === 'done');
     }
-    root.querySelectorAll<HTMLElement>('[data-reward]').forEach((box) => {
-      box.dataset.earned = held.has(box.dataset.reward ?? '') ? 'true' : 'false';
-    });
+    // «Jugar» leads to the first open door still to cross.
+    const button = root.querySelector<HTMLAnchorElement>('[data-play]');
+    const from = root.querySelector<HTMLElement>('[data-play-from]');
+    if (button && play) {
+      button.href = play.href;
+      const stop = play.closest<HTMLElement>('[data-door]');
+      const words = JSON.parse(root.dataset.words ?? '{}') as { from?: string };
+      const order = stop?.querySelector('.n')?.textContent ?? '';
+      const name = stop?.querySelector('.nombre.claro')?.textContent ?? '';
+      if (from && words.from) from.textContent = words.from.replace('{i}', order).replace('{name}', name);
+    }
     root.dataset.pass = p.hasPass ? 'true' : 'false';
     const total = Number(root.dataset.total ?? '0');
     const progress = root.querySelector('[data-progress]');
@@ -239,8 +261,6 @@ const price = formatEur(pass.priceEur, intl);
         .replace('{n}', String(crossed))
         .replace('{t}', String(total));
     }
-    const bar = root.querySelector<HTMLElement>('[data-bar]');
-    if (bar) bar.style.width = `${total ? (crossed / total) * 100 : 0}%`;
     const label = root.querySelector('[data-pass-label]');
     if (label) label.textContent = (p.hasPass ? root.dataset.labelPass : root.dataset.labelNopass) ?? '';
     const hint = root.querySelector<HTMLElement>('[data-signin-hint]');
@@ -277,6 +297,300 @@ const price = formatEur(pass.priceEur, intl);
 </script>
 
 <style>
+  /* ── The title screen: the Veil's night, the season's name, «Jugar» ── */
+  .pantalla {
+    --noche: #14110f;
+    --crema: #f9ebdc;
+    --crema-2: #c4b5a6;
+    --brillo: #4e9c8c;
+    --oro: #d9a441;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: var(--crema);
+    background: var(--noche);
+    border-radius: var(--radio-marco, 12px);
+    padding: var(--s6) var(--s5) var(--s4);
+  }
+  .cielo {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(1px 1px at 12% 18%, rgb(249 235 220 / 0.7), transparent 60%),
+      radial-gradient(1px 1px at 27% 62%, rgb(249 235 220 / 0.45), transparent 60%),
+      radial-gradient(1.5px 1.5px at 41% 12%, rgb(249 235 220 / 0.6), transparent 60%),
+      radial-gradient(1px 1px at 58% 38%, rgb(249 235 220 / 0.4), transparent 60%),
+      radial-gradient(1px 1px at 73% 9%, rgb(249 235 220 / 0.7), transparent 60%),
+      radial-gradient(1.5px 1.5px at 86% 46%, rgb(249 235 220 / 0.5), transparent 60%),
+      radial-gradient(1px 1px at 93% 22%, rgb(249 235 220 / 0.6), transparent 60%),
+      radial-gradient(1px 1px at 6% 78%, rgb(249 235 220 / 0.4), transparent 60%),
+      radial-gradient(ellipse 70% 55% at 50% 115%, rgb(78 156 140 / 0.35), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 85% -10%, rgb(217 164 65 / 0.12), transparent 70%);
+  }
+  .titulo {
+    max-width: 46rem;
+  }
+  .titulo .etiqueta {
+    color: var(--brillo);
+    margin: 0;
+  }
+  h1 {
+    font-size: clamp(2.074rem, 4.5vw, 3.583rem);
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    margin: var(--s2) 0 var(--s3);
+    min-height: 1.1em;
+    color: var(--crema);
+  }
+  .lema {
+    font-size: 1.2rem;
+    line-height: 1.45;
+    max-width: 40ch;
+    margin: 0 0 var(--s4);
+    color: var(--crema-2);
+  }
+  /* What you carry, as a game's HUD: one line of small figures. */
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1) var(--s3);
+    margin: 0 0 var(--s4);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--crema-2);
+  }
+  .hud span + span::before {
+    content: '·';
+    margin-right: var(--s3);
+    color: rgb(249 235 220 / 0.35);
+  }
+  .arranque {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2) var(--s4);
+  }
+  .jugar {
+    min-width: 10rem;
+    font-size: 1.1rem;
+    box-shadow: 0 0 0 1px rgb(78 156 140 / 0.6), 0 0 28px rgb(78 156 140 / 0.45);
+  }
+  .desde {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--crema-2);
+  }
+  :global(.cursor-tecleo) {
+    display: inline-block;
+    width: 0.55em;
+    height: 1em;
+    vertical-align: -0.12em;
+    margin-left: 1px;
+    background: currentColor;
+    opacity: 0.7;
+    animation: parpadeo 1s steps(2, start) infinite;
+  }
+  @keyframes parpadeo {
+    to {
+      visibility: hidden;
+    }
+  }
+
+  /* ── The map: eight circles on a winding road ─────────────────────── */
+  .pista {
+    margin: var(--s6) calc(-1 * var(--s5)) 0;
+    padding: 0 var(--s5);
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .mapa {
+    position: relative;
+    min-width: 46rem;
+    height: 15rem;
+  }
+  .camino {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 150px;
+    overflow: visible;
+  }
+  .camino line {
+    stroke: rgb(249 235 220 / 0.35);
+    stroke-width: 2;
+    stroke-dasharray: 2 7;
+    stroke-linecap: round;
+  }
+  .camino line[data-lit] {
+    stroke: var(--brillo);
+    stroke-dasharray: none;
+  }
+  .paradas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    position: relative;
+  }
+  /* A circle's centre sits on its stop: 42 px high or 108 px low. */
+  .parada {
+    display: flex;
+    justify-content: center;
+  }
+  .parada.alta {
+    padding-top: 10px;
+  }
+  .parada.baja {
+    padding-top: 76px;
+  }
+  .parada a {
+    -webkit-tap-highlight-color: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s1);
+    text-align: center;
+    color: inherit;
+    text-decoration: none;
+    max-width: 7rem;
+    border-radius: 12px;
+  }
+  .parada a:focus-visible {
+    outline: 2px solid var(--brillo);
+    outline-offset: 4px;
+  }
+  .medalla {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 2px solid var(--crema);
+    background: var(--noche);
+    transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+  }
+  .parada a:hover .medalla,
+  .parada a:focus-visible .medalla {
+    transform: scale(1.08);
+  }
+  .n {
+    font-size: 1.44rem;
+  }
+  .hecho,
+  .cerrado {
+    display: none;
+  }
+  .nombre {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .meta {
+    font-size: 0.7rem;
+    color: var(--crema-2);
+  }
+  .pase,
+  .velado {
+    display: none;
+  }
+  /* Open: lit ring, the one to play glows. */
+  [data-state='current'] .medalla {
+    border-color: var(--brillo);
+    box-shadow: 0 0 0 4px rgb(78 156 140 / 0.25), 0 0 24px rgb(78 156 140 / 0.55);
+  }
+  /* Crossed: filled, with a tick. */
+  [data-state='done'] .medalla {
+    background: var(--brillo);
+    border-color: var(--brillo);
+    color: var(--noche);
+  }
+  [data-state='done'] .n {
+    display: none;
+  }
+  [data-state='done'] .hecho {
+    display: block;
+  }
+  /* The pass's door: a golden ring and a padlock. */
+  [data-state='locked'] .medalla {
+    border-color: var(--oro);
+    color: var(--oro);
+  }
+  [data-state='locked'] .n {
+    display: none;
+  }
+  [data-state='locked'] .cerrado {
+    display: block;
+  }
+  [data-state='locked'] .pase {
+    display: inline;
+    color: var(--oro);
+  }
+  /* In the fog: a dashed ring, the number only. */
+  [data-state='fog'] .medalla {
+    border-style: dashed;
+    border-color: rgb(249 235 220 / 0.4);
+    color: var(--crema-2);
+  }
+  [data-state='fog'] .claro {
+    display: none;
+  }
+  [data-state='fog'] .velado {
+    display: block;
+    color: var(--crema-2);
+    font-weight: 400;
+  }
+  .pie-mapa {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s1) var(--s4);
+    margin: var(--s2) 0 0;
+    font-size: 0.75rem;
+    color: var(--crema-2);
+  }
+  .pie-mapa [hidden] {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .medalla {
+      transition: none;
+    }
+  }
+  @media (max-width: 40rem) {
+    .pantalla {
+      padding: var(--s5) var(--s4) var(--s3);
+    }
+    .pista {
+      margin-inline: calc(-1 * var(--s4));
+      padding-inline: var(--s4);
+    }
+  }
+
+  /* ── What comes next: Session Zero ───────────────────────────────── */
+  .cero {
+    margin-top: var(--s7);
+  }
+  .cero .etiqueta {
+    margin: 0;
+  }
+  .cero h2 {
+    font-size: 1.728rem;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    margin: var(--s1) 0 var(--s2);
+  }
+  .intro {
+    color: var(--texto-2);
+    max-width: 60ch;
+    line-height: 1.55;
+    margin: 0 0 var(--s4);
+  }
+
   /* The pass, below the doors: one calm card, the offer on the left and
      the payment on the right from 60rem; one column on a phone. */
   .compra {
@@ -296,18 +610,6 @@ const price = formatEur(pass.priceEur, intl);
   }
   .compra .oferta > :last-child {
     margin-bottom: 0;
-  }
-  h1 {
-    font-size: 2.074rem;
-    font-weight: 400;
-    letter-spacing: -0.025em;
-    margin: var(--s1) 0 var(--s3);
-  }
-  .intro {
-    color: var(--texto-2);
-    max-width: 60ch;
-    line-height: 1.55;
-    margin: 0 0 var(--s2);
   }
   .letra {
     color: var(--texto-2);
@@ -366,228 +668,4 @@ const price = formatEur(pass.priceEur, intl);
     font-weight: 600;
   }
 
-  .estado {
-    display: flex;
-    align-items: center;
-    gap: var(--s3);
-    margin: var(--s5) 0 var(--s2);
-  }
-  .barra {
-    flex: 1;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--linea);
-    overflow: hidden;
-  }
-  .barra i {
-    display: block;
-    width: 0;
-    height: 100%;
-    background: var(--turquesa);
-    transition: width 0.3s;
-  }
-
-  /* ── The track ─────────────────────────────────────────────────── */
-  .pista {
-    overflow-x: auto;
-    margin-top: var(--s4);
-    padding: var(--s4) var(--s2) var(--s3);
-    border: 1px solid var(--linea);
-    border-radius: 8px;
-    background: var(--superficie);
-  }
-  .rejilla {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(var(--n), minmax(6.5rem, 1fr));
-    gap: var(--s2);
-    min-width: calc(var(--n) * 6.5rem + (var(--n) - 1) * var(--s2));
-  }
-  .columna {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: var(--s1);
-  }
-  .caja {
-    width: 100%;
-    min-height: 5.5rem;
-    border: 1px solid var(--linea-f);
-    border-radius: 6px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: var(--s1);
-    position: relative;
-    transition:
-      background 0.25s,
-      border-color 0.25s;
-  }
-  .caja .lado {
-    font-size: 0.65rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--texto-2);
-  }
-  .caja .glifo {
-    font-size: 1.1rem;
-  }
-  .nombre-botin {
-    font-size: 0.78rem;
-    line-height: 1.2;
-    color: var(--texto);
-  }
-  .oro {
-    border-color: var(--ambar);
-    background: color-mix(in srgb, var(--ambar) 8%, transparent);
-  }
-  .oro .glifo {
-    color: var(--ambar);
-  }
-  .libre .glifo {
-    color: var(--turquesa);
-  }
-  .candado {
-    position: absolute;
-    top: 4px;
-    right: 6px;
-    font-size: 0.7rem;
-  }
-  [data-pass='true'] .candado {
-    display: none;
-  }
-  .libre[data-earned='true'] {
-    border-color: var(--turquesa);
-    background: color-mix(in srgb, var(--turquesa) 14%, transparent);
-  }
-  [data-pass='true'] [data-state='done'] .oro {
-    background: color-mix(in srgb, var(--ambar) 22%, transparent);
-  }
-
-  /* The path: a dashed line through the circles, solid up to the last crossed door. */
-  .nodo {
-    width: 100%;
-    display: flex;
-    justify-content: center;
-    position: relative;
-    margin: var(--s2) 0 var(--s1);
-  }
-  .nodo::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: calc(-1 * var(--s2));
-    right: 0;
-    height: 2px;
-    background: repeating-linear-gradient(90deg, var(--linea-f) 0 6px, transparent 6px 11px);
-  }
-  .columna:first-child .nodo::before {
-    left: 50%;
-  }
-  .columna:last-child .nodo::before {
-    right: 50%;
-  }
-  [data-state='done'] .nodo::before {
-    background: var(--turquesa);
-  }
-  .circulo {
-    position: relative;
-    z-index: 1;
-    width: 3.25rem;
-    height: 3.25rem;
-    border-radius: 50%;
-    border: 2px solid var(--linea-f);
-    background: var(--superficie);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1rem;
-    font-variant-numeric: tabular-nums;
-    transition:
-      background 0.25s,
-      border-color 0.25s;
-  }
-  .circulo > span:not(.n) {
-    display: none;
-  }
-  [data-state='done'] .circulo {
-    background: var(--turquesa);
-    border-color: var(--turquesa);
-    color: #fff;
-  }
-  [data-state='done'] .circulo .n,
-  [data-state='locked'] .circulo .n,
-  [data-state='fog'] .circulo .n {
-    display: none;
-  }
-  [data-state='done'] .circulo .hecho,
-  [data-state='locked'] .circulo .cerrado,
-  [data-state='fog'] .circulo .niebla {
-    display: inline;
-  }
-  [data-state='current'] .circulo {
-    border-color: var(--turquesa);
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--turquesa) 18%, transparent);
-  }
-  [data-state='locked'] .circulo {
-    border-color: var(--ambar);
-  }
-  [data-state='fog'] .circulo {
-    border-style: dashed;
-    color: var(--texto-2);
-  }
-  .puerta {
-    font-size: 1rem;
-    font-weight: 600;
-    margin: var(--s1) 0 0;
-  }
-  .meta {
-    font-size: 0.75rem;
-    color: var(--texto-2);
-    margin: 0;
-  }
-  .entrar {
-    font-size: 0.8rem;
-    padding-inline: var(--s2);
-    margin-top: var(--s1);
-  }
-  /* `.btn` sets display, so `hidden` needs saying again here: a gated or
-     unbuilt door must stay out of sight and out of the tab order. */
-  .entrar[hidden] {
-    display: none;
-  }
-  .bloqueo,
-  .enniebla {
-    display: none;
-    margin: var(--s1) 0 0;
-    font-size: 0.75rem;
-    color: var(--texto-2);
-  }
-  [data-state='locked'] .bloqueo {
-    display: block;
-    color: var(--ambar);
-  }
-  [data-state='locked'] .entrar {
-    display: none;
-  }
-
-  /* The fog: the door is there; its name and rewards are not, yet. */
-  [data-state='fog'] .enniebla {
-    display: block;
-  }
-  [data-state='fog'] .puerta,
-  [data-state='fog'] .meta,
-  [data-state='fog'] .nombre-botin,
-  [data-state='fog'] .entrar {
-    visibility: hidden;
-  }
-  [data-state='fog'] .caja {
-    border-style: dashed;
-    background: transparent;
-  }
 </style>
