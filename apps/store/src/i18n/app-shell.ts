@@ -16,6 +16,9 @@ import type { CityId, CreateId, YouId } from '../lib/app-nav';
 export interface AppShellMessages {
   /** The first stop of the keyboard: straight to the page. */
   readonly skip: string;
+  /** The opening screen (the first page of a visit): its spoken name, the line
+      it says at 3 s and the notice at 8 s. */
+  readonly opening: { readonly label: string; readonly preparing: string; readonly slow: string };
   /** The left rail's landmark and its navigation. */
   readonly cityRail: string;
   readonly cityNav: string;
@@ -87,6 +90,11 @@ export interface AppShellMessages {
 export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> = {
   es: {
     skip: 'Saltar al contenido',
+    opening: {
+      label: 'Abriendo Numinia',
+      preparing: 'Preparando la plataforma…',
+      slow: 'Tarda más de lo normal. Sigue cargando.',
+    },
     cityRail: 'La ciudad',
     cityNav: 'Lugares de la ciudad',
     youRail: 'Tú',
@@ -168,6 +176,11 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
   },
   en: {
     skip: 'Skip to content',
+    opening: {
+      label: 'Opening Numinia',
+      preparing: 'Getting the platform ready…',
+      slow: 'This is taking longer than usual. Still loading.',
+    },
     cityRail: 'The city',
     cityNav: "The city's places",
     youRail: 'You',
@@ -250,6 +263,11 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
   },
   ja: {
     skip: '本文へスキップ',
+    opening: {
+      label: 'Numinia を開いています',
+      preparing: 'プラットフォームを準備しています…',
+      slow: 'いつもより時間がかかっています。読み込みを続けています。',
+    },
     cityRail: '街',
     cityNav: '街の場所',
     youRail: 'あなた',
@@ -332,6 +350,11 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
   },
   ko: {
     skip: '본문으로 건너뛰기',
+    opening: {
+      label: 'Numinia 여는 중',
+      preparing: '플랫폼을 준비하는 중…',
+      slow: '평소보다 오래 걸리고 있습니다. 계속 불러오는 중입니다.',
+    },
     cityRail: '도시',
     cityNav: '도시의 장소',
     youRail: '나',
@@ -408,6 +431,11 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
   },
   'pt-br': {
     skip: 'Pular para o conteúdo',
+    opening: {
+      label: 'Abrindo a Numinia',
+      preparing: 'Preparando a plataforma…',
+      slow: 'Está demorando mais que o normal. Ainda carregando.',
+    },
     cityRail: 'A cidade',
     cityNav: 'Lugares da cidade',
     youRail: 'Você',

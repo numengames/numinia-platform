@@ -1,0 +1,40 @@
+---
+/**
+ * The opening screen (2026-12-05, from the workshop's «Transiciones» tab):
+ * what you see when the platform opens. The platform's own colour from the
+ * first paint, never white; Khepri and a line that moves only if the page is
+ * not ready at 300 ms, then at least 500 ms in view; a line at 3 s and a
+ * notice at 8 s; it fades into the platform, already in place, in 280 ms.
+ *
+ * Only the first page of a visit shows it. The decision and the timing live
+ * in BaseLayout's head script (it must run before the first paint): this
+ * component is the markup; its rules are styles/opening-screen.css, a
+ * stylesheet of the head, so they are in place before the first paint.
+ * Hidden until that script marks <html data-apertura>, so a page without JS,
+ * a page inside the visit and an automated run never see it.
+ */
+import '../../styles/opening-screen.css';
+import khepri from '@numinia/ui/assets/brand/Khepri_Logo.svg?raw';
+import type { SupportedLocale } from '@numinia/domain';
+import { APP_SHELL_UI } from '../../i18n/app-shell';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const words = APP_SHELL_UI[Astro.props.locale].opening;
+const mark = khepri.slice(khepri.indexOf('<svg'));
+---
+
+<div
+  id="apertura"
+  class="apertura"
+  role="status"
+  aria-label={words.label}
+  data-t3={words.preparing}
+  data-t8={words.slow}
+>
+  <div class="apertura-logo" aria-hidden="true" set:html={mark} />
+  <div class="apertura-linea" aria-hidden="true"></div>
+  <p class="apertura-txt"></p>
+</div>
