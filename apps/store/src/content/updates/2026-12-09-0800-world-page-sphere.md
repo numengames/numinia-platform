@@ -1,2 +1,3 @@
 - UPD — A world's page opens like a community's cover: its name, one line, «Entrar», «Compartir» and «Gestionarlo» on the left, the world in a sphere on the right. The sphere is its cover: there is no picture card under it any more.
 - NEW — On a world's page, whoever runs the city's servers now sees one administration card with the world's server: download it as a zip, stop it, start it or update it, each action signed by their wallet. Who enters, the AIs, the functions and the community's shortcuts share that same card.
+- UPD — «Entrar» on a world's page now takes you in on this same tab, with the button busy while your pass is fetched; if it fails you stay on the page and it says so.

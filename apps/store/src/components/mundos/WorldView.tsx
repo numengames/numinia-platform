@@ -19,7 +19,7 @@ import type { WorldPageMessages } from '../../i18n/mundos';
 import type { WorldsRoomMessages } from '../../i18n/worlds';
 import { fill, readRoles, type DeskRoles } from '../../lib/accounts';
 import { enterersOf, personLabel, shownPeople } from '../../lib/world-people';
-import { enterWorldInTab, loadWorldPage, type PageSheet } from '../../lib/mundos';
+import { enterWorld, loadWorldPage, type PageSheet } from '../../lib/mundos';
 import { PIECES, pieceHref } from '../../lib/panel';
 import { LunaEspera } from '../chrome/LunaEspera';
 import { AiSection } from './AiSection';
@@ -189,19 +189,23 @@ export function WorldView({
   const door = useWorldDoor(worldId, page?.url ?? null, fixture);
 
   /**
-   * Opens a new tab (card t_677de28a) on the click, works out the address
-   * (with the pass for a member) and sends that tab there — the current
-   * tab keeps whatever the person had open; says so when there is none.
+   * «Entrar» goes in this same tab (Pablo, 2026-12-04): works out the
+   * address (with the pass for a member, the guest address otherwise) and
+   * sends the tab there. The button stays busy while the pass is fetched
+   * and after, until the browser has left; when there is no address the
+   * person stays here and the page says so. Coming back (bfcache) resets.
    */
   const enter = useCallback(
     async (fallback: string | null): Promise<void> => {
       setEntering(true);
       setEnterFailed(false);
-      const tab = window.open(fallback ?? undefined, '_blank');
-      if (tab) tab.opener = null;
-      const address = await enterWorldInTab(fetch, worldId, fallback, tab);
-      setEntering(false);
-      if (address === null) setEnterFailed(true);
+      const address = await enterWorld(fetch, worldId, fallback);
+      if (address === null) {
+        setEntering(false);
+        setEnterFailed(true);
+        return;
+      }
+      window.location.assign(address);
     },
     [worldId],
   );
