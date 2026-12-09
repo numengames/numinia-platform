@@ -86,16 +86,38 @@ test('what does not work yet says so: the rail mark and the page banner', async 
   await expect(page.locator('[data-lap-building]')).toContainText('Fase 5');
 });
 
-test('Temporadas: the doors come first, the pass below them', async ({ page }) => {
+test('Temporadas: Session Zero is the entrance, with its four rooms open', async ({ page }) => {
   await page.goto('/es/lap/seasons/');
+  await expect(page.locator('h1:visible')).toContainText('Sesión Cero');
+  await expect(page.locator('[data-season-tab="season-000"].pestana')).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  // Four rooms, each open on its address, and no pass on this tab.
+  await expect(page.locator('[data-season-panel="season-000"] [data-door]')).toHaveCount(4);
+  await expect(page.locator('[data-door="s0-thought"]')).toHaveAttribute('data-state', 'current');
+  await expect(page.locator('[data-door="s0-thought"] a')).toHaveAttribute(
+    'href',
+    '/es/lap/seasons/s0-thought/',
+  );
+  await expect(page.locator('[data-season-pass]')).toBeHidden();
+  // The other season is one tab away, linkable, and the address says which is shown.
+  await page.locator('.pestana[data-season-tab="season-001"]').click();
+  await expect(page).toHaveURL(/\?season=season-001$/);
+  await expect(page.locator('h1:visible')).toContainText('El Despertar del Velo');
+});
+
+test('Temporadas: the doors come first, the pass below them', async ({ page }) => {
+  await page.goto('/es/lap/seasons/?season=season-001');
   const top = async (selector: string): Promise<number> =>
     page
       .locator(selector)
       .first()
       .evaluate((el) => el.getBoundingClientRect().top);
-  const progress = await top('[data-progress]');
-  const doors = await top('.pista');
-  const pass = await top('[data-season-pass]');
+  const panel = '[data-season-panel="season-001"]';
+  const progress = await top(`${panel} [data-progress]`);
+  const doors = await top(`${panel} .pista`);
+  const pass = await top(`${panel} [data-season-pass]`);
   expect(progress).toBeLessThan(doors);
   expect(doors).toBeLessThan(pass);
   await expect(page.locator('[data-progress]')).toHaveText('0 de 8 puertas cruzadas');
@@ -134,6 +156,21 @@ test('A door of the season has its own page, drawn like a world', async ({ page 
   const eighth = page.locator('[data-enter]');
   await expect(eighth).toBeHidden();
   await expect(eighth).not.toHaveAttribute('href', '#');
+});
+
+test('A room of Session Zero opens on its address, with no «En preparación»', async ({ page }) => {
+  await page.goto('/es/lap/seasons/s0-thought/');
+  await expect(page.locator('h1')).toContainText('Umbral del Pensamiento');
+  await expect(page.locator('.mundo-datos')).toContainText('15 minutos');
+  await expect(page.locator('.mundo-datos')).toContainText('Lyra');
+  await expect(page.locator('[data-soon]')).toHaveCount(0);
+  await expect(page.locator('[data-enter]')).toHaveAttribute(
+    'href',
+    'https://v2.oncyber.io/silver_door',
+  );
+  // Both seals, and the four rooms of the season on its road.
+  await expect(page.locator('.botin li')).toHaveCount(2);
+  await expect(page.locator('.mini li')).toHaveCount(4);
 });
 
 test('Estadísticas opens with the city, counted from the register, and «Ahora dentro» live', async ({

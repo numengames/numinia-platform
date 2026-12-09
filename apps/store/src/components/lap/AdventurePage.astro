@@ -15,12 +15,13 @@
  * An adventure is played in a world outside the city's fleet, so there is
  * nothing here to manage: no «Gestionarlo», no machine, no AIs.
  */
-import { SEASON_ONE, rewardOn, type SupportedLocale } from '@numinia/domain';
+import { GUILDS, THRESHOLDS, rewardOn, seasonOfAdventure, type SupportedLocale } from '@numinia/domain';
 import { LAP_UI } from '../../i18n/lap';
 import { MUNDOS_UI } from '../../i18n/mundos';
 import { localeHref } from '../../lib/app-nav';
-import { adventurePath, adventurePlace, doorsInOrder, viewOfDoor } from '../../lib/adventure-page';
+import { adventurePath, adventurePlace, doorsInOrder, isPreparing, viewOfDoor } from '../../lib/adventure-page';
 import { doorStates, NOBODY } from '../../lib/season-progress';
+import { seasonTabHref } from '../../lib/season-tabs';
 import Icon from '../chrome/Icon.astro';
 import LapShell from './LapShell.astro';
 import '../../styles/communities.css';
@@ -38,24 +39,39 @@ const b = t.board;
 const a = b.adventure;
 const share = MUNDOS_UI[locale].page.own;
 const enterWord = MUNDOS_UI[locale].page.enter;
-const season = SEASON_ONE;
+const season = seasonOfAdventure(id);
+if (season === undefined) throw new Error(`No season has the adventure ${id}`);
 const place = adventurePlace(season, id);
 if (place === null) throw new Error(`No adventure ${id} in the season`);
+// Session Zero's thresholds (any order, no pass, two seals) read a little differently.
+const entrance = !season.hasPass;
+const z = b.zero;
+const za = z.adventure;
+const threshold = THRESHOLDS.find((candidate) => candidate.id === place.door.thresholdId);
+const guild = GUILDS.find((candidate) => candidate.id === threshold?.guildId);
 const { door, index, previous, next } = place;
 const doors = doorsInOrder(season);
 const states = doorStates(season, NOBODY);
-const state = states[index] ?? 'current';
-const status = viewOfDoor(door, state);
+// A room with no address yet is «in preparation», not an open door.
+const state = viewOfDoor(door, states[index] ?? 'current');
+const preparing = state === 'preparing';
 const total = doors.length;
 const free = rewardOn(door, 'free');
 const premium = rewardOn(door, 'premium');
 const hrefOf = (target: string): string => localeHref(locale, adventurePath(target));
-const seasonHref = localeHref(locale, '/lap/seasons/');
+const seasonHref = seasonTabHref(localeHref(locale, '/lap/seasons/'), season.id);
+const words = entrance
+  ? { states: za.states, notes: za.notes }
+  : { states: a.states, notes: a.notes };
+const stateWord = (entrance ? za.states : a.states) as Record<string, string>;
+const noteWord = (entrance ? za.notes : a.notes) as Record<string, string>;
 const pageUrl = new URL(hrefOf(door.id), Astro.site ?? Astro.url).href;
 const name = door.name[locale];
-const position = a.position.replace('{i}', String(door.order)).replace('{t}', String(total));
-// Only an open door with a public world that answers links out; the gated one waits for the API.
-const enterHref = door.worldUrl !== null && (status === 'current' || status === 'done') ? door.worldUrl : null;
+const position = (entrance ? za.position : a.position)
+  .replace('{i}', String(door.order))
+  .replace('{t}', String(total));
+// Only an open door with a public world links out; the gated one waits for the API.
+const enterHref = door.worldUrl !== null && (state === 'current' || state === 'done') ? door.worldUrl : null;
 ---
 
 <LapShell locale={locale} current="seasons" title={`${name} — ${season.name[locale]} — Numinia`} description={door.description[locale]}>
@@ -63,15 +79,10 @@ const enterHref = door.worldUrl !== null && (status === 'current' || status === 
     class="aventura"
     data-adventure={door.id}
     data-state={state}
-    data-preparing={door.inPreparation === true ? 'true' : undefined}
-    data-words={JSON.stringify({ states: a.states, notes: a.notes })}
+    data-season={season.id}
+    data-preparing={isPreparing(door) ? 'true' : undefined}
+    data-words={JSON.stringify(words)}
   >
-    <p class="migas mundo-migas">
-      <a href={seasonHref} data-metric="adventure-crumb">{b.eyebrow}</a>
-      {' / '}
-      <span>{name}</span>
-    </p>
-
     <section class="mundo-hero aventura-hero">
       <div class="mh-fondo noche" aria-hidden="true">
         <span class="arco"></span>
@@ -96,9 +107,19 @@ const enterHref = door.worldUrl !== null && (status === 'current' || status === 
           <Icon name="play" size={20} />
           {enterWord}
         </a>
-        <p class="mh-linea" data-note>{a.notes[status]}</p>
+        {
+          preparing && (
+            <p class="en-preparacion" data-soon>
+              <Icon name="hourglass" size={18} />
+              {za.soon}
+            </p>
+          )
+        }
+        <p class="mh-linea" data-note>{noteWord[state]}</p>
         <p class="mh-linea mono">
-          {a.line.replace('{season}', season.name[locale]).replace('{m}', String(door.durationMinutes))}
+          {(preparing ? za.lineSoon : a.line)
+            .replace('{season}', season.name[locale])
+            .replace('{m}', String(door.durationMinutes))}
         </p>
       </div>
     </section>
@@ -106,8 +127,8 @@ const enterHref = door.worldUrl !== null && (status === 'current' || status === 
     <header class="mundo-cabeza">
       <div class="mundo-cabeza-texto">
         <p class="fila chips">
-          <span class="chip" data-state-chip>{a.states[status]}</span>
-          <span class="chip">{a.kind}</span>
+          <span class="chip" data-state-chip>{stateWord[state]}</span>
+          <span class="chip">{entrance ? z.tabZero : a.kind}</span>
           <span class="chip">{position}</span>
         </p>
         <h1 class="display-m">
@@ -116,6 +137,14 @@ const enterHref = door.worldUrl !== null && (status === 'current' || status === 
         </h1>
         <p class="de mundo-lead claro">{door.description[locale]}</p>
         <p class="de mundo-lead velado">{a.fogStory}</p>
+        {
+          entrance && threshold && (
+            <p class="lema-umbral">
+              <span class="etiqueta">{za.facts.motto}</span>
+              <q>{threshold.description[locale]}</q>
+            </p>
+          )
+        }
       </div>
       <div class="fila mundo-actos">
         <button
@@ -139,28 +168,49 @@ const enterHref = door.worldUrl !== null && (status === 'current' || status === 
         <dt class="etiqueta"><Icon name="hourglass" size={14} /> {a.facts.minutes}</dt>
         <dd>{a.minutes.replace('{m}', String(door.durationMinutes))}</dd>
       </div>
-      <div class="dato">
-        <dt class="etiqueta"><Icon name="flame" size={14} /> {a.facts.difficulty}</dt>
-        <dd>
-          <span class="mono" aria-hidden="true">{'●'.repeat(door.difficulty)}{'○'.repeat(5 - door.difficulty)}</span>
-          <span class="solo-lector">{door.difficulty}/5</span>
-        </dd>
-      </div>
-      <div class="dato">
-        <dt class="etiqueta"><Icon name="magnifying-glass" size={14} /> {a.facts.puzzle}</dt>
-        <dd>{b.puzzles[door.puzzle]}</dd>
-      </div>
-      <div class="dato">
-        <dt class="etiqueta"><Icon name="lock-key" size={14} /> {a.facts.enters}</dt>
-        <dd>{door.requiresPass ? a.passOnly : a.everyone}</dd>
-      </div>
+      {
+        entrance ? (
+          <>
+            <div class="dato">
+              <dt class="etiqueta"><Icon name="users-three" size={14} /> {za.facts.guild}</dt>
+              <dd>{guild ? guild.name[locale] : ''}</dd>
+            </div>
+            <div class="dato">
+              <dt class="etiqueta"><Icon name="user-circle" size={14} /> {za.facts.guide}</dt>
+              <dd>{door.guide}</dd>
+            </div>
+            <div class="dato">
+              <dt class="etiqueta"><Icon name="lock-key" size={14} /> {a.facts.enters}</dt>
+              <dd>{za.everyone}</dd>
+            </div>
+          </>
+        ) : (
+          <>
+            <div class="dato">
+              <dt class="etiqueta"><Icon name="flame" size={14} /> {a.facts.difficulty}</dt>
+              <dd>
+                <span class="mono" aria-hidden="true">{'●'.repeat(door.difficulty)}{'○'.repeat(5 - door.difficulty)}</span>
+                <span class="solo-lector">{door.difficulty}/5</span>
+              </dd>
+            </div>
+            <div class="dato">
+              <dt class="etiqueta"><Icon name="magnifying-glass" size={14} /> {a.facts.puzzle}</dt>
+              <dd>{b.puzzles[door.puzzle]}</dd>
+            </div>
+            <div class="dato">
+              <dt class="etiqueta"><Icon name="lock-key" size={14} /> {a.facts.enters}</dt>
+              <dd>{door.requiresPass ? a.passOnly : a.everyone}</dd>
+            </div>
+          </>
+        )
+      }
     </dl>
 
     <div class="mundo-dos">
       <div class="pila">
         <section class="tarjeta botin" aria-labelledby="botin-t">
-          <h2 id="botin-t">{a.loot}</h2>
-          <p class="nota">{a.lootNote}</p>
+          <h2 id="botin-t">{entrance ? za.loot : a.loot}</h2>
+          <p class="nota">{entrance ? za.lootNote : a.lootNote}</p>
           <ul>
             {
               free && (
@@ -168,7 +218,7 @@ const enterHref = door.worldUrl !== null && (status === 'current' || status === 
                   <span class="glifo" aria-hidden="true">◆</span>
                   <div>
                     <p class="b-nombre">
-                      {free.name[locale]} <span class="mono lado">{s.freeTrack}</span>
+                      {free.name[locale]} <span class="mono lado">{entrance ? b.chest : s.freeTrack}</span>
                     </p>
                     <p class="b-desc">{free.description[locale]}</p>
                   </div>
@@ -181,7 +231,7 @@ const enterHref = door.worldUrl !== null && (status === 'current' || status === 
                   <span class="glifo" aria-hidden="true">✦</span>
                   <div>
                     <p class="b-nombre">
-                      {premium.name[locale]} <span class="mono lado">{s.passTrack}</span>
+                      {premium.name[locale]} <span class="mono lado">{entrance ? b.challenge : s.passTrack}</span>
                     </p>
                     <p class="b-desc">{premium.description[locale]}</p>
                   </div>
@@ -193,11 +243,15 @@ const enterHref = door.worldUrl !== null && (status === 'current' || status === 
       </div>
       <div class="pila">
         <nav class="tarjeta ruta" aria-labelledby="ruta-t">
-          <h2 id="ruta-t">{a.season}</h2>
+          <h2 id="ruta-t">{entrance ? za.seasonRoad : a.season}</h2>
           <ol class="mini">
             {
               doors.map((each, i) => (
-                <li data-door={each.id} data-state={states[i]} aria-current={each.id === door.id ? 'page' : undefined}>
+                <li
+                  data-door={each.id}
+                  data-state={viewOfDoor(each, states[i] ?? 'current')}
+                  data-preparing={isPreparing(each) ? '' : undefined}
+                  aria-current={each.id === door.id ? 'page' : undefined}>
                   <a href={hrefOf(each.id)} aria-label={`${each.order} · ${each.name[locale]}`} data-metric="adventure-road">
                     {each.order}
                   </a>
@@ -225,7 +279,7 @@ const enterHref = door.worldUrl !== null && (status === 'current' || status === 
               )
             }
           </div>
-          <a class="todas" href={seasonHref} data-metric="adventure-all">{a.all}</a>
+          <a class="todas" href={seasonHref} data-metric="adventure-all">{entrance ? za.all : a.all}</a>
         </nav>
       </div>
     </div>
@@ -239,10 +293,10 @@ const enterHref = door.worldUrl !== null && (status === 'current' || status === 
     doors: { id: string; state: string }[];
     gated: Record<string, string>;
   }
-  type State = 'done' | 'current' | 'fog' | 'locked';
+  type State = 'done' | 'current' | 'fog' | 'locked' | 'preparing';
   interface Words {
-    states: Record<State | 'preparing', string>;
-    notes: Record<State | 'preparing', string>;
+    states: Record<State, string>;
+    notes: Record<State, string>;
   }
 
   const root = document.querySelector<HTMLElement>('[data-adventure]');
@@ -251,27 +305,32 @@ const enterHref = door.worldUrl !== null && (status === 'current' || status === 
     if (!root) return;
     const words = JSON.parse(root.dataset['words'] ?? 'null') as Words | null;
     for (const { id, state } of p.doors) {
-      root.querySelector<HTMLElement>(`.mini [data-door="${id}"]`)?.setAttribute('data-state', state);
+      const mini = root.querySelector<HTMLElement>(`.mini [data-door="${id}"]`);
+      const miniState = mini?.hasAttribute('data-preparing') && state === 'current' ? 'preparing' : state;
+      mini?.setAttribute('data-state', miniState);
       if (id !== root.dataset['adventure']) continue;
       const now = state as State;
       root.dataset['state'] = now;
-      const open = now === 'current' || now === 'done';
-      // An open door whose world does not answer yet says so and never offers «Entrar».
-      const preparing = open && root.dataset['preparing'] === 'true';
-      const shown = preparing ? 'preparing' : now;
       const chip = root.querySelector('[data-state-chip]');
       const note = root.querySelector('[data-note]');
+      // A room with no address yet stays «in preparation» while it would be open.
+      const gone = root.dataset['preparing'] === 'true';
+      const shown = gone && (now === 'current' || now === 'done') ? 'preparing' : now;
+      root.dataset['state'] = shown;
       if (words && chip) chip.textContent = words.states[shown] ?? chip.textContent;
       if (words && note) note.textContent = words.notes[shown] ?? note.textContent;
       const enter = root.querySelector<HTMLAnchorElement>('[data-enter]');
       if (!enter) continue;
+      const open = now === 'current' || now === 'done';
       const url = enter.dataset['gated'] === 'true' ? p.gated[id] : enter.getAttribute('href');
-      if (open && !preparing && url) enter.href = url;
-      enter.hidden = !(open && !preparing && url);
+      if (open && !gone && url) enter.href = url;
+      enter.hidden = gone || !(open && url);
     }
   }
 
-  void fetch('/api/seasons/progress', { credentials: 'same-origin' })
+  void fetch(`/api/seasons/progress?season=${encodeURIComponent(root?.dataset['season'] ?? '')}`, {
+    credentials: 'same-origin',
+  })
     .then((response) => (response.ok ? (response.json() as Promise<Progress>) : null))
     .then((progress) => {
       if (progress) draw(progress);
@@ -336,6 +395,29 @@ const enterHref = door.worldUrl !== null && (status === 'current' || status === 
     border-bottom: 0;
     border-radius: 999px 999px 0 0;
     background: linear-gradient(to top, rgb(78 156 140 / 0.35), transparent 70%);
+  }
+  /* A room with no address yet: its state, said plainly where the button would be. */
+  .en-preparacion {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    margin: 0;
+    padding: var(--s2) var(--s4);
+    border: 1px dashed var(--brillo);
+    border-radius: var(--radio-completo, 999px);
+    color: var(--crema, #f9ebdc);
+    font-weight: 600;
+  }
+  .lema-umbral {
+    margin: var(--s3) 0 0;
+    max-width: 60ch;
+    color: var(--texto-2);
+  }
+  .lema-umbral .etiqueta {
+    display: block;
+  }
+  .lema-umbral q {
+    font-style: italic;
   }
   .numero {
     position: absolute;
@@ -486,6 +568,10 @@ const enterHref = door.worldUrl !== null && (status === 'current' || status === 
   .mini [data-state='fog'] a {
     border-style: dashed;
     color: var(--texto-2);
+  }
+  .mini [data-state='preparing'] a {
+    border-style: dashed;
+    border-color: var(--verdemar);
   }
   .mini [data-state='locked'] a {
     border-color: var(--ambar);

@@ -7,7 +7,8 @@
  * season pass token.
  *
  * A door is REVEALED (out of the fog) when it is the first one, or when the
- * door before it was crossed. A reward that has not been minted yet cannot be
+ * door before it was crossed — unless the season is crossed in any order
+ * (Session Zero), where every door is revealed. A reward that has not been minted yet cannot be
  * proven, so it never holds a door back: until the season's rewards exist as
  * tokens every door shows, and the fog turns on by itself as they are minted.
  *
@@ -56,7 +57,8 @@ export function doorStates(season: Season, holdings: Holdings): readonly DoorSta
   const doors = [...season.adventures].sort((a, b) => a.order - b.order);
   return doors.map((door, index) => {
     const previous = doors[index - 1];
-    const revealed = previous === undefined || opensNext(previous, holdings);
+    // Session Zero's thresholds are crossed in any order: none waits in the fog.
+    const revealed = season.anyOrder || previous === undefined || opensNext(previous, holdings);
     if (!revealed) return 'fog';
     if (door.requiresPass && !holdings.hasPass) return 'locked';
     return crossed(door, holdings) ? 'done' : 'current';
