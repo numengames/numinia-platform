@@ -1,0 +1,109 @@
+/*
+ * The opening screen's rules (components/chrome/OpeningScreen.astro; the
+ * decision and the timing live in BaseLayout's head script). A stylesheet in
+ * the head blocks the first paint, so these rules are in place before any
+ * pixel is drawn, and they ship once, cached, instead of in every page.
+ * Hidden until the head script marks <html data-apertura>, so a page without
+ * JS, a page inside the visit and an automated run never see it.
+ */
+.apertura {
+  display: none;
+}
+html[data-apertura] .apertura {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: var(--fondo, #14110f);
+  color: var(--texto-2, #c4b5a6);
+  transition: opacity 280ms cubic-bezier(0.4, 0, 1, 1);
+}
+.apertura-logo {
+  width: 64px;
+  height: 64px;
+  color: var(--ambar, #efa517);
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    opacity 260ms var(--ciclo, cubic-bezier(0.2, 0, 0, 1)),
+    transform 260ms var(--ciclo, cubic-bezier(0.2, 0, 0, 1));
+}
+.apertura-logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.apertura-linea {
+  position: relative;
+  width: 132px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--linea-f, #3a332d);
+  opacity: 0;
+  transition: opacity 200ms linear;
+}
+.apertura-linea::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: 2px;
+  background: var(--enlace, #a6dad5);
+  animation: apertura-va 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.apertura-txt {
+  min-height: 1.4em;
+  max-width: 80%;
+  margin: 0;
+  font-size: 0.875rem;
+  text-align: center;
+}
+.apertura-txt.dice {
+  animation: apertura-dice 200ms linear;
+}
+html[data-apertura~='khepri'] .apertura-logo {
+  opacity: 1;
+  transform: none;
+}
+html[data-apertura~='khepri'] .apertura-linea {
+  opacity: 1;
+}
+html[data-apertura~='sale'] .apertura {
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-apertura~='khepri'][data-apertura~='sale'] .apertura-logo {
+  transform: scale(1.06);
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+}
+@keyframes apertura-va {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@keyframes apertura-dice {
+  from {
+    opacity: 0;
+  }
+}
+/* Reduced motion: fades only — no scale, the line stands still. */
+@media (prefers-reduced-motion: reduce) {
+  .apertura-logo,
+  html[data-apertura~='khepri'][data-apertura~='sale'] .apertura-logo {
+    transform: none;
+  }
+  .apertura-linea::after {
+    width: 100%;
+    opacity: 0.5;
+    animation: none;
+  }
+}

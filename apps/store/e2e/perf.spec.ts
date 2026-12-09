@@ -47,7 +47,10 @@ const BUDGETS: readonly Budget[] = [
   { path: '/how-it-works/', totalKB: 420, jsKB: 25, imgKB: 160 },
   // 260→270 on 2026-10-17 (v0.126.0, «Seguir»): the chrome's inline scripts
   // (counters, the bell's dot, follows) ride on every page; /lap/ measured 261KB.
-  { path: '/lap/', totalKB: 270, jsKB: 30, imgKB: 10 },
+  // 270→275 on 2026-12-09 (the opening screen): its head script (~2.4KB), its
+  // markup with Khepri (~1.6KB) and its rules (~2.2KB, in the page stylesheet)
+  // ride on every page, ~6.2KB raw (~2.5KB gzipped); /lap/ measured 272KB.
+  { path: '/lap/', totalKB: 275, jsKB: 30, imgKB: 10 },
   // The book plane pays for its paper: four self-hosted Alegreya faces +
   // Geist + the grain put the cover at ~706KB (measured 2026-08-18), all
   // immutable-cached statics — while the reader itself stays at ~6KB JS.

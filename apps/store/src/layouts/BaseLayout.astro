@@ -20,6 +20,7 @@ import RailTips from '../components/chrome/RailTips.astro';
 import YouCounts from '../components/chrome/YouCounts.astro';
 import ShellFooter from '../components/chrome/ShellFooter.astro';
 import CookieNotice from '../components/chrome/CookieNotice.astro';
+import OpeningScreen from '../components/chrome/OpeningScreen.astro';
 import Starfield from '../components/chrome/Starfield.astro';
 import { APP_SHELL_UI } from '../i18n/app-shell';
 
@@ -117,6 +118,62 @@ const urlFor = (target: SupportedLocale): string =>
         if (hidden === null) hidden = 'codex,portals,loot,stats';
         if (hidden) document.documentElement.dataset.lapHidden = hidden.split(',').join(' ');
       } catch {}
+      /* Opening screen (chrome/OpeningScreen.astro): first page of a visit only. */
+      try {
+        var nv = (performance.getEntriesByType('navigation') || [])[0];
+        var rf = document.referrer ? new URL(document.referrer).origin : '';
+        if (!navigator.webdriver && rf !== location.origin && (!nv || nv.type === 'navigate')) {
+          var de = document.documentElement;
+          var shown = 0;
+          var gone = false;
+          de.dataset.apertura = 'on';
+          var say = function (key) {
+            var e = document.getElementById('apertura');
+            var s = e && e.querySelector('.apertura-txt');
+            if (gone) return;
+            if (!s) return void setTimeout(say, 200, key);
+            s.textContent = e.getAttribute('data-' + key) || '';
+            s.classList.remove('dice');
+            void s.offsetWidth;
+            s.classList.add('dice');
+          };
+          var left = function (ms) {
+            return Math.max(0, ms - performance.now());
+          };
+          var tk = setTimeout(function () {
+            shown = performance.now();
+            de.dataset.apertura = 'on khepri';
+          }, left(300));
+          var t3 = setTimeout(say, left(3000), 't3');
+          var t8 = setTimeout(say, left(8000), 't8');
+          var end = function () {
+            if (gone) return;
+            clearTimeout(tk);
+            setTimeout(
+              function () {
+                gone = true;
+                clearTimeout(t3);
+                clearTimeout(t8);
+                de.dataset.apertura = shown ? 'on khepri sale' : 'on sale';
+                setTimeout(function () {
+                  delete de.dataset.apertura;
+                  var e = document.getElementById('apertura');
+                  if (e) e.remove();
+                }, 300);
+              },
+              shown ? Math.max(0, shown + 500 - performance.now()) : 0,
+            );
+          };
+          var ready = function () {
+            if (document.readyState === 'loading') return;
+            document.removeEventListener('readystatechange', ready);
+            var f = document.fonts && document.fonts.ready;
+            if (!f) return end();
+            Promise.race([f, new Promise(function (r) { setTimeout(r, 1500); })]).then(end, end);
+          };
+          document.addEventListener('readystatechange', ready);
+        }
+      } catch {}
     </script>
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
@@ -145,6 +202,8 @@ const urlFor = (target: SupportedLocale): string =>
     <slot name="head" />
   </head>
   <body>
+    {/* The opening screen: first in the body so it paints with the first bytes. */}
+    <OpeningScreen locale={locale} />
     {/* The first stop of the keyboard: straight past the sidebar to the page. */}
     {
       chrome && (
