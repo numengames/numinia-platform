@@ -9,6 +9,7 @@ import { HOUSE_COMMUNITIES_UI } from '../../i18n/house-communities';
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../chrome/Icon.astro';
+import { LAB_UI } from '../../i18n/lab';
 import { SERVERS_UI } from '../../i18n/servers';
 import { LAP_UI } from '../../i18n/lap';
 import { isUnderConstruction } from '../../lib/lap-sections';
@@ -35,6 +36,7 @@ export type LapSection =
   | 'admin-census'
   | 'admin-communities'
   | 'admin-servers'
+  | 'admin-lab'
   | 'admin-worlds'
   | 'admin-prices'
   | 'admin-settings';
@@ -69,7 +71,8 @@ type IconName =
   | 'users-three'
   | 'planet'
   | 'coins'
-  | 'monitor';
+  | 'monitor'
+  | 'flask';
 const ITEMS: ReadonlyArray<{
   id: LapSection;
   href: string;
@@ -125,6 +128,7 @@ const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon:
   { id: 'admin-worlds', href: `${prefix}/lap/admin/worlds/`, label: t.worlds.title, icon: 'planet' },
   // The till's tariff and the calculator behind it (MIS-184).
   { id: 'admin-prices', href: `${prefix}/lap/admin/prices/`, label: t.prices.title, icon: 'coins' },
+  { id: 'admin-lab', href: `${prefix}/lap/admin/lab/`, label: LAB_UI[locale].title, icon: 'flask' },
 ];
 ---
 

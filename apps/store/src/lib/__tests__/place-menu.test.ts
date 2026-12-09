@@ -217,6 +217,7 @@ describe('a community', () => {
       'house-servers',
       'house-prices',
       'house-assets',
+      'house-lab',
       'house-settings',
     ]);
     // Each room names its ranks, and the place its own name; its settings sit at the foot.

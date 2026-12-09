@@ -41,6 +41,7 @@ export type MenuIcon =
   | 'sign-out'
   | 'chart-bar'
   | 'monitor'
+  | 'flask'
   | 'archive'
   | 'squares-four'
   | 'desktop'
@@ -133,6 +134,7 @@ interface Words {
   readonly assets: string;
   readonly allCommunities: string;
   readonly servers: string;
+  readonly lab: string;
   readonly allWorlds: string;
   readonly createWhat: string;
   readonly aCommunity: string;
@@ -196,6 +198,7 @@ const ES: Words = {
   assets: 'Assets',
   allCommunities: 'Comunidades',
   servers: 'Servidores',
+  lab: 'Laboratorio',
   allWorlds: 'Mundos',
   createWhat: 'Qué quieres crear',
   aCommunity: 'Una comunidad',
@@ -252,6 +255,7 @@ const EN: Words = {
   assets: 'Assets',
   allCommunities: 'Communities',
   servers: 'Servers',
+  lab: 'Lab',
   allWorlds: 'Worlds',
   createWhat: 'What to create',
   aCommunity: 'A community',
@@ -370,6 +374,8 @@ function houseItems(w: Words): readonly MenuItem[] {
     item('house-assets', '/lap/admin/assets/', 'package', w.assets, 'house', {
       ranks: 'archon oracle',
     }),
+    // The laboratory: the test world and the engine under test, for the Oracle (2026-12-09).
+    item('house-lab', '/lap/admin/lab/', 'flask', w.lab, 'house', { ranks: 'oracle' }),
     // The platform's own settings at the foot, as a community's and an account's (2026-12-03).
     {
       id: 'house-settings',

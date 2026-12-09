@@ -1,0 +1,158 @@
+---
+/**
+ * The laboratory's room: where the test world and the engine under test are
+ * read, and the door to the lab's own tool. The page is static; everything it
+ * shows comes from the session-gated endpoint (/api/admin/lab), which only an
+ * Oracle passes. It reads and opens; it starts and stops nothing.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { LAB_UI } from '../../../i18n/lab';
+import Icon from '../../chrome/Icon.astro';
+import LapShell from '../LapShell.astro';
+import '../../../styles/communities.css';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+const w = LAB_UI[locale];
+const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
+---
+
+<LapShell locale={locale} current="admin-lab" title={`${w.title} — LAP — Numinia`} description={w.intro}>
+  <header class="cabecera">
+    <h1>{w.title}</h1>
+    <p class="intro">{w.intro}</p>
+  </header>
+  <div data-lab-room>
+    <p class="small texto-2" data-lab-note aria-live="polite">{w.reading}</p>
+    <section class="tarjeta lab-tarjeta" data-lab-down hidden>
+      <p>{w.down}</p>
+      <p class="small texto-2">{w.downAddress}: <code data-lab-origin></code></p>
+    </section>
+    <section class="tarjeta lab-tarjeta" aria-labelledby="lab-world-t" data-lab-up hidden>
+      <h2 class="lab-h2" id="lab-world-t">{w.worldTitle}</h2>
+      <dl class="lab-datos">
+        <div>
+          <dt>{w.worldName}</dt>
+          <dd data-lab-name></dd>
+        </div>
+        <div>
+          <dt>{w.worldState}</dt>
+          <dd><span class="chip" data-lab-state></span></dd>
+        </div>
+        <div>
+          <dt>{w.engine}</dt>
+          <dd data-lab-engine></dd>
+        </div>
+        <div>
+          <dt>{w.session}</dt>
+          <dd data-lab-session></dd>
+        </div>
+      </dl>
+      <p class="lab-acciones">
+        <a
+          class="btn btn-primario"
+          href="#"
+          target="_blank"
+          rel="noopener"
+          data-lab-open
+          data-metric="lab-open"
+          aria-label={`${w.openLab} (${w.newTab})`}
+        >
+          <Icon name="arrow-square-out" size={16} />
+          {w.openLab}
+        </a>
+        <a
+          class="btn btn-fantasma"
+          href="#"
+          target="_blank"
+          rel="noopener"
+          data-lab-enter
+          data-metric="lab-enter-world"
+          aria-label={`${w.enterWorld} (${w.newTab})`}
+          hidden
+        >
+          <Icon name="arrow-square-out" size={16} />
+          {w.enterWorld}
+        </a>
+      </p>
+    </section>
+  </div>
+  <script is:inline type="application/json" data-lab-words set:html={json(w)} />
+  <script>
+    import { startLabRoom } from '../../../scripts/lab-room';
+    startLabRoom();
+  </script>
+</LapShell>
+
+<style>
+  [data-lab-room] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+    max-width: 65ch;
+  }
+  [data-lab-room] [hidden] {
+    display: none !important;
+  }
+  .lab-tarjeta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    min-width: 0;
+  }
+  .lab-tarjeta p {
+    margin: 0;
+  }
+  .lab-h2 {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+  .lab-datos {
+    display: grid;
+    gap: var(--s3);
+    margin: 0;
+  }
+  .lab-datos > div {
+    display: grid;
+    grid-template-columns: minmax(7rem, 1fr) 3fr;
+    gap: var(--s3);
+    align-items: baseline;
+  }
+  .lab-datos dt {
+    color: var(--texto-2);
+    font-size: 0.875rem;
+  }
+  .lab-datos dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .lab-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3);
+  }
+  .cabecera {
+    margin-bottom: var(--s5);
+  }
+  h1 {
+    font-size: 2.074rem;
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    margin: 0 0 var(--s2);
+  }
+  .intro {
+    color: var(--texto-2);
+    max-width: 65ch;
+    line-height: 1.55;
+    margin: 0;
+  }
+  @media (max-width: 480px) {
+    .lab-datos > div {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+  }
+</style>
