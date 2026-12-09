@@ -26,6 +26,7 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createSessionToken } from '@numinia/auth';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { takeAnAddress } from './support/own-address';
 import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
 
 const ORACLE = `0x${'ab'.repeat(20)}`;
@@ -129,6 +130,10 @@ async function axe(page: Page): Promise<string[]> {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   return results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`);
 }
+
+test.beforeEach(async ({ context }, testInfo) => {
+  await takeAnAddress(context, testInfo.parallelIndex);
+});
 
 test('signed out, Saldo and the panel ask you to sign in and show no figure', async ({ page }) => {
   await page.goto(`${origin}/es/saldo/`);

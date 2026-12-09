@@ -11,6 +11,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { takeAnAddress } from './support/own-address';
 import { createThirdwebClient } from 'thirdweb';
 import { verifyEOASignature } from 'thirdweb/auth';
 import { privateKeyToAccount } from 'thirdweb/wallets';
@@ -198,6 +199,10 @@ async function giveFromTable(page: Page, roleId: string): Promise<void> {
   await other(page).getByRole('combobox').selectOption(roleId);
   await other(page).locator('[data-metric="panel-member-role-give"]').click();
 }
+
+test.beforeEach(async ({ context }, testInfo) => {
+  await takeAnAddress(context, testInfo.parallelIndex);
+});
 
 test('gives and takes a role from the table, then reads the log', async ({ page }) => {
   const posted = await signedIn(page);

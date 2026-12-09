@@ -16,6 +16,7 @@
 import { createHash } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { takeAnAddress } from './support/own-address';
 
 const ME = '0x42e6000000000000000000000000000000ca26';
 
@@ -104,6 +105,10 @@ async function shot(page: Page, name: string): Promise<void> {
   const dir = process.env['SHOTS_DIR'];
   if (dir) await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true });
 }
+
+test.beforeEach(async ({ context }, testInfo) => {
+  await takeAnAddress(context, testInfo.parallelIndex);
+});
 
 test.describe('the panel’s «Encuentros»', () => {
   test('is a link in the rail now, and leads to its own page with the organization kept', async ({

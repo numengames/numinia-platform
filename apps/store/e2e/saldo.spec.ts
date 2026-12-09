@@ -12,6 +12,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { takeAnAddress } from './support/own-address';
 
 const WALLET = '0x42e6000000000000000000000000000000ca26';
 const OTHER = '0x' + 'cd'.repeat(20);
@@ -110,6 +111,10 @@ async function signedIn(page: Page, access: object | null = null): Promise<strin
   });
   return posted;
 }
+
+test.beforeEach(async ({ context }, testInfo) => {
+  await takeAnAddress(context, testInfo.parallelIndex);
+});
 
 test('without a session Saldo asks you to sign in and comes back here', async ({ page }) => {
   await page.goto('/es/saldo/');

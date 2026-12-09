@@ -16,6 +16,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { takeAnAddress } from './support/own-address';
 
 const ME = '0x42e6000000000000000000000000000000ca26';
 const LUCIA = `0x${'a1'.repeat(20)}`;
@@ -366,6 +367,10 @@ async function menuAction(card: Locator, action: 'disconnect' | 'renew' | 'remov
 }
 const list = (page: Page) => page.locator('[data-agentes-list]');
 const NOTICE = 'Los cambios llegan a los mundos en unos 10 minutos como máximo.';
+
+test.beforeEach(async ({ context }, testInfo) => {
+  await takeAnAddress(context, testInfo.parallelIndex);
+});
 
 test.describe('Agentes — the list', () => {
   test('is a piece of the rail, kept by the organization, with its title and the notice', async ({

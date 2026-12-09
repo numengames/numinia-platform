@@ -10,6 +10,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { takeAnAddress } from './support/own-address';
 
 const ME = '0x42e6000000000000000000000000000000ca26';
 const LUCIA = `0x${'a1'.repeat(20)}`;
@@ -143,6 +144,10 @@ async function narrowTo(page: Page, filter: string): Promise<void> {
   }
   await bar(page).locator(filter).click();
 }
+
+test.beforeEach(async ({ context }, testInfo) => {
+  await takeAnAddress(context, testInfo.parallelIndex);
+});
 
 test.describe('Miembros (the line «gente»)', () => {
   test('is one screen: a bar and the people, a card each, with no group and no tab', async ({

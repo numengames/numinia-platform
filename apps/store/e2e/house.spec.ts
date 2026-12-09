@@ -23,6 +23,7 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createSessionToken } from '@numinia/auth';
 import { expect, test, type BrowserContext } from '@playwright/test';
+import { takeAnAddress } from './support/own-address';
 import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
 
 const ORACLE = `0x${'ab'.repeat(20)}`;
@@ -106,6 +107,10 @@ async function signIn(context: BrowserContext, wallet: string, rank: 'oracle' | 
   );
   await context.addCookies([{ name: 'numinia_session', value, url: origin }]);
 }
+
+test.beforeEach(async ({ context }, testInfo) => {
+  await takeAnAddress(context, testInfo.parallelIndex);
+});
 
 test('without a session Miembros asks you to sign in, and the API says nobody', async ({
   page,

@@ -12,6 +12,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { takeAnAddress } from './support/own-address';
 
 const ME = '0x42e6000000000000000000000000000000ca26';
 const OWNER = `0x${'0a'.repeat(20)}`;
@@ -318,6 +319,10 @@ async function roles(page: Page): Promise<void> {
   await open(page, `/es/panel/roles/?org=${GAMES.id}`);
   await expect(page.locator('[data-roles-list] [data-role]').first()).toBeVisible();
 }
+
+test.beforeEach(async ({ context }, testInfo) => {
+  await takeAnAddress(context, testInfo.parallelIndex);
+});
 
 test.describe('the rail', () => {
   test('seven pieces: the people are one line («Miembros»); it stays lit and Roles is a tab of Ajustes', async ({
