@@ -742,3 +742,271 @@
     padding: var(--s4);
   }
 }
+
+/* ---- A world's profile («ficha de mundo»): subtitle, motto, summary, tabs, panels ----
+   Only the classes the platform already has (tarjeta, chip, etiqueta, mundo-dos); these rules
+   are the few things they do not say. Secondary words are --texto-2 (AA on a card). */
+.mundo-subtitulo {
+  margin: var(--s1) 0 0;
+  font-size: 1.25rem;
+  color: var(--texto-2);
+  overflow-wrap: anywhere;
+}
+.mundo-lema {
+  margin: var(--s3) 0 0;
+  padding-inline-start: var(--s3);
+  border-inline-start: 2px solid var(--ambar);
+  max-width: 44rem;
+  font-style: italic;
+  color: var(--texto-2);
+  overflow-wrap: anywhere;
+}
+.mundo-marca {
+  margin-inline-start: 2px;
+  font-size: 0.7em;
+}
+.mundo-nota {
+  margin: calc(-1 * var(--s2)) 0 var(--s4);
+  font-size: 0.8125rem;
+  color: var(--texto-2);
+}
+.mundo-propuesta {
+  color: var(--texto-2);
+  font-size: 0.875rem;
+}
+.mundo-resumen {
+  margin-bottom: var(--s4);
+}
+.mundo-reto-texto {
+  margin: 0 0 var(--s3);
+  max-width: 46rem;
+  overflow-wrap: anywhere;
+}
+.mundo-mecanicas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The seals: one round mark, the name, its label, what it asks. */
+.mundo-sellos {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mundo-sellos li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  min-width: 0;
+}
+.mundo-sello {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--ambar) 55%, transparent);
+  color: var(--ambar);
+}
+.mundo-sello-texto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  min-width: 0;
+}
+.mundo-sello-texto b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.mundo-sello-nota {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  color: var(--texto-2);
+}
+
+/* «Tu huella»: the block is drawn hidden and shown once the progress answer is in; each state
+   shows only its own words. */
+.mundo-huella[hidden] {
+  display: none;
+}
+.mundo-huella-puerta {
+  margin: 0 0 var(--s3);
+}
+.mundo-huella h3 {
+  margin: 0 0 var(--s2);
+}
+.mundo-huella [data-state='unknown'] [data-when],
+.mundo-huella [data-state='yes'] [data-when='no'],
+.mundo-huella [data-state='no'] [data-when='yes'] {
+  display: none;
+}
+
+/* The tabs: a strip that scrolls sideways on a phone; with no script it stays hidden and every
+   panel shows, stacked. */
+.mundo-pestanas {
+  display: flex;
+  gap: var(--s1);
+  margin: 0 0 var(--s4);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--linea);
+}
+.mundo-pestanas[hidden] {
+  display: none;
+}
+.mundo-pestanas button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--s4);
+  margin-bottom: -1px;
+  font: inherit;
+  color: var(--texto-2);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mundo-pestanas button:hover {
+  color: var(--texto);
+}
+.mundo-pestanas button[aria-selected='true'] {
+  color: var(--texto);
+  border-bottom-color: var(--enlace);
+}
+.mundo-pestanas button:focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: -2px;
+  border-radius: var(--radio-control);
+}
+[data-world-panel][data-off] {
+  display: none;
+}
+[data-world-panel]:focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: 2px;
+}
+.mundo-panel {
+  margin-bottom: var(--s4);
+}
+.mundo-panel h2 {
+  margin: 0 0 var(--s3);
+  font-size: 1.1rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* Specs: a label and its value per row, a hairline between rows. */
+.mundo-specs {
+  display: grid;
+  margin: 0;
+}
+.mundo-specs > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr);
+  gap: var(--s1) var(--s4);
+  align-items: baseline;
+  padding: var(--s3) 0;
+  border-top: 1px solid var(--linea);
+}
+.mundo-specs > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.mundo-specs dt,
+.mundo-specs dd {
+  margin: 0;
+  min-width: 0;
+}
+.mundo-specs dd {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 40rem) {
+  .mundo-specs > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.mundo-perfil {
+  display: grid;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+.mundo-perfil h3 {
+  margin: 0;
+}
+.mundo-barras {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mundo-barras li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) auto;
+  gap: var(--s4);
+  align-items: center;
+}
+.mundo-barra {
+  display: inline-flex;
+  gap: 4px;
+}
+.mundo-barra i {
+  width: 28px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--linea-f);
+}
+.mundo-barra i[data-on] {
+  background: var(--enlace);
+}
+@media (max-width: 40rem) {
+  .mundo-barras li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s3);
+  }
+}
+
+.mundo-cnx-puerta {
+  margin: 0 0 var(--s3);
+}
+.mundo-panel h3.etiqueta {
+  margin: 0 0 var(--s2);
+}
+.mundo-puertas {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mundo-puertas a {
+  overflow-wrap: anywhere;
+}
+
+/* «Ficha del mundo», in the administration card: the path, what is missing. */
+.mundo-ficha-ruta {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px var(--s2);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  background: var(--fondo);
+  border: 1px solid var(--linea-f);
+  border-radius: var(--radio-control);
+}
+.mundo-ficha-falta {
+  display: grid;
+  gap: var(--s1);
+  margin: 0;
+  padding-inline-start: var(--s5);
+}

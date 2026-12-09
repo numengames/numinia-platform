@@ -1,0 +1,5 @@
+- NEW — A world with a profile shows it on its page: subtitle, collection chip («Session Zero · Exegetes»), the motto, the quick panel (duration, difficulty — marked when it is only proposed — and type of experience), the challenge with its main mechanics, and the featured seals.
+- NEW — The page of a world with a profile gains tabs (Description, Experience, Knowledge, Rewards, Community, Connections), only those with something to say; the arrow keys, Home and End move between them and the address keeps the tab. Without script every section shows, stacked. A world without a profile is unchanged.
+- NEW — «Your footprint in this world» (Rewards): when signed in, whether you crossed the threshold and which of its seals you hold. Nothing is shown signed out.
+- NEW — The people who run a world see a read-only «World profile» card in its administration: where the profile lives and what is missing to publish it.
+- FIX — A world's page carries its real name («Threshold of Thought») when the index had only its id to read.

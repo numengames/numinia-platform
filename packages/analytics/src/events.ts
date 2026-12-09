@@ -228,6 +228,11 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `worlds-card-title`, `worlds-card-community`, `worlds-crumb`; a world's
 //   page: no crumb of its own now (the shell's one trail, below).
 // - The Bazar: `bazaar-community-shelf` (a community's chip).
+// ---- A world's profile on its page (2026-12-09): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`. `world-tab` (a tab of the
+// world's page: Descripción, Experiencia, Conocimiento, Recompensas, Comunidad, Conexiones),
+// `world-connection-door` (a link from «Conexiones» to another door of the season). The
+// «Ficha del mundo» card of the people who run the world is read-only: nothing to click.
 // ---- A door's world page (2026-12-09): its data-metric id ----
 // No new event and no new prop: it travels as `cta_click.metricId`. `adventure-world`: the link
 // «Ver el mundo» on a Session Zero door's own page (/lap/seasons/<door>/), to the world's page

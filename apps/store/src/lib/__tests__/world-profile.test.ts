@@ -7,10 +7,16 @@ import {
   PROFILE_FILE,
   parseWorldProfile,
   pickProfile,
+  TAB_HASH,
+  profileGaps,
   profileKey,
   profilePath,
   profileView,
   profilesFrom,
+  tabAfterKey,
+  tabFromHash,
+  tabHash,
+  worldPageName,
   type DomainData,
   type WorldProfile,
 } from '../world-profile';
@@ -534,3 +540,105 @@ describe('profileView: the other parts a profile can hold', () => {
 function n(text: string) {
   return { es: text, en: text, ja: text, ko: text, 'pt-br': text };
 }
+
+describe('the description tab', () => {
+  it('is left out when the archive has no description text', () => {
+    const v = profileView(FIRST, TAXONOMIES, DOMAIN, 'es', { description: false });
+    expect(v.tabs).toEqual(['experience', 'rewards', 'community', 'connections']);
+    expect(profileView(FIRST, TAXONOMIES, DOMAIN, 'es', { description: true }).tabs[0]).toBe(
+      'description',
+    );
+  });
+});
+
+describe('worldPageName', () => {
+  it('keeps the name the index’s card carries', () => {
+    expect(worldPageName('Numen Portfolio', 'Another', 'portfolio')).toBe('Numen Portfolio');
+    expect(worldPageName('Threshold of Thought', null, 'threshold-of-thought')).toBe(
+      'Threshold of Thought',
+    );
+  });
+
+  it('takes the description’s title when the card only read the id as words', () => {
+    expect(
+      worldPageName('Threshold Of Thought', 'Threshold of Thought', 'threshold-of-thought'),
+    ).toBe('Threshold of Thought');
+    expect(worldPageName(null, ' Threshold of Thought ', 'threshold-of-thought')).toBe(
+      'Threshold of Thought',
+    );
+  });
+
+  it('reads the id as words when nothing else names the world', () => {
+    expect(worldPageName(null, null, 'threshold-of-thought')).toBe('Threshold Of Thought');
+    expect(worldPageName('Threshold Of Thought', '  ', 'threshold-of-thought')).toBe(
+      'Threshold Of Thought',
+    );
+    expect(worldPageName(null, '', 'portfolio')).toBe('Portfolio');
+  });
+});
+
+describe('profileGaps', () => {
+  const seen = { cover: true, synopsis: true };
+
+  it('lists everything a world with no profile lacks, in the card’s order', () => {
+    expect(profileGaps(null, { cover: false, synopsis: false })).toEqual([
+      'cover',
+      'synopsis',
+      'type',
+      'adventure',
+    ]);
+  });
+
+  it('lists nothing for a complete profile', () => {
+    expect(profileGaps(FIRST, seen)).toEqual([]);
+  });
+
+  it('wants a type, and an adventure or the explicit «none»', () => {
+    expect(profileGaps(profile({ adventure: 's0-thought' }), seen)).toEqual(['type']);
+    expect(profileGaps(profile({ worldType: 'adventure' }), seen)).toEqual(['adventure']);
+    expect(profileGaps(profile({ worldType: 'adventure', noAdventure: true }), seen)).toEqual([]);
+  });
+
+  it('asks for the cover and the synopsis the page could not find', () => {
+    expect(profileGaps(FIRST, { cover: false, synopsis: true })).toEqual(['cover']);
+    expect(profileGaps(FIRST, { cover: true, synopsis: false })).toEqual(['synopsis']);
+  });
+});
+
+describe('the tabs’ hash and keys', () => {
+  const tabs = ['description', 'experience', 'rewards'];
+
+  it('keeps a tab in the hash', () => {
+    expect(TAB_HASH).toBe('#tab-');
+    expect(tabHash('rewards')).toBe('#tab-rewards');
+    expect(tabFromHash('#tab-rewards', tabs)).toBe('rewards');
+  });
+
+  it('falls back to the first tab for a hash that names none of them', () => {
+    expect(tabFromHash('', tabs)).toBe('description');
+    expect(tabFromHash('#mundo-admin', tabs)).toBe('description');
+    expect(tabFromHash('#tab-knowledge', tabs)).toBe('description');
+    expect(tabFromHash('#tab-rewards', [])).toBeNull();
+  });
+
+  it('moves with the arrows, wrapping, and Home and End', () => {
+    expect(tabAfterKey(tabs, 'description', 'ArrowRight')).toBe('experience');
+    expect(tabAfterKey(tabs, 'rewards', 'ArrowRight')).toBe('description');
+    expect(tabAfterKey(tabs, 'experience', 'ArrowLeft')).toBe('description');
+    expect(tabAfterKey(tabs, 'description', 'ArrowLeft')).toBe('rewards');
+    expect(tabAfterKey(tabs, 'experience', 'Home')).toBe('description');
+    expect(tabAfterKey(tabs, 'experience', 'End')).toBe('rewards');
+  });
+
+  it('swaps the arrows on a right-to-left page', () => {
+    expect(tabAfterKey(tabs, 'experience', 'ArrowRight', true)).toBe('description');
+    expect(tabAfterKey(tabs, 'experience', 'ArrowLeft', true)).toBe('rewards');
+  });
+
+  it('leaves every other key, and an unknown tab, to the browser', () => {
+    expect(tabAfterKey(tabs, 'experience', 'Enter')).toBeNull();
+    expect(tabAfterKey(tabs, 'experience', 'ArrowDown')).toBeNull();
+    expect(tabAfterKey(tabs, 'nope', 'ArrowRight')).toBeNull();
+    expect(tabAfterKey([], 'x', 'Home')).toBeNull();
+  });
+});

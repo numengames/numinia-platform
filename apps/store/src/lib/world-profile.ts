@@ -43,6 +43,7 @@ import {
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { worldFolder } from './world-description';
+import { readableWorldName } from './world-index';
 import {
   TAXONOMY_ID,
   difficultyLabel,
@@ -273,6 +274,8 @@ export interface ProfileView {
 export interface ProfileViewOptions {
   /** Whether the community tab has anything to draw (encounters, the community card). Default: yes. */
   readonly community?: boolean;
+  /** Whether the archive's description has text to draw in the first tab. Default: yes. */
+  readonly description?: boolean;
 }
 
 const pairText = (value: { readonly es: string; readonly en: string }, locale: SupportedLocale) =>
@@ -455,7 +458,8 @@ export function profileView(
             })),
         };
 
-  const tabs: TabId[] = ['description'];
+  const tabs: TabId[] = [];
+  if (options.description !== false) tabs.push('description');
   if (experience !== null) tabs.push('experience');
   if (knowledge !== null) tabs.push('knowledge');
   if (rewards.length > 0) tabs.push('rewards');
@@ -479,4 +483,78 @@ export function profileView(
     connection,
     tabs,
   };
+}
+
+// ---- The page around the profile ---------------------------------------------
+
+/**
+ * The name the page carries. The index's card says the name the world states of itself; a world
+ * that states none (it is off, or has not said) gets its id read as words there, which is not a
+ * name — then the title of the description the community keeps is the better one.
+ */
+export function worldPageName(
+  cardName: string | null,
+  descriptionTitle: string | null,
+  worldId: string,
+): string {
+  const asWords = readableWorldName(worldId);
+  const title = descriptionTitle === null ? '' : descriptionTitle.trim();
+  if (cardName !== null && (cardName !== asWords || title === '')) return cardName;
+  return title === '' ? asWords : title;
+}
+
+/** What a manager is told is missing before the profile can be published. */
+export type ProfileGap = 'cover' | 'synopsis' | 'type' | 'adventure';
+
+/**
+ * The publishable fields the world still lacks, in the order the card lists them: a cover, a
+ * synopsis (the description), a world type, and an adventure — or the profile saying outright
+ * that the world has none. A world with no profile file lacks the last two for sure.
+ */
+export function profileGaps(
+  profile: WorldProfile | null,
+  seen: { readonly cover: boolean; readonly synopsis: boolean },
+): readonly ProfileGap[] {
+  const gaps: ProfileGap[] = [];
+  if (!seen.cover) gaps.push('cover');
+  if (!seen.synopsis) gaps.push('synopsis');
+  if (profile?.worldType === undefined) gaps.push('type');
+  if (profile?.adventure === undefined && profile?.noAdventure !== true) gaps.push('adventure');
+  return gaps;
+}
+
+// ---- The tabs ----------------------------------------------------------------
+
+/** The prefix of a tab's hash: `#tab-rewards`. */
+export const TAB_HASH = '#tab-';
+
+/** The hash that keeps `tab` through a reload. */
+export const tabHash = (tab: string): string => `${TAB_HASH}${tab}`;
+
+/** The tab a hash names among `tabs`, else the first one; null when there are no tabs. */
+export function tabFromHash(hash: string, tabs: readonly string[]): string | null {
+  const named = hash.startsWith(TAB_HASH) ? hash.slice(TAB_HASH.length) : '';
+  return tabs.find((tab) => tab === named) ?? tabs[0] ?? null;
+}
+
+/**
+ * The tab a key moves to from `current`, or null when the key is not a tab key (the browser
+ * keeps it): arrows go to the neighbour and wrap, Home and End to the ends. A right-to-left
+ * page swaps the arrows.
+ */
+export function tabAfterKey(
+  tabs: readonly string[],
+  current: string,
+  key: string,
+  rtl = false,
+): string | null {
+  const at = tabs.indexOf(current);
+  if (at < 0 || tabs.length === 0) return null;
+  const last = tabs.length - 1;
+  const step = (by: number): string => tabs[(at + by + tabs.length) % tabs.length] as string;
+  if (key === 'Home') return tabs[0] as string;
+  if (key === 'End') return tabs[last] as string;
+  if (key === 'ArrowRight') return step(rtl ? -1 : 1);
+  if (key === 'ArrowLeft') return step(rtl ? 1 : -1);
+  return null;
 }

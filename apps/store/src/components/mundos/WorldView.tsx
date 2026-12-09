@@ -16,7 +16,9 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { SupportedLocale } from '@numinia/domain';
 import type { WorldPageMessages } from '../../i18n/mundos';
+import type { WorldProfileWords } from '../../i18n/world-profile';
 import type { WorldsRoomMessages } from '../../i18n/worlds';
+import type { ProfileGap } from '../../lib/world-profile';
 import { fill, readRoles, type DeskRoles } from '../../lib/accounts';
 import { enterersOf, personLabel, shownPeople } from '../../lib/world-people';
 import { enterWorld, loadWorldPage, type PageSheet } from '../../lib/mundos';
@@ -28,6 +30,61 @@ import { useWorldDoor } from './use-world-door';
 import { WorldServer } from './WorldServer';
 
 type Read = { readonly at: 'loading' } | PageSheet;
+
+/** What the «Ficha del mundo» card says: where the profile lives and what it lacks. */
+export interface ProfileCard {
+  /** `worlds/<id>/profile.yaml`, in the community's archive. */
+  readonly path: string;
+  readonly hasProfile: boolean;
+  readonly gaps: readonly ProfileGap[];
+  /** The community that keeps the archive, when the register knows it. */
+  readonly community: string | null;
+  readonly words: WorldProfileWords['manage'];
+}
+
+/** «Ficha del mundo», read-only, for whoever runs the world: where the profile lives, what it still lacks. */
+function ProfileSection({ card }: { readonly card: ProfileCard }) {
+  const { words } = card;
+  return (
+    <section
+      className="mundo-gestion-parte mundo-ficha"
+      aria-labelledby="mundo-ficha-t"
+      data-world-profile-card
+    >
+      <h3 id="mundo-ficha-t">{words.title}</h3>
+      <p className="saldo-nota">
+        {card.community === null
+          ? words.whereNoCommunity
+          : fill(words.where, { x: card.community })}
+      </p>
+      <p>
+        <code className="mundo-ficha-ruta" data-world-profile-path>
+          {card.path}
+        </code>
+      </p>
+      {!card.hasProfile && (
+        <p className="saldo-nota" data-world-profile-none>
+          {words.noProfile}
+        </p>
+      )}
+      {card.gaps.length === 0 ? (
+        <p data-world-profile-complete>{words.complete}</p>
+      ) : (
+        <>
+          <p className="saldo-nota">{words.missing}</p>
+          <ul className="mundo-ficha-falta" data-world-profile-gaps>
+            {card.gaps.map((gap) => (
+              <li key={gap} data-world-profile-gap={gap}>
+                {words.gaps[gap]}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="saldo-nota">{words.readOnly}</p>
+    </section>
+  );
+}
 
 /** The panel's pieces the administration block leads to, in the order it draws them. */
 const MANAGE_PIECES = ['venues', 'members', 'balance'] as const;
@@ -143,6 +200,7 @@ export function WorldView({
   room,
   roomHref,
   sessionHref,
+  profile,
 }: {
   readonly worldId: string;
   readonly locale: SupportedLocale;
@@ -159,6 +217,8 @@ export function WorldView({
   readonly roomHref: string;
   /** Where a wallet the room cannot find is connected again. */
   readonly sessionHref: string;
+  /** «Ficha del mundo»: drawn for the people who run the world. */
+  readonly profile: ProfileCard;
 }) {
   const [read, setRead] = useState<Read>({ at: 'loading' });
   const [entering, setEntering] = useState(false);
@@ -351,6 +411,7 @@ export function WorldView({
             aiFailures={words.ai.failures}
             retryLabel={words.retry}
           />
+          <ProfileSection card={profile} />
           <section className="mundo-gestion-parte" aria-labelledby="mundo-atajos-t">
             <h3 id="mundo-atajos-t">{words.manage.shortcuts}</h3>
             <ul className="mundo-enlaces">

@@ -1,8 +1,8 @@
 ---
 title: Threshold of Thought
 card:
-  es: El primer umbral de la Sesión Cero: la sala de los Exégetas, con Lyra y un mural por ordenar.
-  en: The first threshold of Session Zero: the Exegetes' room, with Lyra and a mural to put in order.
+  es: "El primer umbral de la Sesión Cero: la sala de los Exégetas, con Lyra y un mural por ordenar."
+  en: "The first threshold of Session Zero: the Exegetes' room, with Lyra and a mural to put in order."
 updated: 2026-12-09
 ---
 
