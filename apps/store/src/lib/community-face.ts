@@ -322,6 +322,7 @@ function emptyBase(card: DeskCommunityCard): Community {
     model: undefined,
     weekly: [],
     sede: undefined,
+    worlds: [],
     homeInProgress: false,
     home: undefined,
     archive: undefined,

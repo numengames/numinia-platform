@@ -774,6 +774,25 @@ describe('the app shell pages (v0.83.0)', () => {
     expect(community().sede).toBeUndefined();
   });
 
+  it('reads the worlds of a community as fleet ids, each once, with a name only when it gives one', () => {
+    expect(community().worlds).toEqual([]);
+    expect(
+      community({ worlds: ['p2', { world: 'lemuria-academy', name: 'Lemuria Academy' }] }).worlds,
+    ).toEqual([
+      { world: 'p2', name: undefined },
+      { world: 'lemuria-academy', name: { en: 'Lemuria Academy', es: 'Lemuria Academy' } },
+    ]);
+    expect(
+      community({ worlds: [{ world: 'vic', name: { en: 'The Hall', es: 'La Sala' } }] }).worlds[0]
+        ?.name,
+    ).toEqual({ en: 'The Hall', es: 'La Sala' });
+    expect(() => community({ worlds: 'vic' })).toThrow(/must be a list/);
+    expect(() => community({ worlds: [7] })).toThrow(/expected a mapping/);
+    expect(() => community({ worlds: [{ name: 'x' }] })).toThrow(/"world"/);
+    expect(() => community({ worlds: ['VIC Hall'] })).toThrow(/fleet id/);
+    expect(() => community({ worlds: ['vic', { world: 'vic' }] })).toThrow(/listed twice/);
+  });
+
   it('counts people only in homes of the fleet, which answer a public /status', () => {
     expect(sedeDomain('https://vic.numinia.com/')).toBe('vic.numinia.com');
     expect(sedeDomain('https://Hall.Numen.Games:443/x')).toBe('hall.numen.games');

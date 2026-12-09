@@ -221,6 +221,7 @@ export function communityFromCard(card: DeskCommunityCard): Community {
     image: undefined,
     weekly: [],
     sede: undefined,
+    worlds: [],
     homeInProgress: false,
     home: undefined,
     archive: undefined,
