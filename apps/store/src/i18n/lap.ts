@@ -120,8 +120,10 @@ export interface LapMessages {
       readonly position: string;
       /** Under «Entrar»: `{season}` name, `{m}` minutes. */
       readonly line: string;
-      readonly states: Readonly<Record<'done' | 'current' | 'fog' | 'locked', string>>;
-      readonly notes: Readonly<Record<'done' | 'current' | 'fog' | 'locked', string>>;
+      readonly states: Readonly<
+        Record<'done' | 'current' | 'fog' | 'locked' | 'preparing', string>
+      >;
+      readonly notes: Readonly<Record<'done' | 'current' | 'fog' | 'locked' | 'preparing', string>>;
       readonly facts: {
         readonly minutes: string;
         readonly difficulty: string;
@@ -552,12 +554,14 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
           current: 'Abierta',
           fog: 'En la niebla',
           locked: 'Solo con el pase',
+          preparing: 'En preparación',
         },
         notes: {
           done: 'Ya la cruzaste: puedes volver cuando quieras.',
           current: 'Está abierta: puedes entrar ahora.',
           fog: 'Se abre cuando cruzas la puerta anterior.',
           locked: 'Se abre con el pase de temporada.',
+          preparing: 'Su mundo aún no está listo: por ahora no se puede entrar.',
         },
         facts: {
           minutes: 'Duración',
@@ -875,12 +879,14 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
           current: 'Open',
           fog: 'In the fog',
           locked: 'Pass only',
+          preparing: 'In preparation',
         },
         notes: {
           done: 'You crossed it: come back whenever you like.',
           current: 'It is open: you can enter now.',
           fog: 'It opens when you cross the door before it.',
           locked: 'It opens with the season pass.',
+          preparing: 'Its world is not ready yet: you cannot enter it for now.',
         },
         facts: {
           minutes: 'Length',
@@ -1192,12 +1198,14 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
           current: '開いている',
           fog: '霧の中',
           locked: 'パス専用',
+          preparing: '準備中',
         },
         notes: {
           done: '通過済みです。いつでも戻れます。',
           current: '開いています。今すぐ入れます。',
           fog: '前の扉をくぐると開きます。',
           locked: 'シーズンパスで開きます。',
+          preparing: 'この扉の世界はまだ準備中です。今は入れません。',
         },
         facts: {
           minutes: '所要時間',
@@ -1501,12 +1509,14 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
           current: '열림',
           fog: '안개 속',
           locked: '패스 전용',
+          preparing: '준비 중',
         },
         notes: {
           done: '이미 통과했습니다. 언제든 다시 올 수 있습니다.',
           current: '열려 있습니다. 지금 들어갈 수 있습니다.',
           fog: '앞의 문을 통과하면 열립니다.',
           locked: '시즌 패스로 열립니다.',
+          preparing: '이 문의 세계는 아직 준비되지 않았습니다. 지금은 들어갈 수 없습니다.',
         },
         facts: {
           minutes: '소요 시간',
@@ -1854,12 +1864,14 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
           current: 'Aberta',
           fog: 'Na névoa',
           locked: 'Só com o passe',
+          preparing: 'Em preparação',
         },
         notes: {
           done: 'Você já a atravessou: pode voltar quando quiser.',
           current: 'Está aberta: você pode entrar agora.',
           fog: 'Abre quando você atravessa a porta anterior.',
           locked: 'Abre com o passe de temporada.',
+          preparing: 'O mundo desta porta ainda não está pronto: por enquanto não dá para entrar.',
         },
         facts: {
           minutes: 'Duração',

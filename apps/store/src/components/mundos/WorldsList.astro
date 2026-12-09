@@ -43,6 +43,8 @@ const a = AHORA_UI[locale];
 const cu = COMMUNITIES_UI[locale];
 const you = YOU_UI[locale].own;
 const chips = worldFilters(cards);
+// A filter that offers what the visitor already has is not drawn: some chip must leave a world out.
+const narrows = chips.some((chip) => chip.id !== 'all' && chip.count < cards.length);
 const chipName = {
   all: a.filterAll,
   people: a.filterPeople,
@@ -69,7 +71,7 @@ const chipName = {
   bar && (
     <ListBar id="world-q" label={a.worldsSearchLabel} placeholder={a.worldsSearchPlaceholder} metric={`${metric}-search`}>
       <slot name="own" />
-      {cards.length > 0 && (
+      {narrows && (
         <FilterFold label={a.filterLabel} chosen={a.filterAll} metric={`${metric}-filter-open`}>
           {chips.map((chip) => (
             <button

@@ -225,11 +225,16 @@ function serverChart(card: ServerCard, w: ServersWords): HTMLElement {
           ...of((disk.totalBytes - disk.freeBytes) / 1e9, disk.totalBytes / 1e9, w.gb),
           true,
         ),
-    gauge(w.memory, ...of(card.reservedGb, own.ramGb, w.gb)),
-    gauge(w.cpu, ...of(card.reservedCpus, own.vcores, w.cores)),
-    gauge(w.people, String(card.people), null),
-    gauge(w.ais, String(card.ais), null),
   );
+  // What a door that does not answer would measure is unknown, not zero: only the two it draws.
+  if (card.state !== 'closed') {
+    box.append(
+      gauge(w.memory, ...of(card.reservedGb, own.ramGb, w.gb)),
+      gauge(w.cpu, ...of(card.reservedCpus, own.vcores, w.cores)),
+      gauge(w.people, String(card.people), null),
+      gauge(w.ais, String(card.ais), null),
+    );
+  }
   if (card.worlds.length > 0) {
     const map = el('div', 'srv-mapa');
     map.setAttribute('role', 'img');
@@ -280,7 +285,7 @@ function piece(p: Piece): HTMLElement {
     factIcon: icon(p.factIcon),
     fact: p.fact,
     text: p.text,
-    foot: [icon('users'), el('span', '', p.inside)],
+    foot: p.inside === '' ? [] : [icon('users'), el('span', '', p.inside)],
     act: p.act,
   });
 }
@@ -333,7 +338,8 @@ function serverCard(card: ServerCard, w: ServersWords): HTMLElement {
     text: [card.reason, model, costOf(card, w), `${w.renews}: ${renewalOf(card, w)}`]
       .filter((part) => part !== null)
       .join(' · '),
-    inside: `${w.people}: ${card.people}`,
+    // A door that does not answer says nothing of who is inside: no figure, not a zero.
+    inside: card.state === 'closed' ? '' : `${w.people}: ${card.people}`,
     act: null,
     note: card.state === 'hand' ? w.handNote : null,
   });
@@ -501,6 +507,8 @@ export function startServersRoom(): void {
     table.querySelector<HTMLElement>(`[data-sort="${key}"]`)?.focus();
   });
 
+  // Until the room knows who is asking, and for whoever may not be here, only its note shows.
+  room.dataset['state'] = 'loading';
   say(w.reading);
   fetch('/api/admin/worlds', {
     credentials: 'same-origin',
@@ -508,18 +516,24 @@ export function startServersRoom(): void {
   })
     .then(async (answer) => {
       if (answer.status === 401 || answer.status === 403) {
+        room.dataset['state'] = 'forbidden';
         say(w.forbidden);
         return;
       }
       if (!answer.ok) {
+        room.dataset['state'] = 'failed';
         say(w.failed);
         return;
       }
       const body = (await answer.json()) as Answer;
+      room.dataset['state'] = 'ready';
       say(null);
       all = serverCards(body.machines, body.rows);
       figures(all);
       draw();
     })
-    .catch(() => say(w.failed));
+    .catch(() => {
+      room.dataset['state'] = 'failed';
+      say(w.failed);
+    });
 }

@@ -54,31 +54,33 @@ export function adventurePlace(season: Season, id: string): AdventurePlace | nul
 }
 
 /**
- * The door «Jugar» opens: the first one still to cross that is open, or — all
- * crossed, or none open — the first door of the season.
+ * The door «Jugar» opens: the first one still to cross that is open and whose
+ * world answers, or — all crossed, or none playable — the first door of the
+ * season.
  */
 export function playDoor(
   doors: readonly Adventure[],
   states: readonly DoorState[],
 ): Adventure | null {
-  const open = doors.find((_, index) => states[index] === 'current');
+  const open = doors.find((door, index) => states[index] === 'current' && !isPreparing(door));
   return open ?? doors[0] ?? null;
 }
 
-/** A door as the page draws it: the progress states, plus a room whose address is not known yet. */
+/** A door as the page draws it: the progress states, plus a world nobody can enter yet. */
 export type DoorView = DoorState | 'preparing';
 
 /**
- * A room nobody can enter yet: public (not the pass's), and with no address.
- * The page says so (“In preparation”) instead of showing a button that leads
- * nowhere. The pass's door has no address in the page either, but the API
- * hands it to pass holders, so it is not «preparing».
+ * A door nobody can enter yet: its world does not answer at its address
+ * (`inPreparation`, checked by hand), or it is public and has no address at
+ * all. The page says so («In preparation») instead of showing a button that
+ * leads nowhere. The pass's door has no address in the page by design (the API
+ * hands it to pass holders), so having none does not make it «preparing».
  */
 export function isPreparing(door: Adventure): boolean {
-  return door.worldUrl === null && !door.requiresPass;
+  return door.inPreparation === true || (door.worldUrl === null && !door.requiresPass);
 }
 
-/** What the page draws for a door: a room in preparation stays «preparing» while it would be open. */
+/** What the page draws for a door: an open door (to cross, or crossed) that is in preparation stays «preparing»; a closed one stays as it is. */
 export function viewOfDoor(door: Adventure, state: DoorState): DoorView {
   return isPreparing(door) && (state === 'current' || state === 'done') ? 'preparing' : state;
 }

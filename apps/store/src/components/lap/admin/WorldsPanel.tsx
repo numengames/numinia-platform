@@ -675,7 +675,10 @@ function Machines({ fleet, room }: { readonly fleet: Fleet; readonly room: World
   );
 }
 
-/** The bar's filter as a fold: what it is set to, its groups inside; a press elsewhere closes it. */
+/**
+ * The bar's filter as a fold: what it is set to, its groups inside; choosing one of them, or a
+ * press elsewhere, closes it (as on every list of the city).
+ */
 function Fold({
   label,
   chosen,
@@ -706,7 +709,16 @@ function Fold({
         <span>{chosen}</span>
         <WorldGlyph name="caret-down" />
       </summary>
-      <div className="filtro-opciones" role="group" aria-label={label}>
+      <div
+        className="filtro-opciones"
+        role="group"
+        aria-label={label}
+        onClick={(event) => {
+          if (event.target instanceof Element && event.target.closest('button') && fold.current) {
+            fold.current.open = false;
+          }
+        }}
+      >
         {children}
       </div>
     </details>

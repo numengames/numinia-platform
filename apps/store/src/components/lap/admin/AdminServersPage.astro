@@ -34,7 +34,7 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
     <h1>{w.title}</h1>
     <p class="intro">{w.intro}</p>
   </header>
-  <div data-servers-room>
+  <div data-servers-room data-state="loading">
     <p class="srv-volver" data-servers-one hidden>
       <a href={`${prefix}/lap/admin/servers/`} data-metric="servers-back">
         <Icon name="caret-left" size={16} />
@@ -89,6 +89,11 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
     display: flex;
     flex-direction: column;
     gap: var(--s4);
+  }
+  /* Until the room knows who is asking, and for whoever may not be here: the note alone. */
+  [data-servers-room]:not([data-state='ready'])
+    :global(:is([data-list-bar], #servers, .srv-tabla, .srv-carga)) {
+    display: none;
   }
   .srv-volver {
     display: flex;

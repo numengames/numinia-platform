@@ -305,7 +305,7 @@ export function CitizensList({
 
   return (
     <div className="censo-lista" data-citizens-list>
-      <div className="lista-barra">
+      <div className="lista-barra" data-list-bar>
         <form className="busca" role="search" onSubmit={(event) => event.preventDefault()}>
           <WorldGlyph name="magnifying-glass" size={20} />
           <input
@@ -346,6 +346,7 @@ export function CitizensList({
                 type="button"
                 aria-pressed={belongs === key}
                 data-belongs={key}
+                data-filter-value={key}
                 onClick={() => {
                   setBelongs(key);
                   if (fold.current) fold.current.open = false;

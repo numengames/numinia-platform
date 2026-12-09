@@ -33,7 +33,7 @@ import type { SupportedLocale } from '@numinia/domain';
 import { SEASONS, seasonMinutes, type Adventure } from '@numinia/domain';
 import { LAP_UI } from '../../i18n/lap';
 import { localeHref } from '../../lib/app-nav';
-import { doorPath, doorsInOrder, playDoor, viewOfDoor } from '../../lib/adventure-page';
+import { doorPath, doorsInOrder, isPreparing, playDoor, viewOfDoor } from '../../lib/adventure-page';
 import { formatEur, loadSeasonPass, onSale } from '../../lib/season-pass';
 import { doorStates, NOBODY } from '../../lib/season-progress';
 import { seasonTabHref } from '../../lib/season-tabs';
@@ -205,7 +205,7 @@ const tabIds = JSON.stringify(panels.map((panel) => panel.season.id));
                       class:list={['parada', i % 2 === 0 ? 'alta' : 'baja']}
                       data-door={door.id}
                       data-state={viewOfDoor(door, panel.states[i] ?? 'current')}
-                      data-preparing={door.worldUrl === null && !door.requiresPass ? '' : undefined}
+                      data-preparing={isPreparing(door) ? '' : undefined}
                     >
                       <a href={cardHref(door)} data-metric="season-door-open">
                         <span class="medalla">
