@@ -14,6 +14,8 @@ import ChromeSprite from '../components/chrome/ChromeSprite.astro';
 import PlaceStrip from '../components/chrome/PlaceStrip.astro';
 import PlaceMenu from '../components/chrome/PlaceMenu.astro';
 import PlaceTabs from '../components/chrome/PlaceTabs.astro';
+import Trail from '../components/chrome/Trail.astro';
+import { trailOf, type TrailStep } from '../lib/trail';
 import YouRail from '../components/chrome/YouRail.astro';
 import PhoneHeader from '../components/chrome/PhoneHeader.astro';
 import PhoneBar from '../components/chrome/PhoneBar.astro';
@@ -41,6 +43,18 @@ interface Props {
   wide?: boolean;
   /** Share-card image; pages with their own visual (asset detail) override. */
   ogImage?: string | undefined;
+  /** A page the address does not tie to a community but that is one's (a
+      world's or an encounter's page): its strip square and menu stay lit, as
+      if the page sat under /communities/<id>/. */
+  within?: string | undefined;
+  /** With `within`: the id of the menu line the page sits under, when it is not «Mundos»
+      (an encounter's page: `encounters`). */
+  tab?: string | undefined;
+  /** The page's own name, last step of the trail. Only a page that sits INSIDE a tab names
+      itself: a page that is a tab or a place's home passes none and draws no trail. */
+  crumb?: string | undefined;
+  /** The tab of the trail when the menu has no line for it (an asset's Bazaar). */
+  crumbTab?: TrailStep | undefined;
 }
 
 // Font preloads: same files the kit CSS declares — Vite dedupes to one
@@ -49,7 +63,7 @@ interface Props {
 import geistWoff from '../../../../packages/ui/src/assets/fonts/Geist-Variable.woff2?url';
 import geistMonoWoff from '../../../../packages/ui/src/assets/fonts/GeistMono-Variable.woff2?url';
 
-const { locale, title, description, chrome = true, wide = false, ogImage } = Astro.props;
+const { locale, title, description, chrome = true, wide = false, ogImage, within, tab, crumb, crumbTab } = Astro.props;
 const shell = APP_SHELL_UI[locale];
 
 /** OG locale codes (territory formats differ from our ids). */
@@ -71,9 +85,15 @@ const basePath = Astro.url.pathname.startsWith(`${localePrefix}/`)
 const urlFor = (target: SupportedLocale): string =>
   `${site}${target === DEFAULT_LOCALE ? '' : `/${target}`}${basePath}`;
 // One skeleton: the place this page belongs to and its menu.
-const view = placeOf(locale, basePath);
+const lit = placeOf(locale, within === undefined ? basePath : `/communities/${within}/`);
+// A page of a community's that sits under another line than the cover names it (`tab`);
+// a world's page (`within`) sits under «Mundos».
+const tabId = tab ?? (within === undefined ? undefined : 'worlds');
+const view = tabId === undefined ? lit : { ...lit, current: tabId };
 const place = view.kind;
 const placeLabel = placeName(locale, view, REGISTER.find((entry) => entry.id === view.community)?.name ?? null);
+// The one trail (place › tab › page): only a page that names itself (`crumb`) sits inside a tab.
+const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
 ---
 
 <!doctype html>
@@ -234,6 +254,7 @@ const placeLabel = placeName(locale, view, REGISTER.find((entry) => entry.id ===
             <PhoneHeader locale={locale} basePath={basePath} />
             {(view.kind === 'org' || view.kind === 'platform') && <PlaceTabs locale={locale} view={view} label={placeLabel} />}
             <main id="contenido" tabindex="-1" data-wide={wide ? '' : undefined}>
+              {trail && <Trail trail={trail} label={shell.trail} />}
               <slot />
             </main>
             {/* A phone upright has no rails: the folded footer closes the

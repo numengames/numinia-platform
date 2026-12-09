@@ -243,6 +243,11 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - The phone's sheet: `sheet-<item>`, `sheet-create-<item>`, `sheet-card`, `sheet-settings`,
 //   `sheet-platform`, `sheet-sign-in`, `sheet-sign-out`, `sheet-close`; the bottom bar `tab-<item>`, `tab-you`.
 // - The language globe: `lang-<code>`. The cover of «+» (/crear/): `create-<community|encounter|world>`.
+// ---- The one trail (2026-12-05): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`. The shell draws one
+// trail, place › tab › the page, only on a page inside a tab: `trail-place` (the place's
+// home, e.g. the community's cover) and `trail-tab` (THAT place's tab, e.g. its «Mundos»).
+// The page itself is plain text. It replaces `adventure-crumb` and `archive-back`.
 // ---- v3 lane 2 «Encuentros» (2026-10-16): its data-metric ids -------------------
 // No new event and no new prop: each travels as `cta_click.metricId`.
 // - /calendar/: `encuentros-view-list`, `encuentros-view-month` (the switch),

@@ -89,9 +89,8 @@ const anyWorld = mine.some((community) => (worlds.get(community.id) ?? []).lengt
 const worldsJson = JSON.stringify(Object.fromEntries(mine.map((c) => [c.id, worlds.get(c.id) ?? []])));
 ---
 
-<BaseLayout locale={locale} title={`${t.title} — Numinia`} description={t.lead}>
+<BaseLayout locale={locale} title={`${t.title} — Numinia`} description={t.lead} crumb={t.title}>
   <header class="titulo-vista">
-    <p class="migas"><a href={`${prefix}/`}>Numinia</a> / {t.title}</p>
     <h1 class="display-m">{t.title}</h1>
     <p class="lead">{t.lead}</p>
   </header>

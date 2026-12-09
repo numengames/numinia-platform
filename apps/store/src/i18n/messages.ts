@@ -282,8 +282,6 @@ export const LANDING_MESSAGES: Readonly<Record<SupportedLocale, LandingMessages>
 export interface BazaarMessages {
   readonly title: string;
   readonly lead: string;
-  /** The object pages' breadcrumb landmark. */
-  readonly breadcrumbLabel: string;
   readonly searchLabel: string;
   readonly searchPlaceholder: string;
   readonly filtersLabel: string;
@@ -339,7 +337,6 @@ export const BAZAAR_MESSAGES: Readonly<Record<SupportedLocale, BazaarMessages>> 
   es: {
     title: 'Bazar',
     lead: 'Objetos 3D, avatares, sonidos e imágenes para tu sede. Todo CC0: úsalo, cámbialo y llévatelo.',
-    breadcrumbLabel: 'Ruta de navegación',
     searchLabel: 'Buscar en el Bazar',
     searchPlaceholder: 'Busca un objeto: avatar, silla, sonido…',
     filtersLabel: 'Filtros',
@@ -403,7 +400,6 @@ export const BAZAAR_MESSAGES: Readonly<Record<SupportedLocale, BazaarMessages>> 
   en: {
     title: 'Bazaar',
     lead: '3D objects, avatars, sounds and images for your home. All CC0: use it, change it, take it with you.',
-    breadcrumbLabel: 'Breadcrumb',
     searchLabel: 'Search the Bazaar',
     searchPlaceholder: 'Look for an object: avatar, chair, sound…',
     filtersLabel: 'Filters',
@@ -468,7 +464,6 @@ export const BAZAAR_MESSAGES: Readonly<Record<SupportedLocale, BazaarMessages>> 
   ja: {
     title: 'バザール',
     lead: '拠点のための3Dオブジェクト、アバター、サウンド、画像。すべてCC0:使って、変えて、持ち帰ってください。',
-    breadcrumbLabel: 'パンくずリスト',
     searchLabel: 'バザールを検索',
     searchPlaceholder: 'オブジェクトを探す:アバター、椅子、サウンド…',
     filtersLabel: '絞り込み',
@@ -533,7 +528,6 @@ export const BAZAAR_MESSAGES: Readonly<Record<SupportedLocale, BazaarMessages>> 
   ko: {
     title: '바자르',
     lead: '거점을 위한 3D 오브젝트, 아바타, 사운드, 이미지. 모두 CC0: 쓰고, 바꾸고, 가져가세요.',
-    breadcrumbLabel: '이동 경로',
     searchLabel: '바자르 검색',
     searchPlaceholder: '오브젝트 찾기: 아바타, 의자, 사운드…',
     filtersLabel: '필터',
@@ -597,7 +591,6 @@ export const BAZAAR_MESSAGES: Readonly<Record<SupportedLocale, BazaarMessages>> 
   'pt-br': {
     title: 'Bazar',
     lead: 'Objetos 3D, avatares, sons e imagens para a sua sede. Tudo CC0: use, mude e leve com você.',
-    breadcrumbLabel: 'Trilha de navegação',
     searchLabel: 'Buscar no Bazar',
     searchPlaceholder: 'Procure um objeto: avatar, cadeira, som…',
     filtersLabel: 'Filtros',

@@ -1,0 +1,36 @@
+---
+/**
+ * The page's one trail (2026-12-05): place › tab › the page, linked, drawn by
+ * the layout only on a page that sits inside a tab (lib/trail.ts). The place
+ * leads to its home, the tab to THAT place's tab; the page is plain text.
+ * `data-miga-place` is the slot a rename rewrites (PlaceMenu, menu-name.ts).
+ * Its look is the shell's `.miga` (styles/shell.css).
+ */
+import type { Trail } from '../../lib/trail';
+
+interface Props {
+  trail: Trail;
+  /** The landmark's name, in the page's language. */
+  label: string;
+}
+
+const { trail, label } = Astro.props;
+---
+
+<nav class="miga" aria-label={label} data-miga>
+  <ol>
+    <li>
+      <a href={trail.place.href} data-metric="trail-place" data-miga-place>{trail.place.label}</a>
+    </li>
+    {
+      trail.tab && (
+        <li>
+          <a href={trail.tab.href} data-metric="trail-tab">
+            {trail.tab.label}
+          </a>
+        </li>
+      )
+    }
+    <li><span aria-current="page">{trail.current}</span></li>
+  </ol>
+</nav>
