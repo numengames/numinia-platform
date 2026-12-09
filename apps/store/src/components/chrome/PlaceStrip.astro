@@ -12,6 +12,7 @@ import { localeHref } from '../../lib/app-nav';
 import { symbolId } from '../../lib/svg-sprite';
 import Icon from './Icon.astro';
 import { communityOfAccount } from '../../lib/community-accounts';
+import { pick } from '../../lib/communities';
 import { REGISTER } from '../communities/register';
 
 interface Props {
@@ -25,6 +26,8 @@ interface Props {
 const { locale, place, community } = Astro.props;
 const HOUSE = 'numen-games';
 const accounts = JSON.stringify(await communityOfAccount(REGISTER));
+// What each community is («Productora de eventos»), for the square's tooltip under its name.
+const kinds = JSON.stringify(Object.fromEntries(REGISTER.map((entry) => [entry.id, pick(entry.kind, locale)])));
 const ui = APP_SHELL_UI[locale];
 const panelHref = localeHref(locale, '/panel/');
 ---
@@ -36,8 +39,11 @@ const panelHref = localeHref(locale, '/panel/');
   data-panel-href={panelHref}
   data-cover-href={localeHref(locale, '/communities/')}
   data-accounts={accounts}
+  data-kinds={kinds}
   data-community={community ?? ''}
   data-house={HOUSE}
+  data-folder-label={ui.strip.folder}
+  data-folder-name={ui.strip.folderName}
 >
   <a
     href={localeHref(locale, '/')}
@@ -83,7 +89,15 @@ const panelHref = localeHref(locale, '/panel/');
 <script>
   /* Once signed in: a square per community you belong to (initials, name on
      hover), each opening the community's cover. An Oracle sees every community
-     of the register. */
+     of the register.
+
+     Each person sorts their squares and keeps some in folders (2026-12-03):
+     drag a square above or below another to move it, onto its middle to make
+     a folder of the two, onto a folder to put it in; Alt+↑/↓ moves a focused
+     square or folder. A folder opens and closes with a click and takes a name
+     with a right click (or F2). The layout follows the account
+     (/api/strip-layout); this browser keeps a copy to paint at once. All of it
+     lives in strip-sort.ts, fetched only once someone is signed in. */
   import { readBelongOrgs } from '../../lib/belong-orgs';
   import { initialsOf, orgFromSearch } from '../../lib/org-param';
   import { readSaldoOnce } from '../../lib/saldo-once';
@@ -99,7 +113,13 @@ const panelHref = localeHref(locale, '/panel/');
   const strip = document.querySelector<HTMLElement>('[data-place-strip]');
   const box = strip?.querySelector<HTMLElement>('[data-strip-orgs]');
   const panelHref = strip?.dataset['panelHref'] ?? '/panel/';
+  const folderLabel = strip?.dataset['folderLabel'] ?? 'Folder';
+  const folderAsk = strip?.dataset['folderName'] ?? 'Folder name';
   let painted = false;
+  /** Every square's link, by its key, built once and moved around by the sorting file. */
+  const links = new Map<string, HTMLAnchorElement>();
+  /** The squares the person has today, in default order. */
+  let defaults: string[] = [];
 
   async function json(url: string): Promise<unknown> {
     const response = await fetch(url, { headers: { accept: 'application/json' } }).catch(() => null);
@@ -156,31 +176,41 @@ const panelHref = localeHref(locale, '/panel/');
     // Numen Games is one community among them (2026-12-03): it keeps its square, first, as the
     // community that founded the city.
     const isHouse = (square: Square): boolean => (square.community ?? accounts[square.account]) === house;
-    box.replaceChildren(
-      ...[...list.filter(isHouse), ...list.filter((square) => !isHouse(square))]
-        .map((square) => {
-        const of = square.community ?? accounts[square.account] ?? null;
-        const link = document.createElement('a');
-        link.className = 'tira-sitio tira-org';
-        // A square opens the community's cover; an organization with no community in the register, its panel.
-        link.href = of === null ? `${panelHref}?org=${encodeURIComponent(square.account)}` : `${coverHref}${of}/`;
-        // The initials are the picture; the name is what a screen reader says (and its visible text is not
-        // a label that contradicts it).
-        const initials = document.createElement('span');
-        initials.setAttribute('aria-hidden', 'true');
-        initials.textContent = initialsOf(square.name);
-        const name = document.createElement('span');
-        name.className = 'tira-nombre';
-        name.textContent = square.name;
-        link.append(initials, name);
-        link.dataset['railTip'] = square.name;
-        link.dataset['metric'] = 'strip-org';
-        if (box.dataset['place'] === 'org' && (square.account === here || (of !== null && of === pageCommunity))) {
-          link.setAttribute('aria-current', 'true');
-        }
-        return link;
-      }),
-    );
+    const kinds = JSON.parse(strip?.dataset['kinds'] ?? '{}') as Record<string, string>;
+    const byDefault = [...list.filter(isHouse), ...list.filter((square) => !isHouse(square))];
+    defaults = byDefault.map((square) => square.account);
+    for (const square of byDefault) {
+      const of = square.community ?? accounts[square.account] ?? null;
+      const link = document.createElement('a');
+      link.className = 'tira-sitio tira-org';
+      // A square opens the community's cover; an organization with no community in the register, its panel.
+      link.href = of === null ? `${panelHref}?org=${encodeURIComponent(square.account)}` : `${coverHref}${of}/`;
+      // The initials are the picture; the name is what a screen reader says (and its visible text is not
+      // a label that contradicts it).
+      const initials = document.createElement('span');
+      initials.setAttribute('aria-hidden', 'true');
+      initials.textContent = initialsOf(square.name);
+      const name = document.createElement('span');
+      name.className = 'tira-nombre';
+      name.textContent = square.name;
+      link.append(initials, name);
+      link.dataset['mark'] = initials.textContent;
+      link.dataset['railTip'] = square.name;
+      const kind = of === null ? undefined : kinds[of];
+      if (kind) link.dataset['railTipSub'] = kind;
+      link.dataset['metric'] = 'strip-org';
+      link.dataset['stripKey'] = square.account;
+      link.draggable = true;
+      if (box.dataset['place'] === 'org' && (square.account === here || (of !== null && of === pageCommunity))) {
+        link.setAttribute('aria-current', 'true');
+      }
+      links.set(square.account, link);
+    }
+    // The sorting file paints them in the person's order, keeps the order with the account and
+    // lets them be dragged. It is fetched only now that someone is signed in, so the landing and
+    // every page seen signed out carry none of it.
+    const { startSorting } = await import('./strip-sort');
+    startSorting({ box, links, defaults, folderLabel, folderAsk });
   }
 
   pageSession().subscribe((session) => {
