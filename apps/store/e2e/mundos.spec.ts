@@ -148,6 +148,18 @@ async function settle(page: Page): Promise<void> {
   );
 }
 
+/**
+ * A world's page asks the admin read for its server card, and that read is throttled per address
+ * (60 a minute); this file opens that page as a manager many times. The pages under test here
+ * are not about the server, so it is answered «nothing to show» and the room's read is kept for
+ * the tests that are.
+ */
+async function quietServer(page: Page): Promise<void> {
+  await page.route('**/api/admin/worlds', (route) =>
+    route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }),
+  );
+}
+
 async function overflow(page: Page): Promise<number> {
   return page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -289,6 +301,8 @@ test.describe('the house places worlds', () => {
 });
 
 test.describe('the «IA» section of a world’s page', () => {
+  test.beforeEach(async ({ page }) => quietServer(page));
+
   const KEY = `ed25519:${'Q'.repeat(43)}`;
   /** Optional: IA_SHOTS_DIR=<dir> keeps a picture of each state for a person to look at. */
   const shot = async (page: Page, name: string): Promise<void> => {
@@ -443,6 +457,8 @@ test.describe('the «IA» section of a world’s page', () => {
 });
 
 test.describe('the «Funciones de este mundo» block of a world’s page', () => {
+  test.beforeEach(async ({ page }) => quietServer(page));
+
   const shot = async (page: Page, name: string): Promise<void> => {
     const dir = process.env.IA_SHOTS_DIR;
     if (dir) await page.screenshot({ path: `${dir}/funciones-${name}.png`, fullPage: true });
@@ -896,6 +912,8 @@ test.describe('fit and finish', () => {
 });
 
 test.describe('the world’s page as the wireframe draws it (cut K)', () => {
+  test.beforeEach(async ({ page }) => quietServer(page));
+
   test('a stranger: the hero with the door as «Entrar», the facts, no «Gestionarlo», the machine, the community', async ({
     browser,
   }) => {
