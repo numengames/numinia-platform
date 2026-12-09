@@ -793,6 +793,38 @@ describe('the app shell pages (v0.83.0)', () => {
     expect(() => community({ worlds: ['vic', { world: 'vic' }] })).toThrow(/listed twice/);
   });
 
+  it('gives each world to one community only, and writes no address in the register for them', () => {
+    const owners = new Map<string, string>();
+    for (const entry of REGISTER) {
+      for (const { world } of entry.worlds) {
+        expect(
+          owners.get(world),
+          `${world} is listed by ${owners.get(world)} and ${entry.id}`,
+        ).toBe(undefined);
+        owners.set(world, entry.id);
+      }
+      if (entry.sede?.world !== undefined)
+        expect(entry.worlds.map((w) => w.world)).not.toContain(entry.sede.world);
+    }
+    expect([...owners].sort()).toEqual([
+      ['active-inference-ecosystem', 'active-inference'],
+      ['active-inference-symposium', 'active-inference'],
+      ['age-of-ai', 'adigital'],
+      ['arcasiles', 'arcasiles'],
+      ['backfund', 'backfund'],
+      ['commit-conf', 'commit-conf'],
+      ['cps', 'cps'],
+      ['fundacion-veron', 'fundacion-veron'],
+      ['lemuria-academy', 'active-inference'],
+      ['mad-tech-campus', 'mad-tech-campus'],
+      ['merge', 'merge'],
+      ['p1', 'p1'],
+      ['portfolio', 'numen-games'],
+      ['reset', 'reset'],
+      ['tetuan-valley', 'tetuan-valley'],
+    ]);
+  });
+
   it('counts people only in homes of the fleet, which answer a public /status', () => {
     expect(sedeDomain('https://vic.numinia.com/')).toBe('vic.numinia.com');
     expect(sedeDomain('https://Hall.Numen.Games:443/x')).toBe('hall.numen.games');

@@ -43,4 +43,8 @@ image:
   alt:
     en: An archive hall of the city, teal-toned
     es: Una sala de archivo de la ciudad, en tonos turquesa
+# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
+# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
+worlds:
+  - cps
 ---

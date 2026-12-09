@@ -45,4 +45,9 @@ image:
   alt:
     en: A historical society building in sea-green light
     es: Un edificio de sociedad histórica en luz verdemar
+# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
+# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
+worlds:
+  - world: age-of-ai
+    name: Age of AI
 ---

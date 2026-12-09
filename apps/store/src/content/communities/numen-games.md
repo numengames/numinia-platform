@@ -96,4 +96,14 @@ people:
 # desk's (DATA_SOURCE=fixture): in production the till has no such account,
 # so the list stays hidden until the real id of Numen Games is written here.
 team: acc_t_2e2dd18c880ba974da1512dc7cde2431
+# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
+# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
+worlds:
+  - world: portfolio
+    name:
+      en: Numen Games Portfolio
+      es: Portfolio de Numen Games
+      ja: Numen Games ポートフォリオ
+      ko: Numen Games 포트폴리오
+      pt-br: Portfólio da Numen Games
 ---

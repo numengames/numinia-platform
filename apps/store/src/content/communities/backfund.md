@@ -38,4 +38,8 @@ image:
   alt:
     en: A business quarter of the city in dark red light
     es: Una zona de negocios de la ciudad en luz roja oscura
+# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
+# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
+worlds:
+  - backfund
 ---

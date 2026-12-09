@@ -44,4 +44,8 @@ image:
   alt:
     en: A broad avenue of the city between stone buildings, in teal tones
     es: Una avenida ancha de la ciudad entre edificios de piedra, en tonos turquesa
+# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
+# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
+worlds:
+  - merge
 ---

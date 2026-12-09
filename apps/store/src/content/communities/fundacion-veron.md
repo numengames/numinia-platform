@@ -48,4 +48,8 @@ image:
   alt:
     en: An alchemist’s workshop glowing amber
     es: Un taller de alquimista que brilla en ámbar
+# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
+# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
+worlds:
+  - fundacion-veron
 ---
