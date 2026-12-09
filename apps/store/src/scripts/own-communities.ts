@@ -1,7 +1,8 @@
 /**
  * What is yours on the list of communities: one screen, the same card, all of
  * them or only yours. With a session this reads what the till knows of you
- * (GET /api/saldo, /api/follow, /api/mundos/mine — the reads «Tus comunidades»
+ * (GET /api/saldo — read once for the whole page, shared with the strip and the
+ * menu (lib/saldo-once.ts) —, /api/follow, /api/mundos/mine: the reads «Tus comunidades»
  * always made), groups it with lib/belong.ts and, for each community of yours,
  * wraps its card in a cell with a strip under it: your role and what you can
  * do from here — open its panel, stop following. Yours go first. On the
@@ -20,6 +21,7 @@ import {
   type BelongFact,
 } from '../lib/belong';
 import { PANEL_PATH, localeHref } from '../lib/app-nav';
+import { readSaldoOnce } from '../lib/saldo-once';
 
 /** The panel's door in each locale: the only addresses a panel link may take. */
 const PANEL_DOORS: readonly string[] = (['en', 'es', 'ja', 'ko', 'pt-br'] as const).map((locale) =>
@@ -174,7 +176,7 @@ function strip(card: BelongCard, w: Words, cell: HTMLElement, door: string | nul
 async function load(list: HTMLElement, known: readonly BelongFact[], w: Words): Promise<void> {
   await carryOver(w.followsKey);
   const [overview, follows, worlds] = await Promise.all([
-    bodyOf('/api/saldo'),
+    readSaldoOnce((input, init) => fetch(input, init)),
     bodyOf('/api/follow'),
     bodyOf('/api/mundos/mine'),
   ]);

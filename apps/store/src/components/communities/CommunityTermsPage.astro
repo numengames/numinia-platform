@@ -10,7 +10,7 @@
  */
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { COMMUNITIES_UI, fill } from '../../i18n/communities';
+import { fill } from '../../i18n/communities';
 import { COMMUNITY_TERMS_PAGE_UI } from '../../i18n/community-terms-page';
 import { LEGAL_DOC_VERSION } from '../../lib/legal';
 import {
@@ -31,7 +31,6 @@ interface Props {
 
 const { locale, community, doc } = Astro.props;
 const ui = COMMUNITY_TERMS_PAGE_UI[locale];
-const crumbs = COMMUNITIES_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const home = `${prefix}/communities/${community.id}/`;
 const tag = locale === 'pt-br' ? 'pt-BR' : locale;
@@ -48,9 +47,6 @@ const title = fill(ui.title, { x: community.name });
   description={fill(ui.description, { x: community.name })}
 >
   <div class="columna terms-public">
-    <p class="migas">
-      <a href={`${prefix}/`}>Numinia</a> / <a href={`${prefix}/communities/`}>{crumbs.crumbCommunities}</a> / <a href={home}>{community.name}</a> / {ui.eyebrow}
-    </p>
     <div class="cabeza">
       <span class="etiqueta">{ui.eyebrow}</span>
       <h1 class="display-m">{title}</h1>
@@ -151,9 +147,6 @@ const title = fill(ui.title, { x: community.name });
     display: grid;
     gap: var(--s5);
     padding-bottom: var(--s8);
-  }
-  .terms-public .migas {
-    margin-bottom: 0;
   }
   .terms-points {
     list-style: none;

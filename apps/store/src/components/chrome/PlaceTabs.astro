@@ -1,0 +1,94 @@
+---
+/**
+ * A community's menu on a phone upright (2026-12-02): the same lines as the
+ * menu beside the page, as one strip under the header that slides sideways.
+ * PlaceMenu's script fills it in (the community, the organization, what only
+ * whoever runs it sees): the two carry the same marks.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { localeHref } from '../../lib/app-nav';
+import type { PlaceView } from '../../lib/place-menu';
+
+interface Props {
+  locale: SupportedLocale;
+  view: PlaceView;
+  label: string;
+}
+
+const { locale, view, label } = Astro.props;
+---
+
+<nav class="sitio-tira" aria-label={label} data-place-tabs>
+  {
+    view.items.map((entry) => (
+      <a
+        href={localeHref(locale, entry.path)}
+        aria-current={entry.id === view.current ? 'page' : undefined}
+        data-keeps-org={entry.keepsOrg ? '' : undefined}
+        data-community-rel={entry.rel}
+        data-run-path={entry.runPath === undefined ? undefined : localeHref(locale, entry.runPath)}
+        data-menu-runs={entry.runs ? '' : undefined}
+        data-session-ranks={entry.ranks}
+        hidden={(entry.runs === true && !view.managing) || entry.ranks !== undefined}
+        data-metric={`tabs-${view.kind}-${entry.id}`}
+      >
+        {entry.label}
+      </a>
+    ))
+  }
+</nav>
+
+<script>
+  // The page's own line slides into view: a strip that hides where you are tells nothing.
+  // A line shown by rank appears late: the strip waits for it, once.
+  const here = document.querySelector<HTMLElement>('[data-place-tabs] a[aria-current]');
+  const slide = (): void => here?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  if (here?.hidden) {
+    const seen = new MutationObserver(() => {
+      if (here.hidden) return;
+      seen.disconnect();
+      slide();
+    });
+    seen.observe(here, { attributes: true, attributeFilter: ['hidden'] });
+  } else {
+    slide();
+  }
+</script>
+
+<style>
+  .sitio-tira {
+    display: none;
+  }
+  @media (max-width: 767px) and (min-height: 541px) {
+    .sitio-tira {
+      display: flex;
+      gap: var(--s2);
+      overflow-x: auto;
+      padding: var(--s2) var(--s4);
+      border-bottom: 1px solid var(--borde);
+      scrollbar-width: none;
+    }
+    .sitio-tira a {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 0 var(--s3);
+      border: 1px solid var(--borde);
+      border-radius: var(--radio-control, 6px);
+      color: var(--texto-2);
+      text-decoration: none;
+      white-space: nowrap;
+      font-size: 0.9rem;
+    }
+    .sitio-tira a[hidden] {
+      display: none;
+    }
+    .sitio-tira a[aria-current] {
+      background: var(--texto);
+      border-color: var(--texto);
+      color: var(--fondo);
+      font-weight: 600;
+    }
+  }
+</style>

@@ -37,27 +37,19 @@ import { AGORA_PLAZA, RANK_DEFINITIONS, type SupportedLocale } from '@numinia/do
 import { CHROME_MESSAGES } from '../../i18n/messages';
 import { APP_SHELL_UI } from '../../i18n/app-shell';
 import { COMMUNITIES_UI } from '../../i18n/communities';
-import { agendaEnds } from '../../lib/agenda';
 import { sedeDomain, worldOf } from '../../lib/communities';
 import {
   CREATE_ITEMS,
-  PANEL_PATH,
+  NOTIFICATIONS_PATH,
   PROFILE_PATH,
   SETTINGS_PATH,
-  YOU_ITEMS,
-  ariaCurrent,
   localeHref,
-  navIcon,
-  navState,
   signInHref,
   signOutHref,
 } from '../../lib/app-nav';
 import Icon from './Icon.astro';
-import LanguageMenu from './LanguageMenu.astro';
-import { COMMUNITIES, rituals } from '../communities/register';
-
-/** Settled at render (register.ts): never at module scope. */
-const RITUALS = rituals();
+import LanguageFold from './LanguageFold.astro';
+import { COMMUNITIES } from '../communities/register';
 
 interface Props {
   locale: SupportedLocale;
@@ -69,11 +61,7 @@ const { locale, basePath } = Astro.props;
 const t = CHROME_MESSAGES[locale];
 const ui = APP_SHELL_UI[locale];
 const words = COMMUNITIES_UI[locale];
-const belong = YOU_ITEMS.find((item) => item.id === 'your-communities')!;
-const panelIcon = navIcon(belong, navState(belong, basePath));
 const ranks = RANK_DEFINITIONS.map((rank) => ({ id: rank.id, name: rank.name[locale] }));
-// When each upcoming encounter ends: the «Tu agenda» counter tells your RSVPs still ahead with it.
-const ends = JSON.stringify(agendaEnds(RITUALS, new Date()));
 // The same homes CityRail's «Ahora en la ciudad» counts, so the same worlds
 // may open a direct door here too (lib/live-now.ts reads the live count).
 const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
@@ -107,6 +95,43 @@ const homes = COMMUNITIES.flatMap((community) => {
       </div>
     )
   }
+  <button
+    type="button"
+    class="tu-icono"
+    popovertarget="menu-crear"
+    aria-label={ui.create}
+    data-rail-tip={ui.create}
+    data-tip-below
+    data-session-in
+    hidden
+    data-metric="you-create"
+  >
+    <Icon name="plus" size={20} use />
+  </button>
+  <div id="menu-crear" class="pop pop-fijo menu-tu" popover role="group" aria-label={ui.create} data-rail-menu>
+    <p class="pop-etiqueta">{ui.create}</p>
+    {
+      CREATE_ITEMS.map((item) => (
+        <a href={localeHref(locale, item.path)} class="opc" data-metric={`you-create-${item.id}`}>
+          <Icon name={item.icon} size={20} use />
+          {ui.createItems[item.id].title}
+        </a>
+      ))
+    }
+  </div>
+  <a
+    href={localeHref(locale, NOTIFICATIONS_PATH)}
+    class="tu-icono"
+    aria-label={ui.you.notices}
+    data-rail-tip={ui.you.notices}
+    data-tip-below
+    data-session-in
+    hidden
+    data-metric="you-notices"
+  >
+    <Icon name="bell" size={20} use />
+    <span class="punto-aviso tu-icono-punto" data-notices-dot hidden role="img" aria-label={ui.noticesDot}></span>
+  </a>
   <a href={signInHref(locale, basePath)} class="tu-entrar" data-session-out data-metric="chrome-sign-in">
     {ui.enter}
   </a>
@@ -138,7 +163,6 @@ const homes = COMMUNITIES.flatMap((community) => {
       <Icon name="user-circle-fill" size={24} use />
       <img alt="" width="40" height="40" data-face-img hidden />
     </span>
-    <span class="punto-aviso yo-punto" data-notices-dot hidden role="img" aria-label={ui.noticesDot}></span>
     <Icon name="caret-down" size={14} class="yo-caret" />
   </button>
 
@@ -159,86 +183,20 @@ const homes = COMMUNITIES.flatMap((community) => {
       {ui.signInSheet}
     </a>
 
-    <nav aria-label={ui.youNav} data-session-in hidden>
+    <div data-session-in hidden>
       <hr />
       <a href={localeHref(locale, PROFILE_PATH)} class="opc" data-metric="chrome-profile">
         <Icon name="user-circle" size={20} use />
         {ui.face.profile}
       </a>
-      {
-        YOU_ITEMS.map((item) => {
-          const state = navState(item, basePath);
-          return (
-            <a
-              href={localeHref(locale, item.path)}
-              class="opc rail-item-menu"
-              aria-current={ariaCurrent(state)}
-              data-metric={`you-${item.id}`}
-            >
-              <Icon name={navIcon(item, state)} size={20} use />
-              {ui.you[item.id]}
-              {item.id === 'notices' && (
-                <span class="der" data-notices-dot hidden>
-                  <span class="punto-aviso" role="img" aria-label={ui.noticesDot} />
-                </span>
-              )}
-              {item.id === 'balance' && (
-                <span class="der mono" data-face-balance data-locale={locale} hidden />
-              )}
-              {item.id === 'agenda' && (
-                <span class="der mono" data-you-count="agenda" data-ritual-ends={ends} hidden />
-              )}
-              {item.id === 'worlds' && <span class="der mono" data-you-count="worlds" hidden />}
-              {item.id === 'your-communities' && (
-                <span class="der mono" data-you-count="communities" hidden />
-              )}
-            </a>
-          );
-        })
-      }
-      <hr />
-      <p class="pop-etiqueta" data-face-panels-label hidden>{ui.face.panels}</p>
-      <a href={localeHref(locale, PANEL_PATH)} class="opc" data-metric="chrome-panels" data-face-panels-door>
-        <Icon name={panelIcon} size={20} use />
-        {ui.panels}
-      </a>
-      <template data-face-panel>
-        <a href={localeHref(locale, PANEL_PATH)} class="opc" data-metric="chrome-panel-org">
-          <Icon name={panelIcon} size={20} use />
-          <span></span>
-        </a>
-      </template>
-      <hr />
-      <p class="pop-etiqueta">{ui.create}</p>
-      {
-        CREATE_ITEMS.map((item) => (
-          <a href={localeHref(locale, item.path)} class="opc" data-metric={`you-create-${item.id}`}>
-            <Icon name={item.icon} size={20} use />
-            {ui.createItems[item.id].title}
-          </a>
-        ))
-      }
-    </nav>
+    </div>
 
     <hr />
     <a href={localeHref(locale, SETTINGS_PATH)} class="opc" data-metric="chrome-account-settings">
       <Icon name="gear" size={20} use />
       {ui.settings}
     </a>
-    <div class="pie-seg">
-      <div class="seg" role="group" aria-label={`${ui.appearance} · ${t.modeToggle}`}>
-        <button type="button" aria-pressed="false" data-mode-set="system" data-metric="chrome-mode-system">
-          <Icon name="monitor" size={16} />{ui.system}
-        </button>
-        <button type="button" aria-pressed="false" data-mode-set="nocturno" data-metric="chrome-mode">
-          <Icon name="moon-stars" size={16} />{ui.night}
-        </button>
-        <button type="button" aria-pressed="false" data-mode-set="diurno" data-metric="chrome-mode-day">
-          <Icon name="sun" size={16} />{ui.day}
-        </button>
-      </div>
-      <LanguageMenu locale={locale} basePath={basePath} label={t.languageSelector} />
-    </div>
+    <LanguageFold locale={locale} basePath={basePath} label={t.languageSelector} />
     <a href={signOutHref(locale)} class="opc" data-session-in hidden data-metric="chrome-sign-out">
       <Icon name="sign-out" size={20} use />
       {ui.face.signOut}

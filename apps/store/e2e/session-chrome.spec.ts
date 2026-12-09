@@ -16,37 +16,40 @@ async function signedInAs(page: Page, rank: string): Promise<void> {
   );
 }
 
-test('without a session the bar offers the door, and the door comes back here', async ({
+test('without a session the menu offers the door, and the door comes back here', async ({
   page,
 }) => {
   await page.goto('/es/communities/trgcon/');
   await page.waitForLoadState('networkidle');
-  const door = page.locator('[data-metric="chrome-sign-in"]');
+  const door = page.locator('[data-metric="menu-sign-in"]');
   await expect(door).toBeVisible();
   await expect(door).toHaveAttribute(
     'href',
     '/es/lap/session/?vuelta=%2Fes%2Fcommunities%2Ftrgcon%2F',
   );
-  await expect(page.locator('[data-metric="chrome-account"]')).toBeHidden();
+  // Nothing of yours on the strip: only the city.
+  await expect(page.locator('[data-metric="strip-you"]')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-session', 'out');
 });
 
-test('with a session the face opens your name, your rank and the one way out', async ({ page }) => {
+test('with a session the strip shows you, and your menu holds the one way out', async ({
+  page,
+}) => {
   await signedInAs(page, 'oracle');
   await page.goto('/es/communities/');
-  const account = page.locator('[data-metric="chrome-account"]');
-  await expect(account).toBeVisible();
+  const you = page.locator('[data-metric="strip-you"]');
+  await expect(you).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-session', 'in');
-  await expect(page.locator('[data-metric="chrome-sign-in"]')).toBeHidden();
+  await expect(page.locator('[data-metric="menu-sign-in"]')).toBeHidden();
   // The full wallet never reaches the page.
   expect(await page.content()).not.toContain(WALLET);
 
-  await account.click();
-  const menu = page.locator('#menu-cara');
-  await expect(menu.locator('[data-face-name]')).toHaveText('0x42e6…ca26');
-  await expect(menu.locator('.pop-rango [data-rank-name="oracle"]')).toBeVisible();
-  await expect(menu.locator('.pop-rango [data-rank-name="oracle"]')).toHaveText('Oráculo');
-  await expect(menu.locator('[data-metric="chrome-sign-out"]')).toHaveAttribute(
+  await you.click();
+  await page.waitForURL('**/es/lap/');
+  const menu = page.locator('[data-place-menu][data-kind="you"]');
+  await expect(menu.locator('[data-metric="menu-sign-in"]')).toBeHidden();
+  await expect(menu.locator('[data-metric="menu-sign-out"]')).toHaveText('Cerrar sesión');
+  await expect(menu.locator('[data-metric="menu-sign-out"]')).toHaveAttribute(
     'href',
     '/es/lap/session/?salir=1',
   );
@@ -128,6 +131,6 @@ test('«Salir» signs out and goes home', async ({ page }) => {
   });
   await page.goto('/es/lap/session/?salir=1');
   await page.waitForURL('**/es/');
-  await expect(page.locator('[data-metric="chrome-sign-in"]')).toBeVisible();
+  await expect(page.locator('[data-metric="menu-sign-in"]')).toBeVisible();
   expect(signedIn).toBe(false);
 });

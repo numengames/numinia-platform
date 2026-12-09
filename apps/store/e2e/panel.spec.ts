@@ -151,6 +151,10 @@ async function signedIn(page: Page, rank: string, accounts: object[] = [PERSONAL
       ? route.fulfill({ json: { accounts } })
       : route.fulfill({ json: { result: { ok: true } } }),
   );
+  // An Oracle's strip also reads the register of every community (the e2e server has no secrets).
+  await page.route('**/api/admin/communities', (route: Route) =>
+    route.fulfill({ json: { communities: [] } }),
+  );
   return seen;
 }
 
@@ -171,55 +175,88 @@ const BUILT = [
   'settings',
 ] as const;
 
+/** The till's account of the community «numen-games» in the register: the strip and the menu know it by it. */
+const NUMEN_GAMES = {
+  id: 'acc_t_2e2dd18c880ba974da1512dc7cde2431',
+  kind: 'team',
+  name: 'Numen Games',
+  role: 'admin',
+  balanceCents: 14_280,
+};
+
 test.describe('the door', () => {
-  test('«Paneles» sits between Perfil and Ajustes in the account menu, once you are in', async ({
+  test('whoever runs a community finds «Gestión» at the foot of its menu, and the way to its panel', async ({
     page,
   }) => {
-    await signedIn(page, 'nomad', [PERSONAL]);
+    await signedIn(page, 'nomad', [PERSONAL, NUMEN_GAMES]);
+    await page.goto('/es/communities/numen-games/');
+    const door = page.locator(
+      '[data-place-menu][data-kind="org"] .rail-pie [data-metric="menu-org-manage"]',
+    );
+    await expect(door).toBeVisible();
+    await expect(door).toHaveText('Gestión');
+    await expect(door).toHaveAttribute('href', `/es/panel/?org=${NUMEN_GAMES.id}`);
+    // The strip carries a square for the community, lit while you are on it.
+    const square = page.locator('[data-place-strip] [data-metric="strip-org"]');
+    await expect(square).toHaveCount(1);
+    await expect(square).toHaveAttribute('href', '/es/communities/numen-games/');
+    await expect(square).toHaveAttribute('aria-current', 'true');
+    await door.click();
+    await expect(page).toHaveURL(new RegExp(`/es/panel/\\?org=${NUMEN_GAMES.id}$`));
+    await ready(page);
+  });
+
+  test('signed out the menu offers no «Gestión», and signing in is one line of it', async ({
+    page,
+  }) => {
+    await page.goto('/es/communities/numen-games/');
+    await expect(page.locator('[data-metric="menu-org-manage"]')).toBeHidden();
+    await expect(page.locator('[data-metric="strip-org"]')).toHaveCount(0);
+    await expect(page.locator('[data-place-menu] [data-metric="menu-sign-in"]')).toBeVisible();
+  });
+
+  test('someone who does not run the community has no «Gestión» on its menu', async ({ page }) => {
+    await signedIn(page, 'nomad', [PERSONAL, ACTIVE]);
+    await page.goto('/es/communities/numen-games/');
+    await expect(page.locator('[data-place-strip] [data-metric="strip-org"]')).toHaveCount(1);
+    await expect(page.locator('[data-metric="menu-org-manage"]')).toBeHidden();
+  });
+
+  test('the strip asks the till for your communities, a square each, and a square opens the panel of one that has no cover', async ({
+    page,
+  }) => {
+    const seen = await signedIn(page, 'nomad');
     await page.goto('/es/communities/');
-    await page.locator('[data-metric="chrome-account"]').click();
-    // The menu's own rows (your places and «Crear» are `you-…`).
-    const entries = page.locator('#menu-cara a.opc[data-metric^="chrome-"]');
-    await expect(entries).toHaveCount(4);
+    const squares = page.locator('[data-place-strip] [data-metric="strip-org"]');
+    await expect(squares).toHaveCount(TEAMS.length);
     expect(
-      await entries.evaluateAll((all) => all.map((a) => a.getAttribute('data-metric'))),
-    ).toEqual(['chrome-profile', 'chrome-panels', 'chrome-account-settings', 'chrome-sign-out']);
-    const door = page.locator('[data-metric="chrome-panels"]');
-    await expect(door).toHaveText('Paneles');
-    await expect(door).toHaveAttribute('href', '/es/panel/');
-    // The same icon your menu gives «Tus comunidades»: it is already in the page's sprite.
-    await expect(door.locator('svg use')).toHaveAttribute('href', '#i-users-three');
+      await squares.evaluateAll((all) => all.map((a) => a.getAttribute('data-rail-tip'))),
+    ).toEqual(TEAMS.map((team) => team.name));
+    await expect(squares.first()).toHaveAttribute('href', `/es/panel/?org=${GAMES.id}`);
+    expect(seen.saldo.length).toBeGreaterThan(0);
+    expect(new Set(seen.saldo)).toEqual(new Set(['/api/saldo']));
+    await squares.nth(1).click();
+    await expect(page).toHaveURL(/\/es\/panel\/\?org=acc_t_active$/);
+    await ready(page);
+    await expect(page.locator('[data-org-name]')).toHaveText('Active Inference Institute');
   });
 
-  test('signed out the menu offers no panels, and the door never hides behind another page', async ({
-    page,
-  }) => {
+  test('signed out nothing asks the till', async ({ page }) => {
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.startsWith('/api/saldo')) asked.push(request.url());
+    });
     await page.goto('/es/communities/');
-    await expect(page.locator('[data-metric="chrome-panels"]')).toBeHidden();
-    await expect(page.locator('[data-metric="chrome-sign-in"]')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('html')).toHaveAttribute('data-session', 'out');
+    expect(asked).toEqual([]);
   });
 
-  test('only opening the menu asks the till, once; any other page asks nothing', async ({
-    page,
-  }) => {
-    const seen = await signedIn(page, 'oracle');
-    await page.goto('/es/lap/');
-    await page.waitForLoadState('networkidle');
-    expect(seen.saldo).toEqual([]);
-    await page.locator('[data-metric="chrome-account"]').click();
-    await expect(page.locator('[data-metric="chrome-panel-org"]').first()).toBeVisible();
-    await page.keyboard.press('Escape');
-    await page.locator('[data-metric="chrome-account"]').click();
-    expect(seen.saldo).toEqual(['/api/saldo']);
-    await page.goto('/es/bazaar/');
-    await page.waitForLoadState('networkidle');
-    expect(seen.saldo).toEqual(['/api/saldo']);
-  });
-
-  // The list of communities is the one exception, on purpose: «Todas | Tuyas» draws
-  // your role and your panel's door on your own cards, and that is what the till
-  // knows (own-communities.ts). It asks once, and the page settles.
-  test('the list of communities asks the till once, for the strips of yours, and settles', async ({
+  // The list of communities reads the till too, on purpose: «Todas | Tuyas» draws your
+  // role and your panel's door on your own cards, and that is what the till knows
+  // (own-communities.ts). It shares the one read with the strip and the menu
+  // (lib/saldo-once.ts), so the till is asked once and the page settles.
+  test('the list of communities asks the till once, for the strip, the menu and the cards of yours, and settles', async ({
     page,
   }) => {
     const seen = await signedIn(page, 'oracle');
@@ -228,19 +265,23 @@ test.describe('the door', () => {
     expect(seen.saldo).toEqual(['/api/saldo']);
   });
 
-  test('every language names the door in its own words', async ({ page }) => {
-    await signedIn(page, 'nomad', [PERSONAL]);
+  test('every language names «Gestión» in its own words, to the panel of the same language', async ({
+    page,
+  }) => {
+    await signedIn(page, 'nomad', [PERSONAL, NUMEN_GAMES]);
     const words: Array<[string, string, string]> = [
-      ['/communities/', 'Panels', '/panel/'],
-      ['/ja/communities/', 'パネル', '/ja/panel/'],
-      ['/ko/communities/', '패널', '/ko/panel/'],
-      ['/pt-br/communities/', 'Painéis', '/pt-br/panel/'],
+      ['/es/communities/numen-games/', 'Gestión', '/es/panel/'],
+      ['/communities/numen-games/', 'Admin', '/panel/'],
+      ['/ja/communities/numen-games/', '管理', '/ja/panel/'],
+      ['/ko/communities/numen-games/', '관리', '/ko/panel/'],
+      ['/pt-br/communities/numen-games/', 'Gestão', '/pt-br/panel/'],
     ];
     for (const [path, word, href] of words) {
       await page.goto(path);
-      const door = page.locator('[data-metric="chrome-panels"]');
-      await expect(door).toHaveText(word);
-      await expect(door).toHaveAttribute('href', href);
+      const door = page.locator('[data-place-menu] .rail-pie [data-metric="menu-org-manage"]');
+      await expect(door).toBeVisible();
+      await expect(door).toContainText(word);
+      await expect(door).toHaveAttribute('href', `${href}?org=${NUMEN_GAMES.id}`);
     }
   });
 });
@@ -391,20 +432,24 @@ test.describe('the organization in the address', () => {
     await expect(page.locator('[data-org-name]')).toHaveText('Numen Games');
   });
 
-  test('«Tus comunidades» stays lit while you are in the panel, and «Tú» on a phone', async ({
+  test('the management menu lights «Resumen» and the strip lights the community while you are in the panel, and «Tú» on a phone', async ({
     page,
   }) => {
     await signedIn(page, 'nomad');
-    await page.goto('/es/panel/');
+    await page.goto(`/es/panel/?org=${GAMES.id}`);
     await ready(page);
-    await expect(page.locator('[data-metric="you-your-communities"]')).toHaveAttribute(
-      'aria-current',
-      'true',
+    const menu = page.locator('[data-place-menu][data-kind="org"][data-managing]');
+    await expect(menu.locator('a.rail-item[aria-current]')).toHaveAttribute(
+      'data-metric',
+      'menu-org-summary',
     );
+    // The community's square in the strip is the lit one.
+    await expect(
+      page.locator('[data-place-strip] [data-metric="strip-org"][aria-current]'),
+    ).toHaveAttribute('data-rail-tip', 'Numen Games');
     await expect(page.locator('[data-metric="tab-you"]')).toHaveAttribute('aria-current', 'true');
-    await expect(page.locator('[data-metric="nav-communities"]')).not.toHaveAttribute(
-      'aria-current',
-    );
+    // The city is not the place you are in.
+    await expect(page.locator('[data-metric="strip-city"]')).not.toHaveAttribute('aria-current');
   });
 });
 

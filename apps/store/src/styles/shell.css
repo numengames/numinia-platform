@@ -66,8 +66,252 @@ html[data-rail-city='collapsed'] {
 /* ---- The frame: city · page (you at its top right) -------------------- */
 .app {
   display: grid;
-  grid-template-columns: var(--rail-izq) minmax(0, 1fr);
+  grid-template-columns: 64px 240px minmax(0, 1fr);
   min-height: 100vh;
+}
+/* You and your communities bring their own menu (the L.A.P.'s, the panel's):
+   only the strip stays beside the page. */
+/* One skeleton (2026-12-01): every place has the strip and ONE menu beside it. */
+.menu-sitio {
+  border-right: 1px solid var(--linea);
+}
+.menu-cab {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 56px;
+  padding: 4px 8px 0;
+}
+.menu-cab .rail-eti {
+  margin: 0;
+}
+.menu-palabra {
+  width: 128px;
+  height: 20px;
+  margin-top: 6px;
+  color: var(--texto);
+}
+/* You close the strip, at the bottom left: apart from the places. */
+.tira-tu {
+  margin-top: auto;
+  border-radius: 50%;
+}
+.menu-nombre {
+  color: var(--texto);
+  font: 650 1.05rem var(--sans);
+}
+/* Your notices: the bell beside your name, with its dot (2026-12-02). */
+.menu-cab:has(.menu-campana) {
+  position: relative;
+  padding-right: 52px;
+}
+.menu-campana {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radio-marco);
+  color: var(--texto-2);
+}
+.menu-campana:hover,
+.menu-campana[aria-current] {
+  color: var(--texto);
+}
+.menu-campana .punto-aviso {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.menu-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: var(--enlace);
+  font: 600 1rem var(--sans);
+  text-decoration: none;
+}
+.menu-grupo[hidden],
+.menu-grupo li[hidden] {
+  display: none;
+}
+.menu-grupo + .menu-grupo {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--linea);
+}
+.menu-grupo > .rail-eti {
+  margin: 0 12px 6px;
+  color: var(--ambar, var(--texto-3));
+}
+/* The page you are on: the ink pill (DES-014). */
+.menu-sitio .rail-item[aria-current] {
+  background: var(--texto);
+  color: var(--fondo);
+}
+.menu-sitio .rail-item[aria-current] .icono {
+  color: inherit;
+}
+.menu-sitio .rail-item {
+  gap: 12px;
+  min-height: 44px;
+}
+.menu-sitio .pie-link {
+  min-height: 44px;
+}
+.menu-sitio .pie-link[aria-current] {
+  color: var(--texto);
+  font-weight: 650;
+}
+.menu-sitio .pie-rueda {
+  color: var(--texto);
+}
+/* Everything lives on the left: the band at the page's top right is gone. */
+.app .app-centro > .cabeza-tu {
+  display: none;
+}
+/* Where you are: place › tab › page, linked, only on a page inside a tab (components/chrome/Trail.astro). */
+.miga {
+  margin: 0 0 var(--s4);
+  color: var(--texto-3);
+  font: 500 0.7rem var(--mono);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.miga ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.miga li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.miga li + li::before {
+  content: '›';
+  margin-right: 8px;
+}
+.miga a {
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.miga a:hover,
+.miga a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.miga [aria-current='page'] {
+  color: var(--texto-2);
+}
+/* A finger needs a 44 px target: each step's link is that tall on a phone. */
+@media (max-width: 767px) {
+  .miga {
+    margin-bottom: var(--s2);
+  }
+  .miga a,
+  .miga li > span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+/* ---- The strip of places (2026-12-01) ---------------------------------- */
+.tira {
+  position: sticky;
+  top: 0;
+  z-index: 46;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  height: 100vh;
+  height: 100dvh;
+  padding: var(--s4) 0;
+  border-right: 1px solid var(--linea);
+  background: color-mix(in srgb, var(--fondo) 96%, transparent);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.tira-orgs {
+  display: contents;
+}
+.tira-nombre {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.tira-sitio {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radio-marco);
+  border: 1px solid var(--linea);
+  color: var(--texto-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  transition:
+    color 120ms var(--ciclo),
+    border-color 120ms var(--ciclo),
+    border-radius 120ms var(--ciclo);
+}
+.tira-sitio[hidden],
+.tira-sep[hidden] {
+  display: none;
+}
+.tira-sitio:hover,
+.tira-sitio:focus-visible {
+  color: var(--texto);
+  border-color: var(--linea-f);
+  border-radius: var(--radio-control);
+}
+.tira-sitio[aria-current='true'] {
+  color: var(--enlace);
+  border-color: var(--enlace);
+}
+.tira-sitio[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  left: -11px;
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+  border-radius: 0;
+  background: var(--enlace);
+}
+.tira-ciudad {
+  border-color: transparent;
+}
+.tira-khepri {
+  width: 30px;
+  height: 30px;
+}
+.tira-mas {
+  border-style: dashed;
+  color: var(--texto-3);
+}
+.tira-sep {
+  width: 28px;
+  border-top: 1px solid var(--linea);
+  margin: var(--s1) 0;
 }
 .app-centro {
   min-width: 0;
@@ -522,6 +766,37 @@ html[data-rail-city='collapsed'] .rail-ciudad .rail-plegar .icono {
 .tu-entrar[hidden] {
   display: none;
 }
+/* The bell and «Crear», beside the face once signed in (the face's menu keeps only the account). */
+.tu-icono {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--texto-2);
+  cursor: pointer;
+  transition: color 120ms var(--ciclo);
+}
+.tu-icono[hidden] {
+  display: none;
+}
+.tu-icono:hover,
+.tu-icono:focus-visible,
+.tu-icono[aria-expanded='true'] {
+  color: var(--enlace);
+}
+.tu-icono-punto {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  border: 2px solid var(--fondo);
+  width: 12px;
+  height: 12px;
+}
 .cabeza-tu .yo {
   position: relative;
   display: inline-flex;
@@ -957,7 +1232,9 @@ html[data-js='on'] .pop-fijo:not([data-placed]) {
 .pie-firma {
   margin: 0;
   color: var(--texto-3);
-  font: 400 0.7rem var(--mono);
+  font: 400 0.66rem var(--mono);
+  /* One line: the signature and the version side by side. */
+  white-space: nowrap;
 }
 .pie-firma a {
   color: var(--texto-2);
@@ -1078,6 +1355,7 @@ html[data-js='on'] .bocadillo:not([data-placed]) {
     padding-bottom: calc(var(--barra-movil) + env(safe-area-inset-bottom, 0px));
   }
   .rail,
+  .tira,
   .cabeza-tu {
     display: none;
   }
@@ -1161,7 +1439,7 @@ html[data-js='on'] .bocadillo:not([data-placed]) {
     border-radius: var(--radio-control);
     background: none;
     color: var(--texto-2);
-    font: 500 0.66rem var(--sans);
+    font: 500 0.62rem var(--sans);
     text-decoration: none;
     cursor: pointer;
   }
@@ -1370,6 +1648,7 @@ html[data-js='on'] .bocadillo:not([data-placed]) {
 @media print {
   .saltar,
   .rail,
+  .tira,
   .borde-movil,
   .barra-movil,
   .hoja-tu,
@@ -1478,4 +1757,26 @@ html[data-js='on'] .bocadillo:not([data-placed]) {
 }
 .btn.viewer-link {
   text-decoration: none !important;
+}
+
+/* The strip never scrolls as a whole: the communities scroll between the
+   fixed head (the city, the house) and the fixed foot («+», you). */
+@media (min-width: 768px) {
+  .tira {
+    overflow: hidden;
+  }
+  .tira .tira-orgs {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-height: 0;
+    padding: 4px 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .tira .tira-tu {
+    margin-top: 0;
+  }
 }

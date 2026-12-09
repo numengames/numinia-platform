@@ -1,0 +1,281 @@
+---
+/**
+ * The one menu: beside the strip, the menu of the place you are in — the
+ * city, you, a community, «+» or the platform's rooms — always with the same
+ * shape: the place's name (the city's wordmark; yours, with the bell of your
+ * notices beside it), its pages in the same order (cover · who · when ·
+ * where · its own), and a foot that never moves (the place's wheel, help, the
+ * door, one globe for the language). A community's management is this same
+ * menu with its own seven lines. Desktop and a phone on its side; a phone
+ * upright keeps its bottom bar.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { APP_SHELL_UI } from '../../i18n/app-shell';
+import { CHROME_MESSAGES } from '../../i18n/messages';
+import { HOW_PATH, NOTIFICATIONS_PATH, SEARCH_PATH, localeHref, signInHref, signOutHref } from '../../lib/app-nav';
+import { communityAccountId } from '../../lib/communities';
+import { communityOfAccount } from '../../lib/community-accounts';
+import { placeName, type MenuItem, type PlaceView } from '../../lib/place-menu';
+import { REGISTER } from '../communities/register';
+import Icon from './Icon.astro';
+import { symbolId } from '../../lib/svg-sprite';
+import LanguageFold from './LanguageFold.astro';
+import ShellFooter from './ShellFooter.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  basePath: string;
+  view: PlaceView;
+}
+
+const { locale, basePath, view } = Astro.props;
+const ui = APP_SHELL_UI[locale];
+const t = CHROME_MESSAGES[locale];
+const community = REGISTER.find((entry) => entry.id === view.community) ?? null;
+const name = placeName(locale, view, community?.name ?? null);
+const sub =
+  view.kind === 'you'
+    ? ui.menu.account
+    : view.kind === 'platform'
+      ? ui.menu.platform
+      : view.kind === 'org'
+        ? ui.menu.community
+        : '';
+// Which community each organization of the till is of, and each community's name:
+// the panel's address names an account, the menu names the community.
+const accounts = JSON.stringify(await communityOfAccount(REGISTER));
+const names = JSON.stringify(Object.fromEntries(REGISTER.map((entry) => [entry.id, entry.name])));
+const ownAccount = view.community === null ? '' : await communityAccountId(view.community);
+const prefix = locale === 'en' ? '' : `/${locale}`;
+const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.filter((entry) => entry.group === group);
+---
+
+<aside
+  class="rail menu-sitio"
+  aria-label={name}
+  data-place-menu
+  data-kind={view.kind}
+  data-managing={view.managing ? '' : undefined}
+  data-community={view.community ?? ''}
+  data-own-account={ownAccount}
+  data-accounts={accounts}
+  data-names={names}
+  data-prefix={prefix}
+>
+  <div class="menu-cab">
+    {
+      view.kind === 'city' ? (
+        <svg class="menu-palabra" fill="currentColor" role="img" aria-label="Numinia">
+          <use href={`#${symbolId('wordmark')}`} />
+        </svg>
+      ) : (
+        <strong class="menu-nombre" data-menu-name>
+          {name}
+        </strong>
+      )
+    }
+    {
+      view.kind === 'you' && (
+        <a
+          href={localeHref(locale, NOTIFICATIONS_PATH)}
+          class="menu-campana"
+          aria-label={ui.you.notices}
+          title={ui.you.notices}
+          aria-current={Astro.url.pathname.includes(NOTIFICATIONS_PATH) ? 'page' : undefined}
+          data-metric="menu-you-notices"
+        >
+          <Icon name="bell" size={20} use />
+          <span class="punto-aviso" data-notices-dot hidden role="img" aria-label={ui.noticesDot} />
+        </a>
+      )
+    }
+    {sub && <p class="rail-eti">{sub}</p>}
+  </div>
+
+  {
+    /* The city's search: at the head of the city's menu; «/» opens it (RailScript). */
+    view.kind === 'city' && (
+      <a
+        href={`${localeHref(locale, SEARCH_PATH)}#q`}
+        class="rail-caja"
+        aria-keyshortcuts="/"
+        aria-label={ui.search}
+        data-search
+        data-metric="menu-search"
+      >
+        <Icon name="magnifying-glass" size={20} use />
+        <span class="rail-t">{ui.menu.search}</span>
+        <kbd aria-hidden="true">/</kbd>
+      </a>
+    )
+  }
+
+  <nav class="rail-nav" aria-label={name}>
+    {
+      (['main', 'own', 'game'] as const).map((group) => {
+        const list = groups(group);
+        if (list.length === 0) return null;
+        return (
+          <div
+            class={`menu-grupo menu-${group}`}
+            data-menu-runs={group === 'own' && view.kind === 'org' ? '' : undefined}
+            hidden={group === 'own' && view.kind === 'org' && !view.managing}
+          >
+            {group === 'game' && <p class="rail-eti">{ui.menu.game}</p>}
+            {group === 'own' && view.kind === 'org' && (
+              <p class="rail-eti" data-runs-label data-as-oracle={ui.menu.asOracle}>
+                {ui.menu.runs}
+              </p>
+            )}
+            <ul>
+              {list.map((entry) => (
+                <li data-session-ranks={entry.ranks} hidden={entry.ranks !== undefined}>
+                  <a
+                    href={localeHref(locale, entry.path)}
+                    class="rail-item"
+                    aria-current={entry.id === view.current ? 'page' : undefined}
+                    data-keeps-org={entry.keepsOrg ? '' : undefined}
+                    data-community-rel={entry.rel}
+                    data-run-path={entry.runPath === undefined ? undefined : localeHref(locale, entry.runPath)}
+                    data-metric={`menu-${view.kind}-${entry.id}`}
+                  >
+                    <Icon name={entry.icon} size={20} />
+                    <span class="rail-t">{entry.label}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })
+    }
+  </nav>
+
+  <div class="rail-pie">
+    {
+      groups('foot').map((entry) => (
+        <a
+          href={localeHref(locale, entry.path)}
+          class="pie-link pie-rueda"
+          aria-current={entry.id === view.current ? 'page' : undefined}
+          data-keeps-org={entry.keepsOrg ? '' : undefined}
+          data-menu-runs={entry.runs ? '' : undefined}
+          data-session-ranks={entry.ranks}
+          hidden={(entry.runs === true && !view.managing) || entry.ranks !== undefined}
+          data-metric={`menu-${view.kind}-${entry.id}`}
+        >
+          <Icon name={entry.icon} size={20} />
+          <span class="rail-t">{entry.label}</span>
+        </a>
+      ))
+    }
+    {
+      /* «How it works» explains the city: your own menu does not carry it. */
+      view.kind !== 'you' && (
+        <a href={localeHref(locale, HOW_PATH)} class="pie-link" data-metric="menu-help">
+          <Icon name="question" size={20} />
+          <span class="rail-t">{ui.how}</span>
+        </a>
+      )
+    }
+    <a href={signInHref(locale, basePath)} class="pie-link pie-entrar" data-session-out data-metric="menu-sign-in">
+      <Icon name="user-circle" size={20} use />
+      <span class="rail-t">{ui.enter}</span>
+    </a>
+    {
+      /* Signing out belongs to what is yours: only your own menu offers it. */
+      view.kind === 'you' && (
+        <a href={signOutHref(locale)} class="pie-link" data-session-in hidden data-metric="menu-sign-out">
+          <Icon name="sign-out" size={20} use />
+          <span class="rail-t">{ui.face.signOut}</span>
+        </a>
+      )
+    }
+    {/* Day/night and the full language choice live in Settings; the language stays one small control here. */}
+    <LanguageFold locale={locale} basePath={basePath} label={t.languageSelector} />
+    <ShellFooter locale={locale} />
+  </div>
+</aside>
+
+<script>
+  /* What only the browser knows: which organization the panel's address
+     names (its community's name heads the menu, every management link keeps
+     it) and whether you run the community whose cover you are on (then what
+     is theirs alone shows). */
+  import { readBelongOrgs } from '../../lib/belong-orgs';
+  import { orgFromSearch } from '../../lib/org-param';
+  import { readSaldoOnce } from '../../lib/saldo-once';
+  import { pageSession } from '../../lib/session-client';
+
+  const menu = document.querySelector<HTMLElement>('[data-place-menu]');
+  const data = menu?.dataset ?? {};
+  const accounts = JSON.parse(data['accounts'] ?? '{}') as Record<string, string>;
+  const names = JSON.parse(data['names'] ?? '{}') as Record<string, string>;
+  const prefix = data['prefix'] ?? '';
+  const managing = menu?.hasAttribute('data-managing') ?? false;
+  const asked = orgFromSearch(location.search);
+
+  const keepOrg = (org: string): void => {
+    document.querySelectorAll<HTMLAnchorElement>('[data-keeps-org]').forEach((link) => {
+      const url = new URL(link.href);
+      url.searchParams.set('org', org);
+      link.href = url.pathname + url.search;
+    });
+  };
+  const nameIt = (name: string): void => {
+    document.querySelectorAll('[data-menu-name], [data-miga-place]').forEach((slot) => (slot.textContent = name));
+  };
+
+  /** The panel's address names an account: its public lines lead to that account's community. */
+  const linkCommunity = (community: string): void => {
+    document.querySelectorAll<HTMLAnchorElement>('[data-community-rel]').forEach((link) => {
+      link.href = `${prefix}/communities/${community}/${link.dataset['communityRel'] ?? ''}`;
+    });
+  };
+
+  if (menu && managing) {
+    const community = data['community'] || (asked === null ? undefined : accounts[asked]);
+    const org = asked ?? (data['ownAccount'] || null);
+    if (org !== null) keepOrg(org);
+    if (community !== undefined) {
+      nameIt(names[community] ?? community);
+      linkCommunity(community);
+      menu.dataset['community'] = community;
+      document.dispatchEvent(new CustomEvent('numinia:place-community', { detail: community }));
+    }
+  }
+
+  pageSession().subscribe(async (session) => {
+    if (!menu || session.status !== 'in') return;
+    const mine = readBelongOrgs(await readSaldoOnce((input, init) => fetch(input, init))) ?? [];
+    if (managing) {
+      // An organization with no community in the register: its own name.
+      const org = asked ?? mine[0]?.id;
+      const own = mine.find((entry) => entry.id === org);
+      if (!menu.dataset['community'] && own) {
+        nameIt(own.name);
+        if (asked === null) keepOrg(own.id);
+        const of = accounts[own.id];
+        if (of !== undefined) linkCommunity(of);
+      }
+      return;
+    }
+    const community = data['community'];
+    if (!community) return;
+    const run = mine.find((entry) => accounts[entry.id] === community);
+    // Whoever belongs to it has no use for «Seguir»: the community's page hides it on this mark.
+    if (run !== undefined) document.documentElement.dataset['belongs'] = community;
+    const org = run?.id ?? (session.rank === 'oracle' ? data['ownAccount'] : undefined);
+    if (!org) return;
+    // Whoever runs it: a line with tools leads to them, and the lines that are theirs alone show.
+    document.querySelectorAll<HTMLAnchorElement>('[data-run-path]').forEach((link) => {
+      link.href = link.dataset['runPath'] ?? link.href;
+      link.dataset['keepsOrg'] = '';
+    });
+    keepOrg(org);
+    // An Oracle on a community that is not theirs holds the tools by rank: the label says so.
+    const label = menu.querySelector<HTMLElement>('[data-runs-label]');
+    if (run === undefined && label) label.textContent = label.dataset['asOracle'] ?? label.textContent;
+    document.querySelectorAll<HTMLElement>('[data-menu-runs]').forEach((line) => (line.hidden = false));
+  });
+</script>

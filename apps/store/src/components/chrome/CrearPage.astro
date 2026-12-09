@@ -1,0 +1,64 @@
+---
+/** «Crear»: the cover of the «+» place — one door to each thing you can create, each to a page that exists. */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { APP_SHELL_UI } from '../../i18n/app-shell';
+import { localeHref } from '../../lib/app-nav';
+import { placeOf } from '../../lib/place-menu';
+import type { SupportedLocale } from '@numinia/domain';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+const ui = APP_SHELL_UI[locale];
+// The first line of the place's menu is this cover itself.
+const doors = placeOf(locale, '/crear/').items.slice(1);
+const lines = ui.createItems;
+---
+
+<BaseLayout locale={locale} title={`${ui.create} — Numinia`} description={ui.menu.createWhat}>
+  <h1 class="display-m">{ui.create}</h1>
+  <p class="lead">{ui.menu.createWhat}</p>
+  <ul class="puertas">
+    {
+      doors.map((door) => (
+        <li>
+          <a href={localeHref(locale, door.path)} data-metric={`create-${door.id}`}>
+            <strong>{door.label}</strong>
+            <span>{lines[door.id as keyof typeof lines].what}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</BaseLayout>
+
+<style>
+  .puertas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--s4);
+    margin: var(--s5) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .puertas a {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    min-height: 120px;
+    padding: var(--s4);
+    border: 1px solid var(--linea);
+    border-radius: 8px;
+    color: var(--texto);
+    text-decoration: none;
+  }
+  .puertas a:hover,
+  .puertas a:focus-visible {
+    border-color: var(--enlace);
+  }
+  .puertas span {
+    color: var(--texto-2);
+  }
+</style>

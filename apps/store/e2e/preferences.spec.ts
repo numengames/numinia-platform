@@ -50,14 +50,14 @@ test('an unsupported locale stays on the English root', async ({ browser }) => {
 test('choosing a language in the menu is remembered', async ({ browser }) => {
   const context = await browser.newContext({
     locale: 'en-US',
-    // A desktop: your face is at the top right.
+    // A desktop: the menu sits beside the strip.
     viewport: { width: 1600, height: 900 },
   });
   const page = await context.newPage();
   await page.goto('/es/');
-  // The language is a segmented control in your face's menu.
-  await page.locator('[data-metric="you-menu"]').click();
-  await page.locator('#menu-cara [data-metric="lang-ja"]').click();
+  // The language is the globe fold at the menu's foot: open it, pick one.
+  await page.locator('[data-place-menu] [data-lang-menu] summary').click();
+  await page.locator('[data-place-menu] [data-lang-menu] [data-metric="lang-ja"]').click();
   await page.waitForURL('**/ja/');
   expect(await page.evaluate(() => localStorage.getItem('numinia-lang'))).toBe('ja');
   await context.close();

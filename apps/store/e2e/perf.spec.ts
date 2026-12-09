@@ -50,12 +50,21 @@ const BUDGETS: readonly Budget[] = [
   // 270→275 on 2026-12-09 (the opening screen): its head script (~2.4KB), its
   // markup with Khepri (~1.6KB) and its rules (~2.2KB, in the page stylesheet)
   // ride on every page, ~6.2KB raw (~2.5KB gzipped); /lap/ measured 272KB.
-  { path: '/lap/', totalKB: 275, jsKB: 30, imgKB: 10 },
+  // JS 30→33 and total 275→290 on 2026-12-09 (the strip of places): the strip's and the
+  // menu's two scripts and the three tiny modules they share (the organization in the
+  // address, the wallet's accounts, the one read of /api/saldo) ride on every chromed page,
+  // 4.3KB raw, with their markup and styles; /lap/ measured 31.4KB of script and 281KB in
+  // all before the opening screen, 286KB with it (the landing 28.9KB of script, still under
+  // its own 30; it was 37KB while the strip pulled the whole of lib/belong and lib/panel in
+  // with it).
+  { path: '/lap/', totalKB: 290, jsKB: 33, imgKB: 10 },
   // The book plane pays for its paper: four self-hosted Alegreya faces +
   // Geist + the grain put the cover at ~706KB (measured 2026-08-18), all
   // immutable-cached statics — while the reader itself stays at ~6KB JS.
   { path: '/lap/codex/', totalKB: 780, jsKB: 30, imgKB: 10 },
-  { path: '/lap/portals/', totalKB: 280, jsKB: 30, imgKB: 10 },
+  // Raised 280→290 on 2026-12-09 (the strip of places): its markup, its 4.3KB of
+  // script and the shell's styles ride on every chromed page; measured 283KB.
+  { path: '/lap/portals/', totalKB: 290, jsKB: 30, imgKB: 10 },
   // Raised 280→300 (2026-08-18, MIS-085 D): the v0.6.0 rules engine ships
   // with the island — enabling matrix, position mechanics (id-only facts,
   // ~4KB) and the gear control. Feature weight with a name, not creep.
@@ -70,7 +79,9 @@ const BUDGETS: readonly Budget[] = [
   // groups, the dots — and the manual's sheet opened in a panel (~0.8KB of
   // script; its text comes from the Codex page on demand). Measured 515.5KB
   // (511.8KB before); the page's HTML shrank, the island grew ~3KB.
-  { path: '/lap/character/', totalKB: 522, jsKB: 300, imgKB: 10 },
+  // Raised 522→535 on 2026-12-09 (the strip of places): its markup, its 4.3KB of
+  // script and the shell's styles ride on every chromed page; measured 529KB.
+  { path: '/lap/character/', totalKB: 535, jsKB: 300, imgKB: 10 },
   // The login page carries the wallet vendor — the one sanctioned heavy page,
   // still under the 1MB line. It grows past it only with a written reason.
   // Written reason (2026-10-14): the app shell above, measured 1028KB; the
@@ -84,7 +95,9 @@ const BUDGETS: readonly Budget[] = [
   // Raised 1062→1100 on 2026-10-20 (React 19.2→19.3, v0.150.0): the same
   // react-dom growth (+8KB gzipped) lands in the wallet page's bundle; the
   // wallet vendor is unchanged. Measured 1090KB.
-  { path: '/lap/session/', totalKB: 1100, jsKB: 900, imgKB: 10 },
+  // Raised 1100→1110 on 2026-12-09 (the strip of places): the same chrome weight
+  // as above; measured 1103KB, the wallet vendor unchanged.
+  { path: '/lap/session/', totalKB: 1110, jsKB: 900, imgKB: 10 },
 ];
 
 interface Weight {

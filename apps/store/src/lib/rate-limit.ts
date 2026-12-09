@@ -84,6 +84,10 @@ export const RATE_RULES: readonly DoormanRule[] = [
   // The price room checks each draft with the till as the Oracle types
   // (debounced) and schedules versions: generous, but metered like any write.
   { methods: ['POST'], path: '/api/admin/prices', key: 'prices-desk', limit: 120 },
+  // The strip of places reads the register once per page the house opens (and the tab keeps it
+  // for a minute): metered on its own so that browsing does not spend the 60 reads a minute the
+  // admin rooms need for their fleet, homes and census.
+  { methods: ['GET'], path: '/api/admin/communities', key: 'admin-communities', limit: 300 },
   { methods: ['GET'], path: '/api/admin/', prefix: true, key: 'admin-read', limit: 60 },
   // The public reading of a community's rules (condiciones/w3): cached at the edge, this only stops a loop.
   { methods: ['GET'], path: '/api/community-terms', key: 'terms-public', limit: 120 },

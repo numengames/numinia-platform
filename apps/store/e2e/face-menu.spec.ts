@@ -1,14 +1,15 @@
 /**
- * «El menú de la cara» (cut 9; «Tu menú», opened from your face at the top
- * right — it holds what the right rail did) in a real browser against the built
- * site. As in session-chrome.spec.ts the e2e server has no auth secrets, so
- * the session, the till's overview and the profile are played by the
- * browser (`page.route`), shaped as the routes send them. What is under
- * test is what the menu does with each answer: the published name and
- * face, the balance with its figure, one door per organization the person
- * is in (never the ones the house only enters), no presence at all, the
- * keyboard (tab order, Escape gives the focus back) and axe on a phone (the
- * «Tú» sheet) and on a desktop.
+ * The strip of places and the «Tú» place menu (it replaced the face popover
+ * at the top right) in a real browser against the built site. As in
+ * session-chrome.spec.ts the e2e server has no auth secrets, so the session
+ * and the till's overview are played by the browser (`page.route`), shaped
+ * as the routes send them. What is under test: the strip (signed out it
+ * shows only the city; signed in it adds you, «+» and one square per
+ * community you are in, never the ones the house only enters) and your own
+ * menu (the bell beside the name, the lines in order, the foot with the
+ * balance, the settings and the way out, the five languages behind the
+ * globe, the keyboard's order, axe on a desktop, and the «Tú» sheet on a
+ * phone).
  */
 
 import AxeBuilder from '@axe-core/playwright';
@@ -41,173 +42,276 @@ const HOUSE = {
 
 async function signedIn(
   page: Page,
-  accounts: object[],
-  profile: object | null = null,
-  overview: 'ok' | 'down' = 'ok',
+  accounts: object[] = [PERSONAL],
+  rank = 'nomad',
 ): Promise<void> {
   await page.route('**/api/auth/session', (route) =>
-    route.fulfill({ status: 200, json: { address: WALLET, rank: 'oracle' } }),
+    route.fulfill({ status: 200, json: { address: WALLET, rank } }),
   );
-  await page.route('**/api/saldo', (route) =>
-    overview === 'ok'
-      ? route.fulfill({ json: { accounts } })
-      : route.fulfill({ status: 502, json: { error: 'till-failed' } }),
-  );
-  await page.route('**/api/profile', (route) => route.fulfill({ json: { ok: true, profile } }));
+  await page.route('**/api/saldo', (route) => route.fulfill({ json: { accounts } }));
 }
 
-const open = async (page: Page, path = '/es/communities/'): Promise<void> => {
-  await page.goto(path);
-  await page.locator('[data-metric="chrome-account"]').click();
-};
+const MENU = '[data-place-menu]';
+const STRIP = '[data-place-strip]';
+/** Your own menu lives on the account's rooms: the summary is its first line. */
+const YOU_PATH = '/es/lap/';
 
-const MENU = '#menu-cara';
+/** The lines of your menu, top to bottom, as the page draws them (bell and foot included). */
+const LINES = [
+  'menu-you-notices',
+  'menu-you-summary',
+  'menu-you-your-communities',
+  'menu-you-agenda',
+  'menu-you-your-worlds',
+  'menu-you-balance',
+  'menu-you-settings',
+  'menu-sign-out',
+];
 
-test.describe('the face menu', () => {
-  test('opens from your face at the top right: the name published, the rank, the balance and one door per panel', async ({
+test.describe('the strip of places', () => {
+  test('signed out it shows only the city', async ({ page }) => {
+    await page.goto('/es/communities/');
+    await page.waitForLoadState('networkidle');
+    const strip = page.locator(STRIP);
+    await expect(strip.locator('[data-metric="strip-city"]')).toBeVisible();
+    await expect(strip.locator('[data-metric="strip-city"]')).toHaveAttribute('href', '/es/');
+    await expect(strip.locator('[data-metric="strip-you"]')).toBeHidden();
+    await expect(strip.locator('[data-metric="strip-more"]')).toBeHidden();
+    await expect(strip.locator('[data-metric="strip-org"]')).toHaveCount(0);
+    // Nothing of yours in the menu beside it either: the city's menu, with the door.
+    await expect(page.locator(`${MENU}[data-kind="city"]`)).toBeVisible();
+    await expect(page.locator('[data-metric="menu-sign-in"]')).toBeVisible();
+    await expect(page.locator('[data-metric="menu-sign-out"]')).toHaveCount(0);
+  });
+
+  test('signed in it adds you, «+» and a square per community, the house’s own entries left out', async ({
     page,
   }) => {
-    await signedIn(page, [PERSONAL, HOUSE, GAMES, TARUGO], {
-      name: 'Pablo',
-      avatar: 'avatar-arla',
-      face: '/thumbs/1x/avatar-arla.webp',
-    });
-    await open(page);
-    const menu = page.locator(MENU);
-    await expect(menu).toBeVisible();
-    // The menu hangs under its button, in the top layer.
-    const button = await page.locator('[data-metric="chrome-account"]').boundingBox();
-    const box = await menu.boundingBox();
-    expect(box && button && box.y >= button.y + button.height).toBe(true);
-    await expect(menu.locator('[data-face-name]')).toHaveText('Pablo');
-    await expect(menu.locator('.pop-rango [data-rank-name="oracle"]')).toHaveText('Oráculo');
-    await expect(menu.locator('[data-metric="chrome-profile"]')).toHaveText('Tu perfil');
-    const balance = menu.locator('[data-metric="you-balance"]');
-    await expect(balance).toContainText('Tu saldo');
-    await expect(balance.locator('[data-face-balance]')).toContainText('18,40');
-    await expect(balance).toHaveAttribute('href', '/es/saldo/');
-    await expect(menu.locator('[data-face-panels-label]')).toHaveText('Tus paneles');
-    const doors = menu.locator('[data-metric="chrome-panel-org"]');
-    await expect(doors).toHaveCount(2);
-    await expect(doors.nth(0)).toHaveText('Numen Games');
-    await expect(doors.nth(0)).toHaveAttribute('href', '/es/panel/?org=acc_t_games');
-    await expect(doors.nth(1)).toHaveAttribute('href', '/es/panel/?org=acc_t_tarugo');
-    // The house's own entry is not «yours»; the generic door gives way to the list.
-    await expect(menu.getByText('Otra')).toHaveCount(0);
-    await expect(menu.locator('[data-metric="chrome-panels"]')).toBeHidden();
-    await expect(menu.locator('[data-metric="chrome-account-settings"]')).toHaveText('Ajustes');
-    await expect(menu.locator('[data-metric="chrome-sign-out"]')).toHaveText('Cerrar sesión');
-    // Your face at the top right takes your published face too.
-    const head = page.locator('[data-metric="chrome-account"]');
-    await expect(head.locator('img[data-face-img]')).toHaveAttribute(
-      'src',
-      '/thumbs/1x/avatar-arla.webp',
+    await signedIn(page, [PERSONAL, HOUSE, GAMES, TARUGO]);
+    await page.goto('/es/communities/');
+    const strip = page.locator(STRIP);
+    await expect(strip.locator('[data-metric="strip-city"]')).toBeVisible();
+    const you = strip.locator('[data-metric="strip-you"]');
+    await expect(you).toBeVisible();
+    await expect(you).toHaveAttribute('href', '/es/lap/');
+    await expect(you).toHaveAttribute('aria-label', 'Tú');
+    const more = strip.locator('[data-metric="strip-more"]');
+    await expect(more).toBeVisible();
+    await expect(more).toHaveAttribute('href', '/es/crear/');
+    await expect(more).toHaveAttribute('aria-label', 'Crear');
+    const squares = strip.locator('[data-metric="strip-org"]');
+    await expect(squares).toHaveCount(2);
+    await expect(squares.nth(0)).toHaveAttribute('data-rail-tip', 'Numen Games');
+    await expect(squares.nth(1)).toHaveAttribute('data-rail-tip', 'La Tarugo');
+    await expect(squares.nth(0)).toContainText('NG');
+    // The house's own entry is not «yours».
+    await expect(strip.locator('[aria-label="Otra"]')).toHaveCount(0);
+    // The fixture's till accounts name no community of the register: a square opens its panel.
+    await expect(squares.nth(0)).toHaveAttribute('href', '/es/panel/?org=acc_t_games');
+    await expect(squares.nth(1)).toHaveAttribute('href', '/es/panel/?org=acc_t_tarugo');
+  });
+
+  test('is axe clean on a desktop, with its squares', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await signedIn(page, [PERSONAL, GAMES, TARUGO]);
+    await page.goto(YOU_PATH);
+    await expect(page.locator('[data-metric="strip-org"]')).toHaveCount(2);
+    const results = await new AxeBuilder({ page }).include(STRIP).analyze();
+    expect(results.violations).toEqual([]);
+  });
+
+  test('the place you are in is the one lit: the city, you, «+»', async ({ page }) => {
+    await signedIn(page);
+    const strip = page.locator(STRIP);
+    await page.goto('/es/communities/');
+    await expect(strip.locator('[data-metric="strip-city"]')).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    await expect(strip.locator('[data-metric="strip-you"]')).not.toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    await page.goto(YOU_PATH);
+    await expect(strip.locator('[data-metric="strip-you"]')).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    // «+» leads to /crear/; its places (the encounter's form here) keep it lit.
+    await page.goto('/es/crear/encuentro/');
+    await expect(strip.locator('[data-metric="strip-more"]')).toHaveAttribute(
+      'aria-current',
+      'true',
     );
   });
+});
 
-  test('has no presence: no status, no phrase, no disabled control', async ({ page }) => {
-    await signedIn(page, [PERSONAL, GAMES]);
-    await open(page);
-    const menu = page.locator(MENU);
+test.describe('the «Tú» place menu', () => {
+  test('the bell sits beside your name, then the lines in order, then the foot', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await signedIn(page);
+    await page.goto(YOU_PATH);
+    const menu = page.locator(`${MENU}[data-kind="you"]`);
+    await expect(menu).toBeVisible();
+    const name = menu.locator('[data-menu-name]');
+    await expect(name).toHaveText('Tú');
+    const bell = menu.locator('[data-metric="menu-you-notices"]');
+    await expect(bell).toBeVisible();
+    await expect(bell).toHaveAttribute('href', '/es/notifications/');
+    await expect(bell).toHaveAttribute('aria-label', 'Avisos');
+    // Beside the name: the same row, to its right.
+    const nameBox = await name.boundingBox();
+    const bellBox = await bell.boundingBox();
+    expect(bellBox!.x).toBeGreaterThanOrEqual(nameBox!.x + nameBox!.width - 1);
+    expect(bellBox!.y).toBeLessThanOrEqual(nameBox!.y + nameBox!.height);
+    expect(bellBox!.y + bellBox!.height).toBeGreaterThanOrEqual(nameBox!.y);
+
+    // What is going on with you, then what is yours, then the account's two rooms.
+    const lines = menu.locator('nav a.rail-item');
+    await expect(lines).toHaveCount(4);
+    await expect(lines.nth(0)).toHaveText('Resumen');
+    await expect(lines.nth(0)).toHaveAttribute('href', '/es/lap/');
+    await expect(lines.nth(1)).toHaveText('Tus comunidades');
+    await expect(lines.nth(1)).toHaveAttribute('href', '/es/belong/');
+    await expect(lines.nth(2)).toHaveText('Tu agenda');
+    await expect(lines.nth(2)).toHaveAttribute('href', '/es/agenda/');
+    await expect(lines.nth(3)).toHaveText('Tus mundos');
+    await expect(lines.nth(3)).toHaveAttribute('href', '/es/mis-mundos/');
+    // The page you are on is the lit one.
+    await expect(lines.nth(0)).toHaveAttribute('aria-current', 'page');
+
+    const foot = menu.locator('.rail-pie a.pie-link:visible');
+    await expect(foot).toHaveText(['Saldo', 'Ajustes', 'Cerrar sesión']);
+    await expect(foot.nth(0)).toHaveAttribute('href', '/es/saldo/');
+    await expect(foot.nth(1)).toHaveAttribute('href', '/es/lap/settings/');
+    await expect(foot.nth(2)).toHaveAttribute('href', '/es/lap/session/?salir=1');
+    // Whole menu, top to bottom, in the order the page draws it.
+    const order = await menu
+      .locator('a[data-metric^="menu-"]:visible')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('data-metric')));
+    expect(order).toEqual(LINES);
+  });
+
+  test('has no presence, no character sheet, no dead control; signed out it offers the door, not the way out', async ({
+    page,
+  }) => {
+    await signedIn(page);
+    await page.goto(YOU_PATH);
+    const menu = page.locator(`${MENU}[data-kind="you"]`);
     await expect(menu.getByText(/estado|en línea|online/i)).toHaveCount(0);
-    // Only the appearance's segments are buttons here; none is dead.
-    await expect(
-      menu.locator('[disabled], [aria-disabled="true"], button:not([data-mode-set])'),
-    ).toHaveCount(0);
+    await expect(menu.locator('[disabled], [aria-disabled="true"]')).toHaveCount(0);
+    // The character sheet hangs from the city's game group, not from here.
+    await expect(menu.locator('[data-metric="menu-you-character"]')).toHaveCount(0);
+    await expect(menu.locator('[data-metric="menu-sign-in"]')).toBeHidden();
+    await expect(menu.locator('[data-metric="menu-sign-out"]')).toBeVisible();
+
+    const out = await page.context().newPage();
+    await out.goto(YOU_PATH);
+    await out.waitForLoadState('networkidle');
+    const door = out.locator(`${MENU} [data-metric="menu-sign-in"]`);
+    await expect(door).toBeVisible();
+    await expect(door).toHaveText('Entrar');
+    await expect(out.locator(`${MENU} [data-metric="menu-sign-out"]`)).toBeHidden();
+    await out.close();
   });
 
-  test('without a published name the short wallet stays; without a till the figure and the list are left out', async ({
+  test('the five languages sit behind the globe, and choosing one is kept in the address', async ({
     page,
   }) => {
-    await signedIn(page, [], null, 'down');
-    await open(page);
-    const menu = page.locator(MENU);
-    await expect(menu.locator('[data-face-name]')).toHaveText('0x42e6…ca26');
-    await expect(menu.locator('[data-metric="you-balance"]')).toBeVisible();
-    await expect(menu.locator('[data-face-balance]')).toBeHidden();
-    await expect(menu.locator('[data-metric="chrome-panels"]')).toBeVisible();
-    await expect(menu.locator('[data-metric="chrome-panel-org"]')).toHaveCount(0);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await signedIn(page);
+    await page.goto(YOU_PATH);
+    const fold = page.locator(`${MENU} [data-lang-menu]`);
+    await expect(fold.locator('summary')).toBeVisible();
+    await expect(fold.locator('summary')).toContainText('Español');
+    await expect(fold).not.toHaveAttribute('open', /.*/);
+    await fold.locator('summary').click();
+    const codes = ['es', 'en', 'ja', 'ko', 'pt-br'];
+    for (const code of codes)
+      await expect(fold.locator(`[data-metric="lang-${code}"]`)).toBeVisible();
+    await expect(fold.locator('a')).toHaveCount(5);
+    await expect(fold.locator('[data-metric="lang-es"]')).toHaveAttribute('aria-current', 'true');
+    await expect(fold.locator('[data-metric="lang-ja"]')).toHaveText('日本語');
+    await expect(fold.locator('[data-metric="lang-ja"]')).toHaveAttribute('href', '/ja/lap/');
+    await fold.locator('[data-metric="lang-ja"]').click();
+    await page.waitForURL('**/ja/lap/');
+    await expect(page.locator(`${MENU} [data-menu-name]`)).toHaveText('あなた');
   });
 
-  test('the keyboard walks it in order, and Escape closes it and gives the focus back', async ({
+  test('the keyboard walks it in order: the bell, the lines, the foot, then the globe and its five languages', async ({
     page,
   }) => {
-    await signedIn(page, [PERSONAL, GAMES]);
-    await page.goto('/es/communities/');
-    const face = page.locator('[data-metric="chrome-account"]');
-    await face.focus();
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await signedIn(page);
+    await page.goto(YOU_PATH);
+    await page.locator('[data-metric="menu-you-notices"]').focus();
+    const metrics: string[] = [];
+    const walk = async (until: string): Promise<void> => {
+      for (let step = 0; step < 20 && metrics.at(-1) !== until; step += 1) {
+        metrics.push(
+          await page.evaluate(() => document.activeElement?.getAttribute('data-metric') ?? 'none'),
+        );
+        if (metrics.at(-1) === until) return;
+        await page.keyboard.press('Tab');
+      }
+    };
+    await walk('menu-sign-out');
+    expect(metrics).toEqual(LINES);
+    // The globe is the next stop; Enter opens it and its languages follow.
+    await page.keyboard.press('Tab');
+    await expect(page.locator(`${MENU} [data-metric="menu-language-open"]`)).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.locator('[data-metric="chrome-panel-org"]')).toBeVisible();
-    const order: string[] = [];
-    for (let step = 0; step < 40 && order.at(-1) !== 'chrome-sign-out'; step += 1) {
+    const languages: string[] = [];
+    for (let step = 0; step < 5; step += 1) {
       await page.keyboard.press('Tab');
-      order.push(
+      languages.push(
         await page.evaluate(() => document.activeElement?.getAttribute('data-metric') ?? 'none'),
       );
     }
-    // The five languages sit between the appearance and the way out.
-    const languages = order.filter((metric) => metric.startsWith('lang-'));
-    expect(languages).toHaveLength(5);
-    expect(order.filter((metric) => !metric.startsWith('lang-'))).toEqual([
-      'chrome-profile',
-      'you-notices',
-      'you-your-communities',
-      'you-agenda',
-      'you-worlds',
-      'you-balance',
-      'you-loot',
-      'chrome-panel-org',
-      'you-create-community',
-      'you-create-encounter',
-      'you-create-world',
-      'chrome-account-settings',
-      'chrome-mode-system',
-      'chrome-mode',
-      'chrome-mode-day',
-      'chrome-sign-out',
-    ]);
-    await page.keyboard.press('Escape');
-    await expect(page.locator(MENU)).toBeHidden();
-    await expect(face).toBeFocused();
-  });
-
-  test('a click outside closes it', async ({ page }) => {
-    await signedIn(page, [PERSONAL]);
-    await open(page);
-    await expect(page.locator(MENU)).toBeVisible();
-    await page.mouse.click(800, 6);
-    await expect(page.locator(MENU)).toBeHidden();
+    expect(languages).toEqual(['lang-en', 'lang-es', 'lang-pt-br', 'lang-ja', 'lang-ko']);
   });
 
   test('every language says it in its own words', async ({ page }) => {
-    await signedIn(page, [PERSONAL, GAMES]);
-    const words: Array<[string, string, string, string]> = [
-      ['/communities/', 'Your profile', 'Your panels', 'Sign out'],
-      ['/ja/communities/', 'あなたのプロフィール', 'あなたのパネル', 'ログアウト'],
-      ['/ko/communities/', '내 프로필', '내 패널', '로그아웃'],
-      ['/pt-br/communities/', 'Seu perfil', 'Seus painéis', 'Encerrar sessão'],
+    await signedIn(page);
+    const words: Array<[string, string, string[], string]> = [
+      ['/lap/', 'You', ['Overview', 'Your communities', 'Your agenda', 'Your worlds'], 'Sign out'],
+      [
+        '/ja/lap/',
+        'あなた',
+        ['概要', 'あなたのコミュニティ', 'あなたの予定', 'あなたのワールド'],
+        'ログアウト',
+      ],
+      ['/ko/lap/', '나', ['개요', '내 커뮤니티', '내 일정', '내 월드'], '로그아웃'],
+      [
+        '/pt-br/lap/',
+        'Você',
+        ['Resumo', 'Suas comunidades', 'Sua agenda', 'Seus mundos'],
+        'Encerrar sessão',
+      ],
     ];
-    for (const [path, profile, panels, signOut] of words) {
-      await open(page, path);
-      const menu = page.locator(MENU);
-      await expect(menu.locator('[data-metric="chrome-profile"]')).toHaveText(profile);
-      await expect(menu.locator('[data-face-panels-label]')).toHaveText(panels);
-      await expect(menu.locator('[data-metric="chrome-sign-out"]')).toHaveText(signOut);
+    for (const [path, name, lines, signOut] of words) {
+      await page.goto(path);
+      const menu = page.locator(`${MENU}[data-kind="you"]`);
+      await expect(menu.locator('[data-menu-name]')).toHaveText(name);
+      await expect(menu.locator('nav a.rail-item')).toHaveText(lines);
+      await expect(menu.locator('[data-metric="menu-sign-out"]')).toHaveText(signOut);
     }
   });
 
   test('is axe clean on a desktop', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await signedIn(page, [PERSONAL, GAMES, TARUGO], { name: 'Pablo', avatar: null, face: null });
-    await open(page);
-    await expect(page.locator('[data-metric="chrome-panel-org"]').first()).toBeVisible();
-    const results = await new AxeBuilder({ page }).include(MENU).include('.cabeza-tu').analyze();
+    await signedIn(page, [PERSONAL, GAMES, TARUGO]);
+    await page.goto(YOU_PATH);
+    await expect(page.locator('[data-metric="menu-sign-out"]')).toBeVisible();
+    const results = await new AxeBuilder({ page }).include(MENU).analyze();
     expect(results.violations).toEqual([]);
   });
 
   test('on a phone the same is yours in the «Tú» sheet, axe clean', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await signedIn(page, [PERSONAL, GAMES]);
+    await signedIn(page, [PERSONAL, GAMES], 'oracle');
     await page.goto('/es/communities/');
     await page.locator('[data-metric="tab-you"]').click();
     const sheet = page.locator('#hoja-tu');

@@ -27,13 +27,13 @@ Feature: The organization panel
     Then no panel page links a piece that is not built
     And no panel page carries the Oracle's rooms: they are the city's, not a community's
 
-  Scenario: The account menu has the door to the panels between the profile and the settings
+  Scenario: The strip of places leads to the panel and to you
     Given the store application has been built
-    Then every locale's account menu offers the panels between the profile and the settings, for people who are in
+    Then every locale's strip of places leads to the panel and to you, for people who are in
 
-  Scenario: The panel belongs to «Tus comunidades»
+  Scenario: The panel is a community's management
     Given the store application has been built
-    Then the panel pages light «Tus comunidades» in your menu and «Tú» on the phone bar
+    Then the panel pages draw the community menu and light «Tú» and «Tus comunidades» on the phone
 
   Scenario: The members and roles screens of the panel are served with the walls of a page where the wallet signs
     Given the store application has been built

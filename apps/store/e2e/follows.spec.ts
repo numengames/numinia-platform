@@ -3,7 +3,7 @@
  * site: a signed-in person presses «Seguir» on a community's page and the
  * city remembers it — «Sigues» that survives a reload, a toast, «N personas
  * la siguen» under the name, the community in /belong/ with a «Dejar de
- * seguir» that takes it away, the rail's «Tus comunidades» figure; the list
+ * seguir» that takes it away; the list
  * this browser used to keep (`numinia-follows`) is carried over once and
  * cleared. Signed out, the button is the door. Like e2e/agenda.spec.ts it
  * starts the built server a second time, on a free port, with throwaway
@@ -112,7 +112,6 @@ async function signIn(context: BrowserContext, wallet: string): Promise<void> {
 const communityPage = (id: string, prefix = '/es') => `${origin}${prefix}/communities/${id}/`;
 const belongPage = (prefix = '/es') => `${origin}${prefix}/belong/`;
 const follow = '[data-metric="community-follow"]';
-const railCount = '#menu-cara [data-metric="you-your-communities"] [data-you-count]';
 
 test.describe('signed out', () => {
   test('«Seguir» is the door back to the community, and the API refuses', async ({ page }) => {
@@ -149,9 +148,6 @@ test.describe('signed in', () => {
     await expect(page.locator('html')).toHaveAttribute('data-session', 'in');
     await expect(button).toHaveAttribute('aria-pressed', 'false');
     await expect(button).toContainText('Seguir');
-    // The fixture desk makes every wallet a member of one organization: the
-    // rail already says «1»; a follow makes it «2», counted once each.
-    await expect(page.locator(railCount)).toHaveText('1');
 
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -159,12 +155,11 @@ test.describe('signed in', () => {
     await expect(page.locator('.aviso[role="status"]')).toHaveText(/Sigues esta comunidad/);
     await expect(page.locator(`[data-follow-count="${TRGCON}"]`)).toHaveText('1 persona la sigue');
 
-    // Reloaded, the page asks and paints the same; the rail counts it.
+    // Reloaded, the page asks and paints the same.
     await page.reload();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect(button).toContainText('Sigues');
     await expect(page.locator(`[data-follow-count="${TRGCON}"]`)).toHaveText('1 persona la sigue');
-    await expect(page.locator(railCount)).toHaveText('2');
     // The button swaps primary → ghost in the same tick it says «Sigues»; scan only once the
     // ghost paint has landed, not mid-swap (axe read the old teal fill: contrast 3.82).
     await expect(button).toHaveClass(/btn-fantasma/);
@@ -172,21 +167,24 @@ test.describe('signed in', () => {
     const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(scan.violations).toEqual([]);
 
-    await page.goto(belongPage());
+    // The way there is the menu: your place in the strip, then «Tus comunidades».
+    await page.locator('[data-metric="strip-you"]').click();
+    await page
+      .locator('[data-place-menu][data-kind="you"] [data-metric="menu-you-your-communities"]')
+      .click();
+    await expect(page).toHaveURL(belongPage());
     // «Tuyas» is the communities' list: the follow is a cell with its strip under the card.
     const card = page.locator('#communities .celda-tuya[data-mine="follow"]');
     await expect(card).toHaveCount(1);
     await expect(card.locator('a.tarjeta')).toHaveAttribute('href', `/es/communities/${TRGCON}/`);
     await expect(card.locator('.papel')).toHaveText('La sigues');
     await expect(page.locator('[data-own-empty]')).toBeHidden();
-    await expect(page.locator(railCount)).toHaveText('2');
     const belongScan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(belongScan.violations).toEqual([]);
 
     await card.locator('[data-metric="belong-unfollow"]').click();
     await expect(page.locator('.aviso[role="status"]')).toHaveText(/Ya no sigues/);
     await expect(card).toHaveCount(0);
-    await expect(page.locator(railCount)).toHaveText('1');
 
     await page.goto(communityPage(TRGCON));
     await expect(button).toHaveAttribute('aria-pressed', 'false');
@@ -236,7 +234,6 @@ test.describe('signed in', () => {
     await expect(card).toHaveCount(1);
     await expect(card.locator('a.tarjeta')).toHaveAttribute('href', `/es/communities/${TRGCON}/`);
     await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
-    await expect(page.locator(railCount)).toHaveText('2');
     const mine = await page.request.get(`${origin}/api/follow`);
     expect(await mine.json()).toEqual({ mine: [TRGCON], counts: {} });
   });

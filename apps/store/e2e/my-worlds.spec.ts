@@ -4,8 +4,7 @@
  * as /mundos/, with the mark on each of yours) shows the worlds of the
  * communities you belong to; a wallet whose communities have no world
  * reads the empty line and the way to the city's worlds; signed out, the
- * door comes back here. The rail's counter beside «Tus mundos» says the
- * same figure, read from the real /api/mundos/mine. Like e2e/agenda.spec.ts
+ * door comes back here. Your own menu lights «Tus mundos» on the page. Like e2e/agenda.spec.ts
  * it starts the built server a second time (the page is rendered on
  * demand), on a free port, with throwaway secrets; the fixture desk is the
  * data, per process, so each test uses its own wallet — the seed puts every
@@ -127,10 +126,7 @@ test.describe('signed out', () => {
 });
 
 test.describe('signed in', () => {
-  test('the worlds of your communities, grouped, each with its card; the rail counts them', async ({
-    page,
-    context,
-  }) => {
+  test('the worlds of your communities, grouped, each with its card', async ({ page, context }) => {
     await signIn(context, PABLO);
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto(myWorldsPage());
@@ -148,14 +144,10 @@ test.describe('signed in', () => {
       /\/es\/mundos\/[a-z-]+\/$/,
     );
     await expect(page.locator('[data-my-worlds="empty"]')).toHaveCount(0);
-    // The menu's counter reads the same figure from the real API.
+    // Your own menu lights «Tus mundos» (the counter that was beside it is gone on purpose).
     await expect(
-      page.locator('#menu-cara [data-metric="you-worlds"] [data-you-count="worlds"]'),
-    ).toHaveText('3');
-    await expect(page.locator('#menu-cara [data-metric="you-worlds"]')).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+      page.locator('[data-place-menu][data-kind="you"] a.rail-item[aria-current]'),
+    ).toHaveAttribute('data-metric', 'menu-you-your-worlds');
     const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(scan.violations).toEqual([]);
 
@@ -194,9 +186,6 @@ test.describe('signed in', () => {
       '/es/mundos/',
     );
     await expect(page.locator('[data-world-card]')).toHaveCount(0);
-    // Never a «0» in the menu.
-    await expect(page.locator('[data-metric="chrome-account"]')).toBeVisible();
-    await expect(page.locator('[data-you-count="worlds"]').first()).toBeHidden();
     const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(scan.violations).toEqual([]);
   });
