@@ -246,6 +246,15 @@ html[data-rail-city='collapsed'] {
 .tira-orgs {
   display: contents;
 }
+/* The square's name for a screen reader: its visible text then holds the name its label says. */
+.tira-nombre {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .tira-sitio {
   position: relative;
   display: grid;

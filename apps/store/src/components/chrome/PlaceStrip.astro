@@ -114,6 +114,7 @@ const panelHref = localeHref(locale, '/panel/');
      (/api/strip-layout); this browser keeps a copy to paint at once. */
   import { readBelongOrgs } from '../../lib/belong';
   import { initialsOf, orgFromSearch } from '../../lib/panel';
+  import { readSaldoOnce } from '../../lib/saldo-once';
   import { pageSession } from '../../lib/session-client';
   import {
     STRIP_ORDER_KEY,
@@ -148,11 +149,15 @@ const panelHref = localeHref(locale, '/panel/');
 
   async function json(url: string): Promise<unknown> {
     const response = await fetch(url, { headers: { accept: 'application/json' } }).catch(() => null);
-    return response?.ok ? response.json() : null;
+    if (response === null) return null;
+    // The body is read even when the answer is a refusal, so the request ends (a page waiting for
+    // the network to settle would wait on an unread one).
+    const body: unknown = await response.json().catch(() => null);
+    return response.ok ? body : null;
   }
 
   async function squares(oracle: boolean): Promise<Square[]> {
-    const mine = readBelongOrgs(await json('/api/saldo')) ?? [];
+    const mine = readBelongOrgs(await readSaldoOnce((input, init) => fetch(input, init))) ?? [];
     const opened = new Set(mine.map((org) => org.id));
     const own: Square[] = mine.map((org) => ({ account: org.id, name: org.name, community: null, opened: true }));
     if (!oracle) return own;
@@ -223,9 +228,9 @@ const panelHref = localeHref(locale, '/panel/');
     if (!head || !items) return;
     const inside = [...items.querySelectorAll<HTMLAnchorElement>('[data-strip-key]')];
     const name = wrap.dataset['name'] || folderLabel;
-    head.setAttribute('aria-label', `${name}: ${inside.map((link) => link.getAttribute('aria-label')).join(', ')}`);
+    head.setAttribute('aria-label', `${name}: ${inside.map((link) => link.dataset['railTip'] ?? '').join(', ')}`);
     head.dataset['railTip'] = name;
-    head.dataset['railTipSub'] = inside.map((link) => link.getAttribute('aria-label')).join(' · ');
+    head.dataset['railTipSub'] = inside.map((link) => link.dataset['railTip'] ?? '').join(' · ');
     const open = !items.hidden;
     head.setAttribute('aria-expanded', String(open));
     wrap.classList.toggle('tira-carpeta-abierta', open);
@@ -293,11 +298,12 @@ const panelHref = localeHref(locale, '/panel/');
   }
 
   async function sendLayout(layout: readonly StripEntry[]): Promise<void> {
-    await fetch('/api/strip-layout', {
+    const response = await fetch('/api/strip-layout', {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({ layout }),
     }).catch(() => null);
+    await response?.text().catch(() => null);
   }
 
   async function paint(oracle: boolean): Promise<void> {
@@ -323,9 +329,17 @@ const panelHref = localeHref(locale, '/panel/');
       link.className = 'tira-sitio tira-org';
       // A square opens the community's cover; an organization with no community in the register, its panel.
       link.href = of === null ? `${panelHref}?org=${encodeURIComponent(square.account)}` : `${coverHref}${of}/`;
-      link.textContent = initialsOf(square.name);
+      // The initials are the picture, hidden from a screen reader, which says the name (the label)
+      // instead of a visible text that contradicts it.
+      const initials = document.createElement('span');
+      initials.setAttribute('aria-hidden', 'true');
+      initials.textContent = initialsOf(square.name);
+      const name = document.createElement('span');
+      name.className = 'tira-nombre';
+      name.textContent = square.name;
+      link.append(initials, name);
       // The initials stay the square's mark (folders draw them); a logo, when there is one, covers them.
-      link.dataset['mark'] = link.textContent;
+      link.dataset['mark'] = initials.textContent;
       const logo = of === null ? undefined : logos[of];
       if (logo !== undefined) {
         const picture = document.createElement('img');
@@ -334,10 +348,12 @@ const panelHref = localeHref(locale, '/panel/');
         picture.decoding = 'async';
         picture.draggable = false;
         link.replaceChildren(picture);
+        // The picture has no text: the label names the square (with a text, the text names it, and
+        // a label beside it would contradict what the person reads).
+        link.setAttribute('aria-label', square.name);
         link.classList.add('tira-logo');
         if (of !== null && logosLight.has(of)) link.classList.add('tira-logo-claro');
       }
-      link.setAttribute('aria-label', square.name);
       link.dataset['railTip'] = square.name;
       const kind = of === null ? undefined : kinds[of];
       if (kind) link.dataset['railTipSub'] = kind;

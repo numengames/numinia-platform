@@ -16,6 +16,10 @@
   font-weight: 600;
   color: var(--coral);
 }
+/* Coral on the day paper is 3.2:1; the day's dark red clears 4.5:1. */
+[data-modo='diurno'] .cuenta[data-warn] {
+  color: var(--grana);
+}
 /* A field with its counter inside its right edge (link rows, which have no visible label). */
 .cara-con-cuenta {
   position: relative;
