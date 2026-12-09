@@ -25,6 +25,7 @@ import type { APIRoute } from 'astro';
 import { SESSION_COOKIE, freshSignatureDeps } from '../../../lib/auth/server';
 import { sessionAsker } from '../../../lib/auth/session-wallet';
 import { accountsFrom, answerAction, answerOverview } from '../../../lib/accounts-source';
+import { GONE_ACCOUNTS } from '../../../components/communities/register';
 import { runtimeBinding } from '../../../lib/runtime-env';
 import { logEvent } from '../../../lib/telemetry';
 
@@ -35,7 +36,12 @@ const desk = () =>
   accountsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE });
 
 export const GET: APIRoute = async ({ cookies }) =>
-  answerOverview(desk(), await sessionAsker(cookies.get(SESSION_COOKIE)?.value));
+  answerOverview(
+    desk(),
+    await sessionAsker(cookies.get(SESSION_COOKIE)?.value),
+    logEvent,
+    await GONE_ACCOUNTS,
+  );
 
 export const POST: APIRoute = async ({ cookies, request }) =>
   answerAction(

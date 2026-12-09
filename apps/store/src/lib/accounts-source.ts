@@ -964,12 +964,15 @@ async function houseEntries(
  * GET /api/saldo: the accounts this wallet sees, personal first. For the
  * house (an Oracle's session) the organizations it is not in follow,
  * marked, from the till's directory: additive, so a reader that does not
- * know the mark sees the same list, longer.
+ * know the mark sees the same list, longer. `hidden` holds the accounts of
+ * communities deleted from the register (register.ts `GONE_ACCOUNTS`): no
+ * list shows them, though the till keeps them.
  */
 export async function answerOverview(
   desk: AccountDesk | null,
   asker: Asker | null,
   log: Log = logEvent,
+  hidden: ReadonlySet<string> = new Set(),
 ): Promise<Response> {
   if (asker === null) return signedOut();
   if (desk === null) return notBound();
@@ -978,9 +981,14 @@ export async function answerOverview(
   if (!asked.ok) return asked.response;
   const overview = asked.value;
   if ('ok' in overview) return refused(overview.problems);
-  if (!house) return answer({ accounts: overview.accounts });
+  const shown = <T extends { readonly id: string }>(accounts: readonly T[]): T[] =>
+    accounts.filter((account) => !hidden.has(account.id));
+  if (!house) return answer({ accounts: shown(overview.accounts) });
   return answer({
-    accounts: [...overview.accounts, ...(await houseEntries(desk, you, overview.accounts, log))],
+    accounts: shown([
+      ...overview.accounts,
+      ...(await houseEntries(desk, you, overview.accounts, log)),
+    ]),
   });
 }
 

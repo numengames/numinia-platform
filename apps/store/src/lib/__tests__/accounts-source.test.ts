@@ -1279,6 +1279,14 @@ describe('the house: an Oracle’s session lists and enters every organization (
     expect(entered(INSTITUTE)).toMatchObject({ role: 'admin', balanceCents: 0, as: 'house' });
   });
 
+  it('leaves out the accounts of deleted communities, its own and the house’s alike', async () => {
+    const hidden = new Set([ACCOUNT.id, INSTITUTE.id]);
+    const house = await answerOverviewAs(fakeDesk(), oracle(), quiet, hidden);
+    expect(await house.json()).toEqual({ accounts: [entered(TARUGO)] });
+    const mine = await answerOverviewAs(fakeDesk(), citizen(ME), quiet, hidden);
+    expect(await mine.json()).toEqual({ accounts: [] });
+  });
+
   it('asks the directory as the same lowercase wallet the overview was asked with', async () => {
     const desk = fakeDesk();
     await answerOverviewAs(desk, oracle(ME.toUpperCase().replace('0X', '0x')), quiet);

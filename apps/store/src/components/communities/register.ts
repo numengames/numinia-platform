@@ -19,6 +19,7 @@ import {
   type Community,
   type Ritual,
 } from '../../lib/communities';
+import { goneAccounts } from '../../lib/community-accounts';
 
 interface MarkdownModule {
   readonly frontmatter: unknown;
@@ -50,6 +51,19 @@ export const REGISTER: readonly Community[] = showPreparedLocally(
 
 /** The communities the site shows. */
 export const COMMUNITIES: readonly Community[] = published(REGISTER);
+
+/**
+ * The ids deleted from the register (`deleted.json`, written by the house's
+ * «Borrar» on a local install), as till accounts the lists no longer show.
+ */
+const deletedModules = import.meta.glob<unknown>('../../content/communities/deleted.json', {
+  eager: true,
+  import: 'default',
+});
+export const GONE_ACCOUNTS: Promise<ReadonlySet<string>> = goneAccounts(
+  Object.values(deletedModules)[0],
+  REGISTER,
+);
 
 const knownIds = new Set(REGISTER.map((community) => community.id));
 const publishedIds = new Set(COMMUNITIES.map((community) => community.id));

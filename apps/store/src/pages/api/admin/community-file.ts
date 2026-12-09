@@ -390,7 +390,8 @@ export const PATCH: APIRoute = async ({ cookies, request }) => {
  * community's id typed again, removes its card from the register and the
  * files of its encounters (a build refuses an encounter whose community is
  * not on file). Its archive repository in the forge and its till account
- * (balance, people) are not touched. The founder of the city is refused.
+ * (balance, people) are not touched; its id goes into `deleted.json`, so no
+ * list shows that account any more. The founder of the city is refused.
  */
 export const DELETE: APIRoute = async ({ cookies, request }) => {
   const refused = await guard(cookies.get(SESSION_COOKIE)?.value);
@@ -405,5 +406,30 @@ export const DELETE: APIRoute = async ({ cookies, request }) => {
   const encounters = await encountersOf(io, id);
   for (const file of encounters) await unlink(io.join(io.dir, 'rituals', file));
   await unlink(io.join(io.dir, `${id}.md`));
+  await rememberDeleted(io, id);
   return json({ ok: true, id, encounters: encounters.length });
 };
+
+/**
+ * Writes the deleted id into the register's `deleted.json`, so the lists stop
+ * showing the till account it leaves behind (register.ts `GONE_ACCOUNTS`).
+ */
+async function rememberDeleted(io: Awaited<ReturnType<typeof disk>>, id: string): Promise<void> {
+  const { readFile } = await import('node:fs/promises');
+  const file = io.join(io.dir, 'deleted.json');
+  const before: unknown = await readFile(file, 'utf8')
+    .then((text) => JSON.parse(text) as unknown)
+    .catch(() => []);
+  const ids = new Set(
+    (Array.isArray(before) ? before : []).filter((one): one is string => typeof one === 'string'),
+  );
+  ids.add(id);
+  // One line, as prettier writes a short list.
+  await io.writeFile(
+    file,
+    `[${[...ids]
+      .sort()
+      .map((one) => JSON.stringify(one))
+      .join(', ')}]\n`,
+  );
+}
