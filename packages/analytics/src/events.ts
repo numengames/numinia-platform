@@ -379,7 +379,9 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - «Mundos» of a community, /communities/<id>/mundos/ (2026-12-04): `community-worlds-discover-open`
 //   (the turning sphere), `community-worlds-back` (the «Por abrir» state's way back to the
 //   community), `community-worlds-all` (to the city's list); the card keeps `worlds-card-title`,
-//   `worlds-card-community` and `worlds-card-enter`. The panel's `panel-elsewhere-list` (the
+//   `worlds-card-community` and `worlds-card-enter`. Since 2026-12-09 it wears the city's list
+//   (WorldsList.astro): `community-worlds-figure`, `-search`, `-filter-open`,
+//   `-filter-<all|people|city|communities>`, `-view` and `-sort`. The panel's `panel-elsewhere-list` (the
 //   address named a community that is not yours: the way to your communities).
 
 // ---- The face of a community, edited by whoever runs it (2026-12-04): its data-metric ids ----

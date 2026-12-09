@@ -14,13 +14,13 @@
  * marks yours («Tuyo») and puts them first.
  *
  * Without JavaScript every card shows and the bar stays away; «Entrar»
- * then needs the world's own page («Su página»).
+ * then needs the world's own page («Su página»). The list itself (figures,
+ * bar, rows) is WorldsList.astro, shared with a community's «Mundos».
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { AHORA_UI } from '../../i18n/ahora';
 import { MY_WORLDS_UI } from '../../i18n/my-worlds';
 import { YOU_UI } from '../../i18n/you';
-import { COMMUNITIES_UI } from '../../i18n/communities';
 import { MY_WORLDS_PATH, localeHref, signInHref } from '../../lib/app-nav';
 import { SESSION_COOKIE } from '../../lib/auth/server';
 import { sessionWallet } from '../../lib/auth/session-wallet';
@@ -29,18 +29,11 @@ import { desk } from '../../pages/api/mundos/_fleet';
 import Icon from '../chrome/Icon.astro';
 import ListShell from '../chrome/ListShell.astro';
 import OwnSwitch from '../chrome/OwnSwitch.astro';
-import { worldFilters } from '../../lib/world-index';
 import { discoverWords } from '../../i18n/discover';
 import { worldHref } from '../../lib/mundos';
-import FilterFold from '../chrome/FilterFold.astro';
 import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
-import ListHead from '../chrome/ListHead.astro';
-import { LIST_HEAD_UI } from '../../i18n/list-head';
-import ListBar from '../chrome/ListBar.astro';
-import ListFigures from '../chrome/ListFigures.astro';
-import { LIST_FIGURES_UI } from '../../i18n/list-figures';
 import { loadWorldIndex } from './world-index-data';
-import WorldCard from './WorldCard.astro';
+import WorldsList from './WorldsList.astro';
 import '../../styles/communities.css';
 
 interface Props {
@@ -52,7 +45,6 @@ interface Props {
 const { locale, mine = false } = Astro.props;
 const you = YOU_UI[locale].own;
 const my = MY_WORLDS_UI[locale];
-const cu = COMMUNITIES_UI[locale];
 const a = AHORA_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const index = await loadWorldIndex();
@@ -75,7 +67,6 @@ const all = index.ok ? index.cards : [];
 const cards = mine ? all.filter((card) => ownIds.has(card.id)) : all;
 const title = mine ? my.title : a.worldsTitle;
 const lead = mine ? my.lead : a.worldsLead;
-const chips = worldFilters(cards);
 const dw = discoverWords(locale);
 // The «discover» corner: the same sphere as the other lists. The page is rendered on demand, so
 // the draw is made here: at most two dozen worlds, any of them, and the browser shows one.
@@ -90,12 +81,6 @@ const discover: DiscoverItem[] = drawn.map(({ card }) => ({
   href: worldHref(locale, card.id),
   image: card.cover ? { src: card.cover, alt: '' } : undefined,
 }));
-const chipName = {
-  all: a.filterAll,
-  people: a.filterPeople,
-  city: a.filterCity,
-  communities: a.filterCommunities,
-} as const;
 ---
 
 <ListShell locale={locale} title={`${title} — Numinia`} description={lead} own={mine ? 'worlds' : undefined} wide>
@@ -121,311 +106,37 @@ const chipName = {
     )
   }
 
-  {
-    cards.length > 0 && (
-      <ListFigures
-        label={LIST_FIGURES_UI[locale].label.replace('{list}', title)}
-        metric="worlds-figure"
-        figures={chips.map((chip) => ({
-          n: chip.count,
-          label: chip.id === 'all' ? LIST_FIGURES_UI[locale].worlds : chipName[chip.id].toLowerCase(),
-          press: `[data-world-filter="${chip.id}"]`,
-          reset: chip.id === 'all' ? undefined : '[data-world-filter="all"]',
-        }))}
-      />
-    )
-  }
-  {
-    (cards.length > 0 || own === 'ok') && (
-      <ListBar id="world-q" label={a.worldsSearchLabel} placeholder={a.worldsSearchPlaceholder} metric="worlds-search">
-        <OwnSwitch
-          label={you.switchLabel}
-          all={{ href: localeHref(locale, '/mundos/'), text: you.allWorlds }}
-          mine={{ href: localeHref(locale, MY_WORLDS_PATH), text: you.mineWorlds }}
-          current={mine ? 'mine' : 'all'}
-          metric="worlds-own"
-          always={mine}
-        />
-        <FilterFold label={a.filterLabel} chosen={a.filterAll} metric="worlds-filter-open">
-          {chips.map((chip) => (
-            <button
-              type="button"
-              class="chip"
-              aria-pressed={chip.id === 'all' ? 'true' : 'false'}
-              data-world-filter={chip.id}
-              data-label={chipName[chip.id]}
-              data-metric={`worlds-filter-${chip.id}`}
-            >
-              {chipName[chip.id]} · {chip.count}
-            </button>
-          ))}
-        </FilterFold>
-        <div class="vista" role="group" aria-label={cu.viewLabel} data-world-views>
-          <button type="button" aria-pressed="true" data-world-view="grid" data-metric="worlds-view">
-            <Icon name="squares-four" size={16} />
-            {cu.viewGrid}
-          </button>
-          <button type="button" aria-pressed="false" data-world-view="list" data-metric="worlds-view">
-            <Icon name="list" size={16} />
-            {cu.viewList}
-          </button>
-        </div>
-      </ListBar>
-    )
-  }
-
-  {
-    cards.length > 0 ? (
-      <ListHead
-        rows="#mundos"
-        label={LIST_HEAD_UI[locale].label}
-        sortBy={LIST_HEAD_UI[locale].sortBy}
-        metric="worlds-sort"
-        template="7.5rem minmax(0, 1.2fr) minmax(0, 1.4fr) 4rem 13rem"
-        columns={[
-          { key: 'state', label: LIST_HEAD_UI[locale].state, numeric: true },
-          { key: 'world', label: LIST_HEAD_UI[locale].world },
-          { key: 'owner', label: LIST_HEAD_UI[locale].owner },
-          { key: 'inside', label: LIST_HEAD_UI[locale].inside, numeric: true },
-        ]}
-      />
-      <div class="mundos-rejilla" id="mundos" data-world-grid data-own={mine ? 'mine' : 'all'} data-yours={you.yoursMark}>
-        {cards.map((card) => (
-          <WorldCard card={card} locale={locale} />
-        ))}
-      </div>
-    ) : own === 'out' ? null : own === 'unavailable' ? (
-      <p class="vacio" data-my-worlds="unavailable">
-        <Icon name="hourglass" size={24} />
-        <span>{my.unavailable}</span>
-      </p>
-    ) : own === 'ok' ? (
-      <p class="vacio" data-my-worlds="empty">
-        <Icon name="planet" size={24} />
-        <span>
-          {my.emptyTitle}.{' '}
-          <a href={localeHref(locale, '/mundos/')} data-metric="my-worlds-all">
-            {my.seeAll}
-          </a>
-        </span>
-      </p>
-    ) : (
-      <p class="vacio" data-world-index-empty>
-        {index.ok ? a.emptyAll : a.unreadable}
-      </p>
-    )
-  }
-  <p class="vacio" data-world-filter-empty hidden>{a.emptyFilter}</p>
-  {cards.some((card) => card.inside !== null) && <p class="nota small">{a.countNote}</p>}
+  <WorldsList locale={locale} cards={cards} title={title} metric="worlds" bar={cards.length > 0 || own === 'ok'} marks={mine ? 'mine' : 'all'}>
+    <OwnSwitch
+      slot="own"
+      label={you.switchLabel}
+      all={{ href: localeHref(locale, '/mundos/'), text: you.allWorlds }}
+      mine={{ href: localeHref(locale, MY_WORLDS_PATH), text: you.mineWorlds }}
+      current={mine ? 'mine' : 'all'}
+      metric="worlds-own"
+      always={mine}
+    />
+    {
+      own === 'out' ? null : own === 'unavailable' ? (
+        <p class="vacio" data-my-worlds="unavailable">
+          <Icon name="hourglass" size={24} />
+          <span>{my.unavailable}</span>
+        </p>
+      ) : own === 'ok' ? (
+        <p class="vacio" data-my-worlds="empty">
+          <Icon name="planet" size={24} />
+          <span>
+            {my.emptyTitle}.{' '}
+            <a href={localeHref(locale, '/mundos/')} data-metric="my-worlds-all">
+              {my.seeAll}
+            </a>
+          </span>
+        </p>
+      ) : (
+        <p class="vacio" data-world-index-empty>
+          {index.ok ? a.emptyAll : a.unreadable}
+        </p>
+      )
+    }
+  </WorldsList>
 </ListShell>
-
-<script>
-  import { enterWorldInTab } from '../../lib/mundos';
-
-  // The bar: the box and one filter at a time («all» by default) narrow the cards.
-  const grid = document.querySelector<HTMLElement>('[data-world-grid]');
-  const empty = document.querySelector<HTMLElement>('[data-world-filter-empty]');
-  const box = document.querySelector<HTMLInputElement>('#world-q');
-  const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-world-filter]')];
-  let wanted = 'all';
-  const plain = (text: string): string =>
-    text
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase();
-  const narrow = (): void => {
-    const query = plain(box?.value.trim() ?? '');
-    let shown = 0;
-    for (const card of grid?.querySelectorAll<HTMLElement>('[data-world-card]') ?? []) {
-      const words = plain(`${card.querySelector('.nombre')?.textContent ?? ''} ${card.querySelector('.dato')?.textContent ?? ''}`);
-      const match = (card.dataset.filters ?? '').split(' ').includes(wanted) && (query === '' || words.includes(query));
-      card.hidden = !match;
-      if (match) shown += 1;
-    }
-    if (empty) empty.hidden = shown > 0;
-  };
-  box?.addEventListener('input', narrow);
-  box?.form?.addEventListener('submit', (event) => event.preventDefault());
-  for (const chip of chips) {
-    chip.addEventListener('click', () => {
-      wanted = chip.dataset.worldFilter ?? 'all';
-      for (const other of chips) other.setAttribute('aria-pressed', String(other === chip));
-      narrow();
-    });
-  }
-
-  // Grid or list: the same cards, drawn as rows.
-  const views = document.querySelector<HTMLElement>('[data-world-views]');
-  views?.addEventListener('click', (event) => {
-    const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-world-view]');
-    if (!button || !grid) return;
-    grid.dataset.view = button.dataset.worldView ?? 'grid';
-    for (const other of views.querySelectorAll('[data-world-view]')) {
-      other.setAttribute('aria-pressed', String(other === button));
-    }
-  });
-
-  // On the city's side, yours are marked and go first (the till says which, with the session).
-  if (grid?.dataset.own === 'all') {
-    const mark = async (): Promise<void> => {
-      let body: unknown = null;
-      try {
-        const response = await fetch('/api/mundos/mine', { headers: { accept: 'application/json' } });
-        body = response.ok ? ((await response.json()) as unknown) : null;
-      } catch {
-        body = null;
-      }
-      const teams = (body as { communities?: readonly { worldIds?: readonly unknown[] }[] } | null)?.communities;
-      if (!Array.isArray(teams)) return;
-      const ids = new Set(teams.flatMap((team) => team.worldIds ?? []));
-      const yours = [...grid.querySelectorAll<HTMLElement>('[data-world-card]')].filter((card) =>
-        ids.has(card.dataset.worldCard),
-      );
-      for (const card of yours) {
-        card.dataset.mine = '';
-        const tag = document.createElement('span');
-        tag.className = 'chip turquesa tuyo';
-        tag.textContent = grid.dataset.yours ?? '';
-        card.querySelector('.pie-vivo')?.prepend(tag);
-      }
-      grid.prepend(...yours);
-    };
-    const signedIn = (): boolean => document.documentElement.getAttribute('data-session') === 'in';
-    if (signedIn()) void mark();
-    else {
-      const watcher = new MutationObserver(() => {
-        if (!signedIn()) return;
-        watcher.disconnect();
-        void mark();
-      });
-      watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-session'] });
-    }
-  }
-
-  // «Entrar»: the pass for a member, the plain address for a guest (lib/mundos.ts),
-  // in a new tab (card t_677de28a) — the tab opens on the click itself so
-  // the browser allows it.
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-world-enter]')) {
-    button.addEventListener('click', () => {
-      const label = button.querySelector('span');
-      const page = button.dataset.worldPage ?? '/';
-      const tab = window.open(page, '_blank');
-      if (tab) tab.opener = null;
-      button.disabled = true;
-      button.setAttribute('aria-busy', 'true');
-      if (label) label.textContent = button.dataset.entering ?? '';
-      void enterWorldInTab(fetch, button.dataset.worldEnter ?? '', button.dataset.worldUrl || null, tab);
-    });
-  }
-
-  // A state's explanation closes with Esc, and opens again on the next hover or focus.
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    for (const tip of document.querySelectorAll<HTMLElement>('[data-tip]')) {
-      if (tip.matches(':hover, :focus-within')) tip.setAttribute('data-tip-off', '');
-    }
-  });
-  for (const tip of document.querySelectorAll<HTMLElement>('[data-tip]')) {
-    const reopen = (): void => tip.removeAttribute('data-tip-off');
-    tip.addEventListener('pointerleave', reopen);
-    tip.addEventListener('focusout', reopen);
-  }
-  // A page restored from the back/forward cache must not keep a button working.
-  window.addEventListener('pageshow', (event) => {
-    if (!event.persisted) return;
-    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-world-enter]')) {
-      button.removeAttribute('aria-busy');
-      button.disabled = (button.closest<HTMLElement>('[data-world-card]')?.dataset.state ?? '') === 'works' || !button.dataset.worldUrl;
-    }
-  });
-</script>
-
-<style>
-  .mundos-rejilla {
-    display: grid;
-    gap: var(--s4);
-    grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
-  }
-  .mundos-rejilla > :global([hidden]) {
-    display: none;
-  }
-  /* The head stands only over the rows. */
-  :global(.lista-cabecera:not(:has(~ [data-view='list']))) {
-    display: none;
-  }
-  /* The list: one row per world — its state, its name, whose it is, who is inside, the way in. */
-  .mundos-rejilla[data-view='list'] {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    border-top: 1px solid var(--linea);
-  }
-  .mundos-rejilla[data-view='list'] :global(.mundo-t) {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--s4);
-    padding: var(--s2) var(--s3);
-    border: 0;
-    border-bottom: 1px solid var(--linea);
-    border-radius: 0;
-    box-shadow: none;
-    background: none;
-  }
-  .mundos-rejilla[data-view='list'] :global(.mt-portada),
-  .mundos-rejilla[data-view='list'] :global(.desc),
-  .mundos-rejilla[data-view='list'] :global(.tipo) {
-    display: none;
-  }
-  .mundos-rejilla[data-view='list'] :global(.mt-estado) {
-    position: static;
-    flex: none;
-    width: 7.5rem;
-  }
-  .mundos-rejilla[data-view='list'] :global(.cuerpo) {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) calc(17rem + var(--s4));
-    align-items: center;
-    gap: var(--s1) var(--s4);
-    padding: 0;
-    min-width: 0;
-    flex: 1;
-  }
-  .mundos-rejilla[data-view='list'] :global(.nombre) {
-    font-size: 1rem;
-    min-height: 0;
-  }
-  .mundos-rejilla[data-view='list'] :global(.pie) {
-    display: grid;
-    grid-template-columns: 4rem 13rem;
-    gap: var(--s4);
-    margin: 0;
-    padding: 0;
-    border: 0;
-    min-height: 0;
-  }
-  /* In a row the link is the name alone: a row is read across, not pressed whole. */
-  .mundos-rejilla[data-view='list'] :global(.pieza-enlace::after) {
-    content: none;
-  }
-  @media (max-width: 40rem) {
-    .mundos-rejilla[data-view='list'] :global(.mundo-t) {
-      align-items: flex-start;
-      flex-direction: column;
-      gap: var(--s2);
-      padding: var(--s3) var(--s2);
-    }
-    .mundos-rejilla[data-view='list'] :global(.mt-estado) {
-      width: auto;
-    }
-    .mundos-rejilla[data-view='list'] :global(.cuerpo) {
-      grid-template-columns: minmax(0, 1fr);
-      width: 100%;
-    }
-  }
-  .vacio[hidden] {
-    display: none;
-  }
-  .nota {
-    color: var(--texto-2);
-    margin-top: var(--s5);
-  }
-</style>

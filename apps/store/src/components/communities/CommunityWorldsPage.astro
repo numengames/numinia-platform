@@ -6,6 +6,8 @@
  * «discover» corner, chrome/Discover.astro), then that world's card (the one card of the
  * index, WorldCard.astro) each with its way in — or, while the community has no world, an honest
  * «Por abrir» and no empty box. The tools of whoever runs the community stay in the panel.
+ * Since 2026-12-09 the list is the city's own (WorldsList.astro): figures, search, filter and
+ * Cuadrícula/Lista, over this community's worlds.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { COMMUNITY_WORLDS_UI } from '../../i18n/community-worlds';
@@ -13,12 +15,12 @@ import { discoverWords } from '../../i18n/discover';
 import { fill } from '../../i18n/communities';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { localeHref } from '../../lib/app-nav';
-import { monogram, type Community } from '../../lib/communities';
+import { type Community } from '../../lib/communities';
 import { worldHref } from '../../lib/mundos';
 import type { WorldCard as WorldCardData } from '../../lib/world-index';
 import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
 import Icon from '../chrome/Icon.astro';
-import WorldCard from '../mundos/WorldCard.astro';
+import WorldsList from '../mundos/WorldsList.astro';
 import '../../styles/communities.css';
 import '../../styles/list-bar.css';
 
@@ -77,81 +79,23 @@ const discover: DiscoverItem[] =
     </div>
   </div>
 
-  {
-    cards.length === 0 ? (
-      <div class="vacio puerta" data-community-world-none>
-        <Icon name="planet" size={24} />
-        <span>
-          <strong>{ui.noneTitle}.</strong> {fill(ui.noneText, words)}{' '}
-          <a href={home} data-metric="community-worlds-back">
-            {ui.noneBack}
-          </a>
-        </span>
-      </div>
-    ) : (
-      <div class:list={['mundos-comunidad', { 'mundo-unico': cards.length === 1 }]}>
-        {cards.map((world) => (
-          <div data-community-world={world.id}>
-            <WorldCard card={world} locale={locale} />
-          </div>
-        ))}
-      </div>
-    )
-  }
+  <WorldsList locale={locale} cards={cards} title={title} metric="community-worlds">
+    <div class="vacio puerta" data-community-world-none>
+      <Icon name="planet" size={24} />
+      <span>
+        <strong>{ui.noneTitle}.</strong> {fill(ui.noneText, words)}{' '}
+        <a href={home} data-metric="community-worlds-back">
+          {ui.noneBack}
+        </a>
+      </span>
+    </div>
+  </WorldsList>
   <p class="nota small">
     <a href={localeHref(locale, '/mundos/')} data-metric="community-worlds-all">{ui.seeAll}</a>
   </p>
 </BaseLayout>
 
-<script>
-  import { enterWorldInTab } from '../../lib/mundos';
-
-  // «Entrar»: the pass for a member, the plain address for a guest (lib/mundos.ts), in a new
-  // tab that opens on the click itself so the browser allows it — as on the city's list.
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-world-enter]')) {
-    button.addEventListener('click', () => {
-      const label = button.querySelector('span');
-      const page = button.dataset.worldPage ?? '/';
-      const tab = window.open(page, '_blank');
-      if (tab) tab.opener = null;
-      button.disabled = true;
-      button.setAttribute('aria-busy', 'true');
-      if (label) label.textContent = button.dataset.entering ?? '';
-      void enterWorldInTab(fetch, button.dataset.worldEnter ?? '', button.dataset.worldUrl || null, tab);
-    });
-  }
-  // A state's explanation closes with Esc, and opens again on the next hover or focus.
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    for (const tip of document.querySelectorAll<HTMLElement>('[data-tip]')) {
-      if (tip.matches(':hover, :focus-within')) tip.setAttribute('data-tip-off', '');
-    }
-  });
-  for (const tip of document.querySelectorAll<HTMLElement>('[data-tip]')) {
-    const reopen = (): void => tip.removeAttribute('data-tip-off');
-    tip.addEventListener('pointerleave', reopen);
-    tip.addEventListener('focusout', reopen);
-  }
-  // A page restored from the back/forward cache must not keep a button working.
-  window.addEventListener('pageshow', (event) => {
-    if (!event.persisted) return;
-    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-world-enter]')) {
-      button.removeAttribute('aria-busy');
-      button.disabled = (button.closest<HTMLElement>('[data-world-card]')?.dataset.state ?? '') === 'works' || !button.dataset.worldUrl;
-    }
-  });
-</script>
-
 <style>
-  /* Each card the width the city's grid gives it: never stretched over the page. */
-  .mundos-comunidad {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 380px));
-    gap: var(--s5);
-  }
-  .mundo-unico {
-    max-width: 380px;
-  }
   .nota {
     color: var(--texto-2);
     margin-top: var(--s5);
