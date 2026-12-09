@@ -1,0 +1,3 @@
+- NEW — Each community has its «Mundos» page (the community's own world first, then any other it keeps), reached at /communities/<id>/mundos/. A world that is not open yet shows as «Por abrir»: its name and nothing to click, never an address that does not answer.
+- UPD — A world's page names the community that keeps it even when the city's index does not list the world yet.
+- UPD — A community that keeps worlds leads to them from its page: «Ver sus mundos».

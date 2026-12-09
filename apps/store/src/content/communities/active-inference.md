@@ -45,4 +45,13 @@ image:
   alt:
     en: A tree-lined city street in soft teal light
     es: Una calle arbolada de la ciudad, en una luz suave turquesa
+# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
+# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
+worlds:
+  - world: lemuria-academy
+    name: Lemuria Academy
+  - world: active-inference-symposium
+    name: Active Inference Symposium 2026
+  - world: active-inference-ecosystem
+    name: Active Inference Ecosystem
 ---

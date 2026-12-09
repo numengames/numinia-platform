@@ -43,4 +43,8 @@ image:
   alt:
     en: A bohemian street of the city, red-toned, with its facades lit
     es: Una calle bohemia de la ciudad, en tonos rojos y con las fachadas encendidas
+# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
+# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
+worlds:
+  - arcasiles
 ---

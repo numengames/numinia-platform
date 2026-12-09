@@ -40,6 +40,7 @@ import CommunitySphere from '../communities/CommunitySphere.astro';
 import RsvpAction from '../communities/RsvpAction.astro';
 import Icon from '../chrome/Icon.astro';
 import RitualsLive from '../encuentros/RitualsLive.astro';
+import { worldOwnerOf } from '../../lib/community-world';
 import { loadWorldIndex } from './world-index-data';
 import { WorldView } from './WorldView';
 
@@ -71,6 +72,11 @@ const card = index.ok ? index.cards.find((entry) => entry.id === worldId) : unde
 const name = card?.name ?? readableWorldName(worldId);
 const community = card ? COMMUNITIES.find((entry) => entry.id === card.community.id) : undefined;
 const communityHref = card ? `${prefix}/communities/${card.community.id}/` : null;
+// The register says whose a world is: the community card below names that community even when the
+// index has no card for the world (planned, or not placed by the house yet).
+const owner = worldOwnerOf(COMMUNITIES, worldId);
+const keeper = community ?? (owner === null ? undefined : COMMUNITIES.find((entry) => entry.id === owner));
+const keeperHref = keeper ? `${prefix}/communities/${keeper.id}/` : null;
 const encounters =
   card && index.ok
     ? worldEncounters(
@@ -334,20 +340,20 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
         )
       }
       {
-        card && community && communityHref && (
-          <a class="tarjeta mini-com" href={communityHref} data-world-community data-metric="world-community-card">
+        keeper && keeperHref && (
+          <a class="tarjeta mini-com" href={keeperHref} data-world-community data-metric="world-community-card">
             <Cover
-              id={community.id}
-              name={community.name}
+              id={keeper.id}
+              name={keeper.name}
               image={
-                community.image
-                  ? { src: community.image.src, alt: pick(community.image.alt, locale) }
+                keeper.image
+                  ? { src: keeper.image.src, alt: pick(keeper.image.alt, locale) }
                   : undefined
               }
             />
             <span class="mini-com-texto">
-              <b>{community.name}</b>
-              <span>{card.city ? own.community.keptForCity : own.community.home}</span>
+              <b>{keeper.name}</b>
+              <span>{card?.city ? own.community.keptForCity : own.community.home}</span>
             </span>
           </a>
         )
@@ -362,7 +368,7 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
     words={words}
     homeHref={localeHref(locale, '/')}
     fixture={fixture}
-    placed={card !== undefined}
+    placed={card !== undefined || keeper !== undefined}
     room={WORLDS_UI[locale]}
     roomHref={localeHref(locale, '/lap/admin/worlds/')}
     sessionHref={signIn}

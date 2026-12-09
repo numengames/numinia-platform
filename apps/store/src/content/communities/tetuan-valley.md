@@ -43,4 +43,8 @@ image:
   alt:
     en: A library of the city with tall windows, in sea-green light
     es: Una biblioteca de la ciudad con grandes ventanales, en luz verdemar
+# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
+# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
+worlds:
+  - tetuan-valley
 ---

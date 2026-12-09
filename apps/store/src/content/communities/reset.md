@@ -40,4 +40,8 @@ image:
   alt:
     en: An old quarter of the city, lanes in coral light
     es: Un barrio viejo de la ciudad, con callejones en luz coral
+# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
+# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
+worlds:
+  - reset
 ---

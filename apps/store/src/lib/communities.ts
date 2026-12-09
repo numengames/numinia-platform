@@ -129,6 +129,16 @@ export interface Sede {
   readonly world: string | undefined;
 }
 
+/**
+ * A world the register says belongs to a community: its fleet id, and the name the community
+ * gives it when the fleet has none yet. It carries no address: where a world is entered is the
+ * fleet's to say, so a world the fleet does not list yet reads «Por abrir» and links nowhere.
+ */
+export interface WorldRef {
+  readonly world: string;
+  readonly name: Localized | undefined;
+}
+
 export interface Community {
   readonly id: string;
   readonly name: string;
@@ -168,6 +178,11 @@ export interface Community {
   readonly weekly: readonly WeeklyRitual[];
   /** Its 3D home, once it has one. */
   readonly sede: Sede | undefined;
+  /**
+   * The worlds that are its own, in the order the file lists them (the first is its «Mundos»
+   * home when `sede` names none). Pablo says which world is whose (2026-12-04); empty for most.
+   */
+  readonly worlds: readonly WorldRef[];
   /** True while the house is building the community its home. */
   readonly homeInProgress: boolean;
   /** Texts a founder page shows instead of the empty states. */
@@ -396,6 +411,26 @@ function optSede(raw: Raw, where: string): Sede | undefined {
   };
 }
 
+/** `worlds:`: each entry a fleet id, or `{ world, name }`; a world is listed once. */
+function worldsOf(raw: Raw, where: string): readonly WorldRef[] {
+  const list = raw['worlds'] ?? [];
+  if (!Array.isArray(list)) throw new Error(`${where}: "worlds" must be a list`);
+  const seen = new Set<string>();
+  return list.map((entry, index) => {
+    const at = `${where}.worlds[${index}]`;
+    const ref: Raw = typeof entry === 'string' ? { world: entry } : record(entry, at);
+    const world = str(ref, 'world', at);
+    if (!WORLD_ID_SHAPE.test(world))
+      throw new Error(`${at}: the world is a fleet id (lowercase words joined by hyphens)`);
+    if (seen.has(world)) throw new Error(`${at}: "${world}" is listed twice`);
+    seen.add(world);
+    return {
+      world,
+      name: ref['name'] === undefined ? undefined : nameOrLocalized(ref, 'name', at),
+    };
+  });
+}
+
 /** Parses one community file's front matter; throws naming the file. */
 export function parseCommunity(id: string, frontmatter: unknown): Community {
   const where = `communities/${id}.md`;
@@ -446,6 +481,7 @@ export function parseCommunity(id: string, frontmatter: unknown): Community {
     model: optModel(raw, where),
     weekly,
     sede: optSede(raw, where),
+    worlds: worldsOf(raw, where),
     homeInProgress: bool(raw, 'homeInProgress', false, where),
     home: optLocalized(raw, 'home', where),
     archive: optLocalized(raw, 'archive', where),

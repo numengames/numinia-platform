@@ -25,6 +25,8 @@ export interface CommunityCoverWords {
 
   readonly doorWorld: string;
   readonly worldsOfTheCity: string;
+  /** The door of a community that lists worlds the city does not open yet. */
+  readonly worldsOfCommunity: string;
 
   readonly doorArchive: string;
   /** The community keeps an archive text. */
@@ -54,6 +56,7 @@ const ES: CommunityCoverWords = {
 
   doorWorld: 'Su mundo',
   worldsOfTheCity: 'Ver los mundos de la ciudad',
+  worldsOfCommunity: 'Ver sus mundos',
 
   doorArchive: 'Su archivo',
   archiveHas: 'Lo que guarda',
@@ -82,6 +85,7 @@ const EN: CommunityCoverWords = {
 
   doorWorld: 'Its world',
   worldsOfTheCity: "See the city's worlds",
+  worldsOfCommunity: 'See its worlds',
 
   doorArchive: 'Its archive',
   archiveHas: 'What it keeps',

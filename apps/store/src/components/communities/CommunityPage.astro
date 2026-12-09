@@ -244,14 +244,22 @@ const followWords = JSON.stringify({
             <span class="puerta-va">{ui.enter} <Icon name="arrow-right" size={14} /></span>
           </a>
         ) : (
-          <a class="puerta quieta" href={`${prefix}/mundos/`} data-metric="community-city-worlds">
+          <a
+            class="puerta quieta"
+            href={
+              community.worlds.length > 0
+                ? `${prefix}/communities/${community.id}/mundos/`
+                : `${prefix}/mundos/`
+            }
+            data-metric="community-city-worlds"
+          >
             <Icon name="planet" size={22} />
             <span class="puerta-que">{cui.doorWorld}</span>
             <strong>{community.homeInProgress ? ui.homeInProgress : ui.homeToOpen}</strong>
             <span class="puerta-dato">
               {community.homeInProgress ? ui.homeInProgressText : ui.homeToOpenLine}
             </span>
-            <span class="puerta-va">{cui.worldsOfTheCity} <Icon name="arrow-right" size={14} /></span>
+            <span class="puerta-va">{community.worlds.length > 0 ? cui.worldsOfCommunity : cui.worldsOfTheCity} <Icon name="arrow-right" size={14} /></span>
           </a>
         )
       }

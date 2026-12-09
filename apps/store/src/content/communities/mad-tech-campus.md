@@ -41,4 +41,8 @@ image:
   alt:
     en: Lanes of the old quarter, warm and pale
     es: Callejones del barrio viejo, cálidos y pálidos
+# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
+# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
+worlds:
+  - mad-tech-campus
 ---
