@@ -19,7 +19,12 @@ import {
   type BelongCard,
   type BelongFact,
 } from '../lib/belong';
-import { localPath } from '../lib/local-path';
+import { PANEL_PATH, localeHref } from '../lib/app-nav';
+
+/** The panel's door in each locale: the only addresses a panel link may take. */
+const PANEL_DOORS: readonly string[] = (['en', 'es', 'ja', 'ko', 'pt-br'] as const).map((locale) =>
+  localeHref(locale, PANEL_PATH),
+);
 
 interface Words {
   readonly roles: { readonly admin: string; readonly member: string; readonly follow: string };
@@ -126,7 +131,7 @@ function cardOf(card: BelongCard, door: string, accountId: string): HTMLAnchorEl
   return made;
 }
 
-/** `door` is the panel's path, already checked by `localPath`; `null` leaves the panel link out. */
+/** `door` is one of `PANEL_DOORS`; `null` leaves the panel link out. */
 function strip(card: BelongCard, w: Words, cell: HTMLElement, door: string | null): HTMLElement {
   const box = document.createElement('div');
   box.className = 'franja-tuya';
@@ -180,8 +185,9 @@ async function load(list: HTMLElement, known: readonly BelongFact[], w: Words): 
     known,
   );
   const mineOnly = list.dataset['own'] === 'mine';
-  // The panel's path comes out of the page's own JSON: only a path of this origin becomes a link.
-  const door = localPath(w.panelDoor);
+  // The panel's path comes out of the page's own JSON: a link takes it only when it is one of the
+  // panel's own doors, and then the known constant is used, never the text read from the page.
+  const door = PANEL_DOORS.find((known) => known === w.panelDoor) ?? null;
   const yours = [...groups.lead, ...groups.member, ...groups.follow];
   const cells: HTMLElement[] = [];
   for (const card of yours) {
