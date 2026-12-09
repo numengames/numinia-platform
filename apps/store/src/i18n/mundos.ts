@@ -249,8 +249,6 @@ export interface WorldPageMessages {
 
 /** The world's page, v3 cut K. `{x}` is the community's name; `{machine}` the machine's. */
 interface WorldOwnMessages {
-  /** Under «Entrar» in the hero. */
-  readonly heroLine: string;
   /** «Compartir» and its toasts. */
   readonly share: string;
   readonly shareCopied: string;
@@ -375,8 +373,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       enterGuest: 'Entras como invitado',
       enterFailed: 'No se pudo abrir el mundo. Inténtalo de nuevo.',
       own: {
-        heroLine:
-          'Entras con tu nombre y tu avatar. Lo que puedes hacer dentro lo dicen tus roles.',
         share: 'Compartir',
         shareCopied: 'Enlace copiado',
         shareFailed: 'No se pudo copiar el enlace.',
@@ -587,8 +583,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       enterGuest: 'You go in as a guest',
       enterFailed: 'Could not open the world. Try again.',
       own: {
-        heroLine:
-          'You go in with your name and your avatar. What you can do inside, your roles say.',
         share: 'Share',
         shareCopied: 'Link copied',
         shareFailed: 'Could not copy the link.',
@@ -802,7 +796,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       enterGuest: 'ゲストとして入ります',
       enterFailed: 'ワールドを開けませんでした。もう一度お試しください。',
       own: {
-        heroLine: '自分の名前とアバターで入ります。中でできることはロールが決めます。',
         share: '共有',
         shareCopied: 'リンクをコピーしました',
         shareFailed: 'リンクをコピーできませんでした。',
@@ -1010,7 +1003,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       enterGuest: '게스트로 입장합니다',
       enterFailed: '월드를 열 수 없습니다. 다시 시도해 주세요.',
       own: {
-        heroLine: '내 이름과 아바타로 들어갑니다. 안에서 할 수 있는 일은 역할이 정합니다.',
         share: '공유',
         shareCopied: '링크를 복사했습니다',
         shareFailed: '링크를 복사할 수 없습니다.',
@@ -1215,8 +1207,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       enterGuest: 'Você entra como convidado',
       enterFailed: 'Não foi possível abrir o mundo. Tente de novo.',
       own: {
-        heroLine:
-          'Você entra com seu nome e seu avatar. O que pode fazer lá dentro, seus papéis dizem.',
         share: 'Compartilhar',
         shareCopied: 'Link copiado',
         shareFailed: 'Não foi possível copiar o link.',

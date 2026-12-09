@@ -1,10 +1,12 @@
 ---
 /**
- * A world's page, /mundos/<id>/ in five locales — as the wireframe draws it
- * (v3 cut K, 2026-10-17): the cover full-width with the name over it and
- * «Entrar» (the pass flow; signed out, the door and back), the state chips,
+ * A world's page, /mundos/<id>/ in five locales. The head is the lists' head
+ * (2026-12-04, as the worlds list and a community's cover): the state chips,
  * the title, the lead with its community linked, «Compartir» and — for the
- * community's people — «Gestionarlo»; three facts; «Encuentros aquí»; the
+ * community's people — «Gestionarlo», «Entrar» first among them (the pass
+ * flow; signed out, the door and back), and on the right the world in a
+ * sphere, as a community's cover has it; no cover card under it (Pablo,
+ * 2026-12-04: the sphere is the cover); three facts; «Encuentros aquí»; the
  * machine sheet; the community's card. Rendered on demand like the Codex's
  * chapters: a world's id is a fleet's, not a build's.
  *
@@ -30,6 +32,7 @@ import { hostOf, machineSheet, worldEncounters, worldLead } from '../../lib/worl
 import { fleetMachines } from '../../pages/api/mundos/_fleet';
 import { COMMUNITIES, rituals } from '../communities/register';
 import Cover from '../communities/Cover.astro';
+import CommunitySphere from '../communities/CommunitySphere.astro';
 import RsvpAction from '../communities/RsvpAction.astro';
 import Icon from '../chrome/Icon.astro';
 import RitualsLive from '../encuentros/RitualsLive.astro';
@@ -104,44 +107,6 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
     <span>{name}</span>
   </p>
 
-  <section class="mundo-hero" data-world-hero data-cover={card?.cover ? 'own' : 'house'}>
-    {
-      card?.cover ? (
-        <img class="mh-fondo" src={card.cover} alt="" loading="eager" decoding="async" />
-      ) : (
-        <div class="mh-fondo mh-casa">
-          <Cover id={worldId} name={name} variant="cover" eager family="world" />
-        </div>
-      )
-    }
-    <div class="mh-velo" aria-hidden="true"></div>
-    <div class="mh-centro">
-      <p class="mh-nombre" aria-hidden="true">{name}</p>
-      <a
-        class="btn btn-primario btn-grande"
-        href={signIn}
-        data-session-out
-        data-world-enter-door
-        data-metric="world-enter-sign-in"
-      >
-        <Icon name="play" size={20} />
-        {words.enter}
-      </a>
-      <span class="mh-entrar" data-session-in hidden data-world-enter-slot></span>
-      <p class="mh-linea">{own.heroLine}</p>
-    </div>
-    {
-      card?.state === 'on' && insideText !== null && (
-        <span class="mh-abajo">
-          <span class="pastilla" data-world-inside={card.inside} data-world-ais={card.ais}>
-            {(card.inside ?? 0) > 0 && <span class="punto" />}
-            {insideText}
-          </span>
-        </span>
-      )
-    }
-  </section>
-
   <header class="mundo-cabeza">
     <div class="mundo-cabeza-texto">
       <p class="fila chips" data-world-chips>
@@ -168,6 +133,14 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
           )
         }
         {card?.city && <span class="chip ambar">{a.ofTheCity}</span>}
+        {
+          card?.state === 'on' && insideText !== null && (
+            <span class="pastilla" data-world-inside={card.inside} data-world-ais={card.ais}>
+              {(card.inside ?? 0) > 0 && <span class="punto" />}
+              {insideText}
+            </span>
+          )
+        }
       </p>
       <h1 class="display-m" data-world-id>{name}</h1>
       {
@@ -182,22 +155,41 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
           </p>
         )
       }
+      <div class="fila mundo-actos" data-world-actions>
+        <a
+          class="btn btn-primario btn-grande"
+          href={signIn}
+          data-session-out
+          data-world-enter-door
+          data-metric="world-enter-sign-in"
+        >
+          <Icon name="play" size={20} />
+          {words.enter}
+        </a>
+        <span class="mh-entrar" data-session-in hidden data-world-enter-slot></span>
+        <button
+          type="button"
+          class="btn btn-fantasma"
+          data-world-share
+          data-share-title={name}
+          data-share-url={pageUrl}
+          data-share-copied={own.shareCopied}
+          data-share-failed={own.shareFailed}
+          data-metric="world-share"
+        >
+          <Icon name="share-network" size={18} />
+          {own.share}
+        </button>
+        <span data-world-manage-slot></span>
+      </div>
     </div>
-    <div class="fila mundo-actos">
-      <button
-        type="button"
-        class="btn btn-fantasma"
-        data-world-share
-        data-share-title={name}
-        data-share-url={pageUrl}
-        data-share-copied={own.shareCopied}
-        data-share-failed={own.shareFailed}
-        data-metric="world-share"
-      >
-        <Icon name="share-network" size={18} />
-        {own.share}
-      </button>
-      <span data-world-manage-slot></span>
+    <div class="mundo-cabeza-lado">
+      <CommunitySphere
+        id={worldId}
+        name={name}
+        image={card?.cover ? { src: card.cover, alt: '' } : undefined}
+        family="world"
+      />
     </div>
   </header>
 

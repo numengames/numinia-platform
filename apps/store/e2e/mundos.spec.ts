@@ -902,10 +902,9 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
     const stranger = await browser.newContext();
     const page = await stranger.newPage();
     await page.goto(worldPage('agora-plaza'));
-    // The hero: the name over the cover, «Entrar» signed out is the door that comes back here.
-    const hero = page.locator('[data-world-hero]');
+    // The head's acts: «Entrar» signed out is the door that comes back here.
+    const hero = page.locator('[data-world-actions]');
     await expect(hero).toBeVisible();
-    await expect(hero.locator('.mh-nombre')).toHaveText('Agora Plaza');
     const door = hero.locator('[data-world-enter-door]');
     await expect(door).toBeVisible();
     await expect(door).toHaveText(/Entrar/);
@@ -913,9 +912,8 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
       'href',
       `/es/lap/session/?vuelta=${encodeURIComponent('/es/mundos/agora-plaza/')}`,
     );
-    await expect(hero).toContainText('Entras con tu nombre y tu avatar');
     // The fixture's worlds say nobody: no pill, no «Dentro ahora», no invented capacity.
-    await expect(hero.locator('[data-world-inside]')).toHaveCount(0);
+    await expect(page.locator('[data-world-inside]')).toHaveCount(0);
     await expect(page.locator('[data-world-fact="inside"]')).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText(/\d+ de \d+/);
     // The chips as the card paints them, the title, the lead with its community linked.
@@ -980,7 +978,7 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
   }) => {
     await signIn(context, ADMIN, 'nomad');
     await page.goto(worldPage('agora-plaza'));
-    const hero = page.locator('[data-world-hero]');
+    const hero = page.locator('[data-world-actions]');
     const enter = hero.locator('[data-world-enter-slot] [data-metric="world-enter"]');
     await expect(enter).toBeVisible();
     await expect(enter).toHaveText('Entrar');
@@ -1011,7 +1009,6 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
       await expect(page.locator('[data-world-org]')).toBeVisible();
       await settle(page);
       const axe = await new AxeBuilder({ page })
-        .include('[data-world-hero]')
         .include('.mundo-cabeza')
         .include('[data-world-facts]')
         .include('.mundo-dos')
@@ -1022,7 +1019,7 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
     const phone = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await phone.newPage();
     await page.goto(worldPage('agora-plaza'));
-    await expect(page.locator('[data-world-hero]')).toBeVisible();
+    await expect(page.locator('[data-world-actions]')).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await phone.close();
   });

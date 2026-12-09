@@ -1,0 +1,1 @@
+- UPD — A world's page opens like a community's cover: its name, one line, «Entrar», «Compartir» and «Gestionarlo» on the left, the world in a sphere on the right. The sphere is its cover: there is no picture card under it any more.
