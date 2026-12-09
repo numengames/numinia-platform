@@ -215,7 +215,7 @@ test.describe('the door', () => {
     page,
   }) => {
     const seen = await signedIn(page, 'oracle');
-    await page.goto('/es/communities/');
+    await page.goto('/es/lap/');
     await page.waitForLoadState('networkidle');
     expect(seen.saldo).toEqual([]);
     await page.locator('[data-metric="chrome-account"]').click();
@@ -223,7 +223,19 @@ test.describe('the door', () => {
     await page.keyboard.press('Escape');
     await page.locator('[data-metric="chrome-account"]').click();
     expect(seen.saldo).toEqual(['/api/saldo']);
-    await page.goto('/es/lap/');
+    await page.goto('/es/bazaar/');
+    await page.waitForLoadState('networkidle');
+    expect(seen.saldo).toEqual(['/api/saldo']);
+  });
+
+  // The list of communities is the one exception, on purpose: «Todas | Tuyas» draws
+  // your role and your panel's door on your own cards, and that is what the till
+  // knows (own-communities.ts). It asks once, and the page settles.
+  test('the list of communities asks the till once, for the strips of yours, and settles', async ({
+    page,
+  }) => {
+    const seen = await signedIn(page, 'oracle');
+    await page.goto('/es/communities/');
     await page.waitForLoadState('networkidle');
     expect(seen.saldo).toEqual(['/api/saldo']);
   });

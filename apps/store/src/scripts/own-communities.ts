@@ -19,6 +19,7 @@ import {
   type BelongCard,
   type BelongFact,
 } from '../lib/belong';
+import { localPath } from '../lib/local-path';
 
 interface Words {
   readonly roles: { readonly admin: string; readonly member: string; readonly follow: string };
@@ -44,7 +45,10 @@ async function bodyOf(path: string, init?: RequestInit): Promise<unknown> {
       ...init,
       headers: { accept: 'application/json', ...(init?.headers ?? {}) },
     });
-    return response.ok ? ((await response.json()) as unknown) : null;
+    // The body is always read to its end, answered or refused: an unread
+    // 401/404 body keeps its request open, and the page never goes network-idle.
+    const text = await response.text();
+    return response.ok ? (JSON.parse(text) as unknown) : null;
   } catch {
     return null;
   }
@@ -106,10 +110,10 @@ async function carryOver(key: string): Promise<void> {
 }
 
 /** A community of yours the register lacks: the same card, with what the till says of it. */
-function cardOf(card: BelongCard, door: string): HTMLAnchorElement | null {
+function cardOf(card: BelongCard, door: string, accountId: string): HTMLAnchorElement | null {
   const made = template?.content.firstElementChild?.cloneNode(true);
   if (!(made instanceof HTMLAnchorElement)) return null;
-  made.href = door;
+  made.href = `${door}?org=${encodeURIComponent(accountId)}`;
   made.dataset['community'] = card.key;
   made.dataset['search'] = card.name.toLowerCase();
   made.dataset['places'] = '';
@@ -122,7 +126,8 @@ function cardOf(card: BelongCard, door: string): HTMLAnchorElement | null {
   return made;
 }
 
-function strip(card: BelongCard, w: Words, cell: HTMLElement): HTMLElement {
+/** `door` is the panel's path, already checked by `localPath`; `null` leaves the panel link out. */
+function strip(card: BelongCard, w: Words, cell: HTMLElement, door: string | null): HTMLElement {
   const box = document.createElement('div');
   box.className = 'franja-tuya';
   const role = document.createElement('span');
@@ -130,9 +135,9 @@ function strip(card: BelongCard, w: Words, cell: HTMLElement): HTMLElement {
   role.setAttribute('role', 'status');
   role.textContent = w.roles[card.role];
   box.append(role);
-  if (card.role === 'admin' && card.accountId !== null) {
+  if (card.role === 'admin' && card.accountId !== null && door !== null) {
     const link = document.createElement('a');
-    link.href = `${w.panelDoor}?org=${encodeURIComponent(card.accountId)}`;
+    link.href = `${door}?org=${encodeURIComponent(card.accountId)}`;
     link.dataset['metric'] = 'belong-panel';
     link.textContent = w.manage;
     link.setAttribute('aria-label', `${w.manage}: ${card.name}`);
@@ -175,6 +180,8 @@ async function load(list: HTMLElement, known: readonly BelongFact[], w: Words): 
     known,
   );
   const mineOnly = list.dataset['own'] === 'mine';
+  // The panel's path comes out of the page's own JSON: only a path of this origin becomes a link.
+  const door = localPath(w.panelDoor);
   const yours = [...groups.lead, ...groups.member, ...groups.follow];
   const cells: HTMLElement[] = [];
   for (const card of yours) {
@@ -182,14 +189,14 @@ async function load(list: HTMLElement, known: readonly BelongFact[], w: Words): 
       [...list.querySelectorAll<HTMLAnchorElement>('a[data-community]')].find(
         (found) => found.dataset['community'] === card.key,
       ) ??
-      (mineOnly && card.accountId !== null
-        ? cardOf(card, `${w.panelDoor}?org=${encodeURIComponent(card.accountId)}`)
+      (mineOnly && card.accountId !== null && door !== null
+        ? cardOf(card, door, card.accountId)
         : null);
     if (anchor === null) continue;
     const cell = document.createElement('div');
     cell.className = 'celda-tuya';
     cell.dataset['mine'] = card.role;
-    cell.append(anchor, strip(card, w, cell));
+    cell.append(anchor, strip(card, w, cell, door));
     cells.push(cell);
   }
   list.prepend(...cells);
