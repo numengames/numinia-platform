@@ -131,25 +131,28 @@ test.describe('signed in', () => {
     await signIn(context, PABLO);
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto(myWorldsPage());
-    const group = page.locator(`[data-my-worlds-community="${GAMES}"]`);
-    await expect(group).toBeVisible();
-    const name = group.locator('[data-metric="my-worlds-community"]');
-    await expect(name).toHaveText('Numen Games');
-    await expect(name).toHaveAttribute('href', '/es/communities/numen-games/');
-    await expect(group.locator('[data-world-card]')).toHaveCount(3);
-    await expect(group.locator('[data-metric="worlds-card-enter"]').first()).toBeVisible();
-    await expect(group.locator('[data-metric="worlds-card-title"]').first()).toHaveAttribute(
+    // One list of the worlds of your communities, drawn with the city's one card and marked as
+    // yours (not grouped by community any more: WorldsIndex.astro, 715695e5).
+    const cards = page.locator('[data-world-card]');
+    await expect(cards).toHaveCount(3);
+    await expect(cards.first().locator('[data-metric="worlds-card-enter"]')).toBeVisible();
+    await expect(cards.first().locator('[data-metric="worlds-card-title"]')).toHaveAttribute(
       'href',
       /\/es\/mundos\/[a-z-]+\/$/,
     );
-    // Only your communities: the ones the wallet is not in are not here.
-    await expect(page.locator('[data-my-worlds-community]')).toHaveCount(1);
+    // Only your communities: every card names Numen Games, the one the wallet is in.
+    await expect(cards.locator('[data-metric="worlds-card-community"]')).toHaveText([
+      'Numen Games',
+      'Numen Games',
+      'Numen Games',
+    ]);
     await expect(page.locator('[data-my-worlds="empty"]')).toHaveCount(0);
-    // The menu's counter reads the same figure from the real API.
-    await expect(
-      page.locator('#menu-cara [data-metric="you-worlds"] [data-you-count="worlds"]'),
-    ).toHaveText('3');
-    await expect(page.locator('#menu-cara [data-metric="you-worlds"]')).toHaveAttribute(
+    // The counter reads the same figure from the real API; on the local line it sits in the
+    // phone bar's «you» sheet (PhoneBar.astro), the desktop rail no longer lists the worlds.
+    await expect(page.locator('[data-metric="sheet-worlds"] [data-you-count="worlds"]')).toHaveText(
+      '3',
+    );
+    await expect(page.locator('[data-metric="sheet-worlds"]')).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -192,7 +195,7 @@ test.describe('signed in', () => {
     );
     await expect(page.locator('[data-world-card]')).toHaveCount(0);
     // Never a «0» in the menu.
-    await expect(page.locator('[data-metric="chrome-account"]')).toBeVisible();
+    await expect(page.locator('[data-metric="strip-you"]')).toBeVisible();
     await expect(page.locator('[data-you-count="worlds"]').first()).toBeHidden();
     const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(scan.violations).toEqual([]);

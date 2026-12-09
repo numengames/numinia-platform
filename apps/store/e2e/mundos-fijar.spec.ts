@@ -12,7 +12,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createSessionToken } from '@numinia/auth';
-import { expect, test, type BrowserContext } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
 
 const HOUSE = `0x${'99'.repeat(20)}`;
@@ -92,6 +92,29 @@ async function signIn(context: BrowserContext, wallet: string, rank: string): Pr
   await context.addCookies([{ name: 'numinia_session', value, url: origin }]);
 }
 
+/**
+ * The room draws every world as a short card, and a press opens the world's sheet beside the list:
+ * the pin is on the sheet. The engine's state of the fleet (its newest build, the held worlds, the
+ * halted pass) is in the charts view, under «world by world».
+ */
+async function openSheet(page: Page, id: string): Promise<Locator> {
+  await page
+    .locator(`[data-worlds-panel] [data-world="${id}"]`)
+    .first()
+    .locator('[data-metric="worlds-sheet-open"]')
+    .first()
+    .click();
+  const sheet = page.locator(`[data-world-sheet="${id}"]`);
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+async function openFleetEngine(page: Page): Promise<void> {
+  await page.locator('[data-worlds-panel] [data-view="charts"]').click();
+  await page.locator('[data-metric="worlds-engine-detail"]').click();
+  await expect(page.locator('[data-fleet-engine]')).toBeVisible();
+}
+
 const ROOM = (lang = 'es') => (lang === 'en' ? '' : `/${lang}`) + '/lap/admin/worlds/';
 
 test.describe('the worlds room pins a world to a build', () => {
@@ -101,6 +124,7 @@ test.describe('the worlds room pins a world to a build', () => {
   }) => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(`${origin}${ROOM()}`);
+    await openFleetEngine(page);
     const banner = page.locator('[data-fleet-engine]');
     await expect(banner).toBeVisible();
     await expect(banner).toHaveAttribute('data-engine-version', '0.106.0');
@@ -143,6 +167,7 @@ test.describe('the worlds room pins a world to a build', () => {
   }) => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(`${origin}${ROOM()}`);
+    await openSheet(page, 'atrium');
     await page.locator('[data-metric="worlds-pin"]').first().click();
     const dialog = page.locator('dialog[open]');
     await expect(dialog).toBeVisible();
@@ -169,6 +194,7 @@ test.describe('the worlds room pins a world to a build', () => {
   }) => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(`${origin}${ROOM()}`);
+    await openFleetEngine(page);
     await page
       .locator('[data-pinned-world="lantern-hall"] [data-metric="worlds-fleet-unpin"]')
       .click();
@@ -185,14 +211,13 @@ test.describe('the worlds room pins a world to a build', () => {
     await page.goto(`${origin}${ROOM()}`);
     // The room has worlds on the machines that do not pin, and they have no such control.
     for (const world of ['agora-plaza', 'forge']) {
-      const card = page.locator(`[data-world="${world}"]`).first();
-      await expect(card).toBeVisible();
+      const sheet = await openSheet(page, world);
       await expect(
-        card.locator('[data-metric="worlds-pin"], [data-metric="worlds-unpin"]'),
+        sheet.locator('[data-metric="worlds-pin"], [data-metric="worlds-unpin"]'),
       ).toHaveCount(0);
     }
     await expect(
-      page.locator('[data-world="atrium"]').first().locator('[data-metric="worlds-pin"]'),
+      (await openSheet(page, 'atrium')).locator('[data-metric="worlds-pin"]'),
     ).toHaveCount(1);
   });
 
@@ -200,6 +225,7 @@ test.describe('the worlds room pins a world to a build', () => {
     test(`${lang}: the held world is listed in its own language`, async ({ page, context }) => {
       await signIn(context, HOUSE, 'oracle');
       await page.goto(`${origin}${ROOM(lang)}`);
+      await openFleetEngine(page);
       await expect(page.locator('[data-pinned-worlds]')).toBeVisible();
       await expect(page.locator('[data-pinned-world="lantern-hall"]')).toContainText(
         'lantern-hall',

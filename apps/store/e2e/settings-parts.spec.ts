@@ -1,7 +1,8 @@
 /**
- * Personal settings, one page read top to bottom (2026-12-02): how others see
- * you, notices, your account, privacy. No tabs; day/night and the language
- * are the menu's foot; the rank is in your summary.
+ * Personal settings, one page read top to bottom: how others see you (session
+ * only), look and language, notices, your account, privacy. No tabs; look and
+ * language moved here from the menu's foot (02feb180), so the menu keeps a
+ * globe; the rank is in your summary.
  */
 
 import { expect, test } from '@playwright/test';
@@ -16,17 +17,12 @@ for (const [width, height] of [
     const main = page.locator('[data-lap-settings]');
     // Signed out, the profile block (session only) stays hidden.
     await expect(main.getByRole('heading', { level: 2 })).toHaveText([
+      'Aspecto e idioma',
       'Avisos',
       'Tu cuenta',
       'Privacidad',
     ]);
-    for (const gone of [
-      '.pestanas',
-      '#avisos',
-      '#saldo',
-      '[data-mode-set]',
-      '[data-rank-ladder]',
-    ]) {
+    for (const gone of ['.pestanas', '#avisos', '#saldo', '[data-rank-ladder]']) {
       await expect(main.locator(gone)).toHaveCount(0);
     }
   });
