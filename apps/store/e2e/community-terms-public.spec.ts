@@ -264,10 +264,10 @@ test.describe('the public rules of a community', () => {
       page.locator(`a[href="/es/communities/${NO_TERMS}/normas/"]`).first(),
     ).toHaveAttribute('href', `/es/communities/${NO_TERMS}/normas/`);
     await page.goto(`${origin}/es/communities/${WITH_TERMS}/`);
-    await expect(page.locator('[data-terms-card] a')).toHaveAttribute(
-      'href',
-      `/es/communities/${WITH_TERMS}/normas/`,
-    );
+    await expect(page.locator('[data-terms-card]')).toHaveCount(0);
+    await expect(
+      page.locator(`a[href="/es/communities/${WITH_TERMS}/normas/"]`).first(),
+    ).toHaveText('Normas');
     const cases = [
       ['', 'Rules of Numen Games', 'Numinia Terms of Use'],
       ['/ja', 'Numen Gamesのルール', 'Numinia 利用規約'],

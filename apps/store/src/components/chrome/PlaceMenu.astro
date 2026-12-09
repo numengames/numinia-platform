@@ -220,10 +220,10 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
      names (its community's name heads the menu, the arrow leads to its
      cover, every management link keeps it) and whether you run the community
      whose cover you are on (then what is theirs alone shows). */
-  import { readBelongOrgs } from '../../lib/belong';
-  import { readSaldoOnce } from '../../lib/saldo-once';
+  import { readBelongOrgs } from '../../lib/belong-orgs';
   import { SWITCHED_LINES, linesOff } from '../../lib/menu-pieces';
-  import { orgFromSearch } from '../../lib/panel';
+  import { orgFromSearch } from '../../lib/org-param';
+  import { readSaldoOnce } from '../../lib/saldo-once';
   import { pageSession } from '../../lib/session-client';
 
   const menu = document.querySelector<HTMLElement>('[data-place-menu]');

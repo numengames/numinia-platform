@@ -11,7 +11,8 @@
  */
 
 import { citizenFromMarkdown } from './citizen-profile';
-import { readOwnProfile, type DeskProfileChange, type OwnProfile } from './accounts';
+import type { DeskProfileChange } from './accounts';
+import { readOwnProfile, type OwnProfile } from './accounts-read';
 
 /** The longest name, in characters as `Array.from` counts them (the till's CHECK). */
 export const PROFILE_NAME_MAX = 60;

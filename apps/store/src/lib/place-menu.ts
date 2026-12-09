@@ -12,6 +12,8 @@
  */
 
 import type { SupportedLocale } from '@numinia/domain';
+import { APP_SHELL_UI } from '../i18n/app-shell';
+import { LAP_UI } from '../i18n/lap';
 import { CREATE_COMMUNITY_ORACLE_PATH, CREATE_COMMUNITY_PATH } from './app-nav';
 import { isHouse } from './house-data';
 
@@ -266,9 +268,72 @@ const EN: Words = {
   aWorld: 'A world',
 };
 
-/** The trial speaks Spanish and English; the other locales read English until the words are settled. */
+/**
+ * The other three locales say the words the app shell already says in all five languages (the
+ * city's lines, yours, the menu's own); what has no translation yet — the house's rooms and the
+ * home's pieces, a few shelves — reads English until the words are settled.
+ */
+function otherWords(locale: Exclude<SupportedLocale, 'es' | 'en'>): Words {
+  const ui = APP_SHELL_UI[locale];
+  const m = ui.menu;
+  return {
+    ...EN,
+    city: m.city,
+    you: ui.strip.you,
+    create: ui.create,
+    community: m.community,
+    runs: m.runs,
+    asOracle: m.asOracle,
+    archive: ui.archive,
+    platformManage: m.platformManage,
+    game: m.game,
+    now: ui.city.now,
+    communities: ui.city.communities,
+    encounters: ui.city.encounters,
+    worlds: ui.city.worlds,
+    how: ui.how,
+    summary: m.summary,
+    yourCommunities: ui.you['your-communities'],
+    agenda: ui.you.agenda,
+    yourWorlds: ui.you.worlds,
+    notices: ui.you.notices,
+    character: LAP_UI[locale].sections.character,
+    balance: m.balance,
+    settings: ui.settings,
+    cover: m.cover,
+    people: m.people,
+    terms: m.rules,
+    rpg: m.rpg,
+    videogame: m.videogame,
+    search: m.search,
+    members: m.members,
+    venues: m.venues,
+    agents: m.agents,
+    census: m.census,
+    prices: m.prices,
+    assets: m.assets,
+    allCommunities: ui.city.communities,
+    servers: m.servers,
+    allWorlds: ui.city.worlds,
+    createWhat: m.createWhat,
+    aCommunity: ui.createItems.community.title,
+    anEncounter: ui.createItems.encounter.title,
+    aWorld: ui.createItems.world.title,
+  };
+}
+
+const OTHERS = new Map<SupportedLocale, Words>();
+
+/** Spanish and English are written here; Japanese, Korean and Portuguese borrow the shell's words. */
 export function placeWords(locale: SupportedLocale): Words {
-  return locale === 'es' ? ES : EN;
+  if (locale === 'es') return ES;
+  if (locale === 'en') return EN;
+  let words = OTHERS.get(locale);
+  if (words === undefined) {
+    words = otherWords(locale);
+    OTHERS.set(locale, words);
+  }
+  return words;
 }
 
 const item = (

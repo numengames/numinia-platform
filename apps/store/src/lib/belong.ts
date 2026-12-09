@@ -11,7 +11,7 @@
  * Imported by the page's script too, so: no zod, no import of server code.
  */
 
-import { isRecord, isText, type BelongOrg } from './belong-orgs';
+import type { BelongOrg } from './belong-orgs';
 import type { Community, Ritual, World } from './communities';
 import {
   monogram,
@@ -23,7 +23,7 @@ import {
   worldOf,
 } from './communities';
 
-export { readBelongOrgs, type BelongOrg } from './belong-orgs';
+export { readBelongFollows, readBelongOrgs, readBelongWorlds, type BelongOrg } from './belong-orgs';
 
 /** What a card says about the person's standing in the community. */
 type BelongRole = 'admin' | 'member' | 'follow';
@@ -117,23 +117,6 @@ export async function belongFacts(
       };
     }),
   );
-}
-
-/** GET /api/follow's body: the ids of the communities followed, or an empty list. */
-export function readBelongFollows(body: unknown): readonly string[] {
-  if (!isRecord(body) || !Array.isArray(body['mine'])) return [];
-  return (body['mine'] as unknown[]).filter(isText);
-}
-
-/** GET /api/mundos/mine's body: the world ids by organization, or an empty map. */
-export function readBelongWorlds(body: unknown): ReadonlyMap<string, readonly string[]> {
-  const worlds = new Map<string, readonly string[]>();
-  if (!isRecord(body) || body['ok'] !== true || !Array.isArray(body['communities'])) return worlds;
-  for (const team of body['communities'] as unknown[]) {
-    if (!isRecord(team) || !isText(team['accountId']) || !Array.isArray(team['worldIds'])) continue;
-    worlds.set(team['accountId'], (team['worldIds'] as unknown[]).filter(isText));
-  }
-  return worlds;
 }
 
 const byName = (a: BelongCard, b: BelongCard): number => a.name.localeCompare(b.name, 'es');

@@ -27,9 +27,7 @@ const { locale, place, community } = Astro.props;
 const HOUSE = 'numen-games';
 const accounts = JSON.stringify(await communityOfAccount(REGISTER));
 // What each community is («Productora de eventos»), for the square's tooltip under its name.
-const kinds = JSON.stringify(
-  Object.fromEntries(REGISTER.map((entry) => [entry.id, pick(entry.kind, locale)])),
-);
+const kinds = JSON.stringify(Object.fromEntries(REGISTER.map((entry) => [entry.id, pick(entry.kind, locale)])));
 // The communities that have a logo wear it in their square, instead of their initials (2026-12-04).
 const logos = JSON.stringify(
   Object.fromEntries(REGISTER.flatMap((entry) => (entry.logo === undefined ? [] : [[entry.id, entry.logo]]))),
@@ -47,7 +45,6 @@ const panelHref = localeHref(locale, '/panel/');
   aria-label={ui.strip.label}
   data-place-strip
   data-panel-href={panelHref}
-  data-house-href={localeHref(locale, '/lap/admin/communities/#nueva')}
   data-cover-href={localeHref(locale, '/communities/')}
   data-accounts={accounts}
   data-kinds={kinds}
@@ -101,10 +98,8 @@ const panelHref = localeHref(locale, '/panel/');
 
 <script>
   /* Once signed in: a square per community you belong to (initials, name on
-     hover), each opening its panel. An Oracle sees every community of the
-     register (2026-12-01): the ones the house has not used yet get their
-     account opened on the first click (POST /api/admin/community-team), as
-     the house's dialogs already do.
+     hover), each opening the community's cover. An Oracle sees every community
+     of the register.
 
      Each person sorts their squares and keeps some in folders (2026-12-03):
      drag a square above or below another to move it, onto its middle to make
@@ -113,8 +108,9 @@ const panelHref = localeHref(locale, '/panel/');
      with a right click (or F2). The layout follows the account
      (/api/strip-layout); this browser keeps a copy to paint at once. All of it
      lives in strip-sort.ts, fetched only once someone is signed in. */
-  import { readBelongOrgs } from '../../lib/belong';
-  import { initialsOf, orgFromSearch } from '../../lib/panel';
+  import { readBelongOrgs } from '../../lib/belong-orgs';
+  import { initialsOf, orgFromSearch } from '../../lib/org-param';
+  import { readSaldoOnce } from '../../lib/saldo-once';
   import { pageSession } from '../../lib/session-client';
 
   interface Square {
@@ -137,15 +133,41 @@ const panelHref = localeHref(locale, '/panel/');
 
   async function json(url: string): Promise<unknown> {
     const response = await fetch(url, { headers: { accept: 'application/json' } }).catch(() => null);
-    return response?.ok ? response.json() : null;
+    if (response === null) return null;
+    // The body is read even when the answer is a refusal, so the request ends (a page waiting for
+    // the network to settle would wait on an unread one).
+    const body: unknown = await response.json().catch(() => null);
+    return response.ok ? body : null;
+  }
+
+  /* The register is read with an Oracle's key from a metered route (the doorman allows 60 reads a
+     minute per address to everything under /api/admin/), and every page asks: the answer is kept
+     for the tab for a minute, so browsing never spends the budget the admin rooms need. */
+  const KEPT = 'numinia-strip-register';
+  const KEEP_MS = 60_000;
+
+  async function kept(url: string): Promise<unknown> {
+    try {
+      const stored = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null') as { at: number; body: unknown } | null;
+      if (stored !== null && Date.now() - stored.at < KEEP_MS) return stored.body;
+    } catch {
+      /* nothing kept, or not readable: ask */
+    }
+    const body = await json(url);
+    try {
+      if (body !== null) sessionStorage.setItem(KEPT, JSON.stringify({ at: Date.now(), body }));
+    } catch {
+      /* private mode: asked again on the next page */
+    }
+    return body;
   }
 
   async function squares(oracle: boolean): Promise<Square[]> {
-    const mine = readBelongOrgs(await json('/api/saldo')) ?? [];
+    const mine = readBelongOrgs(await readSaldoOnce((input, init) => fetch(input, init))) ?? [];
     const opened = new Set(mine.map((org) => org.id));
     const own: Square[] = mine.map((org) => ({ account: org.id, name: org.name, community: null, opened: true }));
     if (!oracle) return own;
-    const register = (await json('/api/admin/communities')) as {
+    const register = (await kept('/api/admin/communities')) as {
       communities?: { id: string; name: string; team: string | null; account: string }[];
     } | null;
     const all = (register?.communities ?? []).map((entry): Square => {
@@ -179,9 +201,17 @@ const panelHref = localeHref(locale, '/panel/');
       link.className = 'tira-sitio tira-org';
       // A square opens the community's cover; an organization with no community in the register, its panel.
       link.href = of === null ? `${panelHref}?org=${encodeURIComponent(square.account)}` : `${coverHref}${of}/`;
-      link.textContent = initialsOf(square.name);
+      // The initials are the picture; the name is what a screen reader says (and its visible text is not
+      // a label that contradicts it).
+      const initials = document.createElement('span');
+      initials.setAttribute('aria-hidden', 'true');
+      initials.textContent = initialsOf(square.name);
+      const name = document.createElement('span');
+      name.className = 'tira-nombre';
+      name.textContent = square.name;
+      link.append(initials, name);
       // The initials stay the square's mark (folders draw them); a logo, when there is one, covers them.
-      link.dataset['mark'] = link.textContent;
+      link.dataset['mark'] = initials.textContent;
       const logo = of === null ? undefined : logos[of];
       if (logo !== undefined) {
         const picture = document.createElement('img');
@@ -189,11 +219,10 @@ const panelHref = localeHref(locale, '/panel/');
         picture.alt = '';
         picture.decoding = 'async';
         picture.draggable = false;
-        link.replaceChildren(picture);
+        initials.replaceWith(picture);
         link.classList.add('tira-logo');
         if (of !== null && logosLight.has(of)) link.classList.add('tira-logo-claro');
       }
-      link.setAttribute('aria-label', square.name);
       link.dataset['railTip'] = square.name;
       const kind = of === null ? undefined : kinds[of];
       if (kind) link.dataset['railTipSub'] = kind;

@@ -33,6 +33,7 @@ interface Words {
   readonly unfollow: string;
   readonly failed: string;
   readonly panelDoor: string;
+  readonly followsKey: string;
 }
 
 const read = <T>(selector: string): T | null => {
@@ -78,6 +79,28 @@ function safePath(value: string): string | null {
   if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return null;
   // eslint-disable-next-line no-control-regex
   return /[\s\u0000-\u001f\u007f]/.test(value) ? null : value;
+}
+
+/** The list this browser used to keep is carried over once, as the community's page does. */
+async function carryOver(key: string): Promise<void> {
+  let kept: unknown;
+  try {
+    kept = JSON.parse(localStorage.getItem(key) ?? '[]');
+  } catch {
+    kept = [];
+  }
+  const ids = Array.isArray(kept) ? kept.filter((id): id is string => typeof id === 'string') : [];
+  if (ids.length === 0) return;
+  let allOk = true;
+  for (const id of ids)
+    allOk = (await post('/api/follow', { communityId: id, on: true })) !== null && allOk;
+  if (allOk) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // The key stays; it is carried over next time.
+    }
+  }
 }
 
 /** A community of yours the register lacks: the same card, with what the till says of it. */
@@ -161,6 +184,7 @@ function strip(card: BelongCard, w: Words, cell: HTMLElement): HTMLElement {
 }
 
 async function load(list: HTMLElement, known: readonly BelongFact[], w: Words): Promise<void> {
+  await carryOver(w.followsKey);
   const [overview, follows, worlds] = await Promise.all([
     readSaldoOnce((input, init) => fetch(input, init)),
     bodyOf('/api/follow'),

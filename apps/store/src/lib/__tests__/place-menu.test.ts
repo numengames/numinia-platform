@@ -13,11 +13,23 @@ const ids = (path: string, group?: string): string[] =>
     .map((entry) => entry.id);
 
 describe('the words', () => {
-  it('speaks Spanish in Spanish and English everywhere else', () => {
+  it('speaks Spanish, English, Japanese, Korean and Portuguese', () => {
     expect(placeWords('es').worlds).toBe('Mundos');
     expect(placeWords('es').venues).toBe('Mundos');
     expect(placeWords('en').worlds).toBe('Worlds');
-    expect(placeWords('ja')).toBe(placeWords('en'));
+    expect(placeWords('ja').you).toBe('あなた');
+    expect(placeWords('ja').agenda).toBe('あなたの予定');
+    expect(placeWords('ko').summary).toBe('개요');
+    expect(placeWords('pt-br').yourWorlds).toBe('Seus mundos');
+    expect(placeWords('pt-br').character).toBe('Personagem');
+    // Read once, kept; what has no translation yet reads English.
+    expect(placeWords('ja')).toBe(placeWords('ja'));
+    expect(placeWords('ko').lab).toBe('Lab');
+  });
+
+  it('names the place in the locale of the page', () => {
+    expect(placeName('ja', placeOf('ja', '/lap/'), null)).toBe('あなた');
+    expect(placeName('pt-br', placeOf('pt-br', '/'), null)).toBe('A cidade');
   });
 });
 
