@@ -171,6 +171,21 @@ describe('Session Zero — the four thresholds', () => {
     }
   });
 
+  it('gives the first room its world page, and the other three none yet', () => {
+    expect(SEASON_ZERO.adventures.map((a) => a.worldId)).toEqual([
+      'threshold-of-thought',
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    // A world id is the shape of a fleet's: lowercase words joined by hyphens.
+    for (const door of SEASON_ZERO.adventures) {
+      if (door.worldId !== undefined) expect(door.worldId).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    }
+    // Season I's doors are played in worlds outside the city: none has a page of its own.
+    expect(SEASON_ONE.adventures.every((a) => a.worldId === undefined)).toBe(true);
+  });
+
   it('adds up its minutes', () => {
     expect(seasonMinutes(SEASON_ZERO)).toBe(60);
   });
