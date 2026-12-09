@@ -1,0 +1,168 @@
+---
+/**
+ * The strip of places (2026-12-01, local trial): the narrow column at the far
+ * left that answers «where am I?». Numinia (the city) on top, then you, then
+ * one square per community you belong to, then «+». The menu beside it is the
+ * menu of the place chosen: the city's rail, the L.A.P.'s or the panel's.
+ * Signed out, only the city shows. A phone upright keeps its bottom bar.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { APP_SHELL_UI } from '../../i18n/app-shell';
+import { localeHref } from '../../lib/app-nav';
+import { symbolId } from '../../lib/svg-sprite';
+import Icon from './Icon.astro';
+import { communityOfAccount } from '../../lib/community-accounts';
+import { REGISTER } from '../communities/register';
+
+interface Props {
+  locale: SupportedLocale;
+  basePath: string;
+  place: 'city' | 'you' | 'org' | 'create' | 'platform';
+  /** The community the page is of, when the address says it. */
+  community: string | null;
+}
+
+const { locale, place, community } = Astro.props;
+const HOUSE = 'numen-games';
+const accounts = JSON.stringify(await communityOfAccount(REGISTER));
+const ui = APP_SHELL_UI[locale];
+const panelHref = localeHref(locale, '/panel/');
+---
+
+<nav
+  class="tira"
+  aria-label={ui.strip.label}
+  data-place-strip
+  data-panel-href={panelHref}
+  data-cover-href={localeHref(locale, '/communities/')}
+  data-accounts={accounts}
+  data-community={community ?? ''}
+  data-house={HOUSE}
+>
+  <a
+    href={localeHref(locale, '/')}
+    class="tira-sitio tira-ciudad"
+    aria-current={place === 'city' || place === 'platform' ? 'true' : undefined}
+    aria-label={ui.strip.city}
+    data-rail-tip={ui.strip.city}
+    data-metric="strip-city"
+  >
+    <svg class="tira-khepri" fill="currentColor" aria-hidden="true">
+      <use href={`#${symbolId('khepri')}`} />
+    </svg>
+  </a>
+  <span class="tira-sep"></span>
+  {/* Numen Games wears a square like any community it belongs to (2026-12-03). */}
+  <div class="tira-orgs" data-strip-orgs data-place={place}></div>
+  <a
+    href={localeHref(locale, '/crear/')}
+    aria-current={place === 'create' ? 'true' : undefined}
+    class="tira-sitio tira-mas"
+    aria-label={ui.create}
+    data-rail-tip={ui.create}
+    data-session-in
+    hidden
+    data-metric="strip-more"
+  >
+    <Icon name="plus" size={20} use />
+  </a>
+  <a
+    href={localeHref(locale, '/lap/')}
+    class="tira-sitio tira-tu"
+    aria-current={place === 'you' ? 'true' : undefined}
+    aria-label={ui.strip.you}
+    data-rail-tip={ui.strip.you}
+    data-session-in
+    hidden
+    data-metric="strip-you"
+  >
+    <Icon name="user-circle" size={24} use />
+  </a>
+</nav>
+
+<script>
+  /* Once signed in: a square per community you belong to (initials, name on
+     hover), each opening the community's cover. An Oracle sees every community
+     of the register. */
+  import { readBelongOrgs } from '../../lib/belong';
+  import { initialsOf, orgFromSearch } from '../../lib/panel';
+  import { readSaldoOnce } from '../../lib/saldo-once';
+  import { pageSession } from '../../lib/session-client';
+
+  interface Square {
+    readonly account: string;
+    readonly name: string;
+    readonly community: string | null;
+    readonly opened: boolean;
+  }
+
+  const strip = document.querySelector<HTMLElement>('[data-place-strip]');
+  const box = strip?.querySelector<HTMLElement>('[data-strip-orgs]');
+  const panelHref = strip?.dataset['panelHref'] ?? '/panel/';
+  let painted = false;
+
+  async function json(url: string): Promise<unknown> {
+    const response = await fetch(url, { headers: { accept: 'application/json' } }).catch(() => null);
+    return response?.ok ? response.json() : null;
+  }
+
+  async function squares(oracle: boolean): Promise<Square[]> {
+    const mine = readBelongOrgs(await readSaldoOnce((input, init) => fetch(input, init))) ?? [];
+    const opened = new Set(mine.map((org) => org.id));
+    const own: Square[] = mine.map((org) => ({ account: org.id, name: org.name, community: null, opened: true }));
+    if (!oracle) return own;
+    const register = (await json('/api/admin/communities')) as {
+      communities?: { id: string; name: string; team: string | null; account: string }[];
+    } | null;
+    const all = (register?.communities ?? []).map((entry): Square => {
+      const account = entry.team ?? entry.account;
+      return { account, name: entry.name, community: entry.id, opened: opened.has(account) };
+    });
+    const inRegister = new Set(all.map((square) => square.account));
+    return [...all, ...own.filter((square) => !inRegister.has(square.account))];
+  }
+
+  async function paint(oracle: boolean): Promise<void> {
+    if (!box || painted) return;
+    painted = true;
+    const list = await squares(oracle);
+    const here = box.dataset['place'] === 'org' ? orgFromSearch(location.search) : null;
+    const accounts = JSON.parse(strip?.dataset['accounts'] ?? '{}') as Record<string, string>;
+    const house = strip?.dataset['house'] ?? '';
+    const pageCommunity = strip?.dataset['community'] || (here === null ? '' : (accounts[here] ?? ''));
+    const coverHref = strip?.dataset['coverHref'] ?? '/communities/';
+    // Numen Games is one community among them (2026-12-03): it keeps its square, first, as the
+    // community that founded the city.
+    const isHouse = (square: Square): boolean => (square.community ?? accounts[square.account]) === house;
+    box.replaceChildren(
+      ...[...list.filter(isHouse), ...list.filter((square) => !isHouse(square))]
+        .map((square) => {
+        const of = square.community ?? accounts[square.account] ?? null;
+        const link = document.createElement('a');
+        link.className = 'tira-sitio tira-org';
+        // A square opens the community's cover; an organization with no community in the register, its panel.
+        link.href = of === null ? `${panelHref}?org=${encodeURIComponent(square.account)}` : `${coverHref}${of}/`;
+        // The initials are the picture; the name is what a screen reader says (and its visible text is not
+        // a label that contradicts it).
+        const initials = document.createElement('span');
+        initials.setAttribute('aria-hidden', 'true');
+        initials.textContent = initialsOf(square.name);
+        const name = document.createElement('span');
+        name.className = 'tira-nombre';
+        name.textContent = square.name;
+        link.append(initials, name);
+        link.dataset['railTip'] = square.name;
+        link.dataset['metric'] = 'strip-org';
+        if (box.dataset['place'] === 'org' && (square.account === here || (of !== null && of === pageCommunity))) {
+          link.setAttribute('aria-current', 'true');
+        }
+        return link;
+      }),
+    );
+  }
+
+  pageSession().subscribe((session) => {
+    if (session.status !== 'in') return;
+    void paint(session.rank === 'oracle');
+  });
+</script>

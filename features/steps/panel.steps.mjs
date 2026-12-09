@@ -258,85 +258,65 @@ Then(
 );
 
 Then(
-  "every locale's account menu offers the panels between the profile and the settings, for people who are in",
+  "every locale's strip of places leads to the panel and to you, for people who are in",
   async function () {
     for (const locale of LOCALES) {
       const where = `${base(locale.prefix) || ''}/`;
       const html = await read(this.distDir, locale.prefix, 'index.html');
-      const account = html.indexOf('data-metric="chrome-account"');
-      assert.ok(account >= 0, `${where}: no account menu`);
-      // The face that opens the menu shows only to people who are in.
-      const faceTag = html.slice(
-        html.lastIndexOf('<button', account),
-        html.indexOf('>', account) + 1,
+      const strip = /<nav class="tira"[^>]*>[\s\S]*?<\/nav>/.exec(html);
+      assert.ok(strip, `${where}: no strip of places`);
+      // One door to the panel: the strip knows where the panel is, no organization is named on every page.
+      assert.equal(
+        attr(strip[0].slice(0, strip[0].indexOf('>') + 1), 'data-panel-href'),
+        `${base(locale.prefix)}/panel/`,
+        `${where}: the strip's panel door leads elsewhere`,
       );
-      assert.ok(
-        hasFlag(faceTag, 'data-session-in'),
-        `${where}: the face shows to people who are out`,
+      // «+» and you show only to people who are in, in this order, after the city.
+      const order = ['strip-city', 'strip-more', 'strip-you'].map((metric) =>
+        strip[0].indexOf(`data-metric="${metric}"`),
       );
-      assert.ok(hasFlag(faceTag, 'hidden'), `${where}: the face is not hidden until the session`);
-      assert.equal(attr(faceTag, 'popovertarget'), 'menu-cara', `${where}: the face opens no menu`);
-      const start = html.indexOf('<div id="menu-cara"');
-      assert.ok(start >= 0, `${where}: no face menu`);
-      assert.ok(
-        hasFlag(html.slice(start, html.indexOf('>', start) + 1), 'popover'),
-        `${where}: the face menu is not a popover`,
-      );
-      // The menu sits in your band, ahead of the phone header.
-      const menu = html.slice(start, html.indexOf('<header class="borde-movil"', start));
-      assert.ok(menu.includes('data-metric="chrome-sign-out"'), `${where}: the menu is cut short`);
-      const order = [
-        'chrome-profile',
-        'chrome-panels',
-        'chrome-account-settings',
-        'chrome-sign-out',
-      ].map((metric) => menu.indexOf(`data-metric="${metric}"`));
-      assert.ok(!order.includes(-1), `${where}: an entry of the menu is missing (${order})`);
+      assert.ok(!order.includes(-1), `${where}: a place of the strip is missing (${order})`);
       assert.deepEqual(
         [...order].sort((a, b) => a - b),
         order,
-        `${where}: the panels are not between`,
+        `${where}: the strip is out of order`,
       );
-      const door = tagWith(menu, 'data-metric="chrome-panels"');
-      assert.ok(door.startsWith('<a '), `${where}: the door is not a link`);
-      assert.equal(
-        attr(door, 'href'),
-        `${base(locale.prefix)}/panel/`,
-        `${where}: the door leads elsewhere`,
-      );
-      const inner = menu.slice(
-        menu.indexOf(door) + door.length,
-        menu.indexOf('</a>', menu.indexOf(door)),
-      );
-      assert.equal(textOf(inner), locale.panels, `${where}: the door is not «${locale.panels}»`);
-      // One door to the panel: no organization is named in the menu, so no request on every page.
-      assert.ok(!menu.includes('data-org'), `${where}: the menu names an organization`);
+      for (const metric of ['strip-more', 'strip-you']) {
+        const tag = tagWith(strip[0], `data-metric="${metric}"`);
+        assert.ok(
+          hasFlag(tag, 'data-session-in'),
+          `${where}: ${metric} shows to people who are out`,
+        );
+        assert.ok(hasFlag(tag, 'hidden'), `${where}: ${metric} is not hidden until the session`);
+      }
+      assert.ok(!strip[0].includes('data-org'), `${where}: the strip names an organization`);
     }
   },
 );
 
 Then(
-  'the panel pages light «Tus comunidades» in your menu and «Tú» on the phone bar',
+  'the panel pages draw the community menu and light «Tú» and «Tus comunidades» on the phone',
   async function () {
     for await (const { where, html } of panelPages(this.distDir)) {
-      const band = html.indexOf('<div class="cabeza-tu rail-tu"');
-      const rail =
-        band < 0 ? null : [html.slice(band, html.indexOf('<header class="borde-movil"', band))];
+      const menu = /<aside class="rail menu-sitio"[^>]*>/.exec(html);
       const tabs = /<nav class="barra-movil"[\s\S]*?<\/nav>/.exec(html);
-      const city = /<aside class="rail rail-ciudad"[\s\S]*?<\/aside>/.exec(html);
-      assert.ok(rail && tabs && city, `${where}: no rail, face band or phone bar`);
-      assert.equal(
-        attr(tagWith(rail[0], 'data-metric="you-your-communities"'), 'aria-current'),
-        'true',
-        `${where}: your menu`,
-      );
+      const sheetAt = html.indexOf('<div id="hoja-tu"');
+      const sheet = sheetAt < 0 ? null : [html.slice(sheetAt)];
+      assert.ok(menu && tabs && sheet, `${where}: no menu, phone bar or sheet`);
+      assert.equal(attr(menu[0], 'data-kind'), 'org', `${where}: the menu is not a community's`);
+      assert.ok(hasFlag(menu[0], 'data-managing'), `${where}: the menu is not the management's`);
       assert.equal(
         attr(tagWith(tabs[0], 'data-metric="tab-you"'), 'aria-current'),
         'true',
         `${where}: phone bar`,
       );
       assert.equal(
-        attr(tagWith(city[0], 'data-metric="nav-communities"'), 'aria-current'),
+        attr(tagWith(sheet[0], 'data-metric="sheet-your-communities"'), 'aria-current'),
+        'true',
+        `${where}: your sheet`,
+      );
+      assert.equal(
+        attr(tagWith(tabs[0], 'data-metric="tab-communities"'), 'aria-current'),
         null,
         `${where}: Comunidades lit too`,
       );

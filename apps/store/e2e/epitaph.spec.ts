@@ -41,14 +41,13 @@ test.describe('footer epitaph', () => {
     expect(box!.x).toBeGreaterThan(signature!.x + signature!.width);
   });
 
-  test('on a desktop the bubble stays inside the window, the sidebar folded too', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+  test('on a desktop the bubble stays inside the window, wide or narrow', async ({ page }) => {
     await page.goto('/es/');
     const skull = page.locator('footer').getByRole('button', { name: 'Epitaph' });
-    for (const fold of [false, true]) {
-      if (fold) await page.locator('[data-metric="nav-collapse"]').click();
+    // The skull closes the menu's foot, 240 px wide beside the strip: the card
+    // is wider than its column at every desktop width.
+    for (const width of [1440, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
       await skull.click();
       const tip = page.locator('footer:visible .bocadillo');
       // The card fades in (shell.css `.bocadillo` transition): wait for it
@@ -62,9 +61,9 @@ test.describe('footer epitaph', () => {
 
       // boundingBox() is geometry (getBoundingClientRect()): it says nothing
       // about whether an ANCESTOR's overflow paints over the bubble. The
-      // rail (`.rail`, shell.css) scrolls and clips its own box — folded,
-      // its 72px width is far short of the bubble's 224px — so check what
-      // actually PAINTS at the bubble's own edges, not just its geometry.
+      // menu (`.rail`, shell.css) scrolls and clips its own box — its 240px
+      // column is far short of the bubble's 224px plus its offset — so check
+      // what actually PAINTS at the bubble's own edges, not just its geometry.
       const edges = await page.evaluate(
         ({ box }) => {
           const inset = 12; // past the card's 8px border-radius corners

@@ -27,6 +27,8 @@ const YOU = `${CHROME}/YouRail.astro`;
 const PHONE_BAR = `${CHROME}/PhoneBar.astro`;
 const PHONE_HEADER = `${CHROME}/PhoneHeader.astro`;
 const FOOTER = `${CHROME}/ShellFooter.astro`;
+const PLACE_MENU = `${CHROME}/PlaceMenu.astro`;
+const PLACE_STRIP = `${CHROME}/PlaceStrip.astro`;
 const SPRITE = `${CHROME}/ChromeSprite.astro`;
 const SHELL = 'apps/store/src/styles/shell.css';
 const LAYOUT = 'apps/store/src/layouts/BaseLayout.astro';
@@ -71,7 +73,7 @@ describe('the rails', () => {
     expect(rule(css, /\.rail-khepri/)).toMatch(/height:\s*36px/);
   });
 
-  it('the city rail is sticky, the window tall, 256 px or 72 px folded; you are a sticky band, not a column', async () => {
+  it('the place menu is a sticky, window-tall rail beside a 64 px strip; your band is a sticky band that the app hides, not a column', async () => {
     const css = await read(SHELL);
     expect(css).toMatch(/--rail:\s*256px/);
     expect(css).toMatch(/--rail-plegada:\s*72px/);
@@ -79,9 +81,13 @@ describe('the rails', () => {
     expect(rail).toMatch(/position:\s*sticky/);
     expect(rail).toMatch(/height:\s*100vh/);
     expect(Number(/z-index:\s*(\d+)/.exec(rail)?.[1])).toBeGreaterThan(40);
-    expect(rule(css, /\n\.app/)).toMatch(
-      /grid-template-columns:\s*var\(--rail-izq\) minmax\(0, 1fr\);/,
-    );
+    // The frame: the strip of places, the one menu, then the page.
+    expect(rule(css, /\n\.app/)).toMatch(/grid-template-columns:\s*64px 240px minmax\(0, 1fr\);/);
+    const strip = rule(css, /\n\.tira/);
+    expect(strip).toMatch(/position:\s*sticky/);
+    expect(strip).toMatch(/height:\s*100vh/);
+    // What is yours lives in the left menu: the band at the top right is hidden on the app.
+    expect(css).toMatch(/\.app \.app-centro > \.cabeza-tu\s*\{\s*display:\s*none/);
     expect(css).toMatch(
       /html\[data-rail-city='collapsed'\]\s*\{\s*--rail-izq:\s*var\(--rail-plegada\)/,
     );
@@ -121,7 +127,7 @@ describe('the rails', () => {
     expect(src).toContain('communities: COMMUNITIES.length');
   });
 
-  it('yours: the door and your face at the top right, one menu with what is yours and «Crear»', async () => {
+  it('the top-right band (hidden on the app): the door, your face with a short menu, and «Crear» in its own popover; what is yours lives in the place menu', async () => {
     const src = await read(YOU);
     expect(src).toMatch(
       /<div class="cabeza-tu rail-tu" data-rail="you" role="region" aria-label=\{ui\.youRail\}>/,
@@ -131,31 +137,35 @@ describe('the rails', () => {
     expect(src).toMatch(/popovertarget="menu-cara"[\s\S]*?data-metric="you-menu"/);
     expect(src).toMatch(/popovertarget="menu-cara"[\s\S]*?data-metric="chrome-account"/);
     expect(src).toContain('data-metric="you-menu-sign-in"');
-    expect(src).toContain('YOU_ITEMS.map');
+    // What is yours moved to the left menu: the band no longer lists it.
+    expect(src).not.toContain('YOU_ITEMS');
     expect(src).toContain('CREATE_ITEMS.map');
     expect(src).toContain('data-metric={`you-create-${item.id}`}');
-    // One menu: the old second popover and the rail's own controls are gone.
-    expect(src).not.toContain('menu-crear');
-    expect(src).not.toContain('data-metric="you-create"');
+    expect(src).toMatch(/popovertarget="menu-crear"[\s\S]*?data-metric="you-create"/);
+    // The rail's own controls and the balance are gone from the band.
     expect(src).not.toContain('you-collapse');
     expect(src).not.toContain('you-settings');
     expect(src).not.toContain('you-sign-out');
     expect(src).not.toContain('chrome-balance');
-    // The menu lives inside the band and holds everything.
+    // The face's menu is short: your profile, settings, one small language control, sign out.
     const menu = src.slice(src.indexOf('id="menu-cara"'));
     for (const metric of [
       'chrome-profile',
-      'data-you-count="agenda"',
-      'data-face-balance',
-      'data-notices-dot',
-      'chrome-panels',
       'chrome-account-settings',
-      'chrome-mode-system',
       'chrome-sign-out',
+      'you-menu-sign-in',
     ]) {
       expect(menu).toContain(metric);
     }
-    expect(menu).toContain('<LanguageMenu');
+    expect(menu).toContain('<LanguageFold');
+    expect(menu).not.toContain('<LanguageMenu');
+    // Day/night moved to Settings; the person's panels and counters to the place menu.
+    expect(menu).not.toContain('chrome-mode-system');
+    expect(menu).not.toContain('chrome-panels');
+    const place = await read(PLACE_MENU);
+    expect(place).toContain('data-metric={`menu-${view.kind}-${entry.id}`}');
+    expect(place).toContain('data-metric="menu-you-notices"');
+    expect(place).toContain('data-metric="menu-sign-out"');
     // No presence: never a control that does nothing.
     expect(src).not.toMatch(/e-en-linea|frase de estado|yo-frase|data-presence/i);
   });
@@ -172,7 +182,14 @@ describe('the rails', () => {
       /color:\s*var\(--enlace\)/,
     );
     expect(rule(css, /\n\.rail-item/)).not.toMatch(/background:/);
-    expect(rule(css, /\.rail-item\[aria-current\] \.icono/)).toMatch(/var\(--enlace\)/);
+    expect(rule(css, /\n\.rail-item\[aria-current\] \.icono/)).toMatch(/var\(--enlace\)/);
+    // In the place menu the page you are on is the ink pill (DES-014), its icon inheriting the ink.
+    expect(rule(css, /\n\.menu-sitio \.rail-item\[aria-current\]/)).toMatch(
+      /background:\s*var\(--texto\)/,
+    );
+    expect(rule(css, /\n\.menu-sitio \.rail-item\[aria-current\] \.icono/)).toMatch(
+      /color:\s*inherit/,
+    );
   });
 });
 
@@ -183,8 +200,8 @@ describe('the sprite', () => {
     expect(sprite).toContain("'magnifying-glass',");
     expect(sprite).toContain('{icons.map((name) => <Icon name={name} symbol />)}');
     expect(sprite).toContain('navIcon(item, navState(item, basePath))');
-    expect(await read(CITY)).toContain('<Icon name={navIcon(item, state)} size={24} use />');
-    expect(await read(YOU)).toContain('<Icon name={navIcon(item, state)} size={20} use />');
+    expect(await read(PLACE_MENU)).toContain('<Icon name="magnifying-glass" size={20} use />');
+    expect(await read(PLACE_STRIP)).toContain('<Icon name="plus" size={20} use />');
     expect(await read(PHONE_BAR)).toContain('<Icon name={navIcon(item, state)} size={24} use />');
     const layout = await read(LAYOUT);
     expect(layout).toContain('{chrome && <ChromeSprite basePath={basePath} />}');
@@ -192,7 +209,7 @@ describe('the sprite', () => {
 });
 
 describe('the phone', () => {
-  it('swaps the rail and your band for a header and a fixed bottom bar of four places and «Tú», 56 px and the safe area', async () => {
+  it('swaps the strip, the menu and your band for a header and a fixed bottom bar of four places and «Tú», 56 px and the safe area', async () => {
     const bar = await read(PHONE_BAR);
     expect(bar).toContain('PHONE_ITEMS.map');
     expect(bar).toContain('data-metric={`tab-${item.id}`}');
@@ -201,7 +218,7 @@ describe('the phone', () => {
     expect(header).toContain('data-metric="phone-bazaar"');
     expect(header).toContain('data-metric="phone-search"');
     const block = phone(await read(SHELL));
-    expect(block).toMatch(/\.rail,\s*\.cabeza-tu\s*\{\s*display:\s*none/);
+    expect(block).toMatch(/\.rail,\s*\.tira,\s*\.cabeza-tu\s*\{\s*display:\s*none/);
     expect(block).toMatch(
       /\.barra-movil\s*\{[^}]*position:\s*fixed[^}]*env\(safe-area-inset-bottom/,
     );
@@ -273,14 +290,21 @@ describe('the page', () => {
     );
   });
 
-  it('keeps the skip link first, then the city, you (top right), the page, and the reading column for the chromeless planes', async () => {
+  it('keeps the skip link first, then the strip, the place menu, you (hidden band), the page, and the reading column for the chromeless planes', async () => {
     const layout = await read(LAYOUT);
     const body = layout.slice(layout.indexOf('<body>'));
-    expect(body.indexOf('class="saltar"')).toBeLessThan(body.indexOf('<CityRail'));
-    expect(body.indexOf('<CityRail')).toBeLessThan(body.indexOf('<YouRail'));
-    expect(body.indexOf('<YouRail')).toBeLessThan(body.indexOf('<main id="contenido"'));
+    const at = (needle: string): number => {
+      const i = body.indexOf(needle);
+      expect(i, needle).toBeGreaterThan(-1);
+      return i;
+    };
+    expect(at('class="saltar"')).toBeLessThan(at('<PlaceStrip'));
+    expect(at('<PlaceStrip')).toBeLessThan(at('<PlaceMenu'));
+    expect(at('<PlaceMenu')).toBeLessThan(at('<YouRail'));
+    expect(at('<YouRail')).toBeLessThan(at('<main id="contenido"'));
     // Inside the page's column, above its header and its main.
-    expect(body.indexOf('<div class="app-centro">')).toBeLessThan(body.indexOf('<YouRail'));
+    expect(at('<PlaceMenu')).toBeLessThan(at('<div class="app-centro">'));
+    expect(at('<div class="app-centro">')).toBeLessThan(at('<YouRail'));
     expect(body).toContain('<main id="contenido" tabindex="-1"');
     expect(layout).toContain('{chrome && <Starfield />}');
     expect(layout).toMatch(/\.plano\s*\{[^}]*max-width:\s*1100px/);

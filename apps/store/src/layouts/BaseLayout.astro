@@ -11,7 +11,9 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type SupportedLocale } from '@numini
 // lib/app-nav.ts).
 import '../styles/shell.css';
 import ChromeSprite from '../components/chrome/ChromeSprite.astro';
-import CityRail from '../components/chrome/CityRail.astro';
+import PlaceStrip from '../components/chrome/PlaceStrip.astro';
+import PlaceMenu from '../components/chrome/PlaceMenu.astro';
+import PlaceTabs from '../components/chrome/PlaceTabs.astro';
 import YouRail from '../components/chrome/YouRail.astro';
 import PhoneHeader from '../components/chrome/PhoneHeader.astro';
 import PhoneBar from '../components/chrome/PhoneBar.astro';
@@ -23,6 +25,8 @@ import CookieNotice from '../components/chrome/CookieNotice.astro';
 import OpeningScreen from '../components/chrome/OpeningScreen.astro';
 import Starfield from '../components/chrome/Starfield.astro';
 import { APP_SHELL_UI } from '../i18n/app-shell';
+import { REGISTER } from '../components/communities/register';
+import { placeName, placeOf } from '../lib/place-menu';
 
 interface Props {
   locale: SupportedLocale;
@@ -66,6 +70,10 @@ const basePath = Astro.url.pathname.startsWith(`${localePrefix}/`)
   : Astro.url.pathname;
 const urlFor = (target: SupportedLocale): string =>
   `${site}${target === DEFAULT_LOCALE ? '' : `/${target}`}${basePath}`;
+// One skeleton: the place this page belongs to and its menu.
+const view = placeOf(locale, basePath);
+const place = view.kind;
+const placeLabel = placeName(locale, view, REGISTER.find((entry) => entry.id === view.community)?.name ?? null);
 ---
 
 <!doctype html>
@@ -218,11 +226,13 @@ const urlFor = (target: SupportedLocale): string =>
     {chrome && <ChromeSprite basePath={basePath} />}
     {
       chrome ? (
-        <div class="app">
-          <CityRail locale={locale} basePath={basePath} />
+        <div class="app" data-place={place}>
+          <PlaceStrip locale={locale} basePath={basePath} place={place} community={view.community} />
+          <PlaceMenu locale={locale} basePath={basePath} view={view} />
           <div class="app-centro">
             <YouRail locale={locale} basePath={basePath} />
             <PhoneHeader locale={locale} basePath={basePath} />
+            {(view.kind === 'org' || view.kind === 'platform') && <PlaceTabs locale={locale} view={view} label={placeLabel} />}
             <main id="contenido" tabindex="-1" data-wide={wide ? '' : undefined}>
               <slot />
             </main>

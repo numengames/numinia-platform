@@ -523,64 +523,69 @@ const SHELL_PAGES = [
   'lap/index.html',
 ];
 
-Then('every page bar carries the scarab, the search, the mode and the door', async function () {
-  for (const page of SHELL_PAGES) {
-    const html = await readFile(path.join(this.distDir, page), 'utf8');
-    for (const metric of [
-      'nav-home',
-      'nav-search',
-      'chrome-mode',
-      'chrome-mode-system',
-      'chrome-mode-day',
-      'chrome-sign-in',
-      'chrome-account',
-      'you-menu',
-      'you-create-community',
-    ]) {
-      assert.ok(html.includes(`data-metric="${metric}"`), `${page}: missing ${metric}`);
+Then(
+  "every page carries the strip, the menu's search, its door and its language",
+  async function () {
+    for (const page of SHELL_PAGES) {
+      const html = await readFile(path.join(this.distDir, page), 'utf8');
+      for (const metric of [
+        'nav-skip',
+        'strip-city',
+        'strip-more',
+        'strip-you',
+        'menu-sign-in',
+        'menu-language-open',
+        // Your own menu (/lap/) is a short list: no search and no help line.
+        ...(page === 'lap/index.html' ? [] : ['menu-search', 'menu-help']),
+      ]) {
+        assert.ok(html.includes(`data-metric="${metric}"`), `${page}: missing ${metric}`);
+      }
+      for (const metric of [
+        'nav-city',
+        'nav-assets',
+        'nav-lap',
+        'nav-gallery',
+        'chrome-menu',
+        'chrome-more',
+        'nav-more',
+        'nav-for-you',
+        'nav-explore',
+        'chrome-mode',
+      ]) {
+        assert.ok(!html.includes(`data-metric="${metric}"`), `${page}: old menu entry ${metric}`);
+      }
     }
-    for (const metric of [
-      'nav-city',
-      'nav-assets',
-      'nav-lap',
-      'nav-gallery',
-      'chrome-menu',
-      'chrome-more',
-      'nav-more',
-      'nav-for-you',
-      'nav-explore',
-    ]) {
-      assert.ok(!html.includes(`data-metric="${metric}"`), `${page}: old menu entry ${metric}`);
-    }
-  }
-});
+  },
+);
 
-Then('every page city rail, your face menu and phone bar carry their places', async function () {
+Then('every page strip, menu and phone bar carry their places', async function () {
   // The Bazar is hidden (BAZAAR_VISIBLE in lib/app-nav.ts): four places, and no door to it.
   const city = ['now', 'communities', 'encounters', 'worlds'];
-  const yours = ['notices', 'your-communities', 'balance', 'loot'];
+  const yours = ['notices', 'your-communities', 'agenda', 'worlds', 'balance'];
   for (const page of SHELL_PAGES) {
     const html = await readFile(path.join(this.distDir, page), 'utf8');
-    const left = /<aside class="rail rail-ciudad"[\s\S]*?<\/aside>/.exec(html);
-    assert.ok(left, `${page}: the city's rail is missing`);
-    // Your face sits at the page's top right, ahead of the phone header: its band runs to there.
-    const bandAt = html.indexOf('<div class="cabeza-tu rail-tu"');
-    assert.ok(bandAt >= 0, `${page}: your face's band is missing`);
-    const right = [html.slice(bandAt, html.indexOf('<header class="borde-movil"', bandAt))];
-    assert.ok(right[0].includes('id="menu-cara"'), `${page}: the face's menu is not in its band`);
+    const strip = /<nav class="tira"[\s\S]*?<\/nav>/.exec(html);
+    assert.ok(strip, `${page}: the strip of places is missing`);
+    const menu = /<aside class="rail menu-sitio"[\s\S]*?<\/aside>/.exec(html);
+    assert.ok(menu, `${page}: the place menu is missing`);
+    assert.ok(!html.includes('<aside class="rail rail-ciudad"'), `${page}: the city rail remains`);
     assert.ok(!html.includes('<aside class="rail rail-tu"'), `${page}: a right rail remains`);
-    assert.ok(!html.includes('id="menu-crear"'), `${page}: a second popover remains`);
     const tabs = /<nav class="barra-movil"[\s\S]*?<\/nav>/.exec(html);
     assert.ok(tabs, `${page}: the phone's bottom bar is missing`);
-    for (const place of city) {
-      assert.ok(
-        left[0].includes(`data-metric="nav-${place}"`),
-        `${page}: city rail lacks ${place}`,
-      );
+    const sheetAt = html.indexOf('<div id="hoja-tu"');
+    const sheet = sheetAt < 0 ? null : [html.slice(sheetAt)];
+    assert.ok(sheet, `${page}: the phone's «Tú» sheet is missing`);
+    if (page === 'index.html' || page === 'es/index.html') {
+      for (const place of city) {
+        assert.ok(
+          menu[0].includes(`data-metric="menu-city-${place}"`),
+          `${page}: the city menu lacks ${place}`,
+        );
+      }
     }
     assert.ok(
-      !left[0].includes('data-metric="nav-bazaar"'),
-      `${page}: the hidden Bazar is in the rail`,
+      !menu[0].includes('data-metric="menu-city-bazaar"'),
+      `${page}: the hidden Bazar is in the menu`,
     );
     assert.ok(
       !html.includes('data-metric="phone-bazaar"'),
@@ -588,14 +593,14 @@ Then('every page city rail, your face menu and phone bar carry their places', as
     );
     for (const place of yours) {
       assert.ok(
-        right[0].includes(`data-metric="you-${place}"`),
-        `${page}: your face menu lacks ${place}`,
+        sheet[0].includes(`data-metric="sheet-${place}"`),
+        `${page}: your sheet lacks ${place}`,
       );
     }
     for (const place of ['community', 'encounter', 'world']) {
       assert.ok(
-        right[0].includes(`data-metric="you-create-${place}"`),
-        `${page}: your face menu cannot create ${place}`,
+        sheet[0].includes(`data-metric="sheet-create-${place}"`),
+        `${page}: your sheet cannot create ${place}`,
       );
     }
     for (const place of ['now', 'communities', 'encounters', 'worlds', 'you']) {
@@ -604,18 +609,8 @@ Then('every page city rail, your face menu and phone bar carry their places', as
         `${page}: phone bar lacks ${place}`,
       );
     }
-    // Your menu reads the same way: never written backwards.
-    assert.ok(!right[0].includes('dir="rtl"'), `${page}: your menu reads backwards`);
-    // Exactly the same city place is current in the rail and in the phone bar.
-    const current = (block) =>
-      [...block.matchAll(/aria-current="page"[^>]*data-metric="(?:nav|tab)-([a-z-]+)"/g)].map(
-        (m) => m[1],
-      );
-    assert.deepEqual(
-      current(tabs[0]),
-      current(left[0]).filter((id) => id !== 'bazaar'),
-      `${page}: the city rail and the phone bar light different places`,
-    );
+    // The menu reads the same way: never written backwards.
+    assert.ok(!menu[0].includes('dir="rtl"'), `${page}: the menu reads backwards`);
   }
 });
 

@@ -234,6 +234,15 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `worlds-card-title`, `worlds-card-community`, `worlds-crumb`; a world's
 //   page: `world-page-index` (its crumb back to the index).
 // - The Bazar: `bazaar-community-shelf` (a community's chip).
+// ---- The one skeleton (2026-12-09): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`.
+// - The strip of places: `strip-city`, `strip-org` (a community's square), `strip-more` («+»),
+//   `strip-you` (you, at its foot).
+// - The one menu beside it: `menu-search`, `menu-help`, `menu-language-open` (the globe),
+//   `menu-sign-in`, `menu-sign-out`, `menu-you-notices` (the bell), `menu-<place>-<item>` for each line.
+// - The phone's sheet: `sheet-<item>`, `sheet-create-<item>`, `sheet-card`, `sheet-settings`,
+//   `sheet-platform`, `sheet-sign-in`, `sheet-sign-out`, `sheet-close`; the bottom bar `tab-<item>`, `tab-you`.
+// - The language globe: `lang-<code>`. The cover of «+» (/crear/): `create-<community|encounter|world>`.
 // ---- v3 lane 2 «Encuentros» (2026-10-16): its data-metric ids -------------------
 // No new event and no new prop: each travels as `cta_click.metricId`.
 // - /calendar/: `encuentros-view-list`, `encuentros-view-month` (the switch),

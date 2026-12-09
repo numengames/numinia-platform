@@ -9,10 +9,10 @@ Feature: Three pillars (MISSION-004)
   Discord left it. The sections exist in every locale, and no internal link
   is broken. Verified against the build output.
 
-  Scenario: The app shell carries the city rail, your face menu and the phone's bar on every page
+  Scenario: The app shell carries the strip of places, the one menu and the phone's bar on every page
     Given the store application has been built
-    Then every page bar carries the scarab, the search, the mode and the door
-    And every page city rail, your face menu and phone bar carry their places
+    Then every page carries the strip, the menu's search, its door and its language
+    And every page strip, menu and phone bar carry their places
     And every page footer names the three sister sites and no social links
 
   Scenario: The pillar sections exist in every locale
