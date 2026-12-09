@@ -220,6 +220,8 @@ const followWords = JSON.stringify({
     {
       !house && (
         <>
+          {/* The people of the organization its file links: hidden until the house says there are some (a home lists them in its members card). */}
+          {community.team !== undefined && <PeopleList ui={ui} community={community.id} />}
           <ListFigures
             label={cui.figuresLabel.replace('{name}', community.name)}
             metric="community-figure"

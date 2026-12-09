@@ -206,9 +206,9 @@ async function makeArchive(
   } catch (error) {
     const words =
       error instanceof OrgRepoError || error instanceof ArchiveForgeConfigError
-        ? error.message
+        ? 'the archive repository could not be made: check the forge settings'
         : 'the archive repository could not be made';
-    return { state: 'error', problem: words.slice(0, 300) };
+    return { state: 'error', problem: words };
   }
 }
 
@@ -324,11 +324,8 @@ export const POST: APIRoute = async ({ cookies, request }) => {
     };
     try {
       parseCommunity(card.id, fresh);
-    } catch (error) {
-      return json(
-        { ok: false, problem: String(error instanceof Error ? error.message : error) },
-        400,
-      );
+    } catch {
+      return json({ ok: false, problem: 'the community card is not valid' }, 400);
     }
     const body = io
       .flowValue(new io.YAML.Document(fresh))
@@ -370,11 +367,8 @@ export const POST: APIRoute = async ({ cookies, request }) => {
   const next = io.edit(source, doc, edits);
   try {
     parseCommunity(card.id, io.YAML.parse(next));
-  } catch (error) {
-    return json(
-      { ok: false, problem: String(error instanceof Error ? error.message : error) },
-      400,
-    );
+  } catch {
+    return json({ ok: false, problem: 'the community card is not valid' }, 400);
   }
   await io.writeFile(
     io.join(io.dir, `${card.id}.md`),

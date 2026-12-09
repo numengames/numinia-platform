@@ -300,7 +300,7 @@ Then(
 
 const LOCALES = [
   { prefix: '', venues: 'Homes', assign: 'Assign to an organization' },
-  { prefix: 'es', venues: 'Sedes', assign: 'Dar a una comunidad' },
+  { prefix: 'es', venues: 'Mundos', assign: 'Dar a una comunidad' },
   { prefix: 'ja', venues: '拠点', assign: '組織に割り当てる' },
   { prefix: 'ko', venues: '거점', assign: '조직에 배정' },
   { prefix: 'pt-br', venues: 'Sedes', assign: 'Atribuir a uma organização' },

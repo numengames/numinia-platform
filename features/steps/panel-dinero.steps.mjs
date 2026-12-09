@@ -40,7 +40,7 @@ const LOCALES = [
       'Las reglas, a la vista',
       'Es tu cuenta personal: solo tú recargas y ves estos datos.',
     ],
-    summary: ['Lo próximo', 'Ninguna sede todavía', 'Qué ha pasado'],
+    summary: ['Lo próximo', 'Ningún mundo todavía', 'Qué ha pasado'],
     eventMode: /modo evento/i,
   },
   {

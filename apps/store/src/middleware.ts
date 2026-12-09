@@ -62,9 +62,10 @@ function isSessionPath(pathname: string): boolean {
   // the LAP, and a second copy of it was a second surface to keep AA. The
   // worlds room and the organization panel's people screens (Miembros and
   // Roles: giving «Administrador» asks the wallet to sign) sign with the same
-  // wallet, so they get the same walls. Saldo's old members address only
+  // wallet, so they get the same walls, and so does the Oracle's Laboratorio (it reads the lab's
+  // host and opens its world). Saldo's old members address only
   // sends on now, and keeps the strict ones.
-  return /^\/(es\/|ja\/|ko\/|pt-br\/)?(lap\/(session|admin\/worlds)|panel\/(miembros|roles))/.test(
+  return /^\/(es\/|ja\/|ko\/|pt-br\/)?(lap\/(session|admin\/(worlds|lab))|panel\/(miembros|roles))/.test(
     pathname,
   );
 }

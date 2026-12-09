@@ -50,19 +50,29 @@ interface Env {
   readonly idOf: (text: string) => string;
 }
 
+/** Replace until nothing is left to match: removals cannot knit a new match together. */
+const dropAll = (text: string, re: RegExp, by = ''): string => {
+  let out = text;
+  for (let prev = ''; prev !== out;) {
+    prev = out;
+    out = out.replace(re, by);
+  }
+  return out;
+};
+
 const ESCAPES: Readonly<Record<string, string>> = {
   '&': '&amp;',
   '<': '&lt;',
   '>': '&gt;',
   '"': '&quot;',
+  "'": '&#39;',
 };
 
-const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ESCAPES[c] as string);
+const esc = (text: string): string => text.replace(/[&<>"']/g, (c) => ESCAPES[c] as string);
 
 /** What a heading says, without its marks: for its id. */
 const plain = (html: string): string =>
-  html
-    .replace(/<[^>]*>/g, '')
+  dropAll(html, /<[^>]*>/g)
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')

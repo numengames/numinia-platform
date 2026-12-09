@@ -23,9 +23,9 @@ const LOCALES = [
     gatherings: 'Gatherings',
     members: 'Members',
     roles: 'Roles',
-    gente: 'People',
+    gente: 'Members',
     agents: 'Agents',
-    balance: 'Balance and usage',
+    balance: 'Balance',
     settings: 'Settings',
     panels: 'Panels',
     building: 'Under construction',
@@ -33,13 +33,13 @@ const LOCALES = [
   {
     prefix: 'es',
     summary: 'Resumen',
-    venues: 'Sedes',
+    venues: 'Mundos',
     gatherings: 'Encuentros',
     members: 'Miembros',
     roles: 'Roles',
-    gente: 'Gente',
+    gente: 'Miembros',
     agents: 'Agentes',
-    balance: 'Saldo y consumo',
+    balance: 'Saldo',
     settings: 'Ajustes',
     panels: 'Paneles',
     building: 'En construcción',
@@ -79,7 +79,7 @@ const LOCALES = [
     gatherings: 'Encontros',
     members: 'Membros',
     roles: 'Papéis',
-    gente: 'Gente',
+    gente: 'Membros',
     agents: 'Agentes',
     balance: 'Saldo e uso',
     settings: 'Configurações',
@@ -167,12 +167,6 @@ function rowsOf(rail) {
   }
   return rows;
 }
-
-const textOf = (inner) =>
-  inner
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
 
 Then(
   'every locale has the panel, its homes, its members, its roles and its balance, each titled in its own words',
@@ -409,20 +403,23 @@ Then(
   },
 );
 
-Then("Saldo's members tab leads to the panel's Miembros in every locale", async function () {
-  for (const locale of LOCALES) {
-    const prefix = base(locale.prefix);
-    const html = await read(this.distDir, locale.prefix, 'saldo', 'index.html');
-    const tabs = /<nav class="saldo-pestanas"[\s\S]*?<\/nav>/.exec(html);
-    assert.ok(tabs, `${prefix}/saldo/: no tabs`);
-    const links = [...tabs[0].matchAll(/<a\b[^>]*>/g)].map((match) => attr(match[0], 'href'));
-    assert.deepEqual(
-      links,
-      [`${prefix}/saldo/`, `${prefix}/panel/miembros/`, `${prefix}/saldo/referidos/`],
-      `${prefix}/saldo/: the tabs lead elsewhere`,
-    );
-  }
-});
+Then(
+  "Saldo's tabs are balance, usage and invoices, and none leads to members in every locale",
+  async function () {
+    for (const locale of LOCALES) {
+      const prefix = base(locale.prefix);
+      const html = await read(this.distDir, locale.prefix, 'saldo', 'index.html');
+      const tabs = /<nav class="saldo-pestanas"[\s\S]*?<\/nav>/.exec(html);
+      assert.ok(tabs, `${prefix}/saldo/: no tabs`);
+      const links = [...tabs[0].matchAll(/<a\b[^>]*>/g)].map((match) => attr(match[0], 'href'));
+      assert.deepEqual(
+        links,
+        [`${prefix}/saldo/`, `${prefix}/saldo/consumo/`, `${prefix}/saldo/facturas/`],
+        `${prefix}/saldo/: the tabs lead elsewhere`,
+      );
+    }
+  },
+);
 
 Then(
   "every locale's Encuentros page carries its communities' encounters from the register, and none kept on file",

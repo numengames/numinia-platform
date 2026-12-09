@@ -228,6 +228,16 @@ export function searchIndexOf(archive: Archive): readonly SearchEntry[] {
 
 // ── The wayfinder strip and the compass ──────────────────────────────────────
 
+/** Replace until nothing is left to match: removals cannot knit a new match together. */
+const dropAll = (text: string, re: RegExp, by = ''): string => {
+  let out = text;
+  for (let prev = ''; prev !== out;) {
+    prev = out;
+    out = out.replace(re, by);
+  }
+  return out;
+};
+
 const escapeHtml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -312,8 +322,7 @@ export interface ToolbarFor {
  */
 export function toolbarFor(chunk: string, to: ToolbarFor): string {
   const file = escapeHtml(to.file);
-  let out = chunk
-    .replace(/<!--[\s\S]*?-->/g, '')
+  let out = dropAll(chunk, /<!--[\s\S]*?-->/g)
     .replace(/data-md-url="[^"]*"/, `data-md-url="${escapeHtml(to.mdUrl)}"`)
     .replace(
       /<a href="[^"]*" download="[^"]*"([^>]*?) aria-label="[^"]*"/,

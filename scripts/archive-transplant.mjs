@@ -90,7 +90,7 @@ const attr = (tag, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
 
 /** Every <script> of a slice of HTML. */
 function scriptsOf(html) {
-  return [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)].map((m) => ({
+  return [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script\s*>/gi)].map((m) => ({
     raw: m[0],
     attrs: m[1],
     body: m[2],
@@ -99,9 +99,9 @@ function scriptsOf(html) {
 
 const unescapeHtml = (text) =>
   text
-    .replace(/&amp;/g, '&')
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
 
 /** Split one built page into the parts the transplant keeps; null for a redirect stub. */
 function dissect(html) {

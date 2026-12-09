@@ -435,7 +435,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       venues: 'Sedes',
       gatherings: 'Encontros',
       members: 'Membros',
-      gente: 'Miembros',
+      gente: 'Membros',
       roles: 'Papéis',
       agents: 'Agentes',
       memory: 'Memória · a Summa',

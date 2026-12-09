@@ -73,9 +73,19 @@ export function frontmatter(text: string): Readonly<Record<string, string>> {
   return out;
 }
 
+/** Replace until nothing is left to match: removals cannot knit a new match together. */
+const dropAll = (text: string, re: RegExp, by = ''): string => {
+  let out = text;
+  for (let prev = ''; prev !== out;) {
+    prev = out;
+    out = out.replace(re, by);
+  }
+  return out;
+};
+
 /** The body without its front matter and without HTML comments. */
 export function cuerpo(text: string): string {
-  return text.replace(/^---\n[\s\S]*?\n---\n?/, '').replace(/<!--[\s\S]*?-->/g, '');
+  return dropAll(text.replace(/^---\n[\s\S]*?\n---\n?/, ''), /<!--[\s\S]*?-->/g);
 }
 
 /** The `## ` sections of a body, by heading. */

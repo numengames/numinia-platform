@@ -135,6 +135,6 @@ describe('CSP: middleware.ts and public/_headers say the same', () => {
   });
 
   it('the middleware recognises the same page stems as _headers relaxes', () => {
-    expect(middleware).toContain('lap\\/(session|admin\\/worlds)|panel\\/(miembros|roles)');
+    expect(middleware).toContain('lap\\/(session|admin\\/(worlds|lab))|panel\\/(miembros|roles)');
   });
 });

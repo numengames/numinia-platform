@@ -138,6 +138,16 @@ export interface IndexHit {
   readonly excerpt: string;
 }
 
+/** Replace until nothing is left to match: removals cannot knit a new match together. */
+const dropAll = (text: string, re: RegExp, by = ''): string => {
+  let out = text;
+  for (let prev = ''; prev !== out;) {
+    prev = out;
+    out = out.replace(re, by);
+  }
+  return out;
+};
+
 const escapeText = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -251,9 +261,10 @@ export function excerptParts(excerpt: string): readonly ExcerptPart[] {
     if (piece === '') continue;
     const mark = piece.startsWith('<mark>');
     const raw = mark ? piece.slice('<mark>'.length, -'</mark>'.length) : piece;
-    const text = raw
-      .replace(/<[^>]*>/g, '')
-      .replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity] as string);
+    const text = dropAll(raw, /<[^>]*>/g).replace(
+      /&(?:amp|lt|gt|quot|#39);/g,
+      (entity) => ENTITIES[entity] as string,
+    );
     parts.push({ text, mark });
   }
   return parts;

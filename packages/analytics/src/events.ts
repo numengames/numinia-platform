@@ -174,7 +174,9 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - The Census page's «Quién ha entrado» (the house only): `census-citizens-search`,
 //   `census-citizens-retry`, `census-citizens-more`, `census-citizen-copy`,
 //   `census-citizen-add` (opens the dialog), `census-citizen-add-org`,
-//   `census-citizen-add-save`, `census-citizen-add-cancel`.
+//   `census-citizen-add-save`, `census-citizen-add-cancel`, and the list's
+//   controls: `census-citizens-filter-open` (opens the filters), `census-citizens-filter`,
+//   `census-citizens-view`, `census-citizens-sort`.
 // - The panel's «Añadir miembro», for the house: `panel-member-add-suggestion`
 //   (a person picked from the suggestions).
 
@@ -269,7 +271,8 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // with kind claim — is the beta's measure.
 // - A community's strip: `community-claim` (signed out: to sign in and back,
 //   as before), `community-claim-open` («Es mi comunidad», opens the dialog),
-//   `community-join-open` («Quiero entrar»); the dialog:
+//   `community-join-open` («Quiero entrar»), `community-join-signin` (the same ask
+//   while signed out: to sign in and back); the dialog:
 //   `community-request-note`, `community-request-send`,
 //   `community-request-cancel`.
 // - «Peticiones» (the panel's Members, the house's Census): `request-accept`,

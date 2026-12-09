@@ -21,7 +21,13 @@ const BUILT = 'apps/store/dist/client';
 /** Locale prefixes of the site, as the middleware's regular expression writes them. */
 const PREFIXES = ['', '/es', '/ja', '/ko', '/pt-br'];
 /** Pages where a wallet signs (middleware.ts, isSessionPath). */
-const SESSION_SCREENS = ['lap/session', 'lap/admin/worlds', 'panel/miembros', 'panel/roles'];
+const SESSION_SCREENS = [
+  'lap/session',
+  'lap/admin/worlds',
+  'lap/admin/lab',
+  'panel/miembros',
+  'panel/roles',
+];
 /**
  * A rule that stays in _headers for a page that no longer exists (src/pages has
  * no spike/auth; the middleware says it was retired with MIS-078). It opens

@@ -469,12 +469,27 @@ Then('the Codex links the four legal texts and the cookie choice', async functio
     path.join(repoRoot, 'apps', 'store', 'src', 'components', 'lap', 'codex', 'CodexShell.astro'),
     'utf8',
   );
-  // The Codex is rendered on demand (session-gated), so its source is the
-  // artefact: the legal line and the notice ride on every Codex page.
+  // The Codex is rendered on demand (session-gated), so its source is the artefact. Since
+  // it opens inside the shell (2026-12-02) it has no legal line of its own: it rides the
+  // BaseLayout, whose footer carries the four texts and the cookie choice.
+  assert.ok(shell.includes('<BaseLayout'), 'Codex is not inside the shared layout');
+  assert.ok(!/chrome=\{false\}/.test(shell), 'Codex switches the site chrome off');
+  const footer = await readFile(
+    path.join(repoRoot, 'apps', 'store', 'src', 'components', 'chrome', 'ShellFooter.astro'),
+    'utf8',
+  );
+  const baseLayout = await readFile(
+    path.join(repoRoot, 'apps', 'store', 'src', 'layouts', 'BaseLayout.astro'),
+    'utf8',
+  );
+  assert.ok(baseLayout.includes('<ShellFooter'), 'the shared layout draws no footer');
   for (const doc of LEGAL_DOCS) {
-    assert.ok(shell.includes(`/legal/${doc}/`), `Codex misses /legal/${doc}/`);
+    assert.ok(footer.includes(`/legal/${doc}/`), `the footer Codex shares misses /legal/${doc}/`);
   }
-  assert.ok(shell.includes('data-cookie-choice'), 'Codex misses the cookie choice');
+  assert.ok(
+    footer.includes('data-cookie-choice'),
+    'the footer Codex shares misses the cookie choice',
+  );
   const layout = await readFile(
     path.join(repoRoot, 'apps', 'store', 'src', 'layouts', 'BaseLayout.astro'),
     'utf8',
@@ -612,15 +627,19 @@ Then('every page strip, menu and phone bar carry their places', async function (
   }
 });
 
-Then('every page footer names the three sister sites and no social links', async function () {
+Then('every page footer is signed by Numen Games and carries no social links', async function () {
   for (const page of SHELL_PAGES) {
     const html = await readFile(path.join(this.distDir, page), 'utf8');
     const footer = /<footer class="pie-app"[\s\S]*?<\/footer>/.exec(html);
     assert.ok(footer, `${page}: footer missing`);
-    for (const site of ['https://numen.games', 'https://numinia.org']) {
-      assert.ok(footer[0].includes(`href="${site}"`), `${page}: footer lacks ${site}`);
-    }
-    assert.ok(footer[0].includes('aria-current="page"'), `${page}: this site is not marked`);
+    // The one-menu footer left the row of sister sites: it signs «by Numen Games» (the
+    // house's page) beside the version, and keeps the back-link and the epitaph.
+    assert.match(
+      footer[0],
+      /<a\b[^>]*href="(?:\/[a-z-]+)?\/communities\/numen-games\/"[^>]*data-metric="footer-numen-signature"/,
+      `${page}: the footer is not signed by Numen Games`,
+    );
+    assert.ok(footer[0].includes('data-metric="footer-version"'), `${page}: no version`);
     for (const gone of ['nwos.numen.games', 'github.com/numengames"', 'discord', 'footer-social']) {
       assert.ok(!footer[0].includes(gone), `${page}: footer still carries ${gone}`);
     }
@@ -846,7 +865,7 @@ Then(
     const markers = {
       'how-it-works': ['id="open"', 'mailto:hola@numengames.com'],
       live: ['id="now"', 'id="next"', 'data-countdown='],
-      belong: ['data-belong-facts', '/lap/session/', 'data-metric="belong-explore"'],
+      belong: ['data-own-facts', '/lap/session/', 'data-metric="belong-explore"'],
     };
     for (const prefix of LOCALE_PREFIXES) {
       for (const slug of slugs) {
@@ -867,7 +886,7 @@ Then(
     }
     // «Tus comunidades» embeds what it draws: every published community, nothing else.
     const belong = await readFile(path.join(this.distDir, 'belong', 'index.html'), 'utf8');
-    const json = /data-belong-facts[^>]*>([\s\S]*?)<\/script>/.exec(belong);
+    const json = /data-own-facts[^>]*>([\s\S]*?)<\/script>/.exec(belong);
     assert.ok(json, 'belong: no embedded communities');
     const ids = JSON.parse(json[1]).map((entry) => entry.id);
     assert.deepEqual([...ids].sort(), publishedCommunityIds().sort(), 'belong: embedded ids');
@@ -992,7 +1011,8 @@ Then('a ritual page opens on its world stage', async function () {
     'https://v2.oncyber.io/agora_plaza_of_numinia',
     'city ritual: the way in does not lead to the commons',
   );
-  // A community without a home yet says so, and offers the calendar instead.
+  // Every community has its own home now (its file's `sede`): the ritual of MERGE
+  // opens on MERGE's world, entered from the stage, and offers the calendar too.
   const trg = await readFile(
     path.join(this.distDir, 'es', 'rituals', 'merge-madrid-2026', 'index.html'),
     'utf8',
@@ -1001,14 +1021,15 @@ Then('a ritual page opens on its world stage', async function () {
     trg.indexOf('class="mundo') < trg.indexOf('<h1'),
     'merge-madrid-2026: the stage is not first',
   );
-  assert.ok(
-    !trg.includes('data-metric="ritual-enter-world"'),
-    'merge-madrid-2026: a world it does not have',
+  const door = /<a\b[^>]*\bdata-metric="ritual-enter-world"[^>]*>/.exec(trg);
+  const doorHref = door && /\bhref="([^"]+)"/.exec(door[0]);
+  assert.ok(doorHref, 'merge-madrid-2026: no way into its world');
+  assert.equal(
+    new URL(doorHref[1]).origin,
+    'https://merge.numinia.com',
+    'merge-madrid-2026: its world is another',
   );
-  assert.ok(
-    trg.includes('data-metric="ritual-stage-calendar"'),
-    'merge-madrid-2026: no calendar on the stage',
-  );
+  assert.ok(trg.includes('data-metric="ritual-add-calendar"'), 'merge-madrid-2026: no calendar');
   assert.ok(trg.includes('data-metric="ritual-share"'), 'merge-madrid-2026: no share');
 });
 
@@ -1029,13 +1050,17 @@ Then('a community with a home opens it and counts who is inside', async function
   assert.equal(enter.origin, 'https://vic.numinia.com', 'vic: the way in leads elsewhere');
   assert.ok(vic.includes('data-inside="vic"'), 'vic: no slot for who is inside');
   assert.ok(vic.includes('/api/live'), 'vic: nothing reads who is inside');
-  // A community without a home has neither the door nor the count.
+  // Every community keeps a home now: MERGE's page opens it and counts who is inside too.
   const trg = await readFile(
     path.join(this.distDir, 'es', 'communities', 'merge', 'index.html'),
     'utf8',
   );
-  assert.ok(!trg.includes('data-metric="community-enter-world"'), 'merge: a home it does not have');
-  assert.ok(!trg.includes('data-inside='), 'merge: counts a home it does not have');
+  assert.equal(
+    hrefOf(trg, 'community-enter-world')?.origin,
+    'https://merge.numinia.com',
+    'merge: the way in leads elsewhere',
+  );
+  assert.ok(trg.includes('data-inside="merge"'), 'merge: no slot for who is inside');
   // TRGCON's home is in the fleet too: its page opens it.
   const trgcon = await readFile(
     path.join(this.distDir, 'es', 'communities', 'trgcon', 'index.html'),
@@ -1064,21 +1089,17 @@ Then('the Oracle alone sees how to edit a community and its rituals', async func
     path.join(this.distDir, 'es', 'communities', 'vic', 'index.html'),
     'utf8',
   );
-  const edit = hrefOf(vic, 'community-edit');
+  // The community's cover is edited in the site: a button drawn only for whoever
+  // runs the community, hidden in the built page.
+  const edit = /<button\b[^>]*\bdata-face-edit\b[^>]*>/.exec(vic);
   assert.ok(edit, 'vic: no edit');
-  assert.equal(
-    `${edit.origin}${edit.pathname}`,
-    'https://github.com/numengames/numinia-web/edit/main/apps/store/src/content/communities/vic.md',
-    'vic: the edit opens another file',
-  );
-  const add = hrefOf(vic, 'community-add-ritual');
-  assert.ok(add && add.pathname.endsWith('/content/communities/rituals'), 'vic: no new ritual');
+  assert.ok(/\bhidden\b/.test(edit[0]), 'vic: the edit button is not hidden by default');
+  assert.ok(edit[0].includes('data-community="vic"'), 'vic: the edit button is another one');
+  assert.ok(edit[0].includes('data-metric="community-face-edit"'), 'vic: the edit has no metric');
   assert.ok(
-    (add.searchParams.get('value') ?? '').includes('community: vic'),
-    'vic: the draft is not hers',
+    /<a\b[^>]*data-session-ranks="oracle"[^>]*\bhidden\b[^>]*>/.test(vic),
+    'vic: the Oracle door is not hidden by default',
   );
-  const card = /<section\b[^>]*data-session-ranks="oracle"[^>]*>/.exec(vic);
-  assert.ok(card && /\bhidden\b/.test(card[0]), 'vic: the edit card is not hidden by default');
   const ritual = await readFile(
     path.join(this.distDir, 'es', 'rituals', 'trg26', 'index.html'),
     'utf8',
@@ -1116,88 +1137,49 @@ Then(
   },
 );
 
-const SPACE_PIECES = ['home', 'gatherings', 'archive', 'members', 'balance'];
-
-/** One piece of a page's «what this space uses»: its state and its markup. */
-function spacePiece(html, piece) {
-  const match = new RegExp(
-    `<li\\b[^>]*\\bdata-piece="${piece}"[^>]*\\bdata-state="([a-z-]+)"[^>]*>([\\s\\S]*?)</li>`,
-  ).exec(html);
-  return match ? { state: match[1], body: match[2] } : null;
-}
-
-Then('every community page lists the five pieces its space uses', async function () {
-  // The house's page is a narrative since v3 (features/house.feature): it tells, it lists no pieces.
-  for (const id of publishedCommunityIds().filter((entry) => entry !== 'numen-games')) {
+Then('every community page opens its encounters, its home and its figures', async function () {
+  // Since the one-menu cover (v0.17x) the page does not list «what this space uses»: it
+  // opens doors — the encounters, the home — under the figures of the community.
+  for (const id of publishedCommunityIds()) {
     for (const prefix of LOCALE_PREFIXES) {
       const where = `${id} (${prefix || 'en'})`;
       const html = await readFile(
         path.join(this.distDir, prefix, 'communities', id, 'index.html'),
         'utf8',
       );
-      const start = html.indexOf('data-space-uses');
-      assert.ok(start !== -1, `${where}: no «what this space uses»`);
-      const block = html.slice(start, html.indexOf('</section>', start));
-      assert.deepEqual(
-        [...block.matchAll(/\bdata-piece="([a-z]+)"/g)].map((match) => match[1]),
-        SPACE_PIECES,
-        `${where}: the pieces`,
+      assert.ok(html.includes('id="encuentros"'), `${where}: no door to its encounters`);
+      assert.ok(html.includes('class="cifras"'), `${where}: no figures`);
+      assert.ok(
+        html.indexOf('id="encuentros"') < html.indexOf('id="mundos"'),
+        `${where}: the home door does not follow the encounters`,
       );
-      assert.ok(start < html.indexOf('id="encuentros"'), `${where}: the block is not first`);
     }
   }
 });
 
 Then(
-  'a home is entered and counted only where it exists, and the rest is marked under construction',
+  'every home is entered by its own address and counted where it is in the fleet',
   async function () {
     const page = (id) =>
       readFile(path.join(this.distDir, 'es', 'communities', id, 'index.html'), 'utf8');
-    const crane = /class="icono(?: icono-\d+)? grua"/;
-    // VIC's home is in the fleet: the block enters it and counts who is inside.
-    const vic = spacePiece(await page('vic'), 'home');
-    assert.equal(vic?.state, 'world', 'vic: no home in the block');
-    assert.equal(hrefOf(vic.body, 'community-uses-home')?.origin, 'https://vic.numinia.com');
-    assert.ok(
-      vic.body.includes('data-inside="vic"'),
-      'vic: the block does not count who is inside',
-    );
-    // MERGE has no home: it says so and counts nothing.
-    const trgHtml = await page('merge');
-    const trg = spacePiece(trgHtml, 'home');
-    assert.equal(trg?.state, 'no-home', 'merge: a home it does not have');
-    assert.ok(trg.body.includes('Sin sede todavía'), 'merge: no «sin sede todavía»');
-    assert.ok(!trg.body.includes('data-inside='), 'merge: counts a home it does not have');
-    // Its gatherings: as many as the page lists coming, linked to that list.
-    const coming = (trgHtml.match(/data-metric="ritual-card"/g) ?? []).length;
-    const gatherings = spacePiece(trgHtml, 'gatherings');
-    assert.equal(gatherings?.state, 'coming');
-    assert.ok(coming >= 1, 'merge: no gathering coming in the register');
-    const said = coming === 1 ? '1 próximo' : `${coming} próximos`;
-    assert.ok(gatherings.body.includes(said), `merge: the block does not say «${said}»`);
-    assert.match(gatherings.body, /href="#encuentros"/, 'merge: the count leads nowhere');
-    // What the community has said of itself is stated; what is not built yet carries the crane and says so.
-    for (const piece of ['archive', 'members']) {
-      const entry = spacePiece(trgHtml, piece);
-      assert.equal(entry?.state, 'stated', `merge: ${piece} is not stated`);
+    // Each community's door leads to its own subdomain, and a home of the fleet answers who is inside.
+    for (const id of ['vic', 'merge', 'trgcon', 'tetuan-valley']) {
+      const html = await page(id);
+      const door = hrefOf(html, 'community-enter-world');
+      assert.equal(door?.origin, `https://${id}.numinia.com`, `${id}: the way in leads elsewhere`);
       assert.ok(
-        !entry.body.includes('En construcción'),
-        `merge: ${piece} still says it is under construction`,
+        html.includes(`data-inside="${id}"`),
+        `${id}: the page does not count who is inside`,
       );
     }
-    const balance = spacePiece(trgHtml, 'balance');
-    assert.equal(balance?.state, 'building', 'merge: balance is not marked');
-    assert.ok(balance.body.includes('En construcción'), 'merge: balance without its words');
-    assert.match(balance.body, crane, 'merge: balance without the crane');
-    // The founder keeps the commons (nothing counted there): its narrative page opens them in «Lo que cuida».
+    // The founder keeps the portfolio's world: the door is there, and it is the founder's own.
     const founderHtml = await page('numen-games');
-    const door = hrefOf(founderHtml, 'house-world-enter');
+    const door = hrefOf(founderHtml, 'community-enter-world');
     assert.equal(
-      `${door?.origin}${door?.pathname}`,
-      'https://v2.oncyber.io/agora_plaza_of_numinia',
-      'numen-games: «Lo que cuida» does not open the commons',
+      door?.origin,
+      'https://portfolio.numinia.com',
+      'numen-games: the way in does not lead to its world',
     );
-    assert.ok(!founderHtml.includes('data-inside='), 'numen-games: counts the commons');
   },
 );
 
@@ -1291,8 +1273,8 @@ Then('the bazaar and lap pages exist under every locale prefix', async function 
     }
   }
   const lap = await readFile(path.join(this.distDir, 'lap', 'index.html'), 'utf8');
-  assert.ok(lap.includes('data-lap-ranks'), 'lap page lacks the ranks list');
-  assert.ok(lap.includes('data-lap-status'), 'lap page lacks the status note');
+  assert.ok(lap.includes('data-rank-ladder'), 'lap page lacks the ranks list');
+  assert.ok(lap.includes('data-citizen-status'), 'lap page lacks the citizen status');
 });
 
 Then('the link integrity gate passes', async function () {

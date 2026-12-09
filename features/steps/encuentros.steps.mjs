@@ -17,6 +17,9 @@ import { parse as parseYaml } from 'yaml';
 const ritualsDir = fileURLToPath(
   new URL('../../apps/store/src/content/communities/rituals/', import.meta.url),
 );
+const communitiesDir = fileURLToPath(
+  new URL('../../apps/store/src/content/communities/', import.meta.url),
+);
 const PREFIXES = ['', 'es', 'ja', 'ko', 'pt-br'];
 
 /** The instant a ritual file is over: the day after its last day, or its end. */
@@ -31,10 +34,21 @@ function endMs(front) {
 /** The upcoming encounters on file, nearest first: [id, start]. */
 export async function upcomingOnFile(now = Date.now()) {
   const files = (await readdir(ritualsDir)).filter((file) => file.endsWith('.md'));
+  // A prepared community (visibility: house) is a file but never a page, and its
+  // encounters are not on the site either: only the published ones count.
+  const prepared = new Set();
+  for (const file of await readdir(communitiesDir)) {
+    if (!file.endsWith('.md')) continue;
+    const text = await readFile(path.join(communitiesDir, file), 'utf8');
+    if (/^visibility:\s*house\s*$/m.test(text.split(/^---$/m)[1] ?? '')) {
+      prepared.add(file.replace(/\.md$/, ''));
+    }
+  }
   const rows = [];
   for (const file of files) {
     const text = await readFile(path.join(ritualsDir, file), 'utf8');
     const front = parseYaml(text.split(/^---$/m)[1]);
+    if (prepared.has(front.community)) continue;
     if (front.status === 'held' || endMs(front) <= now) continue;
     rows.push([file.replace(/\.md$/, ''), String(front.start)]);
   }

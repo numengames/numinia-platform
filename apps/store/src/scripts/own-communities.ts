@@ -68,11 +68,20 @@ const changed = (): void => {
   document.dispatchEvent(new CustomEvent('communities:changed'));
 };
 
+/** Same-origin absolute paths only; anything else is no door. */
+function safePath(value: string): string | null {
+  if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return null;
+  // eslint-disable-next-line no-control-regex
+  return /[\s\u0000-\u001f\u007f]/.test(value) ? null : value;
+}
+
 /** A community of yours the register lacks: the same card, with what the till says of it. */
 function cardOf(card: BelongCard, door: string): HTMLAnchorElement | null {
   const made = template?.content.firstElementChild?.cloneNode(true);
   if (!(made instanceof HTMLAnchorElement)) return null;
-  made.href = door;
+  const safe = safePath(door);
+  if (safe === null) return null;
+  made.setAttribute('href', safe);
   made.dataset['community'] = card.key;
   made.dataset['search'] = card.name.toLowerCase();
   made.dataset['places'] = '';
@@ -99,7 +108,8 @@ function strip(card: BelongCard, w: Words, cell: HTMLElement): HTMLElement {
   };
   if (card.role === 'admin' && card.accountId !== null) {
     const link = document.createElement('a');
-    link.href = `${w.panelDoor}?org=${encodeURIComponent(card.accountId)}`;
+    const safe = safePath(`${w.panelDoor}?org=${encodeURIComponent(card.accountId)}`);
+    if (safe !== null) link.setAttribute('href', safe);
     link.dataset['metric'] = 'own-community-manage';
     link.textContent = w.manage;
     link.setAttribute('aria-label', `${w.manage}: ${card.name}`);
