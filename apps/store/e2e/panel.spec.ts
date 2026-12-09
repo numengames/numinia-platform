@@ -282,8 +282,8 @@ test.describe('the door', () => {
     expect(seen.saldo).toEqual(['/api/saldo']);
   });
 
-  // The menu speaks Spanish and English; the other locales read English until its words are
-  // settled (lib/place-menu.ts), but the door still leads to the panel of the same language.
+  // The menu speaks all five languages (lib/place-menu.ts reads APP_SHELL_UI), and the door
+  // leads to the panel of the same language.
   test('every language leads its menu’s summary line to the panel of the same language', async ({
     page,
   }) => {
@@ -291,9 +291,9 @@ test.describe('the door', () => {
     const words: Array<[string, string, string]> = [
       ['/es/communities/numen-games/', 'Resumen', '/es/panel/'],
       ['/communities/numen-games/', 'Overview', '/panel/'],
-      ['/ja/communities/numen-games/', 'Overview', '/ja/panel/'],
-      ['/ko/communities/numen-games/', 'Overview', '/ko/panel/'],
-      ['/pt-br/communities/numen-games/', 'Overview', '/pt-br/panel/'],
+      ['/ja/communities/numen-games/', '概要', '/ja/panel/'],
+      ['/ko/communities/numen-games/', '개요', '/ko/panel/'],
+      ['/pt-br/communities/numen-games/', 'Resumo', '/pt-br/panel/'],
     ];
     for (const [path, word, href] of words) {
       await page.goto(path);
