@@ -115,7 +115,18 @@ export interface CreateItem {
   readonly id: CreateId;
   readonly path: string;
   readonly icon: 'house' | 'calendar-plus' | 'planet';
+  /** Where the door leads an Oracle instead (signage; the endpoint is the lock). */
+  readonly oraclePath?: string;
 }
+
+/**
+ * «Crear → Una comunidad» for everybody but an Oracle: «Escríbenos», since only
+ * an Oracle opens a community (2026-12-09).
+ */
+export const CREATE_COMMUNITY_PATH = '/how-it-works/#open';
+
+/** «Crear → Una comunidad» for an Oracle: the house room's form, opened at once. */
+export const CREATE_COMMUNITY_ORACLE_PATH = '/lap/admin/communities/#nueva';
 
 /** «Crear → Un encuentro» (cut M): the form that publishes an encounter of a community you run. */
 export const CREATE_ENCOUNTER_PATH = '/crear/encuentro/';
@@ -125,7 +136,12 @@ export const CREATE_WORLD_PATH = '/lap/admin/worlds/';
 
 /** The three doors of «Crear»: each one leads to a page that exists. */
 export const CREATE_ITEMS: readonly CreateItem[] = [
-  { id: 'community', path: '/how-it-works/#open', icon: 'house' },
+  {
+    id: 'community',
+    path: CREATE_COMMUNITY_PATH,
+    icon: 'house',
+    oraclePath: CREATE_COMMUNITY_ORACLE_PATH,
+  },
   { id: 'encounter', path: CREATE_ENCOUNTER_PATH, icon: 'calendar-plus' },
   { id: 'world', path: CREATE_WORLD_PATH, icon: 'planet' },
 ];

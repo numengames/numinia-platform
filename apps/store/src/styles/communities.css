@@ -203,6 +203,9 @@ a.tarjeta:focus-visible {
 .cabeza .etiqueta {
   margin: 0;
 }
+.cabeza-crear {
+  margin: 0;
+}
 .dos {
   display: grid;
   gap: var(--s4);

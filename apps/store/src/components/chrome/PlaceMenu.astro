@@ -154,6 +154,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
                     data-keeps-org={entry.keepsOrg ? '' : undefined}
                     data-community-rel={entry.rel}
                     data-run-path={entry.runPath === undefined ? undefined : localeHref(locale, entry.runPath)}
+                    data-oracle-href={entry.oraclePath === undefined ? undefined : localeHref(locale, entry.oraclePath)}
                     data-metric={`menu-${view.kind}-${entry.id}`}
                   >
                     <Icon name={entry.icon} size={20} />

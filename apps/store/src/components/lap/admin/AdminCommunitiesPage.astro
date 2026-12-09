@@ -635,6 +635,10 @@ const hrefs = JSON.stringify({
   });
   document.querySelector('[data-hc-cancel]')?.addEventListener('click', () => dialog?.close());
   document.querySelector('[data-hc-new]')?.addEventListener('click', () => open(null));
+  // «Crear → Una comunidad» from this very page only changes the hash: open the form all the same.
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#nueva') open(null);
+  });
 
   const signedIn = (): boolean => document.documentElement.dataset['session'] === 'in';
   if (signedIn()) void load().then(showStashedLink);

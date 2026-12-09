@@ -163,7 +163,11 @@ const mine = isPersonal(basePath);
   <div class="ht-crear">
     {
       CREATE_ITEMS.map((item) => (
-        <a href={localeHref(locale, item.path)} data-metric={`sheet-create-${item.id}`}>
+        <a
+          href={localeHref(locale, item.path)}
+          data-oracle-href={item.oraclePath === undefined ? undefined : localeHref(locale, item.oraclePath)}
+          data-metric={`sheet-create-${item.id}`}
+        >
           <Icon name={item.icon} size={22} use />
           <span>{ui.createItems[item.id].tile}</span>
         </a>

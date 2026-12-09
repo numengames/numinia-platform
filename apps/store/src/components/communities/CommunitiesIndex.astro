@@ -24,6 +24,7 @@
 import { AGORA_PLAZA, type SupportedLocale } from '@numinia/domain';
 import { discoverWords } from '../../i18n/discover';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
+import { APP_SHELL_UI } from '../../i18n/app-shell';
 import { YOU_UI } from '../../i18n/you';
 import { CREATE_ITEMS, PANEL_PATH, localeHref, signInHref } from '../../lib/app-nav';
 import { belongFacts } from '../../lib/belong';
@@ -113,7 +114,10 @@ const ownWords = {
   panelDoor: localeHref(locale, PANEL_PATH),
 };
 const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
-const openPath = CREATE_ITEMS.find((item) => item.id === 'community')?.path ?? '/communities/';
+const openDoor = CREATE_ITEMS.find((item) => item.id === 'community');
+const openPath = openDoor?.path ?? '/communities/';
+const openOracleHref = openDoor?.oraclePath === undefined ? undefined : localeHref(locale, openDoor.oraclePath);
+const createWord = APP_SHELL_UI[locale].create;
 const title = mine ? ui.belongTitle : ui.indexTitle;
 const lead = mine ? ui.belongLead : ui.indexLead;
 ---
@@ -123,6 +127,18 @@ const lead = mine ? ui.belongLead : ui.indexLead;
     <div class="cabeza">
       <h1 class="display-m entrada-1">{title}</h1>
       <p class="desc entrada-2">{lead}</p>
+      {/* «Crear» right where the communities are (2026-12-09): an Oracle lands on the house's form, everybody else on «Escríbenos». */}
+      <p class="cabeza-crear entrada-2">
+        <a
+          class="btn btn-primario btn-sm"
+          href={localeHref(locale, openPath)}
+          data-oracle-href={openOracleHref}
+          data-metric="communities-create"
+        >
+          <Icon name="plus" size={16} />
+          {createWord}
+        </a>
+      </p>
     </div>
     <div class="lista-cab-lado">
       <Discover label={dw.community} open={dw.openCommunity} items={discover} metric="communities-discover" wait={mine} />
@@ -280,7 +296,11 @@ const lead = mine ? ui.belongLead : ui.indexLead;
           {you.own.emptyCommunities}{' '}
           <a href={`${prefix}/communities/`} data-metric="belong-explore">{you.own.seeAllCommunities}</a>
           {' · '}
-          <a href={localeHref(locale, openPath)} data-metric="belong-open-home">{you.own.openOne}</a>
+          <a
+            href={localeHref(locale, openPath)}
+            data-oracle-href={openOracleHref}
+            data-metric="belong-open-home">{you.own.openOne}</a
+          >
         </span>
       </p>
     )

@@ -418,3 +418,5 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   and, once accepted, `invitation-go` (to the community).
 // - A community an Oracle holds for the time being: its strip also offers «¿Es tu comunidad?
 //   Escríbenos», which keeps `community-claim-open` (a claim that reaches the house).
+// - The communities list's head: `communities-create` («Crear»). It and every «Crear → Una
+//   comunidad» door lead an Oracle to the house's form (`#nueva`), everybody else to «Escríbenos».

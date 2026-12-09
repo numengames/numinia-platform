@@ -19,7 +19,11 @@ const lines: Record<string, string> = {
     {
       doors.map((door) => (
         <li>
-          <a href={localeHref('es', door.path)} data-metric={`create-${door.id}`}>
+          <a
+            href={localeHref('es', door.path)}
+            data-oracle-href={door.oraclePath === undefined ? undefined : localeHref('es', door.oraclePath)}
+            data-metric={`create-${door.id}`}
+          >
             <strong>{door.label}</strong>
             <span>{lines[door.id]}</span>
           </a>

@@ -12,6 +12,7 @@
  */
 
 import type { SupportedLocale } from '@numinia/domain';
+import { CREATE_COMMUNITY_ORACLE_PATH, CREATE_COMMUNITY_PATH } from './app-nav';
 import { isHouse } from './house-data';
 
 export type PlaceKind = 'city' | 'you' | 'org' | 'create' | 'platform';
@@ -70,6 +71,8 @@ export interface MenuItem {
   readonly runPath?: string;
   /** A community's public page, as the rest of its address after the community's own. */
   readonly rel?: string;
+  /** Where the line leads an Oracle instead (signage; the endpoint is the lock). */
+  readonly oraclePath?: string;
 }
 
 export interface PlaceView {
@@ -274,7 +277,9 @@ const item = (
   icon: MenuIcon,
   label: string,
   group: MenuGroup = 'main',
-  extra: Partial<Pick<MenuItem, 'ranks' | 'keepsOrg' | 'runs' | 'runPath' | 'rel'>> = {},
+  extra: Partial<
+    Pick<MenuItem, 'ranks' | 'keepsOrg' | 'runs' | 'runPath' | 'rel' | 'oraclePath'>
+  > = {},
 ): MenuItem => ({ id, path, icon, label, group, ...extra });
 
 /**
@@ -463,7 +468,9 @@ const MANAGE_UNDER: Readonly<Record<string, string>> = {
 function createItems(w: Words): readonly MenuItem[] {
   return [
     item('what', '/crear/', 'house', w.createWhat),
-    item('community', '/how-it-works/#open', 'users-three', w.aCommunity),
+    item('community', CREATE_COMMUNITY_PATH, 'users-three', w.aCommunity, 'main', {
+      oraclePath: CREATE_COMMUNITY_ORACLE_PATH,
+    }),
     item('encounter', '/crear/encuentro/', 'calendar-plus', w.anEncounter),
     item('world', '/lap/admin/worlds/', 'planet', w.aWorld),
   ];
