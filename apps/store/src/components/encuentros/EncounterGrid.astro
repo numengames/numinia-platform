@@ -23,7 +23,7 @@ const { rituals, locale, prefix, ui } = Astro.props;
   {
     rituals.map((ritual) => (
       <li data-enc-row={ritual.id} data-enc-row-mode={ritual.mode ?? ''}>
-        <RitualCard ritual={ritual} community={communityOf(ritual.community)} locale={locale} prefix={prefix} ui={ui} />
+        <RitualCard ritual={ritual} community={communityOf(ritual.community)} locale={locale} prefix={prefix} ui={ui} heading="h2" />
       </li>
     ))
   }

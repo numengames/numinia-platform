@@ -22,9 +22,11 @@ interface Props {
   ui: CommunitiesMessages;
   /** The carousel's cards keep a fixed width; a list's cards fill their column. */
   inCarousel?: boolean;
+  /** The name's level: «h2» where the cards follow the page's title directly (the grid of encounters). */
+  heading?: 'h2' | 'h3';
 }
 
-const { ritual, community, locale, prefix, ui, inCarousel = false } = Astro.props;
+const { ritual, community, locale, prefix, ui, inCarousel = false, heading = 'h3' } = Astro.props;
 const who = ritual.city ? ui.ofTheCity : community.name;
 const word = (CARD_UI[locale as SupportedLocale] ?? CARD_UI.en).encounter;
 const kind = ritual.mode ? `${word} · ${ui.modes[ritual.mode]}` : word;
@@ -38,6 +40,7 @@ const image = ritual.image ? { src: ritual.image.src, alt: pick(ritual.image.alt
   class={inCarousel ? 'rit carrusel' : 'rit'}
   href={`${prefix}/rituals/${ritual.id}/`}
   kind={kind}
+  heading={heading}
   name={pick(ritual.title, locale)}
   factIcon="calendar-blank"
   fact={whenShort(ritual, locale)}

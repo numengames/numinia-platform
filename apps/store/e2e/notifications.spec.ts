@@ -277,7 +277,7 @@ test('nothing to show says «Estás al día»; a list that cannot be read offers
   await expect(empty).toBeVisible();
   await expect(empty).toContainText('Estás al día');
   await expect(empty).toContainText(
-    'Lo que te toque — un encuentro al que vas, gente en una sede tuya, una petición que decidir — aparecerá aquí.',
+    'Lo que te toque — un encuentro al que vas, gente en un mundo tuyo, una petición que decidir — aparecerá aquí.',
   );
   await expect(rows(page)).toHaveCount(0);
 

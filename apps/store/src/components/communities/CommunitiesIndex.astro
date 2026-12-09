@@ -32,6 +32,7 @@ import { communityAccountId } from '../../lib/community-teams';
 import ListShell from '../chrome/ListShell.astro';
 import OwnSwitch from '../chrome/OwnSwitch.astro';
 import {
+  FOLLOWS_KEY,
   PLACE_IDS,
   countForm,
   pick,
@@ -112,6 +113,7 @@ const ownWords = {
   unfollow: ui.unfollow,
   failed: ui.followFailed,
   panelDoor: localeHref(locale, PANEL_PATH),
+  followsKey: FOLLOWS_KEY,
 };
 const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
 const openDoor = CREATE_ITEMS.find((item) => item.id === 'community');

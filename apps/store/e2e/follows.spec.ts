@@ -182,7 +182,9 @@ test.describe('signed in', () => {
     const belongScan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(belongScan.violations).toEqual([]);
 
-    await card.locator('[data-metric="belong-unfollow"]').click();
+    // Drawn as cards the strip is not shown; the rows carry it.
+    await page.locator('[data-view-switch] [data-view="list"]').click();
+    await card.locator('[data-metric="own-community-unfollow"]').click();
     await expect(page.locator('.aviso[role="status"]')).toHaveText(/Ya no sigues/);
     await expect(card).toHaveCount(0);
 
