@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { SEASON_ONE, type Adventure, type Season } from '@numinia/domain';
+import {
+  adventurePath,
+  adventurePlace,
+  doorsInOrder,
+  viewOfDoor,
+  playDoor,
+} from '../adventure-page';
+
+describe('adventure-page', () => {
+  const doors = doorsInOrder(SEASON_ONE);
+
+  it('puts the doors in the order they are crossed', () => {
+    const shuffled: Season = { ...SEASON_ONE, adventures: [...SEASON_ONE.adventures].reverse() };
+    expect(doorsInOrder(shuffled).map((door) => door.order)).toEqual(
+      doors.map((door) => door.order),
+    );
+    expect(doors[0]?.order).toBe(1);
+  });
+
+  it('gives each door its own page under the video game', () => {
+    expect(adventurePath('adv-001')).toBe('/lap/seasons/adv-001/');
+  });
+
+  it('places a door between its neighbours', () => {
+    const first = adventurePlace(SEASON_ONE, 'adv-001');
+    expect(first?.index).toBe(0);
+    expect(first?.previous).toBeNull();
+    expect(first?.next?.id).toBe('adv-002');
+    const middle = adventurePlace(SEASON_ONE, 'adv-004');
+    expect(middle?.previous?.id).toBe('adv-003');
+    expect(middle?.next?.id).toBe('adv-005');
+    const last = adventurePlace(SEASON_ONE, 'adv-008');
+    expect(last?.next).toBeNull();
+    expect(last?.door.requiresPass).toBe(true);
+  });
+
+  it('knows no door the season does not have', () => {
+    expect(adventurePlace(SEASON_ONE, 'adv-999')).toBeNull();
+  });
+
+  it('plays the first open door still to cross', () => {
+    expect(playDoor(doors, ['done', 'done', 'current', 'fog'])?.id).toBe('adv-003');
+    expect(
+      playDoor(
+        doors,
+        doors.map(() => 'current'),
+      )?.id,
+    ).toBe('adv-001');
+  });
+
+  it('falls back to the first door when none is open, and to nothing without doors', () => {
+    expect(
+      playDoor(
+        doors,
+        doors.map(() => 'done'),
+      )?.id,
+    ).toBe('adv-001');
+    expect(playDoor([], [])).toBeNull();
+  });
+
+  it('skips a door whose world does not answer yet when choosing where to play', () => {
+    // Door 1 crossed, door 2 open but in preparation: the next playable is door 3.
+    expect(playDoor(doors, ['done', 'current', 'current', 'current'])?.id).toBe('adv-003');
+  });
+
+  it('calls «preparing» an open door whose world does not answer, and leaves the rest', () => {
+    const [umbral, mirror, , , , , , veil] = doors;
+    expect(viewOfDoor(umbral as Adventure, 'current')).toBe('current');
+    expect(viewOfDoor(umbral as Adventure, 'done')).toBe('done');
+    expect(viewOfDoor(mirror as Adventure, 'current')).toBe('preparing');
+    expect(viewOfDoor(mirror as Adventure, 'done')).toBe('preparing');
+    // A door in the fog or behind the pass says so, whatever its world does.
+    expect(viewOfDoor(mirror as Adventure, 'fog')).toBe('fog');
+    expect(viewOfDoor(veil as Adventure, 'locked')).toBe('locked');
+  });
+});
