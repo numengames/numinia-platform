@@ -3,6 +3,11 @@
  * server runs without auth secrets, so /api/saldo answers 401 there; the
  * till's answers are played by the browser (`page.route`), shaped as the
  * route sends them. What is under test is what the screen does with each.
+ *
+ * /saldo/ is the person's own account alone (redrawn 2026-12-02), in three tabs: «Saldo»
+ * (the cards, the top-up, the latest movements, the invitation), «Consumo» (usage, every
+ * movement, the rules) and «Facturas». An organization's balance is its panel's «Saldo»
+ * (/panel/saldo/?org=…), which carries the whole screen, the switcher gone.
  */
 
 import AxeBuilder from '@axe-core/playwright';
@@ -120,13 +125,17 @@ test('your own account: the balance, the low-balance warning, usage and movement
   await page.goto('/es/saldo/');
   await expect(page.locator('[data-saldo-balance]')).toHaveText(/4,20\s€/);
   await expect(page.locator('[data-saldo-low]')).toBeVisible();
-  await expect(page.locator('[data-saldo-spent]')).toHaveText(/1,20\s€/);
-  await expect(page.locator('[data-saldo-chart]')).toBeVisible();
   // Before paying: who sells, and what the bank statement will say.
   await expect(page.locator('[data-saldo-seller]')).toContainText('Link (Stripe)');
   await expect(page.locator('[data-saldo-seller]')).toContainText('LINK.COM* NUMEN GAMES');
-  await expect(page.locator('[data-saldo-lines] tbody tr')).toHaveCount(2);
+  // The latest movements are short here; usage and every movement are in «Consumo».
+  await expect(page.locator('[data-saldo-latest] li')).toHaveCount(2);
   await expect(page.locator('[data-saldo-team]')).toHaveCount(0);
+  await page.locator('[data-metric="saldo-see-all"]').click();
+  await expect(page).toHaveURL(/\/es\/saldo\/consumo\/$/);
+  await expect(page.locator('[data-saldo-spent]')).toHaveText(/1,20\s€/);
+  await expect(page.locator('[data-saldo-chart]')).toBeVisible();
+  await expect(page.locator('[data-saldo-lines] tbody tr')).toHaveCount(2);
   // Your own menu offers Saldo at its foot, lit while you are on it.
   const balance = page.locator(
     '[data-place-menu][data-kind="you"] [data-metric="menu-you-balance"]',
@@ -192,13 +201,14 @@ test('a till of this cut: runway, this month, stacked bars, worlds, the balance 
     'Te da para unos 41 días al ritmo de los últimos 7 días',
   );
   await expect(page.locator('[data-saldo-month]')).toHaveText(/0,71\s€/);
-  await expect(page.locator('[data-saldo-month-worlds]')).toContainText('2 sedes con cargo');
+  await expect(page.locator('[data-saldo-month-worlds]')).toContainText('2 mundos con cargo');
+  await page.goto('/es/saldo/consumo/');
   const chart = page.locator('[data-saldo-chart]');
   await expect(chart).toHaveAttribute('data-saldo-stacked', '');
   await expect(chart.locator('[data-saldo-bar]')).toHaveCount(30);
   const busiest = chart.locator('[data-saldo-bar] title', { hasText: '0,68' });
-  await expect(busiest).toContainText(/encendida 0,60\s€/);
-  await expect(busiest).toContainText(/apagada 0,08\s€/);
+  await expect(busiest).toContainText(/encendido 0,60\s€/);
+  await expect(busiest).toContainText(/apagado 0,08\s€/);
   await expect(page.locator('[data-saldo-legend]')).toBeVisible();
   const worlds = page.locator('[data-saldo-worlds] tbody tr');
   await expect(worlds).toHaveCount(2);
@@ -210,8 +220,8 @@ test('a till of this cut: runway, this month, stacked bars, worlds, the balance 
     /4,91\s€/,
   ]);
   const rules = page.locator('[data-saldo-rules]');
-  await expect(rules).toContainText(/0,30\s€ al día encendida y 0,03\s€ apagada/);
-  await expect(rules).toContainText(/1,20\s€ al día encendida y 0,10\s€ apagada/);
+  await expect(rules).toContainText(/0,30\s€ al día encendido y 0,03\s€ apagado/);
+  await expect(rules).toContainText(/1,20\s€ al día encendido y 0,10\s€ apagado/);
   await expect(rules).toContainText('Es tu cuenta personal: solo tú recargas y ves estos datos');
 });
 
@@ -219,7 +229,7 @@ test('a till before this cut: one-colour bars, no table of worlds, no runway and
   page,
 }) => {
   await signedIn(page);
-  await page.goto('/es/saldo/');
+  await page.goto('/es/saldo/consumo/');
   await expect(page.locator('[data-saldo-chart]')).toBeVisible();
   await expect(page.locator('[data-saldo-chart]')).not.toHaveAttribute('data-saldo-stacked', '');
   await expect(page.locator('[data-saldo-legend]')).toHaveCount(0);
@@ -234,14 +244,13 @@ test('switching to an organization shows its balance and the way to its members,
   page,
 }) => {
   await signedIn(page);
-  await page.goto('/es/saldo/');
-  await page.locator('#saldo-cuenta').selectOption('acc_t');
+  await page.goto('/es/panel/saldo/?org=acc_t');
   await expect(page.locator('[data-saldo-balance]')).toHaveText(/18,80\s€/);
   await expect(page.locator('[data-saldo-low]')).toHaveCount(0);
   await expect(page.locator('[data-saldo-team]')).toHaveCount(0);
   const link = page.locator('[data-saldo-members-link] a');
-  await expect(link).toHaveText('Miembros y roles');
-  await expect(link).toHaveAttribute('href', '/es/panel/miembros/?org=acc_t');
+  await expect(link).toHaveText('Gente');
+  await expect(link).toHaveAttribute('href', '/es/panel/gente/?org=acc_t');
 });
 
 /** A just-opened organization at 0 €: the till says it has nothing that costs. */
@@ -284,8 +293,7 @@ test('an organization with nothing that costs shows no low-balance warning: the 
   page,
 }) => {
   await withFresh(page);
-  await page.goto('/es/saldo/');
-  await page.locator('#saldo-cuenta').selectOption('acc_f');
+  await page.goto('/es/panel/saldo/?org=acc_f');
   await expect(page.locator('[data-saldo-balance]')).toHaveText(/0,00\s€/);
   await expect(page.locator('[data-saldo-low]')).toHaveCount(0);
   await expect(page.locator('[data-saldo-runway]')).toHaveCount(0);
@@ -309,25 +317,24 @@ test('an account with a world and less than 10 € keeps the warning and the top
   await expect(page.locator('[data-metric="saldo-pay"]')).toHaveClass(/btn-primario/);
 });
 
-test('«Nueva organización» says opening one is free, with no price and no top-up', async ({
+// The «Nueva organización» form of the old switcher is gone from /saldo/ on purpose: the page is
+// the person's own account alone, with no switcher (dbebfcdf, «personal balance»). Opening a
+// community is not done from here any more, so its test went with the form.
+test('your own balance page offers no switcher and no way to open an organization', async ({
   page,
 }) => {
   await signedIn(page);
   await page.goto('/es/saldo/');
-  await page.locator('[data-metric="saldo-new-team"]').click();
-  await expect(page.locator('#saldo-nueva-nota')).toHaveText(
-    'Abrirla es gratis. Solo pagas cuando le des un mundo que esté encendido.',
-  );
-  await expect(page.locator('.saldo-nueva')).not.toContainText('€');
-  await expect(page.locator('.saldo-nueva a')).toHaveCount(0);
+  await expect(page.locator('[data-saldo-balance]')).toHaveText(/4,20\s€/);
+  await expect(page.locator('#saldo-cuenta')).toHaveCount(0);
+  await expect(page.locator('[data-metric="saldo-new-team"]')).toHaveCount(0);
 });
 
 test('a member who may top up sees the top-up, and the members of the organization are a link away', async ({
   page,
 }) => {
   await signedIn(page, MEMBER_ACCESS);
-  await page.goto('/es/saldo/');
-  await page.locator('#saldo-cuenta').selectOption('acc_t');
+  await page.goto('/es/panel/saldo/?org=acc_t');
   await expect(page.locator('[data-saldo-kpi="balance"] [data-metric="saldo-pay"]')).toBeVisible();
   await expect(page.locator('[data-metric="saldo-rename"]')).toHaveCount(0);
   await expect(page.locator('[data-metric="saldo-member-add"]')).toHaveCount(0);
@@ -338,8 +345,7 @@ test('without the top-up permission the form is replaced by the sentence that sa
   page,
 }) => {
   await signedIn(page, NO_TOPUP_ACCESS);
-  await page.goto('/es/saldo/');
-  await page.locator('#saldo-cuenta').selectOption('acc_t');
+  await page.goto('/es/panel/saldo/?org=acc_t');
   await expect(page.locator('[data-saldo-no-topup]')).toContainText('«Recargar saldo»');
   await expect(page.locator('[data-metric="saldo-pay"]')).toHaveCount(0);
 });
@@ -398,8 +404,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
   }) => {
     await page.emulateMedia({ colorScheme });
     await signedIn(page);
-    await page.goto('/es/saldo/');
-    await page.locator('#saldo-cuenta').selectOption('acc_t');
+    await page.goto('/es/panel/saldo/?org=acc_t');
     await expect(page.locator('[data-saldo-members-link]')).toBeVisible();
     await page.evaluate(() =>
       Promise.all(
@@ -425,8 +430,10 @@ test('a cancelled checkout says nothing was charged, and Referrals says it is co
   await expect(page.locator('[data-saldo-vuelta="cancelled"]')).toContainText(
     'No se ha cobrado nada',
   );
-  await page.goto('/es/saldo/referidos/');
-  await expect(page.locator('[data-saldo-referrals]')).toBeVisible();
+  // «Referidos» folded into the balance tab as «Invita y gana saldo» (dbebfcdf).
+  await signedIn(page);
+  await page.goto('/es/saldo/');
+  await expect(page.locator('[data-saldo-referrals]')).toContainText('Todavía no está abierto');
 });
 
 test('a top-up started from an organization comes back to that organization and to what the buyer was doing', async ({
@@ -435,7 +442,7 @@ test('a top-up started from an organization comes back to that organization and 
   // The tab the buyer left open (the organization's balance) answers the
   // way back over a same-origin channel; here a bare page plays that part.
   const origin = await page.context().newPage();
-  await origin.goto('/es/saldo/referidos/');
+  await origin.goto('/es/saldo/');
   await origin.evaluate(() => {
     const channel = new BroadcastChannel('numinia-saldo-volver');
     channel.onmessage = () =>

@@ -1,5 +1,6 @@
 /**
- * «Gente», the community's people on one screen, in a real browser against the built site. As in
+ * «Miembros» (the line of the menu that main called «Gente» and the local line renamed on
+ * purpose, d421a72a), the community's people on one screen, in a real browser against the built site. As in
  * panel.spec.ts the e2e server has no auth secrets, so the session and the till's answers
  * (overview, roles, ranks, settings) are played by the browser (`page.route`), shaped as the
  * routes send them. What is under test is what the screen does with them: a card each under one
@@ -135,17 +136,21 @@ async function open(page: Page, path = '/es/panel/gente/'): Promise<void> {
 }
 
 async function narrowTo(page: Page, filter: string): Promise<void> {
-  await bar(page).locator('summary').click();
+  // The folded filter stays open after a pick (a press outside closes it): open it only if shut.
+  const fold = bar(page).locator('details.filtro-plegado');
+  if (!(await fold.evaluate((details: HTMLDetailsElement) => details.open))) {
+    await bar(page).locator('summary').click();
+  }
   await bar(page).locator(filter).click();
 }
 
-test.describe('Gente', () => {
+test.describe('Miembros (the line «gente»)', () => {
   test('is one screen: a bar and the people, a card each, with no group and no tab', async ({
     page,
   }) => {
     await signedIn(page);
     await open(page);
-    await expect(page.locator('h1')).toHaveText('Gente');
+    await expect(page.locator('h1')).toHaveText('Miembros');
     await expect(bar(page).getByRole('search')).toBeVisible();
     await expect(bar(page).locator('summary')).toBeVisible();
     await expect(bar(page).locator('[data-view]')).toHaveText(['Cuadrícula', 'Lista']);
@@ -191,21 +196,21 @@ test.describe('Gente', () => {
     await expect(page.locator('[data-people-count]')).toHaveText('1 de 5');
     await bar(page).getByRole('searchbox').fill('');
 
-    await narrowTo(page, '[data-filter-value="role:role_money"]');
+    await narrowTo(page, '[data-by-role="role_money"]');
     await expect(people(page)).toHaveCount(2);
     await expect(bar(page).locator('summary')).toContainText('Filtro · 1');
-    await narrowTo(page, '[data-filter-value="role:"]');
-    await narrowTo(page, '[data-filter-value="role:none"]');
+    await narrowTo(page, '[data-by-role=""]');
+    await narrowTo(page, '[data-by-role="none"]');
     await expect(people(page)).toHaveCount(2);
     await expect(card(page, INES)).toBeVisible();
-    await narrowTo(page, '[data-filter-value="role:"]');
+    await narrowTo(page, '[data-by-role=""]');
 
-    await narrowTo(page, '[data-filter-value="rank:citizen"]');
+    await narrowTo(page, '[data-by-rank="citizen"]');
     await expect(people(page)).toHaveCount(1);
     await expect(card(page, LUCIA)).toBeVisible();
-    await narrowTo(page, '[data-filter-value="rank:"]');
+    await narrowTo(page, '[data-by-rank=""]');
 
-    await narrowTo(page, '[data-filter-value="owners"]');
+    await narrowTo(page, '[data-owners-only]');
     await expect(people(page)).toHaveCount(1);
     await expect(card(page, ME)).toBeVisible();
   });
@@ -256,9 +261,15 @@ test.describe('Gente', () => {
     await signedIn(page);
     await open(page, '/es/panel/');
     const link = page.locator('[data-org-rail] a[data-metric="panel-nav-gente"]');
-    await expect(link).toHaveText('Gente');
+    await expect(link).toHaveText('Miembros');
     await expect(link).toHaveAttribute('href', `/es/panel/gente/?org=${GAMES.id}`);
-    await link.click();
+    // The panel's own list is not drawn (the place's menu is the one a person sees): the line
+    // of the menu leads there, and keeps the organization.
+    await page
+      .locator(
+        '[data-place-menu][data-kind="org"][data-managing] a[data-metric="menu-org-members"]',
+      )
+      .click();
     await expect(page).toHaveURL(new RegExp(`/es/panel/gente/\\?org=${GAMES.id}$`));
     await expect(people(page).first()).toBeVisible();
   });
@@ -276,10 +287,10 @@ test.describe('Gente', () => {
   test('every language titles it in its own words', async ({ page }) => {
     await signedIn(page);
     const titles: Array<[string, string]> = [
-      ['/panel/gente/', 'People'],
+      ['/panel/gente/', 'Members'],
       ['/ja/panel/gente/', 'ピープル'],
       ['/ko/panel/gente/', '사람들'],
-      ['/pt-br/panel/gente/', 'Gente'],
+      ['/pt-br/panel/gente/', 'Membros'],
     ];
     for (const [path, title] of titles) {
       await open(page, path);

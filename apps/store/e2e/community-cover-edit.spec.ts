@@ -132,7 +132,16 @@ test.describe('«Editar» on a community’s cover', () => {
     const before = await kind.textContent();
     await expect(editButton(page)).toBeVisible();
     await editButton(page).click();
-    for (const key of ['name', 'does-es', 'does-en', 'kind-es', 'summary-es', 'summary-en']) {
+    // The texts in two languages are written one language at a time (11764615): the page's own
+    // language shows, the other waits behind its button.
+    for (const key of ['name', 'does-es', 'kind-es', 'summary-es']) {
+      await expect(page.locator(`[data-face-control="${key}"]`)).toBeVisible();
+    }
+    for (const key of ['does-en', 'summary-en']) {
+      await expect(page.locator(`[data-face-control="${key}"]`)).toBeHidden();
+    }
+    await page.locator('[data-face-lang-pick="en"]').click();
+    for (const key of ['does-en', 'summary-en']) {
       await expect(page.locator(`[data-face-control="${key}"]`)).toBeVisible();
     }
     await expect(page.locator('[data-face-places]')).toBeVisible();

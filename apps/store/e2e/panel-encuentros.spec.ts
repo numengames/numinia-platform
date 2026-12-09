@@ -49,27 +49,32 @@ async function signedIn(page: Page): Promise<void> {
 }
 
 /**
- * What the panel lists for a community, read from the page: the figure in
- * each heading («Próximos · N», «Ya celebrados · M») and the rows under it.
- * Which encounter is upcoming and which held moves with the clock (the build
- * settles an upcoming one whose end passed), so the specs compare the page
- * with itself and with the community's own calendar, never with a hand-kept
- * list of ids.
+ * What the panel lists for a community, read from the page: the rows with the state each one
+ * wears («Próximos» or «Ya celebrados»), in the order they are drawn, and the figure of the
+ * list's count line («N de M»). The list is the city's own (a bar with a filter, a grid and a
+ * table, redrawn on the local line 2026-12-03). Which encounter is upcoming and which held moves
+ * with the clock (the build settles an upcoming one whose end passed), so the specs compare the
+ * page with itself and with the community's own calendar, never with a hand-kept list of ids.
  */
-async function lists(page: Page, id: string) {
+async function lists(
+  page: Page,
+  id: string,
+): Promise<{ upcoming: string[]; held: string[]; shown: number; of: number }> {
   return page.locator(`[data-gatherings="${id}"]`).evaluate((section) => {
-    const out: { heading: string; count: number; ids: string[] }[] = [];
-    for (const node of Array.from(section.children)) {
-      if (node.matches('h2.encuentros-h2')) {
-        const heading = (node.textContent ?? '').replace(/\s+/g, ' ').trim();
-        out.push({ heading, count: Number(heading.split('·').pop()?.trim()), ids: [] });
-      } else if (out.length > 0 && node.matches('ul')) {
-        out[out.length - 1]!.ids = Array.from(node.querySelectorAll('[data-gathering]')).map(
-          (row) => row.getAttribute('data-gathering') ?? '',
-        );
-      }
-    }
-    return { upcoming: out[0]!, held: out[1]! };
+    const rows = Array.from(section.querySelectorAll('li[data-gathering]'));
+    const pick = (when: string): string[] =>
+      rows
+        .filter((row) => row.querySelector(`[data-gathering-when="${when}"]`) !== null)
+        .map((row) => row.getAttribute('data-gathering') ?? '');
+    const numbers = (section.querySelector('[data-gatherings-count]')?.textContent ?? '').match(
+      /\d+/g,
+    );
+    return {
+      upcoming: pick('upcoming'),
+      held: pick('held'),
+      shown: Number(numbers?.[0]),
+      of: Number(numbers?.[1]),
+    };
   });
 }
 
@@ -109,7 +114,13 @@ test.describe('the panel’s «Encuentros»', () => {
     const link = page.locator('[data-org-rail] a[data-metric="panel-nav-gatherings"]');
     await expect(link).toHaveText('Encuentros');
     await expect(link).toHaveAttribute('href', `/es/panel/encuentros/?org=${GAMES.id}`);
-    await link.click();
+    // The panel's own list is not drawn (the place's menu is the one a person sees): the line
+    // of the menu leads there, and keeps the organization.
+    await page
+      .locator(
+        '[data-place-menu][data-kind="org"][data-managing] a[data-metric="menu-org-encounters"]',
+      )
+      .click();
     await expect(page).toHaveURL(`/es/panel/encuentros/?org=${GAMES.id}`);
     await expect(page.locator('h1')).toHaveText('Encuentros');
     await expect(page.locator('[data-org-rail] a[aria-current="page"]')).toHaveAttribute(
@@ -125,8 +136,6 @@ test.describe('the panel’s «Encuentros»', () => {
     await signedIn(page);
     await open(page, `/es/panel/encuentros/?org=${GAMES.id}`);
     const list = page.locator('[data-gatherings="numen-games"]');
-    await expect(list).toContainText('Su comunidad');
-    await expect(list).toContainText('Numen Games');
     await expect(list.locator('[data-metric="panel-gatherings-community"]')).toHaveAttribute(
       'href',
       '/es/communities/numen-games/',
@@ -135,30 +144,32 @@ test.describe('the panel’s «Encuentros»', () => {
       'href',
       '/communities/numen-games/calendar.ics',
     );
-    const { upcoming, held } = await lists(page, 'numen-games');
-    // The figure in each heading is the rows under it.
-    expect(upcoming.heading).toMatch(/^Próximos · \d+$/);
-    expect(held.heading).toMatch(/^Ya celebrados · \d+$/);
-    expect(upcoming.count).toBe(upcoming.ids.length);
-    expect(held.count).toBe(held.ids.length);
-    // Each encounter is in exactly one list; the anniversary is over for good.
-    expect(upcoming.ids).not.toContain(ANNIVERSARY);
-    expect(held.ids).toContain(ANNIVERSARY);
-    expect(new Set([...upcoming.ids, ...held.ids]).size).toBe(
-      upcoming.ids.length + held.ids.length,
-    );
+    const { upcoming, held, shown, of } = await lists(page, 'numen-games');
+    // The count line is the rows drawn: «N de M», all of them with no filter.
+    expect(shown).toBe(upcoming.length + held.length);
+    expect(of).toBe(shown);
+    // Each encounter is in exactly one state; the anniversary is over for good.
+    expect(upcoming).not.toContain(ANNIVERSARY);
+    expect(held).toContain(ANNIVERSARY);
+    expect(new Set([...upcoming, ...held]).size).toBe(upcoming.length + held.length);
+    // The filter narrows to one state, and «Todas» brings the rest back.
+    await list.locator('[data-metric="panel-gatherings-filter-open"]').click();
+    await list.locator('[data-when="held"]').click();
+    await expect(list.locator('[data-gathering-when="upcoming"]')).toHaveCount(0);
+    await expect(list.locator(`[data-gathering="${ANNIVERSARY}"]`)).toHaveCount(1);
+    await list.locator('[data-when=""]').click();
     const anniversary = list.locator(`[data-gathering="${ANNIVERSARY}"]`);
     await expect(anniversary.locator('a')).toHaveAttribute('href', `/es/rituals/${ANNIVERSARY}/`);
     await expect(anniversary).toContainText('El Aniversario de Numinia');
     await expect(anniversary).toContainText('2026');
     // Upcoming nearest first, by the community's own calendar.
     const days = await starts(page, 'numen-games');
-    const dayList = upcoming.ids.map((id) => days.get(id) ?? '');
+    const dayList = upcoming.map((id) => days.get(id) ?? '');
     expect(dayList.every((day) => day !== '')).toBe(true);
     expect(dayList).toEqual([...dayList].sort());
     // An empty list says so, not an empty box.
     await expect(list.locator('[data-gatherings-empty]')).toHaveCount(
-      (upcoming.count === 0 ? 1 : 0) + (held.count === 0 ? 1 : 0),
+      upcoming.length + held.length === 0 ? 1 : 0,
     );
     await shot(page, 'panel-encuentros-desktop');
   });
@@ -169,11 +180,11 @@ test.describe('the panel’s «Encuentros»', () => {
     await signedIn(page);
     await open(page, `/es/panel/encuentros/?org=${COMMIT.id}`);
     const list = page.locator('[data-gatherings="commit-conf"]');
-    await expect(list).toContainText('Próximos · 0');
-    await expect(list.locator('[data-gatherings-empty]').first()).toHaveText(
-      'Todavía no hay ninguno publicado.',
-    );
-    await expect(list).toContainText('Ya celebrados · 1');
+    // Two encounters, both held (the 2025 one the register keeps too); the list says «2 de 2», and
+    // none is upcoming.
+    await expect(list.locator('[data-gatherings-count]')).toHaveText('2 de 2');
+    await expect(list.locator('[data-gathering-when="upcoming"]')).toHaveCount(0);
+    await expect(list.locator('[data-gathering-when="held"]')).toHaveCount(2);
     await expect(list.locator('[data-gathering="commit-conf-2026"] a')).toHaveAttribute(
       'href',
       '/es/rituals/commit-conf-2026/',
@@ -190,18 +201,21 @@ test.describe('the panel’s «Encuentros»', () => {
   });
 
   for (const [prefix, title, upcoming] of [
-    ['', 'Gatherings', 'Coming · '],
-    ['/ja', '集まり', 'これから · '],
-    ['/ko', '모임', '다가오는 모임 · '],
-    ['/pt-br', 'Encontros', 'Próximos · '],
+    ['', 'Gatherings', 'Coming'],
+    // The list's bar words are Spanish and English only (i18n/list-head.ts): the others read English.
+    ['/ja', '集まり', 'Coming'],
+    ['/ko', '모임', 'Coming'],
+    ['/pt-br', 'Encontros', 'Coming'],
   ] as const) {
     test(`speaks ${prefix || '/en'}`, async ({ page }) => {
       await signedIn(page);
       await open(page, `${prefix}/panel/encuentros/?org=${GAMES.id}`);
       await expect(page.locator('h1')).toHaveText(title);
-      const { upcoming: coming } = await lists(page, 'numen-games');
-      expect(coming.heading.startsWith(upcoming)).toBe(true);
-      expect(coming.count).toBe(coming.ids.length);
+      const { upcoming: coming, held, shown } = await lists(page, 'numen-games');
+      expect(shown).toBe(coming.length + held.length);
+      // The filter's «coming» option speaks the language.
+      await page.locator('[data-metric="panel-gatherings-filter-open"]').click();
+      await expect(page.locator('[data-when="upcoming"]')).toHaveText(upcoming);
       await expect(page.locator(`[data-gathering="${ANNIVERSARY}"] a`)).toHaveAttribute(
         'href',
         `${prefix}/rituals/${ANNIVERSARY}/`,

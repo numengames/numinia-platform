@@ -11,6 +11,10 @@
  * a free port, with throwaway secrets, and mints the cookies with the same
  * secret. The fixture desk keeps its requests in memory for the run, so the
  * tests of one flow run in order, each on its own community.
+ *
+ * Nobody is asked whether a community is theirs (the local line, 5ed33ab8): the strip offers
+ * «¿Es tu comunidad?» only on a community an Oracle holds for the time being, a stand-in the
+ * house names. The claim tests therefore make the house name one first, as the desk's act does.
  */
 
 import AxeBuilder from '@axe-core/playwright';
@@ -111,6 +115,19 @@ const census = (prefix = '/es') => `${origin}${prefix}/lap/admin/census/`;
 const members = (community: string, prefix = '/es') =>
   `${origin}${prefix}/panel/miembros/?org=${communityAccount(community)}`;
 
+/** The house names itself the stand-in owner of a community, so the strip offers the claim there. */
+async function holdForTheTimeBeing(
+  context: BrowserContext,
+  community: string,
+  name: string,
+): Promise<void> {
+  await signIn(context, HOUSE, 'oracle');
+  const named = await context.request.post(`${origin}/api/admin/community-stand-in`, {
+    data: { community, wallet: HOUSE, name },
+  });
+  expect(named.status()).toBe(200);
+}
+
 /** Opens the dialog from the strip, writes the note, sends. */
 async function ask(page: Page, kind: 'claim' | 'join', note: string): Promise<void> {
   const strip = page.locator('[data-claim-strip]');
@@ -132,6 +149,7 @@ test.describe('a claim, from the strip to the Titular', () => {
     page,
     context,
   }) => {
+    await holdForTheTimeBeing(context, 'merge', 'Merge');
     await signIn(context, PABLO, 'nomad');
     await page.goto(communityPage('merge'));
     const strip = page.locator('[data-claim-strip]');
@@ -258,6 +276,7 @@ test.describe('signed out, and the note', () => {
     page,
     context,
   }) => {
+    await holdForTheTimeBeing(context, 'reset', 'Reset');
     await signIn(context, MARIA, 'nomad');
     await page.goto(communityPage('reset'));
     const strip = page.locator('[data-claim-strip]');
@@ -283,6 +302,7 @@ test.describe('fit and finish', () => {
     context,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await holdForTheTimeBeing(context, 'reset', 'Reset');
     await signIn(context, MARIA, 'nomad');
     await page.goto(communityPage('reset'));
     const strip = page.locator('[data-claim-strip]');
@@ -300,6 +320,7 @@ test.describe('fit and finish', () => {
   });
 
   test('the Census list is clean for axe, in English too', async ({ page, context }) => {
+    await holdForTheTimeBeing(context, 'reset', 'Reset');
     await signIn(context, LUCIA, 'nomad');
     await page.goto(communityPage('reset'));
     await ask(page, 'claim', 'Reset es mío');

@@ -376,7 +376,11 @@ test.describe('Agentes — the list', () => {
     const link = page.locator('[data-org-rail] a[data-metric="panel-nav-agents"]');
     await expect(link).toHaveText('Agentes');
     await expect(link).toHaveAttribute('href', `/es/panel/agentes/?org=${GAMES.id}`);
-    await link.click();
+    // The panel's own list is not drawn (the place's menu is the one a person sees): the line
+    // of the menu leads there, and keeps the organization.
+    await page
+      .locator('[data-place-menu][data-kind="org"][data-managing] a[data-metric="menu-org-agents"]')
+      .click();
     await expect(page).toHaveURL(new RegExp(`/es/panel/agentes/\\?org=${GAMES.id}$`));
     await expect(page.locator('h1')).toHaveText('Agentes');
     await expect(page.locator('[data-agentes-notice]')).toHaveText(NOTICE);

@@ -320,7 +320,7 @@ async function roles(page: Page): Promise<void> {
 }
 
 test.describe('the rail', () => {
-  test('seven pieces: Gente is one line; Miembros stays lit under it and Roles is a tab of Ajustes', async ({
+  test('seven pieces: the people are one line («Miembros»); it stays lit and Roles is a tab of Ajustes', async ({
     page,
   }) => {
     await signedIn(page);
@@ -339,7 +339,8 @@ test.describe('the rail', () => {
       'settings',
     ]);
     const people = rail(page).locator('a[data-metric="panel-nav-gente"]');
-    await expect(people).toHaveText('Gente');
+    // The line the main line called «Gente» is «Miembros» here (d421a72a); its id stays «gente».
+    await expect(people).toHaveText('Miembros');
     await expect(people).toHaveAttribute('aria-current', 'page');
     await expect(rail(page).locator('a[data-metric="panel-nav-roles"]')).toHaveCount(0);
     // The roles keep their address: the screen is still there, lit under Ajustes.
@@ -717,7 +718,7 @@ test.describe('Roles', () => {
       'La comunidad',
       'Gente',
       'Encuentros',
-      'Sedes',
+      'Mundos',
       'Dinero',
       'Solo superadministradores · no se puede dar',
     ]);
@@ -864,13 +865,14 @@ test.describe('Roles', () => {
 });
 
 test.describe('the old door', () => {
-  test('Saldo’s «Miembros y roles» tab leads to the panel, and its old address follows', async ({
+  // Saldo lost its «Miembros y roles» tab when it became the person's own account alone (dbebfcdf):
+  // its tabs are Saldo, Consumo and Facturas; the old address still follows to the panel.
+  test('Saldo has no members tab any more, and its old address follows to the panel', async ({
     page,
   }) => {
     await signedIn(page);
     await page.goto('/es/saldo/');
-    const tab = page.locator('.saldo-pestanas a').nth(1);
-    await expect(tab).toHaveAttribute('href', '/es/panel/miembros/');
+    await expect(page.locator('.saldo-pestanas a')).toHaveText(['Saldo', 'Consumo', 'Facturas']);
     await page.goto('/es/saldo/miembros/');
     await expect(page).toHaveURL(/\/es\/panel\/miembros\/$/);
     const stub = await (await page.request.get('/es/saldo/miembros/')).text();
