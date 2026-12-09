@@ -7,10 +7,18 @@
  * what the panel does with each answer: the door in the menu, the
  * organization in the address, the switcher, what each person is in each
  * organization, the pieces built and not, the Oracle's rooms, the phone.
+ *
+ * One skeleton (2026-12-01): the place's menu beside the strip is the panel's menu on a
+ * desktop, and a phone upright wears the community's tabs under its header. The panel's own
+ * list of pieces (`[data-org-rail]`) and its switcher stay in the page for the screens and the
+ * tests but are drawn only where nothing else says the same: the rail never, the switcher on
+ * a phone upright. Their texts and links are checked attached; what a person sees is checked
+ * in the menu and in the tabs.
  */
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { takeAnAddress } from './support/own-address';
 
 const WALLET = '0x42e6000000000000000000000000000000ca26';
 const OTHER = `0x${'cd'.repeat(20)}`;
@@ -184,17 +192,26 @@ const NUMEN_GAMES = {
   balanceCents: 14_280,
 };
 
+test.beforeEach(async ({ context }, testInfo) => {
+  await takeAnAddress(context, testInfo.parallelIndex);
+});
+
 test.describe('the door', () => {
-  test('whoever runs a community finds «Gestión» at the foot of its menu, and the way to its panel', async ({
+  // «Gestión» is no line of its own any more: whoever runs the community finds, under «La llevas
+  // tú» in its menu, the lines of its management — the first of them its summary.
+  test('whoever runs a community finds its management under «La llevas tú» in its menu, and the way to its panel', async ({
     page,
   }) => {
     await signedIn(page, 'nomad', [PERSONAL, NUMEN_GAMES]);
     await page.goto('/es/communities/numen-games/');
     const door = page.locator(
-      '[data-place-menu][data-kind="org"] .rail-pie [data-metric="menu-org-manage"]',
+      '[data-place-menu][data-kind="org"] .menu-own [data-metric="menu-org-summary"]',
     );
     await expect(door).toBeVisible();
-    await expect(door).toHaveText('Gestión');
+    await expect(door).toHaveText('Resumen');
+    await expect(page.locator('[data-place-menu][data-kind="org"] [data-runs-label]')).toHaveText(
+      'La llevas tú',
+    );
     await expect(door).toHaveAttribute('href', `/es/panel/?org=${NUMEN_GAMES.id}`);
     // The strip carries a square for the community, lit while you are on it.
     const square = page.locator('[data-place-strip] [data-metric="strip-org"]');
@@ -210,7 +227,7 @@ test.describe('the door', () => {
     page,
   }) => {
     await page.goto('/es/communities/numen-games/');
-    await expect(page.locator('[data-metric="menu-org-manage"]')).toBeHidden();
+    await expect(page.locator('[data-metric="menu-org-summary"]')).toBeHidden();
     await expect(page.locator('[data-metric="strip-org"]')).toHaveCount(0);
     await expect(page.locator('[data-place-menu] [data-metric="menu-sign-in"]')).toBeVisible();
   });
@@ -219,7 +236,7 @@ test.describe('the door', () => {
     await signedIn(page, 'nomad', [PERSONAL, ACTIVE]);
     await page.goto('/es/communities/numen-games/');
     await expect(page.locator('[data-place-strip] [data-metric="strip-org"]')).toHaveCount(1);
-    await expect(page.locator('[data-metric="menu-org-manage"]')).toBeHidden();
+    await expect(page.locator('[data-metric="menu-org-summary"]')).toBeHidden();
   });
 
   test('the strip asks the till for your communities, a square each, and a square opens the panel of one that has no cover', async ({
@@ -265,20 +282,22 @@ test.describe('the door', () => {
     expect(seen.saldo).toEqual(['/api/saldo']);
   });
 
-  test('every language names «Gestión» in its own words, to the panel of the same language', async ({
+  // The menu speaks Spanish and English; the other locales read English until its words are
+  // settled (lib/place-menu.ts), but the door still leads to the panel of the same language.
+  test('every language leads its menu’s summary line to the panel of the same language', async ({
     page,
   }) => {
     await signedIn(page, 'nomad', [PERSONAL, NUMEN_GAMES]);
     const words: Array<[string, string, string]> = [
-      ['/es/communities/numen-games/', 'Gestión', '/es/panel/'],
-      ['/communities/numen-games/', 'Admin', '/panel/'],
-      ['/ja/communities/numen-games/', '管理', '/ja/panel/'],
-      ['/ko/communities/numen-games/', '관리', '/ko/panel/'],
-      ['/pt-br/communities/numen-games/', 'Gestão', '/pt-br/panel/'],
+      ['/es/communities/numen-games/', 'Resumen', '/es/panel/'],
+      ['/communities/numen-games/', 'Overview', '/panel/'],
+      ['/ja/communities/numen-games/', 'Overview', '/ja/panel/'],
+      ['/ko/communities/numen-games/', 'Overview', '/ko/panel/'],
+      ['/pt-br/communities/numen-games/', 'Overview', '/pt-br/panel/'],
     ];
     for (const [path, word, href] of words) {
       await page.goto(path);
-      const door = page.locator('[data-place-menu] .rail-pie [data-metric="menu-org-manage"]');
+      const door = page.locator('[data-place-menu] .menu-own [data-metric="menu-org-summary"]');
       await expect(door).toBeVisible();
       await expect(door).toContainText(word);
       await expect(door).toHaveAttribute('href', `${href}?org=${NUMEN_GAMES.id}`);
@@ -348,6 +367,8 @@ test.describe('the organization in the address', () => {
   test('with several, a labelled selector lists them (never the personal account) and changes ?org=', async ({
     page,
   }) => {
+    // The selector is drawn on a phone upright; a desktop changes community from the strip.
+    await page.setViewportSize({ width: 390, height: 844 });
     await signedIn(page, 'nomad');
     await page.goto('/es/panel/');
     await ready(page);
@@ -410,13 +431,20 @@ test.describe('the organization in the address', () => {
     }
     // The house's rooms are the city's, not the community's: none of them in its menu.
     await expect(rail(page).locator('a[data-metric^="panel-room-"]')).toHaveCount(0);
-    await rail(page).locator('a[data-metric="panel-nav-gente"]').click();
+    // The place's menu is the one a person sees: its lines keep the organization too.
+    const menu = page.locator('[data-place-menu][data-kind="org"][data-managing]');
+    await expect(menu.locator('a[data-metric="menu-org-summary"]')).toHaveAttribute(
+      'href',
+      `/es/panel/?org=${ACTIVE.id}`,
+    );
+    await menu.locator('a[data-metric="menu-org-members"]').click();
     await expect(page).toHaveURL(new RegExp(`/es/panel/gente/\\?org=${ACTIVE.id}$`));
     await ready(page);
     await expect(page.locator('[data-org-name]')).toHaveText('Active Inference Institute');
   });
 
   test('changing the organization on a screen keeps the screen and the rail', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await signedIn(page, 'nomad');
     await page.goto('/es/panel/saldo/');
     await ready(page);
@@ -491,12 +519,12 @@ test.describe('the pieces of the rail', () => {
         .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-piece'))),
     ).toEqual(BUILT);
     await expect(rail(page).locator('[data-piece-list] a')).toHaveCount(7);
-    // The people are one line; the roles are a tab of the settings; the rooms are the city's.
-    await expect(rail(page).locator('a[data-metric="panel-nav-gente"]')).toHaveText('Gente');
+    // The people are one line («Miembros»); the roles are a tab of the settings; the rooms are the city's.
+    await expect(rail(page).locator('a[data-metric="panel-nav-gente"]')).toHaveText('Miembros');
     await expect(rail(page).locator('a[data-metric="panel-nav-gatherings"]')).toHaveText(
       'Encuentros',
     );
-    await expect(rail(page).locator('a[data-metric="panel-nav-venues"]')).toHaveText('Sedes');
+    await expect(rail(page).locator('a[data-metric="panel-nav-venues"]')).toHaveText('Mundos');
     await expect(rail(page).locator('a[data-metric="panel-nav-agents"]')).toHaveText('Agentes');
     for (const gone of ['members', 'roles', 'memory', 'bazaar']) {
       await expect(rail(page).locator(`[data-piece="${gone}"]`)).toHaveCount(0);
@@ -508,7 +536,7 @@ test.describe('the pieces of the rail', () => {
     );
   });
 
-  test('«Miembros» is lit under «Gente» and «Roles» under «Ajustes»', async ({ page }) => {
+  test('«Miembros» is lit under its line and «Roles» under «Ajustes»', async ({ page }) => {
     await signedIn(page, 'nomad');
     for (const [path, lit] of [
       ['/es/panel/miembros/', 'panel-nav-gente'],
@@ -590,13 +618,13 @@ test.describe('the screens that already exist, inside the panel', () => {
     }
   });
 
-  test('Saldo y consumo hosts the balance of the chosen organization, with no second picker', async ({
+  test('Saldo hosts the balance of the chosen organization, with no second picker', async ({
     page,
   }) => {
     const seen = await signedIn(page, 'nomad');
     await page.goto(`/es/panel/saldo/?org=${ACTIVE.id}`);
     await ready(page);
-    await expect(page.locator('h1')).toHaveText('Saldo y consumo');
+    await expect(page.locator('h1')).toHaveText('Saldo');
     await expect(page.locator('[data-saldo-balance]')).toHaveText(/64,20\s€/);
     await expect(page.locator('#saldo-cuenta')).toHaveCount(0);
     await expect(page.locator('[data-metric="saldo-new-team"]')).toHaveCount(0);
@@ -604,13 +632,16 @@ test.describe('the screens that already exist, inside the panel', () => {
     expect(new Set(seen.statements)).toEqual(new Set([ACTIVE.id]));
   });
 
-  test('/saldo/ keeps its own picker, and /saldo/miembros/ sends you to the panel’s Miembros', async ({
+  // /saldo/ is the person's own account alone (redrawn 2026-12-02): the communities' balances
+  // are in their panels, so it has no picker and no «Nueva organización».
+  test('/saldo/ is your own account alone, and /saldo/miembros/ sends you to the panel’s Miembros', async ({
     page,
   }) => {
     await signedIn(page, 'nomad');
     await page.goto('/es/saldo/');
-    await expect(page.locator('#saldo-cuenta')).toBeVisible();
-    await expect(page.locator('[data-metric="saldo-new-team"]')).toBeVisible();
+    await expect(page.locator('[data-saldo-balance]')).toHaveText(/4,20\s€/);
+    await expect(page.locator('#saldo-cuenta')).toHaveCount(0);
+    await expect(page.locator('[data-metric="saldo-new-team"]')).toHaveCount(0);
     await expect(page.locator('[data-org-panel]')).toHaveCount(0);
     await page.goto('/es/saldo/miembros/');
     await expect(page).toHaveURL(/\/es\/panel\/miembros\/$/);
@@ -638,13 +669,12 @@ test.describe('on a phone', () => {
         window: window.innerWidth,
       }));
       expect(widths.page, `${path} is ${widths.page}px wide`).toBeLessThanOrEqual(widths.window);
-      // The rail is a strip: its list scrolls, the page does not.
-      const strip = await rail(page)
-        .locator('[data-piece-list]')
-        .evaluate((list) => ({
-          scrolls: list.scrollWidth > list.clientWidth,
-          inside: list.clientWidth,
-        }));
+      // A phone upright has no rail: the community's tabs under the header are the strip, and
+      // they scroll inside themselves, the page does not.
+      const strip = await page.locator('[data-place-tabs]').evaluate((list) => ({
+        scrolls: list.scrollWidth > list.clientWidth,
+        inside: list.clientWidth,
+      }));
       expect(strip.scrolls).toBe(true);
       expect(strip.inside).toBeLessThanOrEqual(390);
       // The switcher and the screen are in view, one under the other.
@@ -667,7 +697,12 @@ for (const colorScheme of ['dark', 'light'] as const) {
         await signedIn(page, 'oracle');
         await page.goto(`${path}?org=${ACTIVE.id}`);
         await ready(page);
-        await expect(rail(page)).toBeVisible();
+        // The panel's own list is not drawn (the place's menu is the one a person sees), and a
+        // hidden list takes no part in the audit: it is still the page's, attached.
+        await expect(rail(page)).toBeAttached();
+        await expect(
+          page.locator('[data-place-menu][data-kind="org"][data-managing]'),
+        ).toBeVisible();
         await page.waitForLoadState('networkidle');
         await page.evaluate(() =>
           Promise.race([

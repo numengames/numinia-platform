@@ -1,7 +1,8 @@
 /**
  * What is yours on the list of communities (2026-12-02): one screen, the
  * same card, all of them or only yours. With a session this reads what the
- * till knows of you (GET /api/saldo, /api/follow, /api/mundos/mine — the
+ * till knows of you (GET /api/saldo — read once for the whole page, shared with the strip and
+ * the menu (lib/saldo-once.ts) —, /api/follow, /api/mundos/mine — the
  * reads «Tus comunidades» always made), groups it with lib/belong.ts and,
  * for each community of yours, says your part in it at the card's foot and
  * wraps the card in a cell with a strip: what you can do from here — manage
@@ -21,6 +22,7 @@ import {
   type BelongCard,
   type BelongFact,
 } from '../lib/belong';
+import { readSaldoOnce } from '../lib/saldo-once';
 
 interface Words {
   readonly roles: { readonly admin: string; readonly member: string; readonly follow: string };
@@ -47,7 +49,10 @@ async function bodyOf(path: string, init?: RequestInit): Promise<unknown> {
       ...init,
       headers: { accept: 'application/json', ...(init?.headers ?? {}) },
     });
-    return response.ok ? ((await response.json()) as unknown) : null;
+    // The body is always read to its end, answered or refused: an unread
+    // 401/404 body keeps its request open, and the page never goes network-idle.
+    const text = await response.text();
+    return response.ok ? (JSON.parse(text) as unknown) : null;
   } catch {
     return null;
   }
@@ -157,7 +162,7 @@ function strip(card: BelongCard, w: Words, cell: HTMLElement): HTMLElement {
 
 async function load(list: HTMLElement, known: readonly BelongFact[], w: Words): Promise<void> {
   const [overview, follows, worlds] = await Promise.all([
-    bodyOf('/api/saldo'),
+    readSaldoOnce((input, init) => fetch(input, init)),
     bodyOf('/api/follow'),
     bodyOf('/api/mundos/mine'),
   ]);

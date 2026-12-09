@@ -20,6 +20,7 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createSessionToken } from '@numinia/auth';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { takeAnAddress } from './support/own-address';
 import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
 
 const ORACLE = `0x${'ab'.repeat(20)}`;
@@ -124,6 +125,10 @@ async function openSettings(
   await expect(page.locator('[data-settings]')).toBeVisible();
 }
 
+test.beforeEach(async ({ context }, testInfo) => {
+  await takeAnAddress(context, testInfo.parallelIndex);
+});
+
 test.describe('Ajustes', () => {
   test('is tabbed — General, Roles, Normas, Agente IA, Registro — and each address lands on its tab', async ({
     page,
@@ -165,19 +170,24 @@ test.describe('Ajustes', () => {
     await openSettings(page);
     await expect(page.locator('h1')).toHaveText('Ajustes');
     // The cover's own card («La portada de la comunidad») sits above them for who runs a community.
+    // A home (here the house itself) has a card of its own rooms between the pieces and the words
+    // (e37fd87c); the community's cards are the other three.
     const cards = page.locator('.ajustes-tarjeta:not(.cara)');
-    await expect(cards).toHaveCount(3);
+    await expect(cards).toHaveCount(4);
     await expect(cards.nth(0)).toContainText('Piezas');
-    await expect(cards.nth(1)).toContainText('Cómo se llama cada cosa');
-    await expect(cards.nth(2)).toContainText('Acceso de la casa');
-    // The nine screens that exist; summary, gatherings and settings are always on, the other six have a switch.
+    await expect(cards.nth(1)).toContainText('Salas de');
+    await expect(cards.nth(2)).toContainText('Cómo se llama cada cosa');
+    await expect(cards.nth(3)).toContainText('Acceso de la casa');
+    // The eight screens the settings list (the older «Miembros» goes with «Gente», one piece, as
+    // the menu has it); summary, gatherings and settings are always on, the other five have a switch.
     // Encuentros (v3 carril 5) stays on until the till knows how to turn it off (its own list).
-    await expect(page.locator('[data-settings-piece]')).toHaveCount(9);
+    await expect(cards.nth(0).locator('[data-settings-piece]')).toHaveCount(8);
+    await expect(piece(page, 'members')).toHaveCount(0);
     for (const id of ['summary', 'gatherings', 'settings']) {
       await expect(piece(page, id)).toContainText('Siempre encendida');
       await expect(piece(page, id).getByRole('switch')).toHaveCount(0);
     }
-    for (const id of ['venues', 'members', 'gente', 'roles', 'agents', 'balance']) {
+    for (const id of ['venues', 'gente', 'roles', 'agents', 'balance']) {
       await expect(piece(page, id)).toContainText('Encendida');
       await expect(piece(page, id).getByRole('switch')).toHaveAttribute('aria-checked', 'true');
       await expect(piece(page, id).getByRole('switch')).toHaveAttribute(
@@ -237,7 +247,7 @@ test.describe('Ajustes', () => {
     await ready(page);
     const off = page.locator('[data-piece-off="venues"]');
     await expect(off).toContainText('Esta pieza está apagada');
-    await expect(off).toContainText('«Sedes» está apagada en esta comunidad.');
+    await expect(off).toContainText('«Mundos» está apagada en esta comunidad.');
     await off.getByRole('button', { name: 'Encenderla' }).click();
     await expect(off).toHaveCount(0);
     await expect(rail(page).locator('[data-piece="venues"]')).toHaveCount(1);
@@ -250,7 +260,7 @@ test.describe('Ajustes', () => {
     await signIn(context, OWNER, 'nomad');
     await openSettings(page);
     const sede = rail(page).locator('a[data-metric="panel-nav-venues"]');
-    await expect(sede).toHaveText('Sedes');
+    await expect(sede).toHaveText('Mundos');
     const presets = page.locator('.gente-seg button');
     await expect(presets).toHaveText(['Sencillo', 'Mixto', 'Numinia']);
     await expect(presets.nth(1)).toHaveAttribute('aria-pressed', 'true');
@@ -277,7 +287,7 @@ test.describe('Ajustes', () => {
     );
     await presets.nth(1).click();
     await expect(page.locator('[data-settings-now]')).toContainText(
-      'Sedes · Encuentros · Superadministrador',
+      'Mundos · Encuentros · Superadministrador',
     );
   });
 
@@ -340,7 +350,7 @@ test.describe('Ajustes', () => {
     await expect(page.locator('[data-settings-readonly]')).toContainText(
       'Solo quien administra la comunidad puede cambiar esto.',
     );
-    for (const id of ['venues', 'members', 'gente', 'roles', 'agents', 'balance']) {
+    for (const id of ['venues', 'gente', 'roles', 'agents', 'balance']) {
       await expect(piece(page, id).getByRole('switch')).toBeDisabled();
     }
     await expect(page.locator('.gente-seg button').first()).toBeDisabled();
@@ -405,7 +415,7 @@ test.describe('Ajustes', () => {
       await signIn(context, OWNER, 'nomad');
       await openSettings(page, NUMEN, `${locale}/panel/ajustes/`);
       await expect(page.locator('h1')).toHaveText(title);
-      await expect(page.locator('.ajustes-tarjeta:not(.cara)')).toHaveCount(3);
+      await expect(page.locator('.ajustes-tarjeta:not(.cara)')).toHaveCount(4);
       await expect(rail(page).locator('a[data-metric="panel-nav-settings"]')).toHaveAttribute(
         'href',
         new RegExp(`^${locale}/panel/ajustes/`),

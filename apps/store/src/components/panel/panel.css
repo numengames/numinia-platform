@@ -3215,9 +3215,11 @@
 .resumen-hacer .btn {
   text-decoration: none;
 }
-/* The Summary's four figures: one row where the screen has room for it. */
+/* The Summary's four figures: one row where the screen has room for it. A desktop at 1280 px
+   leaves the panel 880 px beside the strip and the menu: four columns of 200 px and their gaps
+   fit it (at 210 px they did not, by 8 px, and the fourth figure fell to a second row). */
 [data-face='summary'] .saldo-resumen {
-  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
 }
 /* The community's name is the crumb's and the switcher's: over the title only a reader hears it. */
 .panel-titulo [data-org-name] {
