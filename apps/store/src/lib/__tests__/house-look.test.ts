@@ -251,7 +251,7 @@ describe('the folded footer', () => {
   it('names only Numen Games, as the house’s own page — no NWOS, no social, no outside house links', async () => {
     const src = await read(FOOTER);
     const markup = src.slice(src.indexOf('\n---\n', 4));
-    expect(markup).toContain("{'by '}<a href={localeHref(locale, `/communities/${HOUSE_ID}/`)}");
+    expect(markup).toContain("{'by '}<a href={SOLO_COMMUNITY === null ? localeHref(locale, `/communities/${HOUSE_ID}/`) : 'https://numen.games/'}");
     expect(markup).toContain('data-metric="footer-numen-signature"');
     expect(markup).not.toContain('HOUSE_LINKS');
     expect(markup).not.toContain('SOCIAL_LINKS');

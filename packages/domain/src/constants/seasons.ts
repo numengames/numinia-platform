@@ -12,7 +12,7 @@
 
 import type { Adventure, Reward, Season } from '../types/season.js';
 import type { LocalizedString } from '../types/i18n.js';
-import type { ThresholdId } from '../types/seal.js';
+import type { Threshold, ThresholdId } from '../types/seal.js';
 import { SEALS, THRESHOLDS } from './seals.js';
 
 const SEASON_ID = 'season-001';
@@ -613,8 +613,10 @@ const SESSION_ZERO_ROOMS: readonly SessionZeroRoom[] = [
 ];
 
 function room(entry: SessionZeroRoom, index: number): Adventure {
-  const threshold = THRESHOLDS.find((candidate) => candidate.id === entry.thresholdId);
-  if (threshold === undefined) throw new Error(`No threshold ${entry.thresholdId}`);
+  // The four thresholds are a closed set (seals.test.ts), so every room has its threshold.
+  const threshold = THRESHOLDS.filter(
+    (candidate) => candidate.id === entry.thresholdId,
+  )[0] as Threshold;
   const rewards = SEALS.filter((seal) => seal.thresholdId === entry.thresholdId).map((seal) =>
     reward(
       seal.id,
