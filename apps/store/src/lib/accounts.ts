@@ -270,7 +270,9 @@ export type DeskLogAct =
   | 'ritual-cancelled'
   | 'agent-token-created'
   | 'agent-token-renewed'
-  | 'agent-token-revoked';
+  | 'agent-token-revoked'
+  | 'invitation-accepted'
+  | 'stand-in-appointed';
 
 export interface DeskLogLine {
   seq: number;
@@ -918,7 +920,88 @@ export interface AccountDesk {
   ): Promise<DeskClosureAnswer>;
   /** Every closure the till keeps, restored ones included, for the lists to hide what is closed (optional). */
   closures(house?: boolean): Promise<DeskClosuresAnswer>;
+  /**
+   * Creating a community (2026-12-09): the house invites someone to run a
+   * community. `communityName` is kept for the organization to be opened with
+   * when the invitation is accepted; `email` is a note of whom it is for,
+   * never verified. Answers the invitation and its token, once (optional).
+   */
+  inviteOwner(
+    wallet: string,
+    house: boolean,
+    communityId: string,
+    communityName: string,
+    email?: string | null,
+  ): Promise<DeskInviteAnswer>;
+  /** A community's invitations, newest first, never their tokens, to the house (optional). */
+  communityInvitations(
+    wallet: string,
+    house: boolean,
+    communityId: string,
+  ): Promise<DeskInvitationsAnswer>;
+  /** The house withdraws an invitation that is still open (optional). */
+  revokeInvitation(
+    wallet: string,
+    house: boolean,
+    invitationId: string,
+  ): Promise<DeskRevokeInvitationAnswer>;
+  /** Public: what an invitation's link is for and where it stands, by its token alone (optional). */
+  readInvitation(token: string): Promise<DeskReadInvitationAnswer>;
+  /**
+   * The signed-in wallet accepts an invitation and becomes the community's
+   * owner. There is no `house` argument on purpose: an Oracle's session carries
+   * the house's flag and must not accept as the house (optional).
+   */
+  acceptInvitation(wallet: string, token: string): Promise<DeskAcceptInvitationAnswer>;
+  /**
+   * The house names an Oracle (the store checks it is one) as the owner of a
+   * community for the time being; `communityName` opens the organization when
+   * it is not open yet (optional).
+   */
+  appointStandIn(
+    wallet: string,
+    house: boolean,
+    communityId: string,
+    oracleWallet: string,
+    communityName?: string | null,
+  ): Promise<DeskStandInAnswer>;
 }
+
+/** Where an invitation stands: open, used, withdrawn, or past its seven days. */
+export type DeskInvitationState = 'open' | 'accepted' | 'revoked' | 'expired';
+
+/** An invitation as the till answers it: never the token, which only its creation shows. */
+export interface DeskInvitation {
+  id: string;
+  communityId: string;
+  email: string | null;
+  createdBy: string;
+  createdAt: string;
+  expiresAt: string;
+  acceptedBy: string | null;
+  acceptedAt: string | null;
+  revokedAt: string | null;
+  state: DeskInvitationState;
+}
+
+/** What anyone holding the link may read of it. */
+export interface DeskInvitationPreview {
+  communityId: string;
+  communityName: string;
+  expiresAt: string;
+  state: DeskInvitationState;
+}
+
+export type DeskInviteAnswer =
+  { ok: true; invitation: DeskInvitation; token: string } | DeskRefusal;
+export type DeskInvitationsAnswer = { ok: true; invitations: DeskInvitation[] } | DeskRefusal;
+export type DeskRevokeInvitationAnswer = { ok: true; invitation: DeskInvitation } | DeskRefusal;
+export type DeskReadInvitationAnswer =
+  { ok: true; invitation: DeskInvitationPreview } | DeskRefusal;
+export type DeskAcceptInvitationAnswer =
+  { ok: true; invitation: DeskInvitation; accountId: string } | DeskRefusal;
+export type DeskStandInAnswer =
+  { ok: true; communityId: string; accountId: string; wallet: string } | DeskRefusal;
 
 /** Where a closure stands: in the trash, its term run out and waiting for the nightly close, erased, or taken back. */
 export type DeskClosureState = 'trash' | 'due' | 'purged' | 'restored';
@@ -1007,6 +1090,11 @@ export interface DeskCommunityRequestEntry extends DeskCommunityRequest {
 export interface DeskCommunityStanding {
   member: boolean;
   hasOwner: boolean;
+  /**
+   * Every owner is a stand-in an Oracle named for the time being (migration
+   * 0032): a claim is open to the person who runs it. Absent from an older till.
+   */
+  heldByStandIn?: boolean;
 }
 
 export type DeskRequestAnswer = { ok: true; request: DeskCommunityRequest } | DeskRefusal;
@@ -1105,6 +1193,12 @@ export const DESK_METHODS = [
   'closeCommunity',
   'restoreCommunity',
   'closures',
+  'inviteOwner',
+  'communityInvitations',
+  'revokeInvitation',
+  'readInvitation',
+  'acceptInvitation',
+  'appointStandIn',
 ] as const satisfies readonly (keyof AccountDesk)[];
 
 /**
@@ -1127,6 +1221,9 @@ export const DESK_METHODS = [
  * And one without `organizationRepository` and `linkRepository`: /api/admin/community-repository answers 503.
  * And one without `closeCommunity`, `restoreCommunity` and `closures` (D-131, closing a community): closing
  * answers 503 and the lists hide nothing.
+ * And one without the six of creating a community (`inviteOwner`, `communityInvitations`,
+ * `revokeInvitation`, `readInvitation`, `acceptInvitation`, `appointStandIn`): the invitation
+ * and stand-in routes answer 503.
  */
 export const OPTIONAL_DESK_METHODS: readonly (typeof DESK_METHODS)[number][] = [
   'directory',
@@ -1182,6 +1279,12 @@ export const OPTIONAL_DESK_METHODS: readonly (typeof DESK_METHODS)[number][] = [
   'closeCommunity',
   'restoreCommunity',
   'closures',
+  'inviteOwner',
+  'communityInvitations',
+  'revokeInvitation',
+  'readInvitation',
+  'acceptInvitation',
+  'appointStandIn',
 ];
 
 export const SPEND_RANGES: readonly SpendRange[] = ['7d', '30d', '12m'];

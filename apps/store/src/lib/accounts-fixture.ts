@@ -92,6 +92,14 @@ import {
   type DeskDirectoryEntry,
   type DeskLine,
   type DeskLogAct,
+  type DeskInvitation,
+  type DeskInvitationState,
+  type DeskInviteAnswer,
+  type DeskInvitationsAnswer,
+  type DeskRevokeInvitationAnswer,
+  type DeskReadInvitationAnswer,
+  type DeskAcceptInvitationAnswer,
+  type DeskStandInAnswer,
   type DeskRitual,
   type DeskRitualAnswer,
   type DeskRitualOneAnswer,
@@ -165,6 +173,16 @@ import {
   readRequestKind,
   readRequestNote,
 } from './community-requests';
+import {
+  INVITATION_PROBLEMS,
+  hashInvitationToken,
+  invitationExpiresAt,
+  invitationIdOf,
+  newInvitationToken,
+  readInvitationEmail,
+  readInvitationId,
+  readInvitationToken,
+} from './community-invitations';
 import { RITUAL_PROBLEMS, readRitualDraft, readTillRitualId } from './rituals-till';
 import {
   DEFAULT_AI_MODEL,
@@ -1138,6 +1156,74 @@ export function createAccountsFixtureDesk(
     const as = standing(book, who, house);
     if (as === null || as === 'member') return refuse(REQUEST_PROBLEMS.notAllowed);
     return { book, as };
+  };
+
+  // ---- Creating a community (2026-12-09): invitations and stand-in owners, in memory ----
+
+  interface FixtureInvitation extends Omit<DeskInvitation, 'state'> {
+    readonly communityName: string;
+    readonly tokenHash: string;
+  }
+  const invitations: FixtureInvitation[] = [];
+  let invitationSeq = 0;
+  /** The owners the house named for the time being, as the till's `team_members.stand_in`: `book id|wallet`. */
+  const standIns = new Set<string>();
+
+  const isStandIn = (book: Book, wallet: string): boolean => standIns.has(`${book.id}|${wallet}`);
+  const ownersOf = (book: Book): DeskMember[] =>
+    book.members.filter((member) => member.role === 'admin');
+  /** An owner that is not a stand-in: the community is run already. */
+  const hasRealOwner = (book: Book | undefined): boolean =>
+    book !== undefined && ownersOf(book).some((member) => !isStandIn(book, member.wallet));
+  /** Every owner is a stand-in (and there is one): a claim is open to the person who runs it. */
+  const heldByStandIn = (book: Book): boolean => {
+    const owners = ownersOf(book);
+    return owners.length > 0 && owners.every((member) => isStandIn(book, member.wallet));
+  };
+
+  /**
+   * The till's `ownerStatements`: the wallet becomes an owner holding the
+   * administrator role — a stand-in the house named, or the person who will
+   * run the community. A member already in keeps their place and is marked; a
+   * real owner also takes the stand-ins' place: each steps down to
+   * administrator (still holding the role).
+   */
+  const makeOwner = (entry: Entry, wallet: string, standIn: boolean): void => {
+    const { book } = entry;
+    const existing = book.members.find((member) => member.wallet === wallet);
+    if (existing === undefined) {
+      book.members.push({ wallet, role: 'admin', addedAt: now().toISOString() });
+      record(entry, 'member-added', wallet, { owner: 'yes' });
+    } else {
+      existing.role = 'admin';
+    }
+    if (standIn) standIns.add(`${book.id}|${wallet}`);
+    else standIns.delete(`${book.id}|${wallet}`);
+    const role = administratorOf(book);
+    const held = book.held.get(wallet) ?? [];
+    if (role !== undefined && !held.includes(role.id)) {
+      book.held.set(wallet, [...held, role.id]);
+      record(entry, 'role-given', wallet, { role: role.id });
+    }
+    if (standIn) return;
+    for (const member of ownersOf(book)) {
+      if (member.wallet !== wallet && isStandIn(book, member.wallet)) {
+        member.role = 'member';
+        standIns.delete(`${book.id}|${member.wallet}`);
+      }
+    }
+  };
+
+  const stateOfInvitation = (invitation: FixtureInvitation): DeskInvitationState => {
+    if (invitation.acceptedAt !== null) return 'accepted';
+    if (invitation.revokedAt !== null) return 'revoked';
+    return invitation.expiresAt > now().toISOString() ? 'open' : 'expired';
+  };
+
+  /** An invitation as the till answers it: never the token's hash, nor the name kept for opening. */
+  const invitationView = (invitation: FixtureInvitation): DeskInvitation => {
+    const { communityName: _name, tokenHash: _hash, ...shown } = invitation;
+    return { ...copy(shown), state: stateOfInvitation(invitation) };
   };
 
   // ---- «Crear → Un encuentro» for real (cut M): the encounters, in memory ----
@@ -2211,7 +2297,7 @@ export function createAccountsFixtureDesk(
       const book = communityBooks.get(await communityAccountId(community));
       if (book !== undefined) {
         if (roleIn(book, who) !== null) return refuse(REQUEST_PROBLEMS.member);
-        if (what === 'claim' && book.members.some((member) => member.role === 'admin')) {
+        if (what === 'claim' && hasRealOwner(book)) {
           return refuse(REQUEST_PROBLEMS.hasOwner);
         }
       }
@@ -2261,10 +2347,11 @@ export function createAccountsFixtureDesk(
       const book = communityBooks.get(await communityAccountId(community));
       const standing =
         book === undefined
-          ? { member: false, hasOwner: false }
+          ? { member: false, hasOwner: false, heldByStandIn: false }
           : {
               member: roleIn(book, who) !== null,
-              hasOwner: book.members.some((member) => member.role === 'admin'),
+              hasOwner: ownersOf(book).length > 0,
+              heldByStandIn: heldByStandIn(book),
             };
       return { ok: true, requests: mine, standing };
     },
@@ -2351,22 +2438,7 @@ export function createAccountsFixtureDesk(
             record(entry, 'member-added', request.wallet, null);
           }
         } else {
-          if (already === undefined) {
-            book.members.push({
-              wallet: request.wallet,
-              role: 'admin',
-              addedAt: request.decidedAt,
-            });
-            record(entry, 'member-added', request.wallet, { owner: 'yes' });
-          } else {
-            already.role = 'admin';
-          }
-          const role = administratorOf(book);
-          const held = book.held.get(request.wallet) ?? [];
-          if (role !== undefined && !held.includes(role.id)) {
-            book.held.set(request.wallet, [...held, role.id]);
-            record(entry, 'role-given', request.wallet, { role: role.id });
-          }
+          makeOwner(entry, request.wallet, false);
         }
       }
       record(entry, accept ? 'request-accepted' : 'request-declined', request.wallet, {
@@ -2374,6 +2446,180 @@ export function createAccountsFixtureDesk(
         request: request.id,
       });
       return { ok: true, request: copy(request) };
+    },
+
+    // ---- Creating a community (2026-12-09): who runs it — a stand-in Oracle or an invited person ----
+
+    inviteOwner: async (
+      wallet,
+      house,
+      communityId,
+      communityName,
+      email,
+    ): Promise<DeskInviteAnswer> => {
+      const asking = asker(wallet, house);
+      const community = readCommunityId(communityId);
+      const name = typeof communityName === 'string' ? teamName(communityName) : null;
+      const note = readInvitationEmail(email);
+      if ('ok' in asking || community === undefined || name === null || note === undefined) {
+        return refuse(
+          ...('ok' in asking ? asking.problems : []),
+          ...(community === undefined ? ['communityId must be a community id'] : []),
+          ...(name === null ? ['name must be 1 to 60 characters'] : []),
+          ...(note === undefined ? [INVITATION_PROBLEMS.email] : []),
+        );
+      }
+      if (!asking.house) return refuse(INVITATION_PROBLEMS.notHouse);
+      if (hasRealOwner(communityBooks.get(await communityAccountId(community)))) {
+        return refuse(INVITATION_PROBLEMS.hasOwner);
+      }
+      const at = now();
+      const open = invitations.some(
+        (invitation) =>
+          invitation.communityId === community && stateOfInvitation(invitation) === 'open',
+      );
+      if (open) return refuse(INVITATION_PROBLEMS.openInvitation);
+      invitationSeq += 1;
+      const token = newInvitationToken();
+      const invitation: FixtureInvitation = {
+        id: invitationIdOf(invitationSeq),
+        communityId: community,
+        communityName: name,
+        tokenHash: await hashInvitationToken(token),
+        email: note,
+        createdBy: asking.who,
+        createdAt: at.toISOString(),
+        expiresAt: invitationExpiresAt(at),
+        acceptedBy: null,
+        acceptedAt: null,
+        revokedAt: null,
+      };
+      invitations.push(invitation);
+      return { ok: true, invitation: invitationView(invitation), token };
+    },
+
+    communityInvitations: async (wallet, house, communityId): Promise<DeskInvitationsAnswer> => {
+      const asking = asker(wallet, house);
+      const community = readCommunityId(communityId);
+      if ('ok' in asking || community === undefined) {
+        return refuse(
+          ...('ok' in asking ? asking.problems : []),
+          ...(community === undefined ? ['communityId must be a community id'] : []),
+        );
+      }
+      if (!asking.house) return refuse(INVITATION_PROBLEMS.notHouse);
+      return {
+        ok: true,
+        invitations: invitations
+          .filter((invitation) => invitation.communityId === community)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
+          .map(invitationView),
+      };
+    },
+
+    revokeInvitation: async (wallet, house, invitationId): Promise<DeskRevokeInvitationAnswer> => {
+      const asking = asker(wallet, house);
+      const id = readInvitationId(invitationId);
+      if ('ok' in asking || id === undefined) {
+        return refuse(
+          ...('ok' in asking ? asking.problems : []),
+          ...(id === undefined ? [INVITATION_PROBLEMS.invitationId] : []),
+        );
+      }
+      if (!asking.house) return refuse(INVITATION_PROBLEMS.notHouse);
+      const invitation = invitations.find((candidate) => candidate.id === id);
+      if (invitation === undefined) return refuse(INVITATION_PROBLEMS.noSuchInvitation);
+      if (stateOfInvitation(invitation) !== 'open') return refuse(INVITATION_PROBLEMS.notOpen);
+      invitation.revokedAt = now().toISOString();
+      return { ok: true, invitation: invitationView(invitation) };
+    },
+
+    readInvitation: async (token): Promise<DeskReadInvitationAnswer> => {
+      const read = readInvitationToken(token);
+      if (read === undefined) return refuse(INVITATION_PROBLEMS.token);
+      const hash = await hashInvitationToken(read);
+      const invitation = invitations.find((candidate) => candidate.tokenHash === hash);
+      if (invitation === undefined) return refuse(INVITATION_PROBLEMS.noSuchInvitation);
+      return {
+        ok: true,
+        invitation: {
+          communityId: invitation.communityId,
+          communityName: invitation.communityName,
+          expiresAt: invitation.expiresAt,
+          state: stateOfInvitation(invitation),
+        },
+      };
+    },
+
+    // No `house`: an Oracle's session carries the flag, and accepting never runs as the house.
+    acceptInvitation: async (wallet, token): Promise<DeskAcceptInvitationAnswer> => {
+      const who = typeof wallet === 'string' ? walletOf(wallet) : null;
+      const read = readInvitationToken(token);
+      if (who === null || read === undefined) {
+        return refuse(
+          ...(who === null ? [BAD_WALLET] : []),
+          ...(read === undefined ? [INVITATION_PROBLEMS.token] : []),
+        );
+      }
+      const hash = await hashInvitationToken(read);
+      const invitation = invitations.find((candidate) => candidate.tokenHash === hash);
+      if (invitation === undefined) return refuse(INVITATION_PROBLEMS.noSuchInvitation);
+      if (stateOfInvitation(invitation) !== 'open') return refuse(INVITATION_PROBLEMS.notOpen);
+      const id = await communityAccountId(invitation.communityId);
+      // Opened as an accepted claim opens it: by the house, the Oracle who invited.
+      if (!communityBooks.has(id)) {
+        await ensureOne(invitation.createdBy, invitation.communityId, invitation.communityName);
+      }
+      const book = communityBooks.get(id) as Book;
+      if (hasRealOwner(book)) return refuse(INVITATION_PROBLEMS.hasOwner);
+      const replaced = ownersOf(book)
+        .filter((member) => member.wallet !== who && isStandIn(book, member.wallet))
+        .map((member) => member.wallet)
+        .sort();
+      makeOwner({ who: invitation.createdBy, book, as: 'house' }, who, false);
+      invitation.acceptedBy = who;
+      invitation.acceptedAt = now().toISOString();
+      record({ who, book, as: 'member' }, 'invitation-accepted', who, {
+        invitation: invitation.id,
+        ...(replaced.length === 0 ? {} : { standIns: replaced.join(',') }),
+      });
+      return { ok: true, invitation: invitationView(invitation), accountId: id };
+    },
+
+    appointStandIn: async (
+      wallet,
+      house,
+      communityId,
+      oracleWallet,
+      communityName,
+    ): Promise<DeskStandInAnswer> => {
+      const asking = asker(wallet, house);
+      const community = readCommunityId(communityId);
+      const oracle = typeof oracleWallet === 'string' ? walletOf(oracleWallet) : null;
+      if ('ok' in asking || community === undefined || oracle === null) {
+        return refuse(
+          ...('ok' in asking ? asking.problems : []),
+          ...(community === undefined ? ['communityId must be a community id'] : []),
+          ...(oracle === null ? [BAD_WALLET] : []),
+        );
+      }
+      if (!asking.house) return refuse(INVITATION_PROBLEMS.notHouse);
+      const id = await communityAccountId(community);
+      if (!communityBooks.has(id)) {
+        const clean = typeof communityName === 'string' ? teamName(communityName) : null;
+        if (clean === null) {
+          return refuse(INVITATION_PROBLEMS.noOrganization, 'name must be 1 to 60 characters');
+        }
+        await ensureOne(asking.who, community, clean);
+      }
+      const book = communityBooks.get(id) as Book;
+      if (hasRealOwner(book)) return refuse(INVITATION_PROBLEMS.hasOwner);
+      if (!isStandIn(book, oracle)) {
+        const entry: Entry = { who: asking.who, book, as: 'house' };
+        makeOwner(entry, oracle, true);
+        record(entry, 'stand-in-appointed', oracle, null);
+      }
+      return { ok: true, communityId: community, accountId: id, wallet: oracle };
     },
 
     // ---- «Crear → Un encuentro» for real (cut M, 2026-10-17): encounters published from the site ----

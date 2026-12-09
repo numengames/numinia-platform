@@ -350,6 +350,31 @@ export function boundAccounts(binding: unknown): AccountDesk | null {
         : absent('restoreCommunity'),
     closures: (house) =>
       typeof desk.closures === 'function' ? stub.closures(house) : absent('closures'),
+    // Creating a community (2026-12-09): optional too. Without them the invitation routes say 503.
+    inviteOwner: (wallet, house, communityId, communityName, email) =>
+      typeof desk.inviteOwner === 'function'
+        ? stub.inviteOwner(wallet, house, communityId, communityName, email)
+        : absent('inviteOwner'),
+    communityInvitations: (wallet, house, communityId) =>
+      typeof desk.communityInvitations === 'function'
+        ? stub.communityInvitations(wallet, house, communityId)
+        : absent('communityInvitations'),
+    revokeInvitation: (wallet, house, invitationId) =>
+      typeof desk.revokeInvitation === 'function'
+        ? stub.revokeInvitation(wallet, house, invitationId)
+        : absent('revokeInvitation'),
+    readInvitation: (token) =>
+      typeof desk.readInvitation === 'function'
+        ? stub.readInvitation(token)
+        : absent('readInvitation'),
+    acceptInvitation: (wallet, token) =>
+      typeof desk.acceptInvitation === 'function'
+        ? stub.acceptInvitation(wallet, token)
+        : absent('acceptInvitation'),
+    appointStandIn: (wallet, house, communityId, oracleWallet, communityName) =>
+      typeof desk.appointStandIn === 'function'
+        ? stub.appointStandIn(wallet, house, communityId, oracleWallet, communityName)
+        : absent('appointStandIn'),
   };
 }
 

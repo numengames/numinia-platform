@@ -72,26 +72,28 @@ describe('the desk contract', () => {
   });
 
   it('has one’s own name and avatar, which a till older than the store may still lack', () => {
-    expect(DESK_METHODS.slice(-52, -50)).toEqual(['profile', 'setProfile']);
+    expect(DESK_METHODS.slice(-58, -56)).toEqual(['profile', 'setProfile']);
     for (const method of OPTIONAL_DESK_METHODS) expect(DESK_METHODS).toContain(method);
   });
 
   it('has the census (cut «El censo»), optional too: a till without it changes nothing', () => {
-    expect(DESK_METHODS.slice(-50, -48)).toEqual(['signedIn', 'citizens']);
+    expect(DESK_METHODS.slice(-56, -54)).toEqual(['signedIn', 'citizens']);
   });
 
   it('has where worlds belong (cut «Mundos ↔ organizaciones»), optional as well', () => {
-    expect(DESK_METHODS.slice(-48, -44)).toEqual([
+    expect(DESK_METHODS.slice(-54, -50)).toEqual([
       'placeWorld',
       'placements',
       'worldsOf',
       'homeOf',
     ]);
     expect([...OPTIONAL_DESK_METHODS].sort()).toEqual([
+      'acceptInvitation',
       'agentByToken',
       'agentPass',
       'agentWorlds',
       'agents',
+      'appointStandIn',
       'cancelRitual',
       'changeAgent',
       'changeAgentPresence',
@@ -102,6 +104,7 @@ describe('the desk contract', () => {
       'closures',
       'communityCards',
       'communityFields',
+      'communityInvitations',
       'communityLogo',
       'communityRequests',
       'communityTerms',
@@ -115,6 +118,7 @@ describe('the desk contract', () => {
       'giveAgentRole',
       'happenings',
       'homeOf',
+      'inviteOwner',
       'linkRepository',
       'myCommunityRequests',
       'openAllCommunities',
@@ -126,12 +130,14 @@ describe('the desk contract', () => {
       'publishTerms',
       'putCommunityCard',
       'putCommunityLogo',
+      'readInvitation',
       'removeAgent',
       'renameWorld',
       'renewAgentToken',
       'requestCommunity',
       'restoreCommunity',
       'revokeAgentToken',
+      'revokeInvitation',
       'ritual',
       'ritualsOf',
       'setAgentWorlds',
@@ -145,20 +151,20 @@ describe('the desk contract', () => {
   });
 
   it('has opening a community’s account (cut «Una comunidad ES una organización»), optional too', () => {
-    expect(DESK_METHODS.at(-42)).toBe('ensureCommunityTeam');
+    expect(DESK_METHODS.at(-48)).toBe('ensureCommunityTeam');
   });
 
   it('has the settings and «Qué ha pasado» (cut «Ajustes de la comunidad»), optional too', () => {
-    expect(DESK_METHODS.slice(-41, -38)).toEqual(['settings', 'changeSettings', 'happenings']);
+    expect(DESK_METHODS.slice(-47, -44)).toEqual(['settings', 'changeSettings', 'happenings']);
   });
 
   it('has opening every community at once (cut 7), optional too', () => {
-    expect(DESK_METHODS.at(-38)).toBe('openAllCommunities');
+    expect(DESK_METHODS.at(-44)).toBe('openAllCommunities');
     expect(OPTIONAL_DESK_METHODS).toContain('openAllCommunities');
   });
 
   it('has the AIs of an organization (cut «IAs de organización»), then «Hazla tuya» (cut G) and ends with «Un encuentro» (cut M), then the Oracle’s card edit (card t_371c917d), then the AIs’ access token (cut «token de acceso») and «MCP remoto»’s worlds and token lookup (W2), optional too', () => {
-    expect(DESK_METHODS.slice(-37, -17)).toEqual([
+    expect(DESK_METHODS.slice(-43, -23)).toEqual([
       'agents',
       'createAgent',
       'changeAgent',
@@ -181,38 +187,51 @@ describe('the desk contract', () => {
       'putCommunityCard',
     ]);
     // …and their access token (cut «token de acceso»), then «MCP remoto» (W2), last of all.
-    expect(DESK_METHODS.slice(-17, -15)).toEqual(['renewAgentToken', 'revokeAgentToken']);
-    expect(DESK_METHODS.slice(-15, -13)).toEqual(['agentWorlds', 'agentByToken']);
-    for (const method of DESK_METHODS.slice(-37)) expect(OPTIONAL_DESK_METHODS).toContain(method);
+    expect(DESK_METHODS.slice(-23, -21)).toEqual(['renewAgentToken', 'revokeAgentToken']);
+    expect(DESK_METHODS.slice(-21, -19)).toEqual(['agentWorlds', 'agentByToken']);
+    for (const method of DESK_METHODS.slice(-43)) expect(OPTIONAL_DESK_METHODS).toContain(method);
   });
 
   it('has where an AI lives (S20), right before the terms, optional too', () => {
-    expect(DESK_METHODS.slice(-13, -12)).toEqual(['changeAgentPresence']);
-    expect(DESK_METHODS.slice(-12, -11)).toEqual(['setAgentWorlds']);
+    expect(DESK_METHODS.slice(-19, -18)).toEqual(['changeAgentPresence']);
+    expect(DESK_METHODS.slice(-18, -17)).toEqual(['setAgentWorlds']);
   });
 
   it('has the terms a community writes for its worlds (cut «Normas de vuestros espacios») and their public reading (condiciones/w3), optional too', () => {
-    expect(DESK_METHODS.slice(-11, -8)).toEqual(['communityTerms', 'publishTerms', 'publicTerms']);
+    expect(DESK_METHODS.slice(-17, -14)).toEqual(['communityTerms', 'publishTerms', 'publicTerms']);
     expect(OPTIONAL_DESK_METHODS).toEqual(
       expect.arrayContaining(['communityTerms', 'publishTerms', 'publicTerms']),
     );
   });
 
   it('ends with the link to each organization’s repository, optional too', () => {
-    expect(DESK_METHODS.slice(-8, -6)).toEqual(['organizationRepository', 'linkRepository']);
-    expect(DESK_METHODS.slice(-6, -3)).toEqual([
+    expect(DESK_METHODS.slice(-14, -12)).toEqual(['organizationRepository', 'linkRepository']);
+    expect(DESK_METHODS.slice(-12, -9)).toEqual([
       'editCommunityFace',
       'putCommunityLogo',
       'communityLogo',
     ]);
     // …and the closing of a community (D-131), last of all, optional too.
-    expect(DESK_METHODS.slice(-3)).toEqual(['closeCommunity', 'restoreCommunity', 'closures']);
+    expect(DESK_METHODS.slice(-9, -6)).toEqual(['closeCommunity', 'restoreCommunity', 'closures']);
     expect(OPTIONAL_DESK_METHODS).toEqual(
       expect.arrayContaining(['closeCommunity', 'restoreCommunity', 'closures']),
     );
     expect(OPTIONAL_DESK_METHODS).toEqual(
       expect.arrayContaining(['organizationRepository', 'linkRepository']),
     );
+  });
+
+  it('ends with creating a community (2026-12-09): invitations and stand-in owners, optional too', () => {
+    const creating = [
+      'inviteOwner',
+      'communityInvitations',
+      'revokeInvitation',
+      'readInvitation',
+      'acceptInvitation',
+      'appointStandIn',
+    ];
+    expect(DESK_METHODS.slice(-6)).toEqual(creating);
+    expect(OPTIONAL_DESK_METHODS).toEqual(expect.arrayContaining(creating));
   });
 
   it('knows the till’s refusal of the list of who has signed in, in its own words', () => {

@@ -545,6 +545,8 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
         'agent-token-created': 'Token de una IA creado',
         'agent-token-renewed': 'Token de una IA renovado',
         'agent-token-revoked': 'Token de una IA revocado',
+        'invitation-accepted': 'Invitación aceptada',
+        'stand-in-appointed': 'Suplente nombrado',
       },
     },
     referrals: {
@@ -817,6 +819,8 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
         'agent-token-created': 'AI token created',
         'agent-token-renewed': 'AI token renewed',
         'agent-token-revoked': 'AI token revoked',
+        'invitation-accepted': 'Invitation accepted',
+        'stand-in-appointed': 'Stand-in named',
       },
     },
     referrals: {
@@ -1088,6 +1092,8 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
         'agent-token-created': 'AIのトークンを作成',
         'agent-token-renewed': 'AIのトークンを更新',
         'agent-token-revoked': 'AIのトークンを失効',
+        'invitation-accepted': '招待を承認',
+        'stand-in-appointed': '代理オーナーを指名',
       },
     },
     referrals: {
@@ -1356,6 +1362,8 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
         'agent-token-created': 'AI 토큰 생성',
         'agent-token-renewed': 'AI 토큰 갱신',
         'agent-token-revoked': 'AI 토큰 폐기',
+        'invitation-accepted': '초대 수락',
+        'stand-in-appointed': '임시 대리인 지정',
       },
     },
     referrals: {
@@ -1632,6 +1640,8 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
         'agent-token-created': 'Token de uma IA criado',
         'agent-token-renewed': 'Token de uma IA renovado',
         'agent-token-revoked': 'Token de uma IA revogado',
+        'invitation-accepted': 'Convite aceito',
+        'stand-in-appointed': 'Suplente nomeado',
       },
     },
     referrals: {

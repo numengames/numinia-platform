@@ -1523,6 +1523,51 @@ describe('the house: an Oracle’s session lists and enters every organization (
   });
 });
 
+describe('creating a community (2026-12-09) through the binding', () => {
+  const METHODS = [
+    'inviteOwner',
+    'communityInvitations',
+    'revokeInvitation',
+    'readInvitation',
+    'acceptInvitation',
+    'appointStandIn',
+  ];
+  const all = (): Record<string, unknown> =>
+    Object.fromEntries(DESK_METHODS.map((method) => [method, vi.fn(async () => ({ ok: true }))]));
+
+  it('is still a desk without the six, and passes each through once the till has them', async () => {
+    const old = boundAccounts(
+      Object.fromEntries(Object.entries(all()).filter(([method]) => !METHODS.includes(method))),
+    );
+    expect(old).not.toBeNull();
+    await expect(old?.inviteOwner('0x1', true, 'vic', 'Vic')).rejects.toThrow(/does not implement/);
+    await expect(old?.communityInvitations('0x1', true, 'vic')).rejects.toThrow(
+      /does not implement/,
+    );
+    await expect(old?.revokeInvitation('0x1', true, 'inv')).rejects.toThrow(/does not implement/);
+    await expect(old?.readInvitation('t')).rejects.toThrow(/does not implement/);
+    await expect(old?.acceptInvitation('0x1', 't')).rejects.toThrow(/does not implement/);
+    await expect(old?.appointStandIn('0x1', true, 'vic', '0x2')).rejects.toThrow(
+      /does not implement/,
+    );
+    const binding = all();
+    const desk = boundAccounts(binding);
+    await desk?.inviteOwner('0x1', true, 'vic', 'Vic', 'a@b.c');
+    await desk?.communityInvitations('0x1', true, 'vic');
+    await desk?.revokeInvitation('0x1', true, 'inv');
+    await desk?.readInvitation('t');
+    await desk?.acceptInvitation('0x1', 't');
+    await desk?.appointStandIn('0x1', true, 'vic', '0x2', 'Vic');
+    expect(binding['inviteOwner']).toHaveBeenCalledWith('0x1', true, 'vic', 'Vic', 'a@b.c');
+    expect(binding['communityInvitations']).toHaveBeenCalledWith('0x1', true, 'vic');
+    expect(binding['revokeInvitation']).toHaveBeenCalledWith('0x1', true, 'inv');
+    expect(binding['readInvitation']).toHaveBeenCalledWith('t');
+    // accepting passes no house flag at all: an Oracle's session must not accept as the house
+    expect(binding['acceptInvitation']).toHaveBeenCalledWith('0x1', 't');
+    expect(binding['appointStandIn']).toHaveBeenCalledWith('0x1', true, 'vic', '0x2', 'Vic');
+  });
+});
+
 describe('closing a community (D-131) through the binding and the fixture', () => {
   const all = (): Record<string, unknown> =>
     Object.fromEntries(DESK_METHODS.map((method) => [method, vi.fn(async () => ({ ok: true }))]));
