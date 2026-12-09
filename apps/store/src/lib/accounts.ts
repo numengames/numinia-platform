@@ -881,9 +881,10 @@ export interface AccountDesk {
   ): Promise<DeskCommunityCardAnswer>;
   /**
    * Whoever runs a community — the house, or a holder of `manage-organization`
-   * in its team `accountId` — writes what its public face says: the sentence on
-   * what it does, kind, summary, links and logo, and nothing else. `base` starts
-   * a first card from the register (optional: an older till answers 503).
+   * in its team `accountId` — writes what its public face says: its name and
+   * cities, the sentence on what it does, kind, summary, links and logo — not
+   * whether it is published. `base` starts a first card from the register
+   * (optional: an older till answers 503).
    */
   editCommunityFace(
     wallet: string,
@@ -2016,16 +2017,16 @@ export type DeskCommunityCardInput = Omit<
 /** The face as whoever runs a community sends it (see `editCommunityFace`). */
 export interface DeskCommunityFaceInput {
   readonly communityId: string;
+  /** The community's name and its cities: written by whoever runs it (2026-12-04). */
+  readonly name: string;
+  readonly places: readonly string[];
   readonly does: { readonly es: string | null; readonly en: string | null };
   readonly kind: { readonly es: string; readonly en: string };
   readonly summary: { readonly es: string; readonly en: string };
   readonly links: readonly { readonly label: string; readonly href: string }[];
   readonly logo: string | null;
-  readonly base: {
-    readonly name: string;
-    readonly places: readonly string[];
-    readonly published: boolean;
-  };
+  /** What a first card takes from the register: whether it is published. */
+  readonly base: { readonly published: boolean };
 }
 
 export type DeskLogoPutAnswer = { ok: true; key: string; size: number } | DeskRefusal;

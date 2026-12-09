@@ -20,6 +20,7 @@ import {
 const FACE: FaceView = {
   communityId: 'vic',
   name: 'Vic',
+  places: ['valencia', 'online'],
   does: { es: 'Hace.', en: '' },
   kind: { es: 'Estudio', en: 'Studio' },
   summary: { es: 'S', en: 'S' },
@@ -41,6 +42,10 @@ describe('reading a face', () => {
     expect(readFace({ ...FACE, logo: null, logoKey: null, uploaded: false })).toMatchObject({
       logo: null,
     });
+    expect(readFace({ ...FACE, places: ['madrid', 7, 'online'] })?.places).toEqual([
+      'madrid',
+      'online',
+    ]);
     expect(readFace({ ...FACE, links: [{ label: 'x', href: 7 }, FACE.links[0]] })?.links).toEqual(
       FACE.links,
     );
@@ -50,6 +55,7 @@ describe('reading a face', () => {
       [],
       { ...FACE, communityId: 7 },
       { ...FACE, name: 7 },
+      { ...FACE, places: 'madrid' },
       { ...FACE, does: { es: 'x' } },
       { ...FACE, kind: null },
       { ...FACE, summary: 'x' },
@@ -85,6 +91,8 @@ describe('what a save carries', () => {
   it('is the face as it stands: a blank sentence becomes null, the logo its key', () => {
     expect(faceSave(FACE)).toEqual({
       community: 'vic',
+      name: 'Vic',
+      places: ['valencia', 'online'],
       does: { es: 'Hace.', en: null },
       kind: FACE.kind,
       summary: FACE.summary,
@@ -99,7 +107,7 @@ describe('what a save carries', () => {
       kind: { es: 'K', en: 'K' },
       summary: FACE.summary,
     });
-    expect(DOES_MAX).toBe(160);
+    expect(DOES_MAX).toBe(110);
   });
 });
 

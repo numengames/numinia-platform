@@ -49,10 +49,10 @@ function post(body: unknown): Request {
 }
 
 describe('reading the name, the summary and the body', () => {
-  it('a name is 1 to 80 characters, with no leading or trailing blank', () => {
+  it('a name is 1 to 45 characters, with no leading or trailing blank', () => {
     expect(communityFieldName('Vic')).toBe('Vic');
-    expect(communityFieldName('a'.repeat(80))).toHaveLength(80);
-    for (const bad of ['', ' Vic', 'Vic ', 'a'.repeat(81), 'Vic\u0007', 7, null, undefined]) {
+    expect(communityFieldName('a'.repeat(45))).toHaveLength(45);
+    for (const bad of ['', ' Vic', 'Vic ', 'a'.repeat(46), 'Vic\u0007', 7, null, undefined]) {
       expect(communityFieldName(bad)).toBeUndefined();
     }
   });

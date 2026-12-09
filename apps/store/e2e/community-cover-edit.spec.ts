@@ -132,9 +132,13 @@ test.describe('«Editar» on a community’s cover', () => {
     const before = await kind.textContent();
     await expect(editButton(page)).toBeVisible();
     await editButton(page).click();
-    await expect(page.locator('[data-face-control="kind"]')).toBeVisible();
-    await expect(page.locator('[data-face-control="summary"]')).toBeVisible();
-    await expect(page.locator('[data-metric="community-face-save"]')).toBeEnabled();
+    for (const key of ['name', 'does-es', 'does-en', 'kind-es', 'summary-es', 'summary-en']) {
+      await expect(page.locator(`[data-face-control="${key}"]`)).toBeVisible();
+    }
+    await expect(page.locator('[data-face-places]')).toBeVisible();
+    // Every text field carries its live counter, and Save waits for a change.
+    await expect(page.locator('[data-face-form] [data-counter]').first()).toBeVisible();
+    await expect(page.locator('[data-metric="community-face-save"]')).toBeDisabled();
     await expect(editButton(page)).toBeHidden();
     await page.locator('[data-metric="community-face-cancel"]').click();
     await expect(page.locator('[data-face-control]')).toHaveCount(0);
@@ -146,7 +150,7 @@ test.describe('«Editar» on a community’s cover', () => {
     await signIn(context, ORACLE, 'oracle');
     await openCover(page, true);
     await editButton(page).click();
-    const does = page.locator('[data-face-control="does"]');
+    const does = page.locator('[data-face-control="does-es"]');
     await does.fill('Hacemos mundos que se pueden habitar juntos.');
     await page.locator('[data-metric="community-face-save"]').click();
     await expect(page.locator('[data-face-control]')).toHaveCount(0);

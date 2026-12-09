@@ -1,6 +1,7 @@
 /**
- * The face of a community, edited by whoever runs it (2026-12-04): the
- * sentence on what it does, its kind, its summary, its links and its logo.
+ * The face of a community, edited by whoever runs it (2026-12-04): its name
+ * and its cities, the sentence on what it does, its kind, its summary, its
+ * links and its logo.
  * Until now only the house wrote a community's card (lib/community-cards.ts);
  * from here the one who holds `manage-organization` in the community's own
  * team may write these fields too — from the community's Ajustes and from its
@@ -23,14 +24,23 @@
 import { z } from 'zod';
 import type { AccountDesk, Asker, DeskCommunityCard, DeskCommunityFaceInput } from './accounts';
 import type { Community } from './communities';
-import { cleanLinks, cleanPair, cleanText, logoUrl, withCard } from './community-cards';
+import {
+  cleanLinks,
+  cleanPair,
+  cleanPlaces,
+  cleanText,
+  logoUrl,
+  withCard,
+  COMMUNITY_CARD_PROBLEMS,
+} from './community-cards';
+import { COMMUNITY_LIMITS } from './community-limits';
 import { communityAccountId, readCommunityId } from './community-teams';
 import { logEvent } from './telemetry';
 import { answer, ask, forbidden, lowercase, notBound, type Log } from './worlds-homes';
 
-export const DOES_MAX = 160;
-const KIND_MAX = 120;
-const SUMMARY_MAX = 1200;
+export const DOES_MAX = COMMUNITY_LIMITS.does;
+const KIND_MAX = COMMUNITY_LIMITS.kind;
+const SUMMARY_MAX = COMMUNITY_LIMITS.summary;
 /** A logo's weight, as the till holds it. */
 export const LOGO_MAX_BYTES = 204_800;
 const FACE_BODY_MAX = 32_768;
@@ -41,10 +51,12 @@ const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
 /** The words the routes answer with, `problem` being what the screens show. */
 export const FACE_PROBLEMS = {
   community: 'community must be a community id: lowercase letters, digits and single hyphens',
+  name: COMMUNITY_CARD_PROBLEMS.name,
+  places: COMMUNITY_CARD_PROBLEMS.places,
   does: `does must be { es, en }, each a sentence of 1 to ${DOES_MAX} characters or empty`,
   kind: `kind must be { es, en }, each 1 to ${KIND_MAX} characters`,
   summary: `summary must be { es, en }, each 1 to ${SUMMARY_MAX} characters`,
-  links: 'links must be 0 to 8 { label, href }: a label and an https:// address',
+  links: COMMUNITY_CARD_PROBLEMS.links,
   logo: 'logo must be the key of a picture uploaded for this community, or null',
   upload: `a logo must be a PNG, JPEG or WebP picture of at most ${LOGO_MAX_BYTES / 1024} KB, sent as base64`,
   notYours: 'only whoever runs a community edits its face',
@@ -63,6 +75,8 @@ function cleanSentence(value: unknown, max: number): string | null | undefined {
 
 export interface FaceBody {
   readonly community: string;
+  readonly name: string;
+  readonly places: readonly string[];
   readonly does: { readonly es: string | null; readonly en: string | null };
   readonly kind: { readonly es: string; readonly en: string };
   readonly summary: { readonly es: string; readonly en: string };
@@ -78,6 +92,8 @@ export function readFaceBody(
   | { readonly ok: false; readonly problems: readonly string[] } {
   const raw = isRecord(json) ? json : {};
   const community = readCommunityId(raw['community']);
+  const name = cleanText(raw['name'], COMMUNITY_LIMITS.name);
+  const places = cleanPlaces(raw['places']);
   const spoken = isRecord(raw['does']) ? raw['does'] : undefined;
   const es = spoken === undefined ? undefined : cleanSentence(spoken['es'], DOES_MAX);
   const en = spoken === undefined ? undefined : cleanSentence(spoken['en'], DOES_MAX);
@@ -92,6 +108,8 @@ export function readFaceBody(
         : undefined;
   if (
     community === undefined ||
+    name === undefined ||
+    places === undefined ||
     es === undefined ||
     en === undefined ||
     kind === undefined ||
@@ -103,6 +121,8 @@ export function readFaceBody(
       ok: false,
       problems: [
         ...(community === undefined ? [FACE_PROBLEMS.community] : []),
+        ...(name === undefined ? [FACE_PROBLEMS.name] : []),
+        ...(places === undefined ? [FACE_PROBLEMS.places] : []),
         ...(es === undefined || en === undefined ? [FACE_PROBLEMS.does] : []),
         ...(kind === undefined ? [FACE_PROBLEMS.kind] : []),
         ...(summary === undefined ? [FACE_PROBLEMS.summary] : []),
@@ -111,7 +131,10 @@ export function readFaceBody(
       ],
     };
   }
-  return { ok: true, face: { community, does: { es, en }, kind, summary, links, logo } };
+  return {
+    ok: true,
+    face: { community, name, places, does: { es, en }, kind, summary, links, logo },
+  };
 }
 
 /** The body of a logo upload — `{ community, contentType, data }` — or the problems. */
@@ -211,6 +234,7 @@ async function managedAccount(
 export interface FaceView {
   readonly communityId: string;
   readonly name: string;
+  readonly places: readonly string[];
   readonly does: { readonly es: string; readonly en: string };
   readonly kind: { readonly es: string; readonly en: string };
   readonly summary: { readonly es: string; readonly en: string };
@@ -233,6 +257,7 @@ export function faceView(register: Community, cards: readonly DeskCommunityCard[
   return {
     communityId: shown.id,
     name: shown.name,
+    places: [...shown.places],
     does: spoken(shown.does),
     kind: spoken(shown.kind),
     summary: spoken(shown.summary),
@@ -357,8 +382,8 @@ const SHAPES = {
 } as const;
 
 /**
- * POST /api/community-face, JSON `{ community, does: { es, en }, kind, summary,
- * links, logo }`: whoever runs the community writes its face. 403 for no
+ * POST /api/community-face, JSON `{ community, name, places, does: { es, en },
+ * kind, summary, links, logo }`: whoever runs the community writes its face. 403 for no
  * session, or one that holds nothing in the community, before the body is
  * read; 400 for a body out of shape; 404 for a community nobody knows; 503
  * without a till (or an older one); 502 when it fails. The answer is the face
@@ -384,17 +409,15 @@ export async function answerPutFace(
   const { face } = read;
   const sent: DeskCommunityFaceInput = {
     communityId: face.community,
+    name: face.name,
+    places: [...face.places],
     does: face.does,
     kind: face.kind,
     summary: face.summary,
     links: face.links,
     logo: face.logo,
-    // Only a first card reads it: the till keeps what an existing card has.
-    base: {
-      name: found.community.name,
-      places: found.community.places.length > 0 ? found.community.places : ['online'],
-      published: found.community.visibility === 'public',
-    },
+    // Only a first card reads it: the till keeps the publication an existing card has.
+    base: { published: found.community.visibility === 'public' },
   };
   const asked = await ask(
     log,

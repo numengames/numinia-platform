@@ -2403,16 +2403,16 @@ export function createAccountsFixtureDesk(
     editCommunityFace: async (wallet, house, accountId, face): Promise<DeskCommunityCardAnswer> => {
       const mayWrite = faceDoor(wallet, house, accountId);
       if ('problems' in mayWrite) return mayWrite;
-      const { communityId, does, kind, summary, links, logo, base } = face;
+      const { communityId, name, places, does, kind, summary, links, logo, base } = face;
       if (logo !== null && communityLogos.get(communityId)?.has(logo) !== true) {
         return refuse(NO_SUCH_LOGO);
       }
       const before = communityCards.get(communityId);
       const written: DeskCommunityCard = {
         communityId,
-        // A card that exists keeps its name, places and publication.
-        name: before?.name ?? base.name,
-        places: before?.places ?? base.places,
+        // The name and the cities are the face's; a card that exists keeps its publication.
+        name,
+        places: [...places],
         published: before?.published ?? base.published,
         kind,
         summary,

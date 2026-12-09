@@ -1,0 +1,4 @@
+- FIX — The cover's «Edit» now opens the same form as Settings › General: the same fields in the same order (name, cities, what it does, kind, summary, links), each text in Spanish and English, so the other language no longer goes stale; it also edits the cities.
+- FIX — «What it does» is a three-line box instead of a one-line field that hid most of its sentence; Enter does nothing there and a paste folds to one line.
+- FIX — Both editors keep Save off until something changed, say what is wrong under the field it concerns, and show «Saved» after a save from the cover; the browser tab's title follows a renamed community at once.
+- UPD — Every control of both editors is at least 44 px on a phone.

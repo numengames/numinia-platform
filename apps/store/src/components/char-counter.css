@@ -1,0 +1,50 @@
+/*
+ * The counter beside a text field of a community's face (2026-12-04): «23/45»,
+ * in the colour of a design-system warning (the toast's `aviso` tone, coral)
+ * from the last tenth of the limit. Shared by the cover's editor
+ * (counter-dom.ts) and Ajustes (CharCounter.tsx); the numbers are
+ * lib/community-limits.ts's.
+ */
+.cuenta {
+  font-size: 0.8rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-3);
+  white-space: nowrap;
+}
+.cuenta[data-warn] {
+  font-weight: 600;
+  color: var(--coral);
+}
+/* Coral on the day paper is 3.2:1; the day's dark red clears 4.5:1. */
+[data-modo='diurno'] .cuenta[data-warn] {
+  color: var(--grana);
+}
+/* A field with its counter inside its right edge (link rows, which have no visible label). */
+.cara-con-cuenta {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.cara-con-cuenta > input {
+  width: 100%;
+  padding-right: 4.2rem;
+}
+.cara-con-cuenta > .cuenta {
+  position: absolute;
+  top: 50%;
+  right: 0.6rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+/* A label with its counter beside it. */
+.cara-etiqueta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-top: var(--s3);
+  max-width: 44rem;
+  font-size: 0.85rem;
+  color: var(--texto-2);
+}

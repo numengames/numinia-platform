@@ -13,6 +13,7 @@
 
 import { z } from 'zod';
 import type { AccountDesk, Asker } from './accounts';
+import { COMMUNITY_LIMITS } from './community-limits';
 import { readCommunityId } from './community-teams';
 import { logEvent } from './telemetry';
 import { answer, ask, bodyOf, forbidden, lowercase, notBound, type Log } from './worlds-homes';
@@ -27,8 +28,8 @@ export const COMMUNITY_FIELDS_PROBLEMS = {
   hasOwner: 'that community has a titular already: ask the community to edit its own page',
 } as const;
 
-const NAME_MAX = 80;
-const SUMMARY_MAX = 600;
+const NAME_MAX = COMMUNITY_LIMITS.name;
+const SUMMARY_MAX = COMMUNITY_LIMITS.summary;
 // eslint-disable-next-line no-control-regex -- deliberately matches control characters to reject them
 const CONTROL_CHAR = /[\u0000-\u001f\u007f]/;
 

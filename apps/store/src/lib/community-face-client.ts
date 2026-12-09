@@ -8,6 +8,7 @@
  */
 
 import type { FaceView } from './community-face';
+import { COMMUNITY_LIMITS } from './community-limits';
 
 export type { FaceView };
 
@@ -16,7 +17,7 @@ type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
 /** What a logo may weigh, and be: the till's rule, checked here first so a heavy file never leaves. */
 export const LOGO_BYTES_MAX = 204_800;
 export const LOGO_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
-export const DOES_MAX = 160;
+export const DOES_MAX = COMMUNITY_LIMITS.does;
 
 const FACE_URL = '/api/community-face';
 const LOGO_URL = '/api/community-logo';
@@ -46,11 +47,15 @@ export function readFace(value: unknown): FaceView | undefined {
           : [],
       )
     : undefined;
+  const places = Array.isArray(value['places'])
+    ? (value['places'] as readonly unknown[]).filter(words)
+    : undefined;
   const logo = value['logo'];
   const logoKey = value['logoKey'];
   if (
     !words(value['communityId']) ||
     !words(value['name']) ||
+    places === undefined ||
     does === undefined ||
     kind === undefined ||
     summary === undefined ||
@@ -64,6 +69,7 @@ export function readFace(value: unknown): FaceView | undefined {
   return {
     communityId: value['communityId'],
     name: value['name'],
+    places,
     does,
     kind,
     summary,
@@ -94,6 +100,8 @@ export async function loadFace(fetcher: Fetcher, community: string): Promise<Fac
 /** What a save asks: the face's parts, the logo as the key of an uploaded picture or null. */
 export interface FaceSave {
   readonly community: string;
+  readonly name: string;
+  readonly places: readonly string[];
   readonly does: { readonly es: string | null; readonly en: string | null };
   readonly kind: { readonly es: string; readonly en: string };
   readonly summary: { readonly es: string; readonly en: string };
@@ -108,6 +116,8 @@ export function faceSave(
 ): FaceSave {
   return {
     community: face.communityId,
+    name: face.name,
+    places: face.places,
     does: { es: face.does.es || null, en: face.does.en || null },
     kind: face.kind,
     summary: face.summary,
