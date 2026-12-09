@@ -17,8 +17,9 @@ export function tecleo(element: HTMLElement, ms = 22): void {
   element.append(typed, cursor);
   let index = 0;
   const timer = window.setInterval(() => {
+    // One letter appended to a text node per tick: the text is never parsed as markup.
+    typed.appendData(text.charAt(index));
     index += 1;
-    typed.data = text.slice(0, index);
     if (index < text.length) return;
     window.clearInterval(timer);
     window.setTimeout(() => {
