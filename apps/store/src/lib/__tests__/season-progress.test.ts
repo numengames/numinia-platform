@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SEASON_ONE, type Season } from '@numinia/domain';
+import { SEASON_ONE, SEASON_ZERO, type Season } from '@numinia/domain';
 import {
   doorStates,
   GATED_WORLD_URLS,
@@ -144,5 +144,39 @@ describe('holdingsOf', () => {
     const short = await holdingsOf(OWNER, MINTED, pass, () => Promise.resolve([]));
     expect(short.held.size).toBe(0);
     expect(short.hasPass).toBe(false);
+  });
+});
+
+describe('doorStates — Session Zero is crossed in any order', () => {
+  it('shows all four thresholds out of the fog, even when the one before is not crossed', () => {
+    expect(doorStates(SEASON_ZERO, NOBODY)).toEqual(['current', 'current', 'current', 'current']);
+    const minted: Season = {
+      ...SEASON_ZERO,
+      adventures: SEASON_ZERO.adventures.map((room, a) => ({
+        ...room,
+        rewards: room.rewards.map((reward, r) => ({
+          ...reward,
+          token: { chainId: 8453, contract: C, tokenId: String(a * 2 + r + 1) },
+        })),
+      })),
+    };
+    // Only the third threshold crossed: nothing waits in the fog, that one is done.
+    const third = SEASON_ZERO.adventures[2]!.rewards.find((r) => r.track === 'free')!.id;
+    expect(doorStates(minted, holding([third]))).toEqual(['current', 'current', 'done', 'current']);
+  });
+
+  it('keeps Season I’s order: the same wallet in a season that is not any-order has doors in the fog', () => {
+    const ordered: Season = { ...SEASON_ZERO, anyOrder: false };
+    const minted: Season = {
+      ...ordered,
+      adventures: ordered.adventures.map((room, a) => ({
+        ...room,
+        rewards: room.rewards.map((reward, r) => ({
+          ...reward,
+          token: { chainId: 8453, contract: C, tokenId: String(a * 2 + r + 1) },
+        })),
+      })),
+    };
+    expect(doorStates(minted, NOBODY)).toEqual(['current', 'fog', 'fog', 'fog']);
   });
 });

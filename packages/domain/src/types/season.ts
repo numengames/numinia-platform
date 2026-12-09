@@ -4,6 +4,7 @@
  */
 
 import type { LocalizedString } from './i18n.js';
+import type { ThresholdId } from './seal.js';
 
 export const SEASON_STATUSES = ['upcoming', 'active', 'ended'] as const;
 export type SeasonStatus = (typeof SEASON_STATUSES)[number];
@@ -68,6 +69,13 @@ export interface Adventure {
   /** 1 (gentle) to 5 (hard). */
   readonly difficulty: 1 | 2 | 3 | 4 | 5;
   readonly puzzle: PuzzleType;
+  /**
+   * Session Zero only: the threshold this adventure is. The threshold carries
+   * the guild, the portal's motto and the two seals, so they are not repeated.
+   */
+  readonly thresholdId?: ThresholdId;
+  /** Session Zero only: who receives the adventurer at the entrance (a proper name, never translated). */
+  readonly guide?: string;
   /** One reward per track: the free one and the premium one. */
   readonly rewards: readonly Reward[];
 }
@@ -80,5 +88,12 @@ export interface Season {
   /** ISO dates, or null while the Oracle has not set them: the platform never invents time. */
   readonly startsAt: string | null;
   readonly endsAt: string | null;
+  /** Whether a season pass is sold for it (Session Zero has none). */
+  readonly hasPass: boolean;
+  /**
+   * Doors can be crossed in any order: none waits in the fog for the one
+   * before it (Session Zero: «no guild is more relevant than another»).
+   */
+  readonly anyOrder: boolean;
   readonly adventures: readonly Adventure[];
 }
