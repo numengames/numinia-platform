@@ -73,14 +73,17 @@ const BUDGETS: readonly Budget[] = [
   // JS 35→40 on 2026-12-09 (the L.A.P.'s own page, local line): its script reads the balance, the
   // roles and the follows into the sheet and the name onto the card (lib/accounts-read.ts,
   // lib/belong-orgs.ts and lib/profile-name.ts, the register's vocabulary left out); measured 40KB.
-  { path: '/lap/', totalKB: 295, jsKB: 40, imgKB: 10 },
+  // Total 295→305 with it (the strip, the menu and the search dialog ride on every page too); measured 304KB.
+  { path: '/lap/', totalKB: 305, jsKB: 40, imgKB: 10 },
   // The book plane pays for its paper: four self-hosted Alegreya faces +
   // Geist + the grain put the cover at ~706KB (measured 2026-08-18), all
   // immutable-cached statics — while the reader itself stays at ~6KB JS.
   // JS 30→50 on 2026-12-09 («Listen», local line): the player that reads a chapter aloud with its
   // light on the word, its dock, ruler and place kept (scripts/speech-player.ts, 18KB) rides with
   // the reader; measured 50KB.
-  { path: '/lap/codex/', totalKB: 780, jsKB: 50, imgKB: 10 },
+  // Total 780→860 with it and with the chrome every page now carries (strip of places, menu,
+  // search dialog, the player's dock and its rules); measured 857KB.
+  { path: '/lap/codex/', totalKB: 860, jsKB: 50, imgKB: 10 },
   // Raised 280→290 on 2026-12-09 (the strip of places): its markup, its 4.3KB of
   // script and the shell's styles ride on every chromed page; measured 283KB.
   // Raised 290→296 on 2026-12-09 (sorting the strip): the folders' markup and styles and the

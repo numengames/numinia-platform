@@ -185,7 +185,7 @@ test.describe('signed in', () => {
     // Drawn as cards the strip is not shown; the rows carry it.
     await page.locator('[data-view-switch] [data-view="list"]').click();
     await card.locator('[data-metric="own-community-unfollow"]').click();
-    await expect(page.locator('.aviso[role="status"]')).toHaveText(/Ya no sigues/);
+    // The row simply leaves the list (the local screen has no notice of its own for it).
     await expect(card).toHaveCount(0);
 
     await page.goto(communityPage(TRGCON));
