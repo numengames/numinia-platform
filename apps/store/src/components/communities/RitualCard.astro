@@ -1,12 +1,16 @@
 ---
 /**
- * A ritual as a card: the picture clean, the date as text under it (never
- * laid over the picture — the Oracle, 2026-10-14), the countdown the page's
- * script fills, the name, who holds it, where, and how.
+ * An encounter as a card: it fills the platform's one card (chrome/Card.astro)
+ * — what it is and how it is held, its name, its date as text (never laid
+ * over the picture — the Oracle, 2026-10-14), who holds it and where, and at
+ * the foot the countdown the page's script fills.
  */
 import type { Community, Ritual } from '../../lib/communities';
 import { pick, ritualEndMs, whenShort } from '../../lib/communities';
 import type { CommunitiesMessages } from '../../i18n/communities';
+import type { SupportedLocale } from '@numinia/domain';
+import { CARD_UI } from '../../i18n/card';
+import Card from '../chrome/Card.astro';
 import Icon from '../chrome/Icon.astro';
 import Cover from './Cover.astro';
 
@@ -22,76 +26,52 @@ interface Props {
 
 const { ritual, community, locale, prefix, ui, inCarousel = false } = Astro.props;
 const who = ritual.city ? ui.ofTheCity : community.name;
+const word = (CARD_UI[locale as SupportedLocale] ?? CARD_UI.en).encounter;
+const kind = ritual.mode ? `${word} · ${ui.modes[ritual.mode]}` : word;
+const held = ritual.status === 'held';
 /** An upcoming card goes once the ritual is over, even before the next build (Countdown.astro). */
 const until = ritual.status === 'upcoming' ? ritualEndMs(ritual) : undefined;
 const image = ritual.image ? { src: ritual.image.src, alt: pick(ritual.image.alt, locale) } : community.image ? { src: community.image.src, alt: pick(community.image.alt, locale) } : undefined;
 ---
 
-<a
-  class:list={['tarjeta', 'rit', { carrusel: inCarousel }]}
+<Card
+  class={inCarousel ? 'rit carrusel' : 'rit'}
   href={`${prefix}/rituals/${ritual.id}/`}
+  kind={kind}
+  name={pick(ritual.title, locale)}
+  factIcon="calendar-blank"
+  fact={whenShort(ritual, locale)}
+  text={`${who} · ${pick(ritual.where, locale)}`}
   data-metric="ritual-card"
   data-until={until}
 >
-  <Cover id={community.id} name={community.name} image={image} ritualMode={ritual.mode} />
-  <div class="cuerpo">
-    <span class="cuando">
-      <Icon name="calendar-blank" size={14} />
-      <span>{whenShort(ritual, locale)}</span>
-      <span class="falta" data-countdown={ritual.status === 'held' ? undefined : ritual.start} data-countdown-end={until} data-held={ritual.status === 'held' ? '' : undefined}></span>
-    </span>
-    <h3>{pick(ritual.title, locale)}</h3>
-    <span class="de">{who}</span>
-    <span class="donde"><Icon name="map-pin" size={14} />{pick(ritual.where, locale)}</span>
-    <span class="fila modo">
-      {ritual.mode && <span class="chip">{ui.modes[ritual.mode]}</span>}
-      {ritual.city && <span class="chip ambar">{ui.ofTheCity}</span>}
-      {ritual.status === 'held' && <span class="chip">{ui.heldChip}</span>}
-    </span>
-  </div>
-</a>
+  <Cover slot="cover" id={community.id} name={community.name} image={image} ritualMode={ritual.mode} />
+  {
+    (ritual.city || held) && (
+      <span slot="marks" class="fila marcas">
+        {ritual.city && <span class="chip ambar">{ui.ofTheCity}</span>}
+        {held && <span class="chip">{ui.heldChip}</span>}
+      </span>
+    )
+  }
+  <Fragment slot="foot">
+    <span class="falta" data-countdown={held ? undefined : ritual.start} data-countdown-end={until} data-held={held ? '' : undefined} />
+    <span class="lugar-pie"><Icon name="map-pin" size={14} />{pick(ritual.where, locale)}</span>
+  </Fragment>
+</Card>
 
 <style>
-  .rit.carrusel {
-    flex: 0 0 300px;
+  :global(.tarjeta.rit.carrusel) {
+    flex: 0 0 min(336px, 86vw);
     scroll-snap-align: start;
   }
-  .cuando {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--enlace);
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  .cuando .falta {
-    color: var(--texto-2);
-    flex-basis: 100%;
-    padding-left: 20px;
-  }
-  .cuando .falta:empty {
+  /* The countdown, when the script has one, takes the foot; the place stays in the text. */
+  :global(.tarjeta.rit .falta:not(:empty) + .lugar-pie),
+  :global(.tarjeta.rit .falta:empty) {
     display: none;
   }
-  .de {
-    color: var(--texto-2);
-    font-size: 0.9rem;
-  }
-  .donde {
-    color: var(--texto-2);
-    font-size: 0.85rem;
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    margin-top: auto;
-    padding-top: var(--s2);
-  }
-  .modo {
-    margin-top: var(--s2);
-  }
-  .modo:empty {
-    display: none;
+  :global(.tarjeta.rit .lugar-pie .icono) {
+    vertical-align: -2px;
+    margin-right: 6px;
   }
 </style>
