@@ -70,9 +70,8 @@ export interface CommunityFaceWords {
   /** Said under the phases: the terms are still to be confirmed. */
   readonly closeToConfirm: string;
   readonly closeButton: string;
-  /** `{name}`. */
+  /** `{name}`: the heading of the last step. */
   readonly closeAsk: string;
-  readonly closeDialog: string;
   /** `{id}`: what to type to confirm. */
   readonly closeType: string;
   readonly closeConfirm: string;
@@ -157,8 +156,6 @@ const ES: CommunityFaceWords = {
   closeToConfirm: 'Estos plazos están por confirmar con la gestoría y el abogado.',
   closeButton: 'Cerrar la comunidad',
   closeAsk: '¿Cerrar {name}?',
-  closeDialog:
-    'Irá a la papelera {trashDays} días y su página dejará de verse. Dentro de ese plazo puedes recuperarla; después se borra.',
   closeType: 'Para confirmarlo, escribe {id}',
   closeConfirm: 'Sí, cerrarla',
   closing: 'Cerrando…',
@@ -239,8 +236,6 @@ const EN: CommunityFaceWords = {
   closeToConfirm: 'These terms are still to be confirmed with the accountant and the lawyer.',
   closeButton: 'Close the community',
   closeAsk: 'Close {name}?',
-  closeDialog:
-    'It goes to the trash for {trashDays} days and its page stops showing. Within that term you can take it back; after it, it is erased.',
   closeType: 'To confirm, type {id}',
   closeConfirm: 'Yes, close it',
   closing: 'Closing…',
@@ -320,8 +315,6 @@ const JA: CommunityFaceWords = {
   closeToConfirm: 'これらの期間は、税理士と弁護士に確認中です。',
   closeButton: 'コミュニティを閉鎖',
   closeAsk: '{name} を閉鎖しますか？',
-  closeDialog:
-    '{trashDays} 日間ごみ箱に入り、ページは表示されなくなります。この期間内なら元に戻せます。過ぎると削除されます。',
   closeType: '確認のため {id} と入力してください',
   closeConfirm: 'はい、閉鎖する',
   closing: '閉鎖中…',
@@ -399,8 +392,6 @@ const KO: CommunityFaceWords = {
   closeToConfirm: '이 기간들은 세무사와 변호사에게 확인할 예정입니다.',
   closeButton: '커뮤니티 폐쇄',
   closeAsk: '{name}을(를) 폐쇄할까요?',
-  closeDialog:
-    '{trashDays}일 동안 휴지통에 들어가며 페이지는 보이지 않게 됩니다. 이 기간 안에는 되돌릴 수 있고, 지나면 삭제됩니다.',
   closeType: '확인하려면 {id} 을(를) 입력하세요',
   closeConfirm: '네, 폐쇄합니다',
   closing: '폐쇄 중…',
@@ -478,8 +469,6 @@ const PT_BR: CommunityFaceWords = {
   closeToConfirm: 'Esses prazos ainda serão confirmados com a contabilidade e o advogado.',
   closeButton: 'Encerrar a comunidade',
   closeAsk: 'Encerrar {name}?',
-  closeDialog:
-    'Ela vai para a lixeira por {trashDays} dias e a página deixa de aparecer. Dentro desse prazo você pode recuperá-la; depois, ela é apagada.',
   closeType: 'Para confirmar, digite {id}',
   closeConfirm: 'Sim, encerrar',
   closing: 'Encerrando…',

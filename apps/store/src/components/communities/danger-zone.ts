@@ -3,8 +3,9 @@
  * Pablo: «como las que salen en rojo en GitHub»): one red frame with the acts
  * that change the community for everyone — its visibility (published or
  * prepared) and its closing (D-131): three phases, a trash of TRASH_DAYS days
- * that can be undone, then the erasing, then the books. Closing asks for the
- * community's id typed again; in the trash the zone says when it is erased and
+ * that can be undone, then the erasing, then the books. Closing opens a stepper
+ * (closure-stepper.ts) that walks the timeline before asking for the community's
+ * id typed again; in the trash the zone says when it is erased and
  * offers «Recuperar»; once erased it offers «Retirar del registro».
  * Drawn only when /api/admin/community-file answers the card, that is, for an
  * Oracle on the local site that writes the register's files; everyone else,
@@ -14,6 +15,7 @@
 
 import type { CommunityFaceWords } from '../../i18n/community-face';
 import { dayWords, euroWords, withTerms, type ClosureCard } from '../../lib/community-closure';
+import { openClosureStepper } from './closure-stepper';
 
 const API = '/api/admin/community-file';
 
@@ -75,34 +77,19 @@ async function send(method: 'PATCH' | 'DELETE', body: unknown): Promise<boolean>
 }
 
 /**
- * Opens the dialog that asks for the id before closing a community or removing it from the
- * register; it removes itself once closed. `then` runs when the act is done.
+ * Opens the dialog that asks for the id before removing an erased community from the register;
+ * it removes itself once removed. `then` runs when the act is done. (Closing has its own, longer
+ * dialog: the stepper of `closure-stepper.ts`.)
  */
-function askToConfirm(
-  found: Card,
-  words: CommunityFaceWords,
-  act: 'close' | 'remove',
-  then: () => void,
-): void {
-  const closing = act === 'close';
+function askToRemove(found: Card, words: CommunityFaceWords, then: () => void): void {
   const dialog = make('dialog', 'zona-dialogo');
   dialog.dataset['dangerDialog'] = '';
   const form = make('form');
   form.method = 'dialog';
-  const title = make(
-    'h2',
-    undefined,
-    (closing ? words.closeAsk : words.removeAsk).replace('{name}', found.name),
-  );
+  const title = make('h2', undefined, words.removeAsk.replace('{name}', found.name));
   title.id = 'zona-dialogo-titulo';
   dialog.setAttribute('aria-labelledby', title.id);
-  const text = make(
-    'p',
-    undefined,
-    closing
-      ? withTerms(words.closeDialog)
-      : words.removeText.replace('{n}', String(found.encounters)),
-  );
+  const text = make('p', undefined, words.removeText.replace('{n}', String(found.encounters)));
   const label = make('label');
   const input = make('input');
   input.autocomplete = 'off';
@@ -112,17 +99,12 @@ function askToConfirm(
   const status = make('p', 'zona-estado');
   status.setAttribute('role', 'status');
   status.hidden = true;
-  const go = danger(
-    closing ? words.closeConfirm : words.removeConfirm,
-    closing ? 'community-danger-close-confirm' : 'community-danger-remove-confirm',
-  );
+  const go = danger(words.removeConfirm, 'community-danger-remove-confirm');
   go.type = 'submit';
   go.disabled = true;
   const cancel = make('button', 'btn btn-fantasma', words.cancel);
   cancel.type = 'button';
-  cancel.dataset['metric'] = closing
-    ? 'community-danger-close-cancel'
-    : 'community-danger-remove-cancel';
+  cancel.dataset['metric'] = 'community-danger-remove-cancel';
   const buttons = make('div', 'zona-dialogo-botones');
   buttons.append(go, cancel);
   form.append(title, text, label, status, buttons);
@@ -140,17 +122,14 @@ function askToConfirm(
     go.disabled = true;
     cancel.disabled = true;
     status.hidden = false;
-    status.textContent = closing ? words.closing : words.removing;
-    const body = closing
-      ? { id: found.id, confirm: found.id }
-      : { id: found.id, confirm: found.id, remove: true };
-    void send('DELETE', body).then((done) => {
+    status.textContent = words.removing;
+    void send('DELETE', { id: found.id, confirm: found.id, remove: true }).then((done) => {
       if (done) {
         dialog.close();
         then();
         return;
       }
-      status.textContent = closing ? words.closeFailed : words.removeFailed;
+      status.textContent = words.removeFailed;
       cancel.disabled = false;
       go.disabled = false;
     });
@@ -189,7 +168,17 @@ function closingRow(
     if (!found.till) text.append(make('p', 'zona-estado', words.closeNoTill));
     const close = danger(words.closeButton, 'community-danger-close');
     close.disabled = !found.till;
-    close.addEventListener('click', () => askToConfirm(found, words, 'close', redraw));
+    close.addEventListener('click', () => {
+      // The steps come first: what happens as time goes on, and only then the id.
+      void openClosureStepper({
+        id: found.id,
+        name: found.name,
+        words,
+        locale,
+        close: () => send('DELETE', { id: found.id, confirm: found.id }),
+        done: redraw,
+      });
+    });
     buttons.push(close);
     row.append(text, close);
   } else if (closure.state === 'trash') {
@@ -256,7 +245,7 @@ function closingRow(
     const remove = danger(words.removeButton, 'community-danger-remove');
     // The card leaves the register: back to the house's room of communities.
     remove.addEventListener('click', () =>
-      askToConfirm(found, words, 'remove', () => window.location.assign(room)),
+      askToRemove(found, words, () => window.location.assign(room)),
     );
     buttons.push(remove);
     row.append(text, remove);

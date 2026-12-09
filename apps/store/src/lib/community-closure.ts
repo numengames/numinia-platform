@@ -22,7 +22,7 @@ export const BOOKS_KEPT_YEARS = 6;
 /** Business days a refund takes to reach the card (text only). To confirm with the accountant and the lawyer. */
 export const REFUND_BUSINESS_DAYS = 10;
 
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 
 /** The founder of the city: it is never closed (the store refuses, and so does the till). */
 export const FOUNDER_COMMUNITY = 'numen-games';

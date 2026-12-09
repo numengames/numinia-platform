@@ -384,8 +384,10 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - The cover's editor (2026-12-09): `community-face-lang` (the «Español | English» switch of its
 //   texts); its «Zona delicada», drawn only for an Oracle on the local site:
 //   `community-danger-visibility` (publish / back to prepared); closing the community (D-131, a
-//   trash of 30 days): `community-danger-close`, then in its dialog `community-danger-close-confirm`
-//   and `community-danger-close-cancel`; in the trash `community-danger-restore`; once erased
+//   trash of 30 days): `community-danger-close` opens a stepper (one step per stage of the
+//   closing: `community-danger-close-back`, `community-danger-close-next`), and its last step asks
+//   for the id: `community-danger-close-confirm` and `community-danger-close-cancel` (the cancel is
+//   on every step); in the trash `community-danger-restore`; once erased
 //   `community-danger-remove` («Retirar del registro»), then `community-danger-remove-confirm`
 //   and `community-danger-remove-cancel`.
 // ---- A world's description, edited by whoever runs its community (2026-12-05): its data-metric ids ----
