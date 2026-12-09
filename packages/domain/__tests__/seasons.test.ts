@@ -56,6 +56,18 @@ describe('Season I — The Awakening of the Veil', () => {
     }
   });
 
+  it('marks as in preparation the doors whose world does not answer, and only those', () => {
+    // Checked by hand on 2026-12-09: Umbral, Raíces answer; the other six do not.
+    expect(SEASON_ONE.adventures.filter((a) => a.inPreparation === true).map((a) => a.id)).toEqual([
+      'adv-002',
+      'adv-004',
+      'adv-005',
+      'adv-006',
+      'adv-007',
+      'adv-008',
+    ]);
+  });
+
   it('gives exactly one free and one premium reward per door, with unique ids', () => {
     const ids = new Set<string>();
     for (const adventure of SEASON_ONE.adventures) {

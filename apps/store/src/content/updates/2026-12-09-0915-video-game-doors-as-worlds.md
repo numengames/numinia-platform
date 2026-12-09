@@ -1,0 +1,3 @@
+- NEW — The video game opens like a game: the season's name on the Veil's night, one line on what it is, a «Jugar» button that takes you to the next door you can enter, and the eight doors as a map of circles on a road. Each circle opens its door.
+- NEW — Each door has its own page, drawn like a world's: the door over the night with «Entrar», its state, its story and «Compartir»; how long it takes, how hard it is, its enigma and who enters; what you win; and the season's eight doors to move between them.
+- UPD — A door whose world is not ready yet says «En preparación» and offers no «Entrar», instead of sending you to a page that is not found.
