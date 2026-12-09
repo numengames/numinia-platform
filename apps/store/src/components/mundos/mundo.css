@@ -587,3 +587,55 @@
   padding: var(--s3) var(--s5) var(--s4);
   border-top: 1px solid var(--linea);
 }
+
+/* ---- One administration card: its parts one under the other, a hairline between them ---- */
+.mundo-gestion {
+  max-width: none;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.mundo-gestion-cab {
+  display: grid;
+  gap: var(--s1);
+  padding: var(--s5);
+  background: color-mix(in srgb, var(--ambar) 7%, var(--superficie));
+  border-bottom: 1px solid var(--linea);
+}
+.mundo-gestion-cab h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.mundo-gestion-cab p {
+  margin: 0;
+}
+.mundo-gestion-parte {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+  padding: var(--s5);
+  border-top: 1px solid var(--linea);
+}
+.mundo-gestion-cab + .mundo-gestion-parte {
+  border-top: 0;
+}
+.mundo-gestion-parte > h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+.mundo-gestion-parte p {
+  margin: 0;
+}
+.mundo-servidor-donde {
+  color: var(--texto-2);
+  font-size: 0.85rem;
+}
+@media (max-width: 40rem) {
+  .mundo-gestion-cab,
+  .mundo-gestion-parte {
+    padding: var(--s4);
+  }
+}

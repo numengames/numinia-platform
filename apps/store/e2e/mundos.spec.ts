@@ -237,7 +237,7 @@ test.describe('the house places worlds', () => {
     await expect(page.locator('[data-world-enter] [data-metric="world-enter"]')).toBeVisible();
     const manage = page.locator('[data-world-manage]');
     await expect(manage).toBeVisible();
-    await expect(manage.getByRole('heading')).toHaveText('Administración');
+    await expect(manage.locator('#mundo-admin-t')).toHaveText('Administración');
     await expect(manage.locator('a[data-metric="world-page-venues"]')).toHaveAttribute(
       'href',
       `/es/panel/sedes/?org=${NUMEN}`,
@@ -998,7 +998,7 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
     await expect(act).toHaveText('Gestionarlo');
     await act.click();
     await expect(page.locator('[data-world-manage]')).toBeInViewport();
-    await expect(page.locator('[data-world-manage] h2')).toHaveText('Administración');
+    await expect(page.locator('#mundo-admin-t')).toHaveText('Administración');
   });
 
   test('clean for axe, in night and day, and fits a 390 px phone', async ({ browser }) => {
