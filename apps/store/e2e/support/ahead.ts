@@ -6,7 +6,9 @@
  * day the spec was written is over a few weeks later and the spec goes red on
  * every branch at once (it happened on 2026-10-24 with TRG26). This reads the
  * real files and applies the app's own rule (lib/agenda.ts `isPast`): over
- * once it is marked held, or once its last instant is behind now.
+ * once it is marked held, or once its last instant is behind now. Only the
+ * encounters of PUBLIC communities count: the register (and so «Me apunto»)
+ * leaves the ones of house or prepared communities out, and answers 404 to them.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -20,6 +22,15 @@ export interface AheadRitual {
 
 const DAY_MS = 86_400_000;
 const DIR = fileURLToPath(new URL('../../src/content/communities/rituals/', import.meta.url));
+const COMMUNITIES_DIR = fileURLToPath(new URL('../../src/content/communities/', import.meta.url));
+
+/** Whether the community is public: its file says so or says nothing (`house` is hidden). */
+function isPublic(community: string | undefined): boolean {
+  if (community === undefined) return false;
+  const front =
+    readFileSync(`${COMMUNITIES_DIR}${community}.md`, 'utf8').split(/^---\s*$/m)[1] ?? '';
+  return (scalar(front, 'visibility') ?? 'public') === 'public';
+}
 
 /** A top-level scalar of the front matter, unquoted; `undefined` when absent. */
 function scalar(front: string, key: string): string | undefined {
@@ -35,6 +46,7 @@ export function aheadRituals(now: Date = new Date()): readonly AheadRitual[] {
     const start = scalar(front, 'start');
     const title = scalar(front, 'title');
     if (start === undefined || title === undefined) continue;
+    if (!isPublic(scalar(front, 'community'))) continue;
     const end = scalar(front, 'end') ?? start;
     const allDay = /^\d{4}-\d{2}-\d{2}$/.test(start);
     const startMs = allDay ? Date.parse(`${start}T00:00:00Z`) : Date.parse(start);
