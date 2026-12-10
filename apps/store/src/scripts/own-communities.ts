@@ -22,7 +22,13 @@ import {
   type BelongCard,
   type BelongFact,
 } from '../lib/belong';
+import { PANEL_PATH, localeHref } from '../lib/app-nav';
 import { readSaldoOnce } from '../lib/saldo-once';
+
+/** The panel's door in each locale: the only addresses a panel link may take. */
+const PANEL_DOORS: readonly string[] = (['en', 'es', 'ja', 'ko', 'pt-br'] as const).map((locale) =>
+  localeHref(locale, PANEL_PATH),
+);
 
 interface Words {
   readonly roles: { readonly admin: string; readonly member: string; readonly follow: string };
@@ -74,11 +80,13 @@ const changed = (): void => {
   document.dispatchEvent(new CustomEvent('communities:changed'));
 };
 
-/** Same-origin absolute paths only; anything else is no door. */
-function safePath(value: string): string | null {
-  if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return null;
-  // eslint-disable-next-line no-control-regex
-  return /[\s\u0000-\u001f\u007f]/.test(value) ? null : value;
+/**
+ * The panel's address comes out of the page's own JSON: a link takes it only when it is one of the
+ * panel's own doors, and then the known constant is used, never the text read from the page.
+ */
+function panelHref(door: string, accountId: string): string | null {
+  const known = PANEL_DOORS.find((candidate) => candidate === door);
+  return known === undefined ? null : `${known}?org=${encodeURIComponent(accountId)}`;
 }
 
 /** The list this browser used to keep is carried over once, as the community's page does. */
@@ -104,12 +112,11 @@ async function carryOver(key: string): Promise<void> {
 }
 
 /** A community of yours the register lacks: the same card, with what the till says of it. */
-function cardOf(card: BelongCard, door: string): HTMLAnchorElement | null {
+function cardOf(card: BelongCard, href: string | null): HTMLAnchorElement | null {
+  if (href === null) return null;
   const made = template?.content.firstElementChild?.cloneNode(true);
   if (!(made instanceof HTMLAnchorElement)) return null;
-  const safe = safePath(door);
-  if (safe === null) return null;
-  made.setAttribute('href', safe);
+  made.setAttribute('href', href);
   made.dataset['community'] = card.key;
   made.dataset['search'] = card.name.toLowerCase();
   made.dataset['places'] = '';
@@ -136,8 +143,8 @@ function strip(card: BelongCard, w: Words, cell: HTMLElement): HTMLElement {
   };
   if (card.role === 'admin' && card.accountId !== null) {
     const link = document.createElement('a');
-    const safe = safePath(`${w.panelDoor}?org=${encodeURIComponent(card.accountId)}`);
-    if (safe !== null) link.setAttribute('href', safe);
+    const manageHref = panelHref(w.panelDoor, card.accountId);
+    if (manageHref !== null) link.setAttribute('href', manageHref);
     link.dataset['metric'] = 'own-community-manage';
     link.textContent = w.manage;
     link.setAttribute('aria-label', `${w.manage}: ${card.name}`);
@@ -205,7 +212,7 @@ async function load(list: HTMLElement, known: readonly BelongFact[], w: Words): 
         (found) => found.dataset['community'] === card.key,
       ) ??
       (mineOnly && card.accountId !== null
-        ? cardOf(card, `${w.panelDoor}?org=${encodeURIComponent(card.accountId)}`)
+        ? cardOf(card, panelHref(w.panelDoor, card.accountId))
         : null);
     if (anchor === null) continue;
     const cell = document.createElement('div');
