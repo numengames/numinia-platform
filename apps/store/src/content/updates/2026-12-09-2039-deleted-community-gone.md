@@ -1,0 +1,1 @@
+- FIX — A community deleted from the register leaves no trace in the lists: its square in the left strip, its line in «Tus comunidades», its account in Saldo and in the house's dialogs go with it. The register keeps the deleted ids in `deleted.json`; the till keeps the account and its balance, unseen.

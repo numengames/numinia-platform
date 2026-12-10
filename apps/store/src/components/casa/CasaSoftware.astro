@@ -1,0 +1,118 @@
+---
+/**
+ * «Software» of a home: what it serves (its services) and every piece it runs, with
+ * where it runs, its licence and its way out. A piece without its way out written
+ * is a lock-in nobody chose. Drawn as the city's list (CasaLista).
+ */
+import type { Community } from '../../lib/communities';
+import { txt, type HouseData } from '../../lib/house-data';
+import { cuenta, slug } from './casa-lista';
+import { elementoDeFila, elementosDe } from './casa-software';
+import CasaLista, { type CasaItem } from './CasaLista.astro';
+import CasaPage from './CasaPage.astro';
+import { TIPO_LICENCIA, tonoEstado, type Tono } from './tonos';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+}
+
+const { community, house } = Astro.props;
+const piezas = house.software;
+const lic = (id: string) => house.licencias[id] ?? null;
+const tipoDe = (p: Record<string, unknown>): string =>
+  lic(txt(p, 'lic'))?.tipo ?? (txt(p, 'lic') === 'propia' ? 'propia' : 'mixta');
+const libre = (tipo: string): boolean => tipo === 'copyleft' || tipo === 'permisiva';
+const tipos = piezas.map(tipoDe);
+const sinVer = piezas.filter((p) => p['ver'] !== true).length;
+const ocre: Tono = 'ocre';
+const elementos = elementosDe(house);
+const pagina = (row: Record<string, unknown>): string | undefined => {
+  const e = elementoDeFila(elementos, row);
+  return e ? `/es/communities/${community.id}/software/${e.id}/` : undefined;
+};
+
+const items: CasaItem[] = [
+  ...house.servicios.map((s, i) => ({
+    id: `s${i}`,
+    href: pagina(s),
+    kind: 'Servicio',
+    name: txt(s, 'n'),
+    icon: 'house' as const,
+    fact: txt(s, 'donde'),
+    text: [txt(s, 'que'), txt(s, 'motivo')].filter(Boolean).join(' '),
+    mark: { label: txt(s, 'estado'), tono: tonoEstado(txt(s, 'estado')) },
+    chips: txt(s, 'url') ? [{ label: txt(s, 'url').replace(/^https?:\/\//, '') }] : [],
+    f: { clase: 'servicio', maquina: slug(txt(s, 'donde')), estado: slug(txt(s, 'estado')) },
+  })),
+  ...piezas.map((p, i) => {
+    const tipo = tipoDe(p);
+    const l = lic(txt(p, 'lic'));
+    return {
+      id: `p${i}`,
+      href: pagina(p),
+      kind: `Pieza · ${tipo}`,
+      name: txt(p, 'n'),
+      icon: 'squares-four' as const,
+      fact: txt(p, 'donde'),
+      text: [txt(p, 'f'), txt(p, 'salida') && `Salida: ${txt(p, 'salida')}`, txt(p, 'nota')]
+        .filter(Boolean)
+        .join(' '),
+      mark: { label: txt(p, 'estado'), tono: tonoEstado(txt(p, 'estado')) },
+      chips: [
+        { label: l?.n ?? txt(p, 'lic'), tono: TIPO_LICENCIA[tipo] ?? 'pino' },
+        ...(p['ver'] !== true ? [{ label: 'licencia sin verificar', tono: ocre }] : []),
+      ],
+      f: {
+        clase: 'pieza',
+        licencia: slug(tipo),
+        libre: libre(tipo) ? 'si' : 'no',
+        maquina: slug(txt(p, 'donde')),
+        estado: slug(txt(p, 'estado')),
+        ver: p['ver'] === true ? 'si' : 'no',
+      },
+    };
+  }),
+];
+
+const grupos = [
+  {
+    id: 'clase',
+    label: 'Qué es',
+    opciones: [
+      { valor: 'servicio', label: 'Servicios', n: house.servicios.length },
+      { valor: 'pieza', label: 'Piezas', n: piezas.length },
+    ],
+  },
+  { id: 'licencia', label: 'Licencia', opciones: cuenta(piezas, tipoDe) },
+  { id: 'maquina', label: 'Dónde corre', opciones: cuenta([...house.servicios, ...piezas], (x) => txt(x, 'donde')) },
+  { id: 'estado', label: 'Estado', opciones: cuenta([...house.servicios, ...piezas], (x) => txt(x, 'estado')) },
+];
+---
+
+<CasaPage
+  community={community}
+  eyebrow="Software"
+  title={`Con qué funciona ${community.name}`}
+  desc="Cada servicio que la comunidad se sirve a sí misma y cada pieza que lo hace posible: dónde corre, con qué licencia y cómo se sale de ella."
+>
+  <CasaLista
+    id="software"
+    items={items}
+    grupos={grupos}
+    placeholder="Busca un servicio, una pieza, una máquina…"
+    cosas="servicios y piezas"
+    dato="Dónde corre"
+    cifras={[
+      { n: house.servicios.length, label: 'servicios', filtro: { grupo: 'clase', valor: 'servicio' } },
+      { n: piezas.length, label: 'piezas', filtro: { grupo: 'clase', valor: 'pieza' } },
+      { n: tipos.filter(libre).length, label: 'libres', filtro: { grupo: 'libre', valor: 'si' } },
+      {
+        n: tipos.filter((t) => t === 'propietaria').length,
+        label: 'propietarias',
+        filtro: { grupo: 'licencia', valor: 'propietaria' },
+      },
+      { n: sinVer, label: 'licencias sin verificar', filtro: { grupo: 'ver', valor: 'no' } },
+    ]}
+  />
+</CasaPage>

@@ -144,6 +144,8 @@ test.describe('creating a world chooses on or off, and on checks the balance fir
   }) => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(room());
+    // «Nuevo mundo» is a folded menu on the room's bar (22ca0bb4): open it, then «Crear uno vacío».
+    await page.locator('[data-metric="worlds-new-open"]').click();
     await page.locator('[data-metric="worlds-new"]').click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();

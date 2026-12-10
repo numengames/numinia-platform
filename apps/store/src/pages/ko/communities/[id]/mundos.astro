@@ -1,8 +1,8 @@
 ---
 /**
- * «Mundos» of a community (/communities/<id>/mundos/), ko: its worlds, read at request time
- * (the world index knows state and people inside, not the build); a community that is not
- * public is a 404, like its rules.
+ * «Mundos» of a community (/communities/<id>/mundos/), ko: the community's one world,
+ * read at request time (the world index knows state and people inside, not the build); a
+ * community that is not public is a 404, like its rules.
  */
 import CommunityWorldsPage from '../../../../components/communities/CommunityWorldsPage.astro';
 import { loadCommunityWorlds } from '../../../../components/communities/community-worlds-load';
@@ -16,9 +16,4 @@ if (loaded.status === 404) {
 Astro.response.headers.set('cache-control', loaded.cache);
 ---
 
-<CommunityWorldsPage
-  locale="ko"
-  community={loaded.community}
-  worlds={loaded.worlds}
-  unread={loaded.unread}
-/>
+<CommunityWorldsPage locale="ko" community={loaded.community} card={loaded.card} others={loaded.others} />

@@ -8,17 +8,25 @@
  */
 
 import { iconoClass, type IconoSize } from '../../lib/icono-size';
+import caretDown from '../../../../../packages/ui/src/icons/caret-down.svg?raw';
 import crown from '../../../../../packages/ui/src/icons/crown.svg?raw';
 import dotsThree from '../../../../../packages/ui/src/icons/dots-three.svg?raw';
+import funnel from '../../../../../packages/ui/src/icons/funnel.svg?raw';
+import list from '../../../../../packages/ui/src/icons/list.svg?raw';
 import lockKey from '../../../../../packages/ui/src/icons/lock-key.svg?raw';
 import magnifyingGlass from '../../../../../packages/ui/src/icons/magnifying-glass.svg?raw';
 import plus from '../../../../../packages/ui/src/icons/plus.svg?raw';
+import squaresFour from '../../../../../packages/ui/src/icons/squares-four.svg?raw';
 import user from '../../../../../packages/ui/src/icons/user.svg?raw';
 import usersThree from '../../../../../packages/ui/src/icons/users-three.svg?raw';
 import x from '../../../../../packages/ui/src/icons/x.svg?raw';
 
 const GLYPHS = {
+  'caret-down': caretDown,
   crown,
+  funnel,
+  list,
+  'squares-four': squaresFour,
   'dots-three': dotsThree,
   'lock-key': lockKey,
   'magnifying-glass': magnifyingGlass,

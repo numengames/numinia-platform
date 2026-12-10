@@ -98,6 +98,7 @@ of that kind.
 | `numinia_session` | first-party cookie, `httpOnly` | Keeps you signed in after you enter the player area with your wallet. Contains a signed session token, not your browsing. | You sign in | 1 hour | Yes — only if you sign in; no sign-in, no cookie |
 | `numinia-lang` | local storage | Your chosen language, so the site opens in it. | You pick a language | Until you clear it | Preference — set only when you choose |
 | `numinia-modo` | local storage | Your chosen display mode (day / night). | You pick a mode | Until you clear it | Preference — set only when you choose |
+| `numinia-narrative` | local storage | How a community's archive speaks to you: plain words, as it is, or Numinia's own words (the moon dial in the archive's bar). It stays on your device; nothing is sent. | You turn the moon dial | Until you clear it | Preference — set only when you choose |
 | `numinia-lap-nav` | local storage | Whether you folded the player-area navigation. | You fold or unfold it | Until you clear it | Preference — set only when you act |
 | `numinia-lap-hidden` | local storage | Which items you hid in the player area's settings. | You hide or show an item | Until you clear it | Preference — set only when you act |
 | `numinia-codex-modo` | local storage | The day or night page you chose in the manual reader. | You switch it in the reader | Until you clear it | Preference — set only when you choose |

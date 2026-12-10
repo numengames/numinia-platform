@@ -557,6 +557,8 @@ interface SessionZeroRoom {
   readonly thresholdId: ThresholdId;
   readonly guide: string;
   readonly description: LocalizedString;
+  /** The world the room is presented in, once the city has one for it. */
+  readonly worldId?: string;
 }
 
 /** The canon's order: Thought, Transformation, Justice, Valor. */
@@ -565,6 +567,8 @@ const SESSION_ZERO_ROOMS: readonly SessionZeroRoom[] = [
     id: 's0-thought',
     thresholdId: 'threshold-of-thought',
     guide: 'Lyra',
+    // The first room has its world: a local world of Numen Games, its profile in that community's archive.
+    worldId: 'threshold-of-thought',
     description: {
       es: 'Lyra, maestra del Consejo de Exégetas, te recibe ante «El mural de las mil voces»: cuatro piezas de piedra desordenadas y una estatua, la Sibila del Velo, que pregunta por la identidad y los valores del gremio. Ordena el mural para abrir el camino hacia el cofre.',
       en: 'Lyra, master of the Council of Exegetes, welcomes you before “The mural of a thousand voices”: four disordered stone pieces and a statue, the Sibyl of the Veil, who asks about the guild’s identity and values. Put the mural in order to open the way to the chest.',
@@ -644,6 +648,7 @@ function room(entry: SessionZeroRoom, index: number): Adventure {
     puzzle: 'escape-room',
     thresholdId: entry.thresholdId,
     guide: entry.guide,
+    ...(entry.worldId === undefined ? {} : { worldId: entry.worldId }),
     rewards,
   };
 }

@@ -43,6 +43,7 @@ import {
   placeShort,
   placesLine,
   published,
+  showPreparedLocally,
   ritualEndMs,
   settle,
   ritualStartMs,
@@ -141,12 +142,29 @@ describe('the register on disk', () => {
     expect(published(REGISTER)).toHaveLength(11);
   });
 
-  it('gives TRGCON and VIC their homes in the fleet, and no other community a home yet', () => {
+  it('gives every community its world: the ported ones by name, the rest a world of its own id', () => {
     const housed = REGISTER.filter((entry) => entry.sede !== undefined);
     expect(housed.map((entry) => [entry.id, entry.sede?.href, entry.sede?.world])).toEqual([
+      ['active-inference', 'https://lemuria-academy.numinia.com/', 'lemuria-academy'],
+      ['adigital', 'https://age-of-ai.numinia.com/', 'age-of-ai'],
+      ...[
+        'arcasiles',
+        'backfund',
+        'city-of-mesa',
+        'commit-conf',
+        'cps',
+        'fundacion-veron',
+        'mad-tech-campus',
+        'merge',
+      ].map((id) => [id, `https://${id}.numinia.com/`, id]),
+      ['numen-games', 'https://portfolio.numinia.com/', 'portfolio'],
+      ...['p1', 'reset', 'tetuan-valley'].map((id) => [id, `https://${id}.numinia.com/`, id]),
       ['trgcon', 'https://trgcon.numinia.com/', 'trgcon'],
       ['vic', 'https://vic.numinia.com/', 'vic'],
     ]);
+    expect(REGISTER.filter((entry) => entry.sede === undefined).map((entry) => entry.id)).toEqual(
+      [],
+    );
   });
 
   it('points every ritual at a community that exists', () => {
@@ -222,8 +240,10 @@ describe('parseCommunity', () => {
       archive: { en: 'The Summa', es: 'La Summa' },
       people: { en: 'The Oracles', es: 'Los Oráculos' },
       team: 'acc_t_0123abcd',
+      model: '/models/logo-khepri.glb',
     });
     expect(entry.team).toBe('acc_t_0123abcd');
+    expect(entry.model).toBe('/models/logo-khepri.glb');
     expect(entry.state).toBe('founder');
     expect(entry.visibility).toBe('house');
     expect(entry.operator).toBe('Reset');
@@ -269,28 +289,6 @@ describe('parseCommunity', () => {
     );
   });
 
-  it("reads a community's 3D mark: a GLB of the resources depot, nothing else", () => {
-    const mark =
-      'https://raw.githubusercontent.com/numengames/numinia-assets/main/content/models/mark.glb';
-    expect(community({ model: mark }).model).toBe(mark);
-    for (const model of [
-      '',
-      3,
-      '/models/mark.glb',
-      'https://elsewhere/x.glb',
-      'http://raw.githubusercontent.com/numengames/numinia-assets/main/x.glb',
-      'https://raw.githubusercontent.com/someone-else/numinia-assets/main/x.glb',
-      'https://raw.githubusercontent.com/numengames/other/main/x.glb',
-      'https://raw.githubusercontent.com/numengames/numinia-assets/main/x.png',
-      'https://raw.githubusercontent.com/numengames/numinia-assets/main/../../evil/x.glb',
-      'https://raw.githubusercontent.com/numengames/numinia-assets/main/x.glb?raw=1',
-    ]) {
-      expect(() => community({ model })).toThrow(
-        '"model" must be a .glb file of numengames/numinia-assets',
-      );
-    }
-  });
-
   it('names the file and the field in every refusal', () => {
     expect(() => parseCommunity('x', null)).toThrow('communities/x.md: expected a mapping');
     expect(() => parseCommunity('x', [])).toThrow('expected a mapping');
@@ -329,11 +327,50 @@ describe('parseCommunity', () => {
       'image.alt: expected a mapping',
     );
     expect(() => community({ operator: '' })).toThrow('"operator" must be a non-empty string');
+    for (const model of [
+      '',
+      3,
+      'https://elsewhere/x.glb',
+      '/models/x.png',
+      '/models/../x.glb',
+      '/images/x.glb',
+    ]) {
+      expect(() => community({ model })).toThrow('"model" must be a .glb file under /models/');
+    }
     for (const team of ['', 'a b', 'x'.repeat(65), 3]) {
       expect(() => community({ team })).toThrow(
         '"team" must be an organization id: letters, digits, - and _, up to 64',
       );
     }
+  });
+});
+
+describe("the archive's pieces", () => {
+  const piece = {
+    title: 'Annual report',
+    kind: 'report',
+    href: 'https://example.org/r.pdf',
+    year: 2024,
+  };
+
+  it('lists none when the file names none, and each one as the file says', () => {
+    expect(community().archiveItems).toEqual([]);
+    expect(
+      community({ archiveItems: [piece, { title: 'Talk', href: 'https://example.org/t' }] })
+        .archiveItems,
+    ).toEqual([
+      piece,
+      { title: 'Talk', kind: undefined, href: 'https://example.org/t', year: undefined },
+    ]);
+  });
+
+  it('refuses what is not a list, a plain-http link and a year that is not a whole number', () => {
+    expect(() => community({ archiveItems: 'x' })).toThrow('"archiveItems" must be a list');
+    expect(() => community({ archiveItems: [{ ...piece, href: 'http://example.org' }] })).toThrow(
+      'https address',
+    );
+    expect(() => community({ archiveItems: [{ ...piece, year: '2024' }] })).toThrow('whole number');
+    expect(() => community({ archiveItems: [{ ...piece, year: 2024.5 }] })).toThrow('whole number');
   });
 });
 
@@ -766,63 +803,50 @@ describe('the app shell pages (v0.83.0)', () => {
     );
   });
 
+  it('shows locally only the prepared communities the install names, leaving the rest as filed', () => {
+    const register = [
+      community({ visibility: 'house' }),
+      parseCommunity('cps', { ...COMMUNITY, visibility: 'house' }),
+      parseCommunity('vic', COMMUNITY),
+    ];
+    expect(showPreparedLocally(register, undefined)).toBe(register);
+    expect(showPreparedLocally(register, ' , ')).toBe(register);
+    const shown = showPreparedLocally(register, ' trgcon , nobody,vic');
+    expect(shown.map((entry) => [entry.id, entry.visibility])).toEqual([
+      ['trgcon', 'public'],
+      ['cps', 'house'],
+      ['vic', 'public'],
+    ]);
+    expect(published(shown).map((entry) => entry.id)).toEqual(['trgcon', 'vic']);
+  });
+
+  it('reads a community’s other worlds in order, each a fleet world at an https address', () => {
+    expect(community().worlds).toEqual([]);
+    const many = community({
+      worlds: [
+        { href: 'https://symposium.numinia.com/', world: 'symposium', name: 'Symposium' },
+        { href: 'https://ecosystem.numinia.com/', world: 'ecosystem' },
+      ],
+    });
+    expect(many.worlds.map((world) => [world.world, world.href, world.name?.es])).toEqual([
+      ['symposium', 'https://symposium.numinia.com/', 'Symposium'],
+      ['ecosystem', 'https://ecosystem.numinia.com/', undefined],
+    ]);
+    expect(() => community({ worlds: 'symposium' })).toThrow(/"worlds" must be a list/);
+    expect(() => community({ worlds: [{ href: 'https://x.numinia.com/' }] })).toThrow(
+      /worlds\[0\].*fleet id/,
+    );
+    expect(() => community({ worlds: [{ href: 'http://x.numinia.com/', world: 'x' }] })).toThrow(
+      /https address/,
+    );
+  });
+
   it('reads a home as an https address, failing closed on anything else', () => {
     expect(() => community({ sede: 'https://vic.numinia.com' })).toThrow(/expected a mapping/);
     expect(() => community({ sede: { href: 'http://vic.numinia.com' } })).toThrow(/https address/);
     expect(() => community({ sede: { href: 'https://' } })).toThrow(/https address/);
     expect(() => community({ sede: {} })).toThrow(/"href"/);
     expect(community().sede).toBeUndefined();
-  });
-
-  it('reads the worlds of a community as fleet ids, each once, with a name only when it gives one', () => {
-    expect(community().worlds).toEqual([]);
-    expect(
-      community({ worlds: ['p2', { world: 'lemuria-academy', name: 'Lemuria Academy' }] }).worlds,
-    ).toEqual([
-      { world: 'p2', name: undefined },
-      { world: 'lemuria-academy', name: { en: 'Lemuria Academy', es: 'Lemuria Academy' } },
-    ]);
-    expect(
-      community({ worlds: [{ world: 'vic', name: { en: 'The Hall', es: 'La Sala' } }] }).worlds[0]
-        ?.name,
-    ).toEqual({ en: 'The Hall', es: 'La Sala' });
-    expect(() => community({ worlds: 'vic' })).toThrow(/must be a list/);
-    expect(() => community({ worlds: [7] })).toThrow(/expected a mapping/);
-    expect(() => community({ worlds: [{ name: 'x' }] })).toThrow(/"world"/);
-    expect(() => community({ worlds: ['VIC Hall'] })).toThrow(/fleet id/);
-    expect(() => community({ worlds: ['vic', { world: 'vic' }] })).toThrow(/listed twice/);
-  });
-
-  it('gives each world to one community only, and writes no address in the register for them', () => {
-    const owners = new Map<string, string>();
-    for (const entry of REGISTER) {
-      for (const { world } of entry.worlds) {
-        expect(
-          owners.get(world),
-          `${world} is listed by ${owners.get(world)} and ${entry.id}`,
-        ).toBe(undefined);
-        owners.set(world, entry.id);
-      }
-      if (entry.sede?.world !== undefined)
-        expect(entry.worlds.map((w) => w.world)).not.toContain(entry.sede.world);
-    }
-    expect([...owners].sort()).toEqual([
-      ['active-inference-ecosystem', 'active-inference'],
-      ['active-inference-symposium', 'active-inference'],
-      ['age-of-ai', 'adigital'],
-      ['arcasiles', 'arcasiles'],
-      ['backfund', 'backfund'],
-      ['commit-conf', 'commit-conf'],
-      ['cps', 'cps'],
-      ['fundacion-veron', 'fundacion-veron'],
-      ['lemuria-academy', 'active-inference'],
-      ['mad-tech-campus', 'mad-tech-campus'],
-      ['merge', 'merge'],
-      ['p1', 'p1'],
-      ['portfolio', 'numen-games'],
-      ['reset', 'reset'],
-      ['tetuan-valley', 'tetuan-valley'],
-    ]);
   });
 
   it('counts people only in homes of the fleet, which answer a public /status', () => {

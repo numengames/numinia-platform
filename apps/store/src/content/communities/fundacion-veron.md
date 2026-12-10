@@ -43,13 +43,45 @@ people:
     aliadas, y la Asociación de Amigos de la Escuela del Vidrio, que gobierna
     la escuela en Honduras. Los donantes se encuentran en su desayuno anual
     CAFECITO.
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://fundacion-veron.numinia.com/
+  world: fundacion-veron
 image:
   src: /images/communities/fundacion-veron.webp
   alt:
     en: An alchemist’s workshop glowing amber
     es: Un taller de alquimista que brilla en ámbar
-# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
-# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
-worlds:
-  - fundacion-veron
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Memoria anual 2024 de la Asociación de Amigos de la Escuela del Vidrio"
+    href: "https://www.escueladelvidrio.org/wp-content/uploads/2025/10/Memoria-Anual-AAEV-2024.pdf"
+    kind: "informe"
+    year: 2024
+  - title: "Memoria anual 2023 de la Asociación de Amigos de la Escuela del Vidrio"
+    href: "https://www.escueladelvidrio.org/wp-content/uploads/2024/05/AAEV-2023-Annual-Report.pdf"
+    kind: "informe"
+    year: 2023
+  - title: "Memoria anual 2022 de la Asociación de Amigos de la Escuela del Vidrio"
+    href: "https://www.escueladelvidrio.org/wp-content/uploads/2023/05/2022-Annual-Report-AEV.pdf"
+    kind: "informe"
+    year: 2022
+  - title: "Memoria anual 2021 de la Asociación de Amigos de la Escuela del Vidrio"
+    href: "https://www.escueladelvidrio.org/wp-content/uploads/2023/05/2021-Annual-Report-AEV.pdf"
+    kind: "informe"
+    year: 2021
+  - title: "Memoria anual 2020 de la Asociación de Amigos de la Escuela del Vidrio"
+    href: "https://www.escueladelvidrio.org/wp-content/uploads/2023/05/REPORT-AEV-2020-ENG.pdf"
+    kind: "informe"
+    year: 2020
+  - title: "Memoria anual 2019 de la Asociación de Amigos de la Escuela del Vidrio"
+    href: "https://www.escueladelvidrio.org/wp-content/uploads/2023/05/Memoria-AEV-2019.pdf"
+    kind: "informe"
+    year: 2019
+  - title: "Memoria anual 2018 de la Asociación de Amigos de la Escuela del Vidrio"
+    href: "https://www.escueladelvidrio.org/wp-content/uploads/2023/05/2018-School-of-Glass-Report.pdf"
+    kind: "informe"
+    year: 2018
+# local-data:end
 ---

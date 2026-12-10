@@ -1,9 +1,14 @@
 /**
  * Card t_371c917d (2026-10-18) in a real browser against the built site:
- * while a community has no titular yet, an Oracle adds themself as its
- * titular and first member in one step from its page, and renames the
- * card (and fills in its summary) — both persist past a reload and the
- * public page shows the edited name and summary to anyone.
+ * an Oracle holds a community that has no owner yet and is listed as its
+ * first member, and renames the card (and fills in its summary) — both
+ * persist past a reload and the public page shows the edited name and
+ * summary to anyone.
+ *
+ * The local line took the Oracle's own panel off the cover (5ed33ab8: «nobody
+ * is asked whether a community is theirs»): the house names itself the owner
+ * for the time being with its act (POST /api/admin/community-stand-in), and
+ * the name and summary are edited in the cover's own «Editar» form.
  *
  * Like e2e/community-requests.spec.ts it starts the built server a second
  * time, on a free port, with throwaway secrets, and mints the cookie with
@@ -105,41 +110,42 @@ const members = (community: string, prefix = '/es') =>
 
 test.describe.configure({ mode: 'serial' });
 
+/** The house names itself the owner of a community for the time being, as its desk act does. */
+async function holdForTheTimeBeing(
+  context: BrowserContext,
+  community: string,
+  name: string,
+): Promise<void> {
+  await signIn(context, HOUSE, 'oracle');
+  const named = await context.request.post(`${origin}/api/admin/community-stand-in`, {
+    data: { community, wallet: HOUSE, name },
+  });
+  expect(named.status()).toBe(200);
+}
+
 test.describe('the Oracle on a community with no titular yet', () => {
-  test('the strip shows no Oracle panel to a visitor, or to a signed-in nomad', async ({
+  test('the cover shows no Oracle panel to a visitor, a signed-in nomad or an Oracle', async ({
     page,
     context,
   }) => {
     await page.goto(communityPage(COMMUNITY));
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('[data-oracle-panel]')).toBeHidden();
+    await expect(page.locator('[data-oracle-panel]')).toHaveCount(0);
     await signIn(context, `0x${'ab'.repeat(20)}`, 'nomad');
     await page.goto(communityPage(COMMUNITY));
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('[data-oracle-panel]')).toBeHidden();
-  });
-
-  test('an Oracle sees the panel and adds themself as titular in one step', async ({
-    page,
-    context,
-  }) => {
+    await expect(page.locator('[data-oracle-panel]')).toHaveCount(0);
     await signIn(context, HOUSE, 'oracle');
     await page.goto(communityPage(COMMUNITY));
-    const panel = page.locator('[data-oracle-panel]');
-    await expect(panel).toBeVisible();
-    await panel.locator('[data-oracle-join]').click();
-    await expect(panel.locator('[data-oracle-join-said]')).toContainText(
-      'Ya eres superadministrador y primer miembro.',
-    );
-    // Added: the panel's own join action no longer shows (the community has a titular now).
-    await expect(panel).toBeHidden();
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('[data-oracle-panel]')).toHaveCount(0);
   });
 
-  test('the Oracle is listed as the first — and only — member, as Titular', async ({
+  test('the Oracle is listed as the first — and only — member, as Superadministrador', async ({
     page,
     context,
   }) => {
-    await signIn(context, HOUSE, 'oracle');
+    await holdForTheTimeBeing(context, COMMUNITY, 'Vic');
     await page.goto(members(COMMUNITY));
     const rows = page.locator('[data-person]');
     await expect(rows).toHaveCount(1);
@@ -150,19 +156,21 @@ test.describe('the Oracle on a community with no titular yet', () => {
 });
 
 test.describe('the Oracle renames a community’s card and fills in its summary', () => {
-  test('saved from the page, the new name and summary show to anyone, past a reload', async ({
+  test('saved from the cover’s «Editar», the new name and summary show to anyone, past a reload', async ({
     page,
     context,
   }) => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(communityPage('trgcon'));
-    const panel = page.locator('[data-oracle-panel]');
-    await expect(panel).toBeVisible();
-    const form = panel.locator('[data-oracle-fields]');
-    await form.locator('#oraculo-nombre').fill('TRG Con, la de verdad');
-    await form.locator('#oraculo-resumen').fill('El encuentro anual de la comunidad, editado.');
-    await form.locator('[data-oracle-fields-save]').click();
-    await expect(form.locator('[data-oracle-fields-said]')).toContainText('Guardado.');
+    const edit = page.locator('[data-face-edit]');
+    await expect(edit).toBeVisible();
+    await edit.click();
+    await page.locator('[data-face-control="name"]').fill('TRG Con, la de verdad');
+    await page
+      .locator('[data-face-control="summary-es"]')
+      .fill('El encuentro anual de la comunidad, editado.');
+    await page.locator('[data-metric="community-face-save"]').click();
+    await expect(page.locator('[data-face-control]')).toHaveCount(0);
     await expect(page.locator('h1[data-community-field="name"]')).toHaveText(
       'TRG Con, la de verdad',
     );

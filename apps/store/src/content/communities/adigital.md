@@ -40,14 +40,53 @@ people:
     ciudades.
 # Prepared, not published: the house asks the community first.
 visibility: house
+# Its world: Age of AI, rebuilt from its first version (Pablo, 2026-12-04). Address provisional
+# until it is in the fleet.
+sede:
+  href: https://age-of-ai.numinia.com/
+  world: age-of-ai
+  name: Age of AI
 image:
   src: /images/communities/adigital.webp
   alt:
     en: A historical society building in sea-green light
     es: Un edificio de sociedad histórica en luz verdemar
-# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
-# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
-worlds:
-  - world: age-of-ai
-    name: Age of AI
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Economía digital en España 2026"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "informe"
+    year: 2026
+  - title: "IA y gestión del cambio en las organizaciones"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "estudio"
+  - title: "Estudio de Mercado CEX 2024"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "estudio"
+    year: 2024
+  - title: "Sandboxes in artificial intelligence and other strategic technologies"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "estudio"
+  - title: "Digitalización sostenible: medición y gestión de emisiones de CO₂ en la economía digital"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "informe"
+  - title: "Propuesta para impulsar la simplificación normativa en la agenda digital de la UE"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "posicionamiento"
+  - title: "Plan Nacional de Escalabilidad"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "informe"
+  - title: "Guía para marketplaces sobre el Reglamento de Servicios Digitales (DSA)"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "guía legal"
+    year: 2024
+  - title: "Informe Black Friday 2024"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "informe"
+    year: 2024
+  - title: "European E-commerce Report 2024"
+    href: "https://www.adigital.org/publicaciones/"
+    kind: "informe"
+    year: 2024
+# local-data:end
 ---

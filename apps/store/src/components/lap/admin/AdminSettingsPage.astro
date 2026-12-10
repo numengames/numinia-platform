@@ -1,0 +1,112 @@
+---
+/**
+ * «Ajustes de la plataforma»: the platform's own pieces, apart from a community's
+ * (its panel) and an account's (yours). Today the door: whether the platform asks to
+ * sign in. Off, on a machine that runs one community, whoever opens it there is its
+ * owner. The page is static; the endpoint behind it answers an Oracle only.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import LapShell from '../LapShell.astro';
+import '../../panel/panel.css';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+---
+
+<LapShell locale={locale} current="admin-settings" title="Ajustes de la plataforma — Numinia" description="Las piezas de la plataforma entera.">
+  <header class="cabecera">
+    <h1>Ajustes de la plataforma</h1>
+    <p class="intro">
+      Las piezas de la plataforma entera. Las de cada comunidad están en los ajustes de la comunidad; las tuyas, en los
+      de tu cuenta.
+    </p>
+  </header>
+  <p class="aviso" data-platform-refused hidden>Solo el Oráculo ve y cambia los ajustes de la plataforma.</p>
+  <section class="tarjeta ajustes-tarjeta" aria-labelledby="platform-pieces-t" data-platform-settings hidden>
+    <h2 class="ajustes-h2" id="platform-pieces-t">Piezas de la plataforma</h2>
+    <ul class="ajustes-piezas">
+      <li class="ajustes-pieza" data-settings-piece="login" data-on="true">
+        <span class="ajustes-pieza-cuerpo">
+          <b>Entrar con cuenta</b>
+          <span data-door-says>Encendida: hay que entrar para operar.</span>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked="true"
+          aria-label="Entrar con cuenta"
+          class="gente-interruptor"
+          data-door-switch
+          data-metric="platform-settings-login"></button>
+      </li>
+    </ul>
+  </section>
+</LapShell>
+
+<script>
+  const card = document.querySelector<HTMLElement>('[data-platform-settings]');
+  const refused = document.querySelector<HTMLElement>('[data-platform-refused]');
+  const row = card?.querySelector<HTMLElement>('[data-settings-piece="login"]');
+  const button = card?.querySelector<HTMLButtonElement>('[data-door-switch]');
+  const says = card?.querySelector<HTMLElement>('[data-door-says]');
+  interface Door {
+    solo: string | null;
+    signIn: boolean;
+  }
+  const draw = (door: Door) => {
+    if (!card || !row || !button || !says) return;
+    card.hidden = false;
+    row.dataset['on'] = String(door.signIn);
+    button.setAttribute('aria-checked', String(door.signIn));
+    button.disabled = door.solo === null;
+    says.textContent =
+      door.solo === null
+        ? 'Siempre encendida: la plataforma abierta a todos pide entrar.'
+        : door.signIn
+          ? 'Encendida: hay que entrar para operar.'
+          : 'Apagada: quien abre la plataforma en este ordenador entra ya como su dueño.';
+  };
+  fetch('/api/admin/platform-settings', { headers: { accept: 'application/json' } })
+    .then((response) => (response.ok ? (response.json() as Promise<Door>) : null))
+    .then((door) => {
+      if (door) draw(door);
+      else if (refused) refused.hidden = false;
+    })
+    .catch(() => undefined);
+  button?.addEventListener('click', () => {
+    const signIn = button.getAttribute('aria-checked') !== 'true';
+    button.disabled = true;
+    fetch('/api/admin/platform-settings', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ signIn }),
+    })
+      .then((response) => (response.ok ? (response.json() as Promise<Door>) : null))
+      .then((door) => {
+        if (door) draw(door);
+        else button.disabled = false;
+      })
+      .catch(() => (button.disabled = false));
+  });
+</script>
+
+<style>
+  .cabecera {
+    margin-bottom: var(--s5);
+  }
+  h1 {
+    font-size: 2.074rem;
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    margin: 0 0 var(--s2);
+  }
+  .intro {
+    color: var(--texto-2);
+    max-width: 65ch;
+    line-height: 1.55;
+    margin: 0;
+  }
+</style>

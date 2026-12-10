@@ -68,19 +68,19 @@ export const NOTIFICATIONS_UI: Readonly<Record<SupportedLocale, NotificationsMes
   es: {
     title: 'Avisos',
     description:
-      'Lo que te toca: encuentros a los que vas, gente en tus sedes, peticiones que decidir.',
+      'Lo que te toca: encuentros a los que vas, gente en tus mundos, peticiones que decidir.',
     lead: 'Lo que te toca, y solo lo que elegiste. Sin números rojos: la barra enseña un punto cuando hay algo nuevo, y ya.',
-    chips: { all: 'Todo', encounter: 'Encuentros', world: 'Sedes', community: 'Comunidades' },
+    chips: { all: 'Todo', encounter: 'Encuentros', world: 'Mundos', community: 'Comunidades' },
     chipsLabel: 'Qué avisos ver',
     listLabel: 'Tus avisos',
     empty: {
       title: 'Estás al día',
-      text: 'Lo que te toque — un encuentro al que vas, gente en una sede tuya, una petición que decidir — aparecerá aquí.',
+      text: 'Lo que te toque — un encuentro al que vas, gente en un mundo tuyo, una petición que decidir — aparecerá aquí.',
     },
     failed: 'No se han podido leer tus avisos.',
     retry: 'Volver a intentar',
     actions: { calendar: 'A mi calendario', enter: 'Entrar', accept: 'Aceptar', later: 'Ahora no' },
-    kinds: { encounter: 'Encuentro', world: 'Sede', community: 'Comunidad' },
+    kinds: { encounter: 'Encuentro', world: 'Mundo', community: 'Comunidad' },
     acceptedNow: 'Aceptada.',
     acceptFailed: 'No se ha podido aceptar. Vuelve a intentarlo.',
     words: {

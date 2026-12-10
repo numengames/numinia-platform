@@ -1,0 +1,420 @@
+---
+/**
+ * A community's archive in numinia.org's page shapes (story C1): the home «The
+ * archive, by section.», a document, a series' index and a book, drawn from the
+ * files of the community's repository (lib/archive-repo.ts), under the same
+ * `.suma` design and bar as the transplanted Numen Games archive.
+ *
+ * The classes are numinia.org's own (its stylesheet reaches them: the one the
+ * Numen Games transplant ships, scoped under `.suma`); the toolbar is the
+ * transplant's (Listen, Copy, Download, the source), pointed at this page. A
+ * few rules numinia.org scopes to its own pages live in styles/suma-repo.css.
+ *
+ * Prerendered: the texts come from the fetched repositories (or the committed
+ * snapshot) at build, so the Worker carries none of them.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArchiveBar from './ArchiveBar.astro';
+import { repoArchive } from './repo-source';
+import { transplantOf } from './transplant-source';
+import { CHROME_HOME, measureWayfinder, repoBar } from '../../lib/archive-bar';
+import { demoteHeadings, forgeFile, leadOf, pageHref, resolveDocLink } from '../../lib/archive-repo';
+import {
+  pageAt,
+  scopeOf,
+  sourcePath,
+  titleOf,
+  toolbarChunk,
+  toolbarFor,
+  twinHref,
+  twinOf,
+  wayfinderOf,
+} from '../../lib/archive-repo-page';
+import { renderArchive } from '../../lib/archive-render';
+import { rewritePage, stylesheetsOf } from '../../lib/archive-site';
+import type { Community } from '../../lib/communities';
+import '../../styles/suma.css';
+
+interface Props {
+  community: Community;
+  /** The page's address under the archive: `''` is the home. */
+  slug: string;
+}
+
+/** The page of the transplant whose toolbar and stylesheets every archive page borrows. */
+const MODEL = '/principles/pri-001-welcome-to-numinia';
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+
+const { community, slug } = Astro.props;
+const archive = repoArchive(community.id, community.name);
+if (archive === null) throw new Error(`${community.id} keeps no repository archive.`);
+const page = pageAt(archive, slug);
+if (page === undefined) throw new Error(`The archive of ${community.id} has no page "${slug}".`);
+
+const chrome = await transplantOf(CHROME_HOME);
+const model = chrome?.site.pages.get(MODEL);
+if (chrome === null || model === undefined) {
+  throw new Error(`The shared archive chrome (${CHROME_HOME}, ${MODEL}) is not in the transplant.`);
+}
+// Every kind of page borrows the styles of its numinia.org counterpart: the home, a series, a document, a book.
+const styles = [
+  ...new Set(
+    ['/', MODEL, '/principles', '/brand'].flatMap((address) => {
+      const built = chrome.site.pages.get(address);
+      return built === undefined ? [] : stylesheetsOf(chrome.site, built);
+    }),
+  ),
+];
+// The home's own styles are scoped by a hash the build gives its elements: read it off numinia.org's home.
+const front = chrome.site.pages.get('/');
+const scope = scopeOf(front === undefined ? '' : await chrome.html(front.file));
+const chunk = toolbarChunk(rewritePage(chrome.site, await chrome.html(model.file)));
+if (chunk === undefined) throw new Error('The transplant has no document toolbar to borrow.');
+
+const twin = twinOf(archive, page);
+const path = sourcePath(archive, page);
+const toolbar = toolbarFor(chunk, {
+  mdUrl: twinHref(archive, page),
+  file: twin.file,
+  forgeUrl: path === undefined ? undefined : forgeFile(archive.source, path),
+});
+const wayScope = scopeOf(await chrome.wayfinder(model.wayfinder));
+const wayfinder = measureWayfinder(wayfinderOf(archive, page, wayScope), pageHref(community.id, ''));
+const bar = repoBar(community.id, page.kind === 'home' ? 'home' : 'page');
+const href = (to: string) => pageHref(community.id, to);
+const html = (markdown: string, from: string) =>
+  renderArchive(markdown, (to) => resolveDocLink(archive, to, from));
+const title = titleOf(archive, page);
+const description =
+  page.kind === 'home'
+    ? archive.lead
+    : page.kind === 'document'
+      ? leadOf(page.doc.markdown)
+      : page.kind === 'series'
+        ? page.series.line
+        : page.book.line;
+const homeCount = archive.total;
+---
+
+<BaseLayout
+  locale="es"
+  title={page.kind === 'home' ? `${archive.name} — Archivo · Numinia` : `${title} · ${archive.name} — Numinia`}
+  description={description === '' ? undefined : description}
+  wide
+  crumb={page.kind === 'home' ? undefined : title}
+>
+  {styles.map((url) => <link slot="head" rel="stylesheet" href={url} />)}
+  {/* The archive's content is written in English: lang says so, and the browser's translator reads it. */}
+  <div class="suma suma-repo" lang="en" data-suma={community.id}>
+    <ArchiveBar bar={bar} wayfinder={wayfinder} />
+    <div id="suma-main">
+      {
+        page.kind === 'home' && (
+          <>
+            <section class="pb-8 pt-14 sm:pt-20">
+              <div class="mx-auto max-w-[1100px] px-6">
+                <span class="mb-3 inline-block font-mono text-[0.7rem] font-medium uppercase tracking-[0.25em] text-accent">
+                  {archive.name}
+                </span>
+                <h1 class="font-display text-4xl tracking-tight text-foreground sm:text-5xl">
+                  The archive, by section.
+                </h1>
+                {archive.lead !== '' && (
+                  <p class="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+                    {archive.lead}
+                  </p>
+                )}
+                <p class="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+                  {homeCount} {homeCount === 1 ? 'record' : 'records'} in the {archive.name} repository,
+                  each one a file anyone can read. Any address plus{' '}
+                  <code class="font-mono text-sm text-foreground">.md</code> gives the file behind the page.
+                </p>
+                <div class="mt-6 flex flex-wrap gap-2">
+                  {archive.books[0] && (
+                    <a
+                      href={href(archive.books[0].slug)}
+                      class="pill" {...scope}
+                      data-metric="archive-home-pill"
+                    >
+                      {archive.books[0].title} — read it end to end →
+                    </a>
+                  )}
+                  <a
+                    href={forgeFile(archive.source, '')}
+                    class="pill" {...scope}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-metric="archive-home-pill"
+                  >
+                    The repository in the forge →
+                  </a>
+                </div>
+                <div class="mt-6">
+                  <Fragment set:html={toolbar} />
+                </div>
+              </div>
+            </section>
+            <section id="books" class="pb-10" aria-label="Books">
+              <div class="mx-auto max-w-[1100px] px-6">
+                <h2 class="font-display text-2xl tracking-tight text-foreground sm:text-3xl">Books</h2>
+                <p class="mt-2 mb-5 max-w-2xl text-base leading-relaxed text-muted-foreground">
+                  The archive gathered to read end to end. Every word is read from the records below; a book writes nothing of its own.
+                </p>
+                {archive.books.length === 0 ? (
+                  <p class="text-sm text-muted-foreground">
+                    No book yet: a book is the canon, or the documents whose header says <code class="font-mono text-foreground">book: name</code>.
+                  </p>
+                ) : (
+                  <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {archive.books.map((book) => (
+                      <li>
+                        <a href={href(book.slug)} class="book-card" {...scope} data-metric="archive-book">
+                          <span class="book-title" {...scope}>{book.title} →</span>
+                          <span class="book-line" {...scope}>{book.line}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+            <section class="pb-24">
+              <div class="mx-auto max-w-[1100px] px-6">
+                <nav class="mb-10 flex flex-wrap gap-2" aria-label="Sections">
+                  {archive.sections.map((section) => (
+                    <a href={`#${section.id}`} class="pill small" {...scope} data-metric="archive-home-section">
+                      {section.name} <span class="text-dim">{section.count}</span>
+                    </a>
+                  ))}
+                  <a href="#without-a-section" class="pill small todo" {...scope} data-metric="archive-home-section">
+                    Without a section <span class="text-dim">{archive.unplacedCount}</span>
+                  </a>
+                </nav>
+                {[
+                  ...archive.sections.map((section) => ({
+                    id: section.id,
+                    name: section.name,
+                    line: section.line,
+                    count: section.count,
+                    groups: section.groups,
+                    empty: 'No records in this section yet.',
+                  })),
+                  {
+                    id: 'without-a-section',
+                    name: 'Without a section',
+                    line: 'Records no section claims yet: shown here, not hidden.',
+                    count: archive.unplacedCount,
+                    groups: archive.unplaced,
+                    empty: 'Every record has a section.',
+                  },
+                ].map((block) => (
+                  <section
+                    id={block.id}
+                    {...scope}
+                    class="fd-section border-t border-border/60 py-10 grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]"
+                  >
+                    <div>
+                      <h2 class="font-display text-2xl tracking-tight text-foreground sm:text-3xl">
+                        <a href={`#${block.id}`} class="hover:text-accent transition-colors">
+                          {block.name}
+                        </a>
+                      </h2>
+                      <p class="mt-2 text-base leading-relaxed text-muted-foreground">{block.line}</p>
+                      <p class="mt-3 font-mono text-[0.65rem] uppercase tracking-[0.2em] text-dim">
+                        <span class="text-foreground">{block.count}</span>{' '}
+                        {block.count === 1 ? 'record' : 'records'}
+                      </p>
+                    </div>
+                    <div>
+                      {block.groups.length === 0 ? (
+                        <p class="text-sm italic text-muted-foreground">{block.empty}</p>
+                      ) : (
+                        block.groups.map((group) => (
+                          <div class="mb-6 last:mb-0">
+                            <h3 class="mb-2 font-mono text-[0.65rem] uppercase tracking-[0.2em] text-accent">
+                              {group.href ? (
+                                <a href={group.href} data-metric="archive-home-series">
+                                  {group.label}
+                                </a>
+                              ) : (
+                                group.label
+                              )}
+                            </h3>
+                            <ul class="fd-records" {...scope}>
+                              {group.records.map((record) => (
+                                <li class="break-inside-avoid border-b border-border/40 py-1.5 text-sm leading-snug">
+                                  <a
+                                    href={record.href}
+                                    class="text-foreground hover:text-accent transition-colors"
+                                    data-metric="archive-record"
+                                  >
+                                    {record.title}
+                                  </a>
+                                  {record.docId && (
+                                    <span class="ml-2 font-mono text-[0.65rem] text-dim">{record.docId}</span>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            </section>
+          </>
+        )
+      }
+      {
+        page.kind === 'document' && (
+          <section class="pb-20 pt-16">
+            <div class="mx-auto max-w-[800px] px-6">
+              <div class="flex flex-wrap items-center gap-2 mb-4">
+                {page.doc.series !== '' && (
+                  <a
+                    href={href(page.doc.series)}
+                    class="font-mono text-[0.65rem] text-accent"
+                    data-metric="archive-doc-series"
+                  >
+                    {archive.series.find((entry) => entry.slug === page.doc.series)?.label}
+                  </a>
+                )}
+                {page.doc.id && <span class="font-mono text-[0.65rem] text-dim">{page.doc.id}</span>}
+                {page.doc.status && (
+                  <span class="inline-flex rounded-full border border-border bg-card px-2.5 py-0.5 font-mono text-[0.6rem] text-muted-foreground">
+                    {page.doc.status}
+                  </span>
+                )}
+                {page.doc.version && (
+                  <span class="font-mono text-[0.6rem] text-dim">v{page.doc.version.replace(/^v/i, '')}</span>
+                )}
+                {page.doc.updated && <span class="font-mono text-[0.6rem] text-dim">{page.doc.updated}</span>}
+                {page.doc.license && <span class="font-mono text-[0.6rem] text-dim">{page.doc.license}</span>}
+              </div>
+              <h1 class="font-display text-3xl sm:text-4xl text-foreground mb-8">{page.doc.title}</h1>
+              <Fragment set:html={toolbar} />
+              <article class="mission-md rounded-[8px] border border-border bg-card p-6 sm:p-8">
+                <Fragment set:html={html(page.doc.markdown, page.doc.path)} />
+              </article>
+            </div>
+          </section>
+        )
+      }
+      {
+        page.kind === 'series' && (
+          <>
+            <section class="pb-12 pt-16 sm:pt-24">
+              <div class="mx-auto max-w-[1100px] px-6">
+                <span class="mb-4 inline-block font-mono text-[0.7rem] font-medium uppercase tracking-[0.25em] text-accent">
+                  {page.series.section ?? archive.name}
+                </span>
+                <h1 class="font-display text-4xl tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+                  {page.series.label}
+                </h1>
+                <p class="mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground">
+                  {page.series.line}
+                </p>
+              </div>
+            </section>
+            <section class="pb-24">
+              <div class="mx-auto max-w-[800px] px-6 space-y-10">
+                <Fragment set:html={toolbar} />
+                <div class="space-y-2 scroll-mt-32">
+                  {page.series.docs.map((doc) => (
+                    <a
+                      href={href(doc.slug)}
+                      class="block rounded-[8px] border border-border bg-card px-4 py-3 hover:bg-card-hover transition-colors"
+                      data-metric="archive-record"
+                    >
+                      <span class="block text-sm text-foreground leading-snug">{doc.title}</span>
+                      {leadOf(doc.markdown) !== '' && (
+                        <span class="block mt-1 text-sm leading-snug text-muted-foreground">
+                          {leadOf(doc.markdown).slice(0, 160)}
+                        </span>
+                      )}
+                      <div class="flex flex-wrap items-center gap-3 mt-1.5">
+                        {doc.id && <span class="font-mono text-[0.65rem] text-accent">{doc.id}</span>}
+                        {doc.updated && <span class="font-mono text-[0.6rem] text-dim">{doc.updated}</span>}
+                        {doc.status && (
+                          <span class="font-mono text-[0.6rem] uppercase tracking-widest text-green">
+                            {doc.status}
+                          </span>
+                        )}
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </>
+        )
+      }
+      {
+        page.kind === 'book' && (
+          <>
+            <section class="pb-12 pt-16 sm:pt-24">
+              <div class="mx-auto max-w-[1100px] px-6">
+                <span class="mb-4 inline-block font-mono text-[0.7rem] font-medium uppercase tracking-[0.25em] text-accent">
+                  {archive.name}
+                </span>
+                <h1 class="font-display text-4xl tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+                  {page.book.title}
+                </h1>
+                <p class="mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground">
+                  {page.book.line}
+                </p>
+              </div>
+            </section>
+            <section class="pb-24">
+              <div class="mx-auto max-w-[800px] px-6">
+                <div class="mb-8">
+                  <Fragment set:html={toolbar} />
+                </div>
+                <nav aria-label="Chapters" class="mb-12 rounded-[8px] border border-border bg-card p-5">
+                  <div class="font-mono text-[0.6rem] uppercase tracking-[0.15em] text-dim mb-3">Chapters</div>
+                  <ol class="space-y-1 text-sm">
+                    {page.book.docs.map((doc, at) => (
+                      <li>
+                        <a
+                          href={`#${doc.slug.replace(/\//g, '-')}`}
+                          class="text-foreground hover:text-accent"
+                          data-metric="archive-chapter"
+                        >
+                          <span class="font-mono text-dim mr-2">{ROMAN[at + 1] ?? at + 1}</span>
+                          {doc.title}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+                {page.book.docs.map((doc, at) => (
+                  <section id={doc.slug.replace(/\//g, '-')} class="mb-16 scroll-mt-24">
+                    <div class="font-mono text-[0.6rem] uppercase tracking-[0.15em] text-accent mb-1">
+                      Chapter {ROMAN[at + 1] ?? at + 1}
+                    </div>
+                    <h2 class="font-display text-3xl text-foreground">{doc.title}</h2>
+                    <article class="mission-md book-part mb-6 mt-4 rounded-[8px] border border-border bg-card p-6 sm:p-8">
+                      <p class="font-mono text-[0.6rem] uppercase tracking-[0.15em] text-dim mb-4">
+                        From{' '}
+                        <a
+                          href={href(doc.slug)}
+                          class="text-accent underline underline-offset-2"
+                          data-metric="archive-chapter-source"
+                        >
+                          {doc.title}
+                        </a>
+                      </p>
+                      <Fragment set:html={html(demoteHeadings(doc.markdown, 1), doc.path)} />
+                    </article>
+                  </section>
+                ))}
+              </div>
+            </section>
+          </>
+        )
+      }
+    </div>
+  </div>
+</BaseLayout>

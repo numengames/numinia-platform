@@ -13,7 +13,7 @@ Feature: Three pillars (MISSION-004)
     Given the store application has been built
     Then every page carries the strip, the menu's search, its door and its language
     And every page strip, menu and phone bar carry their places
-    And every page footer names the three sister sites and no social links
+    And every page footer is signed by Numen Games and carries no social links
 
   Scenario: The pillar sections exist in every locale
     Given the store application has been built

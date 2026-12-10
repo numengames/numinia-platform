@@ -1,0 +1,1 @@
+- NEW — A community can now show its mark in 3D: the sphere on its cover turns the model slowly (a `model:` line in its file points to it). Numen Games opens with its Khepri. It loads only when the sphere is in view, stays still if you ask your device for less motion, and without 3D the flat picture stays.

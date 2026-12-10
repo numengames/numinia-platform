@@ -1,0 +1,2 @@
+- FIX — A community's cover shows one path at its head, not the shell's crumb above its own.
+- FIX — Numen Games' kind reads «Estudio de juegos»; «Fundó la ciudad» stays as its one chip.

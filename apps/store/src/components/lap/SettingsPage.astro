@@ -1,34 +1,21 @@
 ---
 /**
- * Your settings, ONE page read top to bottom — no tabs, no side navigation:
- * «Cómo te ven los demás» (the name and avatar you publish, with «Así te ven»,
- * a live preview), your notices, your account (the address you came in with,
- * what your rank grants, the way out), privacy (what is kept, a file with it,
- * what deleting means today), and «Aspecto e idioma». Day/night and the
- * language are chosen here, each with «System» first: what the device says.
- * Controls follow §9.8: segmented controls and capsule switches, the chosen
- * one dressed in ink.
+ * Your settings, one page read top to bottom (2026-12-02; the three tabs hid
+ * two of three small blocks): «Cómo te ven los demás» (the name and avatar
+ * you publish, with how it looks), your notices, your account (the address
+ * you came in with and the way out) and privacy (what is kept, a file with
+ * it, and what deleting means today). Day/night and the language
+ * are chosen here (2026-12-02), each with «System» first: what the device
+ * says, and — when it says nothing — night and English. The menu's foot
+ * keeps one small language control for whoever has no session.
+ * The rank lives in your summary.
  */
-import {
-  PERMISSION_GROUPS,
-  PERMISSIONS,
-  RANK_DEFINITIONS,
-  resolvePermissions,
-  type SupportedLocale,
-} from '@numinia/domain';
-import { APP_SHELL_UI } from '../../i18n/app-shell';
-import { LAP_UI } from '../../i18n/lap';
-import { CHROME_MESSAGES } from '../../i18n/messages';
+import type { SupportedLocale } from '@numinia/domain';
 import { SETTINGS_UI } from '../../i18n/settings';
-import {
-  NOTIFICATIONS_PATH,
-  SETTINGS_PATH,
-  localeHref,
-  signInHref,
-  signOutHref,
-} from '../../lib/app-nav';
-import { DEFAULT_HIDDEN, HIDEABLE_SECTIONS, isUnderConstruction } from '../../lib/lap-sections';
-import { CURRENT_VERSION } from '../../lib/updates';
+import { YOU_UI } from '../../i18n/you';
+import { NOTIFICATIONS_PATH, SETTINGS_PATH, localeHref, signInHref, signOutHref } from '../../lib/app-nav';
+import { APP_SHELL_UI } from '../../i18n/app-shell';
+import { CHROME_MESSAGES } from '../../i18n/messages';
 import Icon from '../chrome/Icon.astro';
 import LanguageMenu from '../chrome/LanguageMenu.astro';
 import LapShell from './LapShell.astro';
@@ -40,62 +27,77 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = SETTINGS_UI[locale];
-const lap = LAP_UI[locale];
+const you = YOU_UI[locale].settings;
 const shell = APP_SHELL_UI[locale];
 const chrome = CHROME_MESSAGES[locale];
-const prefix = locale === 'en' ? '' : `/${locale}`;
-
-/** Sections a citizen may hide from the rail (chrome preference, D17). */
-const HIDEABLE = HIDEABLE_SECTIONS;
-/** What a first visit finds off, named in the page's language («Códice, Portales, Botín y Estadísticas»). */
-const quietList = new Intl.ListFormat(locale === 'pt-br' ? 'pt-BR' : locale, {
-  type: 'conjunction',
-}).format(DEFAULT_HIDDEN.map((section) => lap.sections[section]));
-
-/** What the first rank opens (Nomad: signed in, STD-003), against all there are. */
-const nomadGrants = resolvePermissions('nomad');
 ---
 
-<LapShell locale={locale} current="settings" title={`${t.title} — LAP — Numinia`} description={t.intro}>
+<LapShell locale={locale} current="settings" title={`${t.title} — Numinia`} description={you.intro}>
   <article data-lap-settings>
     <h1>{t.title}</h1>
-    <p class="intro">{t.intro}</p>
+    <p class="intro">{you.intro}</p>
 
     <div class="cuerpo">
-      <!-- «Cómo te ven los demás» with its live «Así te ven»: only with a session (STD-053). -->
+      <!-- Only with a session: the name and the avatar you publish (STD-053). -->
       <ProfileNameSection locale={locale} />
 
-      <section id="avisos" aria-labelledby="s-notices">
-        <h2 id="s-notices">{t.noticesTitle}</h2>
-        <p class="texto">{t.noticesText}</p>
-        <a class="ir" href={localeHref(locale, NOTIFICATIONS_PATH)} data-metric="settings-notices-go">
-          <Icon name="arrow-right" size={16} />
-          {t.noticesLink}
-        </a>
+      <section aria-labelledby="s-look">
+        <h2 id="s-look">{you.lookTitle}</h2>
+        <p class="texto">{you.lookText}</p>
+        <div class="ajuste">
+          <h3 id="s-mode">{you.modeTitle}</h3>
+          <div class="seg" role="group" aria-labelledby="s-mode">
+            <button type="button" aria-pressed="false" data-mode-set="system" data-metric="settings-mode-system">
+              <Icon name="monitor" size={16} />{shell.system}
+            </button>
+            <button type="button" aria-pressed="false" data-mode-set="nocturno" data-metric="settings-mode-night">
+              <Icon name="moon-stars" size={16} />{shell.night}
+            </button>
+            <button type="button" aria-pressed="false" data-mode-set="diurno" data-metric="settings-mode-day">
+              <Icon name="sun" size={16} />{shell.day}
+            </button>
+          </div>
+        </div>
+        <div class="ajuste">
+          <h3 id="s-language">{you.languageTitle}</h3>
+          <div class="idiomas">
+            <div class="seg">
+              <button
+                type="button"
+                aria-pressed="false"
+                data-lang-system
+                data-base-path={SETTINGS_PATH}
+                data-metric="settings-language-system"
+              >
+                <Icon name="monitor" size={16} />{shell.system}
+              </button>
+            </div>
+            <LanguageMenu locale={locale} basePath={SETTINGS_PATH} label={chrome.languageSelector} />
+          </div>
+        </div>
       </section>
 
-      <section id="cuenta" aria-labelledby="s-account">
-        <h2 id="s-account">{t.accountTitle}</h2>
-        <!-- Session: the login lives here, contextual, never a wall (D16). -->
+      <section aria-labelledby="s-notices">
+        <h2 id="s-notices">{you.noticesTitle}</h2>
+        <p class="texto">{you.noticesText}</p>
+        <p class="texto ir">
+          <a href={localeHref(locale, NOTIFICATIONS_PATH)} data-metric="settings-notices-go">{t.noticesLink}</a>
+        </p>
+      </section>
+
+      <section aria-labelledby="s-account">
+        <h2 id="s-account">{you.accountTitle}</h2>
         <div class="tarjeta sesion" data-session-card>
           <p data-session-out>{t.signedOut}</p>
-          <p data-session-in hidden>{t.signedIn}</p>
+          <p data-session-in hidden>
+            {t.signedIn}
+          </p>
           <dl data-session-in hidden>
             <div>
-              <dt>{t.rank}</dt>
-              <dd>
-                {
-                  RANK_DEFINITIONS.map((rank) => (
-                    <span data-rank-name={rank.id} hidden>
-                      {rank.name[locale]}
-                    </span>
-                  ))
-                }
-              </dd>
-            </div>
-            <div>
               <dt>{t.address}</dt>
-              <dd class="mono" data-session-short>—</dd>
+              <dd class="mono" data-session-short>
+                —
+              </dd>
             </div>
           </dl>
           <div class="acciones">
@@ -118,216 +120,31 @@ const nomadGrants = resolvePermissions('nomad');
             </a>
           </div>
         </div>
-
-        <h3 id="s-permissions">{t.permissions}</h3>
-        <div class="tarjeta">
-          <p class="nota">{t.permissionsNote}</p>
-          <ol class="rangos" data-rank-ladder>
-            {
-              RANK_DEFINITIONS.map((rank, index) => (
-                <li data-rank-level={index} data-rank={rank.id}>
-                  <span class="mono nivel">{index}</span>
-                  <div>
-                    <p class="nombre">{rank.name[locale]}</p>
-                    <p class="grupo mono">{PERMISSION_GROUPS[index]?.toUpperCase()}</p>
-                  </div>
-                  <span
-                    class="pildora"
-                    data-estado="locked"
-                    data-granted={t.granted}
-                    data-locked={t.locked}
-                  >
-                    {t.locked}
-                  </span>
-                </li>
-              ))
-            }
-          </ol>
-          <p class="nota mono">
-            {nomadGrants.size}/{PERMISSIONS.length} · {[...nomadGrants].join(' · ')}
-          </p>
-        </div>
       </section>
 
-      <section id="privacidad" aria-labelledby="s-privacy">
-        <h2 id="s-privacy">{t.privacyTitle}</h2>
+      <section aria-labelledby="s-privacy">
+        <h2 id="s-privacy">{you.privacyTitle}</h2>
         <p class="texto">{t.dataNote}</p>
         <div class="descarga" data-session-in hidden>
-          <button
-            type="button"
-            class="btn btn-fantasma"
-            data-download-mine
-            data-metric="settings-download-data"
-          >
-            {t.download}
+          <button type="button" class="btn btn-fantasma" data-download-mine data-metric="settings-download-data">
+            {you.download}
           </button>
-          <p class="nota">{t.downloadNote}</p>
+          <p class="nota">{you.downloadNote}</p>
         </div>
-        <h3>{t.deleteTitle}</h3>
-        <p class="texto">{t.deleteText}</p>
-
-        <h3 id="s-about">{t.about}</h3>
-        <div class="tarjeta">
-          <dl class="acerca">
-            <div>
-              <dt>{t.version}</dt>
-              <dd class="mono">
-                <a href={`${prefix}/updates/`} data-metric="settings-version">{CURRENT_VERSION}</a>
-              </dd>
-            </div>
-            <div>
-              <dt>{t.designSystem}</dt>
-              <dd class="mono">Sistema de Diseño v5.0.0</dd>
-            </div>
-            <div>
-              <dt>{t.sourceData}</dt>
-              <dd class="mono">
-                <a
-                  href="https://github.com/PabloFMM/numinia-digital-goods-data"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-metric="settings-data-repo"
-                >
-                  numinia-digital-goods-data
-                </a>
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-
-      <section id="aspecto" aria-labelledby="s-look">
-        <h2 id="s-look">{t.lookTitle}</h2>
-        <p class="texto">{t.lookText}</p>
-        <div class="ajuste">
-          <h3 id="s-mode">{t.modeTitle}</h3>
-          <div class="seg" role="group" aria-labelledby="s-mode">
-            <button type="button" aria-pressed="false" data-mode-set="system" data-metric="settings-mode-system">
-              <Icon name="monitor" size={16} />{shell.system}
-            </button>
-            <button type="button" aria-pressed="false" data-mode-set="nocturno" data-metric="settings-mode-night">
-              <Icon name="moon-stars" size={16} />{shell.night}
-            </button>
-            <button type="button" aria-pressed="false" data-mode-set="diurno" data-metric="settings-mode-day">
-              <Icon name="sun" size={16} />{shell.day}
-            </button>
-          </div>
-        </div>
-        <div class="ajuste">
-          <h3 id="s-language">{t.languageTitle}</h3>
-          <div class="idiomas">
-            <div class="seg" role="group" aria-labelledby="s-language">
-              <button
-                type="button"
-                aria-pressed="false"
-                data-lang-system
-                data-base-path={SETTINGS_PATH}
-                data-metric="settings-language-system"
-              >
-                <Icon name="monitor" size={16} />{shell.system}
-              </button>
-            </div>
-            <LanguageMenu
-              locale={locale}
-              basePath={SETTINGS_PATH}
-              label={chrome.languageSelector}
-              settings
-            />
-          </div>
-        </div>
-        <div class="ajuste">
-          <h3 id="s-sidebar">{t.sidebar}</h3>
-          <div class="tarjeta">
-            <ul class="interruptores">
-              {
-                HIDEABLE.map((section) => (
-                  <li>
-                    <label>
-                      <span class="seccion">
-                        {lap.sections[section]}
-                        {isUnderConstruction(section) && (
-                          <span class="obra">
-                            <Icon name="crane-tower" size={14} />
-                            {lap.building.label}
-                          </span>
-                        )}
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={!DEFAULT_HIDDEN.includes(section)}
-                        data-section-toggle={section}
-                        data-metric="settings-section-toggle"
-                      />
-                      <span class="pista" aria-hidden="true" />
-                    </label>
-                  </li>
-                ))
-              }
-            </ul>
-            <p class="nota">{lap.quietPanel.replace('{list}', quietList)}</p>
-            <p class="nota">{t.sidebarNote}</p>
-          </div>
-        </div>
+        <h3>{you.deleteTitle}</h3>
+        <p class="texto">{you.deleteText}</p>
       </section>
     </div>
   </article>
 </LapShell>
 
 <script>
-  import {
-    LAP_HIDDEN_KEY,
-    hiddenSections,
-    isHideable,
-    storedValue,
-    withSection,
-  } from '../../lib/lap-sections';
-
-  /* Chrome preferences (D17: localStorage for chrome only). Without JS the
-     page still reads, it just cannot toggle (the switches then show the
-     default a first visit gets). Day/night is RailScript's (`data-mode-set`),
-     the language is language-choice.ts's (`data-lang-system`). */
-  const root = document.documentElement;
-  const HIDDEN_KEY = LAP_HIDDEN_KEY;
-  const readStored = (): string | null => {
-    try {
-      return localStorage.getItem(HIDDEN_KEY);
-    } catch {
-      return null;
-    }
-  };
-  /* Nothing stored = never chose: the quiet default. Any switch moved is
-     stored as the person's choice — an empty value shows everything — and
-     wins over the default from then on (lib/lap-sections.ts). */
-  let hidden = hiddenSections(readStored());
-  for (const input of document.querySelectorAll<HTMLInputElement>('[data-section-toggle]')) {
-    const section = input.dataset['sectionToggle'];
-    if (!isHideable(section)) continue;
-    input.checked = !hidden.includes(section);
-    input.addEventListener('change', () => {
-      hidden = withSection(hidden, section, input.checked);
-      try {
-        localStorage.setItem(HIDDEN_KEY, storedValue(hidden));
-      } catch {
-        /* private mode */
-      }
-      root.dataset['lapHidden'] = hidden.join(' ');
-    });
-  }
-
-  /* The session card's faces (`data-session-in/out`) and the ladder of
-     ranks (`data-rank-ladder`, every rank up to yours granted) are painted
-     by the chrome's one session read. Signing out is the shared link to
-     the sign-in page, which disconnects the wallet first. */
-
   /* «Descargar mis datos»: what the platform answers about this session, as it answers it,
      in one JSON file made in the browser. A read that fails is written as null, not left out. */
   const button = document.querySelector<HTMLButtonElement>('[data-download-mine]');
   const read = async (path: string): Promise<unknown> => {
     try {
-      const response = await fetch(path, {
-        credentials: 'same-origin',
-        headers: { accept: 'application/json' },
-      });
+      const response = await fetch(path, { credentials: 'same-origin', headers: { accept: 'application/json' } });
       return response.ok ? ((await response.json()) as unknown) : null;
     } catch {
       return null;
@@ -336,32 +153,17 @@ const nomadGrants = resolvePermissions('nomad');
   button?.addEventListener('click', async () => {
     button.disabled = true;
     const [session, profile, accounts, follows, worlds, encounters] = await Promise.all(
-      ['/api/auth/session', '/api/profile', '/api/saldo', '/api/follow', '/api/mundos/mine', '/api/rsvp'].map(
-        read,
-      ),
+      ['/api/auth/session', '/api/profile', '/api/saldo', '/api/follow', '/api/mundos/mine', '/api/rsvp'].map(read),
     );
     const personal = (
       (accounts as { accounts?: readonly { id?: string; kind?: string }[] } | null)?.accounts ?? []
     ).find((account) => account.kind === 'personal');
     const statement =
       typeof personal?.id === 'string'
-        ? await read(
-            `/api/saldo/statement?${new URLSearchParams({ cuenta: personal.id, rango: '12m' }).toString()}`,
-          )
+        ? await read(`/api/saldo/statement?${new URLSearchParams({ cuenta: personal.id, rango: '12m' }).toString()}`)
         : null;
-    const file = {
-      madeAt: new Date().toISOString(),
-      session,
-      profile,
-      accounts,
-      statement,
-      follows,
-      worlds,
-      encounters,
-    };
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
-    );
+    const file = { madeAt: new Date().toISOString(), session, profile, accounts, statement, follows, worlds, encounters };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = `numinia-mis-datos-${file.madeAt.slice(0, 10)}.json`;
@@ -374,22 +176,6 @@ const nomadGrants = resolvePermissions('nomad');
 </script>
 
 <style>
-  /* Responsive audit 2026-08-16: long Mono values wrap, never overflow,
-     and the definition rows may fold on narrow phones. An 8px residue of
-     layout overflow resists every element scan — clipped, root cause
-     unresolved, noted honestly. */
-  :global(main) {
-    overflow-x: clip;
-  }
-  dd {
-    overflow-wrap: anywhere;
-    min-width: 0;
-    max-width: 100%;
-  }
-  dl {
-    flex-wrap: wrap;
-  }
-
   h1 {
     font-size: 2.074rem;
     font-weight: 400;
@@ -401,28 +187,20 @@ const nomadGrants = resolvePermissions('nomad');
     max-width: 65ch;
     line-height: 1.55;
   }
-  /* The page's sections, one under the other: a hidden one (the profile's, signed out) leaves no gap. */
   .cuerpo {
-    display: grid;
-    gap: var(--s6);
-    margin-top: var(--s5);
     max-width: 46rem;
   }
-  .cuerpo > section {
-    min-width: 0;
+  /* The profile's own section brings its top margin for the old long page: here it starts the tab. */
+  .cuerpo > :global(section:first-of-type) {
+    margin-top: 0;
+  }
+  section + section {
+    margin-top: var(--s6);
   }
   h2 {
     margin: 0 0 var(--s3);
     font-size: 1rem;
     font-weight: 600;
-  }
-  h3 {
-    margin: var(--s5) 0 var(--s2);
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
-  .tarjeta {
-    max-width: 46rem;
   }
   .nota {
     color: var(--texto-2);
@@ -436,18 +214,15 @@ const nomadGrants = resolvePermissions('nomad');
     line-height: 1.55;
     max-width: 65ch;
   }
-  .ir {
-    display: inline-flex;
+  .fuera {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--s2);
-    min-height: 44px;
-    margin-top: var(--s2);
-    color: var(--enlace);
-    text-decoration: none;
-  }
-  .ir:hover,
-  .ir:focus-visible {
-    text-decoration: underline;
+    justify-content: space-between;
+    gap: var(--s3);
+    margin: 0;
+    padding: var(--s4);
+    color: var(--texto-2);
   }
   .sesion {
     padding: var(--s4);
@@ -455,30 +230,33 @@ const nomadGrants = resolvePermissions('nomad');
   .sesion p {
     margin: 0;
   }
+  .sesion dl {
+    margin: var(--s3) 0 0;
+  }
+  .sesion dl div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3);
+    justify-content: space-between;
+  }
+  .sesion dt {
+    color: var(--texto-2);
+  }
+  .sesion dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
   .sesion .acciones {
     display: flex;
-    gap: var(--s3);
     flex-wrap: wrap;
+    gap: var(--s3);
     margin-top: var(--s4);
   }
-  .sesion .acciones a {
-    text-decoration: none;
-  }
-  .sesion dl,
-  .acerca {
-    display: grid;
-    gap: var(--s2) var(--s5);
-    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-    margin: var(--s4) 0 0;
-  }
-  .descarga {
-    display: grid;
-    gap: var(--s2);
-    justify-items: start;
-    margin-top: var(--s4);
-  }
-  .descarga .nota {
-    margin: 0;
+  h3 {
+    margin: var(--s4) 0 var(--s2);
+    font-size: 0.9375rem;
+    font-weight: 600;
   }
   .ajuste {
     margin-top: var(--s4);
@@ -507,123 +285,23 @@ const nomadGrants = resolvePermissions('nomad');
   .idiomas > :global(nav.seg) {
     flex: 1 1 16rem;
   }
-  /* §9.8 switch: capsule 36×20, disc 14, ON = ink. */
-  .interruptores {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  .ir {
+    margin-top: var(--s2);
   }
-  .interruptores label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s4);
-    min-height: 44px;
-    cursor: pointer;
-  }
-  .seccion {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s1) var(--s3);
-  }
-  /* «En construcción»: the same crane and words the rail shows, in amber
-     (AA on the card in both modes). */
-  .obra {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s1);
-    font-size: 0.75rem;
-    color: var(--ambar);
-  }
-  .interruptores input {
-    position: absolute;
-    opacity: 0;
-    width: 0;
-    height: 0;
-  }
-  .pista {
-    position: relative;
-    flex: none;
-    width: 36px;
-    height: 20px;
-    border-radius: var(--radio-completo);
-    background: var(--superficie);
-    border: 1px solid var(--linea-f);
-    transition: background 120ms var(--ciclo);
-  }
-  .pista::after {
-    content: '';
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--texto-3);
-    transition: transform 120ms var(--ciclo);
-  }
-  input:checked + .pista {
-    background: var(--texto);
-    border-color: var(--texto);
-  }
-  input:checked + .pista::after {
-    background: var(--fondo);
-    transform: translateX(16px);
-  }
-  input:focus-visible + .pista {
-    outline: 2px solid #018ea1;
-    outline-offset: 2px;
-  }
-  .rangos {
-    list-style: none;
-    margin: var(--s4) 0 0;
-    padding: 0;
-  }
-  .rangos li {
-    display: flex;
-    align-items: center;
-    gap: var(--s3);
-    min-height: 40px;
-    border-bottom: 1px solid var(--linea);
-  }
-  .nivel {
-    color: var(--texto-3);
-  }
-  .rangos .nombre {
-    margin: 0;
-    font-size: 0.875rem;
-    color: var(--texto);
-  }
-  .grupo {
-    margin: 0;
-    font-size: 0.75rem;
-    letter-spacing: 0.1em;
-    color: var(--enlace);
-  }
-  .rangos li > div {
-    flex: 1;
-  }
-  .pildora[data-estado='granted'] {
+  .ir a {
     color: var(--verdemar);
+    text-underline-offset: 0.2em;
   }
-  .pildora[data-estado='locked'] {
-    /* §19.4: terciario only over the base background — the pill sits on a surface. */
-    color: var(--texto-2);
+  .descarga {
+    display: grid;
+    gap: var(--s2);
+    justify-items: start;
+    margin-top: var(--s4);
   }
-  dt {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ambar);
-  }
-  dd {
+  .descarga .nota {
     margin: 0;
-    color: var(--texto-2);
   }
-  dd a {
-    color: var(--enlace);
-    text-decoration: none;
+  .cuerpo > section {
+    margin-top: var(--s6);
   }
 </style>

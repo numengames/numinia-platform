@@ -50,7 +50,7 @@ export interface AhoraMessages {
   readonly worldsTitle: string;
   readonly worldsLead: string;
   readonly crumbHome: string;
-  /** The worlds' search box. */
+  /** The worlds' search box (2026-12-02). */
   readonly worldsSearchPlaceholder: string;
   readonly worldsSearchLabel: string;
   readonly filterLabel: string;

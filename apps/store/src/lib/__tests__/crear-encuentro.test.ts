@@ -42,7 +42,11 @@ describe('administered', () => {
       derived,
     );
     expect(mine).toEqual([
-      { id: 'numen-games', name: 'Numen Games', accountId: 'acc_t_2e2dd18c880ba974da1512dc7cde2431' },
+      {
+        id: 'numen-games',
+        name: 'Numen Games',
+        accountId: 'acc_t_2e2dd18c880ba974da1512dc7cde2431',
+      },
       { id: 'reset', name: 'Reset', accountId: 'acc_t_reset' },
     ]);
     expect(administered([], register, derived)).toEqual([]);

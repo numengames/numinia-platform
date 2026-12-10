@@ -13,7 +13,7 @@
  * light live on <body>, outside any themed container.
  */
 
-import type { SpeechStrings } from '../../lib/speech-position';
+import { VOICE_SYSTEMS, type SpeechStrings } from '../../lib/speech-position';
 
 interface Props {
   /** CSS selector of the element whose text is spoken. */
@@ -138,6 +138,27 @@ const { textSelector, lang, title, bar, toggleClass = '', htmlLang, t } = Astro.
       </button>
     </div>
   </div>
+  <!-- No voice to read with: the card that says so and where to get one, in
+       the dock's place. The script moves it to <body> and shows the line of
+       the reader's system. -->
+  <div class="sp-voices" role="dialog" aria-label={t.noVoices} hidden>
+    <div class="sp-card">
+      <div class="sp-voices-text">
+        <strong>{t.noVoices}</strong>
+        <p>{t.noVoicesWhy}</p>
+        {
+          VOICE_SYSTEMS.map((system) => (
+            <p class="sp-voices-how" data-system={system} hidden>
+              {t.noVoicesHow[system]}
+            </p>
+          ))
+        }
+      </div>
+      <button type="button" class="sp-btn sp-voices-close" data-metric="listen-voices-close">
+        {t.noVoicesClose}
+      </button>
+    </div>
+  </div>
   <div class="sp-live sr-only" aria-live="polite"></div>
 </div>
 
@@ -231,9 +252,11 @@ const { textSelector, lang, title, bar, toggleClass = '', htmlLang, t } = Astro.
   .sp-dock {
     position: fixed;
     z-index: 55;
-    left: 50%;
-    bottom: calc(14px + env(safe-area-inset-bottom));
-    width: min(752px, calc(100vw - 20px));
+    /* --sp-x / --sp-w: the reading column, measured by the script; --sp-bottom:
+       what the host keeps at the foot of the window (a phone's bottom bar). */
+    left: var(--sp-x, 50%);
+    bottom: calc(14px + var(--sp-bottom, env(safe-area-inset-bottom, 0px)));
+    width: min(752px, calc(var(--sp-w, 100vw) - 20px));
     translate: -50% 0;
     visibility: hidden;
     opacity: 0;
@@ -254,6 +277,69 @@ const { textSelector, lang, title, bar, toggleClass = '', htmlLang, t } = Astro.
       opacity: 0;
       filter: blur(8px);
       translate: -50% 8px;
+    }
+  }
+  /* ---- no voice: the invitation, where the dock would have surfaced ---- */
+  .sp-voices {
+    position: fixed;
+    z-index: 55;
+    /* --sp-x / --sp-w: the reading column, measured by the script; --sp-bottom:
+       what the host keeps at the foot of the window (a phone's bottom bar). */
+    left: var(--sp-x, 50%);
+    bottom: calc(14px + var(--sp-bottom, env(safe-area-inset-bottom, 0px)));
+    width: min(752px, calc(var(--sp-w, 100vw) - 20px));
+    translate: -50% 0;
+    animation: sp-surface 560ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .sp-voices[hidden],
+  .sp-voices-how[hidden] {
+    display: none;
+  }
+  .sp-voices .sp-card {
+    align-items: flex-start;
+    padding: 14px;
+    background: rgb(var(--sp-bg-card) / 0.92);
+  }
+  .sp-voices-text {
+    flex: 1;
+    min-width: 0;
+    color: rgb(var(--sp-text));
+    font: 0.85rem/1.5 var(--sp-font-sans);
+  }
+  .sp-voices-text strong {
+    display: block;
+    margin-bottom: 4px;
+    font: 500 0.62rem var(--sp-font-mono);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgb(var(--sp-accent));
+  }
+  .sp-voices-text p {
+    margin: 0;
+  }
+  .sp-voices-how {
+    margin-top: 6px !important;
+    color: rgb(var(--sp-text-dim));
+    overflow-wrap: anywhere;
+  }
+  .sp-voices .sp-voices-close {
+    border-color: rgb(var(--sp-border));
+    padding: 0 12px;
+    text-transform: uppercase;
+  }
+  @media (max-width: 560px) {
+    .sp-voices .sp-card {
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+    }
+    .sp-voices .sp-voices-close {
+      align-self: flex-end;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sp-voices {
+      animation: none;
     }
   }
   .sp-card {

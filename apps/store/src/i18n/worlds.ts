@@ -622,7 +622,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
     serverFilter: 'Servidor',
     allHomes: 'Todas las comunidades',
     homeFilter: 'Comunidad',
-    views: { label: 'Vista', cards: 'Tarjetas', list: 'Lista', servers: 'Por servidor' },
+    views: { label: 'Vista', cards: 'Cuadrícula', list: 'Lista', servers: 'Por servidor' },
     status: {
       running: 'Encendido',
       stopped: 'Apagado',
@@ -846,7 +846,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
       powerOff: 'Apagado',
       powerHint:
         'Encendido gasta saldo desde ya: hace falta elegir qué organización lo paga y que tenga saldo. Apagado no comprueba ni gasta saldo.',
-      orgLabel: 'Organización que lo paga',
+      orgLabel: 'Comunidad que lo paga',
       orgNone: 'Elige una organización',
       orgLoading: 'Leyendo las organizaciones…',
       orgFailed: 'No se pudieron leer las organizaciones.',
@@ -1193,7 +1193,7 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
     serverFilter: 'Server',
     allHomes: 'All communities',
     homeFilter: 'Community',
-    views: { label: 'View', cards: 'Cards', list: 'List', servers: 'By server' },
+    views: { label: 'View', cards: 'Grid', list: 'List', servers: 'By server' },
     status: {
       running: 'Running',
       stopped: 'Stopped',

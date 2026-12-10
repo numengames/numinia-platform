@@ -1,0 +1,21 @@
+# The profile of Threshold of Thought (see lib/world-profile.ts). The adventure, its guide,
+# challenge, seals, guild and motto come from the game's domain (`s0-thought`); this file adds
+# only what the domain lacks. Texts: es and en; the other locales read English.
+adventure: s0-thought
+adventureTitle:
+  es: El mural de las mil voces
+  en: The mural of a thousand voices
+
+worldType: adventure
+experienceType: escape_room
+mechanics:
+  main: [exploration, observation, interpretation, manipulation]
+  secondary: [platforming, narrative_choice]
+
+# The canon: «the duration of each challenge ranges between 10–15 minutes».
+durationMin: 10
+durationMax: 15
+
+# Grade 1 is an editorial hypothesis, not a measurement: the page says so.
+difficulty: 1
+difficultyStatus: proposed

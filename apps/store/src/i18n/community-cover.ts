@@ -12,6 +12,8 @@ export interface CommunityCoverWords {
   readonly comingMany: string;
   readonly heldOne: string;
   readonly heldMany: string;
+  readonly docsOne: string;
+  readonly docsMany: string;
 
   readonly doorEncounter: string;
   /** The community has encounters on file but none coming. */
@@ -25,12 +27,11 @@ export interface CommunityCoverWords {
 
   readonly doorWorld: string;
   readonly worldsOfTheCity: string;
-  /** The door of a community that lists worlds the city does not open yet. */
-  readonly worldsOfCommunity: string;
 
   readonly doorArchive: string;
-  /** The community keeps an archive text. */
-  readonly archiveHas: string;
+  /** «{n}» documents. */
+  readonly docsLine: string;
+  readonly docsLineOne: string;
   readonly archiveBare: string;
   readonly archiveText: string;
   readonly archiveOpen: string;
@@ -46,6 +47,8 @@ const ES: CommunityCoverWords = {
   comingMany: 'encuentros próximos',
   heldOne: 'ya celebrado',
   heldMany: 'ya celebrados',
+  docsOne: 'documento en su archivo',
+  docsMany: 'documentos en su archivo',
 
   doorEncounter: 'Su próximo encuentro',
   noNext: 'Todavía no ha publicado el próximo',
@@ -56,13 +59,13 @@ const ES: CommunityCoverWords = {
 
   doorWorld: 'Su mundo',
   worldsOfTheCity: 'Ver los mundos de la ciudad',
-  worldsOfCommunity: 'Ver sus mundos',
 
   doorArchive: 'Su archivo',
-  archiveHas: 'Lo que guarda',
-  archiveBare: 'Todavía sin archivo',
+  docsLine: '{n} documentos',
+  docsLineOne: '1 documento',
+  archiveBare: 'Todavía sin documentos',
   archiveText: 'Lo que ha escrito y decidido, para leerlo sin salir de Numinia.',
-  archiveOpen: 'Ver su archivo',
+  archiveOpen: 'Leer su archivo',
 
   doneTitle: 'Lo que ya han hecho',
   allEncounters: 'Ver todos sus encuentros',
@@ -75,6 +78,8 @@ const EN: CommunityCoverWords = {
   comingMany: 'coming encounters',
   heldOne: 'already held',
   heldMany: 'already held',
+  docsOne: 'document in its archive',
+  docsMany: 'documents in its archive',
 
   doorEncounter: 'Its next encounter',
   noNext: 'It has not published the next one yet',
@@ -85,13 +90,13 @@ const EN: CommunityCoverWords = {
 
   doorWorld: 'Its world',
   worldsOfTheCity: "See the city's worlds",
-  worldsOfCommunity: 'See its worlds',
 
   doorArchive: 'Its archive',
-  archiveHas: 'What it keeps',
-  archiveBare: 'No archive yet',
+  docsLine: '{n} documents',
+  docsLineOne: '1 document',
+  archiveBare: 'No documents yet',
   archiveText: 'What it has written and decided, to read without leaving Numinia.',
-  archiveOpen: 'See its archive',
+  archiveOpen: 'Read its archive',
 
   doneTitle: 'What they have already done',
   allEncounters: 'See all its encounters',

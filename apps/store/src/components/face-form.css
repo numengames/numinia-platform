@@ -183,6 +183,402 @@
 [data-modo='diurno'] .cara-estado[data-face-status='logo'] {
   color: var(--grana);
 }
+/*
+ * The cover's editor (2026-12-09): its heading, and the switch that writes the
+ * two-language texts one language at a time (the other language's box hides).
+ */
+.cara-titulo {
+  margin: 0;
+  font-size: 1.728rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.cara-form[data-face-lang='es'] [data-face-lang-box='en'],
+.cara-form[data-face-lang='en'] [data-face-lang-box='es'] {
+  display: none;
+}
+.cara-idiomas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--linea-f);
+}
+.cara-idiomas-que {
+  margin-right: var(--s1);
+  font-size: 0.875rem;
+  color: var(--texto-2);
+}
+.cara-idioma {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--s3);
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--texto-2);
+  background: none;
+  border: 1px solid var(--linea-f);
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cara-idioma[aria-pressed='true'] {
+  color: var(--texto);
+  border-color: var(--ambar);
+  background: color-mix(in srgb, var(--ambar) 12%, transparent);
+}
+.cara-idioma:focus-visible {
+  outline: 2px solid var(--turquesa);
+  outline-offset: 2px;
+}
+.cara-idioma-punto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--coral);
+}
+.cara-idioma-punto[hidden] {
+  display: none;
+}
+
+/*
+ * The «zona delicada» at the foot of the cover's editor (2026-12-09), drawn
+ * only for an Oracle: a red frame, one row per act that changes the
+ * community for everyone, its words on the left and its button on the right.
+ */
+.zona-delicada {
+  margin-top: var(--s5);
+}
+.zona-delicada h3 {
+  margin: 0 0 var(--s1);
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+.zona-delicada > p {
+  margin: 0 0 var(--s3);
+  font-size: 0.875rem;
+  color: var(--texto-2);
+}
+.zona-marco {
+  border: 1px solid var(--coral);
+  border-radius: 8px;
+}
+[data-modo='diurno'] .zona-marco {
+  border-color: var(--grana);
+}
+.zona-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s4);
+}
+.zona-fila + .zona-fila {
+  border-top: 1px solid var(--linea-f);
+}
+.zona-fila > div {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+.zona-fila strong {
+  display: block;
+  font-weight: 500;
+}
+/* A second heading inside one row (the erased community's «Retirar del registro»): a gap above it. */
+.zona-fila .zona-aparte {
+  margin-top: var(--s4);
+}
+.zona-fila p {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+  color: var(--texto-2);
+  max-width: 60ch;
+}
+.zona-peligro {
+  min-height: 40px;
+  padding: 0 var(--s4);
+  font: inherit;
+  font-weight: 500;
+  color: var(--coral);
+  background: var(--superficie);
+  border: 1px solid var(--linea-f);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.zona-peligro:hover:not(:disabled) {
+  color: #fff;
+  background: var(--grana);
+  border-color: var(--grana);
+}
+[data-modo='diurno'] .zona-peligro {
+  color: var(--grana);
+}
+[data-modo='diurno'] .zona-peligro:hover:not(:disabled) {
+  color: #fff;
+}
+.zona-peligro:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.zona-fases {
+  margin: var(--s2) 0 0;
+  padding-left: 1.25rem;
+}
+.zona-por-confirmar {
+  margin: var(--s2) 0 0;
+  font-size: 0.875rem;
+  font-style: italic;
+}
+.zona-estado {
+  margin: var(--s2) 0 0;
+  font-size: 0.875rem;
+  color: var(--coral);
+}
+[data-modo='diurno'] .zona-estado {
+  color: var(--grana);
+}
+.zona-dialogo {
+  width: min(32rem, 94vw);
+  padding: 0;
+  color: var(--texto);
+  background: var(--fondo);
+  border: 1px solid var(--coral);
+  border-radius: 12px;
+}
+.zona-dialogo::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+.zona-dialogo form {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s5);
+}
+.zona-dialogo h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+.zona-dialogo p {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.zona-dialogo label {
+  display: grid;
+  gap: var(--s1);
+  font-size: 0.875rem;
+}
+.zona-dialogo code {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--texto);
+}
+.zona-dialogo input {
+  min-height: 40px;
+  padding: 8px var(--s3);
+  font: inherit;
+  font-family: var(--mono);
+  color: inherit;
+  background: var(--superficie);
+  border: 1px solid var(--linea-f);
+  border-radius: 8px;
+}
+.zona-dialogo .zona-peligro:not(:disabled) {
+  color: #fff;
+  background: var(--grana);
+  border-color: var(--grana);
+}
+.zona-dialogo-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.zona-dialogo-botones > * {
+  flex: 1 1 10rem;
+}
+
+/*
+ * The stepper of «Cerrar la comunidad» (2026-12-09): one dialog, one step per stage of the
+ * closing, then the id. It scrolls inside its own frame and the buttons stay at its foot.
+ */
+.zona-dialogo-pasos {
+  width: min(44rem, 94vw);
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+.zona-dialogo-pasos [hidden] {
+  display: none;
+}
+.zona-dialogo-pasos form {
+  padding-bottom: 0;
+}
+.paso-contador {
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+}
+/* The progress line: the five stages with their days, the ones passed and the current one lit. */
+.paso-progreso {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.paso-hito {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding-top: var(--s2);
+  border-top: 3px solid var(--linea-f);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--texto-2);
+  overflow-wrap: anywhere;
+}
+.paso-hito.paso-hecho {
+  border-top-color: var(--texto-2);
+}
+.paso-hito.paso-actual {
+  border-top-color: var(--coral);
+  color: var(--texto);
+  font-weight: 600;
+}
+[data-modo='diurno'] .paso-hito.paso-actual {
+  border-top-color: var(--grana);
+}
+.paso-punto {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: 0.6875rem;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+}
+.paso-fecha {
+  color: var(--texto-2);
+  font-weight: 400;
+}
+.paso-cuerpo {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+  margin-top: var(--s2);
+}
+.paso-cuerpo h2:focus {
+  outline: none;
+}
+.paso-cuerpo h2:focus-visible {
+  outline: 2px solid var(--coral);
+  outline-offset: 4px;
+}
+.paso-cuando {
+  color: var(--texto);
+}
+.zona-dialogo .paso-porque strong {
+  color: var(--texto);
+  font-weight: 600;
+}
+.paso-subtitulo {
+  margin: var(--s2) 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.paso-datos,
+.paso-camino {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.paso-dato {
+  padding: var(--s3);
+  border: 1px solid var(--linea-f);
+  border-radius: 8px;
+}
+.paso-dato-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+}
+.paso-dato-cabecera strong {
+  font-weight: 600;
+}
+.zona-dialogo .paso-dato p {
+  margin-top: var(--s1);
+}
+.zona-dialogo .paso-legal {
+  font-size: 0.8125rem;
+  font-style: italic;
+}
+.paso-etiqueta {
+  display: inline-block;
+  padding: 1px 8px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--texto-2);
+  border: 1px solid var(--linea-f);
+  border-radius: 999px;
+}
+.paso-efecto-erased,
+.paso-efecto-destroyed,
+.paso-efecto-refused,
+.paso-definitivo {
+  color: var(--coral);
+  border-color: var(--coral);
+}
+[data-modo='diurno'] .paso-efecto-erased,
+[data-modo='diurno'] .paso-efecto-destroyed,
+[data-modo='diurno'] .paso-efecto-refused,
+[data-modo='diurno'] .paso-definitivo {
+  color: var(--grana);
+  border-color: var(--grana);
+}
+.paso-pendiente {
+  border-style: dashed;
+  color: var(--texto);
+}
+.paso-camino {
+  gap: var(--s2);
+  padding-left: var(--s3);
+  border-left: 2px solid var(--linea-f);
+}
+.paso-camino strong {
+  font-weight: 600;
+}
+.zona-dialogo .paso-camino p {
+  font-size: 0.875rem;
+}
+.zona-dialogo-pasos .zona-dialogo-botones {
+  position: sticky;
+  bottom: 0;
+  margin: 0 calc(-1 * var(--s5));
+  padding: var(--s3) var(--s5);
+  background: var(--fondo);
+  border-top: 1px solid var(--linea-f);
+}
+/* Back, next and cancel share one row even on a phone. */
+.zona-dialogo-pasos .zona-dialogo-botones > * {
+  flex: 1 1 6rem;
+  padding-inline: var(--s2);
+}
+@media (max-width: 40rem) {
+  .paso-hito {
+    font-size: 0.6875rem;
+  }
+}
+
 @media (max-width: 40rem) {
   /* A phone: the pairs and the link rows are one column, every control a thumb wide. */
   .cara-par {

@@ -1,0 +1,182 @@
+---
+/**
+ * One thing of a community's inventory, whole (the second level of its card): what it
+ * is, every line of its sheet, its place in the inventory and, gathered from the rest
+ * of the community, what runs on it, the missions and decisions that touch it, the
+ * keys it holds and what is bought for it. Drawn with the rooms' one detail page.
+ */
+import type { Community } from '../../lib/communities';
+import { txt, writableHome, type HouseData, type HouseRow } from '../../lib/house-data';
+import { familia, familiaDe } from '../../lib/inventario';
+import { relacionDe, type Pieza } from './casa-hardware';
+import { llaveDeFila, llavesDe } from './casa-llaves';
+import { elementoDeFila, elementosDe } from './casa-software';
+import CasaCuidados from './CasaCuidados.astro';
+import CasaDetalle, { type DetalleChip, type DetalleGrupo } from './CasaDetalle.astro';
+import { tonoEstado, tonoHex, tonoPrioridad } from './tonos';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+  pieza: Pieza;
+}
+
+const { community, house, pieza } = Astro.props;
+const r = pieza.row;
+const base = `/es/communities/${community.id}`;
+const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const rel = relacionDe(house, pieza);
+const elementos = elementosDe(house);
+const llaves = llavesDe(house);
+// Its own fields (care, renewals) live on its inventory line when it is a named machine with one.
+const propia = pieza.inventario ?? r;
+const fam = familia(familiaDe(propia));
+const compra = (propia['compra'] ?? {}) as Record<string, unknown>;
+const largo = (iso: string) =>
+  iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+const compraLinea = [
+  largo(txt(compra, 'fecha')),
+  typeof compra['precio'] === 'number' ? euros.format(compra['precio']) : '',
+  txt(compra, 'tienda'),
+]
+  .filter(Boolean)
+  .join(' · ');
+const garantiaLinea = largo(txt(propia, 'garantia'));
+const papeles = (house.papeles ?? []).filter((p) => p.objeto === pieza.id);
+const escribible = writableHome(community.id);
+
+const specs: readonly [string, string][] = Array.isArray(r['specs']) ? (r['specs'] as [string, string][]) : [];
+type Linea = readonly [string, string];
+const ficha: readonly Linea[] = (
+  pieza.clase === 'maquina'
+    ? [
+        ['Pieza', txt(r, 'pieza')],
+        ['Papel', txt(r, 'rol')],
+        ['Dirección', txt(r, 'ip')],
+        ...specs,
+        ...(pieza.inventario
+          ? ([
+              ['Zona', txt(pieza.inventario, 'zona')],
+              ['En el inventario', txt(pieza.inventario, 'modelo')],
+            ] as [string, string][])
+          : []),
+      ]
+    : pieza.clase === 'aparato'
+      ? [
+          ['Familia', fam.label],
+          ['Zona', txt(r, 'zona')],
+          ['Marca y modelo', txt(r, 'modelo')],
+          ['Para qué sirve', txt(r, 'papel')],
+          ['Comprada', compraLinea],
+          ['Garantía hasta', garantiaLinea],
+        ]
+      : [
+          ['Precio', typeof r['coste'] === 'number' ? euros.format(r['coste']) : 'sin precio'],
+          ['Para', txt(r, 'para')],
+          ['Prioridad', txt(r, 'prioridad')],
+        ]
+) as Linea[];
+const estado = txt(r, 'estado') || txt(pieza.inventario ?? {}, 'estado');
+
+const papel = pieza.clase === 'maquina' ? txt(r, 'rol') : pieza.clase === 'aparato' ? txt(r, 'modelo') : txt(r, 'para');
+const panel = txt(r, 'url');
+const color = txt(r, 'color');
+const kind = { maquina: `${fam.label} · máquina con nombre`, aparato: fam.label, compra: 'Por comprar' }[pieza.clase];
+
+const chips: DetalleChip[] = [
+  ...(estado ? [{ label: estado, tono: tonoEstado(estado) }] : []),
+  ...(pieza.clase === 'compra' && txt(r, 'prioridad')
+    ? [{ label: txt(r, 'prioridad'), tono: tonoPrioridad(txt(r, 'prioridad')) }]
+    : []),
+  ...(color ? [{ label: txt(r, 'rol').split(/[.,·:]/)[0] ?? '', tono: tonoHex(color) }] : []),
+  ...(r['ver'] === false ? [{ label: 'por completar', tono: 'ocre' as const }] : []),
+];
+
+const enSoftware = (row: HouseRow) => {
+  const e = elementoDeFila(elementos, row);
+  return e ? `${base}/software/${e.id}/` : `${base}/software/`;
+};
+const grupos: DetalleGrupo[] = [
+  {
+    id: 'servicios',
+    title: 'Lo que corre aquí',
+    icon: 'squares-four',
+    lines: [...rel.servicios, ...rel.software].map((row) => ({
+      name: txt(row, 'n'),
+      fact: txt(row, 'que') || txt(row, 'f'),
+      href: enSoftware(row),
+      chip: { label: txt(row, 'estado'), tono: tonoEstado(txt(row, 'estado')) },
+    })),
+  },
+  {
+    id: 'misiones',
+    title: 'Misiones que la tocan',
+    icon: 'clipboard-text',
+    lines: rel.misiones.map((row) => ({
+      name: `${txt(row, 'id')} · ${txt(row, 't')}`,
+      fact: txt(row, 'nota'),
+      href: `${base}/archivo/misiones/`,
+      chip: { label: txt(row, 'est'), tono: tonoEstado(txt(row, 'est')) },
+    })),
+  },
+  {
+    id: 'decisiones',
+    title: 'Decisiones que la nombran',
+    icon: 'scroll',
+    lines: rel.decisiones.map((row) => ({
+      name: `${txt(row, 'id')} · ${txt(row, 't')}`,
+      fact: txt(row, 'dec'),
+      href: `${base}/archivo/decisiones/${txt(row, 'id')}/`,
+      chip: { label: txt(row, 'estado'), tono: tonoEstado(txt(row, 'estado')) },
+    })),
+  },
+  {
+    id: 'llaves',
+    title: 'Llaves que guarda o abre',
+    icon: 'key',
+    lines: rel.llaves.map((row) => {
+      const l = llaveDeFila(llaves, row);
+      return { name: txt(row, 's'), fact: txt(row, 'trabajo'), href: l ? `${base}/llaves/${l.id}/` : `${base}/llaves/` };
+    }),
+  },
+  {
+    id: 'compras',
+    title: 'Lo que se compra para ella',
+    icon: 'coins',
+    lines: rel.compras.map((row) => ({
+      name: txt(row, 'concepto'),
+      fact: typeof row['coste'] === 'number' ? euros.format(row['coste']) : 'sin precio',
+      href: `${base}/inventario/`,
+      chip: { label: txt(row, 'prioridad'), tono: tonoPrioridad(txt(row, 'prioridad')) },
+    })),
+  },
+];
+---
+
+<CasaDetalle
+  community={community}
+  room={{ name: 'Inventario', href: `${base}/inventario/` }}
+  kind={kind}
+  id={pieza.id}
+  title={pieza.name}
+  desc={papel}
+  chips={chips}
+  door={panel ? { href: panel, label: 'Abrir su panel' } : undefined}
+  ficha={ficha}
+  nota={txt(r, 'nota')}
+  grupos={grupos}
+  solo={pieza.clase === 'aparato' ? '' : 'Nada más de la comunidad la nombra todavía: ni servicios, ni misiones, ni llaves.'}
+>
+  {
+    pieza.clase !== 'compra' && (
+      <CasaCuidados
+        community={community}
+        objeto={pieza.id}
+        name={pieza.name}
+        row={propia}
+        papeles={papeles}
+        escribible={escribible}
+      />
+    )
+  }
+</CasaDetalle>

@@ -61,10 +61,10 @@ Feature: Communities (phase 0 of the communities platform)
     Given the store application has been built
     Then the home's encounters ride a strip with arrows and the Bazar is not on the home
 
-  Scenario: A community's page shows what its space uses, each piece with its honest state
+  Scenario: A community's page opens its encounters and its home under its figures
     Given the store application has been built
-    Then every community page lists the five pieces its space uses
-    And a home is entered and counted only where it exists, and the rest is marked under construction
+    Then every community page opens its encounters, its home and its figures
+    And every home is entered by its own address and counted where it is in the fleet
 
   Scenario: On screen they are «encuentros», not «rituales»
     Given the store application has been built

@@ -35,13 +35,33 @@ people:
     Un estudio pequeño y los artistas y marcas con los que trabaja; su web
     cita clientes como Cupra, Mediapro, Code and Theory y València Innovation
     Capital.
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://reset.numinia.com/
+  world: reset
 image:
   src: /images/communities/reset.webp
   alt:
     en: An old quarter of the city, lanes in coral light
     es: Un barrio viejo de la ciudad, con callejones en luz coral
-# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
-# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
-worlds:
-  - reset
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "DATAP3 · primer videoclip (animación en Unreal Engine)"
+    href: "https://www.r3s3t.xyz/datap3"
+    kind: "vídeo"
+    year: 2024
+  - title: "DATAP3 · música publicada en Sound.xyz (sencillo OG y tres temas más)"
+    href: "https://www.r3s3t.xyz/datap3"
+    kind: "música"
+    year: 2023
+  - title: "R3S3T Sessions · sets en directo en el club de OnCyber"
+    href: "https://www.r3s3t.xyz/r3s3tsessions"
+    kind: "sesiones en directo"
+    year: 2023
+  - title: "R3S3T Club · espacio virtual con música tokenizada y galería"
+    href: "https://www.r3s3t.xyz/r3s3tclub"
+    kind: "mundo virtual"
+    year: 2023
+# local-data:end
 ---

@@ -25,6 +25,8 @@ import type { APIRoute } from 'astro';
 import { SESSION_COOKIE, freshSignatureDeps } from '../../../lib/auth/server';
 import { sessionAsker } from '../../../lib/auth/session-wallet';
 import { accountsFrom, answerAction, answerOverview } from '../../../lib/accounts-source';
+import { closedAccounts } from '../../../lib/community-closure-door';
+import { LEGACY_GONE_ACCOUNTS } from '../../../components/communities/register';
 import { runtimeBinding } from '../../../lib/runtime-env';
 import { logEvent } from '../../../lib/telemetry';
 
@@ -34,8 +36,18 @@ export const prerender = false;
 const desk = () =>
   accountsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE });
 
-export const GET: APIRoute = async ({ cookies }) =>
-  answerOverview(desk(), await sessionAsker(cookies.get(SESSION_COOKIE)?.value));
+export const GET: APIRoute = async ({ cookies }) => {
+  const asker = await sessionAsker(cookies.get(SESSION_COOKIE)?.value);
+  const till = desk();
+  // The accounts of closed communities (in the trash or erased) are hidden from every list:
+  // read from the till's closures at request time (D-131), with the ones deleted before
+  // closing existed (`deleted.json`, legacy: already erased). A restored community shows again.
+  const hidden =
+    asker === null
+      ? new Set<string>()
+      : await closedAccounts(till, asker.house, logEvent, await LEGACY_GONE_ACCOUNTS);
+  return answerOverview(till, asker, logEvent, hidden);
+};
 
 export const POST: APIRoute = async ({ cookies, request }) =>
   answerAction(

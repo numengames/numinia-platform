@@ -9,7 +9,11 @@ import { defineMiddleware } from 'astro:middleware';
 import { applyScriptHashes, loadScriptHashes } from './lib/csp-inline';
 import type { AssetFetcher } from './lib/csp-inline';
 import { doorman } from './lib/rate-limit';
-import { primeFromWorkerd, runtimeBinding } from './lib/runtime-env';
+import { openDoorSession } from './lib/auth/open-door';
+import { SESSION_COOKIE } from './lib/auth/server';
+import { accountsFrom } from './lib/accounts-source';
+import { allowLocalImages } from './lib/local-cover';
+import { primeFromWorkerd, runtimeBinding, runtimeEnv } from './lib/runtime-env';
 import { capMessage, logEvent } from './lib/telemetry';
 
 /* MISSION-025 + security hardening (2026-10-18): the walls. Static pages get
@@ -58,9 +62,10 @@ function isSessionPath(pathname: string): boolean {
   // the LAP, and a second copy of it was a second surface to keep AA. The
   // worlds room and the organization panel's people screens (Miembros and
   // Roles: giving «Administrador» asks the wallet to sign) sign with the same
-  // wallet, so they get the same walls. Saldo's old members address only
+  // wallet, so they get the same walls, and so does the Oracle's Laboratorio (it reads the lab's
+  // host and opens its world). Saldo's old members address only
   // sends on now, and keeps the strict ones.
-  return /^\/(es\/|ja\/|ko\/|pt-br\/)?(lap\/(session|admin\/worlds)|panel\/(miembros|roles))/.test(
+  return /^\/(es\/|ja\/|ko\/|pt-br\/)?(lap\/(session|admin\/(worlds|lab))|panel\/(miembros|roles))/.test(
     pathname,
   );
 }
@@ -119,6 +124,25 @@ export const onRequest = defineMiddleware(async (context, next) => {
     );
   }
   try {
+    // The platform's door (Ajustes de la plataforma): with sign-in off, on a machine that runs
+    // one community, its owner enters without signing in (lib/auth/open-door.ts).
+    const opened = await openDoorSession(
+      pathname,
+      context.cookies.get(SESSION_COOKIE)?.value,
+      accountsFrom({
+        binding: runtimeBinding('TILL_ACCOUNTS'),
+        dataSource: process.env.DATA_SOURCE,
+      }),
+    ).catch(() => null);
+    if (opened !== null) {
+      context.cookies.set(SESSION_COOKIE, opened, {
+        httpOnly: true,
+        sameSite: 'strict',
+        secure: !import.meta.env.DEV,
+        path: '/',
+        maxAge: 60 * 60,
+      });
+    }
     const response = await next();
     const contentType = response.headers.get('content-type');
     const hashes = contentType?.includes('text/html')
@@ -126,6 +150,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
       : null;
     for (const [name, value] of Object.entries(securityHeaders(pathname, contentType, hashes))) {
       response.headers.set(name, value);
+    }
+    // An install with worlds on this machine draws the pictures they serve (lib/local-cover.ts).
+    const policy = response.headers.get('content-security-policy');
+    if (policy !== null) {
+      response.headers.set('content-security-policy', allowLocalImages(policy, runtimeEnv()));
     }
     if (pathname.startsWith('/api/')) {
       logEvent({

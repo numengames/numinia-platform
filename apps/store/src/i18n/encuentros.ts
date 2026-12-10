@@ -15,7 +15,7 @@ export interface EncuentrosMessages {
   readonly viewsLabel: string;
   readonly viewList: string;
   readonly viewMonth: string;
-  /** The list's bar: the search box and the filter by how it is held. */
+  /** The list's bar (2026-12-02): the search box and the filter by how it is held. */
   readonly searchPlaceholder: string;
   readonly searchLabel: string;
   readonly filterLabel: string;

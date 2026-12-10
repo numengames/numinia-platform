@@ -5,10 +5,6 @@
  * community reads, only whoever may manage it (`manage-organization`)
  * changes, and every change is a line of the log.
  *
- * It is one screen in tabs — General, Roles, Normas, Agente IA and Registro —
- * each with its address (`#general`, `#roles`, `#normas`, `#agente`,
- * `#registro`), so a link lands on the tab it names.
- *
  * The house's access is text, not a switch: it stays always-on during the
  * alpha, and a control that did nothing would be a lie.
  */
@@ -28,6 +24,8 @@ import {
   formatUsdCents,
   isOn,
   isSwitchable,
+  type HomePiece,
+  type SwitchablePiece,
   type Vocabulary,
 } from '../../lib/panel-settings';
 import { loadSettings, saveSettings } from '../../lib/panel-settings-client';
@@ -42,7 +40,33 @@ import { PeopleRoles } from './PeopleRoles';
 type Read = { readonly at: 'loading' } | { readonly at: 'failed' } | { readonly at: 'ready' };
 type Saving = 'idle' | 'saving' | 'saved' | 'failed';
 
-const BUILT = PIECES.filter((piece) => piece.kind === 'built');
+// «Miembros» is one piece to whoever reads the settings: the older screen (members) goes
+// with the one the menu opens (gente), switched together.
+const BUILT = PIECES.filter(
+  (piece): piece is Extract<(typeof PIECES)[number], { kind: 'built' }> =>
+    piece.kind === 'built' && piece.id !== 'members',
+);
+
+/** A home's own pieces as its settings draw them (PanelPage reads them from src/data/casa/). */
+export interface HomePieces {
+  readonly community: string;
+  readonly title: string;
+  readonly note: string;
+  readonly items: readonly {
+    readonly id: HomePiece;
+    readonly name: string;
+    readonly icon:
+      | 'squares-four'
+      | 'desktop'
+      | 'package'
+      | 'key'
+      | 'scroll'
+      | 'share-network'
+      | 'paw-print'
+      | 'car';
+    readonly href: string;
+  }[];
+}
 
 function Settings({
   org,
@@ -53,16 +77,14 @@ function Settings({
   termsVersion,
   locale,
   tab,
-  community,
+  home,
   faceWords,
 }: {
   readonly org: string;
-  /** The part of the settings drawn: its tabs are the screen's (see PanelAjustes). */
-  readonly tab: 'general' | 'terms' | 'ai';
-  /** The community of this organization in the register (or born from a house card), when it has one. */
-  readonly community?: string | undefined;
   /** The words of the community's cover, edited here by whoever runs it. */
   readonly faceWords: CommunityFaceWords;
+  /** The home's own pieces, when this organization is a home's. */
+  readonly home?: HomePieces | undefined;
   /** The panel's own words, before any preset: what «Mixto» says. */
   readonly base: PanelMessages;
   readonly panel: PanelContext;
@@ -70,6 +92,8 @@ function Settings({
   readonly terms: PanelTermsMessages;
   readonly termsVersion: string;
   readonly locale: SupportedLocale;
+  /** The part of the settings drawn: its tabs are the screen's (see PanelAjustes). */
+  readonly tab: 'general' | 'terms' | 'ai';
 }) {
   const { update } = panel;
   const [read, setRead] = useState<Read>({ at: 'loading' });
@@ -128,10 +152,11 @@ function Settings({
   const choose = (vocabulary: Vocabulary): void => {
     if (vocabulary !== mine.vocabulary) void save({ vocabulary });
   };
-  const flip = (piece: BuiltPiece): void => {
+  const flip = (piece: BuiltPiece | SwitchablePiece): void => {
+    const together: readonly string[] = piece === 'gente' ? ['gente', 'members'] : [piece];
     const off = isOn(piece, mine.off)
-      ? [...mine.off, piece]
-      : mine.off.filter((candidate) => candidate !== piece);
+      ? [...mine.off.filter((candidate) => !together.includes(candidate)), ...together]
+      : mine.off.filter((candidate) => !together.includes(candidate));
     void save({ off });
   };
   const toggleAiAgent = (): void => {
@@ -148,8 +173,8 @@ function Settings({
 
       {tab === 'general' && (
         <>
-          {community !== undefined && editable && (
-            <PanelCara community={community} ui={faceWords} locale={locale} />
+          {home && editable && (
+            <PanelCara community={home.community} ui={faceWords} locale={locale} />
           )}
           <section className="tarjeta ajustes-tarjeta" aria-labelledby="settings-pieces-t">
             <h2 className="ajustes-h2" id="settings-pieces-t">
@@ -191,6 +216,51 @@ function Settings({
               })}
             </ul>
           </section>
+
+          {home && (
+            <section
+              className="tarjeta ajustes-tarjeta"
+              aria-labelledby="settings-home-t"
+              data-settings-home={home.community}
+            >
+              <h2 className="ajustes-h2" id="settings-home-t">
+                <PanelGlyph name="house" size={18} />
+                {home.title}
+              </h2>
+              <p className="saldo-nota">{home.note}</p>
+              <ul className="ajustes-piezas">
+                {home.items.map((piece) => {
+                  const on = isOn(piece.id, mine.off);
+                  return (
+                    <li
+                      key={piece.id}
+                      className="ajustes-pieza"
+                      data-settings-piece={piece.id}
+                      data-on={on ? 'true' : 'false'}
+                    >
+                      <PanelGlyph name={piece.icon} size={18} />
+                      <span className="ajustes-pieza-cuerpo">
+                        <b>
+                          <a href={piece.href}>{piece.name}</a>
+                        </b>
+                        <span>{on ? ui.pieces.on : ui.pieces.off}</span>
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={on}
+                        aria-label={fill(ui.pieces.switchLabel, { piece: piece.name })}
+                        className="gente-interruptor"
+                        disabled={!editable || saving === 'saving'}
+                        onClick={() => flip(piece.id)}
+                        data-metric={`panel-settings-piece-${piece.id}`}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
 
           <section className="tarjeta ajustes-tarjeta" aria-labelledby="settings-words-t">
             <h2 className="ajustes-h2" id="settings-words-t">
@@ -235,7 +305,6 @@ function Settings({
           </section>
         </>
       )}
-
       {tab === 'ai' && (
         <section
           className="tarjeta ajustes-tarjeta"
@@ -287,6 +356,7 @@ function Settings({
       {tab === 'terms' && (
         <PanelNormas org={org} ui={terms} locale={locale} termsVersion={termsVersion} />
       )}
+
       <p className="saldo-nota" role="status" data-settings-status={saving}>
         {saving === 'saving' && ui.saving}
         {saving === 'saved' && ui.saved}
@@ -324,14 +394,14 @@ export function PanelAjustes({
   saldo,
   people,
   faceWords,
-  communities = {},
+  homes = {},
 }: {
-  /** The words of a community's cover, edited in Ajustes. */
+  /** The words of a community's cover, edited in its General tab. */
   readonly faceWords: CommunityFaceWords;
-  /** The community of each organization, by its account id. */
-  readonly communities?: Readonly<Record<string, string>>;
   readonly locale: SupportedLocale;
   readonly words: PanelMessages;
+  /** The homes on this machine, by their organization: their own pieces. */
+  readonly homes?: Readonly<Record<string, HomePieces>>;
   readonly ui: PanelSettingsMessages;
   readonly terms: PanelTermsMessages;
   readonly termsVersion: string;
@@ -360,7 +430,19 @@ export function PanelAjustes({
     ['log', ui.tabs.log],
   ];
   return (
-    <PanelFrame locale={locale} face="settings" words={words} signIn={signIn} saldoHref={saldoHref}>
+    <PanelFrame
+      locale={locale}
+      face="settings"
+      words={words}
+      signIn={signIn}
+      saldoHref={saldoHref}
+      elsewhere={(org) => {
+        const home = homes[org];
+        return home === undefined ? null : (
+          <PanelCara community={home.community} ui={faceWords} locale={locale} />
+        );
+      }}
+    >
       {(team, panel) => (
         <>
           <div className="ajustes-pestanas" role="tablist" aria-label={ui.tabs.label}>
@@ -398,7 +480,7 @@ export function PanelAjustes({
                 termsVersion={termsVersion}
                 locale={locale}
                 tab={tab}
-                community={communities[team.id]}
+                home={homes[team.id]}
                 faceWords={faceWords}
               />
             )}

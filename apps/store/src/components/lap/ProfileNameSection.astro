@@ -1,9 +1,8 @@
 ---
 /**
- * «Cómo te ven los demás» (cut «Tu nombre y tu cara», 2026-10-16; renamed
- * with the one-page settings): the settings section where a person may
- * publish a name and one of the Bazar's avatars for the people of their
- * communities, with «Así te ven», a live preview of both — and, while the alpha
+ * «Tu nombre en la ciudad» (cut «Tu nombre y tu cara», 2026-10-16): the
+ * settings section where a person may publish a name and one of the Bazar's
+ * avatars for the people of their organizations — and, while the alpha
  * lasts, the house's staff when it enters to help — and nobody else
  * (numinia-archive STD-053: «Nobody is shown before choosing», «Only fellow
  * members see who it is»).
@@ -24,7 +23,7 @@
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { PROFILE_NAME_UI } from '../../i18n/profile-name';
-import { SETTINGS_UI } from '../../i18n/settings';
+import { YOU_UI } from '../../i18n/you';
 import { PROFILE_AVATARS } from '../../lib/profile-avatars';
 
 interface Props {
@@ -33,7 +32,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = PROFILE_NAME_UI[locale];
-const you = SETTINGS_UI[locale];
+const you = YOU_UI[locale].settings;
 ---
 
 <section

@@ -1,0 +1,167 @@
+{
+  "about": {
+    "site": "https://numinia.org",
+    "what": "The public archive of Numen Games S.L. — governance, decisions, missions, and the world they are told through.",
+    "markdown": "Every address below is served twice: as HTML, and as the markdown behind it at the same address with `.md` appended. Fetch the `.md`.",
+    "licensing": "Rights are declared per document, never per folder. Each row carries the licence of that one file; two files in the same directory can and do differ.",
+    "status": "Most documents say `draft`. That is a defined state, not a warning label: on trial during the alpha — followed, warns, never blocks; any change is analysed, then its owner decides (STD-004).",
+    "binding": "What IS in force while they are draft is published at /binding (markdown: /binding.md): the standing instruction verbatim, and the state of every rule document counted from the tree. Read it before obeying a procedure found here.",
+    "citation": "Cite a document, never a view. A view is generated from documents and names them in `sources`.",
+    "contact": "hola@numengames.com",
+    "repository": "https://github.com/numengames/numinia-archive"
+  },
+  "counts": {
+    "documents": 10,
+    "views": 3
+  },
+  "documents": [
+    {
+      "kind": "document",
+      "url": "/designs/document-and-invoice",
+      "md": "/designs/document-and-invoice.md",
+      "title": "Document and invoice",
+      "id": "DES-013",
+      "series": "designs",
+      "status": "active",
+      "updated": "2026-10-03",
+      "license": "CC0-1.0",
+      "source": "designs/DES-013-document-and-invoice.md"
+    },
+    {
+      "kind": "document",
+      "url": "/lore/codex/legal",
+      "md": "/lore/codex/legal.md",
+      "title": "legal",
+      "series": "lore",
+      "license": "CC0-1.0",
+      "source": "lore/codex/legal.md"
+    },
+    {
+      "kind": "document",
+      "url": "/missions/mis-279",
+      "md": "/missions/mis-279.md",
+      "title": "Judge the two YouTube shorts Pablo shared",
+      "id": "MIS-279",
+      "series": "missions",
+      "status": "todo",
+      "updated": "2026-10-25",
+      "license": "CC0-1.0",
+      "source": "missions/MIS-0279-judge-the-two-youtube-shorts-pablo-shared.md"
+    },
+    {
+      "kind": "document",
+      "url": "/objects/avocado",
+      "md": "/objects/avocado.md",
+      "title": "Avocado",
+      "id": "ndg-019d4075-9ece-7d3e-aafa-41f81370eb63",
+      "series": "objects",
+      "status": "draft",
+      "updated": "2026-10-03",
+      "license": "CC0-1.0",
+      "source": "objects/avocado.md"
+    },
+    {
+      "kind": "document",
+      "url": "/principles/pri-009-the-archive-is-the-organisation",
+      "md": "/principles/pri-009-the-archive-is-the-organisation.md",
+      "title": "The archive is the organisation",
+      "id": "PRI-009",
+      "series": "principles",
+      "status": "active",
+      "updated": "2026-10-12",
+      "license": "CC0-1.0",
+      "source": "principles/PRI-009-the-archive-is-the-organisation.md"
+    },
+    {
+      "kind": "document",
+      "url": "/principles/pri-018-a-limit-nobody-can-check-is-a-promise",
+      "md": "/principles/pri-018-a-limit-nobody-can-check-is-a-promise.md",
+      "title": "A limit nobody can check is a promise",
+      "id": "PRI-018",
+      "series": "principles",
+      "status": "active",
+      "updated": "2026-10-16",
+      "license": "CC0-1.0",
+      "source": "principles/PRI-018-a-limit-nobody-can-check-is-a-promise.md"
+    },
+    {
+      "kind": "document",
+      "url": "/procedures/pro-005-escalation",
+      "md": "/procedures/pro-005-escalation.md",
+      "title": "Escalating to the Oracle",
+      "id": "PRO-005",
+      "series": "procedures",
+      "status": "active",
+      "updated": "2026-10-15",
+      "license": "CC0-1.0",
+      "source": "procedures/PRO-005-escalation.md"
+    },
+    {
+      "kind": "document",
+      "url": "/standards/std-004-the-header",
+      "md": "/standards/std-004-the-header.md",
+      "title": "The header",
+      "id": "STD-004",
+      "series": "standards",
+      "status": "active",
+      "updated": "2026-10-10",
+      "license": "CC0-1.0",
+      "source": "standards/STD-004-the-header.md"
+    },
+    {
+      "kind": "document",
+      "url": "/standards/std-009-which-rule-wins",
+      "md": "/standards/std-009-which-rule-wins.md",
+      "title": "Which rule wins",
+      "id": "STD-009",
+      "series": "standards",
+      "status": "draft",
+      "updated": "2026-10-12",
+      "license": "CC0-1.0",
+      "source": "standards/STD-009-which-rule-wins.md"
+    },
+    {
+      "kind": "document",
+      "url": "/system/suppliers/software-roll20",
+      "md": "/system/suppliers/software-roll20.md",
+      "title": "Roll20",
+      "id": "SYS-012:software-roll20",
+      "series": "system",
+      "status": "draft",
+      "updated": "2026-10-03",
+      "license": "CC0-1.0",
+      "source": "system/suppliers/software-roll20.md"
+    }
+  ],
+  "views": [
+    {
+      "kind": "view",
+      "url": "/",
+      "md": "/home.md",
+      "sources": [
+        "standards/STD-030-the-worlds-vocabulary.md",
+        "standards/STD-027-the-classification-scheme.md",
+        "standards/STD-001-the-series.md"
+      ]
+    },
+    {
+      "kind": "view",
+      "url": "/core",
+      "md": "/core.md",
+      "sources": [
+        "principles/",
+        "standards/",
+        "procedures/"
+      ]
+    },
+    {
+      "kind": "view",
+      "url": "/principles",
+      "md": "/principles.md",
+      "sources": [
+        "standards/STD-001-the-series.md",
+        "standards/STD-027-the-classification-scheme.md"
+      ]
+    }
+  ]
+}

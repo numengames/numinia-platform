@@ -11,7 +11,9 @@
  * IO, no dates read from the clock unless they are passed in.
  */
 
+import { localHref } from './local-worlds';
 import { WORLD_ID_SHAPE } from './mundos';
+import { runtimeEnv } from './runtime-env';
 import { WORLD_ZONES } from './worlds';
 
 /**
@@ -66,6 +68,7 @@ export const PLACES = {
   mesa: { en: 'Mesa, Arizona · USA', es: 'Mesa, Arizona · EE. UU.' },
   online: { en: 'Online, from anywhere', es: 'En línea, desde todo el mundo' },
   tba: { en: 'Place to be decided', es: 'Lugar por decir' },
+  home: { en: 'At home, no cloud', es: 'En casa, sin nube' },
 } as const satisfies Record<string, Localized>;
 
 export type PlaceId = keyof typeof PLACES;
@@ -129,14 +132,13 @@ export interface Sede {
   readonly world: string | undefined;
 }
 
-/**
- * A world the register says belongs to a community: its fleet id, and the name the community
- * gives it when the fleet has none yet. It carries no address: where a world is entered is the
- * fleet's to say, so a world the fleet does not list yet reads «Por abrir» and links nowhere.
- */
-export interface WorldRef {
-  readonly world: string;
-  readonly name: Localized | undefined;
+/** One piece the community has published, kept where it lives: the archive lists it and links out. */
+export interface ArchiveItem {
+  readonly title: string;
+  /** What it is, in the community's own word («informe», «charla»). */
+  readonly kind: string | undefined;
+  readonly href: string;
+  readonly year: number | undefined;
 }
 
 export interface Community {
@@ -152,8 +154,8 @@ export interface Community {
   readonly does?: Localized | undefined;
   /**
    * The community's logo, a file under `/images/communities/`, taken as its own
-   * site draws it and shown on the round background of the cover's sphere (see
-   * `logoGround`).
+   * site draws it and shown on the round background of the cover's sphere and the
+   * strip's square (see `logoGround`).
    */
   readonly logo?: string | undefined;
   /**
@@ -169,25 +171,27 @@ export interface Community {
   /** A house illustration; never a third party's photo. */
   readonly image: CommunityImage | undefined;
   /**
-   * Its mark in 3D: the address of a GLB in the resources depot (numinia-assets),
-   * turned inside the sphere on its cover. The file is not in this repository (no
-   * asset binaries): the page loads it through the media proxy, and without it
-   * the cover keeps the flat mark.
+   * Its mark in 3D: the address of a GLB under /models/, turned inside the
+   * sphere on its cover. The file is not in git (no asset binaries): it is
+   * served from the site's public folder; without it the cover keeps the
+   * flat mark.
    */
-  readonly model?: string | undefined;
+  readonly model: string | undefined;
   readonly weekly: readonly WeeklyRitual[];
   /** Its 3D home, once it has one. */
   readonly sede: Sede | undefined;
   /**
-   * The worlds that are its own, in the order the file lists them (the first is its «Mundos»
-   * home when `sede` names none). Pablo says which world is whose (2026-12-04); empty for most.
+   * Its other worlds, after its home, in the order the file lists them (Pablo, 2026-12-04:
+   * a community may have several). Each names its fleet id; empty for most.
    */
-  readonly worlds: readonly WorldRef[];
+  readonly worlds: readonly Sede[];
   /** True while the house is building the community its home. */
   readonly homeInProgress: boolean;
   /** Texts a founder page shows instead of the empty states. */
   readonly home: Localized | undefined;
   readonly archive: Localized | undefined;
+  /** The archive's pieces, newest first as the file lists them. */
+  readonly archiveItems: readonly ArchiveItem[];
   readonly people: Localized | undefined;
   /**
    * The id of the organization (a team of the till) whose people the page
@@ -342,21 +346,14 @@ function optImage(raw: Raw, where: string): CommunityImage | undefined {
   return { src, alt: localized(image['alt'], `${where}.image.alt`) };
 }
 
-/**
- * A GLB of the resources depot, pinned to a branch or a commit: one path under
- * numengames/numinia-assets on raw.githubusercontent.com, no dot segment, nothing
- * of anyone else's. The page reaches it through /api/media, which allows no other.
- */
-const MODEL_URL =
-  /^https:\/\/raw\.githubusercontent\.com\/numengames\/numinia-assets\/[A-Za-z0-9][A-Za-z0-9._-]*(\/[A-Za-z0-9][A-Za-z0-9._-]*)+\.glb$/;
+/** A GLB under /models/, one path segment deep after it: never an address elsewhere. */
+const MODEL_PATH = /^\/models\/[A-Za-z0-9][A-Za-z0-9._-]*\.glb$/;
 
 function optModel(raw: Raw, where: string): string | undefined {
   const value = raw['model'];
   if (value === undefined) return undefined;
-  if (typeof value !== 'string' || !MODEL_URL.test(value) || value.includes('..')) {
-    throw new Error(
-      `${where}: "model" must be a .glb file of numengames/numinia-assets on raw.githubusercontent.com`,
-    );
+  if (typeof value !== 'string' || !MODEL_PATH.test(value)) {
+    throw new Error(`${where}: "model" must be a .glb file under /models/ (e.g. /models/mark.glb)`);
   }
   return value;
 }
@@ -411,23 +408,30 @@ function optSede(raw: Raw, where: string): Sede | undefined {
   };
 }
 
-/** `worlds:`: each entry a fleet id, or `{ world, name }`; a world is listed once. */
-function worldsOf(raw: Raw, where: string): readonly WorldRef[] {
+function worldsOf(raw: Raw, where: string): readonly Sede[] {
   const list = raw['worlds'] ?? [];
   if (!Array.isArray(list)) throw new Error(`${where}: "worlds" must be a list`);
-  const seen = new Set<string>();
   return list.map((entry, index) => {
     const at = `${where}.worlds[${index}]`;
-    const ref: Raw = typeof entry === 'string' ? { world: entry } : record(entry, at);
-    const world = str(ref, 'world', at);
-    if (!WORLD_ID_SHAPE.test(world))
-      throw new Error(`${at}: the world is a fleet id (lowercase words joined by hyphens)`);
-    if (seen.has(world)) throw new Error(`${at}: "${world}" is listed twice`);
-    seen.add(world);
-    return {
-      world,
-      name: ref['name'] === undefined ? undefined : nameOrLocalized(ref, 'name', at),
-    };
+    const world = optSede({ sede: entry }, at);
+    if (world?.world === undefined)
+      throw new Error(`${at}: each of a community's other worlds names its fleet id ("world")`);
+    return world;
+  });
+}
+
+function archiveItemsOf(raw: Raw, where: string): readonly ArchiveItem[] {
+  const list = raw['archiveItems'] ?? [];
+  if (!Array.isArray(list)) throw new Error(`${where}: "archiveItems" must be a list`);
+  return list.map((entry, index) => {
+    const at = `${where}.archiveItems[${index}]`;
+    const item = record(entry, at);
+    const href = str(item, 'href', at);
+    if (!/^https:\/\//.test(href)) throw new Error(`${at}: a piece links to an https address`);
+    const year = item['year'];
+    if (year !== undefined && (typeof year !== 'number' || !Number.isInteger(year)))
+      throw new Error(`${at}: the year is a whole number`);
+    return { title: str(item, 'title', at), kind: optStr(item, 'kind', at), href, year };
   });
 }
 
@@ -485,6 +489,7 @@ export function parseCommunity(id: string, frontmatter: unknown): Community {
     homeInProgress: bool(raw, 'homeInProgress', false, where),
     home: optLocalized(raw, 'home', where),
     archive: optLocalized(raw, 'archive', where),
+    archiveItems: archiveItemsOf(raw, where),
     people: optLocalized(raw, 'people', where),
     team: optTeam(raw, where),
   };
@@ -595,6 +600,30 @@ export function nextRitualOf(community: string, rituals: readonly Ritual[]): Rit
 /** Only the communities that are on the site. */
 export function published(communities: readonly Community[]): readonly Community[] {
   return communities.filter((community) => community.visibility === 'public');
+}
+
+/**
+ * The local web shows some prepared communities as if published (Pablo, 2026-12-04: «que se
+ * vea en la web local»), named by the install in PUBLIC_LOCAL_SHOW_PREPARED (`adigital,cps`).
+ * The files keep `visibility: house`, so no public site ever shows them: only an install that
+ * sets the variable does. Ids not on file, or already public, change nothing.
+ */
+export function showPreparedLocally(
+  communities: readonly Community[],
+  ids: string | undefined,
+): readonly Community[] {
+  const shown = new Set(
+    (ids ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter((id) => id !== ''),
+  );
+  if (shown.size === 0) return communities;
+  return communities.map((community) =>
+    community.visibility === 'house' && shown.has(community.id)
+      ? { ...community, visibility: 'public' as const }
+      : community,
+  );
 }
 
 /** The id of the till account of a community: `acc_t_` and 32 hex, derived from the community's id. */
@@ -828,7 +857,12 @@ export function worldOf(
   if (ritual?.city === true) return commons;
   if (community.sede) {
     const name = community.sede.name ? pick(community.sede.name, locale) : community.name;
-    return { href: community.sede.href, name, worldId: community.sede.world };
+    // A self-hosted install serves some homes from this machine (LOCAL_WORLD_ORIGINS); unset, the link is the file's.
+    return {
+      href: localHref(community.sede.href, runtimeEnv()),
+      name,
+      worldId: community.sede.world,
+    };
   }
   if (community.state === 'founder') return commons;
   return undefined;

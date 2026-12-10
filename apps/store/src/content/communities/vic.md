@@ -47,4 +47,31 @@ image:
   alt:
     en: A district of the city where old and new buildings meet, in amber light
     es: Un barrio de la ciudad donde se encuentran edificios viejos y nuevos, en luz ámbar
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Memoria anual 2024 · València Innovation Capital"
+    href: "https://valenciainnovationcapital.com/wp-content/uploads/2025/07/MEMORIAVIC-2024-V03.pdf"
+    kind: "informe"
+    year: 2024
+  - title: "València Innovation Capital generará 100 millones de euros en los próximos tres años"
+    href: "https://valenciainnovationcapital.com/valencia-innovation-capital-generara-100-millones-de-euros-en-los-proximos-tres-anos/"
+    kind: "noticia"
+    year: 2024
+  - title: "València proyecta su ecosistema innovador en Web Summit Lisboa 2026 con 16 startups valencianas"
+    href: "https://valenciainnovationcapital.com/valencia-proyecta-su-ecosistema-innovador-en-web-summit-lisboa-2026-con-16-startups-valencianas/"
+    kind: "noticia"
+    year: 2026
+  - title: "VDS 2026 y el crecimiento de la inversión marcan un octubre de avances para el ecosistema tecnológico valenciano"
+    href: "https://valenciainnovationcapital.com/vds-2026-y-el-crecimiento-de-la-inversion-marcan-un-octubre-de-avances-para-el-ecosistema-tecnologico-valenciano/"
+    kind: "noticia"
+    year: 2026
+  - title: "VIC GovTech · programa de innovación abierta (retos y convocatoria)"
+    href: "https://valenciainnovationcapital.com/program/programa-de-innovacion-abierta-vic-govtech/"
+    kind: "programa"
+    year: 2025
+  - title: "Actualidad · todas las noticias"
+    href: "https://valenciainnovationcapital.com/actualidad/"
+    kind: "noticias"
+    year: 2026
+# local-data:end
 ---

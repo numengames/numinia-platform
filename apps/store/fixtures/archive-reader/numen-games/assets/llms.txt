@@ -1,0 +1,80 @@
+# numinia.org — the archive of Numen Games
+
+> Generated at build time from the archive itself. This file is a view, not a record:
+> cite the documents it points at, never this list.
+
+The public archive of Numen Games S.L., a studio in Spain building a narrative
+operating system for the way organisations work. We are the first organisation
+running on it, so this archive is our documentation and our evidence at once.
+
+## How to read this site with no HTML
+
+Every address is served twice. Append `.md` to any page address and you get the
+markdown file behind it, frontmatter included — byte-for-byte what the repository
+holds. `https://numinia.org/decisions/adr-030` and
+`https://numinia.org/decisions/adr-030.md` are the same document; the second is
+the one to fetch.
+
+- Machine index of every address: https://numinia.org/index.json
+- The classification in full: https://numinia.org/scheme.md
+- What is measured, and by what predicate: https://numinia.org/telemetry.json
+- Source repository: https://github.com/numengames/numinia-archive
+
+## Rights
+
+Rights are declared **per document**, never per folder. Each entry below prints
+the licence of that single file, resolved from its own header or, when it
+carries none, from the REUSE record for its exact path. Two files sitting in
+one directory can carry different licences, and several do — so read the line
+beside the document you intend to use, and do not generalise from its
+neighbours. `LicenseRef-Numen-AllRightsReserved` means: read it here, take
+nothing from it without written permission.
+
+## What `draft` means
+
+Most documents here say `draft`. It is a defined state, not a warning label:
+**on trial — followed, warns, never blocks; any change is analysed, then its
+owner decides** (STD-004). `active` means in force: followed, and breaking it
+blocks. The system is in alpha, so most rules are on trial. A document is
+published the day it is written, not the day it is
+ratified, because the alternative is an archive that only shows its finished
+parts.
+
+Which raises the question this archive owes you an answer to, and it has one:
+**if the procedures do not bind, what does?** Read it before you obey anything
+here — https://numinia.org/binding.md. It carries the standing instruction verbatim (which
+ceremony is suspended while the system moves from MVP to alpha, and which
+rules still hold) and the state of every rule document, counted from the tree
+rather than claimed. A procedure on this site that is `draft` describes a
+practice; that page says what is imposed.
+
+## Documents
+
+Split by series, so you load only what you need. Each file lists its documents,
+one line each: title, address, identifier, state and the licence of that file.
+
+- [agents](https://numinia.org/llms/agents.txt) — 94 documents
+- [debt](https://numinia.org/llms/debt.txt) — 5 documents
+- [decisions](https://numinia.org/llms/decisions.txt) — 26 documents
+- [designs](https://numinia.org/llms/designs.txt) — 13 documents
+- [legal](https://numinia.org/llms/legal.txt) — 4 documents
+- [lore](https://numinia.org/llms/lore.txt) — 10 documents
+- [missions](https://numinia.org/llms/missions.txt) — 135 documents
+- [objects](https://numinia.org/llms/objects.txt) — 2 documents
+- [operations](https://numinia.org/llms/operations.txt) — 17 documents
+- [opportunities](https://numinia.org/llms/opportunities.txt) — 16 documents
+- [principles](https://numinia.org/llms/principles.txt) — 16 documents
+- [procedures](https://numinia.org/llms/procedures.txt) — 34 documents
+- [reports](https://numinia.org/llms/reports.txt) — 15 documents
+- [stakeholders](https://numinia.org/llms/stakeholders.txt) — 10 documents
+- [standards](https://numinia.org/llms/standards.txt) — 48 documents
+- [system](https://numinia.org/llms/system.txt) — 36 documents
+- [views](https://numinia.org/llms/views.txt) — 109 composed pages, built from the documents
+
+Everything in one file (large): https://numinia.org/llms-full.txt
+
+## Contact
+
+hola@numengames.com — a person answers.
+
+Site v0.176.0.

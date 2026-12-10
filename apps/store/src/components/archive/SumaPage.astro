@@ -1,0 +1,70 @@
+---
+/**
+ * A page of numinia.org, moved into a community's Archivo (2026-12-04): the
+ * archive's own built `<main>` (documents, series, books, the lexicon, the
+ * open-books tables…), its stylesheets scoped under `.suma`, every address
+ * rewritten to the platform (lib/archive-site.ts), and its scripts as they
+ * ship (Copy, Download, Listen, back to top…). The archive's chrome outside
+ * `<main>` — narrative dial, search, wayfinder — is ArchiveBar (story B2).
+ *
+ * Prerendered: the HTML comes from the fetched archive (or the committed
+ * snapshot) at build, so the Worker carries none of it.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArchiveBar from './ArchiveBar.astro';
+import { transplantOf } from './transplant-source';
+import { pageUrl, rewritePage, stylesheetsOf } from '../../lib/archive-site';
+import { measureWayfinder, siteBar } from '../../lib/archive-bar';
+import type { Community } from '../../lib/communities';
+import '../../styles/suma.css';
+
+interface Props {
+  community: Community;
+  /** The archive's address of the page: `/`, `/core`, `/principles/pri-001-…`. */
+  path: string;
+}
+
+const { community, path } = Astro.props;
+const found = await transplantOf(community.id);
+if (found === null) throw new Error(`${community.id} keeps no transplanted archive.`);
+const { site } = found;
+const page = site.pages.get(path);
+if (page === undefined) throw new Error(`The archive of ${community.id} has no page "${path}".`);
+const body = rewritePage(site, await found.html(page.file));
+const styles = stylesheetsOf(site, page);
+// The strip under the bar and the compass: the archive's own, its addresses moved here.
+const wayfinder = measureWayfinder(
+  rewritePage(site, await found.wayfinder(page.wayfinder)),
+  pageUrl(site, '/'),
+);
+---
+
+<BaseLayout
+  locale="es"
+  title={`${page.title} · ${community.name} — Numinia`}
+  description={page.description}
+  wide
+  crumb={path === '/' ? undefined : page.title}
+>
+  {styles.map((href) => <link slot="head" rel="stylesheet" href={href} />)}
+  {/*
+    The archive's narrative state rides on <html> (html[data-narrative=…] rules):
+    plain unless the reader chose another on numinia.org's dial (same key). The
+    dial itself is the bar's (ArchiveBar).
+  */}
+  <script slot="head" is:inline>
+    (function () {
+      var s = 'plain';
+      try {
+        var v = localStorage.getItem('numinia-narrative');
+        if (v === 'bridge' || v === 'numinia') s = v;
+      } catch (e) {}
+      document.documentElement.dataset.narrative = s;
+    })();
+  </script>
+  {/* The archive's content is written in English: lang says so, and the browser's translator reads it. */}
+  <div class="suma" lang="en" data-suma={community.id}>
+    <ArchiveBar bar={siteBar(site, path)} wayfinder={wayfinder} />
+    <Fragment set:html={body} />
+  </div>
+</BaseLayout>

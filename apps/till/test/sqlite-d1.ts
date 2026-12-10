@@ -169,3 +169,65 @@ export function migratedTill(): Shim {
     shim.sqlite.exec(readFileSync(join(MIGRATIONS, name), 'utf8'));
   return shim;
 }
+
+/**
+ * An organization written by plain SQL, as the migrations up to 0031 shape it
+ * (its Team template, its founder an owner, its birth in the log), for a test
+ * that stops the schema part-way: the desk's code always reads the newest
+ * schema, so it cannot found one there. Answers the id of its Member role.
+ */
+export function seedTeam(
+  sqlite: DatabaseSync,
+  accountId: string,
+  name: string,
+  owner: string,
+): { readonly memberRoleId: string } {
+  const at = '2026-10-17T09:00:00.000Z';
+  const roles = [
+    { name: 'Administration', position: 3, hoist: 1, permissions: ['administrator'] },
+    { name: 'Finance', position: 2, hoist: 0, permissions: ['manage-balance'] },
+    {
+      name: 'Member',
+      position: 1,
+      hoist: 0,
+      permissions: ['enter-worlds', 'start-stop-worlds', 'build-in-worlds'],
+    },
+    { name: '@everyone', position: 0, hoist: 0, permissions: ['view-balance', 'top-up'] },
+  ].map((role, index) => ({ ...role, id: `role_${String(index).repeat(16)}` }));
+  sqlite
+    .prepare("INSERT INTO accounts (id, kind, created_at) VALUES (?, 'team', ?)")
+    .run(accountId, at);
+  sqlite
+    .prepare(
+      'INSERT INTO team_profiles (account_id, name, created_by, created_at) VALUES (?, ?, ?, ?)',
+    )
+    .run(accountId, name, owner, at);
+  for (const role of roles) {
+    sqlite
+      .prepare(
+        'INSERT INTO team_roles (account_id, id, name, color, position, hoist, permissions) VALUES (?, ?, ?, NULL, ?, ?, ?)',
+      )
+      .run(
+        accountId,
+        role.id,
+        role.name,
+        role.position,
+        role.hoist,
+        JSON.stringify(role.permissions),
+      );
+  }
+  sqlite
+    .prepare(
+      "INSERT INTO team_members (account_id, wallet, role, added_by, added_at, owner) VALUES (?, ?, 'admin', ?, ?, 1)",
+    )
+    .run(accountId, owner, owner, at);
+  sqlite
+    .prepare('INSERT INTO team_member_roles (account_id, wallet, role_id) VALUES (?, ?, ?)')
+    .run(accountId, owner, (roles[0] as { id: string }).id);
+  sqlite
+    .prepare(
+      "INSERT INTO team_log (account_id, at, actor, as_house, act, subject, detail) VALUES (?, ?, ?, 0, 'organization-created', NULL, ?)",
+    )
+    .run(accountId, at, owner, JSON.stringify({ name, template: 'team' }));
+  return { memberRoleId: (roles[2] as { id: string }).id };
+}

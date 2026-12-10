@@ -37,7 +37,7 @@ export const ORGANIZATION_TOPIC = 'numinia-organization';
 const CONTRACT = 'REUSE.toml';
 
 /** Files whose placeholders are resolved, besides the licence. The `_template/` files keep theirs on purpose. */
-const PERSONALIZED: readonly string[] = [
+export const PERSONALIZED: readonly string[] = [
   'README.md',
   'CHANGELOG.md',
   'STATUS.md',

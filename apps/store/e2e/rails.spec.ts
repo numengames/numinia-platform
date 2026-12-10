@@ -200,15 +200,20 @@ test.describe('desktop', () => {
     const manage = oracle.locator(`${MENU} [data-metric="menu-city-platform"]`);
     await expect(manage).toBeVisible();
     await expect(manage).toHaveText('Gestión');
-    await expect(manage).toHaveAttribute('href', '/es/lap/admin/census/');
+    // An Oracle's first room is the communities' (d158c447, d421a72a); an Archon's is the census.
+    await expect(manage).toHaveAttribute('href', '/es/lap/admin/communities/');
     await oracle.close();
   });
 
   test('«/» opens the search from anywhere but a field', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto('/es/');
+    // The search is a dialog over the page (SearchDialog.astro): «/» opens it once
+    // the page's scripts are in, and the keyboard lands in its box.
+    await page.waitForLoadState('networkidle');
     await page.keyboard.press('/');
-    await page.waitForURL(/\/es\/communities\/(#q)?$/);
+    await expect(page.locator('[data-search-dialog]')).toBeVisible();
+    await expect(page.locator('[data-search-box]')).toBeFocused();
   });
 
   test('the appearance is a segmented control in Settings that remembers', async ({ page }) => {

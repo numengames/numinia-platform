@@ -8,7 +8,13 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { doorUrl, readMachine } from '../fleet';
-import { localFleetBase, localWorldOrigins, loopbackOrigin, worldOrigin } from '../local-worlds';
+import {
+  localFleetBase,
+  localHref,
+  localWorldOrigins,
+  loopbackOrigin,
+  worldOrigin,
+} from '../local-worlds';
 import { readWorldPage, enterWorld } from '../mundos';
 import { passFromAddress } from '../world-door';
 import { isWorldAddress } from '../world-address';
@@ -79,6 +85,21 @@ describe('localWorldOrigins and worldOrigin', () => {
     );
     expect(worldOrigin('bosque.numen.games', ENV)).toBe('https://bosque.numen.games');
     expect(worldOrigin('Simposio.numinia.localhost', ENV)).toBe('http://127.0.0.1:8871');
+  });
+
+  it('serves a world link from this machine when its domain is listed, and leaves any other link alone', () => {
+    expect(localHref('https://Simposio.numinia.localhost/', ENV)).toBe('http://127.0.0.1:8871/');
+    expect(localHref('https://simposio.numinia.localhost/sala?x=1', ENV)).toBe(
+      'http://127.0.0.1:8871/sala?x=1',
+    );
+    expect(localHref('https://simposio.numinia.localhost?x=1', ENV)).toBe(
+      'http://127.0.0.1:8871/?x=1',
+    );
+    expect(localHref('https://simposio.numinia.localhost/', {})).toBe(
+      'https://simposio.numinia.localhost/',
+    );
+    expect(localHref('https://bosque.numen.games/', ENV)).toBe('https://bosque.numen.games/');
+    expect(localHref('/es/mundos/', ENV)).toBe('/es/mundos/');
   });
 
   it('reads the local fleet’s base from LOCAL_FLEET_URL, loopback only', () => {

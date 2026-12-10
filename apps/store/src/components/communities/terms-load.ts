@@ -32,9 +32,7 @@ export async function loadTermsPage(id: string | undefined): Promise<TermsPageLo
     binding: runtimeBinding('TILL_ACCOUNTS'),
     dataSource: process.env.DATA_SOURCE,
   });
-  let community: Community | undefined = COMMUNITIES.find(
-    (candidate) => candidate.id === communityId,
-  );
+  let community: Community | undefined = COMMUNITIES.find((candidate) => candidate.id === communityId);
   if (community === undefined) {
     const born = await readBornCommunity(desk, REGISTER, communityId);
     if (born.status !== 200) return { status: 404 };

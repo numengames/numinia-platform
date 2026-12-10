@@ -1,0 +1,1 @@
+- FIX — Session Zero no longer says its rooms are «in preparation» now that each one opens; the line shows again only while a room has no address.

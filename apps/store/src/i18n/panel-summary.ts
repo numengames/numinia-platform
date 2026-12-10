@@ -103,11 +103,11 @@ export const PANEL_SUMMARY_UI: Readonly<Record<SupportedLocale, PanelSummaryMess
   es: {
     label: 'De un vistazo',
     venues: {
-      title: 'Sedes',
-      charged: 'sedes con cargo en los últimos 30 días',
-      chargedOne: 'sede con cargo en los últimos 30 días',
-      none: 'Ninguna sede todavía',
-      noneNote: 'Ninguna sede ha tenido cargo en los últimos 30 días.',
+      title: 'Mundos',
+      charged: 'mundos con cargo en los últimos 30 días',
+      chargedOne: 'mundo con cargo en los últimos 30 días',
+      none: 'Ningún mundo todavía',
+      noneNote: 'Ningún mundo ha tenido cargo en los últimos 30 días.',
     },
     next: {
       title: 'Lo próximo',

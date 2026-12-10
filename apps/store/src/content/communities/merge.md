@@ -39,13 +39,56 @@ people:
     Asistentes y ponentes internacionales (la web cuenta más de 5.000 y más de
     200 por edición) de bancos, reguladores, fintechs, startups y patrocinadores,
     con un track de startups y reuniones 1:1 concertadas a través de MERGE.
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://merge.numinia.com/
+  world: merge
 image:
   src: /images/communities/merge.webp
   alt:
     en: A broad avenue of the city between stone buildings, in teal tones
     es: Una avenida ancha de la ciudad entre edificios de piedra, en tonos turquesa
-# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
-# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
-worlds:
-  - merge
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Orion Finance: Carteras On-Chain con Privacidad y Permisos"
+    href: "https://www.mmerge.io/es/on-stage/como-gestionar-carteras-on-chain-con-privacidad-orion-finance"
+    kind: "vídeo (MERGE on Stage)"
+    year: 2026
+  - title: "Shellment: Tokenización Inmobiliaria con Rentas Mensuales"
+    href: "https://www.mmerge.io/es/on-stage/invertir-en-inmuebles-tokenizados-con-rentas-mensuales"
+    kind: "vídeo (MERGE on Stage)"
+    year: 2026
+  - title: "Casos de Uso para 2027: Tokenización, Accesibilidad y Stablecoins"
+    href: "https://www.mmerge.io/es/on-stage/tendencias-de-tokenizacion-y-stablecoins-para-2027"
+    kind: "vídeo (MERGE on Stage)"
+    year: 2026
+  - title: "Datablocks: Smart Money On-Chain, Convergencia y Trading"
+    href: "https://www.mmerge.io/es/on-stage/como-identificar-el-smart-money-on-chain-datablocks"
+    kind: "vídeo (MERGE on Stage)"
+    year: 2026
+  - title: "finperks: Cashback Integrado para Bancos, Fintech y Cripto"
+    href: "https://www.mmerge.io/es/on-stage/como-ofrecer-cashback-en-una-app-bancaria-o-cripto-finperks"
+    kind: "vídeo (MERGE on Stage)"
+    year: 2026
+  - title: "Fondos y ETP Cripto: Gestión Activa, ETF y Tokenización"
+    href: "https://www.mmerge.io/es/on-stage/como-invertir-en-cripto-etf-fondo-o-compra-directa"
+    kind: "vídeo (MERGE on Stage)"
+    year: 2026
+  - title: "Pagos con Agentes de IA en Empresas: Fraude, Reglas y Control"
+    href: "https://www.mmerge.io/es/on-stage/como-dejar-que-un-agente-de-ia-pague-facturas-sin-fraude"
+    kind: "vídeo (MERGE on Stage)"
+    year: 2026
+  - title: "The Muxic: Tokenizar Derechos Musicales para Artistas y Fans"
+    href: "https://www.mmerge.io/es/on-stage/como-tokenizar-derechos-musicales-the-muxic"
+    kind: "vídeo (MERGE on Stage)"
+    year: 2026
+  - title: "Inversores Jóvenes: Indexación, Cripto y Apps de Inversión"
+    href: "https://www.mmerge.io/es/on-stage/como-invierten-los-jovenes-fondos-indexados-y-cripto"
+    kind: "vídeo (MERGE on Stage)"
+    year: 2026
+  - title: "Convergencia Regulatoria en Latinoamérica: Tres Jurisdicciones, Tres Enfoques, Un Objetivo Común"
+    href: "https://www.mmerge.io/es/on-stage/convergencia-regulatoria-en-latinoamerica-tres-jurisdicciones-tres-enfoques-un-objetivo-comun"
+    kind: "vídeo (MERGE on Stage)"
+# local-data:end
 ---

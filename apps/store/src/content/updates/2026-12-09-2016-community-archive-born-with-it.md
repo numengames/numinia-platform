@@ -1,0 +1,1 @@
+- NEW — A community you create now gets its Archivo with it: its private repository is made from the community mould in the local forge, its name written in and every field still unknown marked «to be written», and its Archivo shows in numinia.org's format at once, with no fetch and no restart.

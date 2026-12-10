@@ -33,13 +33,26 @@ people:
     de corporaciones que se convierten en primeros clientes.
 # Prepared, not published: the house asks the community first.
 visibility: house
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://backfund.numinia.com/
+  world: backfund
 image:
   src: /images/communities/backfund.webp
   alt:
     en: A business quarter of the city in dark red light
     es: Una zona de negocios de la ciudad en luz roja oscura
-# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
-# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
-worlds:
-  - backfund
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Cartera: 16 startups (Nester, QSimov, QCentroid, Dolfin, Imageryst, Gelpiu, Emocional, Cober.io, 1forAll.ai, Ordatic, AirCO2, Balio, Witsound, Nuwe, Venped, eYard)"
+    href: "https://www.backfund.vc/portfolio"
+    kind: "cartera"
+  - title: "Lista pública de backers (Notion)"
+    href: "https://backfund.notion.site/520b24d66a704706b4b5c5b6dd9f53da?v=efe4159992524be189560623d780995e&source=copy_link"
+    kind: "lista"
+  - title: "Ecosistema: backers, instituciones científicas, corporaciones y socios"
+    href: "https://www.backfund.vc/partners"
+    kind: "página"
+# local-data:end
 ---

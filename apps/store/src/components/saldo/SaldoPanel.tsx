@@ -19,6 +19,7 @@
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { ORGANIZATION_PERMISSION_LABELS, type SupportedLocale } from '@numinia/domain';
 import type { SaldoMessages } from '../../i18n/saldo';
+import type { YouMessages } from '../../i18n/you';
 import {
   checkoutTarget,
   readAccess,
@@ -40,7 +41,24 @@ import {
 import { PIECES, pieceHref } from '../../lib/panel';
 import { isAsk, noteMessage, VOLVER_CHANNEL, volverParam } from '../../lib/saldo-return';
 import { LunaEspera } from '../chrome/LunaEspera';
-import { Kpis, MembersLink, Movements, Rules, Usage, type TopupState } from './SaldoSections';
+import {
+  Invite,
+  Invoices,
+  Kpis,
+  LatestMovements,
+  MembersLink,
+  Movements,
+  Rules,
+  Usage,
+  type TopupState,
+} from './SaldoSections';
+
+/** Your own balance page shows one of three tabs; an organization's panel shows the whole screen. */
+export interface PersonalView {
+  readonly tab: 'balance' | 'usage' | 'invoices';
+  readonly you: YouMessages['balance'];
+  readonly usageHref: string;
+}
 
 type Phase =
   | { readonly at: 'loading' }
@@ -62,7 +80,8 @@ type Sheet =
 const JSON_HEADERS = { accept: 'application/json', 'content-type': 'application/json' };
 
 /** «Miembros y roles» of the panel: where an organization's people are. */
-const MEMBERS_PIECE = PIECES.find((piece) => piece.id === 'members');
+// The community's people are one screen, «Gente» (the roles are a tab of its settings).
+const MEMBERS_PIECE = PIECES.find((piece) => piece.id === 'gente');
 
 /** POST one action; the desk's answer, or null when the API failed. */
 async function post(body: Readonly<Record<string, unknown>>): Promise<PostResult | null> {
@@ -85,6 +104,7 @@ export function SaldoPanel({
   locale,
   signIn,
   organization,
+  personal,
 }: {
   readonly ui: SaldoMessages;
   /** The page's language, for money and dates. */
@@ -96,6 +116,9 @@ export function SaldoPanel({
       panel): the island shows that one's balance, with no account switcher
       and no «Nueva organización» of its own. */
   readonly organization?: string | undefined;
+  /** Your own page (/saldo/): the personal account alone, one tab at a time, no switcher —
+      each community's balance is in its panel. */
+  readonly personal?: PersonalView | undefined;
 }) {
   const [phase, setPhase] = useState<Phase>({ at: 'loading' });
   const [current, setCurrent] = useState<string | null>(organization ?? null);
@@ -139,14 +162,19 @@ export function SaldoPanel({
       setCurrent((id) =>
         organization !== undefined
           ? organization
-          : id !== null && accounts.some((account) => account.id === id)
-            ? id
-            : (accounts[0] as DeskAccount).id,
+          : personal !== undefined
+            ? (
+                accounts.find((account) => account.kind === 'personal') ??
+                (accounts[0] as DeskAccount)
+              ).id
+            : id !== null && accounts.some((account) => account.id === id)
+              ? id
+              : (accounts[0] as DeskAccount).id,
       );
     } catch {
       setPhase({ at: 'failed' });
     }
-  }, [organization]);
+  }, [organization, personal]);
 
   const loadStatement = useCallback(
     async (id: string, which: SpendRange, quiet: boolean): Promise<void> => {
@@ -324,7 +352,7 @@ export function SaldoPanel({
 
   return (
     <div className="saldo-panel" data-saldo-panel>
-      {organization === undefined && (
+      {organization === undefined && personal === undefined && (
         <div className="saldo-cuentas">
           <div className="saldo-elige">
             <label htmlFor="saldo-cuenta" className="etiqueta">
@@ -361,7 +389,7 @@ export function SaldoPanel({
         </div>
       )}
 
-      {organization === undefined && creating && (
+      {organization === undefined && personal === undefined && creating && (
         <form
           className="saldo-marco saldo-nueva"
           onSubmit={(event) => void createTeam(event)}
@@ -422,46 +450,70 @@ export function SaldoPanel({
       )}
       {sheet.at === 'ready' && account !== null && (
         <>
-          <Kpis
-            ui={ui}
-            lang={lang}
-            statement={sheet.statement}
-            topup={
-              can(sheet.access, 'top-up')
-                ? {
-                    amount,
-                    onAmount: (key) => {
-                      setAmount(key);
-                      setTopup({ at: 'idle' });
-                    },
-                    onPay: pay,
-                    state: topup,
-                  }
-                : null
-            }
-            noTopup={needsSentence(
-              ui.problems,
-              ORGANIZATION_PERMISSION_LABELS['top-up'][locale],
-              holdersOf(sheet.access, 'top-up', lang),
-            )}
-          />
-          <Usage
-            ui={ui}
-            lang={lang}
-            statement={sheet.statement}
-            range={range}
-            onRange={setRange}
-            now={now}
-          />
-          <Movements ui={ui} lang={lang} statement={sheet.statement} now={now} />
-          {sheet.statement.tariff !== undefined && (
-            <Rules
-              ui={ui}
-              lang={lang}
-              tariff={sheet.statement.tariff}
-              personal={account.kind === 'personal'}
-              access={sheet.access}
-            />
+          {(personal === undefined || personal.tab === 'balance') && (
+            <>
+              <Kpis
+                ui={ui}
+                lang={lang}
+                statement={sheet.statement}
+                topup={
+                  can(sheet.access, 'top-up')
+                    ? {
+                        amount,
+                        onAmount: (key) => {
+                          setAmount(key);
+                          setTopup({ at: 'idle' });
+                        },
+                        onPay: pay,
+                        state: topup,
+                      }
+                    : null
+                }
+                noTopup={needsSentence(
+                  ui.problems,
+                  ORGANIZATION_PERMISSION_LABELS['top-up'][locale],
+                  holdersOf(sheet.access, 'top-up', lang),
+                )}
+              />
+            </>
+          )}
+          {personal?.tab === 'balance' && (
+            <>
+              <LatestMovements
+                ui={ui}
+                you={personal.you}
+                lang={lang}
+                statement={sheet.statement}
+                now={now}
+                usageHref={personal.usageHref}
+              />
+              <Invite you={personal.you} />
+            </>
+          )}
+          {(personal === undefined || personal.tab === 'usage') && (
+            <>
+              <Usage
+                ui={ui}
+                lang={lang}
+                statement={sheet.statement}
+                range={range}
+                onRange={setRange}
+                now={now}
+              />
+              <Movements ui={ui} lang={lang} statement={sheet.statement} now={now} />
+              {sheet.statement.tariff !== undefined && (
+                <Rules
+                  ui={ui}
+                  lang={lang}
+                  tariff={sheet.statement.tariff}
+                  personal={account.kind === 'personal'}
+                  access={sheet.access}
+                />
+              )}
+            </>
+          )}
+          {personal?.tab === 'invoices' && (
+            <Invoices you={personal.you} lang={lang} statement={sheet.statement} now={now} />
           )}
           {membersHref !== null && <MembersLink ui={ui} href={membersHref} />}
         </>

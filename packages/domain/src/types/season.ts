@@ -74,6 +74,11 @@ export interface Adventure {
    * the guild, the portal's motto and the two seals, so they are not repeated.
    */
   readonly thresholdId?: ThresholdId;
+  /**
+   * The id of the world (`/mundos/<id>/`) the adventure is presented in, when the city has a page for
+   * it: the door's card then goes there. Absent while the adventure has no world of its own.
+   */
+  readonly worldId?: string;
   /** Session Zero only: who receives the adventurer at the entrance (a proper name, never translated). */
   readonly guide?: string;
   /** One reward per track: the free one and the premium one. */

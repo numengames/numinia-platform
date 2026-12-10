@@ -1,0 +1,17 @@
+---
+import CasaMascotas from '../../../../../components/casa/CasaMascotas.astro';
+import { COMMUNITIES } from '../../../../../components/communities/register';
+import { inventoryOf, writableHome } from '../../../../../lib/house-data';
+
+// A piece of every community: one with no animals written yet shows an empty room.
+export function getStaticPaths() {
+  return COMMUNITIES.map((community) => ({
+    params: { id: community.id },
+    props: { community, house: inventoryOf(community.id) },
+  }));
+}
+
+const { community, house } = Astro.props;
+---
+
+<CasaMascotas community={community} house={house} escribible={writableHome(community.id)} />

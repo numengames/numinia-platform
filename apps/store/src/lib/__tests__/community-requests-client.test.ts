@@ -16,6 +16,7 @@ import {
   loadMine,
   loadOpen,
   noteToSend,
+  offersClaim,
   readEntry,
   readProblems,
   readRequest,
@@ -140,6 +141,38 @@ describe('the strip', () => {
     });
     expect(stripFace({ requests: [{ ...request, state: 'declined' }], standing: nobody })).toEqual({
       face: 'claim',
+    });
+  });
+
+  it('offers «Escríbenos» only on a community an Oracle holds for the time being, to a non-member with no claim open', () => {
+    const held = { member: false, hasOwner: true, heldByStandIn: true };
+    expect(offersClaim({ requests: [], standing: held })).toBe(true);
+    expect(offersClaim({ requests: [{ ...request, kind: 'join' as const }], standing: held })).toBe(
+      true,
+    );
+    expect(offersClaim({ requests: [{ ...request, state: 'declined' }], standing: held })).toBe(
+      true,
+    );
+    expect(offersClaim({ requests: [request], standing: held })).toBe(false);
+    expect(offersClaim({ requests: [], standing: { ...held, member: true } })).toBe(false);
+    expect(offersClaim({ requests: [], standing: { member: false, hasOwner: true } })).toBe(false);
+    expect(offersClaim({ requests: [], standing: { ...held, heldByStandIn: false } })).toBe(false);
+  });
+
+  it('reads heldByStandIn from the standing only when it is true', async () => {
+    const standing = { member: false, hasOwner: true, heldByStandIn: true };
+    expect(
+      await loadMine(fetching(reply(200, { ok: true, requests: [], standing })), 'reset'),
+    ).toEqual({
+      at: 'ready',
+      mine: { requests: [], standing },
+    });
+    const odd = { member: false, hasOwner: true, heldByStandIn: 'yes' };
+    expect(
+      await loadMine(fetching(reply(200, { ok: true, requests: [], standing: odd })), 'reset'),
+    ).toEqual({
+      at: 'ready',
+      mine: { requests: [], standing: { member: false, hasOwner: true } },
     });
   });
 

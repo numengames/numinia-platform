@@ -40,18 +40,61 @@ people:
     Gente que aprende, investiga, programa y hace voluntariado: más de 2.000
     miembros de la comunidad, que se juntan entre actividades en el Discord del
     Instituto.
+# Its own world (Pablo, 2026-12-04): Lemuria Academy, «The Adventure of Curiosity»,
+# in place of the Symposium's. The address is provisional until the world is in the fleet.
+sede:
+  href: https://lemuria-academy.numinia.com/
+  world: lemuria-academy
+  name: Lemuria Academy
+# Its other worlds (Pablo, 2026-12-04: the community has three). Addresses provisional until
+# each is in the fleet.
+worlds:
+  - href: https://active-inference-symposium.numinia.com/
+    world: active-inference-symposium
+    name: Active Inference Symposium 2026
+  - href: https://active-inference-ecosystem.numinia.com/
+    world: active-inference-ecosystem
+    name: Active Inference Ecosystem
 image:
   src: /images/communities/active-inference.webp
   alt:
     en: A tree-lined city street in soft teal light
     es: Una calle arbolada de la ciudad, en una luz suave turquesa
-# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
-# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
-worlds:
-  - world: lemuria-academy
-    name: Lemuria Academy
-  - world: active-inference-symposium
-    name: Active Inference Symposium 2026
-  - world: active-inference-ecosystem
-    name: Active Inference Ecosystem
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Canal de YouTube del Instituto (694 sesiones de vídeo indexadas)"
+    href: "https://www.youtube.com/@ActiveInference/"
+    kind: "vídeo"
+  - title: "Podcast Active Inference (Podbean)"
+    href: "https://activeinference.podbean.com/"
+    kind: "podcast"
+  - title: "Active Inference Journal"
+    href: "https://activeinference.institute/projects/active-inference-journal/"
+    kind: "publicación/videoteca"
+    year: 2021
+  - title: "Active Inference Ontology"
+    href: "https://activeinference.institute/projects/active-inference-ontology/"
+    kind: "publicación"
+    year: 2021
+  - title: "Applied Active Inference Symposium: grabaciones y programa"
+    href: "https://activeinference.institute/projects/symposium/"
+    kind: "vídeo/evento"
+    year: 2026
+  - title: "Programa de ponentes 2026 (v3.4.0)"
+    href: "https://zenodo.org/records/24409077"
+    kind: "informe"
+    year: 2026
+  - title: "Organización GitHub ActiveInferenceInstitute (35 repos públicos indexados)"
+    href: "https://github.com/ActiveInferenceInstitute"
+    kind: "repositorio"
+  - title: "Repositorio del Symposium"
+    href: "https://github.com/ActiveInferenceInstitute/Symposium"
+    kind: "repositorio"
+  - title: "Active InferAnts (modelado multiagente)"
+    href: "https://github.com/ActiveInferenceInstitute/Active_InferAnts"
+    kind: "repositorio"
+  - title: "Boletín mensual del Instituto"
+    href: "https://newsletter.activeinference.institute/"
+    kind: "boletín"
+# local-data:end
 ---

@@ -1,0 +1,251 @@
+---
+/**
+ * The city's search, a dialog over whatever page you are on (2026-12-02):
+ * communities, encounters, worlds and the city's screens, in one box. Any
+ * element with `data-search-open` opens it (the menu's «Buscar», the phone
+ * header's glass, the «/» key through RailScript) and the keyboard lands in
+ * the box. Without JavaScript those stay plain links to the communities'
+ * own search.
+ *
+ * Modular: what can be found is pages/api/search.ts (one source per kind,
+ * lib/search.ts); this file only draws the groups it is given. A kind's
+ * icon is one <template> below.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { searchWords } from '../../i18n/search';
+import { localeHref } from '../../lib/app-nav';
+import { SEARCH_KINDS, type SearchKind } from '../../lib/search';
+import Icon from '../chrome/Icon.astro';
+
+interface Props {
+  locale: SupportedLocale;
+}
+const { locale } = Astro.props;
+const t = searchWords(locale);
+const prefix = localeHref(locale, '/').replace(/\/$/, '');
+const ICONS = {
+  community: 'users-three',
+  encounter: 'calendar-blank',
+  world: 'planet',
+  page: 'info',
+} as const satisfies Record<SearchKind, string>;
+---
+
+<dialog
+  class="busca-dialogo"
+  aria-labelledby="busca-titulo"
+  data-search-dialog
+  data-locale={locale}
+  data-prefix={prefix}
+  data-kinds={JSON.stringify(t.kinds)}
+>
+  <h2 id="busca-titulo" class="sr-solo">{t.title}</h2>
+  <div class="busca-caja">
+    <Icon name="magnifying-glass" size={20} use />
+    <input
+      type="search"
+      role="combobox"
+      aria-expanded="false"
+      aria-controls="busca-lista"
+      aria-autocomplete="list"
+      aria-label={t.title}
+      placeholder={t.placeholder}
+      autocomplete="off"
+      spellcheck="false"
+      enterkeyhint="search"
+      data-search-box
+      data-metric="search-box"
+    />
+    <form method="dialog">
+      <button class="busca-cerrar" aria-label={t.close} data-metric="search-close">
+        <kbd aria-hidden="true">Esc</kbd>
+        <span class="busca-cerrar-t" aria-hidden="true">{t.close}</span>
+      </button>
+    </form>
+  </div>
+  <div class="busca-cuerpo">
+    <p class="busca-nota" data-search-note data-hint={t.hint} data-none={t.none} data-failed={t.failed} role="status">
+      {t.hint}
+    </p>
+    <div id="busca-lista" role="listbox" aria-label={t.title} data-search-list></div>
+  </div>
+  <p class="busca-pie" aria-hidden="true">{t.keys}</p>
+  {
+    SEARCH_KINDS.map((kind) => (
+      <template data-search-icon={kind}>
+        <Icon name={ICONS[kind]} size={20} use />
+      </template>
+    ))
+  }
+</dialog>
+
+<script>
+  /* The dialog's behaviour is fetched on the first opening (scripts/search-dialog.ts). */
+  const dialog = document.querySelector<HTMLDialogElement>('[data-search-dialog]');
+
+  if (dialog) {
+    document.addEventListener('click', (event) => {
+      const door = event.target instanceof Element ? event.target.closest('[data-search-open]') : null;
+      if (!door || event.defaultPrevented) return;
+      if (event instanceof MouseEvent && (event.ctrlKey || event.metaKey || event.shiftKey)) return;
+      event.preventDefault();
+      void import('../../scripts/search-dialog').then((search) => {
+        search.openSearch(dialog);
+      });
+    });
+  }
+</script>
+
+<style is:global>
+  .busca-dialogo {
+    width: min(38rem, calc(100% - 2rem));
+    max-height: min(34rem, calc(100dvh - 4rem));
+    margin: 4rem auto auto;
+    padding: 0;
+    overflow: hidden;
+    color: var(--texto);
+    background: var(--superficie);
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-marco);
+  }
+  .busca-dialogo[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .busca-dialogo::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+  }
+  .busca-caja {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--s3);
+    padding: var(--s3) var(--s4);
+    border-bottom: 1px solid var(--linea);
+    color: var(--texto-2);
+  }
+  .busca-caja input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: var(--texto);
+    font: 400 1.05rem var(--sans);
+    outline: none;
+  }
+  .busca-caja input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .busca-caja:focus-within {
+    box-shadow: inset 0 -2px 0 var(--enlace);
+  }
+  .busca-cerrar {
+    display: grid;
+    min-width: 44px;
+    min-height: 44px;
+    place-items: center;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .busca-cerrar kbd {
+    padding: 2px 6px;
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-control);
+    color: var(--texto-2);
+    font: 500 0.68rem var(--mono);
+  }
+  .busca-cerrar-t {
+    display: none;
+    color: var(--enlace);
+    font: 500 0.9rem var(--sans);
+  }
+  .busca-cerrar:hover kbd,
+  .busca-cerrar:focus-visible kbd {
+    border-color: var(--enlace);
+    color: var(--texto);
+  }
+  .busca-cuerpo {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--s2) var(--s2) var(--s3);
+  }
+  .busca-nota {
+    margin: 0;
+    padding: var(--s4) var(--s3);
+    color: var(--texto-2);
+    font-size: 0.95rem;
+  }
+  .busca-grupo {
+    margin: var(--s3) 0 var(--s1);
+    padding: 0 var(--s3);
+    color: var(--texto-2);
+    font: 500 0.72rem var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .busca-fila {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    min-height: 48px;
+    padding: var(--s2) var(--s3);
+    border-radius: var(--radio-control);
+    color: var(--texto);
+    text-decoration: none;
+  }
+  .busca-fila svg {
+    flex: none;
+    color: var(--texto-2);
+  }
+  .busca-fila[aria-selected='true'] {
+    background: color-mix(in srgb, var(--enlace) 14%, transparent);
+  }
+  .busca-fila[aria-selected='true'] svg {
+    color: var(--enlace);
+  }
+  .busca-palabras {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .busca-nombre,
+  .busca-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .busca-sub {
+    color: var(--texto-2);
+    font-size: 0.85rem;
+  }
+  .busca-pie {
+    flex: none;
+    margin: 0;
+    padding: var(--s2) var(--s4);
+    border-top: 1px solid var(--linea);
+    color: var(--texto-2);
+    font-size: 0.78rem;
+  }
+  /* A phone: the whole screen, the box on top, no key hints. */
+  @media (max-width: 767px) {
+    .busca-dialogo {
+      width: 100%;
+      max-width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+    }
+    .busca-pie,
+    .busca-cerrar kbd {
+      display: none;
+    }
+    .busca-cerrar-t {
+      display: inline;
+    }
+  }
+</style>

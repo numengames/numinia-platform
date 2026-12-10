@@ -40,9 +40,35 @@ people:
     ciudad; programas como Hacktivate Mesa juntan a estudiantes de bachillerato
     con mentores de universidades y empresas para trabajar con los datos
     abiertos de la ciudad.
+# Its world, born new from an engine template (Pablo, 2026-12-09: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://city-of-mesa.numinia.com/
+  world: city-of-mesa
 image:
   src: /images/communities/city-of-mesa.webp
   alt:
     en: A founders’ plaza in amber light
     es: Una plaza de los fundadores en luz ámbar
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Smart City (siete pilares, prioridades y logros)"
+    href: "https://www.mesaaz.gov/Government/City-Projects/Smart-City"
+    kind: "página web"
+  - title: "Plan estratégico 2024-2025 del Departamento de Innovación y Tecnología (PDF)"
+    href: "https://www.mesaaz.gov/Government/Innovation-Technology"
+    kind: "informe"
+    year: 2024
+  - title: "Portal de datos abiertos de Mesa (Data Hub)"
+    href: "https://data.mesaaz.gov/"
+    kind: "datos abiertos"
+  - title: "Hacktivate Mesa 2025"
+    href: "https://data.mesaaz.gov/stories/s/Hacktivate-Mesa-2025/3np8-3yt7/"
+    kind: "programa / datos"
+    year: 2025
+  - title: "Hacktivate Mesa 2024"
+    href: "https://data.mesaaz.gov/stories/s/Hacktivate-Mesa-2024/9dey-a5wx/"
+    kind: "programa / datos"
+    year: 2024
+# local-data:end
 ---

@@ -28,6 +28,17 @@ import {
 import { localeHref } from './app-nav';
 import type { SafeSeat } from './safe-act-gate';
 import { isVocabulary } from './panel-settings';
+import {
+  formatEuros,
+  isAccount,
+  isRecord,
+  isTextOrNull,
+  readOverview,
+  readOwnProfile,
+  type OwnProfile,
+} from './accounts-read';
+
+export { formatEuros, readOverview, readOwnProfile, type OwnProfile };
 
 // ---- The contract with the till's desk (SPEC «AccountDesk methods») -------
 
@@ -270,7 +281,9 @@ export type DeskLogAct =
   | 'ritual-cancelled'
   | 'agent-token-created'
   | 'agent-token-renewed'
-  | 'agent-token-revoked';
+  | 'agent-token-revoked'
+  | 'invitation-accepted'
+  | 'stand-in-appointed';
 
 export interface DeskLogLine {
   seq: number;
@@ -903,7 +916,129 @@ export interface AccountDesk {
   ): Promise<DeskLogoPutAnswer>;
   /** Public: one picture of a community by its key, as base64 (optional). */
   communityLogo(communityId: string, key: string): Promise<DeskLogoAnswer>;
+  /**
+   * Closing a community (D-131, 2026-12-09): the owner of the community's account, or the house,
+   * puts it in the trash — reversible for a term (`restoreUntil`) — and when the term runs out the
+   * till erases its people and content and sends the paid balance back (optional: an older till
+   * answers 503). The founder of the city, `numen-games`, is refused.
+   */
+  closeCommunity(wallet: string, communityId: string, house?: boolean): Promise<DeskClosureAnswer>;
+  /** The same people take a community out of the trash, while the term has not run out (optional). */
+  restoreCommunity(
+    wallet: string,
+    communityId: string,
+    house?: boolean,
+  ): Promise<DeskClosureAnswer>;
+  /** Every closure the till keeps, restored ones included, for the lists to hide what is closed (optional). */
+  closures(house?: boolean): Promise<DeskClosuresAnswer>;
+  /**
+   * Creating a community (2026-12-09): the house invites someone to run a
+   * community. `communityName` is kept for the organization to be opened with
+   * when the invitation is accepted; `email` is a note of whom it is for,
+   * never verified. Answers the invitation and its token, once (optional).
+   */
+  inviteOwner(
+    wallet: string,
+    house: boolean,
+    communityId: string,
+    communityName: string,
+    email?: string | null,
+  ): Promise<DeskInviteAnswer>;
+  /** A community's invitations, newest first, never their tokens, to the house (optional). */
+  communityInvitations(
+    wallet: string,
+    house: boolean,
+    communityId: string,
+  ): Promise<DeskInvitationsAnswer>;
+  /** The house withdraws an invitation that is still open (optional). */
+  revokeInvitation(
+    wallet: string,
+    house: boolean,
+    invitationId: string,
+  ): Promise<DeskRevokeInvitationAnswer>;
+  /** Public: what an invitation's link is for and where it stands, by its token alone (optional). */
+  readInvitation(token: string): Promise<DeskReadInvitationAnswer>;
+  /**
+   * The signed-in wallet accepts an invitation and becomes the community's
+   * owner. There is no `house` argument on purpose: an Oracle's session carries
+   * the house's flag and must not accept as the house (optional).
+   */
+  acceptInvitation(wallet: string, token: string): Promise<DeskAcceptInvitationAnswer>;
+  /**
+   * The house names an Oracle (the store checks it is one) as the owner of a
+   * community for the time being; `communityName` opens the organization when
+   * it is not open yet (optional).
+   */
+  appointStandIn(
+    wallet: string,
+    house: boolean,
+    communityId: string,
+    oracleWallet: string,
+    communityName?: string | null,
+  ): Promise<DeskStandInAnswer>;
 }
+
+/** Where an invitation stands: open, used, withdrawn, or past its seven days. */
+export type DeskInvitationState = 'open' | 'accepted' | 'revoked' | 'expired';
+
+/** An invitation as the till answers it: never the token, which only its creation shows. */
+export interface DeskInvitation {
+  id: string;
+  communityId: string;
+  email: string | null;
+  createdBy: string;
+  createdAt: string;
+  expiresAt: string;
+  acceptedBy: string | null;
+  acceptedAt: string | null;
+  revokedAt: string | null;
+  state: DeskInvitationState;
+}
+
+/** What anyone holding the link may read of it. */
+export interface DeskInvitationPreview {
+  communityId: string;
+  communityName: string;
+  expiresAt: string;
+  state: DeskInvitationState;
+}
+
+export type DeskInviteAnswer =
+  { ok: true; invitation: DeskInvitation; token: string } | DeskRefusal;
+export type DeskInvitationsAnswer = { ok: true; invitations: DeskInvitation[] } | DeskRefusal;
+export type DeskRevokeInvitationAnswer = { ok: true; invitation: DeskInvitation } | DeskRefusal;
+export type DeskReadInvitationAnswer =
+  { ok: true; invitation: DeskInvitationPreview } | DeskRefusal;
+export type DeskAcceptInvitationAnswer =
+  { ok: true; invitation: DeskInvitation; accountId: string } | DeskRefusal;
+export type DeskStandInAnswer =
+  { ok: true; communityId: string; accountId: string; wallet: string } | DeskRefusal;
+
+/** Where a closure stands: in the trash, its term run out and waiting for the nightly close, erased, or taken back. */
+export type DeskClosureState = 'trash' | 'due' | 'purged' | 'restored';
+
+/** One refund order of the purge: the paid balance of one top-up, back to whoever paid it. */
+export interface DeskClosureRefund {
+  amountCents: number;
+  state: 'due' | 'sent' | 'failed' | 'manual';
+}
+
+/** A community's closure as the till keeps it (apps/till `community_closures`). */
+export interface DeskClosure {
+  communityId: string;
+  /** The community's till account; null when it never had one. */
+  accountId: string | null;
+  state: DeskClosureState;
+  requestedAt: string;
+  /** Until when the trash may be undone. */
+  restoreUntil: string;
+  /** Set at the purge: until when the books stay locked, before they are destroyed. */
+  booksLockedUntil: string | null;
+  refunds: DeskClosureRefund[];
+}
+
+export type DeskClosureAnswer = { ok: true; closure: DeskClosure } | DeskRefusal;
+export type DeskClosuresAnswer = { ok: true; closures: DeskClosure[] } | DeskRefusal;
 
 /** «Crear → Un encuentro»: an encounter as the till keeps it. */
 export type DeskRitualMode = 'in-person' | 'online' | 'mixed';
@@ -966,6 +1101,11 @@ export interface DeskCommunityRequestEntry extends DeskCommunityRequest {
 export interface DeskCommunityStanding {
   member: boolean;
   hasOwner: boolean;
+  /**
+   * Every owner is a stand-in an Oracle named for the time being (migration
+   * 0032): a claim is open to the person who runs it. Absent from an older till.
+   */
+  heldByStandIn?: boolean;
 }
 
 export type DeskRequestAnswer = { ok: true; request: DeskCommunityRequest } | DeskRefusal;
@@ -1061,6 +1201,15 @@ export const DESK_METHODS = [
   'editCommunityFace',
   'putCommunityLogo',
   'communityLogo',
+  'closeCommunity',
+  'restoreCommunity',
+  'closures',
+  'inviteOwner',
+  'communityInvitations',
+  'revokeInvitation',
+  'readInvitation',
+  'acceptInvitation',
+  'appointStandIn',
 ] as const satisfies readonly (keyof AccountDesk)[];
 
 /**
@@ -1081,6 +1230,11 @@ export const DESK_METHODS = [
  * encuentro» (cut M): the ritual routes answer 503 and the lists show the files alone. And one
  * without `communityTerms`, `publishTerms` and `publicTerms` («Normas de vuestros espacios»): the terms routes answer 503.
  * And one without `organizationRepository` and `linkRepository`: /api/admin/community-repository answers 503.
+ * And one without `closeCommunity`, `restoreCommunity` and `closures` (D-131, closing a community): closing
+ * answers 503 and the lists hide nothing.
+ * And one without the six of creating a community (`inviteOwner`, `communityInvitations`,
+ * `revokeInvitation`, `readInvitation`, `acceptInvitation`, `appointStandIn`): the invitation
+ * and stand-in routes answer 503.
  */
 export const OPTIONAL_DESK_METHODS: readonly (typeof DESK_METHODS)[number][] = [
   'directory',
@@ -1133,6 +1287,15 @@ export const OPTIONAL_DESK_METHODS: readonly (typeof DESK_METHODS)[number][] = [
   'editCommunityFace',
   'putCommunityLogo',
   'communityLogo',
+  'closeCommunity',
+  'restoreCommunity',
+  'closures',
+  'inviteOwner',
+  'communityInvitations',
+  'revokeInvitation',
+  'readInvitation',
+  'acceptInvitation',
+  'appointStandIn',
 ];
 
 export const SPEND_RANGES: readonly SpendRange[] = ['7d', '30d', '12m'];
@@ -1237,16 +1400,6 @@ export function fill(template: string, values: Readonly<Record<string, string | 
 }
 
 // ---- Money, days and months for people ------------------------------------
-
-/** Cents in a language's own way: «4,20 €», «€4.20». `-0` prints as 0. */
-export function formatEuros(cents: number, lang: string): string {
-  return new Intl.NumberFormat(lang, {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(cents === 0 ? 0 : cents / 100);
-}
 
 /** A whole-euro top-up amount: «10 €», «€10». */
 export function formatTopup(key: TopupKey, lang: string): string {
@@ -1514,28 +1667,6 @@ export function vueltaParams(search: string): VueltaParams {
 }
 
 // ---- Reading the API's answers in the browser (no zod in an island) --------
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isAccount(value: unknown): value is DeskAccount {
-  return (
-    isRecord(value) &&
-    typeof value['id'] === 'string' &&
-    (value['kind'] === 'personal' || value['kind'] === 'team') &&
-    (value['name'] === null || typeof value['name'] === 'string') &&
-    typeof value['role'] === 'string' &&
-    typeof value['balanceCents'] === 'number'
-  );
-}
-
-/** GET /api/saldo: the accounts this wallet sees, or null when the body is not that. */
-export function readOverview(json: unknown): DeskAccount[] | null {
-  if (!isRecord(json) || !Array.isArray(json['accounts'])) return null;
-  const accounts = json['accounts'] as unknown[];
-  return accounts.every(isAccount) ? accounts : null;
-}
 
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
@@ -1826,32 +1957,6 @@ export type DeskProfileAnswer = { ok: true; profile: DeskProfile | null } | Desk
 
 /** `{ name, avatar }` publishes or replaces them; null stops showing them — the till deletes the row. */
 export type DeskProfileChange = { name: string; avatar: string | null } | null;
-
-/** One's own profile as GET and POST /api/profile answer it: the avatar's id (it is yours) and its face. */
-export interface OwnProfile {
-  readonly name: string;
-  readonly avatar: string | null;
-  readonly face: string | null;
-}
-
-const isTextOrNull = (value: unknown): value is string | null =>
-  value === null || typeof value === 'string';
-
-/**
- * GET or POST /api/profile, read in the browser: `{ profile }` — the three
- * fields it knows, or null when nothing is published — or null when the
- * body is not that.
- */
-export function readOwnProfile(json: unknown): { readonly profile: OwnProfile | null } | null {
-  if (!isRecord(json) || json['ok'] !== true || !('profile' in json)) return null;
-  const { profile } = json;
-  if (profile === null) return { profile: null };
-  if (!isRecord(profile)) return null;
-  const { name, avatar, face } = profile;
-  return typeof name === 'string' && isTextOrNull(avatar) && isTextOrNull(face)
-    ? { profile: { name, avatar, face } }
-    : null;
-}
 
 // ---- «El censo» (2026-10-16, STD-053): who has signed in, for the house alone ----
 

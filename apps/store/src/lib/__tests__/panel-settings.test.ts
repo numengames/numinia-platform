@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SUPPORTED_LOCALES } from '@numinia/domain';
 import { PANEL_UI } from '../../i18n/panel';
 import {
+  HOME_PIECES,
   DEFAULT_AI_MODEL,
   DEFAULT_AI_TRIAL_CAP_CENTS,
   DEFAULT_VOCABULARY,
@@ -27,8 +28,19 @@ describe('which pieces may be turned off', () => {
       'roles',
       'agents',
       'balance',
+      'software',
+      'hardware',
+      'keys',
+      'archive',
+      'plans',
+      'pets',
+      'vehicles',
+      'login',
     ]);
-    for (const id of SWITCHABLE_PIECES) {
+    // A home's rooms are switched like the panel's pieces but live in the community menu.
+    for (const id of SWITCHABLE_PIECES.filter(
+      (piece) => !(HOME_PIECES as readonly string[]).includes(piece) && piece !== 'login',
+    )) {
       expect(PIECES.find((piece) => piece.id === id)?.kind).toBe('built');
     }
     expect(isSwitchable('roles')).toBe(true);

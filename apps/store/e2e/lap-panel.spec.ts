@@ -1,57 +1,14 @@
 /**
- * The LAP panel after the Oracle's walkthrough (2026-10-14): a quiet panel
- * by default whose choices stick, the updates out of the panel (2026-10-15:
- * their one door is the version), and the «en construcción» marks on what
- * does not work yet.
+ * The LAP panel after the Oracle's walkthrough (2026-10-14): the updates out of
+ * the panel (2026-10-15: their one door is the version) and the «en construcción»
+ * marks on what does not work yet. The quiet-panel switches of the old settings
+ * went with the rail they hid sections from (cc357829), and so did their test.
  */
 
 import { expect, test, type Page } from '@playwright/test';
 
-const QUIET = ['codex', 'portals', 'loot', 'stats'] as const;
-
 const row = (page: Page, section: string) =>
   page.locator(`[data-lap-shell] #lap-nav-items a[data-section="${section}"]`);
-
-/** The switch is a visually hidden checkbox: its label is what a person clicks. */
-const toggleLabel = (page: Page, section: string) =>
-  page.locator('.interruptores label').filter({
-    has: page.locator(`[data-section-toggle="${section}"]`),
-  });
-
-test('a first visit gets a quiet panel, and a choice — even «show all» — is kept', async ({
-  page,
-}) => {
-  await page.goto('/es/lap/');
-  for (const section of QUIET) await expect(row(page, section)).toBeHidden();
-  for (const section of ['overview', 'character', 'seasons', 'settings']) {
-    await expect(row(page, section)).toBeVisible();
-  }
-  // The page in view is never hidden.
-  await page.goto('/es/lap/stats/');
-  await expect(row(page, 'stats')).toBeVisible();
-  await expect(row(page, 'codex')).toBeHidden();
-
-  // The settings show the four off; turning one on stores the choice.
-  await page.goto('/es/lap/settings/');
-  for (const section of QUIET) {
-    await expect(page.locator(`[data-section-toggle="${section}"]`)).not.toBeChecked();
-  }
-  await toggleLabel(page, 'stats').click();
-  await expect(page.locator('[data-section-toggle="stats"]')).toBeChecked();
-  expect(await page.evaluate(() => localStorage.getItem('numinia-lap-hidden'))).toBe(
-    'codex,portals,loot',
-  );
-  await page.goto('/es/lap/');
-  await expect(row(page, 'stats')).toBeVisible();
-  await expect(row(page, 'codex')).toBeHidden();
-
-  // Everything on is a choice too: it persists as an empty value and wins.
-  await page.goto('/es/lap/settings/');
-  for (const section of ['codex', 'portals', 'loot']) await toggleLabel(page, section).click();
-  expect(await page.evaluate(() => localStorage.getItem('numinia-lap-hidden'))).toBe('');
-  await page.goto('/es/lap/');
-  for (const section of QUIET) await expect(row(page, section)).toBeVisible();
-});
 
 test('the updates have one door, the version: no «Novedades» in the panel', async ({ page }) => {
   await page.goto('/es/lap/');
@@ -61,12 +18,8 @@ test('the updates have one door, the version: no «Novedades» in the panel', as
   const response = await page.goto('/es/lap/updates/');
   expect(response?.url()).toMatch(/\/es\/updates\/$/);
   await expect(page.locator('[data-updates] > li').first()).toBeVisible();
-  // Settings' version is the same door.
-  await page.goto('/es/lap/settings/');
-  await expect(page.locator('[data-metric="settings-version"]')).toHaveAttribute(
-    'href',
-    '/es/updates/',
-  );
+  // The footer's version is the same door (the settings no longer carry an «about» card: cc357829).
+  await expect(page.locator('footer a[href="/es/updates/"]').first()).toBeAttached();
 });
 
 test('what does not work yet says so: the rail mark and the page banner', async ({ page }) => {
@@ -96,9 +49,11 @@ test('Temporadas: Session Zero is the entrance, with its four rooms open', async
   // Four rooms, each open on its address, and no pass on this tab.
   await expect(page.locator('[data-season-panel="season-000"] [data-door]')).toHaveCount(4);
   await expect(page.locator('[data-door="s0-thought"]')).toHaveAttribute('data-state', 'current');
+  // The first room has its world in the city: its card leads there (83c39a87); the room's own
+  // page stays reachable at /es/lap/seasons/s0-thought/ (checked below).
   await expect(page.locator('[data-door="s0-thought"] a')).toHaveAttribute(
     'href',
-    '/es/lap/seasons/s0-thought/',
+    '/es/mundos/threshold-of-thought/',
   );
   await expect(page.locator('[data-season-pass]')).toBeHidden();
   // The other season is one tab away, linkable, and the address says which is shown.

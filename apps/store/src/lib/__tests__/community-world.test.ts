@@ -1,172 +1,193 @@
 /**
- * «Mundos» of a community: the worlds the register says are its own, and what a visitor may
- * do with each — open it, or find it «Por abrir».
+ * «Mundos» of a community: one world each, read from the register, the founder's plaza or a
+ * written proposal — never from the till's placements, never another community's.
  */
 
-import { AGORA_PLAZA } from '@numinia/domain';
 import { describe, expect, it } from 'vitest';
-import { pick, type Localized } from '../communities';
 import {
-  communityWorlds,
-  homeWorldOf,
+  PROPOSED_WORLDS,
+  communityWorldCard,
+  otherWorldCards,
+  worldIdOf,
   worldOwnerOf,
   type WorldlyCommunity,
 } from '../community-world';
 import type { WorldCard } from '../world-index';
 
-const HOUSE: WorldlyCommunity = {
-  id: 'numen-games',
-  name: 'Numen Games',
-  state: 'founder',
-  worlds: [],
-};
-const ARCASILES: WorldlyCommunity = {
-  id: 'arcasiles',
-  name: 'Arcasiles',
+const community = (extra: Partial<WorldlyCommunity> = {}): WorldlyCommunity => ({
+  id: 'trgcon',
+  name: 'TRGCON',
   state: 'opened',
-  worlds: [{ world: 'arcasiles' }],
-  image: { src: '/images/communities/arcasiles.webp' },
-};
-const AI: WorldlyCommunity = {
-  id: 'active-inference',
-  name: 'Active Inference Institute',
-  state: 'opened',
-  worlds: [
-    { world: 'lemuria-academy', name: { en: 'Lemuria Academy', es: 'Academia Lemuria' } },
-    { world: 'active-inference-symposium' },
-    { world: 'active-inference-ecosystem', name: { en: 'Ecosystem', es: 'Ecosistema' } },
-  ],
-};
-const VIC: WorldlyCommunity = {
-  id: 'vic',
-  name: 'VIC',
-  state: 'opened',
-  sede: { href: 'https://vic.numinia.com/', world: 'vic', name: { en: 'The Hall', es: 'La Sala' } },
-  worlds: [],
-  image: { src: '/images/communities/vic.webp' },
-};
-const NONE: WorldlyCommunity = { id: 'none', name: 'None', state: 'opened', worlds: [] };
-
-const card = (id: string, extra: Partial<WorldCard> = {}): WorldCard => ({
-  id,
-  name: id.toUpperCase(),
-  state: 'off',
-  inside: null,
-  ais: null,
-  cover: null,
-  url: `https://${id}.numinia.com/`,
-  community: { id: 'till-says', name: 'Till says' },
-  city: false,
   ...extra,
 });
 
-const says = (name: Localized): string => pick(name, 'es');
+const listed = (id: string, extra: Partial<WorldCard> = {}): WorldCard => ({
+  id,
+  name: 'La Nave',
+  state: 'on',
+  inside: 3,
+  ais: 1,
+  cover: 'https://trgcon.numinia.com/cover.webp',
+  url: 'https://trgcon.numinia.com/',
+  community: { id: 'numen-games', name: 'Numen Games' },
+  city: true,
+  ...extra,
+});
 
-describe('the home of a community', () => {
-  it('is its live home in the fleet, else the first of its worlds, else the plaza for the founder', () => {
-    expect(homeWorldOf(VIC)).toBe('vic');
-    expect(homeWorldOf(AI)).toBe('lemuria-academy');
-    expect(homeWorldOf(HOUSE)).toBe(AGORA_PLAZA.id);
-    expect(
-      homeWorldOf({
-        ...HOUSE,
-        sede: { href: 'https://portfolio.numinia.com/', world: 'portfolio' },
-      }),
-    ).toBe('portfolio');
+describe('the one world of a community', () => {
+  it('is the register’s home world, before anything else', () => {
+    expect(worldIdOf(community({ sede: { world: 'trgcon' } }))).toBe('trgcon');
+    expect(worldIdOf(community({ id: 'active-inference', sede: { world: 'own-home' } }))).toBe(
+      'own-home',
+    );
   });
 
-  it('is none for a community with no world: it never borrows another one', () => {
-    expect(homeWorldOf(NONE)).toBeNull();
-    expect(homeWorldOf({ ...NONE, sede: { href: 'https://x.example/' } })).toBeNull();
+  it('is the city’s plaza for the founder', () => {
+    expect(worldIdOf(community({ id: 'numen-games', state: 'founder' }))).toBe('agora-plaza');
+  });
+
+  it('is a proposal when the register names none', () => {
+    expect(worldIdOf(community({ id: 'active-inference' }))).toBe('active-inference-symposium');
+    // A home with an address but no fleet world names no world: the proposal stands.
+    expect(worldIdOf(community({ id: 'active-inference', sede: {} }))).toBe(
+      'active-inference-symposium',
+    );
+  });
+
+  it('is none for a community with no world yet, and never a property of the table’s prototype', () => {
+    expect(worldIdOf(community({ id: 'arcasiles' }))).toBeNull();
+    expect(worldIdOf(community({ id: 'adigital' }))).toBeNull();
+    expect(worldIdOf(community({ id: 'constructor' }))).toBeNull();
+    expect(worldIdOf(community({ id: 'toString' }))).toBeNull();
+  });
+
+  it('proposes only worlds that carry the community’s own name', () => {
+    for (const [id, world] of Object.entries(PROPOSED_WORLDS)) {
+      expect(world.startsWith(id), `${id} → ${world}`).toBe(true);
+    }
   });
 });
 
 describe('whose a world is', () => {
-  const all = [HOUSE, ARCASILES, AI, VIC, NONE];
+  const house = community({ id: 'numen-games', state: 'founder', sede: { world: 'portfolio' } });
+  const symposium = {
+    ...community({ id: 'active-inference' }),
+    worlds: [{ world: 'ecosistema' }, {}],
+  };
+  const plain = community({ id: 'vic', sede: { world: 'vic' } });
 
-  it('is the community that has it as its home, or lists it', () => {
-    expect(worldOwnerOf(all, 'vic')).toBe('vic');
-    expect(worldOwnerOf(all, 'arcasiles')).toBe('arcasiles');
-    expect(worldOwnerOf(all, 'active-inference-ecosystem')).toBe('active-inference');
-    expect(worldOwnerOf(all, AGORA_PLAZA.id)).toBe('numen-games');
+  it('is the community whose home it is, the founder included', () => {
+    expect(worldOwnerOf([plain, house], 'portfolio')).toBe('numen-games');
+    expect(worldOwnerOf([plain, house], 'vic')).toBe('vic');
   });
 
-  it('is nobody for a world the register does not name', () => {
-    expect(worldOwnerOf(all, 'demo')).toBeNull();
+  it('is the one whose other worlds name it, when it is nobody’s home', () => {
+    expect(worldOwnerOf([plain, symposium], 'ecosistema')).toBe('active-inference');
+  });
+
+  it('is nobody when the register does not name it', () => {
+    expect(worldOwnerOf([plain, symposium, house], 'atlantis-library')).toBeNull();
+    expect(worldOwnerOf([], 'portfolio')).toBeNull();
   });
 });
 
-describe('the worlds a community shows', () => {
-  it('wears a listed world as the index draws it, under this community', () => {
-    const [only] = communityWorlds(VIC, [card('vic', { state: 'on', inside: 3 })], says);
-    expect(only).toEqual({
-      kind: 'open',
-      card: expect.objectContaining({
-        id: 'vic',
-        state: 'on',
-        inside: 3,
-        community: { id: 'vic', name: 'VIC' },
-        city: false,
-      }),
-    });
+describe('the card of a community’s world', () => {
+  it('is none for a community with no world', () => {
+    expect(communityWorldCard(community({ id: 'arcasiles' }), [listed('trgcon')])).toBeNull();
   });
 
-  it('keeps the register\u2019s live address for a world the index does not list', () => {
-    const [only] = communityWorlds(VIC, [], says);
-    expect(only).toEqual({
-      kind: 'open',
-      card: expect.objectContaining({
-        id: 'vic',
-        name: 'La Sala',
-        state: null,
-        inside: null,
-        cover: '/images/communities/vic.webp',
-        url: 'https://vic.numinia.com/',
-      }),
-    });
-  });
-
-  it('names an unlisted live home by its id when the register gives it no name', () => {
-    const house = {
-      ...HOUSE,
-      sede: { href: 'https://portfolio.numinia.com/', world: 'portfolio' },
-    };
-    const [only] = communityWorlds(house, [], says);
-    expect(only).toMatchObject({ kind: 'open', card: { name: 'Portfolio', city: true } });
-  });
-
-  it('leaves a world only the register names «Por abrir», with no address', () => {
-    expect(communityWorlds(ARCASILES, [], says)).toEqual([
-      { kind: 'pending', id: 'arcasiles', name: 'Arcasiles' },
+  it('is the index’s card for a world it lists, under this community whoever the till says holds it', () => {
+    const card = communityWorldCard(community({ sede: { world: 'trgcon' } }), [
+      listed('agora-plaza'),
+      listed('trgcon'),
     ]);
-  });
-
-  it('opens the founder\u2019s plaza at the city\u2019s address when the index does not list it', () => {
-    const [plaza] = communityWorlds(HOUSE, [], says);
-    expect(plaza).toMatchObject({
-      kind: 'open',
-      card: { id: AGORA_PLAZA.id, url: AGORA_PLAZA.worldUrl, city: true },
+    expect(card).toEqual({
+      id: 'trgcon',
+      name: 'La Nave',
+      state: 'on',
+      inside: 3,
+      ais: 1,
+      cover: 'https://trgcon.numinia.com/cover.webp',
+      url: 'https://trgcon.numinia.com/',
+      community: { id: 'trgcon', name: 'TRGCON' },
+      city: false,
     });
   });
 
-  it('lists the home first and the others after it, in the file\u2019s order, each once', () => {
-    const worlds = communityWorlds(
-      AI,
-      [card('active-inference-symposium', { state: 'off' })],
-      says,
+  it('is the founder’s own card for the plaza, kept for the city', () => {
+    const card = communityWorldCard(
+      community({ id: 'numen-games', name: 'Numen Games', state: 'founder' }),
+      [listed('agora-plaza', { city: false, community: { id: 'x', name: 'X' } })],
     );
-    expect(worlds.map((world) => (world.kind === 'open' ? world.card.id : world.id))).toEqual([
-      'lemuria-academy',
-      'active-inference-symposium',
-      'active-inference-ecosystem',
-    ]);
-    expect(worlds.map((world) => world.kind)).toEqual(['pending', 'open', 'pending']);
-    expect(worlds[0]).toMatchObject({ name: 'Academia Lemuria' });
-    expect(worlds[2]).toMatchObject({ name: 'Ecosistema' });
-    expect(worlds[1]).toMatchObject({ card: { city: false } });
+    expect(card).toMatchObject({
+      id: 'agora-plaza',
+      city: true,
+      community: { id: 'numen-games', name: 'Numen Games' },
+    });
   });
 
-  it('says nothing for a community with no world', () => {
-    expect(communityWorlds(NONE, [card('demo')], says)).toEqual([]);
+  it('never shows another world of the index as this community’s', () => {
+    const card = communityWorldCard(community({ sede: { world: 'trgcon' } }), [
+      listed('agora-plaza'),
+    ]);
+    expect(card).toMatchObject({ id: 'trgcon', state: null, url: null, inside: null });
+  });
+
+  it('says only what the register says when the index does not list the world', () => {
+    expect(
+      communityWorldCard(
+        community({ sede: { world: 'trgcon' }, image: { src: '/images/communities/trgcon.webp' } }),
+        [],
+        'https://trgcon.numinia.com/',
+      ),
+    ).toEqual({
+      id: 'trgcon',
+      name: 'Trgcon',
+      state: null,
+      inside: null,
+      ais: null,
+      cover: '/images/communities/trgcon.webp',
+      url: 'https://trgcon.numinia.com/',
+      community: { id: 'trgcon', name: 'TRGCON' },
+      city: false,
+    });
+    expect(communityWorldCard(community({ id: 'active-inference' }), [])).toMatchObject({
+      id: 'active-inference-symposium',
+      name: 'Active Inference Symposium',
+      cover: null,
+      url: null,
+    });
+  });
+});
+
+describe('the other worlds of a community', () => {
+  const others = [
+    { world: 'symposium', name: 'Symposium 2026', href: 'http://127.0.0.1:8871/' },
+    { world: 'ecosystem', href: null },
+  ];
+
+  it('come after its home, in the file’s order, under this community, with what the register says', () => {
+    const cards = otherWorldCards(community({ sede: { world: 'trgcon' } }), others, []);
+    expect(
+      cards.map((card) => [card.id, card.name, card.url, card.community.id, card.city]),
+    ).toEqual([
+      ['symposium', 'Symposium 2026', 'http://127.0.0.1:8871/', 'trgcon', false],
+      ['ecosystem', 'Ecosystem', null, 'trgcon', false],
+    ]);
+  });
+
+  it('wear the index’s card when it lists them, and never repeat the home or each other', () => {
+    const cards = otherWorldCards(
+      community({ sede: { world: 'trgcon' } }),
+      [{ world: 'trgcon', href: null }, ...others, { world: 'symposium', href: null }],
+      [listed('symposium')],
+    );
+    expect(cards.map((card) => card.id)).toEqual(['symposium', 'ecosystem']);
+    expect(cards[0]).toMatchObject({ name: 'La Nave', state: 'on', inside: 3, city: false });
+    expect(cards[0]?.community).toEqual({ id: 'trgcon', name: 'TRGCON' });
+  });
+
+  it('are none when the register lists none', () => {
+    expect(otherWorldCards(community(), [], [listed('trgcon')])).toEqual([]);
   });
 });

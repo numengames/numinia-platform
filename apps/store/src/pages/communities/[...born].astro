@@ -7,6 +7,7 @@
  */
 import BornCommunityPage from '../../components/communities/BornCommunityPage.astro';
 import { loadBornCalendar, loadBornPage } from '../../components/communities/born-load';
+import { SESSION_COOKIE } from '../../lib/auth/server';
 
 export const prerender = false;
 
@@ -14,11 +15,11 @@ const { born } = Astro.params;
 // `<id>/calendar.ics` is the same address in every language (the page's «Suscribirse»).
 const calendar = await loadBornCalendar(born);
 if (calendar !== null) return calendar;
-const loaded = await loadBornPage(born);
+const loaded = await loadBornPage(born, Astro.cookies.get(SESSION_COOKIE)?.value);
 if (loaded.status !== 200) {
   return new Response(null, { status: loaded.status, headers: { 'cache-control': loaded.cache } });
 }
 Astro.response.headers.set('cache-control', loaded.cache);
 ---
 
-<BornCommunityPage locale="en" community={loaded.community} />
+<BornCommunityPage locale="en" community={loaded.community} prepared={loaded.prepared === true} />

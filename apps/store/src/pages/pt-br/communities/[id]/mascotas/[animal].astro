@@ -1,0 +1,21 @@
+---
+import CasaMascota from '../../../../../components/casa/CasaMascota.astro';
+import { COMMUNITIES } from '../../../../../components/communities/register';
+import { inventoryOf } from '../../../../../lib/house-data';
+import { animalesDe } from '../../../../../lib/mascotas';
+
+// The second level of every pet's card: one page per animal, for every community.
+export function getStaticPaths() {
+  return COMMUNITIES.flatMap((community) => {
+    const house = inventoryOf(community.id);
+    return animalesDe(house).map((animal) => ({
+      params: { id: community.id, animal: animal.id },
+      props: { community, house, animal },
+    }));
+  });
+}
+
+const { community, house, animal } = Astro.props;
+---
+
+<CasaMascota community={community} house={house} animal={animal} />

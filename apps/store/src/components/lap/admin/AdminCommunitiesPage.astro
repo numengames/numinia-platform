@@ -1,0 +1,922 @@
+---
+/**
+ * The house's room «Comunidades» (2026-12-01, local trial): every community
+ * of the register — published or prepared — with its card's editor and the
+ * form that opens a new one. The page served by `astro dev` reads and writes
+ * the register's own files through /api/admin/community-file (which only the
+ * local site answers); a built site (production) reads the register with the
+ * till's cards over it from /api/admin/community-cards and saves one card at
+ * a time to /api/admin/community-card, so an edit shows at once, without a
+ * new build. The choice rides on `data-api`.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { LAP_UI } from '../../../i18n/lap';
+import { HOUSE_COMMUNITIES_UI } from '../../../i18n/house-communities';
+import { localeHref } from '../../../lib/app-nav';
+import { COMMUNITIES_UI } from '../../../i18n/communities';
+import { LIST_HEAD_UI } from '../../../i18n/list-head';
+import FilterFold from '../../chrome/FilterFold.astro';
+import Icon from '../../chrome/Icon.astro';
+import ListBar from '../../chrome/ListBar.astro';
+import ListFigures from '../../chrome/ListFigures.astro';
+import { LIST_FIGURES_UI } from '../../../i18n/list-figures';
+import ListHead from '../../chrome/ListHead.astro';
+import { COMMUNITY_LIMITS } from '../../../lib/community-limits';
+import { INVITATION_PATH } from '../../../lib/invitation-client';
+import { COMMUNITIES } from '../../communities/register';
+import LapShell from '../LapShell.astro';
+import '../../../styles/communities.css';
+import '../../../styles/card.css';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+const t = LAP_UI[locale];
+const w = HOUSE_COMMUNITIES_UI[locale];
+const h = LIST_HEAD_UI[locale];
+const cu = COMMUNITIES_UI[locale];
+const local = import.meta.env.DEV;
+const api = JSON.stringify(
+  local
+    ? { read: '/api/admin/community-file', write: '/api/admin/community-file' }
+    : { read: '/api/admin/community-cards', write: '/api/admin/community-card' },
+);
+const hrefs = JSON.stringify({
+  view: localeHref(locale, '/communities/'),
+  panel: localeHref(locale, '/panel/'),
+  // The communities this build has a page for (the published, and locally the prepared ones it shows).
+  pages: COMMUNITIES.map((community) => community.id),
+  invite: localeHref(locale, INVITATION_PATH),
+});
+---
+
+<LapShell locale={locale} current="admin-communities" title={`${w.title} — Numinia`} description={w.intro}>
+  <header class="cabecera">
+    <h1>{w.title}</h1>
+    <p class="intro">{w.intro}</p>
+    {local && <p class="nota-local">{w.localOnly}</p>}
+  </header>
+  <section class="comunidades" data-house-communities data-hrefs={hrefs} data-api={api} data-session-ranks="oracle" hidden>
+    {/* The figures and the bar of every list of the site: the box, the filter, grid or list. */}
+    <ListFigures
+      label={LIST_FIGURES_UI[locale].label.replace('{list}', w.title)}
+      metric="house-communities-figure"
+      figures={[
+        { n: '·', label: LIST_FIGURES_UI[locale].communities, key: 'all', press: '[data-hc-filter=""]' },
+        { n: '·', label: LIST_FIGURES_UI[locale].published, key: 'published', press: '[data-hc-filter="published"]', reset: '[data-hc-filter=""]' },
+        { n: '·', label: LIST_FIGURES_UI[locale].prepared, key: 'prepared', press: '[data-hc-filter="prepared"]', reset: '[data-hc-filter=""]' },
+      ]}
+    />
+    <ListBar id="hc-q" label={h.search} placeholder={h.search} metric="house-communities-search">
+      <FilterFold label={h.filterLabel} chosen={h.filterAll} metric="house-communities-filter-open">
+        <button type="button" class="chip" data-hc-filter="" data-label={h.filterAll} aria-pressed="true" data-metric="house-communities-filter">{h.filterAll}</button>
+        <button type="button" class="chip" data-hc-filter="published" data-label={w.published} aria-pressed="false" data-metric="house-communities-filter">{w.published}</button>
+        <button type="button" class="chip" data-hc-filter="prepared" data-label={w.prepared} aria-pressed="false" data-metric="house-communities-filter">{w.prepared}</button>
+      </FilterFold>
+      <div class="vista" role="group" aria-label={cu.viewLabel} data-hc-views>
+        <button type="button" aria-pressed="true" data-hc-view="grid" data-metric="house-communities-view">
+          <Icon name="squares-four" size={16} />
+          {cu.viewGrid}
+        </button>
+        <button type="button" aria-pressed="false" data-hc-view="list" data-metric="house-communities-view">
+          <Icon name="list" size={16} />
+          {cu.viewList}
+        </button>
+      </div>
+      <button type="button" class="nueva" data-hc-new data-metric="house-community-new">+ {w.add}</button>
+    </ListBar>
+    <p class="small texto-2 estado" data-hc-state aria-live="polite">{t.admin.loading}</p>
+    <p class="small texto-2 cuenta" data-hc-count data-template={h.countOf} aria-live="polite"></p>
+    <ListHead
+      rows="[data-hc-list]"
+      label={h.label}
+      sortBy={h.sortBy}
+      metric="house-communities-sort"
+      template="minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 1fr) 8rem 7rem"
+      columns={[
+        { key: 'name', label: h.name },
+        { key: 'kind', label: h.kind },
+        { key: 'place', label: h.place },
+        { key: 'visibility', label: h.visibility },
+        { key: null, label: '' },
+      ]}
+    />
+    <ul class="lista" data-hc-list data-view="grid"></ul>
+    <template data-card-icon="map-pin"><Icon name="map-pin" size={14} /></template>
+    <p class="small texto-2" data-hc-none hidden>{h.noneFound}</p>
+  </section>
+
+  <dialog class="ficha" data-hc-dialog>
+    <form method="dialog" data-hc-form>
+      <h2 data-hc-title data-new={w.newTitle} data-edit={w.editTitle}>{w.newTitle}</h2>
+      <label data-hc-id-row>
+        <span>{w.id}</span>
+        <input name="id" required pattern="[a-z0-9][a-z0-9-]{0,62}" autocomplete="off" />
+        <small>{w.idHint}</small>
+      </label>
+      <label><span>{w.name}</span><input name="name" required maxlength={COMMUNITY_LIMITS.name} /></label>
+      <div class="dos">
+        <label><span>{w.kindEs}</span><input name="kindEs" required maxlength={COMMUNITY_LIMITS.kind} /></label>
+        <label><span>{w.kindEn}</span><input name="kindEn" required maxlength={COMMUNITY_LIMITS.kind} /></label>
+      </div>
+      <fieldset>
+        <legend>{w.places}</legend>
+        <div class="lugares" data-hc-places></div>
+      </fieldset>
+      <label><span>{w.summaryEs}</span><textarea name="summaryEs" required rows="4" maxlength={COMMUNITY_LIMITS.summary}></textarea></label>
+      <label><span>{w.summaryEn}</span><textarea name="summaryEn" required rows="4" maxlength={COMMUNITY_LIMITS.summary}></textarea></label>
+      <label>
+        <span>{w.links}</span>
+        <textarea name="links" rows="3"></textarea>
+        <small>{w.linksHint}</small>
+      </label>
+      <fieldset data-hc-owner hidden>
+        <legend>{w.owner}</legend>
+        <div class="lugares" data-hc-owner-choice>
+          <label class="casilla"><input type="radio" name="owner" value="oracle" checked data-metric="house-community-owner-oracle" /> <span>{w.ownerOracle}</span></label>
+          <label class="casilla"><input type="radio" name="owner" value="outside" data-metric="house-community-owner-outside" /> <span>{w.ownerOutside}</span></label>
+        </div>
+        <label data-hc-oracle-row><span>{w.oracleLabel}</span><select name="oracle" data-hc-oracle data-metric="house-community-oracle"></select></label>
+        <label data-hc-email-row hidden><span>{w.emailLabel}</span><input type="email" name="email" maxlength="254" autocomplete="off" /></label>
+        <div class="invitacion" data-hc-invitation hidden>
+          <p data-hc-invitation-line></p>
+          <div class="botones">
+            <button type="button" data-hc-revoke data-metric="house-community-invite-revoke" hidden>{w.revoke}</button>
+            <button type="button" data-hc-again data-metric="house-community-invite-again" hidden>{w.inviteAgain}</button>
+          </div>
+        </div>
+        <p data-hc-held hidden>{w.heldByOracle}</p>
+      </fieldset>
+      <label class="casilla" data-hc-published-row><input type="checkbox" name="published" /> <span>{w.visibility}</span></label>
+      <p class="problema" data-hc-problem role="alert" hidden></p>
+      <div class="botones">
+        <button type="button" value="cancel" data-hc-cancel data-metric="house-community-cancel">{w.cancel}</button>
+        <button type="submit" class="primario" data-metric="house-community-save">{w.save}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="ficha" data-hc-link-dialog>
+    <form method="dialog" data-hc-link-form>
+      <h2 data-hc-link-title data-template={w.linkFor}></h2>
+      <input name="link" readonly aria-label={w.copyLink} data-hc-link />
+      <p data-hc-link-until hidden></p>
+      <div class="botones">
+        <button type="button" data-hc-copy data-metric="house-community-copy-link">{w.copyLink}</button>
+        <button type="submit" class="primario" data-metric="house-community-link-done">{w.done}</button>
+      </div>
+    </form>
+  </dialog>
+</LapShell>
+
+<script is:inline type="application/json" id="hc-words" set:html={JSON.stringify(w)} />
+
+<script>
+  import { COMMUNITY_LIMITS } from '../../../lib/community-limits';
+  import { loadMine } from '../../../lib/community-requests-client';
+  import {
+    appointOracle,
+    invitationLink,
+    inviteOwner,
+    loadInvitations,
+    loadOracles,
+    openOne,
+    revokeInvitation,
+    untilDate,
+    type OracleChoice,
+  } from '../../../lib/invitation-client';
+  import { counterBeside } from '../../counter-dom';
+  import { buildCard, cardCover, cardIcon, cardLink } from '../../../scripts/card-dom';
+
+  interface Entry {
+    id: string;
+    name: string;
+    kind: { es: string; en: string };
+    places: string[];
+    summary: { es: string; en: string };
+    links: { label: string; href: string }[];
+    published: boolean;
+    founder: boolean;
+    image: string | null;
+  }
+  interface Register {
+    places: { id: string; label: string }[];
+    communities: Entry[];
+  }
+  const root = document.querySelector<HTMLElement>('[data-house-communities]');
+  const api = JSON.parse(root?.dataset['api'] ?? '{}') as { read: string; write: string };
+  const dialog = document.querySelector<HTMLDialogElement>('[data-hc-dialog]');
+  const form = document.querySelector<HTMLFormElement>('[data-hc-form]');
+  const words = JSON.parse(document.getElementById('hc-words')?.textContent ?? '{}') as Record<string, string>;
+  const hrefs = JSON.parse(root?.dataset['hrefs'] ?? '{}') as { view: string; panel: string; pages?: string[]; invite: string };
+  let register: Register | null = null;
+  let editing: Entry | null = null;
+  // «Quién la lleva»: whether the choice is on for this save, the Oracles read once, and the newest read.
+  let ownerActive = false;
+  let oracles: OracleChoice[] | null = null;
+  let ownerRead = 0;
+
+  const field = <T extends HTMLElement>(name: string): T => form!.elements.namedItem(name) as unknown as T;
+
+  // Each text field of the card tells how much of its limit it holds (one helper, the cover's and Ajustes' look).
+  const counted: [string, number][] = [
+    ['name', COMMUNITY_LIMITS.name],
+    ['kindEs', COMMUNITY_LIMITS.kind],
+    ['kindEn', COMMUNITY_LIMITS.kind],
+    ['summaryEs', COMMUNITY_LIMITS.summary],
+    ['summaryEn', COMMUNITY_LIMITS.summary],
+  ];
+  const repaint = counted.map(([name, max]) => {
+    const control = field<HTMLInputElement | HTMLTextAreaElement>(name);
+    return counterBeside(control, max, control.closest('label')?.querySelector('span') ?? control.parentElement!);
+  });
+
+  function row(entry: Entry): HTMLLIElement {
+    const li = document.createElement('li');
+    li.id = `c-${entry.id}`;
+    const places = entry.places
+      .map((id) => register?.places.find((place) => place.id === id)?.label ?? id)
+      .join(' · ');
+    const visibility = entry.published ? words['published']! : words['prepared']!;
+    li.dataset['sortName'] = entry.name;
+    li.dataset['sortKind'] = entry.kind.es;
+    li.dataset['sortPlace'] = places;
+    li.dataset['sortVisibility'] = visibility;
+    li.dataset['state'] = entry.published ? 'published' : 'prepared';
+    li.dataset['search'] = `${entry.id} ${entry.name} ${entry.kind.es} ${entry.kind.en} ${places}`.toLowerCase();
+    const state = document.createElement('span');
+    state.className = entry.published ? 'chip publicada' : 'chip preparada';
+    state.textContent = visibility;
+    // A community with a page: its name opens it, and «Editar» opens the same page in its editing
+    // (Pablo, 2026-12-09: one editor, the community's own, not a second card over this room).
+    // One with no page in this build (prepared, or made since it started): the dialog here.
+    const page = (hrefs.pages ?? []).includes(entry.id);
+    let name: HTMLElement;
+    if (page) {
+      name = cardLink(entry.name, `${hrefs.view}${entry.id}/`, 'house-community-view');
+    } else {
+      name = document.createElement('button');
+      name.className = 'pieza-enlace';
+      name.textContent = entry.name;
+      (name as HTMLButtonElement).type = 'button';
+      name.dataset['metric'] = 'house-community-edit';
+      name.addEventListener('click', () => open(entry));
+    }
+    let edit: HTMLElement;
+    if (page) {
+      const link = document.createElement('a');
+      link.href = `${hrefs.view}${entry.id}/#editar`;
+      edit = link;
+    } else {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.addEventListener('click', () => open(entry));
+      edit = button;
+    }
+    edit.className = 'btn btn-fantasma btn-sm';
+    edit.textContent = words['edit']!;
+    edit.dataset['metric'] = 'house-community-edit';
+    li.append(
+      buildCard({
+        classes: 'hc',
+        cover: cardCover(entry.image, entry.name),
+        marks: [state],
+        kind: [entry.kind.es],
+        name,
+        factIcon: cardIcon('map-pin'),
+        fact: places,
+        text: entry.summary.es,
+        foot: [],
+        act: edit,
+      }),
+    );
+    return li;
+  }
+
+  // The bar: the box and one filter narrow the cards; the switch draws them as a grid or as rows.
+  const list = root?.querySelector<HTMLElement>('[data-hc-list]');
+  const box = document.querySelector<HTMLInputElement>('#hc-q');
+  let wantedState = '';
+  function narrow(): void {
+    const query = box?.value.trim().toLowerCase() ?? '';
+    const rows = [...(list?.children ?? [])] as HTMLElement[];
+    let shown = 0;
+    for (const item of rows) {
+      const ok =
+        (query === '' || (item.dataset['search'] ?? '').includes(query)) &&
+        (wantedState === '' || item.dataset['state'] === wantedState);
+      item.hidden = !ok;
+      if (ok) shown += 1;
+    }
+    const count = root?.querySelector<HTMLElement>('[data-hc-count]');
+    if (count) {
+      count.textContent = (count.dataset['template'] ?? '')
+        .replace('{n}', String(shown))
+        .replace('{m}', String(rows.length));
+    }
+    const none = root?.querySelector<HTMLElement>('[data-hc-none]');
+    if (none) none.hidden = shown > 0 || rows.length === 0;
+    // The figures count the whole register, as on the city's lists.
+    const figure = (key: string, n: number): void => {
+      const node = root?.querySelector<HTMLElement>(`[data-figure="${key}"]`);
+      if (node) node.textContent = String(n);
+    };
+    figure('all', rows.length);
+    figure('published', rows.filter((item) => item.dataset['state'] === 'published').length);
+    figure('prepared', rows.filter((item) => item.dataset['state'] === 'prepared').length);
+  }
+  box?.addEventListener('input', narrow);
+  box?.form?.addEventListener('submit', (event) => event.preventDefault());
+  for (const chip of document.querySelectorAll<HTMLElement>('[data-hc-filter]')) {
+    chip.addEventListener('click', () => {
+      wantedState = chip.dataset['hcFilter'] ?? '';
+      for (const other of document.querySelectorAll('[data-hc-filter]')) {
+        other.setAttribute('aria-pressed', String(other === chip));
+      }
+      narrow();
+    });
+  }
+  const views = document.querySelector<HTMLElement>('[data-hc-views]');
+  views?.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-hc-view]') : null;
+    if (!button || !list) return;
+    list.dataset['view'] = button.dataset['hcView'] ?? 'grid';
+    for (const other of views.querySelectorAll('[data-hc-view]')) {
+      other.setAttribute('aria-pressed', String(other === button));
+    }
+  });
+
+  async function load(): Promise<void> {
+    if (!root) return;
+    const state = root.querySelector<HTMLElement>('[data-hc-state]')!;
+    const response = await fetch(api.read, { headers: { accept: 'application/json' } }).catch(() => null);
+    if (!response?.ok) {
+      state.textContent = words['empty']!;
+      return;
+    }
+    register = (await response.json()) as Register;
+    state.textContent = '';
+    state.hidden = true;
+    root.querySelector('[data-hc-list]')!.replaceChildren(...register.communities.map(row));
+    narrow();
+    const box = form?.querySelector('[data-hc-places]');
+    box?.replaceChildren(
+      ...register.places.map((place) => {
+        const label = document.createElement('label');
+        label.className = 'casilla';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.name = 'place';
+        input.value = place.id;
+        label.append(input, ` ${place.label}`);
+        return label;
+      }),
+    );
+    const wanted = location.hash.slice(1);
+    if (wanted === 'nueva') open(null);
+    else {
+      const entry = register.communities.find((item) => `editar-${item.id}` === wanted);
+      if (entry) open(entry);
+    }
+  }
+
+  const say = (template: string, values: Record<string, string>): string =>
+    template.replace(/\{(\w+)\}/g, (hole, key: string) => values[key] ?? hole);
+
+  const ownerBox = (): HTMLElement => form!.querySelector<HTMLElement>('[data-hc-owner]')!;
+  const inBox = <T extends HTMLElement>(selector: string): T => ownerBox().querySelector<T>(selector)!;
+  const chosen = (): string => form!.querySelector<HTMLInputElement>('input[name="owner"]:checked')?.value ?? '';
+
+  /** The oracle and email rows follow the radio: nothing chosen shows neither. */
+  function followChoice(): void {
+    const which = chosen();
+    inBox('[data-hc-oracle-row]').hidden = which !== 'oracle';
+    inBox('[data-hc-email-row]').hidden = which !== 'outside';
+    ownerActive = which !== '';
+  }
+  form?.querySelectorAll('input[name="owner"]').forEach((radio) => radio.addEventListener('change', followChoice));
+
+  /** Show the choice: read the Oracles once and fill the list, the one asking first. Hidden when they cannot be read. */
+  async function showChoice(preset: boolean): Promise<void> {
+    oracles ??= await loadOracles(fetch);
+    if (!oracles) {
+      ownerBox().hidden = true;
+      ownerActive = false;
+      return;
+    }
+    const select = inBox<HTMLSelectElement>('[data-hc-oracle]');
+    select.replaceChildren(
+      ...oracles.map((one) => {
+        const option = document.createElement('option');
+        option.value = one.wallet;
+        option.textContent = one.name;
+        return option;
+      }),
+    );
+    inBox('[data-hc-owner-choice]').hidden = false;
+    form!.querySelectorAll<HTMLInputElement>('input[name="owner"]').forEach((radio) => {
+      radio.checked = preset && radio.value === 'oracle';
+    });
+    ownerBox().hidden = false;
+    followChoice();
+  }
+
+  /** The invitation a community has, and what the house may do with it. */
+  function showInvitation(entry: Entry, line: string, kind: 'open' | 'closed', email: string): void {
+    inBox('[data-hc-owner-choice]').hidden = true;
+    inBox('[data-hc-oracle-row]').hidden = true;
+    inBox('[data-hc-email-row]').hidden = true;
+    inBox('[data-hc-invitation]').hidden = false;
+    inBox('[data-hc-invitation-line]').textContent = line;
+    inBox<HTMLButtonElement>('[data-hc-revoke]').hidden = kind !== 'open';
+    inBox<HTMLButtonElement>('[data-hc-again]').hidden = kind !== 'closed';
+    inBox<HTMLButtonElement>('[data-hc-again]').dataset['email'] = email;
+    ownerBox().hidden = false;
+    ownerBox().dataset['for'] = entry.id;
+  }
+
+  /** «Quién la lleva» for the card in the dialog: a new one chooses; an existing one shows where it stands. */
+  async function setupOwner(entry: Entry | null): Promise<void> {
+    const mine = ++ownerRead;
+    ownerActive = false;
+    ownerBox().hidden = true;
+    inBox('[data-hc-invitation]').hidden = true;
+    inBox('[data-hc-held]').hidden = true;
+    form!.querySelector<HTMLElement>('[data-hc-published-row]')!.hidden = entry === null;
+    if (entry === null) {
+      await showChoice(true);
+      return;
+    }
+    const [sheet, list] = await Promise.all([loadMine(fetch, entry.id), loadInvitations(fetch, entry.id)]);
+    if (mine !== ownerRead || sheet.at !== 'ready') return;
+    const standing = sheet.mine.standing;
+    if (standing.hasOwner && standing.heldByStandIn !== true) return;
+    if (standing.hasOwner) {
+      inBox('[data-hc-owner-choice]').hidden = true;
+      inBox('[data-hc-oracle-row]').hidden = true;
+      inBox('[data-hc-email-row]').hidden = true;
+      inBox('[data-hc-held]').hidden = false;
+      ownerBox().hidden = false;
+      return;
+    }
+    const open = list ? openOne(list) : undefined;
+    const last = open ?? list?.[0];
+    if (!last) {
+      await showChoice(false);
+    } else if (open) {
+      const date = untilDate(open.expiresAt, document.documentElement.lang || 'es');
+      showInvitation(entry, say(words['openUntil']!, { date }), 'open', open.email ?? '');
+      inBox('[data-hc-revoke]').dataset['id'] = open.id;
+    } else {
+      const said = last.state === 'revoked' ? 'invRevoked' : last.state === 'accepted' ? 'invAccepted' : 'invExpired';
+      showInvitation(entry, words[said]!, 'closed', last.email ?? '');
+    }
+  }
+
+  /** The link dialog: the address to hand over, shown once, with «Copiar enlace». */
+  const linkDialog = document.querySelector<HTMLDialogElement>('[data-hc-link-dialog]');
+  const STASH = 'house-community-link';
+  function showLink(name: string, token: string, expiresAt?: string): void {
+    if (!linkDialog) return;
+    const title = linkDialog.querySelector<HTMLElement>('[data-hc-link-title]')!;
+    title.textContent = say(title.dataset['template'] ?? '', { name });
+    linkDialog.querySelector<HTMLInputElement>('[data-hc-link]')!.value = invitationLink(location.origin, hrefs.invite, token);
+    const until = linkDialog.querySelector<HTMLElement>('[data-hc-link-until]')!;
+    until.textContent = expiresAt
+      ? say(words['openUntil']!, { date: untilDate(expiresAt, document.documentElement.lang || 'es') })
+      : '';
+    until.hidden = !expiresAt;
+    linkDialog.showModal();
+  }
+  linkDialog?.querySelector('[data-hc-copy]')?.addEventListener('click', (event) => {
+    const input = linkDialog.querySelector<HTMLInputElement>('[data-hc-link]')!;
+    input.select();
+    const button = event.currentTarget as HTMLButtonElement;
+    void navigator.clipboard?.writeText(input.value).then(() => {
+      const was = button.textContent;
+      button.textContent = words['copied']!;
+      setTimeout(() => (button.textContent = was), 1800);
+    });
+  });
+  linkDialog?.addEventListener('close', () => {
+    sessionStorage.removeItem(STASH);
+    void load();
+  });
+
+  inBox<HTMLButtonElement>('[data-hc-revoke]').addEventListener('click', async (event) => {
+    const id = (event.currentTarget as HTMLElement).dataset['id'] ?? '';
+    if (await revokeInvitation(fetch, id)) await setupOwner(editing);
+  });
+  inBox<HTMLButtonElement>('[data-hc-again]').addEventListener('click', async (event) => {
+    if (!editing) return;
+    const made = await inviteOwner(fetch, editing.id, editing.name, (event.currentTarget as HTMLElement).dataset['email'] ?? '');
+    if (made.ok) {
+      showLink(editing.name, made.token, made.invitation.expiresAt);
+      await setupOwner(editing);
+    }
+  });
+
+  /** After the card is saved: an Oracle chosen is put in charge. Says whether it failed. An invitation was made before the card (see `inviteFirst`). */
+  async function placeOwner(id: string, name: string): Promise<{ failed: boolean }> {
+    if (!ownerActive || chosen() !== 'oracle') return { failed: false };
+    const wallet = inBox<HTMLSelectElement>('[data-hc-oracle]').value;
+    return { failed: !(await appointOracle(fetch, id, name, wallet)) };
+  }
+
+  // The link must outlive the page: on a local install saving a card writes a file, and the dev server reloads the page
+  // right after. The link waits in this tab's session storage from the moment it is made until its dialog is closed.
+  function showStashedLink(): void {
+    const stored = sessionStorage.getItem(STASH);
+    if (stored === null) return;
+    let kept: { name: string; token: string; expiresAt?: string } | null = null;
+    try {
+      kept = JSON.parse(stored) as { name: string; token: string; expiresAt?: string };
+    } catch {
+      // Nothing readable was kept: the house invites again from the card.
+    }
+    if (kept !== null) showLink(kept.name, kept.token, kept.expiresAt);
+  }
+
+  /** A new community led by someone from outside: the invitation is made before the card, so a refusal writes nothing. */
+  async function inviteFirst(
+    id: string,
+    name: string,
+  ): Promise<{ ok: true; invitationId: string | null } | { ok: false; why: 'email' | 'other' }> {
+    if (!ownerActive || chosen() !== 'outside') return { ok: true, invitationId: null };
+    const made = await inviteOwner(fetch, id, name, inBox<HTMLInputElement>('input[name="email"]').value);
+    if (!made.ok) return { ok: false, why: made.why === 'email' ? 'email' : 'other' };
+    sessionStorage.setItem(
+      STASH,
+      JSON.stringify({ name, token: made.token, expiresAt: made.invitation.expiresAt }),
+    );
+    return { ok: true, invitationId: made.invitation.id };
+  }
+
+  function open(entry: Entry | null): void {
+    if (!form || !dialog) return;
+    editing = entry;
+    form.reset();
+    const title = form.querySelector<HTMLElement>('[data-hc-title]')!;
+    title.textContent = entry ? `${title.dataset['edit']} · ${entry.name}` : title.dataset['new']!;
+    form.querySelector<HTMLElement>('[data-hc-id-row]')!.hidden = entry !== null;
+    field<HTMLInputElement>('id').required = entry === null;
+    field<HTMLInputElement>('name').value = entry?.name ?? '';
+    field<HTMLInputElement>('kindEs').value = entry?.kind.es ?? '';
+    field<HTMLInputElement>('kindEn').value = entry?.kind.en ?? '';
+    field<HTMLTextAreaElement>('summaryEs').value = entry?.summary.es ?? '';
+    field<HTMLTextAreaElement>('summaryEn').value = entry?.summary.en ?? '';
+    field<HTMLTextAreaElement>('links').value = (entry?.links ?? []).map((l) => `${l.label} | ${l.href}`).join('\n');
+    for (const again of repaint) again();
+    field<HTMLInputElement>('published').checked = entry?.published ?? false;
+    form.querySelectorAll<HTMLInputElement>('input[name="place"]').forEach((input) => {
+      input.checked = entry?.places.includes(input.value) ?? false;
+    });
+    form.querySelector<HTMLElement>('[data-hc-problem]')!.hidden = true;
+    dialog.showModal();
+    void setupOwner(entry);
+  }
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const problem = form.querySelector<HTMLElement>('[data-hc-problem]')!;
+    const links = field<HTMLTextAreaElement>('links')
+      .value.split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const [label = '', href = ''] = line.split('|').map((part) => part.trim());
+        return { label, href };
+      });
+    const body = {
+      id: editing?.id ?? field<HTMLInputElement>('id').value.trim(),
+      create: editing === null,
+      name: field<HTMLInputElement>('name').value,
+      kind: { es: field<HTMLInputElement>('kindEs').value, en: field<HTMLInputElement>('kindEn').value },
+      places: [...form.querySelectorAll<HTMLInputElement>('input[name="place"]:checked')].map((i) => i.value),
+      summary: {
+        es: field<HTMLTextAreaElement>('summaryEs').value,
+        en: field<HTMLTextAreaElement>('summaryEn').value,
+      },
+      links,
+      published: field<HTMLInputElement>('published').checked,
+    };
+    const invited = editing === null ? await inviteFirst(body.id, body.name) : { ok: true as const, invitationId: null };
+    if (!invited.ok) {
+      problem.textContent = words['inviteFailed']!;
+      problem.hidden = false;
+      return;
+    }
+    const response = await fetch(api.write, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }).catch(() => null);
+    const answer = (await response?.json().catch(() => null)) as {
+      ok?: boolean;
+      problem?: string;
+      archive?: { state: string; problem?: string };
+    } | null;
+    if (!response?.ok || answer?.ok !== true) {
+      // Nothing was written: the invitation made for it is withdrawn.
+      if (invited.invitationId !== null) {
+        sessionStorage.removeItem(STASH);
+        await revokeInvitation(fetch, invited.invitationId);
+      }
+      problem.textContent = answer?.problem === 'owner' ? words['needsOwner']! : (answer?.problem ?? String(response?.status ?? 'red'));
+      problem.hidden = false;
+      return;
+    }
+    dialog?.close();
+    history.replaceState(null, '', `#c-${body.id}`);
+    // The card is saved: an Oracle chosen is put in charge, and an invitation's link opens apart.
+    const placed = await placeOwner(body.id, body.name);
+    await load();
+    // The card is saved either way; say when its archive repository could not be made.
+    const archive = answer.archive;
+    if (archive && archive.state !== 'ready') {
+      const note = root?.querySelector<HTMLElement>('[data-hc-state]');
+      if (note) {
+        note.textContent = `${body.name} · Archivo: ${archive.problem ?? archive.state}`;
+        note.hidden = false;
+      }
+    }
+    if (placed.failed) {
+      const note = root?.querySelector<HTMLElement>('[data-hc-state]');
+      if (note) {
+        note.textContent = `${body.name} · ${words['ownerFailed']!}`;
+        note.hidden = false;
+      }
+    }
+    showStashedLink();
+    document.getElementById(`c-${body.id}`)?.scrollIntoView({ block: 'center' });
+  });
+  document.querySelector('[data-hc-cancel]')?.addEventListener('click', () => dialog?.close());
+  document.querySelector('[data-hc-new]')?.addEventListener('click', () => open(null));
+  // «Crear → Una comunidad» from this very page only changes the hash: open the form all the same.
+  // The hash is dropped once used, so the same door opens the form again later.
+  const openNew = (): void => {
+    if (location.hash !== '#nueva') return;
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!linkDialog?.open) open(null);
+  };
+  window.addEventListener('hashchange', openNew);
+
+  // Landing here with #nueva: the form opens once the room has loaded.
+  const opened = (): void => {
+    showStashedLink();
+    openNew();
+  };
+  const signedIn = (): boolean => document.documentElement.dataset['session'] === 'in';
+  if (signedIn()) void load().then(opened);
+  else {
+    const watcher = new MutationObserver(() => {
+      if (!signedIn()) return;
+      watcher.disconnect();
+      void load().then(opened);
+    });
+    watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-session'] });
+  }
+</script>
+
+<style>
+  .cabecera {
+    margin-bottom: var(--s5);
+  }
+  h1 {
+    font-size: 2.074rem;
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    margin: 0 0 var(--s2);
+  }
+  .intro {
+    color: var(--texto-2);
+    max-width: 65ch;
+    line-height: 1.55;
+    margin: 0;
+  }
+  .nota-local {
+    margin: var(--s3) 0 0;
+    padding-left: var(--s3);
+    border-left: 2px solid var(--enlace);
+    color: var(--texto-2);
+    max-width: 65ch;
+  }
+  .nueva,
+  .botones button {
+    min-height: 40px;
+    padding: 0 var(--s4);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-control);
+    background: var(--superficie);
+    color: var(--texto);
+    font: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+  .nueva {
+    border-color: var(--enlace);
+    color: var(--enlace);
+    margin-left: auto;
+  }
+  .estado,
+  .cuenta {
+    margin: 0 0 var(--s3);
+  }
+  .estado[hidden] {
+    display: none;
+  }
+  /* The head stands only over the rows. */
+  :global(.lista-cabecera:not(:has(~ [data-view='list']))) {
+    display: none;
+  }
+  .lista {
+    list-style: none;
+    margin: 0 0 var(--s6);
+    padding: 0;
+    display: grid;
+    gap: var(--s4);
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  }
+  .lista :global(li) {
+    display: flex;
+    min-width: 0;
+  }
+  .lista :global(li[hidden]) {
+    display: none;
+  }
+  /* The grid: each community as the platform's one card (styles/card.css). */
+  .lista :global(.tarjeta.hc) {
+    flex: 1;
+    min-width: 0;
+  }
+  .lista :global(li:target .tarjeta.hc) {
+    border-color: var(--enlace);
+  }
+  .lista :global(.chip.publicada) {
+    border-color: color-mix(in srgb, var(--enlace) 45%, transparent);
+    color: var(--enlace);
+  }
+  .lista :global(.chip.preparada) {
+    color: var(--texto-2);
+  }
+  /* The list: the same cards as rows, a column a fact, under the head that orders them. */
+  .lista[data-view='list'] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--linea);
+  }
+  .lista[data-view='list'] :global(.tarjeta.hc) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 1fr) 8rem 7rem;
+    align-items: center;
+    gap: var(--s4);
+    min-height: 56px;
+    padding: var(--s2) var(--s3);
+    border: 0;
+    border-bottom: 1px solid var(--linea);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .lista[data-view='list'] :global(.tarjeta.hc .cuerpo) {
+    display: contents;
+  }
+  .lista[data-view='list'] :global(.tarjeta.hc > .pieza-portada),
+  .lista[data-view='list'] :global(.tarjeta.hc .desc) {
+    display: none;
+  }
+  .lista[data-view='list'] :global(.tarjeta.hc .nombre) {
+    order: 1;
+    min-height: 0;
+    font-size: 1rem;
+  }
+  .lista[data-view='list'] :global(.tarjeta.hc .tipo) {
+    order: 2;
+  }
+  .lista[data-view='list'] :global(.tarjeta.hc .dato) {
+    order: 3;
+  }
+  .lista[data-view='list'] :global(.tarjeta.hc > .marcas) {
+    order: 4;
+    position: static;
+  }
+  .lista[data-view='list'] :global(.tarjeta.hc .pie) {
+    order: 5;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border-top: 0;
+    justify-content: flex-end;
+  }
+  @media (max-width: 767px) {
+    .lista[data-view='list'] :global(.tarjeta.hc) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 2px var(--s3);
+      padding: var(--s3) var(--s2);
+    }
+    .lista[data-view='list'] :global(.tarjeta.hc .tipo),
+    .lista[data-view='list'] :global(.tarjeta.hc .dato) {
+      grid-column: 1;
+    }
+    .lista[data-view='list'] :global(.tarjeta.hc > .marcas) {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .lista[data-view='list'] :global(.tarjeta.hc .pie) {
+      grid-column: 2;
+      grid-row: 2 / span 2;
+    }
+  }
+  .ficha {
+    width: min(640px, 94vw);
+    border: 1px solid var(--linea);
+    border-radius: 12px;
+    background: var(--fondo);
+    color: var(--texto);
+    padding: var(--s5);
+  }
+  .ficha::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+  .ficha form {
+    display: grid;
+    gap: var(--s3);
+  }
+  .ficha h2 {
+    margin: 0;
+    font-weight: 400;
+  }
+  .ficha label {
+    display: grid;
+    gap: var(--s1);
+  }
+  .ficha label[hidden] {
+    display: none;
+  }
+  .ficha input:not([type='checkbox']):not([type='radio']),
+  .ficha select,
+  .ficha textarea {
+    padding: var(--s2) var(--s3);
+    background: var(--superficie);
+    color: var(--texto);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-control);
+    font: inherit;
+  }
+  .ficha fieldset[hidden],
+  .ficha [hidden] {
+    display: none;
+  }
+  .ficha .invitacion {
+    display: grid;
+    gap: var(--s2);
+  }
+  .ficha .invitacion p,
+  .ficha fieldset p {
+    margin: 0;
+  }
+  .ficha .botones button {
+    min-height: 40px;
+  }
+  .ficha small {
+    color: var(--texto-2);
+  }
+  .ficha .dos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s3);
+  }
+  .ficha fieldset {
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-control);
+    padding: var(--s2) var(--s3);
+  }
+  .ficha .lugares {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+  }
+  .ficha .casilla {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+  }
+  .ficha .problema {
+    color: var(--peligro, #c0392b);
+    margin: 0;
+  }
+  .botones {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--s2);
+  }
+  .botones .primario {
+    border-color: var(--enlace);
+    background: var(--enlace);
+    color: var(--fondo);
+  }
+</style>

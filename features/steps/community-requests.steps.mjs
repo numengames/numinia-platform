@@ -14,23 +14,33 @@ import { Then } from '@cucumber/cucumber';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const LOCALES = [
-  { prefix: 'es', claim: 'Es mi comunidad', join: 'Quiero entrar', note: 'Cuéntanos quién eres' },
-  { prefix: '', claim: 'It is my community', join: 'I want in', note: 'Tell us who you are' },
+  {
+    prefix: 'es',
+    claim: '¿Es tu comunidad? Escríbenos',
+    join: 'Quiero entrar',
+    note: 'Cuéntanos quién eres',
+  },
+  {
+    prefix: '',
+    claim: 'Is this your community? Write to us',
+    join: 'I want in',
+    note: 'Tell us who you are',
+  },
   {
     prefix: 'ja',
-    claim: '私のコミュニティです',
+    claim: 'あなたのコミュニティですか？ ご連絡ください',
     join: '参加したい',
     note: 'あなたについて教えてください',
   },
   {
     prefix: 'ko',
-    claim: '내 커뮤니티입니다',
+    claim: '당신의 커뮤니티인가요? 연락 주세요',
     join: '들어가고 싶어요',
     note: '당신이 누구인지 알려주세요',
   },
   {
     prefix: 'pt-br',
-    claim: 'É a minha comunidade',
+    claim: 'É a sua comunidade? Escreva para nós',
     join: 'Quero entrar',
     note: 'Conte-nos quem você é',
   },

@@ -140,7 +140,53 @@ const labels = {
     border: 1px solid var(--linea);
     border-radius: var(--radio-control);
   }
-  /* The grid: a card a person — the face, the name, when, how many organizations, what to do. */
+  /* The head's names put the list in order, as on every list of the site. */
+  .censo-tabla .lista-orden {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .censo-tabla .lista-orden:hover,
+  .censo-tabla [aria-sort] .lista-orden {
+    color: var(--texto);
+    text-decoration: underline;
+  }
+  .censo-tabla [aria-sort] .lista-orden::after {
+    content: '';
+    display: inline-block;
+    margin-left: 6px;
+    border: 4px solid transparent;
+  }
+  .censo-tabla [aria-sort='ascending'] .lista-orden::after {
+    border-bottom-color: currentColor;
+    transform: translateY(-2px);
+  }
+  .censo-tabla [aria-sort='descending'] .lista-orden::after {
+    border-top-color: currentColor;
+    transform: translateY(2px);
+  }
+  /* The bar's filter and views: the room's own buttons, drawn as on every list. */
+  .censo-lista .filtro-opciones button {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 var(--s3);
+    border: 1px solid transparent;
+    border-radius: var(--radio-control);
+    background: none;
+    color: var(--texto);
+    font: 400 0.95rem var(--sans);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .censo-lista .filtro-opciones button:hover,
+  .censo-lista .filtro-opciones button[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--enlace) 12%, transparent);
+  }
+  /* The grid: a card a person — the face, the name, when, how many communities, what to do. */
   .censo-rejilla {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));

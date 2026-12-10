@@ -6,7 +6,10 @@
  *   runs it and would be its owner, «Titular») or asks to join it (`join`),
  *   with an optional note. One open request per (community, wallet, kind):
  *   asking again finds the first. A member of the community asks nothing; a
- *   claim is refused where the community has an owner already.
+ *   claim is refused where the community has an owner already — unless every
+ *   owner is a stand-in the house appointed (migration 0032): then the
+ *   claimant, once accepted, becomes the owner and the stand-ins step down to
+ *   administrators.
  * - `myCommunityRequests`: the wallet's own requests, newest first, for one
  *   community or all — what the community page shows after «Pedido».
  * - `communityRequests`: the open requests of one community, to the house or
@@ -43,12 +46,12 @@ import { PROBLEMS, refuse, type Refusal } from './accounts';
 import { ensureCommunityTeam } from './community-teams';
 import {
   ADD_MEMBER,
-  GIVE_ROLE,
   actingIn,
   commit,
   loadOrganization,
   logLine,
   memberIn,
+  ownerStatements,
   type Acting,
   type Organization,
 } from './organizations';
@@ -64,6 +67,8 @@ export type RequestAnswer = { readonly ok: true; readonly request: CommunityRequ
 interface CommunityStanding {
   readonly member: boolean;
   readonly hasOwner: boolean;
+  /** Every owner is a stand-in the house appointed: the community waits for the person who runs it. */
+  readonly heldByStandIn: boolean;
 }
 
 export type MyRequestsAnswer =
@@ -119,18 +124,6 @@ const DECIDE = `
 const DECIDE_GUARDED = `${DECIDE}
      AND (SELECT revision FROM team_profiles WHERE account_id = ?5) = ?6`;
 
-/** The wallet ?2 joins ?1 as an owner («Titular»), while the organization still holds revision ?5. */
-const ADD_OWNER = `
-  INSERT INTO team_members (account_id, wallet, role, added_by, added_at, owner)
-  SELECT ?1, ?2, 'admin', ?3, ?4, 1
-   WHERE (SELECT revision FROM team_profiles WHERE account_id = ?1) = ?5`;
-
-/** A member already in: given the owner mark. */
-const MARK_OWNER = `
-  UPDATE team_members SET owner = 1, role = 'admin'
-   WHERE account_id = ?1 AND wallet = ?2
-     AND (SELECT revision FROM team_profiles WHERE account_id = ?1) = ?3`;
-
 function requestOf(row: Row): CommunityRequest {
   const note = column(row, 'note');
   const decidedAt = column(row, 'decided_at');
@@ -182,7 +175,8 @@ export async function requestCommunity(
   const org = await loadOrganization(db, await communityAccountId(community));
   if (org !== null) {
     if (memberIn(org, wallet) !== undefined) return refuse(REQUEST_PROBLEMS.member);
-    if (kind === 'claim' && org.members.some((member) => member.isOwner)) {
+    // Only a real owner closes the door to a claim: a stand-in the house appointed does not.
+    if (kind === 'claim' && org.members.some((member) => member.isOwner && !member.standIn)) {
       return refuse(REQUEST_PROBLEMS.hasOwner);
     }
   }
@@ -225,10 +219,12 @@ async function standingOf(
   community: string,
 ): Promise<CommunityStanding> {
   const org = await loadOrganization(db, await communityAccountId(community));
-  if (org === null) return { member: false, hasOwner: false };
+  if (org === null) return { member: false, hasOwner: false, heldByStandIn: false };
+  const owners = org.members.filter((member) => member.isOwner);
   return {
     member: memberIn(org, wallet) !== undefined,
-    hasOwner: org.members.some((member) => member.isOwner),
+    hasOwner: owners.length > 0,
+    heldByStandIn: owners.length > 0 && owners.every((member) => member.standIn),
   };
 }
 
@@ -393,30 +389,6 @@ function joining(
       logLine(db, accountId, now, acting, 'member-added', wallet, null, revision),
     ];
   }
-  const statements: D1PreparedStatement[] = [];
-  if (existing === undefined) {
-    statements.push(
-      db.prepare(ADD_OWNER).bind(accountId, wallet, acting.wallet, at, revision),
-      logLine(db, accountId, now, acting, 'member-added', wallet, { owner: 'yes' }, revision),
-    );
-  } else if (!existing.isOwner) {
-    statements.push(db.prepare(MARK_OWNER).bind(accountId, wallet, revision));
-  }
-  const administrator = org.state.roles.find((role) => role.permissions.includes('administrator'));
-  if (administrator !== undefined && existing?.roleIds.includes(administrator.id) !== true) {
-    statements.push(
-      db.prepare(GIVE_ROLE).bind(accountId, wallet, administrator.id, revision),
-      logLine(
-        db,
-        accountId,
-        now,
-        acting,
-        'role-given',
-        wallet,
-        { role: administrator.id },
-        revision,
-      ),
-    );
-  }
-  return statements;
+  // The claimant runs the community: the stand-ins, if any, step down to administrators.
+  return ownerStatements(db, org, acting, wallet, acting.wallet, false, now);
 }

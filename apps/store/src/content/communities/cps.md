@@ -38,13 +38,25 @@ people:
 # Prepared, not published: the house asks the community first.
 visibility: house
 homeInProgress: true
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://cps.numinia.com/
+  world: cps
 image:
   src: /images/communities/cps.webp
   alt:
     en: An archive hall of the city, teal-toned
     es: Una sala de archivo de la ciudad, en tonos turquesa
-# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
-# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
-worlds:
-  - cps
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Vídeo con entrevistas a asistentes del #CPSLive anterior"
+    href: "https://youtu.be/wc0mDS9jUO8"
+    kind: "vídeo"
+    year: 2025
+  - title: "Página de #CPSLive 2026 con programa"
+    href: "https://www.comunidadcps.es/cps-live-2026/"
+    kind: "página web"
+    year: 2026
+# local-data:end
 ---

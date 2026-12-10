@@ -1,0 +1,23 @@
+---
+import CasaLectura from '../../../../components/casa/CasaLectura.astro';
+import { COMMUNITIES } from '../../../../components/communities/register';
+import { HOUSE_IDS, houseOf } from '../../../../lib/house-data';
+
+export function getStaticPaths() {
+  return COMMUNITIES.filter((c) => HOUSE_IDS.includes(c.id) && houseOf(c.id)!.lecturas['como-funciona']).map((community) => ({
+    params: { id: community.id },
+    props: { community, reading: houseOf(community.id)!.lecturas['como-funciona']! },
+  }));
+}
+
+const { community, reading } = Astro.props;
+---
+
+<CasaLectura
+  community={community}
+  reading={reading}
+  eyebrow="Archivo · Cómo funciona"
+  title={reading.titulo.replace(/\.$/, '')}
+  desc={reading.entrada || 'La casa explicada sin tecnicismos.'}
+  back={{ href: `/es/communities/${community.id}/archivo/`, label: 'Archivo' }}
+/>

@@ -1,13 +1,20 @@
 ---
 /**
- * The player's post (D16: open to Nomads). Citizen card first, then the
- * doors of the area as tiles — a dashboard, not an essay. Ranks keep their
- * ladder below, because progression is the point of the place.
+ * Your summary (redrawn 2026-12-02): who you are, your rank in the city in
+ * one sentence, your role in each community beside it, four numbers of your
+ * own and the loot. The rank is the city's and travels with you; what changes
+ * from one community to another is the role, so both are shown side by side.
+ *
+ * Static markup; one script fills what only the session knows, from the
+ * routes the other pages of your area already read (/api/saldo, /api/follow,
+ * /api/mundos/mine, /api/rsvp, /api/profile). A read that fails leaves its
+ * dash: no figure is made up.
  */
 import { RANK_DEFINITIONS, type SupportedLocale } from '@numinia/domain';
 import { LAP_MESSAGES } from '../../i18n/pillars';
-import { LAP_UI } from '../../i18n/lap';
-import Icon from '../chrome/Icon.astro';
+import { SETTINGS_UI } from '../../i18n/settings';
+import { YOU_UI } from '../../i18n/you';
+import { localeHref, signInHref } from '../../lib/app-nav';
 import CitizenCard from './CitizenCard.astro';
 import LapShell from './LapShell.astro';
 
@@ -17,72 +24,242 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = LAP_MESSAGES[locale];
-const lap = LAP_UI[locale];
-const prefix = locale === 'en' ? '' : `/${locale}`;
+const you = YOU_UI[locale].overview;
+const character = YOU_UI[locale].character;
+const pills = SETTINGS_UI[locale];
+const top = RANK_DEFINITIONS.length - 1;
+const level = (n: number): string => you.level.replace('{n}', String(n)).replace('{max}', String(top));
+const words = JSON.stringify({ hello: you.hello, roles: you.roles });
 
-type IconName = 'user' | 'book-open' | 'globe' | 'sword' | 'flame' | 'chart-bar';
-const DOORS: ReadonlyArray<{ href: string; label: string; icon: IconName; note: string }> = [
-  {
-    href: `${prefix}/lap/character/`,
-    label: lap.sections.character,
-    icon: 'user',
-    note: lap.sheet.fileNote,
-  },
-  { href: `${prefix}/lap/codex/`, label: lap.sections.codex, icon: 'book-open', note: lap.manual.intro },
-  { href: `${prefix}/lap/portals/`, label: lap.sections.portals, icon: 'globe', note: lap.emptyPortals },
-  { href: `${prefix}/lap/loot/`, label: lap.sections.loot, icon: 'sword', note: lap.emptyLoot },
-  { href: `${prefix}/lap/seasons/`, label: lap.sections.seasons, icon: 'flame', note: lap.emptySeasons },
-  { href: `${prefix}/lap/stats/`, label: lap.sections.stats, icon: 'chart-bar', note: lap.stats.intro },
-];
+const NUMBERS = [
+  { id: 'communities', href: localeHref(locale, '/belong/'), label: you.numbers.communities },
+  { id: 'encounters', href: localeHref(locale, '/agenda/'), label: you.numbers.encounters },
+  { id: 'worlds', href: localeHref(locale, '/mis-mundos/'), label: you.numbers.worlds },
+  { id: 'balance', href: localeHref(locale, '/saldo/'), label: you.numbers.balance },
+] as const;
 ---
 
-<LapShell
-  locale={locale}
-  current="overview"
-  title={`${t.lapTitle} — Numinia`}
-  description={lap.citizen.dashboardIntro}
->
-  <article data-lap>
-    <h1>{t.lapTitle}</h1>
-    <p class="intro">{lap.citizen.dashboardIntro}</p>
+<LapShell locale={locale} current="overview" title={`${t.lapTitle} — Numinia`} description={you.intro}>
+  <article
+    data-lap
+    data-you
+    data-words={words}
+    data-lang={locale}
+    data-belong-href={localeHref(locale, '/belong/')}
+  >
+    <h1 data-you-hello>{you.helloPlain}</h1>
+    <p class="intro">{you.intro}</p>
 
     <CitizenCard locale={locale} />
 
-    <ul class="puertas" data-escalonado>
-      {
-        DOORS.map((door) => (
-          <li>
-            <a href={door.href} class="tarjeta reveal" data-metric="lap-door">
-              <Icon name={door.icon} size={20} />
-              <h2>{door.label}</h2>
-              <p>{door.note}</p>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-
-    <h2 class="etiqueta seccion">{t.ranksTitle}</h2>
-    <p class="nota">{t.ranksIntro}</p>
-    <ol data-lap-ranks>
-      {
-        RANK_DEFINITIONS.map((rank, index) => (
-          <li class="reveal">
-            <span class="mono nivel">{index}</span>
-            <div>
-              <h3>{rank.name[locale]}</h3>
-              <p>{rank.description[locale]}</p>
+    <div class="dos" data-session-in hidden>
+      <section class="tarjeta" aria-labelledby="you-rank">
+        <h2 id="you-rank">{you.rankTitle}</h2>
+        {
+          RANK_DEFINITIONS.map((rank, index) => (
+            <div class="rango" data-rank-name={rank.id} hidden>
+              <p class="rango-nombre">
+                {rank.name[locale]} <span class="mono nivel">{level(index)}</span>
+              </p>
+              <p class="nota">{rank.description[locale]}</p>
             </div>
-          </li>
-        ))
-      }
-    </ol>
+          ))
+        }
+        <details class="escalera">
+          <summary data-metric="you-rank-ladder">{you.ladder}</summary>
+          <ol data-rank-ladder>
+            {
+              RANK_DEFINITIONS.map((rank, index) => (
+                <li data-rank={rank.id}>
+                  <span class="mono nivel">{index}</span>
+                  <div>
+                    <p class="rango-fila">{rank.name[locale]}</p>
+                    <p class="nota">{rank.description[locale]}</p>
+                  </div>
+                  <span
+                    class="pildora"
+                    data-estado="locked"
+                    data-granted={pills.granted}
+                    data-locked={pills.locked}
+                  >
+                    {pills.locked}
+                  </span>
+                </li>
+              ))
+            }
+          </ol>
+        </details>
+      </section>
 
-    <aside data-lap-status role="note">
-      <p>{t.statusBody}</p>
-    </aside>
+      <section class="tarjeta" aria-labelledby="you-roles">
+        <h2 id="you-roles">{you.rolesTitle}</h2>
+        <ul class="papeles" data-you-roles></ul>
+        <div class="vacio" data-you-roles-empty hidden>
+          <p class="nota">{you.rolesEmpty}</p>
+          <a href={localeHref(locale, '/communities/')} class="btn btn-fantasma" data-metric="you-communities">
+            {you.rolesDoor}
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <section class="tarjeta numeros" aria-labelledby="you-numbers" data-session-in hidden>
+      <h2 id="you-numbers">{you.numbersTitle}</h2>
+      <ul>
+        {
+          NUMBERS.map((entry) => (
+            <li>
+              <a href={entry.href} data-metric={`you-number-${entry.id}`}>
+                <span class="mono cifra" data-you-number={entry.id}>
+                  —
+                </span>
+                <span class="que">{entry.label}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="nota ciudad">
+        <a href={localeHref(locale, '/lap/stats/')} data-metric="you-city-figures">{you.cityFigures}</a>
+      </p>
+    </section>
+
+    <div class="dos" data-session-in hidden>
+      <section class="tarjeta" aria-labelledby="you-character">
+        <h2 id="you-character">{character.title}</h2>
+        <p class="nota">{character.text}</p>
+        <p class="nota ciudad">
+          <a href={localeHref(locale, '/lap/character/')} data-metric="you-character">{character.door}</a>
+        </p>
+      </section>
+      <section class="tarjeta" aria-labelledby="you-loot">
+        <h2 id="you-loot">{you.lootTitle}</h2>
+        <p class="nota">{you.lootEmpty}</p>
+      </section>
+    </div>
+
+    <p class="nota fuera" data-session-out>
+      {you.signedOut}
+      <a href={signInHref(locale, '/lap/')} data-metric="you-sign-in">{pills.signIn}</a>
+    </p>
   </article>
 </LapShell>
+
+<script>
+  import { formatEuros, readOverview } from '../../lib/accounts-read';
+  import { readBelongFollows, readBelongOrgs, readBelongWorlds } from '../../lib/belong-orgs';
+  import { profileOutcome } from '../../lib/profile-name';
+  import { pageSession } from '../../lib/session-client';
+
+  const root = document.querySelector<HTMLElement>('[data-you]');
+  const menu = document.querySelector<HTMLElement>('[data-place-menu]');
+
+  const json = async (path: string): Promise<{ status: number; body: unknown } | null> => {
+    try {
+      const response = await fetch(path, {
+        credentials: 'same-origin',
+        headers: { accept: 'application/json' },
+      });
+      return { status: response.status, body: await response.json().catch(() => null) };
+    } catch {
+      return null;
+    }
+  };
+
+  if (root) {
+    const words = JSON.parse(root.dataset['words'] ?? '{}') as {
+      hello: string;
+      roles: Record<'admin' | 'member' | 'follow', string>;
+    };
+    const lang = root.dataset['lang'] ?? 'es';
+    const belong = root.dataset['belongHref'] ?? '/belong/';
+    // Which community each account of the till is, and each community's name: the menu already carries both.
+    const accounts = JSON.parse(menu?.dataset['accounts'] ?? '{}') as Record<string, string>;
+    const names = JSON.parse(menu?.dataset['names'] ?? '{}') as Record<string, string>;
+    const prefix = menu?.dataset['prefix'] ?? '';
+    const number = (id: string, text: string): void => {
+      const slot = root.querySelector<HTMLElement>(`[data-you-number="${id}"]`);
+      if (slot) slot.textContent = text;
+    };
+
+    let read = false;
+    pageSession().subscribe((session) => {
+      if (session.status !== 'in' || read) return;
+      read = true;
+
+      void json('/api/profile').then((answer) => {
+        if (answer === null) return;
+        const outcome = profileOutcome(answer.status, answer.body);
+        const card = root.querySelector<HTMLElement>('[data-citizen]');
+        const shown = card?.querySelector<HTMLElement>('[data-citizen-name]');
+        // The name kept on this device wins on the card; the published one fills it when there is none.
+        const published = outcome.kind === 'profile' ? (outcome.profile?.name ?? '') : '';
+        if (card && shown && shown.hidden && published !== '') {
+          shown.textContent = published;
+          shown.hidden = false;
+          card.toggleAttribute('data-con-nombre', true);
+        }
+        const name = shown && !shown.hidden ? (shown.textContent ?? '') : published;
+        const hello = root.querySelector<HTMLElement>('[data-you-hello]');
+        if (hello && name !== '') hello.textContent = words.hello.replace('{name}', name);
+      });
+
+      void Promise.all([json('/api/saldo'), json('/api/follow')]).then(([overview, follow]) => {
+        const list = root.querySelector<HTMLUListElement>('[data-you-roles]');
+        const empty = root.querySelector<HTMLElement>('[data-you-roles-empty]');
+        if (!list || !empty || overview === null || overview.status !== 200) return;
+        const orgs = readBelongOrgs(overview.body) ?? [];
+        const personal = (readOverview(overview.body) ?? []).find(
+          (account) => account.kind === 'personal',
+        );
+        if (personal) number('balance', formatEuros(personal.balanceCents, lang));
+        number('communities', String(orgs.length));
+
+        const rows: { name: string; href: string; role: string }[] = [];
+        const taken = new Set<string>();
+        for (const org of orgs) {
+          const community = accounts[org.id];
+          if (community !== undefined) taken.add(community);
+          rows.push({
+            name: community === undefined ? org.name : (names[community] ?? org.name),
+            href: community === undefined ? belong : `${prefix}/communities/${community}/`,
+            role: words.roles[org.role],
+          });
+        }
+        for (const id of readBelongFollows(follow?.body ?? null)) {
+          const name = names[id];
+          if (taken.has(id) || name === undefined) continue;
+          rows.push({ name, href: `${prefix}/communities/${id}/`, role: words.roles.follow });
+        }
+        list.replaceChildren(
+          ...rows.map((row) => {
+            const item = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = row.href;
+            link.textContent = row.name;
+            link.dataset['metric'] = 'you-role-community';
+            const role = document.createElement('span');
+            role.textContent = row.role;
+            item.append(link, role);
+            return item;
+          }),
+        );
+        empty.hidden = rows.length > 0;
+      });
+
+      void json('/api/mundos/mine').then((answer) => {
+        if (answer === null || answer.status !== 200) return;
+        const worlds = readBelongWorlds(answer.body);
+        number('worlds', String([...worlds.values()].reduce((sum, ids) => sum + ids.length, 0)));
+      });
+
+      void json('/api/rsvp').then((answer) => {
+        const mine = (answer?.body as { mine?: unknown } | null)?.mine;
+        if (answer?.status === 200 && Array.isArray(mine)) number('encounters', String(mine.length));
+      });
+    });
+  }
+</script>
 
 <style>
   h1 {
@@ -91,89 +268,156 @@ const DOORS: ReadonlyArray<{ href: string; label: string; icon: IconName; note: 
     letter-spacing: -0.025em;
     color: var(--texto);
     margin-top: 0;
+    text-wrap: balance;
   }
   .intro {
-    font-size: 1.44rem;
     color: var(--texto-2);
     max-width: 65ch;
     line-height: 1.55;
-    margin-bottom: var(--s6);
+    margin-bottom: var(--s5);
   }
-  .puertas {
+  /* The rank has its own block below: the card keeps to who you are. */
+  [data-you] :global(.ciudadania .rango) {
+    display: none;
+  }
+  .tarjeta {
+    padding: var(--s4);
+    margin-top: var(--s4);
+  }
+  h2 {
+    margin: 0 0 var(--s3);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--texto);
+  }
+  .nota {
+    margin: 0;
+    color: var(--texto-2);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    max-width: 60ch;
+  }
+  .fuera {
+    margin-top: var(--s4);
+  }
+  .fuera a {
+    color: var(--verdemar);
+    margin-left: var(--s2);
+  }
+  .dos {
+    display: grid;
+    gap: 0 var(--s4);
+    align-items: start;
+  }
+  @media (min-width: 56rem) {
+    .dos {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+  .rango-nombre {
+    margin: 0 0 var(--s1);
+    font-size: 1.44rem;
+    color: var(--texto);
+  }
+  .nivel {
+    font-size: 0.75rem;
+    color: var(--texto-3);
+  }
+  .escalera {
+    margin-top: var(--s3);
+  }
+  .escalera summary {
+    cursor: pointer;
+    color: var(--verdemar);
+    font-size: 0.875rem;
+    width: fit-content;
+    padding: var(--s1) 0;
+  }
+  ol {
+    list-style: none;
+    margin: var(--s3) 0 0;
+    padding: 0;
+  }
+  ol li {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+    gap: var(--s3);
+    align-items: baseline;
+    padding: var(--s2) 0;
+    border-top: 1px solid var(--linea);
+  }
+  .rango-fila {
+    margin: 0;
+    color: var(--texto);
+  }
+  .papeles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .papeles :global(li) {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s3);
+    align-items: baseline;
+    padding: var(--s2) 0;
+    border-top: 1px solid var(--linea);
+  }
+  .papeles :global(li:first-child) {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .papeles :global(a) {
+    color: var(--texto);
+    text-decoration-color: var(--linea);
+    text-underline-offset: 0.2em;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .papeles :global(span) {
+    color: var(--texto-2);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+  .vacio {
+    display: grid;
+    gap: var(--s3);
+    justify-items: start;
+  }
+  .numeros ul {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     gap: var(--s3);
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   }
-  .puertas a {
-    display: block;
-    height: 100%;
-    color: var(--texto-2);
+  .numeros a {
+    display: grid;
+    gap: var(--s1);
+    color: inherit;
     text-decoration: none;
-    padding: var(--s4);
   }
-  .puertas h2 {
-    margin: var(--s3) 0 var(--s2);
-    font-size: 1.2rem;
-    font-weight: 600;
+  .numeros a:hover .que,
+  .numeros a:focus-visible .que {
+    color: var(--verdemar);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .ciudad {
+    margin-top: var(--s3);
+  }
+  .ciudad a {
+    color: var(--verdemar);
+    text-underline-offset: 0.2em;
+  }
+  .cifra {
+    font-size: 1.44rem;
+    font-variant-numeric: tabular-nums;
     color: var(--texto);
   }
-  .puertas p {
-    margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.55;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .seccion {
-    display: block;
-    margin: var(--s7) 0 var(--s3);
-    font-weight: 500;
-  }
-  .nota {
-    color: var(--texto-2);
-    max-width: 65ch;
-    line-height: 1.55;
-  }
-  ol {
-    list-style: none;
-    padding: 0;
-    margin: var(--s4) 0 0;
-  }
-  ol li {
-    display: flex;
-    gap: var(--s3);
-    align-items: baseline;
-    border-left: 2px solid var(--verdemar);
-    padding: 0 0 var(--s3) var(--s4);
-  }
-  .nivel {
-    color: var(--texto-3);
-  }
-  ol h3 {
-    margin: 0;
-    font-size: 1rem;
-  }
-  ol p {
-    margin: 0.2rem 0 0;
+  .que {
     font-size: 0.875rem;
     color: var(--texto-2);
-  }
-  [data-lap-status] {
-    background: var(--superficie);
-    border: 1px solid var(--linea);
-    border-left: 2px solid var(--ambar);
-    border-radius: var(--radio-marco);
-    padding: var(--s3) var(--s4);
-    margin-top: var(--s6);
-  }
-  [data-lap-status] p {
-    margin: 0;
-    color: var(--texto-2);
-    font-size: 0.875rem;
   }
 </style>

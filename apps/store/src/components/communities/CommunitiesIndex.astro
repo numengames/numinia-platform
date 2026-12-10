@@ -4,54 +4,56 @@
  * by place. The list renders whole without JavaScript; the box and the
  * chips filter the cards already on the page (inline script, no fetch).
  *
- * v3 «La esfera y la casa»: Numen Games is not one more card. It leaves
- * the grid and sits at the head's top right, in its sphere — one dot per
- * community on the ring (lib/house-sphere.ts) — with a line and a door to
- * its own page; under 960 px the card lies down (sphere left, text right).
+ * The head's top right is the «discover» corner (chrome/Discover.astro,
+ * 2026-12-02): one community in a sphere, picked at random on each visit.
+ * The house is not presented here: it hangs from the menu's signature.
  *
- * Under the head, the list's bar (chrome/ListBar.astro), the same on the
- * city's three lists: the search box, the place filter (a fold holding the
- * buttons overlay-client.ts keeps in step; not drawn when no place narrows
- * the list) and the grid-or-list switch, in one row; the count under it.
+ * Under the head, the list's bar (chrome/ListBar.astro): the search box, the
+ * place filter (a fold holding the buttons overlay-client.ts keeps in step)
+ * and the grid-or-list switch, in one row; the count under it.
  *
- * One screen, all of them or only yours: the bar's «Todas | Tuyas»
- * (chrome/OwnSwitch.astro) leads to this same component opened on yours
- * (/belong/, `mine`, the entry of your own menu). There every published
- * community is drawn, the house too, and scripts/own-communities.ts leaves in
- * sight only yours, each with a strip: your role and what you can do with it.
- * On the city's side the same script marks yours and puts them first. The
- * place filter and the house's sphere stay on the city's side.
+ * One screen, all of them or only yours (2026-12-02): the bar's «Todas |
+ * Tuyas» (chrome/OwnSwitch.astro) leads to this same component under your
+ * own menu (/belong/, `mine`). There every published community is drawn,
+ * the house too, and scripts/own-communities.ts leaves in sight only yours,
+ * each with a strip: your role and what you can do with it. Here the same
+ * script marks yours and puts them first. Both sides wear the same head,
+ * figures, filter and «discover» corner (2026-12-09): on yours they count and
+ * show only yours, once the session's script has said which (in the browser).
  */
 import { AGORA_PLAZA, type SupportedLocale } from '@numinia/domain';
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import { discoverWords } from '../../i18n/discover';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
-import { HOUSE_UI } from '../../i18n/house';
-import { OWN_UI } from '../../i18n/own';
-import { SALDO_UI } from '../../i18n/saldo';
+import { APP_SHELL_UI } from '../../i18n/app-shell';
+import { YOU_UI } from '../../i18n/you';
 import { CREATE_ITEMS, PANEL_PATH, localeHref, signInHref } from '../../lib/app-nav';
 import { belongFacts } from '../../lib/belong';
 import { communityAccountId } from '../../lib/community-teams';
+import ListShell from '../chrome/ListShell.astro';
 import OwnSwitch from '../chrome/OwnSwitch.astro';
 import {
   FOLLOWS_KEY,
   PLACE_IDS,
   countForm,
+  pick,
   placeShort,
+  ritualsOf,
   searchText,
   type PlaceId,
 } from '../../lib/communities';
 import { communityFromCard } from '../../lib/community-cards';
-import { communityActivity, ringChoice } from '../../lib/house-sphere';
 import { COMMUNITIES, rituals } from './register';
+import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
 import FilterFold from '../chrome/FilterFold.astro';
 import Icon from '../chrome/Icon.astro';
 import ListBar from '../chrome/ListBar.astro';
+import ListFigures from '../chrome/ListFigures.astro';
+import { LIST_FIGURES_UI } from '../../i18n/list-figures';
 import ListHead from '../chrome/ListHead.astro';
 import { LIST_HEAD_UI } from '../../i18n/list-head';
 import CommunityCard from './CommunityCard.astro';
 import CommunityOverlay from './CommunityOverlay.astro';
 import Countdown from './Countdown.astro';
-import HouseSphere from './HouseSphere.astro';
 
 /** Settled at render (register.ts): never at module scope. */
 const RITUALS = rituals();
@@ -59,78 +61,90 @@ import '../../styles/communities.css';
 
 interface Props {
   locale: SupportedLocale;
-  /** Your own side (/belong/): the same list, opened on yours. */
+  /** Your own side (/belong/): the same list, only yours. */
   mine?: boolean;
 }
 
 const { locale, mine = false } = Astro.props;
 const ui = COMMUNITIES_UI[locale];
-const hui = HOUSE_UI[locale];
-const own = OWN_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 
-// The house brings the others together: it is not one of them on the city's side.
+// The house brings the others together: it is not one of them on this page.
 const house = COMMUNITIES.find((community) => community.state === 'founder');
 const others = COMMUNITIES.filter((community) => community !== house);
 // Your own side draws the house too: it may be yours.
 const listed = mine ? COMMUNITIES : others;
-const ring = ringChoice(others, (community) => communityActivity(community, RITUALS));
+const dw = discoverWords(locale);
+// The «discover» corner: any of them, one at random on each visit (the browser picks).
+// On your own side every listed one is drawn, and the browser keeps only yours.
+const discover: DiscoverItem[] = listed.map((community) => ({
+  id: community.id,
+  name: community.name,
+  href: `${prefix}/communities/${community.id}/`,
+  image: community.image ? { src: community.image.src, alt: pick(community.image.alt, locale) } : undefined,
+}));
 
 const counts = new Map<PlaceId, number>();
-for (const community of others) {
+for (const community of listed) {
   for (const place of community.places) counts.set(place, (counts.get(place) ?? 0) + 1);
 }
 const places = PLACE_IDS.filter((place) => (counts.get(place) ?? 0) > 0);
 const placesWithSomeone = places.filter((place) => place !== 'tba').length;
-// A filter that offers what the visitor already has is not drawn: some place must leave someone out.
-const placeNarrows = places.some((place) => (counts.get(place) ?? 0) < others.length);
+const lf = LIST_FIGURES_UI[locale];
+const comingCount = RITUALS.filter((ritual) => Date.parse(ritual.start) > Date.now()).length;
+/** Your own side counts in the browser: each community's encounters still to come. */
+const comingOf = Object.fromEntries(
+  listed.map((community) => [
+    community.id,
+    ritualsOf(community.id, RITUALS).filter((ritual) => Date.parse(ritual.start) > Date.now()).length,
+  ]),
+);
 
-// What the script of «yours» needs: the register's facts and the words it paints with.
-const roles = SALDO_UI[locale].roles;
+const you = YOU_UI[locale];
+const lh = LIST_HEAD_UI[locale];
 const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
 const facts = await belongFacts(COMMUNITIES, RITUALS, locale, prefix, commons, communityAccountId);
 const ownWords = {
-  roles: { admin: roles.owner, member: roles.member, follow: ui.youFollow },
-  manage: own.manage,
+  roles: you.overview.roles,
+  manage: you.own.manage,
+  leave: you.belong.leave,
+  leaveSure: you.belong.leaveSure,
+  leaveFailed: you.belong.leaveFailed,
   unfollow: ui.unfollow,
-  unfollowed: ui.unfollowed,
   failed: ui.followFailed,
   panelDoor: localeHref(locale, PANEL_PATH),
   followsKey: FOLLOWS_KEY,
 };
 const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
-const openPath = CREATE_ITEMS.find((item) => item.id === 'community')?.path ?? '/communities/';
+const openDoor = CREATE_ITEMS.find((item) => item.id === 'community');
+const openPath = openDoor?.path ?? '/communities/';
+const openOracleHref = openDoor?.oraclePath === undefined ? undefined : localeHref(locale, openDoor.oraclePath);
+const createWord = APP_SHELL_UI[locale].create;
 const title = mine ? ui.belongTitle : ui.indexTitle;
 const lead = mine ? ui.belongLead : ui.indexLead;
 ---
 
-<BaseLayout locale={locale} title={`${title} — Numinia`} description={lead}>
-  <div class:list={['com-cab', { sola: mine }]}>
-    <header class="titulo-vista com-cab-txt">
-      <h1 class="display-m">{title}</h1>
-      <p class="lead">{lead}</p>
-    </header>
-    {
-      house && !mine && (
-        <figure class="casa-card" data-house-figure data-community={house.id}>
-          <div class="casa-visual">
-            <HouseSphere locale={locale} dots={ring.shown} rest={ring.rest.length} restHref="#communities" />
-          </div>
-          <figcaption>
-            <h2>
-              <a href={`${prefix}/communities/${house.id}/`} data-card="name" data-metric="communities-house-title">
-                {house.name}
-              </a>
-            </h2>
-            <p class="sub">{hui.cardLine}</p>
-            <p class="casa-txt">{hui.cardText}</p>
-            <a class="casa-entra" href={`${prefix}/communities/${house.id}/`} data-metric="communities-house-enter">
-              {hui.cardCta} <span aria-hidden="true">→</span>
-            </a>
-          </figcaption>
-        </figure>
-      )
-    }
+<ListShell locale={locale} title={`${title} — Numinia`} description={lead} own={mine ? 'your-communities' : undefined}>
+  <div class="lista-cab">
+    <div class="cabeza">
+      <h1 class="display-m entrada-1">{title}</h1>
+      <p class="desc entrada-2">{lead}</p>
+      {/* «Crear» right where the communities are (2026-12-09): an Oracle lands on the house's form, everybody else on «Escríbenos». */}
+      <p class="cabeza-crear entrada-2">
+        <a
+          class="btn btn-primario btn-sm"
+          href={localeHref(locale, openPath)}
+          data-oracle-href={openOracleHref}
+          data-metric="communities-create"
+        >
+          <Icon name="plus" size={16} />
+          {createWord}
+        </a>
+      </p>
+    </div>
+    <div class="lista-cab-lado">
+      <Discover label={dw.community} open={dw.openCommunity} items={discover} metric="communities-discover" wait={mine} />
+    </div>
   </div>
   {
     mine && (
@@ -145,76 +159,106 @@ const lead = mine ? ui.belongLead : ui.indexLead;
     )
   }
   <div class="lista-cuerpo" data-session-in={mine ? '' : undefined} hidden={mine}>
+  <ListFigures
+    label={lf.label.replace('{list}', title)}
+    metric="communities-figure"
+    figures={[
+      { n: mine ? '–' : others.length, label: lf.communities, press: '[data-filters] [data-place=""]', key: 'communities' },
+      { n: mine ? '–' : placesWithSomeone, label: lf.places, key: 'places' },
+      { n: mine ? '–' : comingCount, label: lf.comingEncounters, key: 'coming' },
+    ]}
+  />
   <ListBar
     label={ui.searchLabel}
     placeholder={ui.searchPlaceholder}
     metric="communities-search"
     action={mine ? undefined : `${prefix}/communities/`}
   >
-    <OwnSwitch
-      label={own.switchLabel}
-      all={{ href: `${prefix}/communities/`, text: own.allCommunities }}
-      mine={{ href: `${prefix}/belong/`, text: own.mineCommunities }}
-      current={mine ? 'mine' : 'all'}
-      metric="communities-own"
-      always={mine}
-    />
+  <OwnSwitch
+    label={you.own.switchLabel}
+    all={{ href: `${prefix}/communities/`, text: you.own.allCommunities }}
+    mine={{ href: `${prefix}/belong/`, text: you.own.mineCommunities }}
+    current={mine ? 'mine' : 'all'}
+    metric="communities-own"
+    always={mine}
+  />
+  {/* One filter, as on every list: by place and, with a session, by what you are in each (2026-12-03). */}
+  <FilterFold label={lh.filterLabel} chosen={lh.filterLabel} metric="communities-filter-open" many>
+  <div class="lugares" data-filter-groups data-filter-word={lh.filterLabel}>
+    {/* By place on both sides: on yours the browser recounts each chip over yours. */}
+    <p class="filtro-grupo">{lh.place}</p>
+    {/* Its own box: the cards' overlay adds and removes place chips in here (overlay-client.ts). */}
+    <div class="lugares" data-filters>
+    <button
+      type="button"
+      class="chip"
+      data-place=""
+      data-label={ui.filterAll}
+      aria-pressed="true"
+      data-metric="communities-filter"
+    >
+      {ui.filterAll} · {listed.length}
+    </button>
     {
-      placeNarrows && !mine && (
-        <FilterFold label={ui.filterLabel} chosen={ui.filterAll} metric="communities-filter-open">
-          <div class="lugares" data-filters>
-            <button
-              type="button"
-              class="chip"
-              data-place=""
-              data-label={ui.filterAll}
-              aria-pressed="true"
-              data-metric="communities-filter"
-            >
-              {ui.filterAll} · {others.length}
-            </button>
-            {places.map((place) => (
-              <button
-                type="button"
-                class="chip"
-                data-place={place}
-                data-label={placeShort(place, locale)}
-                aria-pressed="false"
-                data-metric="communities-filter"
-              >
-                {placeShort(place, locale)} · {counts.get(place)}
-              </button>
-            ))}
-          </div>
-        </FilterFold>
-      )
+      places.map((place) => (
+        <button
+          type="button"
+          class="chip"
+          data-place={place}
+          data-label={placeShort(place, locale)}
+          aria-pressed="false"
+          data-metric="communities-filter"
+        >
+          {placeShort(place, locale)} · {counts.get(place)}
+        </button>
+      ))
     }
-    {/* The same switch as the encounters' «Lista | Mes»: a pill, an icon and a word each. */}
-    <div class="vista" role="group" aria-label={ui.viewLabel} data-view-switch>
-      <button type="button" aria-pressed="true" data-view="grid" data-metric="communities-view">
-        <Icon name="squares-four" size={16} />
-        {ui.viewGrid}
-      </button>
-      <button type="button" aria-pressed="false" data-view="list" data-metric="communities-view">
-        <Icon name="list" size={16} />
-        {ui.viewList}
-      </button>
     </div>
+    <p class="filtro-grupo" data-session-in hidden>{you.own.roleFilter}</p>
+    {
+      ([['', ui.filterAll], ['admin', you.overview.roles.admin], ['member', you.overview.roles.member], ['follow', you.overview.roles.follow]] as const).map(([role, word]) => (
+        <button
+          type="button"
+          class="chip"
+          data-role={role}
+          data-label={word}
+          aria-pressed={role === '' ? 'true' : 'false'}
+          data-metric="communities-filter-role"
+          data-session-in
+          hidden
+        >
+          {word}
+        </button>
+      ))
+    }
+  </div>
+  </FilterFold>
+  {/* The same switch as the encounters' «Lista | Mes»: a pill, an icon and a word each. */}
+  <div class="vista" role="group" aria-label={ui.viewLabel} data-view-switch>
+    <button type="button" aria-pressed="true" data-view="grid" data-metric="communities-view">
+      <Icon name="squares-four" size={16} />
+      {ui.viewGrid}
+    </button>
+    <button type="button" aria-pressed="false" data-view="list" data-metric="communities-view">
+      <Icon name="list" size={16} />
+      {ui.viewList}
+    </button>
+  </div>
   </ListBar>
-  <p class="small texto-2 cuenta">
-    <span
-      id="count"
-      aria-live="polite"
-      data-one-one={ui.countLine.oneOne}
-      data-one-many={ui.countLine.oneMany}
-      data-many-one={ui.countLine.manyOne}
-      data-many-many={ui.countLine.manyMany}
-      >{mine ? '' : fill(countForm(ui.countLine, others.length, placesWithSomeone), {
-        n: others.length,
-        m: placesWithSomeone,
-      })}</span
-    >{house && !mine && <span>{hui.countHouse}</span>}
-  </p>
+    <p class="small texto-2 cuenta">
+      <span
+        id="count"
+        aria-live="polite"
+        data-one-one={ui.countLine.oneOne}
+        data-one-many={ui.countLine.oneMany}
+        data-many-one={ui.countLine.manyOne}
+        data-many-many={ui.countLine.manyMany}
+        >{mine ? '' : fill(countForm(ui.countLine, others.length, placesWithSomeone), {
+          n: others.length,
+          m: placesWithSomeone,
+        })}</span
+      >
+    </p>
   <ListHead
     rows="#communities"
     label={LIST_HEAD_UI[locale].label}
@@ -251,21 +295,22 @@ const lead = mine ? ui.belongLead : ui.indexLead;
       <p class="vacio nada" data-own-empty hidden>
         <Icon name="users-three" size={24} />
         <span>
-          {own.emptyCommunities}{' '}
-          <a href={`${prefix}/communities/`} data-metric="belong-explore">
-            {own.seeAllCommunities}
-          </a>
+          {you.own.emptyCommunities}{' '}
+          <a href={`${prefix}/communities/`} data-metric="belong-explore">{you.own.seeAllCommunities}</a>
           {' · '}
-          <a href={localeHref(locale, openPath)} data-metric="belong-open-home">
-            {own.openOne}
-          </a>
+          <a
+            href={localeHref(locale, openPath)}
+            data-oracle-href={openOracleHref}
+            data-metric="belong-open-home">{you.own.openOne}</a
+          >
         </span>
       </p>
     )
   }
   </div>
-  <script is:inline type="application/json" data-belong-facts set:html={json(facts)} />
+  <script is:inline type="application/json" data-own-facts set:html={json(facts)} />
   <script is:inline type="application/json" data-own-words set:html={json(ownWords)} />
+  <script is:inline type="application/json" data-own-coming set:html={json(comingOf)} />
 
   {/* The card of a community the house opened from the site: the overlay clones it (overlay-client.ts). */}
   <template data-born-card>
@@ -302,9 +347,13 @@ const lead = mine ? ui.belongLead : ui.indexLead;
       var none = document.getElementById('none');
       var count = document.getElementById('count');
       if (!box || !grid || !none || !count) return;
-      var filters = document.querySelector('[data-filters]');
+      /* Without the search dialog, «Buscar» lands here (…/communities/#q): the keyboard goes to the box. */
+      if (location.hash === '#q') box.focus();
+      var filters = document.querySelector('[data-filter-groups]');
       var place = '';
-      /* The «Tuyas» side: only the cards the session's script wrapped as yours (own-communities.ts). */
+      /* What you are in it: the cell the session's script wrapped the card in says so (data-mine). */
+      var role = '';
+      /* Your own side: only the cards the session's script wrapped as yours (own-communities.ts). */
       var mineOnly = grid.getAttribute('data-own') === 'mine';
       var ownEmpty = document.querySelector('[data-own-empty]');
       function apply() {
@@ -316,7 +365,7 @@ const lead = mine ? ui.belongLead : ui.indexLead;
         cards.forEach(function (card) {
           var text = card.getAttribute('data-search') || '';
           var own = (card.getAttribute('data-places') || '').split(' ');
-          var ok = (!q || text.indexOf(q) !== -1) && (!place || own.indexOf(place) !== -1) && (!mineOnly || card.parentNode !== grid);
+          var ok = (!q || text.indexOf(q) !== -1) && (!place || own.indexOf(place) !== -1) && (!mineOnly || card.parentNode !== grid) && (!role || card.parentNode.getAttribute('data-mine') === role);
           card.hidden = !ok;
           if (ok) {
             shown += 1;
@@ -326,10 +375,10 @@ const lead = mine ? ui.belongLead : ui.indexLead;
           }
         });
         var ready = !mineOnly || grid.hasAttribute('data-own-ready');
-        var bare = mineOnly && !q && shown === 0;
+        var bare = mineOnly && !q && !role && shown === 0;
         if (ownEmpty) ownEmpty.hidden = !(bare && ready);
         if (mineOnly && !ready) { count.textContent = ''; none.hidden = true; return; }
-        none.hidden = shown > 0 || bare;
+        none.hidden = shown > 0 || bare || !q;
         if (bare) { count.textContent = ''; return; }
         if (shown === 0) none.querySelector('[data-none-text]').textContent = none.getAttribute('data-template').replace('{q}', q);
         var found = Object.keys(places).length;
@@ -348,12 +397,19 @@ const lead = mine ? ui.belongLead : ui.indexLead;
       /* The chips are read at the click: the overlay may add some after load. */
       if (filters) {
         filters.addEventListener('click', function (event) {
-          var chip = event.target && event.target.closest ? event.target.closest('[data-place]') : null;
+          var chip = event.target && event.target.closest ? event.target.closest('[data-place], [data-role]') : null;
           if (!chip || !filters.contains(chip)) return;
-          place = chip.getAttribute('data-place') || '';
-          Array.prototype.forEach.call(filters.querySelectorAll('[data-place]'), function (other) {
+          var kind = chip.hasAttribute('data-role') ? 'data-role' : 'data-place';
+          if (kind === 'data-role') role = chip.getAttribute(kind) || '';
+          else place = chip.getAttribute(kind) || '';
+          Array.prototype.forEach.call(filters.querySelectorAll('[' + kind + ']'), function (other) {
             other.setAttribute('aria-pressed', String(other === chip));
           });
+          /* The fold says how many groups narrow the list: «Filtro · 2». */
+          var narrowed = (place ? 1 : 0) + (role ? 1 : 0);
+          var word = filters.getAttribute('data-filter-word') || '';
+          var chosen = document.querySelector('[data-fold] [data-fold-chosen]');
+          if (chosen) chosen.textContent = narrowed ? word + ' · ' + narrowed : word;
           apply();
         });
       }
@@ -369,6 +425,46 @@ const lead = mine ? ui.belongLead : ui.indexLead;
           });
         });
       }
+      /* Your own side: the figures, the place chips and the sphere count only yours, once known. */
+      var coming = {};
+      try { coming = JSON.parse((document.querySelector('[data-own-coming]') || {}).textContent || '{}'); } catch (e) { coming = {}; }
+      var narrowed = false;
+      function recount() {
+        if (!mineOnly || !grid.hasAttribute('data-own-ready')) return;
+        var yours = Array.prototype.slice.call(grid.querySelectorAll(':scope > .celda-tuya > [data-community]'));
+        var at = {};
+        var soon = 0;
+        var ids = [];
+        yours.forEach(function (card) {
+          var id = card.getAttribute('data-community') || '';
+          ids.push(id);
+          soon += coming[id] || 0;
+          (card.getAttribute('data-places') || '').split(' ').forEach(function (p) {
+            if (p) at[p] = (at[p] || 0) + 1;
+          });
+        });
+        var real = Object.keys(at).filter(function (p) { return p !== 'tba'; }).length;
+        var put = function (key, n) {
+          var b = document.querySelector('[data-figure="' + key + '"]');
+          if (b) b.textContent = String(n);
+        };
+        put('communities', yours.length);
+        put('places', real);
+        put('coming', soon);
+        if (filters) {
+          Array.prototype.forEach.call(filters.querySelectorAll('[data-place]'), function (chip) {
+            var p = chip.getAttribute('data-place') || '';
+            var n = p ? at[p] || 0 : yours.length;
+            chip.hidden = p !== '' && n === 0;
+            chip.textContent = (chip.getAttribute('data-label') || '') + ' · ' + n;
+          });
+        }
+        if (!narrowed) {
+          narrowed = true;
+          document.dispatchEvent(new CustomEvent('discover:only', { detail: { ids: ids } }));
+        }
+      }
+      document.addEventListener('communities:changed', recount);
       document.addEventListener('communities:changed', apply);
       var seed = new URLSearchParams(location.search).get('q');
       if (seed) box.value = seed;
@@ -378,7 +474,7 @@ const lead = mine ? ui.belongLead : ui.indexLead;
   <script>
     import '../../scripts/own-communities';
   </script>
-</BaseLayout>
+</ListShell>
 
 <style>
   .cuenta {
@@ -390,105 +486,6 @@ const lead = mine ? ui.belongLead : ui.indexLead;
   /* The head stands only over the rows. */
   :global(.lista-cabecera:not(:has(~ [data-view='list']))) {
     display: none;
-  }
-  /* The head: the words left, the house's sphere top right. */
-  .com-cab {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
-    grid-template-areas: 'txt casa';
-    gap: var(--s4) var(--s7);
-    align-items: center;
-    margin-bottom: var(--s5);
-  }
-  .com-cab-txt {
-    grid-area: txt;
-    margin-bottom: 0;
-  }
-  .casa-card {
-    grid-area: casa;
-    align-self: center;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--s2);
-    text-align: center;
-    min-width: 0;
-  }
-  .casa-visual {
-    width: 100%;
-  }
-  .casa-card h2 {
-    margin: var(--s2) 0 0;
-    font-size: 1.55rem;
-    letter-spacing: -0.02em;
-  }
-  .casa-card h2 a {
-    color: inherit;
-    text-decoration: none;
-  }
-  .casa-card h2 a:hover {
-    color: var(--enlace);
-  }
-  .sub {
-    font: 500 0.7rem var(--mono);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--ambar);
-    margin: 4px 0 var(--s3);
-  }
-  .casa-txt {
-    color: var(--texto-2);
-    margin: 0 auto var(--s3);
-    max-width: 34ch;
-    font-size: 0.95rem;
-  }
-  .casa-entra {
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
-    min-height: 24px;
-    font-weight: 500;
-    color: var(--enlace);
-  }
-  @media (max-width: 1180px) {
-    .com-cab {
-      grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
-      gap: var(--s4) var(--s5);
-    }
-  }
-  /* Under 960 px the house's card lies down: the small sphere left, its words right. */
-  @media (max-width: 960px) {
-    .com-cab {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'txt' 'casa';
-      align-items: start;
-    }
-    .casa-card {
-      display: grid;
-      grid-template-columns: 150px minmax(0, 1fr);
-      align-items: center;
-      gap: var(--s3);
-      text-align: left;
-      padding: var(--s3) var(--s4) var(--s3) var(--s2);
-      border: 1px solid color-mix(in srgb, var(--ambar) 35%, transparent);
-      border-radius: var(--radio-marco);
-      background: color-mix(in srgb, var(--ambar) 5%, transparent);
-    }
-    .casa-card :global(.esfera-gira) {
-      display: none;
-    }
-    .casa-card h2 {
-      margin: 0;
-      font-size: 1.25rem;
-    }
-    .casa-card .sub {
-      margin: 2px 0 var(--s2);
-    }
-    .casa-txt {
-      margin: 0 0 var(--s2);
-      font-size: 0.9rem;
-    }
   }
   /* The list: one row per community — name, kind, place, next encounter; no picture, no summary. */
   :global(.rejilla[data-view='list']) {
@@ -559,18 +556,8 @@ const lead = mine ? ui.belongLead : ui.indexLead;
     border: 0;
     background: none;
   }
-  .com-cab.sola {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .lista-cuerpo[hidden] {
     display: none;
-  }
-  .puerta {
-    flex-wrap: wrap;
-    margin-top: var(--s6);
-  }
-  .puerta span {
-    flex: 1 1 16rem;
   }
   .nada {
     margin-top: var(--s4);

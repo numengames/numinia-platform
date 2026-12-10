@@ -1,0 +1,33 @@
+---
+/**
+ * The frame of a home's own room (local trial «Tessera»): the city's layout, the
+ * home's palette (set by BaseLayout), a head with the room's name and one line.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import type { Community } from '../../lib/communities';
+import '../../styles/communities.css';
+import '../../styles/casa.css';
+
+interface Props {
+  community: Community;
+  eyebrow: string;
+  title: string;
+  desc: string;
+  /** A room inside another one (the archive's shelves): the way back. */
+  back?: { href: string; label: string };
+}
+
+/* `eyebrow` stays in the props for the pages' sake: the city's breadcrumb already says the room. */
+const { community, title, desc, back } = Astro.props;
+---
+
+<BaseLayout locale="es" title={`${title} · ${community.name} — Numinia`} description={desc} crumb={back ? title : undefined}>
+  <div class="columna casa">
+    <div class="casa-cabeza">
+      {back && <p class="casa-volver"><a href={back.href}>← {back.label}</a></p>}
+      <h1 class="display-m">{title}</h1>
+      <p class="desc">{desc}</p>
+    </div>
+    <slot />
+  </div>
+</BaseLayout>

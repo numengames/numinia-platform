@@ -1,0 +1,3 @@
+- NEW — The squares of your communities, in the strip at the far left, can be put in your own order: drag one to its place (or Alt+↑/↓ on a focused square). The order follows your account, on any browser or device.
+- NEW — Folders in the strip: drop a square onto another to keep both in a folder, drop more onto it, click it to open or close it, right click (or F2) to name it.
+- FIX — Pointing at a square of the strip now shows its tooltip, with the community's name and what it is.

@@ -33,6 +33,8 @@ export interface HouseMessages {
   readonly cardLine: string;
   readonly cardText: string;
   readonly cardCta: string;
+  /** The city's own card on /communities/ (2026-12-02): the sphere is Numinia's there. */
+  readonly citySphereLabel: string;
   /** Appended to the count line: the house is not one of the N. */
   readonly countHouse: string;
 
@@ -40,7 +42,7 @@ export interface HouseMessages {
   readonly lead: string;
   readonly quote: string;
   readonly quoteSource: string;
-  readonly enterAgora: string;
+  readonly enterWorld: string;
   readonly itsWorlds: string;
   readonly howToPlay: string;
   /** "{n}" is how many communities the house brings together. */
@@ -116,11 +118,13 @@ const ES: HouseMessages = {
   cardLine: 'La comunidad de comunidades',
   cardText: 'Hace el juego en el que viven todas. Fundó la ciudad y cuida lo que es de todos.',
   cardCta: 'Entra en su historia',
+  citySphereLabel:
+    'Numinia, la ciudad de las comunidades: una esfera con un anillo. Arrástrala o usa las flechas para girarla. Cada punto del anillo es una comunidad.',
   countHouse: ' · y Numen Games, que las reúne',
   lead: 'Hace el juego en el que viven todas las demás. Existe para subir de nivel a las comunidades, para que la gente se relacione mejor dentro, y lo hace jugando: el juego es la primera narración y la primera lección.',
   quote: QUOTE_ES,
   quoteSource: '— Ya estás en el juego',
-  enterAgora: 'Entrar en el Ágora',
+  enterWorld: 'Entrar en su mundo',
   itsWorlds: 'Sus mundos',
   howToPlay: 'Cómo se juega',
   legend: 'Reúne a {n} comunidades. Pasa por una y la esfera gira hasta ella.',
@@ -182,11 +186,13 @@ const EN: HouseMessages = {
   cardText:
     'It makes the game they all live in. It founded the city and keeps what belongs to everyone.',
   cardCta: 'Step into its story',
+  citySphereLabel:
+    'Numinia, the city of communities: a sphere with a ring. Drag it or use the arrow keys to turn it. Each dot on the ring is a community.',
   countHouse: ' · and Numen Games, which brings them together',
   lead: 'It makes the game all the others live in. It exists to level communities up, so that people relate better inside them, and it does so by playing: the game is the first story and the first lesson.',
   quote: QUOTE_EN,
   quoteSource: '— You are already in the game',
-  enterAgora: 'Enter the Agora',
+  enterWorld: 'Enter its world',
   itsWorlds: 'Its worlds',
   howToPlay: 'How it is played',
   legend: 'It brings {n} communities together. Point at one and the sphere turns to it.',
@@ -248,11 +254,13 @@ const JA: HouseMessages = {
   cardText:
     'すべてのコミュニティが暮らすゲームをつくっています。都市を創り、みんなのものを守っています。',
   cardCta: 'その物語へ',
+  citySphereLabel:
+    'ヌミニア、コミュニティの街:輪のある球体。ドラッグするか矢印キーで回せます。輪の点はそれぞれひとつのコミュニティです。',
   countHouse: ' · そしてそれらをまとめる Numen Games',
   lead: 'ほかのすべてのコミュニティが暮らすゲームをつくっています。コミュニティを一段上へ導き、中の人どうしがよりよく関われるようにするために存在し、それを遊びで行います。ゲームは最初の物語であり、最初の学びです。',
   quote: QUOTE_JA,
   quoteSource: '— あなたはもうゲームの中にいます',
-  enterAgora: 'アゴラに入る',
+  enterWorld: 'ワールドに入る',
   itsWorlds: 'そのワールド',
   howToPlay: '遊び方',
   legend: '{n}のコミュニティをまとめています。ひとつを指すと、球体がそこまで回ります。',
@@ -312,11 +320,13 @@ const KO: HouseMessages = {
   cardLine: '커뮤니티들의 커뮤니티',
   cardText: '모두가 사는 게임을 만듭니다. 도시를 세웠고, 모두의 것을 돌봅니다.',
   cardCta: '그 이야기로 들어가기',
+  citySphereLabel:
+    '누미니아, 커뮤니티의 도시: 고리가 있는 구체. 끌거나 화살표 키로 돌릴 수 있습니다. 고리의 점 하나하나가 커뮤니티입니다.',
   countHouse: ' · 그리고 이들을 모으는 Numen Games',
   lead: '다른 모든 커뮤니티가 사는 게임을 만듭니다. 커뮤니티의 수준을 끌어올려 그 안의 사람들이 더 잘 관계 맺도록 하기 위해 존재하며, 그것을 놀이로 합니다. 게임은 첫 번째 이야기이자 첫 번째 배움입니다.',
   quote: QUOTE_KO,
   quoteSource: '— 당신은 이미 게임 안에 있습니다',
-  enterAgora: '아고라에 들어가기',
+  enterWorld: '월드에 들어가기',
   itsWorlds: '그 월드',
   howToPlay: '플레이 방법',
   legend: '{n}개의 커뮤니티를 모읍니다. 하나를 가리키면 구체가 그쪽으로 돕니다.',
@@ -376,11 +386,13 @@ const PT_BR: HouseMessages = {
   cardLine: 'A comunidade de comunidades',
   cardText: 'Faz o jogo em que todas vivem. Fundou a cidade e cuida do que é de todos.',
   cardCta: 'Entre na sua história',
+  citySphereLabel:
+    'Numinia, a cidade das comunidades: uma esfera com um anel. Arraste ou use as setas para girá-la. Cada ponto do anel é uma comunidade.',
   countHouse: ' · e Numen Games, que as reúne',
   lead: 'Faz o jogo em que todas as outras vivem. Existe para elevar o nível das comunidades, para que as pessoas se relacionem melhor dentro delas, e faz isso jogando: o jogo é a primeira narrativa e a primeira lição.',
   quote: QUOTE_PT,
   quoteSource: '— Você já está no jogo',
-  enterAgora: 'Entrar na Ágora',
+  enterWorld: 'Entrar no seu mundo',
   itsWorlds: 'Seus mundos',
   howToPlay: 'Como se joga',
   legend: 'Reúne {n} comunidades. Passe por uma e a esfera gira até ela.',

@@ -3,26 +3,26 @@
  * (GET /api/admin/worlds, which only an Oracle passes), groups the worlds
  * by server (lib/servers.ts) and draws either every server as a card or,
  * with `?s=<server>`, one server and the worlds on it. The search box
- * filters whatever is drawn; the switch draws the servers as a grid, a
- * list or charts. A figure the fleet does not say is not drawn. Nothing
- * here acts on a machine. Text is only ever set as text.
+ * filters whatever is drawn. Text is only ever set as text.
  */
-import type { ServersWords } from '../i18n/servers';
+import type { ServersWords as RoomWords } from '../i18n/servers';
+import { buildCard } from './card-dom';
 import {
-  diskLow,
   serverCards,
-  serverScale,
   serverSearch,
-  share,
+  sortServers,
   type ServerCard,
-  type ServerScale,
+  type ServerSort,
   type ServerWorld,
 } from '../lib/servers';
-import { fill, listedRows, type MachineSummary, type WorldRow } from '../lib/worlds';
+import type { MachineSummary, WorldRow } from '../lib/worlds';
+
+/** The room's words, with what the platform's one card calls a server and a world. */
+type ServersWords = RoomWords & { readonly kindServer: string; readonly kindWorld: string };
 
 interface Answer {
-  readonly machines?: readonly MachineSummary[];
-  readonly rows?: readonly WorldRow[];
+  readonly machines: readonly MachineSummary[];
+  readonly rows: readonly WorldRow[];
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -36,160 +36,364 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function line(label: string, value: string): HTMLElement {
-  const row = el('div', 'srv-dato');
-  row.append(el('dt', '', label), el('dd', '', value));
+const gigas = (bytes: number): string => String(Math.round(bytes / 1e9));
+
+function costOf(card: ServerCard, w: ServersWords): string {
+  const { eurMonth } = card.facts;
+  return eurMonth === null
+    ? w.missing
+    : w.perMonth.replace(
+        '{n}',
+        eurMonth.toLocaleString(document.documentElement.lang, { minimumFractionDigits: 2 }),
+      );
+}
+
+function renewalOf(card: ServerCard, w: ServersWords): string {
+  const { monthly, renewsOn } = card.facts;
+  if (monthly) return renewsOn === null ? w.monthly : w.monthlyOn.replace('{d}', renewsOn);
+  return renewsOn ?? w.missing;
+}
+
+function modelOf(card: ServerCard, w: ServersWords): string {
+  const own = card.facts;
+  if (own.model === null) return w.missing;
+  const size = [
+    own.model,
+    own.vcores === null ? null : `${own.vcores} vCPU`,
+    own.ramGb === null ? null : `${own.ramGb} GB`,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ');
+  return own.unconfirmed ? w.unconfirmed.replace('{v}', size) : size;
+}
+
+/** The provider and its country, as a link out to the provider's own site when it has one. */
+function providerOf(card: ServerCard, w: ServersWords): HTMLElement | string {
+  const own = card.facts;
+  const place = [own.provider, own.country].filter((part) => part !== null).join(' · ');
+  if (place === '') return w.missing;
+  if (own.providerUrl === undefined) return place;
+  const out = el('a', 'srv-fuera', place);
+  out.href = own.providerUrl;
+  out.target = '_blank';
+  out.rel = 'noopener';
+  out.dataset.metric = 'servers-provider';
+  return out;
+}
+
+function cell(content: HTMLElement | string, warn = false): HTMLElement {
+  const td = el('td', '');
+  td.append(content);
+  if (warn) td.dataset.warn = '';
+  return td;
+}
+
+/** A server as a row of the list: the same facts as its card, one per column. */
+function serverRow(card: ServerCard, w: ServersWords): HTMLElement {
+  const row = el('tr', '');
+  row.dataset.search = serverSearch(card);
+  const open = el('a', '', card.id);
+  open.href = `?s=${encodeURIComponent(card.id)}`;
+  open.dataset.metric = 'servers-open';
+  const name = el('th', '');
+  name.scope = 'row';
+  name.append(open);
+  const state = el('span', 'srv-estado', w.state[card.state]);
+  state.dataset.state = card.state;
+  const { disk } = card;
+  row.append(
+    name,
+    cell(state),
+    cell(
+      w.runningOf.replace('{n}', String(card.running)).replace('{m}', String(card.worlds.length)),
+    ),
+    cell(String(card.people)),
+    cell(
+      disk === null
+        ? w.missing
+        : w.diskOf.replace('{f}', gigas(disk.freeBytes)).replace('{t}', gigas(disk.totalBytes)),
+      disk !== null && disk.freeBytes / disk.totalBytes < 0.15,
+    ),
+    cell(providerOf(card, w)),
+    cell(modelOf(card, w)),
+    cell(costOf(card, w)),
+    cell(renewalOf(card, w)),
+  );
   return row;
 }
 
-const round = (value: number): string => String(Math.round(value * 10) / 10);
-const gigabytes = (bytes: number): string => String(Math.round(bytes / 1e9));
+/** A world as a row of its server's list. */
+function worldRow(world: ServerWorld, w: ServersWords): HTMLElement {
+  const row = el('tr', '');
+  row.dataset.search = `${world.id} ${world.title} ${world.domain}`.toLowerCase();
+  const name = el('th', '', world.title);
+  name.scope = 'row';
+  const state = el('span', 'srv-estado', w.status[world.status]);
+  state.dataset.state = world.status === 'running' ? 'open' : 'closed';
+  const enter = el('a', '', world.domain);
+  enter.href = `https://${world.domain}/`;
+  enter.target = '_blank';
+  enter.rel = 'noopener';
+  enter.dataset.metric = 'servers-world-open';
+  row.append(
+    name,
+    cell(state),
+    cell(world.people === null ? w.engineUnknown : String(world.people)),
+    cell(enter),
+  );
+  return row;
+}
 
-/** One measure: its name, its figure in words and, when there is a whole to compare with, a bar. */
+/** The list's head: a column that can be put in order is a button; the one in use says which way. */
+function tableHead(
+  columns: readonly (readonly [string, ServerSort | null])[],
+  sort: { key: ServerSort; down: boolean } | null,
+  w: ServersWords,
+): HTMLElement {
+  const head = el('tr', '');
+  for (const [label, key] of columns) {
+    const th = el('th', '');
+    th.scope = 'col';
+    if (key === null || sort === null) {
+      th.textContent = label;
+    } else {
+      const button = el('button', 'srv-orden', label);
+      button.type = 'button';
+      button.dataset.sort = key;
+      button.dataset.metric = 'servers-sort';
+      button.title = w.sortBy.replace('{c}', label.toLowerCase());
+      th.append(button);
+      if (sort.key === key) th.setAttribute('aria-sort', sort.down ? 'descending' : 'ascending');
+    }
+    head.append(th);
+  }
+  return head;
+}
+
+/** One measure of the charts view: its name, its figure in words and, when there is a whole to compare with, a bar. */
 function gauge(
   label: string,
   value: string,
-  part: number | null,
-  options: { readonly core?: boolean; readonly warn?: boolean } = {},
+  share: number | null,
+  core = false,
+  fills = true,
 ): HTMLElement {
   const row = el('div', 'srv-medida');
   // The two every card draws; the rest only the charts view.
-  if (options.core === true) row.dataset['core'] = '';
+  if (core) row.dataset.core = '';
   row.append(el('span', 'srv-medida-n', label), el('span', 'srv-medida-v', value));
-  if (part !== null) {
+  if (share !== null) {
     const bar = el('span', 'srv-barra');
-    const inside = el('span', '');
-    inside.style.width = `${Math.round(part * 100)}%`;
-    if (options.warn === true) bar.dataset['warn'] = '';
-    bar.append(inside);
+    const fill = el('span', '');
+    const part = Math.min(1, Math.max(0, share));
+    fill.style.width = `${Math.round(part * 100)}%`;
+    // Only what fills up warns: all of a server's worlds running is no trouble.
+    if (fills && part > 0.85) bar.dataset.warn = '';
+    bar.append(fill);
     row.append(bar);
   }
   return row;
 }
 
-/** The measures of a server, as bars where there is a whole to compare with and as figures where there is not. */
-function serverGauges(card: ServerCard, scale: ServerScale, w: ServersWords): HTMLElement {
+/** The charts view of a server: its measures as bars and its worlds as a row of squares. */
+function serverChart(card: ServerCard, w: ServersWords): HTMLElement {
   const box = el('div', 'srv-graf');
-  const { disk } = card;
-  if (card.worlds.length > 0) {
-    box.append(
-      gauge(
-        w.running,
-        fill(w.runningOf, { n: card.running, m: card.worlds.length }),
-        share(card.running, card.worlds.length),
-        { core: true },
-      ),
-    );
-  }
-  if (disk !== null) {
-    const used = disk.totalBytes - disk.freeBytes;
-    box.append(
-      gauge(
-        w.diskUsed,
-        fill(w.diskUsedOf, { n: gigabytes(used), m: gigabytes(disk.totalBytes) }),
-        share(used, disk.totalBytes),
-        { core: true, warn: diskLow(disk) },
-      ),
-    );
-  }
-  // A door that does not answer says nothing of who is inside or what runs: no figure, not a zero.
+  const round = (value: number): string => String(Math.round(value * 10) / 10);
+  const of = (used: number, whole: number | null, unit: string): [string, number | null] =>
+    whole === null
+      ? [w.reserved.replace('{n}', round(used)).replace('{u}', unit), null]
+      : [
+          w.reservedOf
+            .replace('{n}', round(used))
+            .replace('{m}', round(whole))
+            .replace('{u}', unit),
+          whole > 0 ? used / whole : null,
+        ];
+  const { disk, facts: own } = card;
+  box.append(
+    gauge(
+      w.running,
+      w.runningOf.replace('{n}', String(card.running)).replace('{m}', String(card.worlds.length)),
+      card.worlds.length > 0 ? card.running / card.worlds.length : null,
+      true,
+      false,
+    ),
+    disk === null
+      ? gauge(w.diskUsed, w.missing, null, true)
+      : gauge(
+          w.diskUsed,
+          ...of((disk.totalBytes - disk.freeBytes) / 1e9, disk.totalBytes / 1e9, w.gb),
+          true,
+        ),
+  );
+  // What a door that does not answer would measure is unknown, not zero: only the two it draws.
   if (card.state !== 'closed') {
     box.append(
-      gauge(
-        w.memory,
-        fill(w.amount, { n: round(card.reservedGb), u: w.gb }),
-        share(card.reservedGb, scale.reservedGb),
-      ),
-      gauge(
-        w.cpu,
-        fill(w.amount, { n: round(card.reservedCpus), u: w.cores }),
-        share(card.reservedCpus, scale.reservedCpus),
-      ),
-      gauge(w.people, String(card.people), share(card.people, scale.people)),
-      gauge(w.ais, String(card.ais), share(card.ais, scale.ais)),
+      gauge(w.memory, ...of(card.reservedGb, own.ramGb, w.gb)),
+      gauge(w.cpu, ...of(card.reservedCpus, own.vcores, w.cores)),
+      gauge(w.people, String(card.people), null),
+      gauge(w.ais, String(card.ais), null),
     );
+  }
+  if (card.worlds.length > 0) {
+    const map = el('div', 'srv-mapa');
+    map.setAttribute('role', 'img');
+    map.setAttribute('aria-label', w.worldsMap);
+    for (const world of card.worlds) {
+      const cell = el('span', '');
+      cell.title = `${world.title} · ${w.status[world.status]}`;
+      if (world.status === 'running') cell.dataset.on = '';
+      map.append(cell);
+    }
+    box.append(map);
   }
   return box;
 }
 
-/** A row of squares, one per world: filled when it is running, hollow when it is not. */
-function worldsMap(card: ServerCard, w: ServersWords): HTMLElement {
-  const map = el('div', 'srv-mapa');
-  map.setAttribute('role', 'img');
-  map.setAttribute('aria-label', w.worldsMap);
-  for (const world of card.worlds) {
-    const cell = el('span', '');
-    cell.title = `${world.title} · ${w.status[world.status]}`;
-    if (world.status === 'running') cell.dataset['on'] = '';
-    map.append(cell);
-  }
-  return map;
+/** An icon of the house, cloned from the templates the page carries (a script draws none of its own). */
+function icon(name: string): Node {
+  const mould = document.querySelector<HTMLTemplateElement>(`template[data-srv-icon="${name}"]`);
+  return mould ? mould.content.cloneNode(true) : document.createTextNode('');
 }
 
-function serverCard(card: ServerCard, scale: ServerScale, w: ServersWords): HTMLElement {
-  const link = el('a', 'tarjeta srv');
-  link.href = `?s=${encodeURIComponent(card.id)}`;
-  link.dataset['search'] = serverSearch(card);
-  link.dataset['metric'] = 'servers-open';
-  const body = el('div', 'cuerpo');
-  const state = el('p', 'srv-estado', w.state[card.state]);
-  state.dataset['state'] = card.state;
-  const facts = el('dl', 'srv-datos');
-  // The list says in words what the grid draws as bars.
-  if (card.worlds.length > 0) {
-    const runs = line(w.running, fill(w.runningOf, { n: card.running, m: card.worlds.length }));
-    runs.dataset['row'] = '';
-    facts.append(runs);
+interface Piece {
+  readonly classes: string;
+  readonly size: 'list' | 'short';
+  readonly cover: HTMLElement | null;
+  readonly state: HTMLElement;
+  readonly kind: (string | HTMLElement)[];
+  readonly name: HTMLElement;
+  readonly factIcon: string;
+  readonly fact: string;
+  readonly text: string;
+  readonly inside: string;
+  readonly act: HTMLElement | null;
+  /** What the state means, said on the state itself (its title): never a row more. */
+  readonly note: string | null;
+}
+
+/** A server or one of its worlds, as the platform's one card (scripts/card-dom.ts). */
+function piece(p: Piece): HTMLElement {
+  if (p.note !== null) p.state.title = p.note;
+  return buildCard({
+    classes: `srv ${p.classes}`.trim(),
+    size: p.size,
+    cover: p.cover,
+    marks: [p.state],
+    kind: p.kind,
+    name: p.name,
+    factIcon: icon(p.factIcon),
+    fact: p.fact,
+    text: p.text,
+    foot: p.inside === '' ? [] : [icon('users'), el('span', '', p.inside)],
+    act: p.act,
+  });
+}
+
+function serverCard(card: ServerCard, w: ServersWords): HTMLElement {
+  const state = el('span', 'chip srv-estado', w.state[card.state]);
+  state.dataset.state = card.state;
+  const { facts: own } = card;
+  const place = [own.provider, own.country].filter((part) => part !== null).join(' · ');
+  const size =
+    own.model === null
+      ? null
+      : [
+          own.model,
+          own.vcores === null ? null : `${own.vcores} vCPU`,
+          own.ramGb === null ? null : `${own.ramGb} GB`,
+        ]
+          .filter((part) => part !== null)
+          .join(' · ');
+  // The card is not one link: its name opens the server (and stretches over the card), its provider goes out.
+  const open = el('a', 'srv-abre pieza-enlace', card.id);
+  open.href = `?s=${encodeURIComponent(card.id)}`;
+  open.dataset.metric = 'servers-open';
+  const kind: (string | HTMLElement)[] = [w.kindServer];
+  if (place !== '') {
+    kind.push(' · ');
+    if (own.providerUrl !== undefined) {
+      const out = el('a', 'srv-fuera', place);
+      out.href = own.providerUrl;
+      out.target = '_blank';
+      out.rel = 'noopener';
+      out.dataset.metric = 'servers-provider';
+      kind.push(out);
+    } else kind.push(place);
   }
-  if (card.disk !== null) {
-    const room = fill(w.diskOf, {
-      f: gigabytes(card.disk.freeBytes),
-      t: gigabytes(card.disk.totalBytes),
-    });
-    const free = line(w.diskFree, diskLow(card.disk) ? fill(w.diskLow, { v: room }) : room);
-    free.dataset['row'] = '';
-    facts.append(free);
-  }
-  if (card.state !== 'closed') facts.append(line(w.people, String(card.people)));
-  if (card.provider !== null) facts.append(line(w.provider, card.provider));
-  facts.append(line(w.engine, card.engines.length > 0 ? card.engines.join(', ') : w.engineUnknown));
-  body.append(state, el('h3', '', card.id), serverGauges(card, scale, w));
-  if (card.worlds.length > 0) body.append(worldsMap(card, w));
-  body.append(facts);
-  if (card.state === 'hand') body.append(el('p', 'small texto-2 srv-nota', w.handNote));
-  if (card.reason !== null) body.append(el('p', 'small texto-2 srv-nota', card.reason));
-  link.append(body);
+  const model =
+    size === null ? w.missing : own.unconfirmed ? w.unconfirmed.replace('{v}', size) : size;
+  const cover = el('div', 'srv-portada');
+  cover.append(serverChart(card, w));
+  const link = piece({
+    classes: 'srv-servidor',
+    size: 'list',
+    cover,
+    state,
+    kind,
+    name: open,
+    factIcon: 'planet',
+    // How many are on is drawn above, as a bar: the fact is how many more fit.
+    fact: `${w.fits}: ${card.fits === null ? w.missing : String(card.fits)}`,
+    text: [card.reason, model, costOf(card, w), `${w.renews}: ${renewalOf(card, w)}`]
+      .filter((part) => part !== null)
+      .join(' · '),
+    // A door that does not answer says nothing of who is inside: no figure, not a zero.
+    inside: card.state === 'closed' ? '' : `${w.people}: ${card.people}`,
+    act: null,
+    note: card.state === 'hand' ? w.handNote : null,
+  });
+  link.dataset.search = serverSearch(card);
   return link;
 }
 
 function worldCard(world: ServerWorld, w: ServersWords): HTMLElement {
-  const card = el('article', 'tarjeta srv');
-  card.dataset['search'] = `${world.id} ${world.title} ${world.domain}`.toLowerCase();
-  const body = el('div', 'cuerpo');
-  const state = el('p', 'srv-estado', w.status[world.status]);
-  state.dataset['state'] = world.status === 'running' ? 'open' : 'closed';
-  const facts = el('dl', 'srv-datos');
-  facts.append(line(w.people, world.people === null ? w.engineUnknown : String(world.people)));
-  const enter = el('a', 'srv-enlace', w.open);
+  const state = el('span', 'chip srv-estado', w.status[world.status]);
+  state.dataset.state = world.status === 'running' ? 'open' : 'closed';
+  const enter = el('a', 'srv-enlace btn btn-fantasma btn-sm', w.open);
   enter.href = `https://${world.domain}/`;
   enter.target = '_blank';
   enter.rel = 'noopener';
-  enter.dataset['metric'] = 'servers-world-open';
-  body.append(
+  enter.dataset.metric = 'servers-world-open';
+  const card = piece({
+    classes: '',
+    size: 'short',
+    cover: null,
     state,
-    el('h3', '', world.title),
-    el('p', 'small texto-2', world.domain),
-    facts,
-    enter,
-  );
-  card.append(body);
+    kind: [w.kindWorld],
+    name: el('span', '', world.title),
+    factIcon: 'planet',
+    fact: world.domain,
+    text: '',
+    inside: `${w.people}: ${world.people === null ? w.engineUnknown : String(world.people)}`,
+    act: enter,
+    note: null,
+  });
+  card.dataset.search = `${world.id} ${world.title} ${world.domain}`.toLowerCase();
   return card;
+}
+
+/** The figures over the bar (chrome/ListFigures.astro): the city's servers, as on every list. */
+function figures(cards: readonly ServerCard[]): void {
+  const box = document.querySelector<HTMLElement>('[data-servers-figures]');
+  if (!box || new URLSearchParams(location.search).has('s')) return;
+  const put = (key: string, n: number): void => {
+    const node = box.querySelector<HTMLElement>(`[data-figure="${key}"]`);
+    if (node) node.textContent = String(n);
+  };
+  put('servers', cards.length);
+  put('answering', cards.filter((card) => card.state === 'open').length);
+  put(
+    'running',
+    cards.reduce((sum, card) => sum + card.running, 0),
+  );
+  box.hidden = false;
 }
 
 export function startServersRoom(): void {
   const room = document.querySelector<HTMLElement>('[data-servers-room]');
   const grid = document.getElementById('servers');
-  const box = document.getElementById('servers-q');
+  const box = document.getElementById('q');
   const wordsNode = document.querySelector('[data-servers-words]');
   if (!room || !grid || !(box instanceof HTMLInputElement) || !wordsNode) return;
   const w = JSON.parse(wordsNode.textContent ?? '{}') as ServersWords;
@@ -200,23 +404,13 @@ export function startServersRoom(): void {
     note.hidden = text === null;
     note.textContent = text ?? '';
   };
-  // Refused: the door alone, as every house room says it — no search, no list, no promise of one.
-  const refuse = (): void => {
-    room.dataset['state'] = 'forbidden';
-    say(null);
-    const card = el('div', 'tarjeta refuso');
-    card.setAttribute('role', 'note');
-    const title = el('p', '');
-    title.append(el('strong', '', w.forbidden));
-    card.append(title, el('p', '', w.forbiddenNote));
-    room.append(card);
-  };
 
   const apply = (): void => {
     const q = box.value.trim().toLowerCase();
     let shown = 0;
-    grid.querySelectorAll<HTMLElement>('[data-search]').forEach((card) => {
-      const ok = !q || (card.dataset['search'] ?? '').includes(q);
+    // A card and its row of the list are both counted: half of them is what is shown.
+    room.querySelectorAll<HTMLElement>('[data-search]').forEach((card) => {
+      const ok = !q || (card.dataset.search ?? '').includes(q);
       card.hidden = !ok;
       if (ok) shown += 1;
     });
@@ -229,18 +423,21 @@ export function startServersRoom(): void {
   });
 
   const views = room.querySelector('[data-view-switch]');
-  const setView = (name: string): void => {
-    grid.dataset['view'] = name;
-    views?.querySelectorAll('[data-view]').forEach((other) => {
-      other.setAttribute('aria-pressed', String(other.getAttribute('data-view') === name));
-    });
-  };
   views?.addEventListener('click', (event) => {
     const button = event.target instanceof Element ? event.target.closest('[data-view]') : null;
-    if (button) setView(button.getAttribute('data-view') ?? 'grid');
+    if (!button) return;
+    grid.dataset.view = button.getAttribute('data-view') ?? 'grid';
+    views.querySelectorAll('[data-view]').forEach((other) => {
+      other.setAttribute('aria-pressed', String(other === button));
+    });
   });
 
-  const draw = (cards: readonly ServerCard[]): void => {
+  const table = room.querySelector<HTMLTableElement>('[data-servers-table]');
+  let all: readonly ServerCard[] = [];
+  let sort: { key: ServerSort; down: boolean } = { key: 'id', down: false };
+
+  const draw = (): void => {
+    const cards = sortServers(all, sort.key, sort.down);
     const chosen = new URLSearchParams(location.search).get('s');
     const one = chosen === null ? undefined : cards.find((card) => card.id === chosen);
     const head = room.querySelector<HTMLElement>('[data-servers-one]');
@@ -248,9 +445,28 @@ export function startServersRoom(): void {
     const chart = room.querySelector<HTMLElement>('[data-view="chart"]');
     if (chart) chart.hidden = one !== undefined;
     grid.replaceChildren();
+    const thead = el('thead', '');
+    const tbody = el('tbody', '');
     if (one === undefined) {
-      const scale = serverScale(cards);
-      grid.append(...cards.map((card) => serverCard(card, scale, w)));
+      grid.append(...cards.map((card) => serverCard(card, w)));
+      thead.append(
+        tableHead(
+          [
+            [w.colServer, 'id'],
+            [w.colState, 'state'],
+            [w.running, 'running'],
+            [w.people, 'people'],
+            [w.disk, 'disk'],
+            [w.provider, 'provider'],
+            [w.model, 'model'],
+            [w.cost, 'cost'],
+            [w.renews, null],
+          ],
+          sort,
+          w,
+        ),
+      );
+      tbody.append(...cards.map((card) => serverRow(card, w)));
     } else {
       const title = document.querySelector('h1');
       if (title) title.textContent = one.id;
@@ -261,22 +477,47 @@ export function startServersRoom(): void {
           .replace(/\.$/, '');
       }
       if (head) head.hidden = false;
-      if (grid.dataset['view'] === 'chart') setView('grid');
       grid.append(...one.worlds.map((world) => worldCard(world, w)));
+      thead.append(
+        tableHead(
+          [
+            [w.colWorld, null],
+            [w.colState, null],
+            [w.people, null],
+            [w.colAddress, null],
+          ],
+          null,
+          w,
+        ),
+      );
+      tbody.append(...one.worlds.map((world) => worldRow(world, w)));
       if (one.worlds.length === 0) say(w.noWorlds);
     }
+    table?.replaceChildren(thead, tbody);
     apply();
   };
 
-  say(w.reading);
+  // A click on a column puts the list in order by it; a second one turns it round.
+  table?.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-sort]') : null;
+    if (!(button instanceof HTMLElement)) return;
+    const key = button.dataset.sort as ServerSort;
+    sort = { key, down: sort.key === key && !sort.down };
+    draw();
+    table.querySelector<HTMLElement>(`[data-sort="${key}"]`)?.focus();
+  });
+
+  // Until the room knows who is asking, and for whoever may not be here, only its note shows.
   room.dataset['state'] = 'loading';
+  say(w.reading);
   fetch('/api/admin/worlds', {
     credentials: 'same-origin',
     headers: { accept: 'application/json' },
   })
     .then(async (answer) => {
       if (answer.status === 401 || answer.status === 403) {
-        refuse();
+        room.dataset['state'] = 'forbidden';
+        say(w.forbidden);
         return;
       }
       if (!answer.ok) {
@@ -287,7 +528,9 @@ export function startServersRoom(): void {
       const body = (await answer.json()) as Answer;
       room.dataset['state'] = 'ready';
       say(null);
-      draw(serverCards(body.machines ?? [], listedRows(body.rows ?? [])));
+      all = serverCards(body.machines, body.rows);
+      figures(all);
+      draw();
     })
     .catch(() => {
       room.dataset['state'] = 'failed';

@@ -119,6 +119,10 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - The panel's Resumen: `panel-summary-next` (the next encounter),
 //   `panel-summary-people`, `panel-summary-balance`, `panel-summary-log`.
 
+// ---- «Agentes» room: talking to an agent (local installs, 2026-12-06) ----
+// No new event and no new prop: it travels as `cta_click.metricId`.
+// - An agent's page, where the install runs a chat service: `agentes-chat-send`.
+
 // ---- W14 «Agentes» (IAs de organización, 2026-10-17) ----
 // No new event and no new prop: each travels as `cta_click.metricId`.
 // - The panel's Agentes: `panel-nav-agents` (its rail door), `panel-agentes-retry`,
@@ -170,9 +174,9 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - The Census page's «Quién ha entrado» (the house only): `census-citizens-search`,
 //   `census-citizens-retry`, `census-citizens-more`, `census-citizen-copy`,
 //   `census-citizen-add` (opens the dialog), `census-citizen-add-org`,
-//   `census-citizen-add-save`, `census-citizen-add-cancel`; its bar (the list
-//   of every room of the house): `census-citizens-filter-open`,
-//   `census-citizens-filter`, `census-citizens-view`, `census-citizens-sort`.
+//   `census-citizen-add-save`, `census-citizen-add-cancel`, and the list's
+//   controls: `census-citizens-filter-open` (opens the filters), `census-citizens-filter`,
+//   `census-citizens-view`, `census-citizens-sort`.
 // - The panel's «Añadir miembro», for the house: `panel-member-add-suggestion`
 //   (a person picked from the suggestions).
 
@@ -182,9 +186,7 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `worlds-select-shown`, `worlds-select-clear`, `worlds-assign` (one row),
 //   `worlds-assign-chosen` (the chosen rows), `worlds-page-link` (to the
 //   world's own page), `worlds-assign-org`, `worlds-assign-save`,
-//   `worlds-assign-cancel` (the dialog); its bar: `worlds-search`,
-//   `worlds-filter-open`, `worlds-filter` (a state), `worlds-server`,
-//   `worlds-home-filter`, `worlds-view`, `worlds-sort` (a column of the list).
+//   `worlds-assign-cancel` (the dialog).
 // - The panel's «Sedes»: `panel-venue-open`, `panel-venue-enter`, `panel-venues-retry`.
 // - A world's page: `world-enter`, `world-page-retry`, `world-page-home`,
 //   `world-page-venues`, `world-page-members`, `world-page-balance`.
@@ -195,13 +197,6 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `world-fact-community`, `world-encounter`, `world-encounter-calendar`,
 //   `world-encounter-rsvp` (+ `-sign-in`), `world-encounters-calendar`
 //   (none yet → the community's calendar), `world-community-card`.
-
-// ---- The servers room (2026-12-05): its data-metric ids ----------------------------
-// No new event and no new prop: each travels as `cta_click.metricId`.
-// - The Oracle's Servers room, read only: `servers-search`, `servers-view` (grid, list or
-//   charts), `servers-open` (a server's card), `servers-back`, `servers-manage` (to the
-//   worlds room), `servers-world-open` (a world's own address). The menu door is
-//   `lap-nav-admin-servers`; the panel's rooms: `panel-room-servers`, `panel-room-card-servers`.
 
 // ---- «IA» on a world's page (cut 2026-10-16): its data-metric ids -----------------
 // No new event and no new prop: each travels as `cta_click.metricId`.
@@ -233,22 +228,23 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - The index of worlds /mundos/: `worlds-filter-<all|people|city|communities>`,
 //   `worlds-card-enter` («Entrar»), `worlds-card-page` («Su página»),
 //   `worlds-card-title`, `worlds-card-community`, `worlds-crumb`; a world's
-//   page: `world-page-index` (its crumb back to the index).
+//   page: no crumb of its own now (the shell's one trail, below).
 // - The Bazar: `bazaar-community-shelf` (a community's chip).
-// ---- The one skeleton (2026-12-09): its data-metric ids ----
-// No new event and no new prop: each travels as `cta_click.metricId`.
-// - The strip of places: `strip-city`, `strip-org` (a community's square), `strip-more` («+»),
-//   `strip-you` (you, at its foot).
-// - The one menu beside it: `menu-search`, `menu-help`, `menu-language-open` (the globe),
-//   `menu-sign-in`, `menu-sign-out`, `menu-you-notices` (the bell), `menu-<place>-<item>` for each line.
-// - The phone's sheet: `sheet-<item>`, `sheet-create-<item>`, `sheet-card`, `sheet-settings`,
-//   `sheet-platform`, `sheet-sign-in`, `sheet-sign-out`, `sheet-close`; the bottom bar `tab-<item>`, `tab-you`.
-// - The language globe: `lang-<code>`. The cover of «+» (/crear/): `create-<community|encounter|world>`.
+// ---- A world's profile on its page (2026-12-09): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`. `world-tab` (a tab of the
+// world's page: Descripción, Experiencia, Conocimiento, Recompensas, Comunidad, Conexiones),
+// `world-connection-door` (a link from «Conexiones» to another door of the season). The
+// «Ficha del mundo» card of the people who run the world is read-only: nothing to click.
+// ---- A door's world page (2026-12-09): its data-metric id ----
+// No new event and no new prop: it travels as `cta_click.metricId`. `adventure-world`: the link
+// «Ver el mundo» on a Session Zero door's own page (/lap/seasons/<door>/), to the world's page
+// when the door has one. The season map's card keeps `season-door-open`, now leading there.
 // ---- The one trail (2026-12-05): its data-metric ids ----
 // No new event and no new prop: each travels as `cta_click.metricId`. The shell draws one
 // trail, place › tab › the page, only on a page inside a tab: `trail-place` (the place's
 // home, e.g. the community's cover) and `trail-tab` (THAT place's tab, e.g. its «Mundos»).
-// The page itself is plain text. It replaces `adventure-crumb` and `archive-back`.
+// The page itself is plain text. It replaces `world-page-index`, `adventure-crumb` and
+// `archive-back`; the archive wayfinder's crumbs (`archive-wf-crumb`) are hidden for it.
 // ---- v3 lane 2 «Encuentros» (2026-10-16): its data-metric ids -------------------
 // No new event and no new prop: each travels as `cta_click.metricId`.
 // - /calendar/: `encuentros-view-list`, `encuentros-view-month` (the switch),
@@ -265,7 +261,9 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - An encounter's page: `ritual-your-agenda` (the link to /agenda/).
 // - «Tu agenda» /agenda/: `agenda-sign-in` (the door, signed out),
 //   `agenda-encounters` (the empty state's link to the encounters),
-//   `agenda-past` (the fold «Ya pasaron · N»).
+//   `agenda-past` (the fold «Ya pasaron · N»). Since 2026-12-09 it wears the
+//   city's list: `agenda-discover`, `agenda-figure`, `agenda-filter(-open)`,
+//   `agenda-view-<grid|list|month>`, and the month grid keeps `calendar-ritual`.
 
 // ---- v3 «Hazla tuya» for real (cut G, 2026-10-17): its data-metric ids ---------
 // No new event and no new prop: each travels as `cta_click.metricId`. The
@@ -273,7 +271,8 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // with kind claim — is the beta's measure.
 // - A community's strip: `community-claim` (signed out: to sign in and back,
 //   as before), `community-claim-open` («Es mi comunidad», opens the dialog),
-//   `community-join-open` («Quiero entrar»); the dialog:
+//   `community-join-open` («Quiero entrar»), `community-join-signin` (the same ask
+//   while signed out: to sign in and back); the dialog:
 //   `community-request-note`, `community-request-send`,
 //   `community-request-cancel`.
 // - «Peticiones» (the panel's Members, the house's Census): `request-accept`,
@@ -338,12 +337,6 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `ritual-rsvp` / `ritual-rsvp-sign-in`.
 // - /agenda/: `agenda-ics` (each upcoming encounter's calendar file, the
 //   till's included — the file's page has the same under `ritual-add-calendar`).
-// - «Todas | Tuyas» (the personal lists are the public list opened on yours):
-//   `communities-own-all|mine`, `worlds-own-all|mine`, `encuentros-own-all|mine`
-//   and `agenda-own-all|mine` (the switch's two links); `agenda-search` (the
-//   search over the agenda's rows) and `agenda-sort` (its head). On yours,
-//   `belong-panel` («Gestionar») and `belong-unfollow` sit in the strip under
-//   the card.
 // ---- v3 carril 5 «Comunidad» (2026-10-17): its data-metric ids --------------------
 // No new event and no new prop: each travels as `cta_click.metricId`.
 // - The panel's «Encuentros» (/panel/encuentros/): `panel-gatherings-community`
@@ -360,20 +353,39 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   link to the person's communities, when there is none to add an AI to),
 //   `connect-ai-return` (the way back to the AI after «Listo») and
 //   `connect-ai-panel` («Ver mis IAs en el panel»).
-// - The panel (2026-12-04): `panel-elsewhere-list` (the address named a community that is
-//   not yours: the way to your communities).
-
-// ---- A community's cover (2026-12-05): its doors' data-metric ids ----
+// ---- A community's archive, read in the platform (2026-12-03): its data-metric ids ----
 // No new event and no new prop: each travels as `cta_click.metricId`.
-// - The world door: `community-world-door` (into the community's world) or,
-//   without one, `community-city-worlds` (to the city's worlds).
-// - The encounter door: `community-ritual` (its next encounter), else
-//   `community-subscribe` (its calendar feed) or `community-calendar`.
-// - The archive door: `community-archive-open` (to the archive card below).
-// - «Lo que ya han hecho»: `community-held-ritual`.
-// - «Mundos» of a community, /communities/<id>/mundos/: `community-worlds-back` (the «Por abrir»
-//   state's way back to the community), `community-worlds-all` (to the city's list); the card
-//   keeps `worlds-card-title`, `worlds-card-community` and `worlds-card-enter`.
+// - A community's page: `community-archive-open` («Abrir el archivo», the card's
+//   way into the archive's own room); its shelves and documents keep
+//   `community-archive-shelf` / `community-archive-document`.
+// - The room /communities/<id>/archivo/: `archive-crumb` (the way back to its
+//   shelf or home), `archive-forge` («Ver en la forja», the file in the forge),
+//   `archive-source` (a file a composed view is read from, in the forge),
+//   `archive-source-page` (the same file when it is a page here),
+//   `archive-text-link` (a link inside a text that stays in the platform),
+//   `archive-text-external` (one that leaves, in a new tab). A community with
+//   no archive shows `archive-empty-back` (the way back to its cover). The
+//   reading player keeps `listen-*`.
+// - Numen Games' Archivo, the bar moved in from numinia.org (B2, 2026-12-04):
+//   `archive-bar-archive` and `archive-bar-map` (its two ways in), `archive-bar-search`
+//   (opens the search), `archive-bar-search-result` (a hit), `archive-bar-search-close`,
+//   `archive-bar-dial` (the narrative moon); the wayfinder under the bar:
+//   `archive-wf-crumb` (the path; its first crumb is the archive's home) and
+//   `archive-wf-compass` (back to the home or the map); the «Also on…» sister-site links
+//   are gone (Pablo, 2026-12-04); the document toolbar's `archive-doc-source` (the file in
+//   the forge), `archive-doc-copy`, `archive-doc-download` and `archive-doc-listen`.
+// - Every other community's Archivo, drawn from its repository in the forge (C1, 2026-12-04):
+//   the same bar, with its own small search; the home's `archive-home-pill`,
+//   `archive-home-section` and `archive-home-series`, `archive-book` (a book's card),
+//   `archive-record` (a document's line), `archive-doc-series`, `archive-chapter`
+//   (the contents of a book) and `archive-chapter-source` (a chapter's own page).
+// - «Mundos» of a community, /communities/<id>/mundos/ (2026-12-04): `community-worlds-discover-open`
+//   (the turning sphere), `community-worlds-back` (the «Por abrir» state's way back to the
+//   community), `community-worlds-all` (to the city's list); the card keeps `worlds-card-title`,
+//   `worlds-card-community` and `worlds-card-enter`. Since 2026-12-09 it wears the city's list
+//   (WorldsList.astro): `community-worlds-figure`, `-search`, `-filter-open`,
+//   `-filter-<all|people|city|communities>`, `-view` and `-sort`. The panel's `panel-elsewhere-list` (the
+//   address named a community that is not yours: the way to your communities).
 
 // ---- The face of a community, edited by whoever runs it (2026-12-04): its data-metric ids ----
 // No new event and no new prop: each travels as `cta_click.metricId`.
@@ -385,3 +397,37 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `community-face-save`, `community-face-cancel`; the links are edited in both places
 //   (`community-face-link-add`, `community-face-link-remove`) and so are the cities,
 //   each a checkbox: `community-face-place-toggle`.
+// - The cover's editor (2026-12-09): `community-face-lang` (the «Español | English» switch of its
+//   texts); its «Zona delicada», drawn only for an Oracle on the local site:
+//   `community-danger-visibility` (publish / back to prepared); closing the community (D-131, a
+//   trash of 30 days): `community-danger-close` opens a stepper (one step per stage of the
+//   closing: `community-danger-close-back`, `community-danger-close-next`), and its last step asks
+//   for the id: `community-danger-close-confirm` and `community-danger-close-cancel` (the cancel is
+//   on every step); in the trash `community-danger-restore`; once erased
+//   `community-danger-remove` («Retirar del registro»), then `community-danger-remove-confirm`
+//   and `community-danger-remove-cancel`.
+// ---- A world's description, edited by whoever runs its community (2026-12-05): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`.
+// - A world's page, «Sobre este mundo» (the button is drawn only for who may): `world-description-edit`
+//   opens the form in place (card in two languages, description); `world-description-save`,
+//   `world-description-cancel`.
+
+// ---- Creating a community (2026-12-09): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`.
+// - The house's «Nueva comunidad» form, «Quién la lleva»: `house-community-owner-oracle` and
+//   `house-community-owner-outside` (the two choices), `house-community-oracle` (which Oracle);
+//   on a prepared community with an invitation: `house-community-invite-revoke` («Anular»),
+//   `house-community-invite-again` («Invitar de nuevo»); the link's own dialog:
+//   `house-community-copy-link` («Copiar enlace») and `house-community-link-done`.
+// - The invitation's page, /invitacion/?t=…: `invitation-sign-in` (signed out), `invitation-accept`
+//   and, once accepted, `invitation-go` (to the community).
+// - A community an Oracle holds for the time being: its strip also offers «¿Es tu comunidad?
+//   Escríbenos», which keeps `community-claim-open` (a claim that reaches the house).
+// - The communities list's head: `communities-create` («Crear»). It and every «Crear → Una
+//   comunidad» door lead an Oracle to the house's form (`#nueva`), everybody else to «Escríbenos».
+
+// ---- The house's rooms wear the city's list figures (2026-12-09): their data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`.
+// - LAP «Comunidades»: `house-communities-figure` (all, published, prepared; pressing one filters).
+// - LAP «Mundos»: `worlds-figure` (all, running, stopped, not answering; pressing one filters).
+// - LAP «Servidores»: `servers-figure` (servers, answering, worlds running; figures only).

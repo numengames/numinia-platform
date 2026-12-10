@@ -1,17 +1,19 @@
 ---
 /**
- * «Hazla tuya» for real (cut G): the strip under a community's card. Signed
- * out it is what it was — «¿Es tu comunidad?» and a button to sign in and
- * come back. Signed in, the browser asks the store where the person stands
- * (GET /api/community-request?comunidad=): a member sees nothing; while
- * nobody is the titular the strip offers «Es mi comunidad» (a claim); once
- * somebody is, «Quiero entrar» (a join). Both open one small dialog with one
- * optional line — «Cuéntanos quién eres», up to 280 characters — and POST the
- * ask; the strip then says it was asked. Nothing is sent to anybody: the
- * house or the community sees it in «Peticiones». Wireframe v3 #hazla-tuya.
+ * The strip under a community's card: the way in. Every community has an
+ * owner, so nobody is asked whether it is theirs. Signed out it says «Quiero
+ * entrar» and leads to sign in and come back. Signed in, the browser asks the
+ * store where the person stands (GET /api/community-request?comunidad=): a
+ * member sees nothing; anybody else is offered «Quiero entrar» (a join), which
+ * opens one small dialog with one optional line, up to 280 characters, and
+ * POSTs the ask; the strip then says it was asked. Nothing is sent to anybody:
+ * the community sees it in «Peticiones». A community the desk still holds with
+ * no owner shows no strip at all. A community an Oracle holds for the time
+ * being (a stand-in, creating a community 2026-12-09) offers one more button,
+ * «¿Es tu comunidad? Escríbenos»: the same dialog, a claim, which reaches the
+ * house and, accepted, hands the community over.
  */
 import type { SupportedLocale } from '@numinia/domain';
-import { COMMUNITIES_UI } from '../../i18n/communities';
 import { COMMUNITY_REQUESTS_UI } from '../../i18n/community-requests';
 import { signInHref } from '../../lib/app-nav';
 import { NOTE_MAX } from '../../lib/community-requests-client';
@@ -22,7 +24,6 @@ interface Props {
 }
 
 const { locale, communityId } = Astro.props;
-const ui = COMMUNITIES_UI[locale];
 const t = COMMUNITY_REQUESTS_UI[locale].strip;
 const back = signInHref(locale, `/communities/${communityId}/`);
 ---
@@ -33,25 +34,13 @@ const back = signInHref(locale, `/communities/${communityId}/`);
   data-community={communityId}
   data-words={JSON.stringify(t)}
 >
-  <p data-claim-face="claim">
-    <strong>{ui.claimTitle}</strong> {ui.claimText}
-  </p>
-  <p data-claim-face="join" hidden>
+  <p data-claim-face="join">
     <strong>{t.joinTitle}</strong> {t.joinText}
   </p>
   <p data-claim-face="sent" role="status" hidden></p>
-  <a class="btn btn-primario" href={back} data-metric="community-claim" data-claim-signin>
-    {ui.claimCta}
+  <a class="btn btn-primario" href={back} data-metric="community-join-signin" data-claim-signin>
+    {t.joinCta}
   </a>
-  <button
-    type="button"
-    class="btn btn-primario"
-    data-metric="community-claim-open"
-    data-claim-ask="claim"
-    hidden
-  >
-    {ui.claimCta}
-  </button>
   <button
     type="button"
     class="btn btn-primario"
@@ -61,11 +50,20 @@ const back = signInHref(locale, `/communities/${communityId}/`);
   >
     {t.joinCta}
   </button>
+  <button
+    type="button"
+    class="btn btn-fantasma"
+    data-metric="community-claim-open"
+    data-claim-ask="claim"
+    hidden
+  >
+    {t.claimCta}
+  </button>
 
   <dialog class="peticion-dialogo" data-claim-dialog aria-labelledby="peticion-titulo">
     <form method="dialog" data-claim-form novalidate>
       <div class="peticion-cabeza">
-        <h2 id="peticion-titulo" data-claim-title>{t.claimDialog}</h2>
+        <h2 id="peticion-titulo" data-claim-title>{t.joinDialog}</h2>
       </div>
       <div class="peticion-cuerpo">
         <div class="peticion-campo">
@@ -103,50 +101,13 @@ const back = signInHref(locale, `/communities/${communityId}/`);
       </div>
     </form>
   </dialog>
-
-  <!--
-    Card t_371c917d (2026-10-18): the Oracle's own panel, while the community
-    has no titular yet — rename it, fill in its summary, add themself as the
-    first member in one step. Hidden unless the session's rank is `oracle`
-    (lib/census-list.ts HOUSE_RANK) and the community's standing says nobody
-    is the titular; shown by the same script that paints the strip above.
-  -->
-  <div class="oraculo-ficha" data-oracle-panel hidden>
-    <p class="oraculo-titulo">{locale === 'es' ? 'Herramientas del Oráculo' : 'Oracle tools'}</p>
-    <button
-      type="button"
-      class="btn btn-primario"
-      data-oracle-join
-      data-metric="community-oracle-join"
-    >
-      {locale === 'es' ? 'Añadirme como superadministrador' : 'Add myself as titular'}
-    </button>
-    <p class="oraculo-estado" role="status" data-oracle-join-said hidden></p>
-    <form data-oracle-fields novalidate>
-      <div class="peticion-campo">
-        <label for="oraculo-nombre">{locale === 'es' ? 'Nombre' : 'Name'}</label>
-        <input id="oraculo-nombre" name="name" type="text" maxlength="45" autocomplete="off" />
-      </div>
-      <div class="peticion-campo">
-        <label for="oraculo-resumen">{locale === 'es' ? 'Resumen' : 'Summary'}</label>
-        <input id="oraculo-resumen" name="summary" type="text" maxlength="600" autocomplete="off" />
-      </div>
-      <p class="peticion-fallo" role="alert" data-oracle-fields-problem hidden></p>
-      <div class="peticion-acciones">
-        <button type="submit" class="btn btn-primario" data-oracle-fields-save>
-          {locale === 'es' ? 'Guardar' : 'Save'}
-        </button>
-      </div>
-      <p class="oraculo-estado" role="status" data-oracle-fields-said hidden></p>
-    </form>
-  </div>
 </div>
 
 <script>
-  import type { DeskRequestKind } from '../../lib/accounts';
-  import { loadFields, oracleClaim, saveFields } from '../../lib/community-fields-client';
+  import { loadFields } from '../../lib/community-fields-client';
   import {
     loadMine,
+    offersClaim,
     sendRequest,
     stripFace,
     type Mine,
@@ -154,9 +115,6 @@ const back = signInHref(locale, `/communities/${communityId}/`);
   } from '../../lib/community-requests-client';
   import type { CommunityRequestsMessages } from '../../i18n/community-requests';
   import { pageSessionClient } from '../../lib/island-session';
-
-  /** The session's house rank (lib/census-list.ts HOUSE_RANK): an Oracle. */
-  const HOUSE_RANK = 'oracle';
 
   const strip = document.querySelector<HTMLElement>('[data-claim-strip]');
   if (strip) wire(strip);
@@ -171,52 +129,52 @@ const back = signInHref(locale, `/communities/${communityId}/`);
     const asks = [...root.querySelectorAll<HTMLButtonElement>('[data-claim-ask]')];
     const dialog = pick<HTMLDialogElement>('[data-claim-dialog]');
     const form = pick<HTMLFormElement>('[data-claim-form]');
-    const title = pick<HTMLElement>('[data-claim-title]');
     const note = pick<HTMLInputElement>('#peticion-nota');
     const problem = pick<HTMLElement>('[data-claim-problem]');
     const send = pick<HTMLButtonElement>('[data-claim-send]');
     const cancel = pick<HTMLButtonElement>('[data-claim-cancel]');
-    const oraclePanel = pick<HTMLElement>('[data-oracle-panel]');
-    const oracleJoin = pick<HTMLButtonElement>('[data-oracle-join]');
-    const oracleJoinSaid = pick<HTMLElement>('[data-oracle-join-said]');
-    const fieldsForm = pick<HTMLFormElement>('[data-oracle-fields]');
-    const fieldsSave = pick<HTMLButtonElement>('[data-oracle-fields-save]');
-    const fieldsProblem = pick<HTMLElement>('[data-oracle-fields-problem]');
-    const fieldsSaid = pick<HTMLElement>('[data-oracle-fields-said]');
-    const nameInput = pick<HTMLInputElement>('#oraculo-nombre');
-    const summaryInput = pick<HTMLInputElement>('#oraculo-resumen');
-    let kind: DeskRequestKind = 'claim';
     let busy = false;
-    let oracleBusy = false;
     // Only the newest read may paint.
     let asked = 0;
+    // What the open dialog asks: to enter, or to write to the house.
+    let kind: 'join' | 'claim' = 'join';
+    // Whether the community is held by an Oracle for the time being, as the last read said.
+    let offered = false;
+    const title = pick<HTMLElement>('[data-claim-title]');
 
     /** One face at a time: the sentence and its button; nothing when there is nothing to ask. */
-    const show = (face: 'claim' | 'join' | 'sent' | 'none' | 'out', said = ''): void => {
-      faces.forEach((p) => (p.hidden = p.dataset['claimFace'] !== (face === 'out' ? 'claim' : face)));
+    const show = (face: 'join' | 'sent' | 'none' | 'out', said = ''): void => {
+      faces.forEach((p) => (p.hidden = p.dataset['claimFace'] !== (face === 'out' ? 'join' : face)));
       sent.textContent = said;
       signIn.hidden = face !== 'out';
-      asks.forEach((button) => (button.hidden = button.dataset['claimAsk'] !== face));
+      asks.forEach(
+        (button) =>
+          (button.hidden = !(
+            face === 'join' &&
+            (button.dataset['claimAsk'] === 'join' || offered)
+          )),
+      );
       root.hidden = face === 'none';
     };
 
     const paint = (mine: Mine): void => {
-      // Whoever belongs to it has no use for «Seguir»: the community's page hides it on this mark.
-      if (mine.standing.member) document.documentElement.dataset['belongs'] = community;
-      else delete document.documentElement.dataset['belongs'];
       const face = stripFace(mine);
+      offered = offersClaim(mine);
       if (face.face === 'sent') {
         show('sent', face.kind === 'claim' ? words.sentClaim : words.sentJoin);
       } else {
-        show(face.face);
+        // Nobody is asked whether a community is theirs: one the desk holds with no owner shows no strip.
+        show(face.face === 'claim' ? 'none' : face.face);
       }
-      oraclePanel.hidden = mine.standing.hasOwner || oraclePanel.dataset['house'] !== '1';
     };
 
     const answered = (sheet: MineSheet): void => {
       if (sheet.at === 'ready') paint(sheet.mine);
       // Signed out, or a store without this door: the strip is what it was, the way to sign in.
-      else show('out');
+      else {
+        offered = false;
+        show('out');
+      }
     };
 
     const read = async (): Promise<void> => {
@@ -232,9 +190,9 @@ const back = signInHref(locale, `/communities/${communityId}/`);
       else note.setAttribute('aria-invalid', 'true');
     };
 
-    const open = (which: DeskRequestKind): void => {
-      kind = which;
-      title.textContent = which === 'claim' ? words.claimDialog : words.joinDialog;
+    const open = (ask: 'join' | 'claim'): void => {
+      kind = ask;
+      title.textContent = ask === 'claim' ? words.claimDialog : words.joinDialog;
       note.value = '';
       sayProblem(null);
       dialog.showModal();
@@ -242,7 +200,9 @@ const back = signInHref(locale, `/communities/${communityId}/`);
     };
 
     asks.forEach((button) =>
-      button.addEventListener('click', () => open(button.dataset['claimAsk'] as DeskRequestKind)),
+      button.addEventListener('click', () =>
+        open(button.dataset['claimAsk'] === 'claim' ? 'claim' : 'join'),
+      ),
     );
     cancel.addEventListener('click', () => dialog.close());
 
@@ -268,76 +228,21 @@ const back = signInHref(locale, `/communities/${communityId}/`);
       });
     });
 
-    // Card t_371c917d (2026-10-18): the Oracle's one-step join.
-    oracleJoin.addEventListener('click', () => {
-      if (oracleBusy) return;
-      oracleBusy = true;
-      oracleJoin.disabled = true;
-      void oracleClaim(fetch, community).then((result) => {
-        oracleBusy = false;
-        oracleJoin.disabled = false;
-        oracleJoinSaid.hidden = false;
-        if (result.ok) {
-          oracleJoinSaid.textContent =
-            root.ownerDocument.documentElement.lang === 'es'
-              ? 'Ya eres superadministrador y primer miembro.'
-              : 'You are now titular and the first member.';
-          void read();
-          return;
-        }
-        oracleJoinSaid.textContent =
-          root.ownerDocument.documentElement.lang === 'es'
-            ? 'No se pudo. Prueba de nuevo.'
-            : 'It could not be done. Try again.';
-      });
-    });
-
-    // Card t_371c917d (2026-10-18): the Oracle renames the card, or fills in its summary.
-    fieldsForm.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const name = nameInput.value.trim();
-      const summary = summaryInput.value.trim();
-      if (name === '' && summary === '') return;
-      fieldsSave.disabled = true;
-      fieldsProblem.hidden = true;
-      void saveFields(fetch, community, {
-        ...(name === '' ? {} : { name }),
-        ...(summary === '' ? {} : { summary }),
-      }).then((result) => {
-        fieldsSave.disabled = false;
-        if (result.ok) {
-          fieldsSaid.hidden = false;
-          fieldsSaid.textContent =
-            root.ownerDocument.documentElement.lang === 'es' ? 'Guardado.' : 'Saved.';
-          applyOverride(result.fields);
-          return;
-        }
-        fieldsProblem.hidden = false;
-        fieldsProblem.textContent =
-          root.ownerDocument.documentElement.lang === 'es'
-            ? 'No se pudo guardar. Prueba de nuevo.'
-            : 'It could not be saved. Try again.';
-      });
-    });
-
     void pageSessionClient(window).then((client) => {
-      const hear = (view: { readonly status: string; readonly rank?: string }): void => {
+      const hear = (view: { readonly status: string }): void => {
         if (view.status === 'in') {
-          oraclePanel.dataset['house'] = view.rank === HOUSE_RANK ? '1' : '0';
           void read();
         } else {
           asked += 1;
-          oraclePanel.dataset['house'] = '0';
           show('out');
         }
-        if (oraclePanel.dataset['house'] !== '1') oraclePanel.hidden = true;
       };
       client.subscribe(hear);
       void client.current().then(hear);
     });
   }
 
-  /** Public, for anyone: the community's own page shows the Oracle's edit, not the register's file. */
+  /** Public, for anyone: the community's own page shows the name and summary the house wrote over the register's file. */
   function applyOverride(fields: { readonly name: string | null; readonly summary: string | null }): void {
     if (fields.name !== null) {
       document

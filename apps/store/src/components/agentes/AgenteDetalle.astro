@@ -1,0 +1,373 @@
+---
+/**
+ * One agent of a community, whole (the second level of its card): its portrait and
+ * its line, its sheet, who it is, what it may do, what it does alone and what it
+ * asks first, where its knowledge comes from, and its files in the archive. Drawn
+ * with the rooms' one detail page. The texts stay in the archive's language.
+ */
+import type { Community } from '../../lib/communities';
+import { ESTADO_AGENTE, type Agente } from '../../lib/agentes';
+import { archiveReader, pageHref } from '../../lib/archive-reader';
+import CasaDetalle, { type DetalleGrupo } from '../casa/CasaDetalle.astro';
+import Icon from '../chrome/Icon.astro';
+import { agentChatEnabled } from '../../lib/agentes-chat';
+import { retratoDe } from './agentes-source';
+import { TONO_ESTADO } from './tono';
+
+interface Props {
+  community: Community;
+  agente: Agente;
+}
+
+const { community, agente: a } = Astro.props;
+const base = `/es/communities/${community.id}`;
+const retrato = retratoDe(community.id, a.id);
+// A local install that runs the chat service (lib/agentes-chat.ts) lets a person talk to the agent from its page.
+const chat = agentChatEnabled(import.meta.env['PUBLIC_LOCAL_AGENTES_CHAT'] as string | undefined);
+const largo = (iso: string) =>
+  iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+const reader = archiveReader(community.id);
+const papel = (file: string, name: string, fact: string) => ({
+  name,
+  fact,
+  ...(reader && reader.pages.has(`agents/${a.id}/${file}`) ? { href: pageHref(reader, `agents/${a.id}/${file}`) } : {}),
+});
+
+// Its role and its state are said once, under its name: the sheet keeps the rest.
+const ficha: readonly (readonly [string, string])[] = [
+  ['En el archivo desde', largo(a.since)],
+  ['Llámalo cuando', a.routeWhen],
+];
+
+const grupos: DetalleGrupo[] = [
+  {
+    id: 'fuentes',
+    title: 'De dónde saca lo que sabe',
+    icon: 'book-open',
+    lines: a.sources.map((s) => ({ name: s.title, fact: s.text })),
+  },
+  {
+    id: 'papeles',
+    title: 'Sus papeles en el archivo',
+    icon: 'archive',
+    lines: [
+      papel('soul', 'SOUL', 'Quién es y cómo habla'),
+      papel('operator', 'OPERATOR', 'Qué hace solo y qué pregunta antes'),
+      papel('sources', 'SOURCES', 'Dónde busca lo que sabe'),
+    ],
+  },
+];
+---
+
+<CasaDetalle
+  community={community}
+  room={{ name: 'Agentes', href: `${base}/agentes/` }}
+  kind="Agente"
+  id={a.id}
+  title={a.name}
+  desc={a.role}
+  chips={[{ label: ESTADO_AGENTE[a.estado], tono: TONO_ESTADO[a.estado] }]}
+  ficha={[]}
+  grupos={grupos}
+  solo=""
+>
+  <section class="tarjeta agente-cara" aria-label={`${a.name}, de cerca`}>
+    {
+      retrato ? (
+        <img class="agente-retrato" src={retrato} alt={`Retrato de ${a.name}`} width="320" height="320" decoding="async" />
+      ) : (
+        <div class="agente-retrato agente-sin-retrato" role="img" aria-label="Sin retrato todavía">
+          <Icon name="robot" size={48} />
+        </div>
+      )
+    }
+    <div class="agente-voz">
+      {a.quote && <blockquote lang="en">«{a.quote}»</blockquote>}
+      <dl>
+        {
+          ficha
+            .filter(([, v]) => v !== '')
+            .map(([k, v]) => (
+              <div>
+                <dt>{k}</dt>
+                <dd lang={k === 'Llámalo cuando' ? 'en' : undefined}>{v}</dd>
+              </div>
+            ))
+        }
+      </dl>
+    </div>
+  </section>
+
+  {
+    chat && (
+      <section
+        class="tarjeta agente-bloque agente-chat"
+        aria-labelledby="hablar-t"
+        data-agent-chat
+        data-community={community.id}
+        data-agent={a.id}
+        data-name={a.name}
+        data-endpoint="/api/agentes/hablar"
+      >
+        <h2 id="hablar-t">
+          <Icon name="robot" size={18} />
+          Habla con {a.name}
+        </h2>
+        <p class="casa-nota">
+          Ensayo local: te contesta una IA con la ficha de {a.name} (Hermes, en este ordenador), no una persona.
+          {a.estado === 'draft' ? ' Su ficha está en borrador.' : ''}
+        </p>
+        <ol class="agente-chat-log" data-chat-log aria-live="polite" aria-label={`Conversación con ${a.name}`} />
+        <form class="agente-chat-form" autocomplete="off">
+          <label class="agente-chat-etiqueta" for="hablar-texto">Tu mensaje</label>
+          <input id="hablar-texto" name="texto" maxlength="1000" required placeholder={`Escríbele a ${a.name}…`} />
+          <button type="submit" class="btn btn-primario" data-metric="agentes-chat-send">Enviar</button>
+        </form>
+      </section>
+    )
+  }
+  {
+    chat && (
+      <script is:inline>
+        (function () {
+          var failures = {
+            busy: 'Todavía está contestando; espera un momento.',
+            agent: 'Este agente no tiene ficha para hablar.',
+            unavailable: 'Ahora no contesta. ¿Está el servicio de chat arrancado en este ordenador?',
+          };
+          var fallback = 'No se pudo enviar el mensaje.';
+          var box = document.querySelector('[data-agent-chat]');
+          if (!box) return;
+          var form = box.querySelector('form');
+          var log = box.querySelector('[data-chat-log]');
+          var input = box.querySelector('input[name="texto"]');
+          var send = box.querySelector('button[type="submit"]');
+          function line(who, text, kind) {
+            var item = document.createElement('li');
+            item.className = 'agente-chat-linea agente-chat-' + kind;
+            var name = document.createElement('strong');
+            name.textContent = who;
+            var body = document.createElement('span');
+            body.textContent = text;
+            item.append(name, ' ', body);
+            log.append(item);
+            item.scrollIntoView({ block: 'nearest' });
+            return item;
+          }
+          form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var text = input.value.trim().slice(0, input.maxLength > 0 ? input.maxLength : 1000);
+            if (text === '') return;
+            line('Tú', text, 'person');
+            input.value = '';
+            input.disabled = true;
+            send.disabled = true;
+            var waiting = line(box.dataset.name + ' · IA', '…', 'agent');
+            var span = waiting.querySelector('span');
+            var started = Date.now();
+            fetch(box.dataset.endpoint, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ community: box.dataset.community, agent: box.dataset.agent, text: text }),
+            })
+              .then(function (response) {
+                return response.json().catch(function () { return {}; }).then(function (body) {
+                  var failed = !response.ok || typeof body.text !== 'string';
+                  span.textContent = failed ? failures[body.error] || fallback : body.text;
+                  if (failed) waiting.classList.add('agente-chat-failure');
+                  else waiting.dataset.ms = String(Date.now() - started);
+                });
+              })
+              .catch(function () {
+                span.textContent = failures.unavailable;
+                waiting.classList.add('agente-chat-failure');
+              })
+              .finally(function () {
+                input.disabled = false;
+                send.disabled = false;
+                input.focus();
+              });
+          });
+        })();
+      </script>
+    )
+  }
+
+  {
+    (a.identity.length > 0 || a.mission.length > 0) && (
+      <section class="tarjeta agente-bloque" aria-labelledby="quien-t" lang="en">
+        <h2 id="quien-t" lang="es">
+          <Icon name="user" size={18} />
+          Quién es
+        </h2>
+        {a.identity.map((p) => <p>{p}</p>)}
+        {a.mission.length > 0 && <h3 lang="es">Su misión</h3>}
+        {a.mission.map((p) => (p.endsWith(':') && a.missionSteps.length > 0 ? [<p>{p}</p>, <ul>{a.missionSteps.map((m) => <li>{m}</li>)}</ul>] : <p>{p}</p>))}
+      </section>
+    )
+  }
+
+  <div class="agente-dos">
+    {
+      a.may.length > 0 && (
+        <section class="tarjeta agente-bloque" aria-labelledby="puede-t" lang="en">
+          <h2 id="puede-t" lang="es">
+            <Icon name="compass" size={18} />
+            Qué puede hacer <span class="detalle-n">{a.may.length}</span>
+          </h2>
+          <ul>{a.may.map((m) => <li>{m}</li>)}</ul>
+        </section>
+      )
+    }
+    <section class="tarjeta agente-bloque" aria-labelledby="solo-t" lang="en">
+      <h2 id="solo-t" lang="es">
+        <Icon name="check-circle" size={18} />
+        Hace solo
+      </h2>
+      {a.alone ? <p>{a.alone}</p> : <p class="casa-nota" lang="es">Su archivo no lo dice.</p>}
+      <h2 id="pregunta-t" lang="es">
+        <Icon name="question" size={18} />
+        Pregunta antes <span class="detalle-n">{a.escalate.length}</span>
+      </h2>
+      {
+        a.escalate.length > 0 ? (
+          <ul>{a.escalate.map((m) => <li>{m}</li>)}</ul>
+        ) : (
+          <p class="casa-nota" lang="es">Su archivo no lo dice.</p>
+        )
+      }
+    </section>
+  </div>
+</CasaDetalle>
+
+<style>
+  .agente-cara {
+    display: grid;
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    gap: var(--s5);
+    align-items: center;
+    padding: var(--s4);
+  }
+  .agente-retrato {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 12px;
+    background: var(--superficie);
+  }
+  .agente-sin-retrato {
+    display: grid;
+    place-items: center;
+    color: var(--texto-2);
+    border: 1px dashed var(--linea);
+  }
+  .agente-voz blockquote {
+    margin: 0 0 var(--s4);
+    font-size: 1.35rem;
+    line-height: 1.35;
+    font-style: italic;
+  }
+  .agente-voz dl {
+    display: grid;
+    gap: var(--s3);
+    margin: 0;
+  }
+  .agente-voz dt {
+    color: var(--texto-2);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .agente-voz dd {
+    margin: var(--s1) 0 0;
+    line-height: 1.45;
+  }
+  .agente-bloque {
+    padding: var(--s4) var(--s5);
+  }
+  .agente-chat .casa-nota {
+    margin: 0 0 var(--s4);
+    max-width: none;
+  }
+  .agente-chat-log {
+    list-style: none;
+    margin: 0 0 var(--s3);
+    padding: 0;
+    display: grid;
+    gap: var(--s2);
+    max-height: 22rem;
+    overflow-y: auto;
+  }
+  .agente-chat-log:empty {
+    display: none;
+  }
+  .agente-chat-linea {
+    line-height: 1.5;
+    max-width: 68ch;
+    padding: var(--s2) var(--s3);
+    border-radius: 10px;
+    background: var(--superficie);
+  }
+  .agente-chat-person {
+    justify-self: end;
+  }
+  .agente-chat-failure {
+    border: 1px dashed var(--linea);
+    color: var(--texto-2);
+  }
+  .agente-chat-form {
+    display: flex;
+    gap: var(--s3);
+    align-items: center;
+  }
+  .agente-chat-form input {
+    flex: 1;
+    min-width: 0;
+    padding: var(--s2) var(--s3);
+    border: 1px solid var(--linea);
+    border-radius: 8px;
+    background: var(--superficie);
+    color: inherit;
+    font: inherit;
+  }
+  .agente-chat-etiqueta {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .agente-bloque p,
+  .agente-bloque li {
+    line-height: 1.55;
+    max-width: 68ch;
+  }
+  .agente-bloque h3 {
+    font-size: 1rem;
+    margin: var(--s4) 0 var(--s2);
+  }
+  .agente-bloque ul {
+    margin: 0 0 var(--s3);
+    padding-left: 1.2rem;
+  }
+  .agente-bloque h2 + h2,
+  .agente-bloque p + h2,
+  .agente-bloque ul + h2 {
+    margin-top: var(--s5);
+  }
+  .agente-dos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+    gap: var(--s5);
+  }
+  @media (max-width: 720px) {
+    .agente-cara {
+      grid-template-columns: 1fr;
+    }
+    .agente-retrato {
+      max-width: 16rem;
+    }
+  }
+</style>

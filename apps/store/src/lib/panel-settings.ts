@@ -26,7 +26,31 @@ export const SWITCHABLE_PIECES = [
   'roles',
   'agents',
   'balance',
+  // A home's own rooms (a community that is a home: src/data/casa/): its software,
+  // its machines, where its keys are kept and its archive.
+  'software',
+  'hardware',
+  'keys',
+  'archive',
+  'plans',
+  'pets',
+  'vehicles',
+  // The installation's door (a one-community install): on, the platform asks you to sign in;
+  // off, whoever opens it on this machine is its owner, signed in already.
+  'login',
 ] as const;
+
+/** A home's own pieces, in the order its menu draws them. */
+export const HOME_PIECES = [
+  'software',
+  'hardware',
+  'keys',
+  'archive',
+  'plans',
+  'pets',
+  'vehicles',
+] as const;
+export type HomePiece = (typeof HOME_PIECES)[number];
 export type SwitchablePiece = (typeof SWITCHABLE_PIECES)[number];
 
 /** The presets: simple words, today's mix, or the game's own. */
@@ -56,7 +80,7 @@ export function isVocabulary(value: unknown): value is Vocabulary {
 }
 
 /** Whether a piece is on, given the ones that are off: a piece nobody may turn off always is. */
-export function isOn(piece: OrgPiece, off: readonly string[]): boolean {
+export function isOn(piece: OrgPiece | SwitchablePiece, off: readonly string[]): boolean {
   return !off.includes(piece);
 }
 

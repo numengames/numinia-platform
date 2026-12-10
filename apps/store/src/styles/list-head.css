@@ -1,21 +1,12 @@
 /* The head of a list drawn as rows (chrome/ListHead.astro): the columns' names, each a way to put the list in order. */
 .lista-cabecera {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: var(--lista-columnas, repeat(auto-fit, minmax(0, 1fr)));
   align-items: center;
-  gap: var(--s1) var(--s4);
-  padding: var(--s2);
+  gap: var(--s4);
+  padding: var(--s2) var(--s3);
   font-size: 0.8125rem;
   color: var(--texto-2);
-}
-/* A list whose rows have columns: the names stand over them, from a tablet up. */
-@media (min-width: 768px) {
-  .lista-cabecera[data-columns] {
-    display: grid;
-    grid-template-columns: var(--lista-columnas);
-    gap: var(--s4);
-    padding: var(--s2) var(--s3);
-  }
 }
 .lista-cabecera[hidden] {
   display: none;
@@ -37,10 +28,6 @@
   color: var(--texto);
   text-decoration: underline;
 }
-.lista-cabecera button:focus-visible {
-  outline: 2px solid var(--enlace);
-  outline-offset: 2px;
-}
 /* Which way it is in order: a small triangle drawn with borders. */
 .lista-cabecera button[data-dir]::after {
   content: '';
@@ -56,8 +43,14 @@
   border-top-color: currentColor;
   transform: translateY(2px);
 }
-/* A phone's rows are stacked: only the names that order the list stand, in a line that wraps. */
+/* A phone's rows are stacked: the names stand in a line that wraps. */
 @media (max-width: 767px) {
+  .lista-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1) var(--s4);
+    padding: var(--s2);
+  }
   .lista-cabecera > span {
     display: none;
   }

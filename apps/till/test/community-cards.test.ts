@@ -111,14 +111,16 @@ describe('the rules of a community card', () => {
   });
 
   it('reads 1 to 8 different known places', () => {
-    expect(COMMUNITY_PLACES).toHaveLength(8);
+    expect(COMMUNITY_PLACES).toHaveLength(9);
     expect(readCardPlaces(['madrid'])).toEqual(['madrid']);
-    expect(readCardPlaces([...COMMUNITY_PLACES])).toEqual([...COMMUNITY_PLACES]);
+    expect(readCardPlaces(COMMUNITY_PLACES.slice(0, 8))).toEqual(COMMUNITY_PLACES.slice(0, 8));
+    expect(readCardPlaces(['home'])).toEqual(['home']);
     for (const value of [
       [],
       ['madrid', 'madrid'],
       ['nowhere'],
       ['madrid', 7],
+      [...COMMUNITY_PLACES],
       [...COMMUNITY_PLACES, 'madrid'],
       'madrid',
       null,
@@ -212,7 +214,7 @@ describe('the rules of a community card', () => {
       summary:
         'summary must be { es, en }, each 1 to 600 characters, with no leading or trailing blank',
       places:
-        'places must be 1 to 8 different places: madrid, valencia, alicante, buenos-aires, honduras, mesa, online, tba',
+        'places must be 1 to 8 different places: madrid, valencia, alicante, buenos-aires, honduras, mesa, online, tba, home',
       links:
         'links must be 0 to 8 { label, href }: a label of 1 to 30 characters and an https:// address of up to 300',
       published: 'published must be true or false',

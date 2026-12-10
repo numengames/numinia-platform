@@ -1,13 +1,15 @@
 /**
- * What is yours on the list of communities: one screen, the same card, all of
- * them or only yours. With a session this reads what the till knows of you
- * (GET /api/saldo — read once for the whole page, shared with the strip and the
- * menu (lib/saldo-once.ts) —, /api/follow, /api/mundos/mine: the reads «Tus comunidades»
- * always made), groups it with lib/belong.ts and, for each community of yours,
- * wraps its card in a cell with a strip under it: your role and what you can
- * do from here — open its panel, stop following. Yours go first. On the
- * «Tuyas» side (`data-own="mine"`) the cards left unwrapped stay hidden (the
- * index's filter reads the same mark).
+ * What is yours on the list of communities (2026-12-02): one screen, the
+ * same card, all of them or only yours. With a session this reads what the
+ * till knows of you (GET /api/saldo — read once for the whole page, shared with the strip and
+ * the menu (lib/saldo-once.ts) —, /api/follow, /api/mundos/mine — the
+ * reads «Tus comunidades» always made), groups it with lib/belong.ts and,
+ * for each community of yours, says your part in it at the card's foot and
+ * wraps the card in a cell with a strip: what you can do from here — manage
+ * it, leave it, stop following it. As cards the strip is drawn only where
+ * the community's own page has no such way (leaving one you are a member
+ * of); as rows of the list, always. Yours go first. On your own side (`data-own="mine"`) the
+ * cards left unwrapped stay hidden (the index's filter reads the same mark).
  *
  * Text is only ever set as text. A read that fails leaves the list as built.
  */
@@ -31,9 +33,11 @@ const PANEL_DOORS: readonly string[] = (['en', 'es', 'ja', 'ko', 'pt-br'] as con
 interface Words {
   readonly roles: { readonly admin: string; readonly member: string; readonly follow: string };
   readonly manage: string;
+  readonly leave: string;
+  readonly leaveSure: string;
+  readonly leaveFailed: string;
   readonly unfollow: string;
   readonly failed: string;
-  readonly unfollowed: string;
   readonly panelDoor: string;
   readonly followsKey: string;
 }
@@ -68,31 +72,22 @@ const post = (path: string, body: unknown): Promise<unknown> =>
   });
 
 const grid = document.querySelector<HTMLElement>('#communities[data-own]');
-const facts = read<readonly BelongFact[]>('[data-belong-facts]');
+const facts = read<readonly BelongFact[]>('[data-own-facts]');
 const words = read<Words>('[data-own-words]');
 const template = document.querySelector<HTMLTemplateElement>('[data-born-card]');
-
-let toast: HTMLParagraphElement | null = null;
-let hide = 0;
-function say(text: string): void {
-  if (toast === null) {
-    toast = document.createElement('p');
-    toast.className = 'aviso';
-    toast.setAttribute('role', 'status');
-    document.body.appendChild(toast);
-  }
-  toast.setAttribute('data-tono', 'exito');
-  toast.textContent = text;
-  toast.hidden = false;
-  clearTimeout(hide);
-  hide = window.setTimeout(() => {
-    if (toast) toast.hidden = true;
-  }, 4000);
-}
 
 const changed = (): void => {
   document.dispatchEvent(new CustomEvent('communities:changed'));
 };
+
+/**
+ * The panel's address comes out of the page's own JSON: a link takes it only when it is one of the
+ * panel's own doors, and then the known constant is used, never the text read from the page.
+ */
+function panelHref(door: string, accountId: string): string | null {
+  const known = PANEL_DOORS.find((candidate) => candidate === door);
+  return known === undefined ? null : `${known}?org=${encodeURIComponent(accountId)}`;
+}
 
 /** The list this browser used to keep is carried over once, as the community's page does. */
 async function carryOver(key: string): Promise<void> {
@@ -117,14 +112,14 @@ async function carryOver(key: string): Promise<void> {
 }
 
 /** A community of yours the register lacks: the same card, with what the till says of it. */
-function cardOf(card: BelongCard, door: string, accountId: string): HTMLAnchorElement | null {
+function cardOf(card: BelongCard, href: string | null): HTMLAnchorElement | null {
+  if (href === null) return null;
   const made = template?.content.firstElementChild?.cloneNode(true);
   if (!(made instanceof HTMLAnchorElement)) return null;
-  made.href = `${door}?org=${encodeURIComponent(accountId)}`;
+  made.setAttribute('href', href);
   made.dataset['community'] = card.key;
   made.dataset['search'] = card.name.toLowerCase();
   made.dataset['places'] = '';
-  made.dataset['sortName'] = card.name;
   for (const field of made.querySelectorAll<HTMLElement>('[data-card]')) {
     field.textContent = field.dataset['card'] === 'name' ? card.name : '';
   }
@@ -133,8 +128,7 @@ function cardOf(card: BelongCard, door: string, accountId: string): HTMLAnchorEl
   return made;
 }
 
-/** `door` is one of `PANEL_DOORS`; `null` leaves the panel link out. */
-function strip(card: BelongCard, w: Words, cell: HTMLElement, door: string | null): HTMLElement {
+function strip(card: BelongCard, w: Words, cell: HTMLElement): HTMLElement {
   const box = document.createElement('div');
   box.className = 'franja-tuya';
   const role = document.createElement('span');
@@ -142,31 +136,54 @@ function strip(card: BelongCard, w: Words, cell: HTMLElement, door: string | nul
   role.setAttribute('role', 'status');
   role.textContent = w.roles[card.role];
   box.append(role);
-  if (card.role === 'admin' && card.accountId !== null && door !== null) {
+  const gone = (): void => {
+    cell.remove();
+    changed();
+    document.dispatchEvent(new CustomEvent('numinia:you-counts'));
+  };
+  if (card.role === 'admin' && card.accountId !== null) {
     const link = document.createElement('a');
-    link.href = `${door}?org=${encodeURIComponent(card.accountId)}`;
-    link.dataset['metric'] = 'belong-panel';
+    const manageHref = panelHref(w.panelDoor, card.accountId);
+    if (manageHref !== null) link.setAttribute('href', manageHref);
+    link.dataset['metric'] = 'own-community-manage';
     link.textContent = w.manage;
     link.setAttribute('aria-label', `${w.manage}: ${card.name}`);
     box.append(link);
-  } else if (card.role === 'follow') {
+  } else {
+    const accountId = card.accountId;
     const button = document.createElement('button');
     button.type = 'button';
-    button.dataset['metric'] = 'belong-unfollow';
-    button.textContent = w.unfollow;
-    button.setAttribute('aria-label', `${w.unfollow}: ${card.name}`);
+    const leaving = card.role === 'member';
+    button.dataset['metric'] = leaving ? 'own-community-leave' : 'own-community-unfollow';
+    button.textContent = leaving ? w.leave : w.unfollow;
+    button.setAttribute('aria-label', `${button.textContent}: ${card.name}`);
+    let sure = !leaving;
     button.addEventListener('click', async () => {
-      button.disabled = true;
-      const view = await post('/api/follow', { communityId: card.key, on: false });
-      if (view === null) {
-        role.textContent = w.failed;
-        button.disabled = false;
+      // Leaving is asked twice; a follow comes back with one click.
+      if (!sure) {
+        sure = true;
+        button.textContent = w.leaveSure;
         return;
       }
-      cell.remove();
-      say(w.unfollowed);
-      changed();
-      document.dispatchEvent(new CustomEvent('numinia:you-counts'));
+      button.disabled = true;
+      let ok = false;
+      if (!leaving) ok = (await post('/api/follow', { communityId: card.key, on: false })) !== null;
+      else if (accountId !== null) {
+        const session = (await bodyOf('/api/auth/session')) as { address?: unknown } | null;
+        const wallet = typeof session?.address === 'string' ? session.address : null;
+        const answer =
+          wallet === null
+            ? null
+            : ((await post('/api/saldo', { action: 'remove-member', accountId, wallet })) as {
+                ok?: unknown;
+              } | null);
+        ok = answer?.ok === true;
+      }
+      if (ok) gone();
+      else {
+        role.textContent = leaving ? w.leaveFailed : w.failed;
+        button.disabled = false;
+      }
     });
     box.append(button);
   }
@@ -187,9 +204,6 @@ async function load(list: HTMLElement, known: readonly BelongFact[], w: Words): 
     known,
   );
   const mineOnly = list.dataset['own'] === 'mine';
-  // The panel's path comes out of the page's own JSON: a link takes it only when it is one of the
-  // panel's own doors, and then the known constant is used, never the text read from the page.
-  const door = PANEL_DOORS.find((known) => known === w.panelDoor) ?? null;
   const yours = [...groups.lead, ...groups.member, ...groups.follow];
   const cells: HTMLElement[] = [];
   for (const card of yours) {
@@ -197,20 +211,26 @@ async function load(list: HTMLElement, known: readonly BelongFact[], w: Words): 
       [...list.querySelectorAll<HTMLAnchorElement>('a[data-community]')].find(
         (found) => found.dataset['community'] === card.key,
       ) ??
-      (mineOnly && card.accountId !== null && door !== null
-        ? cardOf(card, door, card.accountId)
+      (mineOnly && card.accountId !== null
+        ? cardOf(card, panelHref(w.panelDoor, card.accountId))
         : null);
     if (anchor === null) continue;
     const cell = document.createElement('div');
     cell.className = 'celda-tuya';
     cell.dataset['mine'] = card.role;
-    cell.append(anchor, strip(card, w, cell, door));
+    // Your part in it, at the card's foot — where a world of yours says «yours».
+    if (anchor.querySelector('.pie-vivo > .tuyo') === null) {
+      const part = document.createElement('span');
+      part.className = 'chip turquesa tuyo';
+      part.textContent = w.roles[card.role];
+      anchor.querySelector('.pie-vivo')?.prepend(part);
+    }
+    cell.append(anchor, strip(card, w, cell));
     cells.push(cell);
   }
   list.prepend(...cells);
   list.setAttribute('data-own-ready', '');
   changed();
-  document.dispatchEvent(new CustomEvent('numinia:you-counts'));
 }
 
 const signedIn = (): boolean => document.documentElement.getAttribute('data-session') === 'in';

@@ -1,0 +1,21 @@
+---
+import CasaLlaveDetalle from '../../../../../components/casa/CasaLlaveDetalle.astro';
+import { llavesDe } from '../../../../../components/casa/casa-llaves';
+import { COMMUNITIES } from '../../../../../components/communities/register';
+import { inventoryOf } from '../../../../../lib/house-data';
+
+// The second level of every key card: one page per key, places only.
+export function getStaticPaths() {
+  return COMMUNITIES.flatMap((community) => {
+    const house = inventoryOf(community.id);
+    return llavesDe(house).map((llave) => ({
+      params: { id: community.id, llave: llave.id },
+      props: { community, house, llave },
+    }));
+  });
+}
+
+const { community, house, llave } = Astro.props;
+---
+
+<CasaLlaveDetalle community={community} house={house} llave={llave} />

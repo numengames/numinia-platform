@@ -28,7 +28,7 @@
     timer = window.setTimeout(hide, 300);
   };
   const show = (element: HTMLElement): void => {
-    // The strip of places sits at the far left: its tooltip floats to its right, as the menu's.
+    // The strip of places sits at the far left: its tooltip floats to its right, as the city rail's.
     const side = element.closest('[data-place-strip]')
       ? 'city'
       : element.closest<HTMLElement>('[data-rail]')?.dataset['rail'];

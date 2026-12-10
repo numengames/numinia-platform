@@ -1,0 +1,1 @@
+- UPD — Session Zero's four thresholds now open their rooms: the 2024 prototype doors (silver, purple, golden, black). Their puzzles are still the prototype's, not yet the canon's.

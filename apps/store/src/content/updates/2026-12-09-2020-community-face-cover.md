@@ -1,0 +1,1 @@
+- NEW — Whoever runs a community sees «Editar» on its cover: the sentence on what it does, its kind and its summary turn into fields right there, and the sphere takes a new logo. Nobody else sees the button.

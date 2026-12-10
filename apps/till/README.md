@@ -283,6 +283,47 @@ Zone → Read** and **Zone → DNS → Edit**, limited to the zones `numinia.com
 and `numen.games`. Without it every act answers `not-configured`, and the
 room falls back to public DNS and the record by hand, as before.
 
+## Closing a community
+
+Decision D-131 (2026-12-09); the procedure is `PRO-042` in the Suma
+(numinia.org, draft). A community closes in three phases:
+
+1. **Trash, `TRASH_DAYS` (30) days, reversible.** `closeCommunity(wallet,
+   communityId, house)` opens a row in `community_closures` (migration 0031).
+   Only an owner of the community's organization, or the house, may close or
+   restore; the founding community (`numen-games`) is refused. While the row is
+   live the account takes no top-ups (`startTopup` refuses), the page is off
+   (the house's editor sets the card to `visibility: house`) and every list
+   hides the account. `restoreCommunity` undoes it until `restore_until`.
+2. **The purge, the night the trash runs out.** After the nightly close, the
+   cron erases the account's people and content (members, roles, agents and
+   their tokens, settings, follows, requests, encounters and their RSVPs,
+   cards, logos, terms, placements, the square in each person's strip) and
+   writes one refund order in `closure_refunds` per top-up lot with money left
+   (`lotsAt`, oldest first): the remainder, by the lot's payment intent, so
+   Stripe returns it to the card that paid. Money the house gave (a positive
+   adjustment) is never refunded. A purged closure is final. The full list of
+   what goes and what stays is the header of `src/db/closures.ts`.
+3. **The books stay locked `BOOKS_KEPT_YEARS` (6) years** from the purge
+   (`books_locked_until`): the ledger, the checkouts, the profile's name and
+   the worlds. Then they are destroyed.
+
+**Today:** refund orders are written as `due` (or `manual` for a lot with no
+payment intent) and nothing sends them: sending them to Stripe by payment
+intent, within `REFUND_BUSINESS_DAYS` (10), is the next cut and needs the
+Oracle. The minute's poll already books Stripe's `charge.refunded` as a
+`refund` line, so the sender writes no ledger line itself. Phase 3 is a manual
+step: the ledger is append-only by design. **All three terms are parameters
+still to be confirmed with the accountant and a lawyer**, as is whether the
+balance counts as electronic money (Ley 21/2011), which would make the refund
+mandatory in every case. Open, not handled: a world of a closing community is
+still charged for the days it is measured, and the logs (`team_log`,
+`world_placement_log`) keep the acting wallets after the purge.
+
+In the local twin the fixture (`apps/store/src/lib/accounts-fixture.ts`)
+plays the till: `CLOSURE_TRASH_SECONDS` shortens its trash, and the editor's
+`PATCH /api/admin/community-file` `{ id, action: 'expire' }` ends one at once.
+
 ## What it is not yet
 
 The desks serve the Prices room and the Saldo screen. Still missing: the

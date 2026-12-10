@@ -1,0 +1,199 @@
+---
+/**
+ * Creating a community (2026-12-09): the invitation's landing page,
+ * /invitacion/?t=<token> in five locales. A person from outside, reached by
+ * a link the house made, sees which community they are invited to run and
+ * accepts; accepting makes them its owner and, with it, the house may
+ * publish it (D-133). Signed out it offers the door, which comes back to this
+ * very address; a link that was used, withdrawn or has run out says so in one
+ * sentence. Rendered on demand (it reads the session and asks the till),
+ * never cached, never indexed: the address is the secret.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { fill } from '../../i18n/communities';
+import { INVITATION_UI } from '../../i18n/invitation';
+import { accountsFrom } from '../../lib/accounts-source';
+import { localeHref, signInHref } from '../../lib/app-nav';
+import { SESSION_COOKIE } from '../../lib/auth/server';
+import { sessionAsker } from '../../lib/auth/session-wallet';
+import { INVITATION_API, INVITATION_PATH, untilDate } from '../../lib/invitation-client';
+import { landingState } from '../../lib/invitation-page';
+import { runtimeBinding } from '../../lib/runtime-env';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+const t = INVITATION_UI[locale];
+
+Astro.response.headers.set('cache-control', 'private, no-store');
+
+const desk = accountsFrom({
+  binding: runtimeBinding('TILL_ACCOUNTS'),
+  dataSource: process.env.DATA_SOURCE,
+});
+const asker = await sessionAsker(Astro.cookies.get(SESSION_COOKIE)?.value);
+const state = await landingState(desk, asker, Astro.url.search);
+const invitation = state.at === 'ready' || state.at === 'out' ? state.invitation : null;
+const name = invitation?.communityName ?? '';
+const here = `${INVITATION_PATH}${Astro.url.search}`;
+const words = JSON.stringify({
+  accept: t.accept,
+  accepting: t.accepting,
+  done: fill(t.done, { name }),
+  failed: t.failed,
+  taken: t.taken,
+});
+---
+
+<BaseLayout locale={locale} title={`${t.title} — Numinia`} description={t.title}>
+  <meta slot="head" name="robots" content="noindex" />
+  <div class="invitacion-pagina">
+    <header class="titulo-vista">
+      <h1 class="display-m">{t.title}</h1>
+    </header>
+
+    <section
+      class="tarjeta invitacion"
+      data-invitation={state.at}
+      data-words={words}
+      data-api={INVITATION_API}
+      data-community-href={invitation ? localeHref(locale, `/communities/${invitation.communityId}/`) : ''}
+    >
+      {
+        invitation && (
+          <>
+            <p class="titulo-s" data-invitation-lead>
+              {fill(t.lead, { name })}
+            </p>
+            <p class="texto-2" data-invitation-until>
+              {fill(t.until, { date: untilDate(invitation.expiresAt, locale) })}
+            </p>
+          </>
+        )
+      }
+      {
+        state.at === 'out' && (
+          <div class="acciones">
+            <a
+              class="btn btn-primario"
+              href={signInHref(locale, here)}
+              data-metric="invitation-sign-in"
+            >
+              {t.signIn}
+            </a>
+          </div>
+        )
+      }
+      {
+        state.at === 'ready' && (
+          <div class="acciones">
+            <button
+              type="button"
+              class="btn btn-primario"
+              data-invitation-accept
+              data-metric="invitation-accept"
+            >
+              {t.accept}
+            </button>
+          </div>
+        )
+      }
+      {
+        state.at === 'closed' && (
+          <>
+            <p class="titulo-s" data-invitation-closed>
+              {t[state.why]}
+            </p>
+            <p class="texto-2">{t.askAgain}</p>
+          </>
+        )
+      }
+      {state.at === 'unknown' && <p class="titulo-s">{t.unknown}</p>}
+      {state.at === 'bad' && <p class="titulo-s">{t.unknown}</p>}
+      {state.at === 'unavailable' && <p class="titulo-s">{t.unavailable}</p>}
+
+      <p class="fallo" data-invitation-problem role="alert" hidden></p>
+      <div class="acciones" data-invitation-done role="status" hidden>
+        <p class="titulo-s" data-invitation-done-line></p>
+        <a class="btn btn-primario" href="#" data-invitation-go data-metric="invitation-go">{t.goTo}</a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import { acceptLink } from '../../lib/invitation-client';
+
+  interface Words {
+    accept: string;
+    accepting: string;
+    done: string;
+    failed: string;
+    taken: string;
+  }
+
+  const card = document.querySelector<HTMLElement>('[data-invitation]');
+  const button = card?.querySelector<HTMLButtonElement>('[data-invitation-accept]');
+  if (card && button) {
+    const words = JSON.parse(card.dataset['words'] ?? '{}') as Words;
+    const token = new URLSearchParams(location.search).get('t') ?? '';
+    const problem = card.querySelector<HTMLElement>('[data-invitation-problem]')!;
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      button.textContent = words.accepting;
+      problem.hidden = true;
+      void acceptLink(fetch, token).then((result) => {
+        if (result.ok) {
+          const done = card.querySelector<HTMLElement>('[data-invitation-done]')!;
+          done.querySelector<HTMLElement>('[data-invitation-done-line]')!.textContent = words.done;
+          done.querySelector<HTMLAnchorElement>('[data-invitation-go]')!.href =
+            card.dataset['communityHref'] ?? '/';
+          card.querySelector<HTMLElement>('.acciones')!.hidden = true;
+          // Once accepted, the invitation's own lines no longer hold: only «Ya llevas…» stays.
+          for (const line of card.querySelectorAll<HTMLElement>(
+            '[data-invitation-lead], [data-invitation-until]',
+          )) {
+            line.hidden = true;
+          }
+          done.hidden = false;
+          return;
+        }
+        button.disabled = false;
+        button.textContent = words.accept;
+        problem.textContent = result.why === 'closed' ? words.taken : words.failed;
+        problem.hidden = false;
+      });
+    });
+  }
+</script>
+
+<style>
+  .invitacion-pagina {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: var(--s5) var(--s4);
+  }
+  .invitacion {
+    display: grid;
+    gap: var(--s3);
+    padding: var(--s5);
+  }
+  .invitacion p {
+    margin: 0;
+  }
+  .invitacion .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s3);
+  }
+  .invitacion [hidden] {
+    display: none;
+  }
+  .fallo {
+    color: var(--peligro, #c0392b);
+  }
+</style>

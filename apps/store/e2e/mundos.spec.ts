@@ -17,7 +17,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createSessionToken } from '@numinia/auth';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
 
 const HOUSE = `0x${'99'.repeat(20)}`;
@@ -174,6 +174,33 @@ async function quietServer(page: Page): Promise<void> {
   );
 }
 
+/**
+ * The room draws every world as a short card; a press opens the world's sheet beside the list,
+ * and the house's controls for one world (its community, its name, its pin) are on that sheet.
+ */
+async function openSheet(page: Page, id?: string): Promise<Locator> {
+  const card =
+    id === undefined
+      ? '[data-worlds-panel] [data-world]'
+      : `[data-worlds-panel] [data-world="${id}"]`;
+  await page.locator(card).first().locator('[data-metric="worlds-sheet-open"]').first().click();
+  const sheet = page.locator(
+    id === undefined ? '[data-world-sheet]' : `[data-world-sheet="${id}"]`,
+  );
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+/** The charts view holds the fleet's machines (under «world by world»), the history and the tools. */
+async function openCharts(page: Page, machines = false): Promise<void> {
+  await page.locator('[data-worlds-panel] [data-view="charts"]').click();
+  await expect(page.locator('[data-worlds-charts]')).toBeVisible();
+  if (machines) {
+    await page.locator('[data-metric="worlds-engine-detail"]').click();
+    await expect(page.locator('[data-machine]').first()).toBeVisible();
+  }
+}
+
 async function overflow(page: Page): Promise<number> {
   return page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -194,9 +221,10 @@ test.describe('the house places worlds', () => {
     [world, second, third] = [free[0] ?? '', free[1] ?? '', free[2] ?? ''];
 
     await page.goto(room());
+    await openSheet(page, world);
     const home = page.locator(`[data-home-of="${world}"]`);
     await expect(home).toBeVisible();
-    await expect(home).toContainText('Sin organización');
+    await expect(home).toContainText('Sin comunidad');
     await home.locator('[data-metric="worlds-assign"]').click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
@@ -216,8 +244,10 @@ test.describe('the house places worlds', () => {
   test('assigns several chosen rows to one organization in one go', async ({ page, context }) => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(room());
+    // The rows of the list carry the choice boxes; the cards do not.
+    await page.locator('[data-worlds-panel] [data-view="list"]').click();
     for (const id of [second, third]) {
-      await page.locator(`[data-home-of="${id}"] input[type="checkbox"]`).check();
+      await page.locator(`tr[data-world="${id}"] input[type="checkbox"]`).check();
     }
     await expect(page.locator('[data-picked-count]')).toContainText('2 mundos elegidos');
     await page.locator('[data-metric="worlds-assign-chosen"]').click();
@@ -243,7 +273,8 @@ test.describe('the house places worlds', () => {
     await page.goto(venues(NUMEN));
     const card = page.locator(`[data-venue="${world}"]`);
     await expect(card).toBeVisible();
-    await expect(page.locator('[data-venues-count]')).toContainText('sede');
+    // The list's count reads «N de M» under the common bar (4ac708a4).
+    await expect(page.locator('[data-venues-count]')).toHaveText(/^\d+ de \d+$/);
     // MIS-265: the card names the world (its card's name, else its id read as words), never the raw id.
     await expect(card.locator('[data-venue-name]')).toHaveText(asWords(world));
     await expect(card.locator('[data-venue-cover]')).toBeVisible();
@@ -578,6 +609,7 @@ test.describe('each machine’s recipe, as the machine says', () => {
   }) => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(room());
+    await openCharts(page, true);
     const machine = (alias: string) => page.locator(`[data-machine="${alias}"]`);
     // open-1 follows main by itself, up to date, and tries each recipe first.
     await expect(machine('open-1')).toHaveAttribute('data-recipe', 'current');
@@ -615,6 +647,7 @@ test.describe('pressing a machine opens its card', () => {
   }) => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(room());
+    await openCharts(page, true);
     const machine = (alias: string) => page.locator(`[data-machine="${alias}"]`);
     // Every machine, open or not, has a button; no card until one is pressed.
     for (const alias of ['open-1', 'open-2', 'bronte-xs-ca-003', 'open-3']) {
@@ -687,6 +720,7 @@ test.describe('a community is an organization', () => {
     expect(communities.length).toBeGreaterThanOrEqual(14);
 
     await page.goto(room());
+    await openSheet(page);
     await page.locator('[data-metric="worlds-assign"]').first().click();
     const dialog = page.getByRole('dialog');
     const select = dialog.getByRole('combobox');
@@ -721,6 +755,7 @@ test.describe('a community is an organization', () => {
     const [world, other] = [free[0] ?? '', free[1] ?? ''];
 
     await page.goto(room());
+    await openSheet(page, world);
     const row = page.locator(`[data-home-of="${world}"]`);
     await row.locator('[data-metric="worlds-assign"]').click();
     const dialog = page.getByRole('dialog');
@@ -739,6 +774,7 @@ test.describe('a community is an organization', () => {
     );
 
     // The house has used it: the next time there is nothing left to open.
+    await openSheet(page, other);
     await page.locator(`[data-home-of="${other}"] [data-metric="worlds-assign"]`).click();
     await page.getByRole('dialog').getByRole('combobox').selectOption('c:merge');
     await expect(page.getByRole('dialog').locator('[data-opens-home]')).toHaveCount(0);
@@ -793,6 +829,7 @@ test.describe('the house is an administrator of every community', () => {
     const { communities } = (await register.json()) as { communities: { id: string }[] };
 
     await page.goto(room());
+    await openCharts(page);
     const button = page.locator('[data-metric="worlds-open-all-communities"]');
     await expect(button).toBeVisible();
     await expect(button).toHaveText('Abrir todas las comunidades');
@@ -843,7 +880,7 @@ test.describe('Sedes says what it has', () => {
     await signIn(context, ADMIN, 'nomad');
     await answer(page, 200, { worlds: [] });
     await page.goto(venues(org));
-    await expect(page.locator('[data-venues-empty]')).toContainText('todavía no tiene sedes');
+    await expect(page.locator('[data-venues-empty]')).toContainText('todavía no tiene mundos');
     await expect(page.locator('[data-venue]')).toHaveCount(0);
   });
 
@@ -874,6 +911,7 @@ test.describe('fit and finish', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(context, HOUSE, 'oracle');
     await page.goto(room());
+    await openSheet(page);
     await expect(page.locator('[data-home-of]').first()).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.goto(venues(NUMEN));
@@ -891,12 +929,13 @@ test.describe('fit and finish', () => {
     await signIn(context, HOUSE, 'oracle');
     for (const prefix of ['/es', '']) {
       await page.goto(room(prefix));
+      await openSheet(page);
       await expect(page.locator('[data-home-of]').first()).toBeVisible();
       await settle(page);
       // What this cut adds to the room (its machines' bootstrap block is not its own).
       const placeBar = await new AxeBuilder({ page })
         .include('[data-place-bar]')
-        .include('[data-home-of]')
+        .include('[data-world-sheet]')
         .analyze();
       expect(placeBar.violations).toEqual([]);
 
@@ -917,6 +956,7 @@ test.describe('fit and finish', () => {
   test('the place dialog is clean for axe too', async ({ page, context }) => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(room());
+    await openSheet(page);
     await page.locator('[data-metric="worlds-assign"]').first().click();
     await expect(page.getByRole('dialog').getByRole('combobox')).toBeVisible();
     await settle(page);
@@ -1129,6 +1169,7 @@ test.describe('t_a856c570: the house renames an existing world, and it persists'
     world = steady[0] ?? '';
 
     await page.goto(room());
+    await openSheet(page, world);
     const renameButton = page.locator(`[data-rename-for="${world}"]`);
     await expect(renameButton).toBeVisible();
     await renameButton.click();
@@ -1189,7 +1230,8 @@ test.describe('the worlds room wears the bar and the head of every list', () => 
     const bar = panel.locator('[data-list-bar]');
     await expect(bar).toBeVisible();
     await expect(bar.locator('[data-view="cards"]')).toHaveAttribute('aria-pressed', 'true');
-    const cards = panel.locator('article.mundo');
+    // The short cards (a world's sheet is an article too, and sits beside them).
+    const cards = panel.locator('.mundo-corto');
     await expect(cards.first()).toBeVisible();
     const all = await cards.count();
     expect(all).toBeGreaterThan(2);
@@ -1197,26 +1239,28 @@ test.describe('the worlds room wears the bar and the head of every list', () => 
     // The box narrows by what is typed.
     const wanted = state.ids[0] ?? '';
     await bar.getByRole('searchbox').fill(wanted);
-    await expect(panel.locator(`article.mundo[data-world="${wanted}"]`)).toBeVisible();
+    await expect(panel.locator(`.mundo-corto[data-world="${wanted}"]`)).toBeVisible();
     expect(await cards.count()).toBeLessThan(all);
     await bar.getByRole('searchbox').fill('');
     await expect(cards).toHaveCount(all);
 
     // The fold keeps the worlds in one state.
-    await bar.locator('summary').click();
+    await bar.locator('summary[data-metric="worlds-filter-open"]').click();
     const option = bar
-      .locator('.filtro-opciones [data-metric="worlds-filter"]:not([data-filter-value="all"])')
+      .locator('.filtro-opciones [data-metric="worlds-filter"][data-status]')
       .first();
-    const kept = (await option.getAttribute('data-filter-value')) ?? '';
+    const kept = (await option.getAttribute('data-status')) ?? '';
+    expect(kept).not.toBe('');
     await option.click();
-    await expect(bar.locator('.filtro-opciones')).toBeHidden();
+    await expect(bar.locator('.filtro-opciones:has([data-metric="worlds-filter"])')).toBeHidden();
     const statuses = await cards.evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute('data-status')),
     );
     expect(statuses.length).toBeGreaterThan(0);
     expect(statuses.every((status) => status === kept)).toBe(true);
-    await bar.locator('summary').click();
-    await bar.locator('[data-filter-value="all"]').click();
+    await bar.locator('summary[data-metric="worlds-filter-open"]').click();
+    // «Todos» is the fold's first button (the state buttons carry data-status, it does not).
+    await bar.locator('.filtro-opciones [data-metric="worlds-filter"]').first().click();
     await expect(cards).toHaveCount(all);
 
     // The list: a head whose names put the rows in order, a second press turns them round.
@@ -1224,7 +1268,7 @@ test.describe('the worlds room wears the bar and the head of every list', () => 
     const head = panel.locator('th .lista-orden', { hasText: 'Mundo' });
     await head.click();
     await expect(head.locator('xpath=..')).toHaveAttribute('aria-sort', 'ascending');
-    const names = () => panel.locator('tbody .fila-mundo .nombre').allInnerTexts();
+    const names = () => panel.locator('tbody tr[data-world] .mundo-abrir').allInnerTexts();
     const byName = (a: string, b: string): number =>
       a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
     const up = await names();

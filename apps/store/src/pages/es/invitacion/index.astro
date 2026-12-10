@@ -1,0 +1,8 @@
+---
+import InvitationPage from '../../../components/invitation/InvitationPage.astro';
+
+// The invitation's landing page: it reads the session and asks the till, so it is rendered on demand.
+export const prerender = false;
+---
+
+<InvitationPage locale="es" />

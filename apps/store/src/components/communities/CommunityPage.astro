@@ -4,9 +4,9 @@
  * ONE large sentence on what it does, who it is and where, the follow button and
  * its links, beside a sphere that holds its logo (else its picture) — then its
  * figures, three doors (its next encounter, its world, its archive), the last
- * encounters it held, the strip that asks to come in, what its space uses, and
- * the cards: gatherings, archive, home, members, rules and details. Empty
- * states say what will be here and who fills it.
+ * encounters it held, and the strip that asks to come in. Members, the full
+ * encounter lists, the rules and the details are the left menu's pages, not the
+ * cover's. A home (local trial) keeps its doors and its calendar under the head.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { AGORA_PLAZA } from '@numinia/domain';
@@ -15,14 +15,16 @@ import { COMMUNITIES_UI, fill } from '../../i18n/communities';
 import { COMMUNITY_TERMS_PAGE_UI } from '../../i18n/community-terms-page';
 import { COMMUNITY_COVER_UI } from '../../i18n/community-cover';
 import { COMMUNITY_FACE_UI } from '../../i18n/community-face';
-import { signInHref } from '../../lib/app-nav';
+import { communityArchive } from '../../lib/community-archive';
+import { archiveReader } from '../../lib/archive-reader';
+import { repoArchiveIds } from '../archive/repo-list';
+import { localeHref, signInHref } from '../../lib/app-nav';
+import { placeWords } from '../../lib/place-menu';
 import { cardLang } from '../../lib/community-overlay';
 import {
-  dayAndMonth,
-  editHref,
   FOLLOWS_KEY,
+  dayAndMonth,
   held,
-  newRitualHref,
   pick,
   placesLine,
   ritualsOf,
@@ -36,6 +38,7 @@ import {
 } from '../../lib/communities';
 import { COMMUNITIES, rituals } from './register';
 import Icon from '../chrome/Icon.astro';
+import ListFigures from '../chrome/ListFigures.astro';
 import RitualsLive from '../encuentros/RitualsLive.astro';
 import CommunityOverlay from './CommunityOverlay.astro';
 import CommunitySphere from './CommunitySphere.astro';
@@ -44,23 +47,35 @@ import RitualCard from './RitualCard.astro';
 import Countdown from './Countdown.astro';
 import InsideCount from './InsideCount.astro';
 import PeopleList from './PeopleList.astro';
-import SpaceUses from './SpaceUses.astro';
 import ClaimStrip from './ClaimStrip.astro';
 import WorldDoors from '../mundos/WorldDoors.astro';
 
 /** Settled at render (register.ts): never at module scope. */
 const RITUALS = rituals();
 import '../../styles/communities.css';
+import '../../styles/list-bar.css';
+import { houseOf } from '../../lib/house-data';
+import CasaPuertas from '../casa/CasaPuertas.astro';
 
 interface Props {
   locale: SupportedLocale;
   community: Community;
+  /** Prepared, not published: the page says so to whoever runs it. */
+  prepared?: boolean;
 }
 
-const { locale, community } = Astro.props;
+const { locale, community, prepared = false } = Astro.props;
+// A home (local trial «Tessera»): its doors on the cover, its archive a room of its own.
+const house = houseOf(community.id);
 const ui = COMMUNITIES_UI[locale];
 const tui = COMMUNITY_TERMS_PAGE_UI[locale];
 const cui = COMMUNITY_COVER_UI[locale];
+// A community that publishes an index of its files counts them; a repository of the forge
+// is read in its room, whose texts the cover never loads (so it has no count here).
+const shelved = communityArchive(community.id);
+const reading = archiveReader(community.id);
+const repoRoom = repoArchiveIds().includes(community.id);
+const archiveRoom = `/es/communities/${community.id}/archivo/`;
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const own = ritualsOf(community.id, RITUALS);
 const coming = upcoming(own);
@@ -68,8 +83,8 @@ const past = held(own);
 const image = community.image
   ? { src: community.image.src, alt: pick(community.image.alt, locale) }
   : undefined;
-const isConference = pick(community.kind, 'en').startsWith('Conference');
 const founder = community.state === 'founder';
+const isConference = pick(community.kind, 'en').startsWith('Conference');
 const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
 const world = worldOf(community, commons, locale);
 // Only a home of the fleet answers who is inside; elsewhere the slot is not drawn.
@@ -77,6 +92,9 @@ const counted = community.sede !== undefined && sedeDomain(community.sede.href) 
 const does = community.does ? pick(community.does, locale) : undefined;
 
 // ── The cover's own figures and doors ──
+const docs = shelved ? shelved.documents : community.archiveItems.length;
+const docsKnown = docs > 0 || !(repoRoom || reading);
+const count = (n: number, one: string, many: string): string => (n === 1 ? one : many);
 const next: Ritual | undefined = coming[0];
 const last: Ritual | undefined = past[0];
 /** Its calendar feed exists for every community of the register. */
@@ -87,13 +105,12 @@ const stamp = (ritual: Ritual): string => {
   const { day, month } = dayAndMonth(ritual, locale);
   return `${day} ${month} ${yearOf(ritual)}`;
 };
-const count = (n: number, one: string, many: string): string => (n === 1 ? one : many);
 const figures = [
   { n: coming.length, label: count(coming.length, cui.comingOne, cui.comingMany) },
   { n: past.length, label: count(past.length, cui.heldOne, cui.heldMany) },
+  ...(docsKnown ? [{ n: docs, label: count(docs, cui.docsOne, cui.docsMany) }] : []),
 ];
 // The new ritual's draft starts on the day the page was built; the Oracle sets the real one.
-const today = new Date().toISOString().slice(0, 10);
 const followWords = JSON.stringify({
   off: ui.follow,
   on: ui.following,
@@ -116,212 +133,241 @@ const followWords = JSON.stringify({
     import './face-edit-client';
   </script>
   <div class="columna">
+    {
+      prepared && (
+        <p class="preparada" role="status" data-prepared>
+          <Icon name="lock-key" size={16} />
+          <span>{ui.preparedNote}</span>
+        </p>
+      )
+    }
     <div class="lista-cab cabeza-com">
-      <div class="cabeza">
-        <div class="fila">
-          <span class="etiqueta" data-card="kind" data-card-lang={cardLang(community.kind, locale)}>
-            {pick(community.kind, locale)}
-          </span>
-          {founder && <span class="chip ambar">{ui.founder}</span>}
-          {!founder && <span class="chip">{ui.openedByHouse}</span>}
-          {community.operator && <span class="chip turquesa">{fill(ui.runBy, { x: community.operator })}</span>}
-        </div>
-        <h1 class="display-m" data-community-field="name" data-card="name">{community.name}</h1>
-        <p
-          class="hace"
-          data-community-field="does"
-          data-card="does"
-          data-card-lang={community.does ? cardLang(community.does, locale) : locale === 'es' ? 'es' : 'en'}
-          hidden={!does}
-        >
-          {does}
-        </p>
-        <p
-          class="desc quien"
-          data-community-field="summary"
-          data-card="summary"
-          data-card-lang={cardLang(community.summary, locale)}
-        >
-          {pick(community.summary, locale)}
-        </p>
-        <span class="lugar-linea"><Icon name="map-pin" size={16} /><span data-card="places">{placesLine(community.places, locale)}</span></span>
-        <div class="fila acciones-com">
-          <button
-            type="button"
-            class="btn btn-primario seguir"
-            data-follow={community.id}
-            data-follow-words={followWords}
-            data-follow-signin={signInHref(locale, `/communities/${community.id}/`)}
-            aria-pressed="false"
-            data-metric="community-follow"
-          >
-            <span class="si-no"><Icon name="plus" size={18} /></span>
-            <span class="si-si"><Icon name="check" size={18} /></span>
-            <span data-follow-label>{ui.follow}</span>
-          </button>
-          <div class="enlaces" data-card="links" hidden={community.links.length === 0}>
-            {
-              community.links.map((link) => (
-                <a href={link.href} target="_blank" rel="noopener noreferrer" data-metric="community-link">
-                  {link.label}
-                </a>
-              ))
-            }
-          </div>
-          {/* Drawn by face-edit-client only when the server says this session runs the community. */}
-          <button
-            type="button"
-            class="btn btn-fantasma editar-cara"
-            hidden
-            data-face-edit
-            data-community={community.id}
-            data-words={JSON.stringify(COMMUNITY_FACE_UI[locale])}
-            data-metric="community-face-edit"
-          >
-            {COMMUNITY_FACE_UI[locale].edit}
-          </button>
-          <span class="small texto-2 siguen" data-follow-count={community.id} hidden></span>
-        </div>
+    <div class="cabeza" id={house ? undefined : 'miembros'}>
+      <div class="fila">
+        <span class="etiqueta" data-card="kind" data-card-lang={cardLang(community.kind, locale)}>
+          {pick(community.kind, locale)}
+        </span>
+        {founder && <span class="chip ambar">{ui.founder}</span>}
+        {/* A home was opened by its owner, not by the city's house. */}
+        {!founder && (
+          <span class="chip">{house?.abiertaPor ? `La abrió ${house.abiertaPor}` : ui.openedByHouse}</span>
+        )}
+        {community.operator && <span class="chip turquesa">{fill(ui.runBy, { x: community.operator })}</span>}
       </div>
-      <div class="lista-cab-lado">
-        <CommunitySphere id={community.id} name={community.name} logo={community.logo} image={image} />
+      <h1 class="display-m" data-community-field="name" data-card="name">{community.name}</h1>
+      <p
+        class="hace"
+        data-community-field="does"
+        data-card="does"
+        data-card-lang={community.does ? cardLang(community.does, locale) : locale === 'es' ? 'es' : 'en'}
+        hidden={!does}
+      >
+        {does}
+      </p>
+      <p
+        class="desc quien"
+        data-community-field="summary"
+        data-card="summary"
+        data-card-lang={cardLang(community.summary, locale)}
+      >
+        {pick(community.summary, locale)}
+      </p>
+      <span class="lugar-linea"><Icon name="map-pin" size={16} /><span data-card="places">{placesLine(community.places, locale)}</span></span>
+      <div class="fila acciones-com">
+        <button
+          type="button"
+          class="btn btn-primario seguir"
+          data-follow={community.id}
+          data-follow-words={followWords}
+          data-follow-signin={signInHref(locale, `/communities/${community.id}/`)}
+          aria-pressed="false"
+          data-metric="community-follow"
+        >
+          <span class="si-no"><Icon name="plus" size={18} /></span>
+          <span class="si-si"><Icon name="check" size={18} /></span>
+          <span data-follow-label>{ui.follow}</span>
+        </button>
+        <div class="enlaces" data-card="links" hidden={community.links.length === 0}>
+          {
+            community.links.map((link) => (
+              <a href={link.href} target="_blank" rel="noopener noreferrer" data-metric="community-link">
+                {link.label}
+              </a>
+            ))
+          }
+        </div>
+        {/* Drawn by face-edit-client only when the server says this session runs the community. */}
+        <button
+          type="button"
+          class="btn btn-fantasma editar-cara"
+          hidden
+          data-face-edit
+          data-community={community.id}
+          data-words={JSON.stringify(COMMUNITY_FACE_UI[locale])}
+          data-room={localeHref(locale, '/lap/admin/communities/')}
+          data-metric="community-face-edit"
+        >
+          {COMMUNITY_FACE_UI[locale].edit}
+        </button>
+        <span class="small texto-2 siguen" data-follow-count={community.id} hidden></span>
       </div>
     </div>
-
-    <ul class="cifras" aria-label={cui.figuresLabel.replace('{name}', community.name)}>
-      {
-        figures.map((figure) => (
-          <li>
-            <b>{figure.n}</b>
-            <span>{figure.label}</span>
-          </li>
-        ))
-      }
-    </ul>
-
-    <div class="puertas">
-      {
-        next ? (
-          <a class="puerta" href={`${prefix}/rituals/${next.id}/`} data-metric="community-ritual">
-            <Icon name="calendar-blank" size={22} />
-            <span class="puerta-que">{cui.doorEncounter}</span>
-            <strong>{pick(next.title, locale)}</strong>
-            <span class="puerta-dato">{whenShort(next, locale)} · {pick(next.where, locale)}</span>
-            <span class="puerta-va">{cui.seeEncounter} <Icon name="arrow-right" size={14} /></span>
-          </a>
-        ) : (
-          <a
-            class="puerta quieta"
-            href={hasFeed ? `/communities/${community.id}/calendar.ics` : `${prefix}/calendar/`}
-            data-metric={hasFeed ? 'community-subscribe' : 'community-calendar'}
-          >
-            <Icon name="calendar-blank" size={22} />
-            <span class="puerta-que">{cui.doorEncounter}</span>
-            <strong>{last ? cui.noNext : cui.noEncounters}</strong>
-            {last && (
-              <span class="puerta-dato">
-                {fill(cui.lastOne, { title: pick(last.title, locale), when: `${whenShort(last, locale)} ${yearOf(last)}` })}
-              </span>
-            )}
-            <span class="puerta-va">{cui.subscribe} <Icon name="arrow-right" size={14} /></span>
-          </a>
-        )
-      }
-
-      {
-        world ? (
-          <a
-            class="puerta"
-            href={world.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-metric="community-world-door"
-          >
-            <Icon name="planet" size={22} />
-            <span class="puerta-que">{cui.doorWorld}</span>
-            <strong>{world.name}</strong>
-            {founder && <span class="puerta-dato">{ui.homeFounderNote}</span>}
-            <span class="puerta-va">{ui.enter} <Icon name="arrow-right" size={14} /></span>
-          </a>
-        ) : (
-          <a
-            class="puerta quieta"
-            href={
-              community.worlds.length > 0
-                ? `${prefix}/communities/${community.id}/mundos/`
-                : `${prefix}/mundos/`
-            }
-            data-metric="community-city-worlds"
-          >
-            <Icon name="planet" size={22} />
-            <span class="puerta-que">{cui.doorWorld}</span>
-            <strong>{community.homeInProgress ? ui.homeInProgress : ui.homeToOpen}</strong>
-            <span class="puerta-dato">
-              {community.homeInProgress ? ui.homeInProgressText : ui.homeToOpenLine}
-            </span>
-            <span class="puerta-va">{community.worlds.length > 0 ? cui.worldsOfCommunity : cui.worldsOfTheCity} <Icon name="arrow-right" size={14} /></span>
-          </a>
-        )
-      }
-
-      <a class:list={['puerta', { quieta: !community.archive }]} href="#archivo" data-metric="community-archive-open">
-        <Icon name="archive" size={22} />
-        <span class="puerta-que">{cui.doorArchive}</span>
-        <strong>{community.archive ? cui.archiveHas : cui.archiveBare}</strong>
-        <span class="puerta-dato">{cui.archiveText}</span>
-        <span class="puerta-va">{cui.archiveOpen} <Icon name="arrow-right" size={14} /></span>
-      </a>
+    <div class="lista-cab-lado">
+      <CommunitySphere id={community.id} name={community.name} logo={community.logo} image={image} />
+    </div>
     </div>
 
     {
-      done.length > 0 && (
-        <section class="hechos" aria-labelledby="hechos-titulo">
-          <h2 class="card-h2" id="hechos-titulo">{cui.doneTitle}</h2>
-          <ul>
-            {done.map((ritual) => (
-              <li>
-                <span class="hecho-cuando">{stamp(ritual)}</span>
-                <a class="hecho-que" href={`${prefix}/rituals/${ritual.id}/`} data-metric="community-held-ritual">
-                  {pick(ritual.title, locale)}
+      !house && (
+        <>
+          {/* The people of the organization its file links: hidden until the house says there are some (a home lists them in its members card). */}
+          {community.team !== undefined && <PeopleList ui={ui} community={community.id} />}
+          <ListFigures
+            label={cui.figuresLabel.replace('{name}', community.name)}
+            metric="community-figure"
+            figures={figures}
+          />
+
+          <div class="puertas" id="encuentros">
+            {
+              next ? (
+                <a class="puerta" href={`${prefix}/rituals/${next.id}/`} data-metric="community-ritual">
+                  <Icon name="calendar-blank" size={22} />
+                  <span class="puerta-que">{cui.doorEncounter}</span>
+                  <strong>{pick(next.title, locale)}</strong>
+                  <span class="puerta-dato">{whenShort(next, locale)} · {pick(next.where, locale)}</span>
+                  <span class="puerta-va">{cui.seeEncounter} <Icon name="arrow-right" size={14} /></span>
                 </a>
-                <span class="hecho-donde">{pick(ritual.where, locale)}</span>
-              </li>
-            ))}
-          </ul>
-          {everyEncounter.length > done.length && (
-            <details class="todos">
-              <summary data-metric="community-held-all">
-                {cui.allEncounters} <span class="texto-2">({everyEncounter.length})</span>
-              </summary>
-              <ul>
-                {everyEncounter.map((ritual) => (
-                  <li>
-                    <span class="hecho-cuando">{stamp(ritual)}</span>
-                    <a class="hecho-que" href={`${prefix}/rituals/${ritual.id}/`} data-metric="community-held-ritual">
-                      {pick(ritual.title, locale)}
-                    </a>
-                    <span class="hecho-donde">{pick(ritual.where, locale)}</span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </section>
+              ) : (
+                <a
+                  class="puerta quieta"
+                  href={hasFeed ? `/communities/${community.id}/calendar.ics` : `${prefix}/calendar/`}
+                  data-metric={hasFeed ? 'community-subscribe' : 'community-calendar'}
+                >
+                  <Icon name="calendar-blank" size={22} />
+                  <span class="puerta-que">{cui.doorEncounter}</span>
+                  <strong>{last ? cui.noNext : cui.noEncounters}</strong>
+                  {last && (
+                    <span class="puerta-dato">
+                      {fill(cui.lastOne, { title: pick(last.title, locale), when: `${whenShort(last, locale)} ${yearOf(last)}` })}
+                    </span>
+                  )}
+                  <span class="puerta-va">{cui.subscribe} <Icon name="arrow-right" size={14} /></span>
+                </a>
+              )
+            }
+
+            {
+              world ? (
+                <a
+                  class="puerta"
+                  id="mundos"
+                  href={world.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-world-door={world.worldId}
+                  data-metric="community-enter-world"
+                >
+                  <Icon name="planet" size={22} />
+                  <span class="puerta-que">{cui.doorWorld}</span>
+                  <strong>{world.name}</strong>
+                  {counted ? (
+                    <span class="puerta-dato dentro" data-inside={community.id} />
+                  ) : (
+                    founder && <span class="puerta-dato">{ui.homeFounderNote}</span>
+                  )}
+                  <span class="puerta-va">{ui.enter} <Icon name="arrow-right" size={14} /></span>
+                </a>
+              ) : (
+                <a class="puerta quieta" id="mundos" href={`${prefix}/mundos/`} data-metric="community-worlds">
+                  <Icon name="planet" size={22} />
+                  <span class="puerta-que">{cui.doorWorld}</span>
+                  <strong>{community.homeInProgress ? ui.homeInProgress : ui.homeToOpen}</strong>
+                  <span class="puerta-dato">
+                    {community.homeInProgress ? ui.homeInProgressText : ui.homeToOpenLine}
+                  </span>
+                  <span class="puerta-va">{cui.worldsOfTheCity} <Icon name="arrow-right" size={14} /></span>
+                </a>
+              )
+            }
+
+            <a class="puerta" id="archivo" href={archiveRoom} data-metric="community-archive-open">
+              <Icon name="archive" size={22} />
+              <span class="puerta-que">{cui.doorArchive}</span>
+              <strong>
+                {docsKnown ? (docs === 1 ? cui.docsLineOne : docs === 0 ? cui.archiveBare : fill(cui.docsLine, { n: docs })) : cui.doorArchive}
+              </strong>
+              <span class="puerta-dato">{cui.archiveText}</span>
+              <span class="puerta-va">{cui.archiveOpen} <Icon name="arrow-right" size={14} /></span>
+            </a>
+          </div>
+
+          {/* The encounters published from the site live in the till: the slot fills itself, hidden while there are none. */}
+          <RitualsLive locale={locale} metric="community-ritual" community={community.id} heading={cui.liveTitle} />
+
+          {
+            done.length > 0 && (
+              <section class="hechos" aria-labelledby="hechos-titulo">
+                <h2 class="card-h2" id="hechos-titulo">{cui.doneTitle}</h2>
+                <ul>
+                  {done.map((ritual) => (
+                    <li>
+                      <span class="hecho-cuando">{stamp(ritual)}</span>
+                      <a class="hecho-que" href={`${prefix}/rituals/${ritual.id}/`} data-metric="community-held-ritual">
+                        {pick(ritual.title, locale)}
+                      </a>
+                      <span class="hecho-donde">{pick(ritual.where, locale)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {everyEncounter.length > done.length && (
+                  <details class="todos">
+                    <summary data-metric="community-held-all">
+                      {cui.allEncounters} <span class="texto-2">({everyEncounter.length})</span>
+                    </summary>
+                    <ul>
+                      {everyEncounter.map((ritual) => (
+                        <li>
+                          <span class="hecho-cuando">{stamp(ritual)}</span>
+                          <a class="hecho-que" href={`${prefix}/rituals/${ritual.id}/`} data-metric="community-held-ritual">
+                            {pick(ritual.title, locale)}
+                          </a>
+                          <span class="hecho-donde">{pick(ritual.where, locale)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </section>
+            )
+          }
+          {!founder && <ClaimStrip locale={locale} communityId={community.id} />}
+        </>
       )
     }
-    {!founder && <ClaimStrip locale={locale} communityId={community.id} />}
 
-    <SpaceUses
-      community={community}
-      rituals={RITUALS}
-      commons={commons}
-      locale={locale}
-      ui={ui}
-      gatheringsAnchor="#encuentros"
-    />
+    {house && <CasaPuertas community={community} house={house} />}
 
+    {/* A home keeps its cards, in the lateral's order — who, when, where, then its own — also when the two columns stack on a phone. */}
+    {house && (
     <div class="dos">
       <div class="pila">
+        <section class="tarjeta" id="miembros">
+          <h2 class="card-h2"><Icon name="users-three" size={20} />{ui.members}</h2>
+          {
+            community.people ? (
+              <p class="texto-2 u-m0">{pick(community.people, locale)}</p>
+            ) : (
+              <p class="vacio">
+                <Icon name="user" size={24} />
+                <span>{ui.membersEmpty}</span>
+              </p>
+            )
+          }
+          {community.team !== undefined && <PeopleList ui={ui} community={community.id} />}
+          <p class="small texto-2 u-m-t-s3">{ui.membersNote}</p>
+        </section>
+
         <section class="tarjeta" id="encuentros">
           <div class="fila entre u-mb-s4">
             <h2 class="card-h2 u-m0"><Icon name="calendar-blank" size={20} />{ui.rituals}</h2>
@@ -354,7 +400,32 @@ const followWords = JSON.stringify({
           }
           <p class="etiqueta corta">{ui.upcomingLabel}</p>
           {
-            coming.length > 0 ? (
+            house?.calendario && house.calendario.encuentros.length > 0 ? (
+              <>
+                {/* A home's own encounters live with it; the past ones hide themselves on the visitor's day. */}
+                <ul class="linea-lista casa-encuentros">
+                  {[...house.calendario.encuentros]
+                    .sort((a, b) => a.fecha.localeCompare(b.fecha))
+                    .map((e) => (
+                      <li data-fecha={e.fecha}>
+                        <span>
+                          {e.titulo}
+                          {e.donde && <span class="texto-2 small"> · {e.donde}</span>}
+                        </span>
+                        <span class="small texto-2">
+                          {new Date(`${e.fecha}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          {e.hora && ` · ${e.hora}`}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+                <p class="small u-m-s2-s4">
+                  <a href={`${prefix}/communities/${community.id}/calendario/`} data-metric="community-house-calendar">
+                    Ver el calendario de la casa →
+                  </a>
+                </p>
+              </>
+            ) : coming.length > 0 ? (
               <ul class="lista-rit">
                 {coming.map((ritual) => (
                   <li>
@@ -370,6 +441,16 @@ const followWords = JSON.stringify({
             )
           }
           <RitualsLive locale={locale} metric="community-ritual" community={community.id} />
+          {
+            house?.calendario && (
+              <script>
+                const hoy = new Date().toISOString().slice(0, 10);
+                for (const li of document.querySelectorAll<HTMLElement>('.casa-encuentros li[data-fecha]')) {
+                  if ((li.dataset['fecha'] ?? '') < hoy) li.hidden = true;
+                }
+              </script>
+            )
+          }
           <p class="etiqueta corta u-mt-s5">{ui.heldLabel}</p>
           {
             past.length > 0 ? (
@@ -396,25 +477,11 @@ const followWords = JSON.stringify({
             )
           }
         </section>
-
-        <section class="tarjeta" id="archivo">
-          <h2 class="card-h2"><Icon name="archive" size={20} />{ui.archive}</h2>
-          {
-            community.archive ? (
-              <p class="texto-2 u-m0">{pick(community.archive, locale)}</p>
-            ) : (
-              <p class="vacio">
-                <Icon name="file-text" size={24} />
-                <span>{ui.archiveEmpty}</span>
-              </p>
-            )
-          }
-        </section>
       </div>
 
       <div class="pila">
-        <section class="tarjeta">
-          <h2 class="card-h2"><Icon name="house" size={20} />{ui.home}</h2>
+        <section class="tarjeta" id="mundos">
+          <h2 class="card-h2"><Icon name="planet" size={20} />{placeWords(locale).worlds}</h2>
           {
             world ? (
               <>
@@ -456,22 +523,6 @@ const followWords = JSON.stringify({
           }
         </section>
 
-        <section class="tarjeta">
-          <h2 class="card-h2"><Icon name="users" size={20} />{ui.members}</h2>
-          {
-            community.people ? (
-              <p class="texto-2 u-m0">{pick(community.people, locale)}</p>
-            ) : (
-              <p class="vacio">
-                <Icon name="user" size={24} />
-                <span>{ui.membersEmpty}</span>
-              </p>
-            )
-          }
-          {community.team !== undefined && <PeopleList ui={ui} community={community.id} />}
-          <p class="small texto-2 u-m-t-s3">{ui.membersNote}</p>
-        </section>
-
         <section class="tarjeta" data-terms-card>
           <h2 class="card-h2"><Icon name="scroll" size={20} />{tui.card.title}</h2>
           <p class="texto-2 u-m-b-s3">{tui.card.text}</p>
@@ -488,38 +539,12 @@ const followWords = JSON.stringify({
             <div><dt>{ui.district}</dt><dd>{ui.toChoose}</dd></div>
           </dl>
         </section>
-
-        <section class="tarjeta oraculo" data-session-ranks="oracle" hidden>
-          <h2 class="card-h2"><Icon name="github-logo" size={20} />{ui.editLabel}</h2>
-          <p class="small texto-2 u-m-b-s4">{ui.editNote}</p>
-          <div class="fila acciones-com">
-            <a
-              class="btn btn-fantasma btn-sm"
-              href={editHref('community', community.id)}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-metric="community-edit"
-            >
-              <Icon name="arrow-square-out" size={16} />
-              {ui.editOpen}
-            </a>
-            <a
-              class="btn btn-fantasma btn-sm"
-              href={newRitualHref(community.id, today)}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-metric="community-add-ritual"
-            >
-              <Icon name="plus" size={16} />
-              {ui.addRitual}
-            </a>
-          </div>
-        </section>
       </div>
     </div>
+    )}
   </div>
 
-  <Countdown ui={ui} />
+  {house && <Countdown ui={ui} />}
   {counted && <InsideCount ui={ui} />}
   <script is:inline data-follows-key={FOLLOWS_KEY}>
     /* «Follow» for real (cut «Seguir»): the toggle writes to the till through
@@ -679,6 +704,20 @@ const followWords = JSON.stringify({
   .editar-cara[hidden] {
     display: none;
   }
+  /* While the cover is edited, the sphere and its logo buttons stand at the top, beside the form's heading. */
+  .cabeza-com:global([data-face-editing]) {
+    align-items: start;
+  }
+  .cabeza-com:global([data-face-editing]) :global(.lista-cab-lado) {
+    padding-top: var(--s6);
+  }
+  /* Only where the sphere has a column of its own (list-bar.css stacks it above 960px): stacked, it would float over the form. */
+  @media (min-width: 961px) {
+    .cabeza-com:global([data-face-editing]) :global(.lista-cab-lado) {
+      position: sticky;
+      top: var(--s5);
+    }
+  }
   :global(.cara-logo-barra) {
     display: flex;
     flex-wrap: wrap;
@@ -836,59 +875,6 @@ const followWords = JSON.stringify({
     }
   }
 
-  /* The head: the sentence and the sphere side by side, the sphere first and small on a phone. */
-  .lista-cab {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
-    gap: var(--s4) var(--s7);
-    align-items: center;
-    margin-bottom: var(--s5);
-  }
-  .lista-cab > .cabeza {
-    margin-bottom: 0;
-  }
-  .lista-cab-lado {
-    min-width: 0;
-    margin: 0;
-  }
-  @media (max-width: 1180px) {
-    .lista-cab {
-      grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
-      gap: var(--s4) var(--s5);
-    }
-  }
-  @media (max-width: 960px) {
-    .lista-cab {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .lista-cab-lado {
-      width: min(300px, 100%);
-      justify-self: center;
-    }
-  }
-  /* Its figures: how many encounters are coming and how many it has held. */
-  .cifras {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2) var(--s4);
-    margin: 0 0 var(--s3);
-    padding: 0;
-    list-style: none;
-  }
-  .cifras li {
-    display: flex;
-    flex-direction: column;
-  }
-  .cifras b {
-    font-size: 1.8rem;
-    font-weight: 600;
-    line-height: 1.1;
-  }
-  .cifras span {
-    color: var(--texto-2);
-    font-size: 0.875rem;
-  }
-
   /* The page is wide for its cover; the text keeps the reading column. */
   :global(main[data-wide]) {
     padding: 0 0 var(--s7);
@@ -965,11 +951,22 @@ const followWords = JSON.stringify({
   .seguir[aria-pressed='true'] .si-si {
     display: inline-flex;
   }
-  /* A member already belongs: following is for those outside (the mark is the claim strip's). */
+  /* Without JavaScript there is nowhere to keep the choice: no button. */
+  .preparada {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin: var(--s3) 0;
+    padding: var(--s2) var(--s3);
+    border: 1px dashed var(--linea);
+    border-radius: 8px;
+    color: var(--tinta-2);
+    font-size: 0.9rem;
+  }
+  /* A member already belongs: following is for those outside (the mark is the place menu's). */
   :global(html[data-belongs]) .seguir {
     display: none;
   }
-  /* Without JavaScript there is nowhere to keep the choice: no button. */
   :global(html:not([data-js='on'])) .seguir {
     display: none;
   }

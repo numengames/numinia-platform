@@ -1,0 +1,70 @@
+---
+/**
+ * The decisions of a home, newest first: what was decided, with the values it
+ * serves. Each card opens its own page with the context, what was set aside and
+ * what it cost (CasaDecision). The city's list (CasaLista).
+ */
+import type { Community } from '../../lib/communities';
+import { txt, type HouseData } from '../../lib/house-data';
+import { cuenta, slug } from './casa-lista';
+import CasaLista, { type CasaItem } from './CasaLista.astro';
+import CasaPage from './CasaPage.astro';
+import { tonoEstado } from './tonos';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+}
+
+const { community, house } = Astro.props;
+const home = `/es/communities/${community.id}/archivo/decisiones/`;
+const lista = [...house.decisiones].reverse();
+const vals = (d: Record<string, unknown>): readonly string[] =>
+  Array.isArray(d['vals']) ? (d['vals'] as string[]) : [];
+const items: CasaItem[] = lista.map((d) => ({
+  id: txt(d, 'id'),
+  href: `${home}${txt(d, 'id')}/`,
+  kind: `${txt(d, 'id')} · ${txt(d, 'area')}`,
+  name: txt(d, 't'),
+  icon: 'calendar-blank' as const,
+  fact: txt(d, 'fecha'),
+  text: txt(d, 'dec'),
+  mark: { label: txt(d, 'estado'), tono: tonoEstado(txt(d, 'estado')) },
+  chips: vals(d).map((v) => ({ label: v })),
+  f: {
+    estado: slug(txt(d, 'estado') || '—'),
+    area: slug(txt(d, 'area') || '—'),
+    valor: vals(d).map(slug).join(' '),
+  },
+}));
+const grupos = [
+  { id: 'estado', label: 'Estado', opciones: cuenta(lista, (d) => txt(d, 'estado')) },
+  { id: 'area', label: 'Área', opciones: cuenta(lista, (d) => txt(d, 'area')) },
+  { id: 'valor', label: 'Valor al que sirve', opciones: cuenta(lista.flatMap(vals), (v) => v) },
+];
+---
+
+<CasaPage
+  community={community}
+  eyebrow="Archivo · Decisiones"
+  title="Decisiones"
+  desc="Cada decisión de la casa con su porqué: qué se eligió, qué se descartó y lo que costó. Ábrela para leerla entera."
+  back={{ href: `/es/communities/${community.id}/archivo/`, label: 'Archivo' }}
+>
+  <CasaLista
+    id="decisiones"
+    items={items}
+    grupos={grupos}
+    placeholder="Busca una decisión, un área, un valor…"
+    cosas="decisiones"
+    dato="Fecha"
+    cifras={[
+      { n: lista.length, label: 'decisiones' },
+      ...cuenta(lista, (d) => txt(d, 'estado')).map((o) => ({
+        n: o.n,
+        label: o.label,
+        filtro: { grupo: 'estado', valor: o.valor },
+      })),
+    ]}
+  />
+</CasaPage>

@@ -1,11 +1,9 @@
 ---
 /**
- * The language, as a segmented control (v3, «La ciudad y tú»): five short
- * codes in a row, the current one pressed in. Plain links: it works without
- * JS. Each code carries its language's own name for the screen reader (never
- * translated, an a11y convention). In Settings (`settings`) it sits beside
- * «System»: while the device's language is the one followed, none of the five
- * is pressed.
+ * The language, as a segmented control: five short codes in a row, the
+ * current one pressed in (Settings; the menu's foot carries LanguageFold). Plain
+ * links: it works without JS. Each code carries its language's own name for
+ * the screen reader (never translated, an a11y convention).
  */
 import { SUPPORTED_LOCALES, type SupportedLocale } from '@numinia/domain';
 import { LANGUAGE_NAMES, LANGUAGE_ORDER, LANGUAGE_SHORT, languagePath } from '../../lib/languages';
@@ -14,15 +12,14 @@ interface Props {
   locale: SupportedLocale;
   basePath: string;
   label: string;
-  settings?: boolean;
 }
 
-const { locale, basePath, label, settings = false } = Astro.props;
+const { locale, basePath, label } = Astro.props;
 
 const codes = LANGUAGE_ORDER.filter((code) => SUPPORTED_LOCALES.includes(code));
 ---
 
-<nav class="seg seg-idioma" aria-label={label} data-lang-menu data-lang-settings={settings ? '' : undefined}>
+<nav class="seg seg-idioma" aria-label={label} data-lang-menu data-lang-settings>
   {
     codes.map((code) => (
       <a

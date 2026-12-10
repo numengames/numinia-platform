@@ -16,6 +16,8 @@ import type { CityId, CreateId, YouId } from '../lib/app-nav';
 export interface AppShellMessages {
   /** The first stop of the keyboard: straight to the page. */
   readonly skip: string;
+  /** The landmark of the page's one trail (place › tab › page). */
+  readonly trail: string;
   /** The opening screen (the first page of a visit): its spoken name, the line
       it says at 3 s and the notice at 8 s. */
   readonly opening: { readonly label: string; readonly preparing: string; readonly slow: string };
@@ -50,6 +52,21 @@ export interface AppShellMessages {
   /** The right rail's head, signed out: «Tú · Entrar». */
   readonly youWord: string;
   readonly enter: string;
+  /** The strip of places (2026-12-01): the city, you, each community of yours. */
+  readonly strip: {
+    readonly label: string;
+    readonly city: string;
+    readonly you: string;
+    readonly more: string;
+    readonly game: string;
+    readonly later: string;
+    readonly account: string;
+    readonly house: string;
+    /** A folder of squares with no name of its own (2026-12-03). */
+    readonly folder: string;
+    /** The question a folder's rename asks. */
+    readonly folderName: string;
+  };
   /** The door's full name (pages reuse it). */
   readonly signIn: string;
   /** The phone sheet's door: «Entrar · sin contraseña». */
@@ -85,20 +102,7 @@ export interface AppShellMessages {
   readonly sheetClose: string;
   readonly sheetCard: string;
   readonly sheetSettings: string;
-  /** The landmark of the page's one trail (place › tab › page). */
-  readonly trail: string;
-  /** The strip of places: the city, you, «+» and each community of yours. */
-  readonly strip: {
-    readonly label: string;
-    readonly city: string;
-    readonly you: string;
-    readonly more: string;
-    /** A folder of squares with no name of its own. */
-    readonly folder: string;
-    /** The question a folder's rename asks. */
-    readonly folderName: string;
-  };
-  /** The words of the one menu beside the strip (lib/place-menu.ts). */
+  /** The words of the one menu beside the strip that every language shares (lib/place-menu.ts). */
   readonly menu: {
     readonly city: string;
     readonly community: string;
@@ -130,6 +134,7 @@ export interface AppShellMessages {
 export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> = {
   es: {
     skip: 'Saltar al contenido',
+    trail: 'Ruta',
     opening: {
       label: 'Abriendo Numinia',
       preparing: 'Preparando la plataforma…',
@@ -171,6 +176,18 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     archive: 'El Archivo',
     youWord: 'Tú',
     enter: 'Entrar',
+    strip: {
+      label: 'Tus sitios',
+      city: 'Numinia, la ciudad',
+      you: 'Tú',
+      more: 'Buscar o abrir una comunidad',
+      game: 'El juego',
+      later: 'más adelante',
+      account: 'Tu cuenta',
+      house: 'Numen Games · la casa',
+      folder: 'Carpeta',
+      folderName: 'Nombre de la carpeta (vacío: sin nombre)',
+    },
     signIn: 'Iniciar sesión',
     signInSheet: 'Entrar · sin contraseña',
     signedOutLine: 'Tu ficha, tu agenda, tus comunidades… viven en esta barra. Entra y se llenan.',
@@ -179,7 +196,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     rankLine: 'Rango',
     panels: 'Paneles',
     face: {
-      profile: 'Tu perfil',
+      profile: 'Tu cuenta',
       balance: 'Tu saldo',
       panels: 'Tus paneles',
       signOut: 'Cerrar sesión',
@@ -213,15 +230,6 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetClose: 'Cerrar',
     sheetCard: 'Tu ficha',
     sheetSettings: 'Ajustes · aspecto e idioma',
-    trail: 'Ruta',
-    strip: {
-      label: 'Tus sitios',
-      city: 'Numinia, la ciudad',
-      you: 'Tú',
-      more: 'Crear',
-      folder: 'Carpeta',
-      folderName: 'Nombre de la carpeta (vacío: sin nombre)',
-    },
     menu: {
       city: 'La ciudad',
       community: 'Comunidad',
@@ -251,6 +259,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
   },
   en: {
     skip: 'Skip to content',
+    trail: 'Breadcrumb',
     opening: {
       label: 'Opening Numinia',
       preparing: 'Getting the platform ready…',
@@ -292,6 +301,18 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     archive: 'The Archive',
     youWord: 'You',
     enter: 'Sign in',
+    strip: {
+      label: 'Your places',
+      city: 'Numinia, the city',
+      you: 'You',
+      more: 'Find or open a community',
+      game: 'The game',
+      later: 'later',
+      account: 'Your account',
+      house: 'Numen Games · the house',
+      folder: 'Folder',
+      folderName: 'Folder name (empty: no name)',
+    },
     signIn: 'Sign in',
     signInSheet: 'Sign in · no password',
     signedOutLine:
@@ -301,7 +322,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     rankLine: 'Rank',
     panels: 'Panels',
     face: {
-      profile: 'Your profile',
+      profile: 'Your account',
       balance: 'Your balance',
       panels: 'Your panels',
       signOut: 'Sign out',
@@ -335,15 +356,6 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetClose: 'Close',
     sheetCard: 'Your card',
     sheetSettings: 'Settings · appearance and language',
-    trail: 'Breadcrumb',
-    strip: {
-      label: 'Your places',
-      city: 'Numinia, the city',
-      you: 'You',
-      more: 'Create',
-      folder: 'Folder',
-      folderName: 'Folder name (empty: no name)',
-    },
     menu: {
       city: 'The city',
       community: 'Community',
@@ -373,6 +385,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
   },
   ja: {
     skip: '本文へスキップ',
+    trail: 'パンくずリスト',
     opening: {
       label: 'Numinia を開いています',
       preparing: 'プラットフォームを準備しています…',
@@ -414,6 +427,18 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     archive: 'アーカイブ',
     youWord: 'あなた',
     enter: 'ログイン',
+    strip: {
+      label: 'あなたの場所',
+      city: 'Numinia・街',
+      you: 'あなた',
+      more: 'コミュニティを探す・開く',
+      game: 'ゲーム',
+      later: '近日',
+      account: 'アカウント',
+      house: 'Numen Games・ハウス',
+      folder: 'フォルダー',
+      folderName: 'フォルダー名（空欄で名前なし）',
+    },
     signIn: 'ログイン',
     signInSheet: 'ログイン・パスワード不要',
     signedOutLine:
@@ -423,7 +448,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     rankLine: 'ランク',
     panels: 'パネル',
     face: {
-      profile: 'あなたのプロフィール',
+      profile: 'アカウント',
       balance: '残高',
       panels: 'あなたのパネル',
       signOut: 'ログアウト',
@@ -457,15 +482,6 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetClose: '閉じる',
     sheetCard: 'あなたのカード',
     sheetSettings: '設定・外観と言語',
-    trail: 'パンくずリスト',
-    strip: {
-      label: 'あなたの場所',
-      city: 'Numinia・街',
-      you: 'あなた',
-      more: '作成',
-      folder: 'フォルダー',
-      folderName: 'フォルダー名（空欄で名前なし）',
-    },
     menu: {
       city: '街',
       community: 'コミュニティ',
@@ -495,6 +511,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
   },
   ko: {
     skip: '본문으로 건너뛰기',
+    trail: '이동 경로',
     opening: {
       label: 'Numinia 여는 중',
       preparing: '플랫폼을 준비하는 중…',
@@ -536,6 +553,18 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     archive: '아카이브',
     youWord: '나',
     enter: '로그인',
+    strip: {
+      label: '내 장소',
+      city: 'Numinia, 도시',
+      you: '나',
+      more: '커뮤니티 찾기·열기',
+      game: '게임',
+      later: '곧',
+      account: '내 계정',
+      house: 'Numen Games · 하우스',
+      folder: '폴더',
+      folderName: '폴더 이름 (비우면 이름 없음)',
+    },
     signIn: '로그인',
     signInSheet: '로그인 · 비밀번호 없이',
     signedOutLine: '내 카드, 일정, 커뮤니티… 모두 이 바에 있어요. 로그인하면 채워집니다.',
@@ -543,7 +572,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     faceMenu: '내 메뉴',
     rankLine: '등급',
     panels: '패널',
-    face: { profile: '내 프로필', balance: '내 잔액', panels: '내 패널', signOut: '로그아웃' },
+    face: { profile: '내 계정', balance: '내 잔액', panels: '내 패널', signOut: '로그아웃' },
     create: '만들기',
     createItems: {
       community: {
@@ -573,15 +602,6 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetClose: '닫기',
     sheetCard: '내 카드',
     sheetSettings: '설정 · 화면과 언어',
-    trail: '이동 경로',
-    strip: {
-      label: '내 장소',
-      city: 'Numinia, 도시',
-      you: '나',
-      more: '만들기',
-      folder: '폴더',
-      folderName: '폴더 이름 (비우면 이름 없음)',
-    },
     menu: {
       city: '도시',
       community: '커뮤니티',
@@ -611,6 +631,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
   },
   'pt-br': {
     skip: 'Pular para o conteúdo',
+    trail: 'Trilha de navegação',
     opening: {
       label: 'Abrindo a Numinia',
       preparing: 'Preparando a plataforma…',
@@ -652,6 +673,18 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     archive: 'O Arquivo',
     youWord: 'Você',
     enter: 'Entrar',
+    strip: {
+      label: 'Seus lugares',
+      city: 'Numinia, a cidade',
+      you: 'Você',
+      more: 'Buscar ou abrir uma comunidade',
+      game: 'O jogo',
+      later: 'mais adiante',
+      account: 'Sua conta',
+      house: 'Numen Games · a casa',
+      folder: 'Pasta',
+      folderName: 'Nome da pasta (vazio: sem nome)',
+    },
     signIn: 'Entrar',
     signInSheet: 'Entrar · sem senha',
     signedOutLine:
@@ -661,7 +694,7 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     rankLine: 'Posto',
     panels: 'Painéis',
     face: {
-      profile: 'Seu perfil',
+      profile: 'Sua conta',
       balance: 'Seu saldo',
       panels: 'Seus painéis',
       signOut: 'Encerrar sessão',
@@ -695,15 +728,6 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     sheetClose: 'Fechar',
     sheetCard: 'Sua ficha',
     sheetSettings: 'Configurações · aparência e idioma',
-    trail: 'Trilha de navegação',
-    strip: {
-      label: 'Seus lugares',
-      city: 'Numinia, a cidade',
-      you: 'Você',
-      more: 'Criar',
-      folder: 'Pasta',
-      folderName: 'Nome da pasta (vazio: sem nome)',
-    },
     menu: {
       city: 'A cidade',
       community: 'Comunidade',

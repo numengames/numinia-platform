@@ -164,7 +164,7 @@ export function readLogoBody(json: unknown):
 }
 
 /** The JSON body of a request, at most `max` bytes, or the response that refuses it. */
-async function jsonBody(
+export async function jsonBody(
   request: Request,
   max: number,
 ): Promise<{ ok: true; json: unknown } | { ok: false; response: Response }> {
@@ -206,7 +206,7 @@ export async function faceAccounts(community: Community): Promise<readonly strin
  * `manage-organization`, or null: the house needs none (it writes any card),
  * and anyone else must hold the act in the community's own team.
  */
-async function managedAccount(
+export async function managedAccount(
   desk: AccountDesk,
   asker: Asker,
   community: Community,
@@ -326,6 +326,7 @@ function emptyBase(card: DeskCommunityCard): Community {
     homeInProgress: false,
     home: undefined,
     archive: undefined,
+    archiveItems: [],
     people: undefined,
     team: undefined,
   };

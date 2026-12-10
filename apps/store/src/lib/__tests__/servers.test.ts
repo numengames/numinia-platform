@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { diskLow, providerOf, serverCards, serverScale, serverSearch, share } from '../servers';
+import {
+  SERVER_FACTS,
+  SERVER_SORTS,
+  serverCards,
+  serverSearch,
+  sortServers,
+  worldsThatFit,
+} from '../servers';
 import type { MachineSummary, WorldRow } from '../worlds';
 
 const machine = (alias: string, over: Partial<MachineSummary> = {}): MachineSummary =>
@@ -31,8 +38,6 @@ const row = (id: string, server: string | null, over: Partial<WorldRow> = {}): W
     upload: null,
     ...over,
   }) as WorldRow;
-
-const order = (memory: string, cpus: string) => ({ limits: { memory, cpus } }) as WorldRow['order'];
 
 describe('serverCards', () => {
   it('puts each world inside the server it lives on, the fleet first and the hand-run servers after', () => {
@@ -83,18 +88,48 @@ describe('serverCards', () => {
     expect(cards[1]?.engines).toHaveLength(2);
     expect(cards[2]?.engines).toEqual([]);
   });
+});
 
-  it('carries the disk its door measures and how many of its worlds run', () => {
+describe('what a server says of itself and what is written of it', () => {
+  it('carries its disk, how many of its worlds run, and the facts written by hand', () => {
+    const facts = {
+      one: {
+        provider: 'OVH',
+        country: 'FR',
+        model: 'VPS-3',
+        vcores: 6,
+        ramGb: 12,
+        eurMonth: 12.24,
+        renewsOn: '2027-01-15',
+      },
+    };
     const cards = serverCards(
       [machine('one', { disk: { freeBytes: 5, totalBytes: 40 } }), machine('two')],
       [row('a', 'one'), row('b', 'one', { status: 'stopped' }), row('c', 'old')],
+      facts,
     );
-    expect(cards[0]).toMatchObject({ running: 1, disk: { freeBytes: 5, totalBytes: 40 } });
-    expect(cards[1]).toMatchObject({ running: 0, disk: null });
-    expect(cards[2]).toMatchObject({ running: 1, disk: null });
+    expect(cards[0]).toMatchObject({
+      running: 1,
+      disk: { freeBytes: 5, totalBytes: 40 },
+      facts: facts.one,
+      fits: 5,
+    });
+    expect(cards[1]).toMatchObject({ running: 0, disk: null, fits: null });
+    expect(cards[1]?.facts.provider).toBeNull();
+    expect(cards[2]).toMatchObject({ running: 1, disk: null, fits: null });
+  });
+
+  it('knows who rents out each of the house servers, and guesses no renewal day', () => {
+    const [card] = serverCards([machine('open-1')], []);
+    expect(card?.facts).toEqual(SERVER_FACTS['open-1']);
+    expect(card?.facts.provider).toBe('OVH');
+    expect(card?.facts.eurMonth).toBe(3.81);
+    expect(Object.values(SERVER_FACTS).every((own) => own.renewsOn === null)).toBe(true);
   });
 
   it('adds up what its running worlds reserve by their orders, and the AIs inside', () => {
+    const order = (memory: string, cpus: string) =>
+      ({ limits: { memory, cpus } }) as WorldRow['order'];
     const [card] = serverCards(
       [machine('one')],
       [
@@ -109,50 +144,8 @@ describe('serverCards', () => {
     expect(card).toMatchObject({ running: 2, reservedGb: 2.5, reservedCpus: 2, ais: 15 });
   });
 
-  it('says who rents out a machine of the fleet by its host, and nothing for one it cannot place', () => {
-    const cards = serverCards(
-      [machine('open-1'), machine('bronte-xs-ca-003'), machine('elsewhere')],
-      [row('b', 'old')],
-    );
-    expect(cards.map((card) => card.provider)).toEqual(['OVH', 'OVH', null, null]);
-  });
-});
-
-describe('providerOf', () => {
-  it('reads the provider from the end of the host name', () => {
-    expect(providerOf('vps-1.vps.ovh.net')).toBe('OVH');
-    expect(providerOf('vps-1.vps.ovh.ca')).toBe('OVH');
-    expect(providerOf('box.example.com')).toBeNull();
-    expect(providerOf(null)).toBeNull();
-  });
-});
-
-describe('what the charts compare', () => {
-  it('scales a server against the biggest one, and draws no bar against nothing', () => {
-    const cards = serverCards(
-      [machine('one'), machine('two')],
-      [
-        row('a', 'one', {
-          order: order('2g', '1.5'),
-          probe: { ok: true, users: 4, ais: 1, uptime: 1, commit: null },
-        }),
-        row('b', 'two', {
-          order: order('1g', '1'),
-          probe: { ok: true, users: 1, ais: 3, uptime: 1, commit: null },
-        }),
-      ],
-    );
-    expect(serverScale(cards)).toEqual({ people: 4, ais: 3, reservedGb: 2, reservedCpus: 1.5 });
-    expect(serverScale([])).toEqual({ people: 0, ais: 0, reservedGb: 0, reservedCpus: 0 });
-    expect(share(1, 4)).toBe(0.25);
-    expect(share(9, 4)).toBe(1);
-    expect(share(-1, 4)).toBe(0);
-    expect(share(3, 0)).toBeNull();
-  });
-
-  it('warns of a disk with less than 15 % free', () => {
-    expect(diskLow({ freeBytes: 14, totalBytes: 100 })).toBe(true);
-    expect(diskLow({ freeBytes: 15, totalBytes: 100 })).toBe(false);
+  it('fits no world on a machine smaller than what it keeps for itself', () => {
+    expect(worldsThatFit({ ...SERVER_FACTS['open-1']!, ramGb: 0.5 })).toBe(0);
   });
 });
 
@@ -160,5 +153,66 @@ describe('serverSearch', () => {
   it('holds the server and each of its worlds, lower case', () => {
     const [card] = serverCards([machine('One')], [row('a', 'One')]);
     expect(serverSearch(card!)).toBe('one a a a.example');
+  });
+});
+
+describe('sortServers', () => {
+  const facts = {
+    b: {
+      provider: 'OVH',
+      country: 'FR',
+      model: 'VPS-2',
+      vcores: 4,
+      ramGb: 8,
+      eurMonth: 7.21,
+      renewsOn: null,
+    },
+    a: {
+      provider: 'Acme',
+      country: null,
+      model: 'VPS-1',
+      vcores: 2,
+      ramGb: 4,
+      eurMonth: 3.81,
+      renewsOn: null,
+    },
+  };
+  const cards = serverCards(
+    [
+      machine('b', { disk: { freeBytes: 30, totalBytes: 40 } }),
+      machine('a', { open: false, reason: 'timeout', disk: { freeBytes: 5, totalBytes: 40 } }),
+    ],
+    [row('w1', 'b'), row('w2', 'b'), row('w3', 'a', { probe: null }), row('w4', 'old')],
+    facts,
+  );
+  const order = (key: (typeof SERVER_SORTS)[number], down = false) =>
+    sortServers(cards, key, down).map((card) => card.id);
+
+  it('puts them in order by each column, upwards and downwards', () => {
+    expect(order('id')).toEqual(['a', 'b', 'old']);
+    expect(order('id', true)).toEqual(['old', 'b', 'a']);
+    expect(order('state')).toEqual(['b', 'old', 'a']);
+    expect(order('running', true)).toEqual(['b', 'a', 'old']);
+    expect(order('people')).toEqual(['a', 'old', 'b']);
+    expect(SERVER_SORTS).toHaveLength(8);
+  });
+
+  it('leaves the ones that do not say last, either way', () => {
+    expect(order('disk')).toEqual(['a', 'b', 'old']);
+    expect(order('disk', true)).toEqual(['b', 'a', 'old']);
+    expect(order('provider')).toEqual(['a', 'b', 'old']);
+    expect(order('model', true)).toEqual(['b', 'a', 'old']);
+    expect(order('cost')).toEqual(['a', 'b', 'old']);
+    expect(sortServers([...cards].reverse(), 'cost').map((card) => card.id)).toEqual([
+      'a',
+      'b',
+      'old',
+    ]);
+  });
+
+  it('keeps the order of their names on a tie, and of two that do not say', () => {
+    const twins = serverCards([machine('z'), machine('y')], []);
+    expect(sortServers(twins, 'running').map((card) => card.id)).toEqual(['y', 'z']);
+    expect(sortServers(twins, 'cost', true).map((card) => card.id)).toEqual(['y', 'z']);
   });
 });

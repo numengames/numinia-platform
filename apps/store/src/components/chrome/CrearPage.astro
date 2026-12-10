@@ -17,9 +17,9 @@ const doors = placeOf(locale, '/crear/').items.slice(1);
 const lines = ui.createItems;
 ---
 
-<BaseLayout locale={locale} title={`${ui.create} — Numinia`} description={ui.menu.createWhat}>
+<BaseLayout locale={locale} title={`${ui.create} — Numinia`} description={ui.create}>
   <h1 class="display-m">{ui.create}</h1>
-  <p class="lead">{ui.menu.createWhat}</p>
+  
   <ul class="puertas">
     {
       doors.map((door) => (

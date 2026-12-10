@@ -124,7 +124,13 @@ const SHAPES = {
     z.object({
       ok: z.literal(true),
       requests: z.array(request),
-      standing: z.object({ member: z.boolean(), hasOwner: z.boolean() }).optional(),
+      standing: z
+        .object({
+          member: z.boolean(),
+          hasOwner: z.boolean(),
+          heldByStandIn: z.boolean().optional(),
+        })
+        .optional(),
     }),
     refusal,
   ]),

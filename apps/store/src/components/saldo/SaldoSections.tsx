@@ -10,8 +10,10 @@
  * does not send is not drawn.
  */
 
+import { useState } from 'react';
 import { BASE_ROLE_NAME } from '@numinia/domain';
 import type { SaldoMessages } from '../../i18n/saldo';
+import type { YouMessages } from '../../i18n/you';
 import {
   LOW_BALANCE_CENTS,
   SPEND_RANGES,
@@ -513,6 +515,10 @@ function lineDetail(ui: SaldoMessages, line: DeskLine, lang: string): string {
  * (counted back from today's: exact for the 100 newest lines the till
  * sends), and the same lines as a CSV made here, in the browser.
  */
+/** How many lines the table opens with, and how many more each «Ver más» adds. */
+const LINES_AT_FIRST = 10;
+const LINES_MORE = 30;
+
 export function Movements({
   ui,
   lang,
@@ -525,6 +531,8 @@ export function Movements({
   readonly now: Date;
 }) {
   const { lines } = statement;
+  // The newest few first: the whole table is a hundred lines long, and the file carries them all.
+  const [showing, setShowing] = useState(LINES_AT_FIRST);
   const after = runningBalances(lines, statement.balanceCents);
   const rows = lines.map((line, i) => ({
     line,
@@ -607,7 +615,7 @@ export function Movements({
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row, i) => (
+                {rows.slice(0, showing).map((row, i) => (
                   <tr key={`${row.line.at}-${i}`}>
                     <td className="mono saldo-fecha">{dayText(row.day, lang, year)}</td>
                     <td className="saldo-que">{row.what}</td>
@@ -626,6 +634,17 @@ export function Movements({
               </tbody>
             </table>
           </div>
+          {rows.length > showing && (
+            <button
+              type="button"
+              className="btn btn-fantasma saldo-mas"
+              onClick={() => setShowing(showing + LINES_MORE)}
+              data-saldo-lines-more
+              data-metric="saldo-lines-more"
+            >
+              {ui.lines.more}
+            </button>
+          )}
           <p className="saldo-nota saldo-pie" data-saldo-lines-note>
             {ui.lines.afterNote}
           </p>
@@ -711,5 +730,116 @@ export function MembersLink({ ui, href }: { readonly ui: SaldoMessages; readonly
       </a>
       {after}
     </p>
+  );
+}
+
+/**
+ * The personal balance page's short list: the latest movements, with the way
+ * to all of them in «Consumo».
+ */
+export function LatestMovements({
+  ui,
+  you,
+  lang,
+  statement,
+  now,
+  usageHref,
+}: {
+  readonly ui: SaldoMessages;
+  readonly you: YouMessages['balance'];
+  readonly lang: string;
+  readonly statement: DeskStatement;
+  readonly now: Date;
+  readonly usageHref: string;
+}) {
+  const rows = statement.lines.slice(0, 5);
+  const year = now.getUTCFullYear();
+  return (
+    <section className="saldo-seccion" aria-labelledby="saldo-ult-t" data-saldo-latest>
+      <h2 id="saldo-ult-t">{you.recent}</h2>
+      {rows.length === 0 ? (
+        <p className="saldo-nota">{ui.lines.empty}</p>
+      ) : (
+        <>
+          <ul className="saldo-breve">
+            {rows.map((line, i) => (
+              <li key={`${line.at}-${String(i)}`}>
+                <span className="saldo-fecha">{dayText(lineDay(line), lang, year)}</span>
+                <span>{ui.lines.labels[lineLabel(line.kind)]}</span>
+                <span className="mono">{signedEuros(line.amountCents, lang)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="saldo-nota">
+            <a href={usageHref} data-metric="saldo-see-all">
+              {you.seeAll}
+            </a>
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** «Invita y gana saldo»: where the old «Referidos» tab went. Not open yet, and it says so. */
+export function Invite({ you }: { readonly you: YouMessages['balance'] }) {
+  return (
+    <section className="saldo-seccion" aria-labelledby="saldo-inv-t" data-saldo-referrals>
+      <h2 id="saldo-inv-t">{you.inviteTitle}</h2>
+      <p className="saldo-nota">{you.inviteText}</p>
+    </section>
+  );
+}
+
+/**
+ * «Facturas»: one row per top-up among the movements the till answered — its
+ * day, what was paid and the VAT inside it. The document itself is not
+ * reachable from the store yet (the till keeps its number, the store's API
+ * does not carry it), and the page says so instead of drawing a dead button.
+ */
+export function Invoices({
+  you,
+  lang,
+  statement,
+  now,
+}: {
+  readonly you: YouMessages['balance'];
+  readonly lang: string;
+  readonly statement: DeskStatement;
+  readonly now: Date;
+}) {
+  const rows = statement.lines.filter((line) => line.kind === 'topup');
+  const year = now.getUTCFullYear();
+  return (
+    <>
+      <section className="saldo-seccion" aria-labelledby="saldo-fac-t" data-saldo-invoices>
+        <h2 id="saldo-fac-t">{you.invoicesTitle}</h2>
+        {rows.length === 0 ? (
+          <p className="saldo-nota">{you.invoicesEmpty}</p>
+        ) : (
+          <>
+            <ul className="saldo-breve">
+              {rows.map((line, i) => (
+                <li key={`${line.at}-${String(i)}`}>
+                  <span className="saldo-fecha">{dayText(lineDay(line), lang, year)}</span>
+                  <span className="saldo-nota">
+                    {typeof line.vatCents === 'number'
+                      ? fill(you.vat, { vat: formatEuros(line.vatCents, lang) })
+                      : ''}
+                  </span>
+                  <span className="mono">{formatEuros(line.amountCents, lang)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="saldo-nota">{you.invoicesLimit}</p>
+          </>
+        )}
+        <p className="saldo-nota">{you.invoiceByMail}</p>
+      </section>
+      <section className="saldo-seccion" aria-labelledby="saldo-dat-t">
+        <h2 id="saldo-dat-t">{you.billingTitle}</h2>
+        <p className="saldo-nota">{you.billingText}</p>
+      </section>
+    </>
   );
 }

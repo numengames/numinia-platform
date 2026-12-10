@@ -1,4 +1,8 @@
 /**
+ * (Redrawn 2026-12-02: /saldo/ is the person's own account in three tabs — «Saldo» with the
+ * cards and the latest movements, «Consumo» with usage, every movement and the rules — and the
+ * panel's «Saldo» carries the whole screen for an organization.)
+ *
  * «El dinero» (cut 2026-10-16) in a real browser against the built site and
  * the fixture desk: the Saldo screen — one screen for your own account at
  * /saldo/ and for an organization at /panel/saldo/ — with its three KPI
@@ -22,6 +26,7 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createSessionToken } from '@numinia/auth';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { takeAnAddress } from './support/own-address';
 import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
 
 const ORACLE = `0x${'ab'.repeat(20)}`;
@@ -126,6 +131,10 @@ async function axe(page: Page): Promise<string[]> {
   return results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`);
 }
 
+test.beforeEach(async ({ context }, testInfo) => {
+  await takeAnAddress(context, testInfo.parallelIndex);
+});
+
 test('signed out, Saldo and the panel ask you to sign in and show no figure', async ({ page }) => {
   await page.goto(`${origin}/es/saldo/`);
   await expect(page.locator('[data-saldo-signed-out]')).toBeVisible();
@@ -159,12 +168,12 @@ test.describe('your own account at /saldo/', () => {
     const month = kpis.locator('[data-saldo-kpi="month"]');
     await expect(month).toContainText('Este mes');
     await expect(month.locator('[data-saldo-month]')).toHaveText(/\d,\d{2}\s€/);
-    await expect(month.locator('[data-saldo-month-worlds]')).toContainText(/\d+ sedes? con cargo/);
+    await expect(month.locator('[data-saldo-month-worlds]')).toContainText(/\d+ mundos? con cargo/);
     const low = kpis.locator('[data-saldo-kpi="low"]');
     await expect(low).toContainText('Aviso de saldo bajo');
     await expect(low).toContainText(/10\s€/);
     await expect(low.locator('[data-saldo-keep]')).toContainText(
-      'Con el saldo a cero, las sedes se apagan y se guardan 90 días',
+      'Con el saldo a cero, los mundos se apagan y se guardan 90 días',
     );
     await expect(low).not.toContainText('Cambiarlo');
     await expect(page.locator('[data-saldo-low]')).toBeVisible();
@@ -173,17 +182,17 @@ test.describe('your own account at /saldo/', () => {
   test('the chart stacks running over stopped, each bar telling both halves, and a table of worlds', async ({
     page,
   }) => {
-    await page.goto(`${origin}/es/saldo/`);
+    await page.goto(`${origin}/es/saldo/consumo/`);
     const usage = page.locator('[data-saldo-usage]');
     await expect(usage).toContainText('Cada día se cierra a medianoche UTC');
-    await expect(usage.locator('[data-saldo-legend]')).toContainText('Sede encendida');
-    await expect(usage.locator('[data-saldo-legend]')).toContainText('Apagada');
+    await expect(usage.locator('[data-saldo-legend]')).toContainText('Mundo encendido');
+    await expect(usage.locator('[data-saldo-legend]')).toContainText('Apagado');
     await expect(usage).not.toContainText(/modo evento/i);
     const chart = usage.locator('[data-saldo-chart]');
     await expect(chart).toHaveAttribute('data-saldo-stacked', '');
     await expect(chart.locator('[data-saldo-bar]')).toHaveCount(30);
     const titles = await chart.locator('[data-saldo-bar] title').allTextContents();
-    expect(titles.every((title) => /encendida/.test(title) && /apagada/.test(title))).toBe(true);
+    expect(titles.every((title) => /encendido/.test(title) && /apagado/.test(title))).toBe(true);
     const stopped = await chart
       .locator('rect.saldo-apagada')
       .evaluateAll(
@@ -192,7 +201,7 @@ test.describe('your own account at /saldo/', () => {
     expect(stopped).toBeGreaterThan(0);
     const worlds = usage.locator('[data-saldo-worlds]');
     await expect(worlds.locator('thead th')).toHaveText([
-      'Sede',
+      'Mundo',
       'Tamaño',
       'Días encendida',
       'Importe del periodo',
@@ -208,7 +217,7 @@ test.describe('your own account at /saldo/', () => {
   test('the movements carry the balance after each line, counted back from today’s, and a CSV of them', async ({
     page,
   }) => {
-    await page.goto(`${origin}/es/saldo/`);
+    await page.goto(`${origin}/es/saldo/consumo/`);
     const movements = page.locator('[data-saldo-movements]');
     await expect(movements).toContainText(
       'Las líneas nunca se borran: si algo se corrige, se añade otra',
@@ -222,6 +231,9 @@ test.describe('your own account at /saldo/', () => {
       'Saldo',
     ]);
     const rows = table.locator('tbody tr');
+    // The table opens with ten lines and «Ver más» brings thirty more (the local line's list).
+    await expect(rows).toHaveCount(10);
+    await movements.locator('[data-metric="saldo-lines-more"]').click();
     expect(await rows.count()).toBeGreaterThanOrEqual(30);
     const after = await table.locator('[data-saldo-after]').allTextContents();
     const amounts = await table.locator('[data-saldo-amount]').allTextContents();
@@ -241,21 +253,22 @@ test.describe('your own account at /saldo/', () => {
       .trim()
       .split('\r\n');
     expect(lines[0]).toBe('Día (UTC),Qué,Detalle,Importe,Saldo');
-    expect(lines).toHaveLength((await rows.count()) + 1);
+    // The file holds every line the statement has, not only the rows the table shows so far.
+    expect(lines.length - 1).toBeGreaterThanOrEqual(await rows.count());
     expect(lines[1]).toMatch(/^\d{4}-\d{2}-\d{2},.+,-?\d+\.\d{2},4\.20$/);
   });
 
   test('the rules in sight come from the tariff, and say whose account it is; no Team section', async ({
     page,
   }) => {
-    await page.goto(`${origin}/es/saldo/`);
+    await page.goto(`${origin}/es/saldo/consumo/`);
     const rules = page.locator('[data-saldo-rules]');
     await expect(rules).toContainText('Las reglas, a la vista');
-    await expect(rules).toContainText(/\d,\d{2}\s€ al día encendida y \d,\d{2}\s€ apagada/);
+    await expect(rules).toContainText(/\d,\d{2}\s€ al día encendido y \d,\d{2}\s€ apagado/);
     await expect(rules).toContainText(
       'Recargas de 10, 50 o 100 €. Sin suscripción: pagas lo que gastas',
     );
-    await expect(rules).toContainText('Con el saldo a cero, la sede se apaga y se guarda 90 días');
+    await expect(rules).toContainText('Con el saldo a cero, el mundo se apaga y se guarda 90 días');
     await expect(rules).toContainText(
       'Si la tarifa sube, la subida no empieza hasta 30 días después de anunciarse',
     );
@@ -267,6 +280,7 @@ test.describe('your own account at /saldo/', () => {
   test('in English too', async ({ page }) => {
     await page.goto(`${origin}/saldo/`);
     await expect(page.locator('[data-saldo-kpi="month"]')).toContainText('This month');
+    await page.goto(`${origin}/saldo/consumo/`);
     await expect(page.locator('[data-saldo-rules]')).toContainText('Rules in sight');
     await expect(page.locator('[data-saldo-lines] thead th').first()).toHaveText('Day (UTC)');
   });
@@ -293,12 +307,12 @@ test.describe('an organization at /panel/saldo/', () => {
     await expect(rules).not.toContainText('Es tu cuenta personal');
     await expect(page.locator('[data-saldo-team]')).toHaveCount(0);
     const link = page.locator('[data-saldo-members-link] a');
-    await expect(link).toHaveText('Miembros y roles');
-    await expect(link).toHaveAttribute('href', `/es/panel/miembros/?org=${NUMEN}`);
+    await expect(link).toHaveText('Gente');
+    await expect(link).toHaveAttribute('href', `/es/panel/gente/?org=${NUMEN}`);
     await expect(link).toHaveAttribute('data-metric', 'saldo-members-link');
   });
 
-  test('«Cada sede en el periodo» draws a bar per world next to the numeric table, real till figures', async ({
+  test('«Cada mundo en el periodo» draws a bar per world next to the numeric table, real till figures', async ({
     page,
   }) => {
     const TARUGO = 'acc_team_la_tarugo';
@@ -402,7 +416,7 @@ test.describe('on a phone and for everyone', () => {
   }
 
   for (const colorScheme of ['dark', 'light'] as const) {
-    test(`an Oracle entering an organization’s Saldo y consumo passes axe (${colorScheme})`, async ({
+    test(`an Oracle entering an organization’s Saldo passes axe (${colorScheme})`, async ({
       page,
       context,
     }) => {

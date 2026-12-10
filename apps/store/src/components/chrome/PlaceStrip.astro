@@ -28,6 +28,14 @@ const HOUSE = 'numen-games';
 const accounts = JSON.stringify(await communityOfAccount(REGISTER));
 // What each community is («Productora de eventos»), for the square's tooltip under its name.
 const kinds = JSON.stringify(Object.fromEntries(REGISTER.map((entry) => [entry.id, pick(entry.kind, locale)])));
+// The communities that have a logo wear it in their square, instead of their initials (2026-12-04).
+const logos = JSON.stringify(
+  Object.fromEntries(REGISTER.flatMap((entry) => (entry.logo === undefined ? [] : [[entry.id, entry.logo]]))),
+);
+// …on a light ground when the logo is drawn dark or in colour (`logoGround: light`).
+const logosLight = JSON.stringify(
+  REGISTER.filter((entry) => entry.logo !== undefined && entry.logoGround === 'light').map((entry) => entry.id),
+);
 const ui = APP_SHELL_UI[locale];
 const panelHref = localeHref(locale, '/panel/');
 ---
@@ -40,6 +48,8 @@ const panelHref = localeHref(locale, '/panel/');
   data-cover-href={localeHref(locale, '/communities/')}
   data-accounts={accounts}
   data-kinds={kinds}
+  data-logos={logos}
+  data-logos-light={logosLight}
   data-community={community ?? ''}
   data-house={HOUSE}
   data-folder-label={ui.strip.folder}
@@ -123,7 +133,11 @@ const panelHref = localeHref(locale, '/panel/');
 
   async function json(url: string): Promise<unknown> {
     const response = await fetch(url, { headers: { accept: 'application/json' } }).catch(() => null);
-    return response?.ok ? response.json() : null;
+    if (response === null) return null;
+    // The body is read even when the answer is a refusal, so the request ends (a page waiting for
+    // the network to settle would wait on an unread one).
+    const body: unknown = await response.json().catch(() => null);
+    return response.ok ? body : null;
   }
 
   /* The register is read with an Oracle's key from a metered route (the doorman allows 60 reads a
@@ -177,6 +191,8 @@ const panelHref = localeHref(locale, '/panel/');
     // community that founded the city.
     const isHouse = (square: Square): boolean => (square.community ?? accounts[square.account]) === house;
     const kinds = JSON.parse(strip?.dataset['kinds'] ?? '{}') as Record<string, string>;
+    const logos = JSON.parse(strip?.dataset['logos'] ?? '{}') as Record<string, string>;
+    const logosLight = new Set(JSON.parse(strip?.dataset['logosLight'] ?? '[]') as string[]);
     const byDefault = [...list.filter(isHouse), ...list.filter((square) => !isHouse(square))];
     defaults = byDefault.map((square) => square.account);
     for (const square of byDefault) {
@@ -194,7 +210,19 @@ const panelHref = localeHref(locale, '/panel/');
       name.className = 'tira-nombre';
       name.textContent = square.name;
       link.append(initials, name);
+      // The initials stay the square's mark (folders draw them); a logo, when there is one, covers them.
       link.dataset['mark'] = initials.textContent;
+      const logo = of === null ? undefined : logos[of];
+      if (logo !== undefined) {
+        const picture = document.createElement('img');
+        picture.src = logo;
+        picture.alt = '';
+        picture.decoding = 'async';
+        picture.draggable = false;
+        initials.replaceWith(picture);
+        link.classList.add('tira-logo');
+        if (of !== null && logosLight.has(of)) link.classList.add('tira-logo-claro');
+      }
       link.dataset['railTip'] = square.name;
       const kind = of === null ? undefined : kinds[of];
       if (kind) link.dataset['railTipSub'] = kind;

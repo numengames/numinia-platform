@@ -1,7 +1,7 @@
 ---
 /**
  * A community's 3D mark: the canvas its model turns in (`model:` in the
- * community's file, a GLB of the resources depot, reached through /api/media). Put it inside any round or square
+ * community's file, a GLB under /models/). Put it inside any round or square
  * box that is `position: relative`; it fills the box, transparent, and is
  * invisible until the model has drawn its first frame — the flat mark or
  * picture under it stays the whole page without JavaScript, WebGL or the file.
@@ -13,7 +13,7 @@
  * `:has(canvas[data-model-ready])`.
  */
 interface Props {
-  /** The GLB's same-origin address, e.g. `/api/media?src=…` (see lib/media-proxy.ts). */
+  /** The GLB's address, e.g. `/models/logo-khepri.glb`. */
   model: string;
 }
 

@@ -5,12 +5,18 @@
  * collapse toggle — folded, the rail keeps icons and tooltips (legacy LAP
  * pattern, redrawn with the Sistema). Open to Nomads (D16): no wall, ever.
  */
+import { HOUSE_COMMUNITIES_UI } from '../../i18n/house-communities';
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../chrome/Icon.astro';
-import { LAP_UI } from '../../i18n/lap';
+import { LAB_UI } from '../../i18n/lab';
 import { SERVERS_UI } from '../../i18n/servers';
+import { LAP_UI } from '../../i18n/lap';
 import { isUnderConstruction } from '../../lib/lap-sections';
+import { APP_SHELL_UI } from '../../i18n/app-shell';
+import { YOU_ITEMS, localeHref, signInHref } from '../../lib/app-nav';
+import { agendaEnds } from '../../lib/agenda';
+import { rituals } from '../communities/register';
 
 export type LapSection =
   | 'overview'
@@ -21,11 +27,19 @@ export type LapSection =
   | 'seasons'
   | 'stats'
   | 'settings'
+  | 'your-communities'
+  | 'agenda'
+  | 'worlds'
+  | 'balance'
+  | 'notices'
   | 'admin-assets'
   | 'admin-census'
-  | 'admin-worlds'
+  | 'admin-communities'
   | 'admin-servers'
-  | 'admin-prices';
+  | 'admin-lab'
+  | 'admin-worlds'
+  | 'admin-prices'
+  | 'admin-settings';
 
 interface Props {
   locale: SupportedLocale;
@@ -35,9 +49,11 @@ interface Props {
   /** Opt-out of the 85rem tool cap for views whose content demands the
       full canvas (today: the admin assets table). */
   fullCanvas?: boolean;
+  /** The page's own name when it sits inside a tab (an adventure): the trail's last step. */
+  crumb?: string | undefined;
 }
 
-const { locale, current, title, description, fullCanvas = false } = Astro.props;
+const { locale, current, title, description, fullCanvas = false, crumb } = Astro.props;
 const t = LAP_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 
@@ -52,9 +68,11 @@ type IconName =
   | 'gear'
   | 'package'
   | 'users'
+  | 'users-three'
   | 'planet'
-  | 'cloud'
-  | 'coins';
+  | 'coins'
+  | 'monitor'
+  | 'flask';
 const ITEMS: ReadonlyArray<{
   id: LapSection;
   href: string;
@@ -70,11 +88,33 @@ const ITEMS: ReadonlyArray<{
   { id: 'stats', href: `${prefix}/lap/stats/`, label: t.sections.stats, icon: 'chart-bar' },
   // No «Novedades» here (the Oracle, 2026-10-15): the updates have one door,
   // the version in the footer; /lap/updates/ redirects to /updates/.
-  { id: 'settings', href: `${prefix}/lap/settings/`, label: t.sections.settings, icon: 'gear' },
+  // No «Ajustes» either (2026-12-01): the settings live in the face's menu, the account's place.
 ];
+
+/** «Lo tuyo» (2026-12-01): what is yours lives in the L.A.P., not in the
+    face's menu — your communities, agenda, worlds and balance. The bell
+    stays beside the face; the loot is already a section above. */
+const ui = APP_SHELL_UI[locale];
+// The same order as the menu on a desk (2026-12-02): what is yours, then the account's two rooms.
+const YOURS = YOU_ITEMS.filter((item) => item.id !== 'notices' && item.id !== 'loot' && item.id !== 'balance');
+// When each upcoming encounter ends: the «Tu agenda» counter tells your RSVPs still ahead with it.
+const ends = JSON.stringify(agendaEnds(rituals(), new Date()));
 
 /** Management zone — signposted only when the session carries the rank; the
     data behind it is gated server-side, so this is signage, not the lock. */
+/** Which place of the strip this section belongs to (2026-12-01): the game
+    goes with the city, the house's rooms with Numen Games, the rest is yours. */
+const GAME_SECTIONS: readonly LapSection[] = ['character', 'codex', 'portals', 'loot', 'seasons', 'stats'];
+const place: 'city' | 'you' | 'org' = GAME_SECTIONS.includes(current)
+  ? 'city'
+  : current.startsWith('admin-')
+    ? 'org'
+    : 'you';
+const MINE = [
+  { id: 'overview' as const, href: `${prefix}/lap/`, label: t.sections.overview, icon: 'house' as const },
+];
+const NOTICES = YOU_ITEMS.find((item) => item.id === 'notices')!;
+
 const ADMIN: ReadonlyArray<{ id: LapSection; href: string; label: string; icon: IconName }> = [
   { id: 'admin-assets', href: `${prefix}/lap/admin/assets/`, label: t.admin.assets, icon: 'package' },
   { id: 'admin-census', href: `${prefix}/lap/admin/census/`, label: t.census.title, icon: 'users' },
@@ -83,19 +123,20 @@ const ADMIN: ReadonlyArray<{ id: LapSection; href: string; label: string; icon: 
 /** Oracle-only rooms inside the management zone (ADR-069): signposted only
     for the Oracle rank; the endpoint behind each one is the lock. */
 const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon: IconName }> = [
+  { id: 'admin-communities', href: `${prefix}/lap/admin/communities/`, label: HOUSE_COMMUNITIES_UI[locale].title, icon: 'users-three' },
+  { id: 'admin-servers', href: `${prefix}/lap/admin/servers/`, label: SERVERS_UI[locale].title, icon: 'monitor' },
   { id: 'admin-worlds', href: `${prefix}/lap/admin/worlds/`, label: t.worlds.title, icon: 'planet' },
-  // The machines and the worlds inside them, read only.
-  { id: 'admin-servers', href: `${prefix}/lap/admin/servers/`, label: SERVERS_UI[locale].title, icon: 'cloud' },
   // The till's tariff and the calculator behind it (MIS-184).
   { id: 'admin-prices', href: `${prefix}/lap/admin/prices/`, label: t.prices.title, icon: 'coins' },
+  { id: 'admin-lab', href: `${prefix}/lap/admin/lab/`, label: LAB_UI[locale].title, icon: 'flask' },
 ];
 ---
 
-<BaseLayout locale={locale} title={title} description={description} wide>
-  <div class="lap" data-lap-shell data-canvas={fullCanvas ? '' : undefined}>
+<BaseLayout locale={locale} title={title} description={description} wide place={place} crumb={crumb}>
+  <div class="lap" data-lap-shell data-place={place} data-canvas={fullCanvas ? '' : undefined}>
     <nav aria-label="LAP">
       <div class="cabecera">
-        <p class="etiqueta">LAP</p>
+        <p class="etiqueta">{place === 'org' ? ui.strip.house : <abbr title={t.lapExpansion}>L.A.P.</abbr>}</p>
           <button
           type="button"
           class="plegar"
@@ -108,72 +149,149 @@ const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon:
           <Icon name="caret-left" size={16} />
       </button>
       </div>
-      <ul id="lap-nav-items">
-        {
-          ITEMS.map((item) => {
-            const building = isUnderConstruction(item.id);
-            const here = item.id === current;
-            return (
-              <li data-row={item.id} data-here={here ? '' : undefined}>
-                <a
-                  href={item.href}
-                  data-section={item.id}
-                  data-building={building ? '' : undefined}
-                  aria-current={here ? 'page' : undefined}
-                  title={building ? `${item.label} · ${t.building.label}` : item.label}
-                  data-metric={`lap-nav-${item.id}`}
-                >
-                  <Icon name={item.icon} size={18} />
-                  <span class="texto">{item.label}</span>
-                  {building && (
-                    <span class="obra">
-                      <Icon name="crane-tower" size={14} />
-                      <span class="obra-texto">{t.building.label}</span>
-                    </span>
-                  )}
-                </a>
-              </li>
-            );
-          })
-        }
-      </ul>
-      <div class="gestion" data-admin-zone data-session-ranks="archon oracle" hidden>
-        <p class="etiqueta">{t.adminGroup}</p>
-        <ul>
-          {
-            ADMIN.map((item) => (
-              <li>
-                <a
-                  href={item.href}
-                  data-section={item.id}
-                  aria-current={item.id === current ? 'page' : undefined}
-                  title={item.label}
-                  data-metric={`lap-nav-${item.id}`}
-                >
-                  <Icon name={item.icon} size={18} />
-                  <span class="texto">{item.label}</span>
-                </a>
-              </li>
-            ))
-          }
-          {
-            ORACLE.map((item) => (
-              <li data-oracle-only data-session-ranks="oracle" hidden>
-                <a
-                  href={item.href}
-                  data-section={item.id}
-                  aria-current={item.id === current ? 'page' : undefined}
-                  title={item.label}
-                  data-metric={`lap-nav-${item.id}`}
-                >
-                  <Icon name={item.icon} size={18} />
-                  <span class="texto">{item.label}</span>
-                </a>
-              </li>
-            ))
-          }
-        </ul>
+      <div class="fuera" data-session-out>
+        <a href={signInHref(locale, Astro.url.pathname.replace(/^\/(es|ja|ko|pt-br)(?=\/)/, ''))} class="entrar" data-metric="lap-nav-sign-in">
+          <Icon name="user-circle" size={18} use />
+          <span class="texto">{ui.enter}</span>
+        </a>
       </div>
+      {
+        place === 'city' && (
+          <ul id="lap-nav-items" data-session-in hidden>
+            {ITEMS.map((item) => {
+              const building = isUnderConstruction(item.id);
+              const here = item.id === current;
+              return (
+                <li data-row={item.id} data-here={here ? '' : undefined}>
+                  <a
+                    href={item.href}
+                    data-section={item.id}
+                    data-building={building ? '' : undefined}
+                    aria-current={here ? 'page' : undefined}
+                    title={building ? `${item.label} · ${t.building.label}` : item.label}
+                    data-metric={`lap-nav-${item.id}`}
+                  >
+                    <Icon name={item.icon} size={18} />
+                    <span class="texto">{item.label}</span>
+                    {building && (
+                      <span class="obra">
+                        <Icon name="crane-tower" size={14} />
+                        <span class="obra-texto">{t.building.label}</span>
+                      </span>
+                    )}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        )
+      }
+      {
+        place === 'you' && (
+          <div id="lap-nav-items" class="tuyo-menu" data-session-in hidden>
+            <ul>
+              {MINE.map((item) => (
+                <li data-here={item.id === current ? '' : undefined}>
+                  <a href={item.href} aria-current={item.id === current ? 'page' : undefined} data-metric="lap-nav-overview">
+                    <Icon name={item.icon} size={18} />
+                    <span class="texto">{item.label}</span>
+                  </a>
+                </li>
+              ))}
+              <li data-here={current === 'notices' ? '' : undefined}>
+                <a
+                  href={localeHref(locale, NOTICES.path)}
+                  aria-current={current === 'notices' ? 'page' : undefined}
+                  data-metric="lap-nav-notices"
+                >
+                  <Icon name="bell" size={18} use />
+                  <span class="texto">{ui.you.notices}</span>
+                </a>
+              </li>
+              {YOURS.map((item) => (
+                <li data-here={item.id === current ? '' : undefined}>
+                  <a
+                    href={localeHref(locale, item.path)}
+                    data-section={item.id}
+                    aria-current={item.id === current ? 'page' : undefined}
+                    title={ui.you[item.id]}
+                    data-metric={`lap-nav-${item.id}`}
+                  >
+                    <Icon name={item.icon} size={18} use />
+                    <span class="texto">{ui.you[item.id]}</span>
+                    {item.id === 'agenda' && (
+                      <span class="cuenta mono" data-you-count="agenda" data-ritual-ends={ends} hidden />
+                    )}
+                    {item.id === 'worlds' && <span class="cuenta mono" data-you-count="worlds" hidden />}
+                    {item.id === 'your-communities' && <span class="cuenta mono" data-you-count="communities" hidden />}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div class="tuyo">
+              <p class="etiqueta">{ui.strip.account}</p>
+              <ul>
+                <li data-here={current === 'balance' ? '' : undefined}>
+                  <a
+                    href={`${prefix}/saldo/`}
+                    aria-current={current === 'balance' ? 'page' : undefined}
+                    data-metric="lap-nav-balance"
+                  >
+                    <Icon name="coins" size={18} />
+                    <span class="texto">{ui.you.balance}</span>
+                  </a>
+                </li>
+                <li data-here={current === 'settings' ? '' : undefined}>
+                  <a
+                    href={`${prefix}/lap/settings/`}
+                    aria-current={current === 'settings' ? 'page' : undefined}
+                    data-metric="lap-nav-settings"
+                  >
+                    <Icon name="gear" size={18} />
+                    <span class="texto">{t.sections.settings}</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        )
+      }
+      {
+        place === 'org' && (
+          <div id="lap-nav-items" class="gestion-menu" data-admin-zone data-session-ranks="archon oracle" hidden>
+            <ul>
+              {ADMIN.map((item) => (
+                <li>
+                  <a
+                    href={item.href}
+                    data-section={item.id}
+                    aria-current={item.id === current ? 'page' : undefined}
+                    title={item.label}
+                    data-metric={`lap-nav-${item.id}`}
+                  >
+                    <Icon name={item.icon} size={18} />
+                    <span class="texto">{item.label}</span>
+                  </a>
+                </li>
+              ))}
+              {ORACLE.map((item) => (
+                <li data-oracle-only data-session-ranks="oracle" hidden>
+                  <a
+                    href={item.href}
+                    data-section={item.id}
+                    aria-current={item.id === current ? 'page' : undefined}
+                    title={item.label}
+                    data-metric={`lap-nav-${item.id}`}
+                  >
+                    <Icon name={item.icon} size={18} />
+                    <span class="texto">{item.label}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
     </nav>
     <div class="contenido">
       <slot />
@@ -267,6 +385,10 @@ const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon:
   .etiqueta {
     margin: 0;
   }
+  .etiqueta abbr {
+    text-decoration: none;
+    cursor: help;
+  }
   .plegar {
     display: inline-flex;
     align-items: center;
@@ -351,6 +473,10 @@ const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon:
   /* Mobile: the sidebar becomes a horizontal scrollable rail — thumb-first,
      44px touch targets, no fold button (nothing to fold). */
   @media (max-width: 49.99rem) {
+    /* The platform's rooms wear the place's strip under the header (PlaceTabs): no second rail. */
+    .lap[data-place='org'] > nav {
+      display: none;
+    }
     nav {
       position: sticky;
       top: 0;
@@ -421,13 +547,48 @@ const ORACLE: ReadonlyArray<{ id: LapSection; href: string; label: string; icon:
       display: none;
     }
   }
+  .tuyo,
   .gestion {
     margin-top: var(--s4);
     padding-top: var(--s3);
     border-top: 1px solid var(--linea);
   }
+  .tuyo[hidden] {
+    display: none;
+  }
+  /* The game's pages: the city's rail (beside the strip) is their menu;
+     only a phone upright, which has no rails, keeps this one. */
+  @media not ((max-width: 767px) and (min-height: 541px)) {
+    .lap,
+    :global(html[data-lap-nav='plegado']) .lap {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .lap > nav {
+      display: none;
+    }
+  }
+  .tuyo-menu[hidden],
+  .gestion-menu[hidden],
+  .lap li[hidden],
+  #lap-nav-items[hidden],
+  .fuera[hidden] {
+    display: none;
+  }
+  .fuera .entrar {
+    color: var(--enlace);
+    font-weight: 500;
+  }
+  .tuyo .etiqueta,
   .gestion .etiqueta {
     margin: 0 0 var(--s2) var(--s2);
+  }
+  .cuenta {
+    margin-left: auto;
+    color: var(--texto-3);
+    font-size: 0.8rem;
+  }
+  .cuenta[hidden] {
+    display: none;
   }
   /* Sections the citizen hid in Settings, or that a first visit finds off
      (never the current one). The whole row goes, so the rail keeps its

@@ -2,7 +2,7 @@
  * «Tus comunidades» (/belong/) in a real browser against the built site: it
  * is the communities' list opened on «Tuyas» — the same bar, the same cards —
  * with only yours in sight, each with a strip under it: a community you
- * lead («Superadministrador», the way to its panel), one you are in
+ * lead («La llevas», the way to its panel), one you are in
  * («Miembro») and one you follow («La sigues», and a way to stop). On the
  * public list the «Todas | Tuyas» switch shows only with a session, yours
  * are marked and go first. Signed out the page is the door; axe clean; a
@@ -160,14 +160,17 @@ test.describe('signed in', () => {
       '/es/communities/',
     );
     await expect(bar.locator('[data-view-switch]')).toBeVisible();
+    // Drawn as cards a community of yours keeps no strip (managing and following sit on its own
+    // page); drawn as rows the strip closes the row. The strips are read in the rows.
+    await bar.locator('[data-view-switch] [data-view="list"]').click();
 
-    // A community you lead: Numen Games, Superadministrador, and the way to its panel.
+    // A community you lead: Numen Games, «La llevas», and the way to its panel.
     const leading = page.locator(cell('admin'));
     await expect(leading).toHaveCount(1);
     await expect(leading.locator('h3')).toHaveText('Numen Games');
     await expect(leading.locator('a.tarjeta')).toHaveAttribute('href', `/es/communities/${NUMEN}/`);
-    await expect(leading.locator('.papel')).toHaveText('Superadministrador');
-    await expect(leading.locator('[data-metric="belong-panel"]')).toHaveAttribute(
+    await expect(leading.locator('.papel')).toHaveText('La llevas');
+    await expect(leading.locator('[data-metric="own-community-manage"]')).toHaveAttribute(
       'href',
       '/es/panel/?org=acc_t_2e2dd18c880ba974da1512dc7cde2431',
     );
@@ -178,7 +181,7 @@ test.describe('signed in', () => {
     await expect(belonging).toHaveCount(1);
     await expect(belonging.locator('h3')).toHaveText('Active Inference Institute');
     await expect(belonging.locator('.papel')).toHaveText('Miembro');
-    await expect(belonging.locator('a[data-metric="belong-panel"]')).toHaveCount(0);
+    await expect(belonging.locator('a[data-metric="own-community-manage"]')).toHaveCount(0);
 
     // One you follow: MERGE, and a way to stop following it.
     const followed = page.locator(cell('follow'));
@@ -188,7 +191,7 @@ test.describe('signed in', () => {
       `/es/communities/${MERGE}/`,
     );
     await expect(followed.locator('.papel')).toHaveText('La sigues');
-    await expect(followed.locator('[data-metric="belong-unfollow"]')).toBeVisible();
+    await expect(followed.locator('[data-metric="own-community-unfollow"]')).toBeVisible();
 
     // Only yours are in sight, and the count line has nothing to say about the city.
     await expect(page.locator('#communities [data-search]:visible')).toHaveCount(3);
@@ -209,7 +212,8 @@ test.describe('signed in', () => {
     await page.goto(belongPage());
     const followed = page.locator(cell('follow'));
     await expect(followed).toHaveCount(1);
-    await followed.locator('[data-metric="belong-unfollow"]').click();
+    await page.locator('[data-view-switch] [data-view="list"]').click();
+    await followed.locator('[data-metric="own-community-unfollow"]').click();
     await expect(followed).toHaveCount(0);
     const after = await page.request.get(`${origin}/api/follow`);
     expect(JSON.stringify(await after.json())).not.toContain(MERGE);
@@ -259,10 +263,10 @@ test.describe('signed in', () => {
   test('speaks every language', async ({ page, context }) => {
     await signIn(context, PABLO);
     for (const [prefix, title, role, mine] of [
-      ['', 'Your communities', 'Holder', 'Yours'],
-      ['/ja', 'あなたのコミュニティ', '名義人', 'あなたの'],
-      ['/ko', '내 커뮤니티', '명의자', '내 것'],
-      ['/pt-br', 'Suas comunidades', 'Titular', 'Suas'],
+      ['', 'Your communities', 'You run it', 'Yours'],
+      ['/ja', 'あなたのコミュニティ', '運営', 'あなたの'],
+      ['/ko', '내 커뮤니티', '운영 중', '내 것'],
+      ['/pt-br', 'Suas comunidades', 'Você conduz', 'Suas'],
     ] as const) {
       await page.goto(belongPage(prefix));
       await expect(page.locator('h1')).toHaveText(title);

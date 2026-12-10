@@ -253,12 +253,14 @@ describe('a card over the register', () => {
       visibility: 'house',
       operator: undefined,
       image: undefined,
+      model: undefined,
       weekly: [],
-      worlds: [],
       sede: undefined,
+      worlds: [],
       homeInProgress: false,
       home: undefined,
       archive: undefined,
+      archiveItems: [],
       people: undefined,
       team: undefined,
     });
@@ -333,7 +335,7 @@ describe('GET /api/admin/community-cards', () => {
       places: { id: string; label: string }[];
       communities: Record<string, unknown>[];
     };
-    expect(read.places).toHaveLength(8);
+    expect(read.places).toHaveLength(9);
     expect(read.places[0]).toEqual({ id: 'madrid', label: 'Madrid, España' });
     expect(read.communities).toEqual([
       {

@@ -36,9 +36,11 @@ export const STORED_KEYS = [
   'numinia_session',
   'numinia-lang',
   'numinia-modo',
+  // The archive's narrative dial (numinia.org's own key, 2026-12-04): which of
+  // its three moons the reader chose in a community's Archivo.
+  'numinia-narrative',
   'numinia-lap-nav',
   'numinia-lap-hidden',
-  'numinia-codex-modo',
   'numinia-codex-tam',
   'numinia-codex-marca',
   'numinia-codex-ritmo',

@@ -3,7 +3,9 @@
  * legacy reader: the real v0.6.0 manual arrives via `npm run lore:fetch`
  * into the gitignored .lore/ directory; hermetic/CI builds use the committed
  * synthetic fixture. Both are bundle-embedded (Workers have no node:fs).
- * DATA_SOURCE=fixture forces the fixture even when the real corpus exists.
+ * DATA_SOURCE=fixture forces the fixture even when the real corpus exists —
+ * unless CODEX_SOURCE=lore asks for the fetched book all the same (a local
+ * desk on fixture people and worlds that still reads the real chapters).
  *
  * Two editions: the Spanish original (.lore/manual-v0_6_0.md) and the
  * English one (.lore/manual-v0_6_0.en.md). numinia.com reads the English on
@@ -34,7 +36,10 @@ const realManual = Object.values(loreFiles)[0];
 const fixtureManual = Object.values(fixtureFiles)[0];
 // Direct property read on purpose (see src/lib/env.ts): bundlers replace
 // `process.env.DATA_SOURCE`, which keeps this Worker-safe.
-const resolved = (process.env.DATA_SOURCE === 'fixture' ? undefined : realManual) ?? fixtureManual;
+/** The fixture is forced: hermetic data, and nobody asked for the real book. */
+export const codexFixtureForced: boolean =
+  process.env.DATA_SOURCE === 'fixture' && process.env.CODEX_SOURCE !== 'lore';
+const resolved = (codexFixtureForced ? undefined : realManual) ?? fixtureManual;
 if (resolved === undefined) {
   // Fail closed and loud: the fixture is committed, so this only fires if
   // the repo itself is broken — never silently render an empty Códex.
@@ -42,8 +47,7 @@ if (resolved === undefined) {
 }
 const codexRaw: string = resolved;
 const realManualEn = Object.values(loreFilesEn)[0];
-const codexRawEn: string =
-  (process.env.DATA_SOURCE === 'fixture' ? undefined : realManualEn) ?? codexRaw;
+const codexRawEn: string = (codexFixtureForced ? undefined : realManualEn) ?? codexRaw;
 
 /** The manual's language: the Spanish original or the English edition. */
 export type CodexLang = 'es' | 'en';

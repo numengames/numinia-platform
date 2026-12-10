@@ -46,9 +46,10 @@ const bazaar = BAZAAR_ITEM;
       )
     }
     <a
-      href={localeHref(locale, SEARCH_PATH)}
+      href={`${localeHref(locale, SEARCH_PATH)}#q`}
       class="icono-btn"
       aria-label={ui.search}
+      data-search-open
       data-metric="phone-search"
     >
       <Icon name="magnifying-glass" size={22} use />

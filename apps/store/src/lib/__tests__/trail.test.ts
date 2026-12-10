@@ -9,11 +9,11 @@ import { trailOf } from '../trail';
 const view = (path: string) => placeOf('es', path);
 
 describe('a page inside a tab', () => {
-  it("links a community's place to its cover and the tab to where its worlds are", () => {
-    const v = { ...view('/communities/trgcon/'), current: 'worlds' };
+  it("links a community's place to its cover and the tab to THAT community's tab", () => {
+    const v = view('/communities/trgcon/mundos/');
     expect(trailOf('es', v, 'TRGCON', 'Trgcon')).toEqual({
       place: { label: 'TRGCON', href: '/es/communities/trgcon/' },
-      tab: { label: 'Mundos', href: '/es/mundos/' },
+      tab: { label: 'Mundos', href: '/es/communities/trgcon/mundos/' },
       current: 'Trgcon',
     });
   });
@@ -38,7 +38,7 @@ describe('a page inside a tab', () => {
   it("draws the platform's place and tab", () => {
     const v = view('/lap/admin/assets/');
     expect(trailOf('es', v, placeName('es', v, null), 'Una pieza')).toMatchObject({
-      place: { label: 'Numinia', href: '/es/lap/admin/census/' },
+      place: { label: 'Numinia', href: '/es/lap/admin/communities/' },
       tab: { label: 'Assets', href: '/es/lap/admin/assets/' },
     });
   });

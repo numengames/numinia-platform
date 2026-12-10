@@ -73,7 +73,13 @@ const rules = parseHeaders(headersFile);
 const global = rules.find((r) => r.path === '/*');
 
 const LOCALES = ['', '/es', '/ja', '/ko', '/pt-br'];
-const SESSION_STEMS = ['/lap/session', '/lap/admin/worlds', '/panel/roles', '/panel/miembros'];
+const SESSION_STEMS = [
+  '/lap/session',
+  '/lap/admin/worlds',
+  '/lap/admin/lab',
+  '/panel/roles',
+  '/panel/miembros',
+];
 const EXPECTED_RELAXED = LOCALES.flatMap((l) => SESSION_STEMS.map((s) => `${l}${s}/*`));
 // A retired page (MIS-078) whose rule outlived it. Harmless — no page answers
 // there — but stale; remove it in a later pull request and drop it from here.
@@ -129,6 +135,6 @@ describe('CSP: middleware.ts and public/_headers say the same', () => {
   });
 
   it('the middleware recognises the same page stems as _headers relaxes', () => {
-    expect(middleware).toContain('lap\\/(session|admin\\/worlds)|panel\\/(miembros|roles)');
+    expect(middleware).toContain('lap\\/(session|admin\\/(worlds|lab))|panel\\/(miembros|roles)');
   });
 });

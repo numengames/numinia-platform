@@ -2987,73 +2987,156 @@
   border-color: var(--rojo, #b3261e);
 }
 
-/* ---- «La portada de la comunidad» (Ajustes › General, 2026-12-04) ---- */
-.cara-vista {
-  display: flex;
+/* One skeleton (2026-12-01): the place's menu beside the strip is the panel's
+   menu; only a phone upright, which has no rails, keeps this one. */
+@media not ((max-width: 767px) and (min-height: 541px)) {
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: 'contenido';
+  }
+  .panel .panel-cambia {
+    display: none;
+  }
+}
+/* A phone upright wears the community's strip under the header (PlaceTabs): the panel's own
+   list is gone everywhere, and its switcher stays only where there is another to switch to. */
+.panel .panel-riel,
+.panel .panel-cambia:not(:has(select)) {
+  display: none;
+}
+
+/* «Gente»: the people of a community under the bar every list of the site wears — the
+   search box, one filter with its groups, the grid and the list — and a card a person. */
+.gente-lista .lista-barra .vista button {
+  display: inline-flex;
   align-items: center;
-  gap: var(--s4);
-  min-width: 0;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: var(--texto-2);
+  font: 400 0.85rem var(--sans);
+  cursor: pointer;
 }
-.cara-bola {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 88px;
-  aspect-ratio: 1 / 1;
-  overflow: hidden;
-  color: #fff;
-  background: var(--elevada);
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ambar) 30%, transparent);
-}
-.cara-bola::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  box-shadow:
-    inset -8px -10px 20px rgba(0, 0, 0, 0.55),
-    inset 4px 5px 10px rgba(255, 236, 200, 0.16);
-  pointer-events: none;
-}
-.cara-bola.con-logo {
-  background: #14110f;
-}
-.cara-bola img {
-  position: absolute;
-  inset: 18%;
-  width: 64%;
-  height: 64%;
-  object-fit: contain;
-}
-.cara-bola b {
-  font-size: 1.5rem;
-}
-.cara-vista-texto {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.cara-vista-texto > span:not(.cara-hace) {
-  color: var(--texto-3);
-  font-size: 0.875rem;
-}
-.cara-hace {
+.gente-lista .lista-barra .vista button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--enlace) 14%, transparent);
   color: var(--texto);
 }
-.cara-logo-bloque {
+.gente-lista .filtro-opciones button {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--s3);
+  border: 1px solid transparent;
+  border-radius: var(--radio-control);
+  background: none;
+  color: var(--texto);
+  font: 400 0.95rem var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.gente-lista .filtro-opciones button:hover,
+.gente-lista .filtro-opciones button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--enlace) 12%, transparent);
+}
+.gente-lista .filtro-grupo {
+  margin: var(--s2) var(--s3) 2px;
+  color: var(--texto-2);
+  font-size: 0.75rem;
+}
+.gente-lista .filtro-grupo:not(:first-child) {
+  padding-top: var(--s2);
+  border-top: 1px solid var(--linea);
+}
+.gente-lista .lista-cuenta {
+  margin: 0 0 var(--s3);
+  color: var(--texto-2);
+  font-size: 0.875rem;
+}
+.gente-lista .gente-anadir {
+  margin-bottom: var(--s4);
+}
+.gente-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gente-rejilla > li {
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  gap: var(--s2);
+  min-width: 0;
+  padding: var(--s4);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-marco);
+  background: var(--superficie);
 }
-.cara-logo {
+.gente-rejilla-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-width: 0;
+}
+.gente-rejilla-marcas {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s2) var(--s3);
+  gap: var(--s2);
+  min-height: 26px;
+  margin: 0;
+}
+.gente-rejilla [data-rank]:not(.gente-tenue) {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--linea-f);
+  border-radius: 999px;
+  color: var(--texto-2);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.gente-rejilla-desde {
+  display: flex;
+  justify-content: space-between;
+  margin: auto 0 0;
+  padding-top: var(--s2);
+  color: var(--texto-2);
+  font-size: 0.875rem;
+}
+.gente-rejilla .gente-detalle {
+  padding-top: var(--s2);
+  border-top: 1px solid var(--linea);
+}
+.gente-lista .gente-tabla th .lista-orden {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.gente-lista .gente-tabla th[aria-sort] .lista-orden,
+.gente-lista .gente-tabla th .lista-orden:hover {
+  color: var(--texto);
+  text-decoration: underline;
+}
+@media (max-width: 40rem) {
+  .gente-lista .lista-barra .vista {
+    margin-left: 0;
+  }
+  .gente-lista .lista-barra > .btn {
+    flex: 1 1 100%;
+  }
 }
 
 /* «Ajustes»: its parts as tabs — one line under the title, scrolled sideways on a phone. */
@@ -3132,11 +3215,11 @@
 .resumen-hacer .btn {
   text-decoration: none;
 }
-/* The Summary's four figures: one row where the screen has room for it. Beside the strip, the
-   place's menu and the panel's own rail a 1280px laptop leaves the page ~608px, so a figure may
-   be as narrow as 130px (its text wraps) before the row breaks. */
+/* The Summary's four figures: one row where the screen has room for it. A desktop at 1280 px
+   leaves the panel 880 px beside the strip and the menu: four columns of 200 px and their gaps
+   fit it (at 210 px they did not, by 8 px, and the fourth figure fell to a second row). */
 [data-face='summary'] .saldo-resumen {
-  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
 }
 /* The community's name is the crumb's and the switcher's: over the title only a reader hears it. */
 .panel-titulo [data-org-name] {
@@ -3148,75 +3231,96 @@
   white-space: nowrap;
 }
 
-/* «Gente»: the people of a community under the bar of a list — the search box, one filter with
-   its groups, the grid and the list — and a card a person. The bar itself is the shared one
-   (styles/list-bar.css); only what is the people's own is written here. */
-.gente-lista .lista-cuenta {
-  margin: 0 0 var(--s3);
-  color: var(--texto-2);
-  font-size: 0.875rem;
+/* The lists of the management under the common bar: «Encuentros» and «Mundos» share «Gente»'s. */
+.encuentros.gente-lista,
+.sedes.gente-lista {
+  gap: 0;
 }
-.gente-lista .gente-anadir {
-  margin-bottom: var(--s4);
+.gente-lista .lista-barra > a.btn {
+  text-decoration: none;
 }
-.gente-rejilla {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
-  gap: var(--s4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.encuentros-estado {
+  align-self: flex-start;
+  margin-top: var(--s1);
 }
-.gente-rejilla > li {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
-  min-width: 0;
-  padding: var(--s4);
-  border: 1px solid var(--linea);
-  border-radius: var(--radio-marco);
-  background: var(--superficie);
+.gente-lista .gente-tabla .btn-sm {
+  text-decoration: none;
+  white-space: nowrap;
 }
-.gente-rejilla-cabeza {
+.gente-lista .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- «La portada de la comunidad» (Ajustes › General, 2026-12-04) ---- */
+.cara-vista {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s2);
+  gap: var(--s4);
   min-width: 0;
 }
-.gente-rejilla-marcas {
+.cara-bola {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 88px;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  color: #fff;
+  background: var(--elevada);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ambar) 30%, transparent);
+}
+.cara-bola::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    inset -8px -10px 20px rgba(0, 0, 0, 0.55),
+    inset 4px 5px 10px rgba(255, 236, 200, 0.16);
+  pointer-events: none;
+}
+.cara-bola.con-logo {
+  background: #14110f;
+}
+.cara-bola img {
+  position: absolute;
+  inset: 18%;
+  width: 64%;
+  height: 64%;
+  object-fit: contain;
+}
+.cara-bola b {
+  font-size: 1.5rem;
+}
+.cara-vista-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cara-vista-texto > span:not(.cara-hace) {
+  color: var(--texto-3);
+  font-size: 0.875rem;
+}
+.cara-hace {
+  color: var(--texto);
+}
+.cara-logo-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.cara-logo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s2);
-  min-height: 26px;
-  margin: 0;
-}
-.gente-rejilla [data-rank]:not(.gente-tenue) {
-  display: inline-block;
-  padding: 2px 8px;
-  border: 1px solid var(--linea-f);
-  border-radius: 999px;
-  color: var(--texto-2);
-  font-family: var(--mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.gente-rejilla-desde {
-  display: flex;
-  justify-content: space-between;
-  margin: auto 0 0;
-  padding-top: var(--s2);
-  color: var(--texto-2);
-  font-size: 0.875rem;
-}
-.gente-rejilla .gente-detalle {
-  padding-top: var(--s2);
-  border-top: 1px solid var(--linea);
-}
-@media (max-width: 40rem) {
-  .gente-lista .lista-barra > .btn {
-    flex: 1 1 100%;
-  }
+  gap: var(--s2) var(--s3);
 }

@@ -2834,6 +2834,15 @@
       ],
       "lines": []
     }
+    ,{
+      "id": "acc_t_5e256854e4bd0fe5f8820971f9d8a888",
+      "name": "TRGCON",
+      "createdDaysAgo": 10,
+      "members": [
+        { "wallet": "0x98c9c09392daf0a9dc9b6b2bbad8874393bf6e1f", "role": "admin", "addedDaysAgo": 10 }
+      ],
+      "lines": []
+    }
   ],
   "profiles": [
     {
@@ -2844,6 +2853,11 @@
     {
       "wallet": "0x00000000000000000000000000000000000000b2",
       "name": "Marco Ibáñez",
+      "avatar": null
+    },
+    {
+      "wallet": "0x98c9c09392daf0a9dc9b6b2bbad8874393bf6e1f",
+      "name": "Admin de TRGCON (prueba)",
       "avatar": null
     }
   ],

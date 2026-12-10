@@ -1,0 +1,201 @@
+---
+/**
+ * «Inventario» of a community (was «Hardware»): everything it has, by family —
+ * technology, furniture and textiles, installations, appliances, tools — with the
+ * care each thing needs, and what is still to buy. One list, the city's
+ * (CasaLista); each figure is a filter, the families first. A member adds things
+ * here; they are written to the community's own file on this machine, never uploaded.
+ */
+import type { Community } from '../../lib/communities';
+import { txt, type HouseData } from '../../lib/house-data';
+import {
+  ESTADO_CUIDADO,
+  FAMILIAS,
+  cuidadosDe,
+  estadoFecha,
+  familia,
+  familiaDe,
+  hoyIso,
+  peorEstado,
+  proximaDe,
+  renovacionesDe,
+  type EstadoCuidado,
+} from '../../lib/inventario';
+import { cuenta, slug } from './casa-lista';
+import { piezasDe, type Pieza } from './casa-hardware';
+import CasaAlta from './CasaAlta.astro';
+import CasaLista, { type CasaItem } from './CasaLista.astro';
+import CasaPage from './CasaPage.astro';
+import { tonoEstado, tonoHex, tonoPrioridad, type Tono } from './tonos';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+  /** The community has its own file on this machine: its members may add to it. */
+  escribible?: boolean;
+}
+
+const { community, house, escribible = false } = Astro.props;
+const base = `/es/communities/${community.id}/inventario/`;
+const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const coste = (c: Record<string, unknown>): number | null => (typeof c['coste'] === 'number' ? c['coste'] : null);
+const pendientes = house.compras.filter((c) => !/comprad|hecho|lleg/i.test(txt(c, 'estado')));
+const total = pendientes.reduce((sum, c) => sum + (coste(c) ?? 0), 0);
+const specs = (row: Record<string, unknown>): readonly [string, string][] =>
+  Array.isArray(row['specs']) ? (row['specs'] as [string, string][]) : [];
+const ocre: Tono = 'ocre';
+const hoy = hoyIso();
+const TONO_CUIDADO: Readonly<Record<EstadoCuidado, Tono>> = {
+  vencido: 'terracota',
+  pronto: 'ocre',
+  'al-dia': 'salvia',
+  'sin-fecha': 'azul',
+};
+
+const piezas = piezasDe(house);
+/** The thing's own fields: a machine's inventory line when it has one. */
+const propia = (p: Pieza) => p.inventario ?? p.row;
+/** Its care and renewals, as one state: the worst date it has. */
+const cuidadoDe = (p: Pieza): EstadoCuidado | null => {
+  const row = propia(p);
+  return peorEstado([
+    ...cuidadosDe(row).map((c) => estadoFecha(proximaDe(c), hoy)),
+    ...renovacionesDe(row).map((r) => estadoFecha(r.fecha, hoy)),
+  ]);
+};
+
+const items: CasaItem[] = piezas.map((p, i) => {
+  const href = `${base}${p.id}/`;
+  if (p.clase === 'compra') {
+    const c = p.row;
+    const precio = coste(c);
+    return {
+      id: `c${i}`,
+      href,
+      kind: 'Por comprar',
+      name: p.name,
+      icon: 'coins' as const,
+      fact: precio === null ? 'sin precio' : euros.format(precio),
+      text: [txt(c, 'para'), txt(c, 'nota')].filter(Boolean).join(' '),
+      mark: { label: txt(c, 'estado') || '—', tono: tonoEstado(txt(c, 'estado')) },
+      chips: txt(c, 'prioridad') ? [{ label: txt(c, 'prioridad'), tono: tonoPrioridad(txt(c, 'prioridad')) }] : [],
+      f: {
+        clase: 'compra',
+        familia: 'tecnologia',
+        estado: slug(txt(c, 'estado') || '—'),
+        cuidado: 'ninguno',
+        prioridad: slug(txt(c, 'prioridad') || '—'),
+      },
+      sort: precio === null ? {} : { fact: precio },
+    };
+  }
+  const row = propia(p);
+  const fam = familia(familiaDe(row));
+  const estadoC = cuidadoDe(p);
+  const nCuidados = cuidadosDe(row).length;
+  const cuidadoChip =
+    estadoC && estadoC !== 'al-dia'
+      ? [{ label: estadoC === 'sin-fecha' ? 'cuidado sin fecha' : ESTADO_CUIDADO[estadoC], tono: TONO_CUIDADO[estadoC] }]
+      : nCuidados > 0
+        ? [{ label: `${nCuidados} ${nCuidados === 1 ? 'cuidado' : 'cuidados'} al día`, tono: TONO_CUIDADO['al-dia'] }]
+        : [];
+  if (p.clase === 'maquina') {
+    const m = p.row;
+    return {
+      id: `m${i}`,
+      href,
+      kind: `${fam.label} · máquina con nombre`,
+      name: p.name,
+      icon: 'desktop' as const,
+      fact: txt(m, 'pieza'),
+      text: [txt(m, 'rol'), specs(m).map(([k, v]) => `${k}: ${v}`).join(' · '), txt(m, 'nota')].filter(Boolean).join('. '),
+      mark: { label: txt(m, 'estado'), tono: tonoEstado(txt(m, 'estado')) },
+      chips: [
+        { label: txt(m, 'rol').split(/[.,·]/)[0] ?? '', tono: tonoHex(txt(m, 'color')) },
+        ...cuidadoChip,
+        ...(m['ver'] !== true ? [{ label: 'por completar', tono: ocre }] : []),
+      ],
+      f: {
+        clase: 'maquina',
+        familia: fam.id,
+        zona: slug(txt(p.inventario ?? {}, 'zona') || '—'),
+        estado: slug(txt(m, 'estado') || '—'),
+        cuidado: estadoC ?? 'ninguno',
+      },
+    };
+  }
+  return {
+    id: `a${i}`,
+    href,
+    kind: `${fam.label} · ${txt(row, 'zona') || 'sin zona'}`,
+    name: p.name,
+    icon: fam.icon,
+    fact: txt(row, 'modelo'),
+    text: [txt(row, 'papel'), txt(row, 'nota')].filter(Boolean).join(' '),
+    mark: { label: txt(row, 'estado') || '—', tono: tonoEstado(txt(row, 'estado')) },
+    chips: [{ label: txt(row, 'zona') || 'sin zona' }, ...cuidadoChip],
+    f: {
+      clase: 'objeto',
+      familia: fam.id,
+      zona: slug(txt(row, 'zona') || '—'),
+      estado: slug(txt(row, 'estado') || '—'),
+      cuidado: estadoC ?? 'ninguno',
+    },
+  };
+});
+
+const cosas = items.filter((i) => i.f['clase'] !== 'compra');
+const porFamilia = (id: string) => cosas.filter((i) => i.f['familia'] === id).length;
+const porCuidado = (e: string) => cosas.filter((i) => i.f['cuidado'] === e).length;
+const familias = FAMILIAS.filter((f) => f.id !== 'otros' || porFamilia('otros') > 0);
+const zonas = piezas.filter((p) => p.clase !== 'compra').map((p) => txt(p.inventario ?? p.row, 'zona'));
+
+const grupos = [
+  { id: 'familia', label: 'Familia', opciones: familias.map((f) => ({ valor: f.id, label: f.label, n: porFamilia(f.id) })) },
+  {
+    id: 'cuidado',
+    label: 'Cuidados',
+    opciones: [
+      { valor: 'vencido', label: 'Toca ya', n: porCuidado('vencido') },
+      { valor: 'pronto', label: 'Toca en 30 días', n: porCuidado('pronto') },
+      { valor: 'al-dia', label: 'Al día', n: porCuidado('al-dia') },
+      { valor: 'sin-fecha', label: 'Sin fecha', n: porCuidado('sin-fecha') },
+      { valor: 'ninguno', label: 'Sin cuidados apuntados', n: porCuidado('ninguno') },
+    ].filter((o) => o.n > 0),
+  },
+  {
+    id: 'clase',
+    label: 'Qué es',
+    opciones: [
+      { valor: 'maquina', label: 'Máquinas con nombre', n: house.panteon.length },
+      { valor: 'objeto', label: 'Cosas de la casa', n: cosas.length - house.panteon.length },
+      { valor: 'compra', label: 'Por comprar', n: house.compras.length },
+    ].filter((o) => o.n > 0),
+  },
+  { id: 'zona', label: 'Zona', opciones: cuenta(zonas, (z) => z) },
+  { id: 'estado', label: 'Estado', opciones: cuenta(items, (x) => x.mark?.label ?? '') },
+  { id: 'prioridad', label: 'Prioridad de compra', opciones: cuenta(house.compras, (c) => txt(c, 'prioridad')) },
+];
+---
+
+<CasaPage
+  community={community}
+  eyebrow="Inventario"
+  title={`Lo que hay en ${community.name}`}
+  desc="Todo lo que tiene la casa, por familias, con los cuidados que pide cada cosa y lo que falta por comprar. Los papeles de cada cosa están en el Archivo."
+>
+  {escribible && <CasaAlta community={community} familias={FAMILIAS} />}
+  <CasaLista
+    id="inventario"
+    items={items}
+    grupos={grupos}
+    placeholder="Busca una cosa, un modelo, una zona…"
+    cosas="cosas y compras"
+    dato="Modelo o precio"
+    cifras={[
+      ...familias.map((f) => ({ n: porFamilia(f.id), label: f.label.toLowerCase(), filtro: { grupo: 'familia', valor: f.id } })),
+      { n: porCuidado('vencido'), label: 'cuidados que tocan ya', filtro: { grupo: 'cuidado', valor: 'vencido' } },
+      { n: euros.format(total), label: `en ${pendientes.length} compras pendientes`, filtro: { grupo: 'clase', valor: 'compra' } },
+    ]}
+  />
+</CasaPage>

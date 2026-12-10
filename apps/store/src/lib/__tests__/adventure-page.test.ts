@@ -4,10 +4,12 @@ import {
   adventurePath,
   adventurePlace,
   allAdventureIds,
+  doorPath,
   doorsInOrder,
   isPreparing,
   playDoor,
   viewOfDoor,
+  worldPath,
 } from '../adventure-page';
 
 describe('adventure-page', () => {
@@ -23,6 +25,19 @@ describe('adventure-page', () => {
 
   it('gives each door its own page under the video game', () => {
     expect(adventurePath('adv-001')).toBe('/lap/seasons/adv-001/');
+  });
+
+  it('sends a door to its world page when it has one, and to its own page when not', () => {
+    expect(worldPath('threshold-of-thought')).toBe('/mundos/threshold-of-thought/');
+    const thought = SEASON_ZERO.adventures.find((door) => door.id === 's0-thought');
+    expect(thought && doorPath(thought)).toBe('/mundos/threshold-of-thought/');
+    // The other three thresholds and Season I's doors have no world page yet.
+    expect(doorPath(doorsInOrder(SEASON_ZERO)[1] as (typeof SEASON_ZERO.adventures)[0])).toBe(
+      '/lap/seasons/s0-transformation/',
+    );
+    expect(doorPath(doors[0] as (typeof SEASON_ONE.adventures)[0])).toBe('/lap/seasons/adv-001/');
+    // The old page of the door stays: its path is the same function as ever.
+    expect(adventurePath('s0-thought')).toBe('/lap/seasons/s0-thought/');
   });
 
   it('places a door between its neighbours', () => {

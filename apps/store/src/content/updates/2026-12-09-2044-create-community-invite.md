@@ -1,0 +1,5 @@
+- NEW — Creating a community, with the person in charge: in «Comunidades» of the house, the new-community form asks «Quién la lleva»: «Un Oráculo» (named at once) or «Una persona de fuera» (an invitation link, with an optional email, shown once with «Copiar enlace»). A prepared community with an open invitation shows «Anular»; a closed one shows «Invitar de nuevo».
+- NEW — The invitation's page (/invitacion/?t=…, in the five languages): the person sees which community they are invited to run, signs in if they have not, and accepts; accepting makes them its owner.
+- NEW — A community is published only once it has an owner: the house's «Publicar» says so and does nothing until somebody runs it.
+- NEW — On the cover of a community an Oracle runs for the time being, anybody who is not a member sees «¿Es tu comunidad? Escríbenos»: the claim reaches the house and, accepted, hands the community over.
+- NEW — The till keeps invitations (only the hash of the link, seven days, one open per community) and stand-in owners; a community whose owners are all stand-ins can be claimed.

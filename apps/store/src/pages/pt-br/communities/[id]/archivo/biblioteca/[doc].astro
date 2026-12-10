@@ -1,0 +1,25 @@
+---
+import CasaLectura from '../../../../../../components/casa/CasaLectura.astro';
+import { COMMUNITIES } from '../../../../../../components/communities/register';
+import { HOUSE_IDS, houseOf } from '../../../../../../lib/house-data';
+
+export function getStaticPaths() {
+  return COMMUNITIES.filter((c) => HOUSE_IDS.includes(c.id)).flatMap((community) =>
+    Object.entries(houseOf(community.id)!.documentos).map(([doc, reading]) => ({
+      params: { id: community.id, doc },
+      props: { community, reading },
+    })),
+  );
+}
+
+const { community, reading } = Astro.props;
+---
+
+<CasaLectura
+  community={community}
+  reading={reading}
+  eyebrow="Archivo · Biblioteca"
+  title={reading.t}
+  desc={reading.que}
+  back={{ href: `/es/communities/${community.id}/archivo/biblioteca/`, label: 'Biblioteca' }}
+/>

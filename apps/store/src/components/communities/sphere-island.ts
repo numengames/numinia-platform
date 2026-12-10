@@ -39,27 +39,41 @@ const FRAGMENT = [
   ' vec2 p=(gl_FragCoord.xy/uRes)*2.0-1.0;float px=2.0/uRes.x;float r2=dot(p,p);',
   ' if(r2>(1.0+px)*(1.0+px)){gl_FragColor=vec4(0.0);return;}',
   ' float z=sqrt(max(0.0,1.0-r2));vec3 n=vec3(p,z);',
-  ' float cp=cos(uPitch),sp=sin(uPitch);vec3 a=vec3(n.x,n.y*cp+n.z*sp,-n.y*sp+n.z*cp);',
+  ' vec3 rf=refract(vec3(0.0,0.0,-1.0),n,1.0/1.4);vec3 q=normalize(n+vec3(rf.xy,0.0)*0.55);',
+  ' float cp=cos(uPitch),sp=sin(uPitch);vec3 a=vec3(q.x,q.y*cp+q.z*sp,-q.y*sp+q.z*cp);',
   ' float cy=cos(uYaw),sy=sin(uYaw);vec3 m=vec3(a.x*cy+a.z*sy,a.y,-a.x*sy+a.z*cy);',
   ' float lon=atan(m.x,m.z);float lat=asin(clamp(m.y,-1.0,1.0));',
   ' float u=mirror(lon/PI+0.5);float v=clamp(0.5-lat/PI,0.0,1.0);',
   ' vec3 col=texture2D(uTex,vec2(u,v)).rgb;',
   ' vec3 L=normalize(vec3(-0.55,0.65,0.75));float dif=max(dot(n,L),0.0);',
   ' col*=0.28+0.86*dif;',
-  ' vec3 H=normalize(L+vec3(0.0,0.0,1.0));col+=pow(max(dot(n,H),0.0),70.0)*0.28;',
-  ' float rim=pow(1.0-z,2.6);col=mix(col,vec3(0.937,0.647,0.090),rim*0.42);',
-  ' float al=1.0-smoothstep(1.0-px*1.5,1.0+px*0.5,sqrt(r2));',
+  ' float d=sqrt(r2);',
+  ' float fres=pow(1.0-z,3.0);',
+  ' col*=1.0-0.4*smoothstep(0.62,1.0,d);',
+  ' vec3 H=normalize(L+vec3(0.0,0.0,1.0));',
+  ' col+=pow(max(dot(n,H),0.0),240.0)*0.95+pow(max(dot(n,H),0.0),24.0)*0.07;',
+  ' vec3 L2=normalize(vec3(0.62,-0.52,0.58));vec3 H2=normalize(L2+vec3(0.0,0.0,1.0));',
+  ' col+=pow(max(dot(n,H2),0.0),14.0)*0.10;',
+  ' vec3 amber=vec3(0.937,0.647,0.090);',
+  ' col=mix(col,amber,pow(1.0-z,2.6)*0.42);col+=amber*fres*0.38;',
+  ' float al=1.0-smoothstep(1.0-px*1.5,1.0+px*0.5,d);',
+  ' al*=1.0-0.18*smoothstep(0.8,1.0,d);',
   ' gl_FragColor=vec4(col*al,al);',
   '}',
 ].join('\n');
 
-interface Painter {
+export interface Painter {
   draw(turn: Turn): void;
   resize(): void;
+  /** Wrap this picture on the sphere (the discover corner changes it; discover-island.ts). */
+  paint(image: TexImageSource): void;
 }
 
-/** The WebGL painter, or null when the browser cannot draw it (the CSS sphere stays). */
-function webglPainter(canvas: HTMLCanvasElement, onReady: () => void): Painter | null {
+/**
+ * The WebGL painter, or null when the browser cannot draw it (the CSS sphere stays).
+ * It loads the canvas's `data-src` when it names one; `paint` wraps any other picture.
+ */
+export function webglPainter(canvas: HTMLCanvasElement, onReady: () => void): Painter | null {
   let gl: WebGLRenderingContext | null;
   try {
     gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true });
@@ -124,23 +138,27 @@ function webglPainter(canvas: HTMLCanvasElement, onReady: () => void): Painter |
       context.viewport(0, 0, canvas.width, canvas.height);
       painter.draw(last);
     },
+    paint(image) {
+      context.bindTexture(context.TEXTURE_2D, texture);
+      context.texImage2D(
+        context.TEXTURE_2D,
+        0,
+        context.RGBA,
+        context.RGBA,
+        context.UNSIGNED_BYTE,
+        image,
+      );
+      ready = true;
+      painter.resize();
+    },
   };
   const picture = new Image();
   picture.onload = () => {
-    context.bindTexture(context.TEXTURE_2D, texture);
-    context.texImage2D(
-      context.TEXTURE_2D,
-      0,
-      context.RGBA,
-      context.RGBA,
-      context.UNSIGNED_BYTE,
-      picture,
-    );
-    ready = true;
-    painter.resize();
+    painter.paint(picture);
     onReady();
   };
-  picture.src = canvas.dataset['src'] ?? '';
+  const source = canvas.dataset['src'] ?? '';
+  if (source !== '') picture.src = source;
   return painter;
 }
 

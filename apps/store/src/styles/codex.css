@@ -1111,6 +1111,52 @@
 }
 
 /* ─── Print: Diurno forzado, ritmo de papel compacto ─── */
+/* ─── Inside the shell (2026-12-02) ───
+   The book opens in the page column, beside the strip and the menu. Its
+   bars stop being fixed to the window and stick to the column instead, so
+   they follow the rails' width whatever it is (folded, unfolded, none).
+   Delete this block and pass chrome={false} in CodexShell to get the
+   full-window plane back. */
+main:has(> .codex) {
+  padding: 0;
+}
+.app .codex {
+  --codex-arriba: 0px;
+  --codex-abajo: 0px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--papel);
+}
+.app .codex::before {
+  position: absolute;
+}
+.app .codex .chrome {
+  position: sticky;
+  top: var(--codex-arriba);
+  order: 1;
+}
+.app .codex .lienzo {
+  order: 2;
+  flex: 1;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.app .codex .pie {
+  position: sticky;
+  bottom: var(--codex-abajo);
+  order: 3;
+}
+/* A phone upright: under the site's header, above its bottom bar. */
+@media (max-width: 767px) and (min-height: 541px) {
+  .app .codex {
+    --codex-arriba: 56px;
+    --codex-abajo: calc(var(--barra-movil) + env(safe-area-inset-bottom, 0px));
+    min-height: 0;
+  }
+}
+
 @media print {
   .codex,
   .codex.nocturno {
@@ -1183,42 +1229,4 @@
   .codex .lamina .arte-hueco {
     min-height: 90px;
   }
-}
-
-/* ─── Pie legal: the four texts and the cookie choice, quiet, at the foot
-   of the paper (the Codex renders without the site footer). ─── */
-.codex .legal-pie {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 18px;
-  max-width: var(--medida);
-  margin: 0 auto;
-  padding: 18px 24px 8px;
-  border-top: 1px solid var(--linea-tenue);
-  font-family: var(--sans);
-  font-size: 0.72rem;
-}
-.codex .legal-pie a,
-.codex .legal-pie button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  color: var(--tinta-3);
-  text-decoration: none;
-}
-.codex .legal-pie button {
-  font: inherit;
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.codex .legal-pie a:hover,
-.codex .legal-pie a:focus-visible,
-.codex .legal-pie button:hover,
-.codex .legal-pie button:focus-visible {
-  color: var(--inter);
 }

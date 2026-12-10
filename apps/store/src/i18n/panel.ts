@@ -19,7 +19,6 @@
 import type { SupportedLocale } from '@numinia/domain';
 import type { BuiltPiece, OrgPiece, RoomPiece, SoonPiece } from '../lib/panel';
 import { LAP_UI } from './lap';
-import { SERVERS_UI } from './servers';
 import { SALDO_UI } from './saldo';
 
 export interface PanelMessages {
@@ -72,14 +71,12 @@ export interface PanelMessages {
 function shared(locale: SupportedLocale) {
   const lap = LAP_UI[locale];
   const saldo = SALDO_UI[locale];
-  const servers = SERVERS_UI[locale];
   return {
     building: lap.building.label,
     desk: { notBound: saldo.notBound, failed: saldo.failed, retry: saldo.retry },
     rooms: {
       census: { name: lap.census.title, note: lap.census.intro },
       worlds: { name: lap.worlds.title, note: lap.worlds.intro },
-      servers: { name: servers.title, note: servers.intro },
       prices: { name: lap.prices.title, note: lap.prices.intro },
       assets: { name: lap.admin.assets, note: lap.admin.assetsIntro },
     },
@@ -125,15 +122,15 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
     },
     names: {
       summary: shared('es').summary,
-      venues: 'Sedes',
+      venues: 'Mundos',
       gatherings: 'Encuentros',
       members: 'Miembros',
-      gente: 'Gente',
+      gente: 'Miembros',
       roles: 'Roles',
       agents: 'Agentes',
       memory: 'Memoria · la Summa',
       bazaar: 'Objetos del Bazar',
-      balance: 'Saldo y consumo',
+      balance: 'Saldo',
       settings: 'Ajustes',
     },
     leads: {
@@ -142,7 +139,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       agents:
         'Las IAs que han traído las personas de tu comunidad: cuáles hay y si están encendidas.',
       summary: 'La comunidad hoy: cuánta gente, qué viene y cuánto saldo queda.',
-      venues: 'Las sedes de la comunidad: los mundos que la casa le ha asignado.',
+      venues: 'Los mundos de la comunidad: los que la casa le ha asignado.',
       members:
         'Quién está dentro, su rango en la ciudad (es suyo, viaja con la persona) y sus roles aquí.',
       gente: 'Quién está en la comunidad y qué rol tiene aquí.',
@@ -206,12 +203,12 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       venues: 'Homes',
       gatherings: 'Gatherings',
       members: 'Members',
-      gente: 'People',
+      gente: 'Members',
       roles: 'Roles',
       agents: 'Agents',
       memory: 'Memory · the Summa',
       bazaar: 'Bazaar items',
-      balance: 'Balance and usage',
+      balance: 'Balance',
       settings: 'Settings',
     },
     leads: {
@@ -438,7 +435,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       venues: 'Sedes',
       gatherings: 'Encontros',
       members: 'Membros',
-      gente: 'Gente',
+      gente: 'Membros',
       roles: 'Papéis',
       agents: 'Agentes',
       memory: 'Memória · a Summa',

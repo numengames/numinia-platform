@@ -16,15 +16,17 @@ import HousePage from './HousePage.astro';
 interface Props {
   locale: SupportedLocale;
   community: Community;
+  /** A prepared community, shown only to whoever runs it. */
+  prepared?: boolean;
 }
 
-const { locale, community } = Astro.props;
+const { locale, community, prepared = false } = Astro.props;
 ---
 
 {
   community.state === 'founder' ? (
     <HousePage locale={locale} community={community} />
   ) : (
-    <CommunityPage locale={locale} community={community} />
+    <CommunityPage locale={locale} community={community} prepared={prepared} />
   )
 }

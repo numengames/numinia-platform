@@ -1,0 +1,31 @@
+---
+/**
+ * The shell of a list that has two sides (2026-12-02): the city's
+ * (BaseLayout) or, when `own` names your section, your own area's
+ * (LapShell) — the same list inside either.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LapShell, { type LapSection } from '../lap/LapShell.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  title: string;
+  description: string;
+  own?: LapSection | undefined;
+  wide?: boolean;
+}
+const { locale, title, description, own, wide = false } = Astro.props;
+---
+
+{
+  own === undefined ? (
+    <BaseLayout locale={locale} title={title} description={description} wide={wide}>
+      <slot />
+    </BaseLayout>
+  ) : (
+    <LapShell locale={locale} current={own} title={title} description={description}>
+      <slot />
+    </LapShell>
+  )
+}

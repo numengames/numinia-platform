@@ -191,6 +191,8 @@ export interface SaldoMessages {
     readonly after: string;
     /** How that balance is counted: back from today's, exact for the 100 newest lines. */
     readonly afterNote: string;
+    /** «Ver más»: the next lines of the table, which opens with the newest few. */
+    readonly more: string;
     readonly labels: Readonly<Record<LineLabel, string>>;
     /** `{v}`: the VAT paid with a top-up. */
     readonly vat: string;
@@ -321,7 +323,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
     balance: {
       label: 'Saldo · no caduca',
       low: 'Saldo bajo',
-      lowNote: 'Te queda menos de 10\u00a0€. Recarga para que tus sedes sigan abiertas.',
+      lowNote: 'Te queda menos de 10\u00a0€. Recarga para que tus mundos sigan abiertos.',
       free: 'Esta comunidad no gasta nada todavía. Pagarás solo cuando tenga un mundo encendido.',
       freePersonal:
         'Tu cuenta no gasta nada todavía. Pagarás solo cuando tengas un mundo encendido.',
@@ -334,12 +336,12 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       runwayLess: 'Te da para menos de un día al ritmo de los últimos 7 días.',
       runwayStill: 'Sin gasto estos días: el saldo no baja.',
       month: 'Este mes',
-      monthWorlds: '{n} sedes con cargo',
-      monthWorldsOne: '1 sede con cargo',
-      monthWorldsNone: 'Ninguna sede con cargo',
+      monthWorlds: '{n} mundos con cargo',
+      monthWorldsOne: '1 mundo con cargo',
+      monthWorldsNone: 'Ningún mundo con cargo',
       low: 'Aviso de saldo bajo',
       lowWhen: 'Esta pantalla te avisa cuando el saldo baja de 10\u00a0€.',
-      lowKeep: 'Con el saldo a cero, las sedes se apagan y se guardan {n} días.',
+      lowKeep: 'Con el saldo a cero, los mundos se apagan y se guardan {n} días.',
     },
     topup: {
       title: 'Recarga',
@@ -360,18 +362,18 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       title: 'Consumo',
       ranges: { '7d': '7 días', '30d': '30 días', '12m': '12 meses' },
       rangeLabel: 'Periodo',
-      empty: 'En este periodo no se ha gastado nada: ninguna sede ha consumido saldo.',
+      empty: 'En este periodo no se ha gastado nada: ningún mundo ha consumido saldo.',
       chartDays: 'Gasto por día: {total} en total',
       chartMonths: 'Gasto por mes: {total} en total',
       headDays: 'Cada día, los últimos {n}',
       headMonths: 'Cada mes, los últimos 12',
       closes: 'Cada día se cierra a medianoche UTC.',
-      running: 'Sede encendida',
-      stopped: 'Apagada',
-      bar: '{when} · {total} — encendida {running} · apagada {stopped}',
-      worlds: 'Cada sede en el periodo',
-      worldsChartLabel: 'Gasto por sede: {total} en total',
-      world: 'Sede',
+      running: 'Mundo encendido',
+      stopped: 'Apagado',
+      bar: '{when} · {total} — encendido {running} · apagado {stopped}',
+      worlds: 'Cada mundo en el periodo',
+      worldsChartLabel: 'Gasto por mundo: {total} en total',
+      world: 'Mundo',
       size: 'Tamaño',
       daysRunning: 'Días encendida',
       amount: 'Importe del periodo',
@@ -387,11 +389,12 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       detail: 'Detalle',
       amount: 'Importe',
       after: 'Saldo',
+      more: 'Ver más',
       afterNote:
         'El saldo de cada línea se cuenta hacia atrás desde el de hoy, sobre las 100 líneas más recientes: para ellas es exacto.',
       labels: {
         topup: 'Recarga',
-        world: 'Día de sede',
+        world: 'Día de mundo',
         adjustment: 'Ajuste',
         refund: 'Devolución',
       },
@@ -404,9 +407,9 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
     rules: {
       label: 'Las reglas, a la vista',
       title: 'Lo que cuesta y por qué',
-      size: 'Una sede de {size}: {running} al día encendida y {stopped} apagada.',
+      size: 'Un mundo de {size}: {running} al día encendido y {stopped} apagado.',
       topups: 'Recargas de 10, 50 o 100 €. Sin suscripción: pagas lo que gastas.',
-      keep: 'Con el saldo a cero, la sede se apaga y se guarda {n} días.',
+      keep: 'Con el saldo a cero, el mundo se apaga y se guarda {n} días.',
       notice: 'Si la tarifa sube, la subida no empieza hasta {n} días después de anunciarse.',
       personal: 'Es tu cuenta personal: solo tú recargas y ves estos datos.',
       whoTopsUp: 'Recargan los superadministradores y estos roles: {roles}.',
@@ -416,7 +419,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
     },
     membersLink: {
       text: 'Quién está en esta comunidad y qué deja hacer cada rol, en {link}.',
-      link: 'Miembros y roles',
+      link: 'Gente',
     },
     team: {
       title: 'Equipo',
@@ -542,6 +545,8 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
         'agent-token-created': 'Token de una IA creado',
         'agent-token-renewed': 'Token de una IA renovado',
         'agent-token-revoked': 'Token de una IA revocado',
+        'invitation-accepted': 'Invitación aceptada',
+        'stand-in-appointed': 'Suplente nombrado',
       },
     },
     referrals: {
@@ -663,6 +668,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       detail: 'Detail',
       amount: 'Amount',
       after: 'Balance',
+      more: 'See more',
       afterNote:
         "Each line's balance is counted back from today's over the 100 most recent lines: for them it is exact.",
       labels: { topup: 'Top-up', world: 'Home day', adjustment: 'Adjustment', refund: 'Refund' },
@@ -688,7 +694,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
     },
     membersLink: {
       text: 'Who is in this organization and what each role allows, in {link}.',
-      link: 'Members and roles',
+      link: 'People',
     },
     team: {
       title: 'Team',
@@ -813,6 +819,8 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
         'agent-token-created': 'AI token created',
         'agent-token-renewed': 'AI token renewed',
         'agent-token-revoked': 'AI token revoked',
+        'invitation-accepted': 'Invitation accepted',
+        'stand-in-appointed': 'Stand-in named',
       },
     },
     referrals: {
@@ -934,6 +942,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       detail: '詳細',
       amount: '金額',
       after: '残高',
+      more: 'もっと見る',
       afterNote:
         '各明細の残高は、今日の残高から最新100件の明細をさかのぼって計算しています。その範囲では正確です。',
       labels: { topup: 'チャージ', world: '拠点の1日', adjustment: '調整', refund: '返金' },
@@ -1083,6 +1092,8 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
         'agent-token-created': 'AIのトークンを作成',
         'agent-token-renewed': 'AIのトークンを更新',
         'agent-token-revoked': 'AIのトークンを失効',
+        'invitation-accepted': '招待を承認',
+        'stand-in-appointed': '代理オーナーを指名',
       },
     },
     referrals: {
@@ -1204,6 +1215,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       detail: '세부',
       amount: '금액',
       after: '잔액',
+      more: '더 보기',
       afterNote:
         '각 내역의 잔액은 오늘 잔액에서 최근 100건을 거슬러 올라가며 계산합니다. 그 범위 안에서는 정확합니다.',
       labels: { topup: '충전', world: '거점의 하루', adjustment: '조정', refund: '환불' },
@@ -1350,6 +1362,8 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
         'agent-token-created': 'AI 토큰 생성',
         'agent-token-renewed': 'AI 토큰 갱신',
         'agent-token-revoked': 'AI 토큰 폐기',
+        'invitation-accepted': '초대 수락',
+        'stand-in-appointed': '임시 대리인 지정',
       },
     },
     referrals: {
@@ -1471,6 +1485,7 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
       detail: 'Detalhe',
       amount: 'Valor',
       after: 'Saldo',
+      more: 'Ver mais',
       afterNote:
         'O saldo de cada linha é contado de trás para a frente a partir do de hoje, sobre as 100 linhas mais recentes: para elas é exato.',
       labels: {
@@ -1625,6 +1640,8 @@ export const SALDO_UI: Readonly<Record<SupportedLocale, SaldoMessages>> = {
         'agent-token-created': 'Token de uma IA criado',
         'agent-token-renewed': 'Token de uma IA renovado',
         'agent-token-revoked': 'Token de uma IA revogado',
+        'invitation-accepted': 'Convite aceito',
+        'stand-in-appointed': 'Suplente nomeado',
       },
     },
     referrals: {

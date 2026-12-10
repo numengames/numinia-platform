@@ -19,7 +19,7 @@ import { GUILDS, THRESHOLDS, rewardOn, seasonOfAdventure, type SupportedLocale }
 import { LAP_UI } from '../../i18n/lap';
 import { MUNDOS_UI } from '../../i18n/mundos';
 import { localeHref } from '../../lib/app-nav';
-import { adventurePath, adventurePlace, doorsInOrder, isPreparing, viewOfDoor } from '../../lib/adventure-page';
+import { adventurePath, adventurePlace, doorsInOrder, isPreparing, viewOfDoor, worldPath } from '../../lib/adventure-page';
 import { doorStates, NOBODY } from '../../lib/season-progress';
 import { seasonTabHref } from '../../lib/season-tabs';
 import Icon from '../chrome/Icon.astro';
@@ -65,6 +65,8 @@ const words = entrance
   : { states: a.states, notes: a.notes };
 const stateWord = (entrance ? za.states : a.states) as Record<string, string>;
 const noteWord = (entrance ? za.notes : a.notes) as Record<string, string>;
+// The room's world page, once the city has one for it: the card on the map leads there; this page stays.
+const worldHref = door.worldId === undefined ? null : localeHref(locale, worldPath(door.worldId));
 const pageUrl = new URL(hrefOf(door.id), Astro.site ?? Astro.url).href;
 const name = door.name[locale];
 const position = (entrance ? za.position : a.position)
@@ -74,13 +76,13 @@ const position = (entrance ? za.position : a.position)
 const enterHref = door.worldUrl !== null && (state === 'current' || state === 'done') ? door.worldUrl : null;
 ---
 
-<LapShell locale={locale} current="seasons" title={`${name} — ${season.name[locale]} — Numinia`} description={door.description[locale]}>
+<LapShell locale={locale} current="seasons" title={`${name} — ${season.name[locale]} — Numinia`} description={door.description[locale]} crumb={name}>
   <article
     class="aventura"
     data-adventure={door.id}
     data-state={state}
     data-season={season.id}
-    data-preparing={isPreparing(door) ? 'true' : undefined}
+    data-preparing={preparing ? 'true' : undefined}
     data-words={JSON.stringify(words)}
   >
     <section class="mundo-hero aventura-hero">
@@ -121,6 +123,14 @@ const enterHref = door.worldUrl !== null && (state === 'current' || state === 'd
             .replace('{season}', season.name[locale])
             .replace('{m}', String(door.durationMinutes))}
         </p>
+        {
+          worldHref !== null && (
+            <a class="btn btn-fantasma" href={worldHref} data-world-link data-metric="adventure-world">
+              <Icon name="planet" size={18} />
+              {za.seeWorld}
+            </a>
+          )
+        }
       </div>
     </section>
 

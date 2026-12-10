@@ -50,7 +50,6 @@ const words = JSON.stringify({
   >
     <span class="sello-glifo" data-citizen-glyph><Icon name="user" size={40} /></span>
     <img data-citizen-photo alt={p.card.photoAlt} width="96" height="96" hidden />
-    <span class="sello-marca" aria-hidden="true">+</span>
   </button>
   <input
     type="file"
@@ -353,9 +352,9 @@ const words = JSON.stringify({
       return true;
     };
 
+    // One way to change who you are (2026-12-02): the portrait opens the same form as «Editar perfil».
     pick.addEventListener('click', () => {
-      pickingFor = 'card';
-      file.click();
+      $<HTMLButtonElement>('[data-citizen-edit]')?.click();
     });
 
     file.addEventListener('change', () => {
@@ -495,20 +494,6 @@ const words = JSON.stringify({
   .sello-glifo[hidden],
   .sello img[hidden] {
     display: none;
-  }
-  .sello-marca {
-    position: absolute;
-    right: 4px;
-    bottom: 4px;
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    font-size: 1rem;
-    line-height: 1;
-    color: var(--fondo);
-    background: var(--verdemar);
-    border-radius: 50%;
   }
   .identidad {
     flex: 1 1 12rem;

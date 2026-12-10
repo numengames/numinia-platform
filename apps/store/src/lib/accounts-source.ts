@@ -45,6 +45,9 @@ import {
 } from '@numinia/domain';
 import deskSeed from '../../fixtures/accounts/desk.json';
 import homesSeed from '../../fixtures/worlds/homes.json';
+import { HOUSE_TEAMS } from './house-data';
+
+const SOLO = Boolean((import.meta.env['PUBLIC_SOLO_COMMUNITY'] as string | undefined)?.trim());
 import { FRESH_SIGNATURE_WORDS } from '../i18n/fresh-signature';
 import {
   DESK_METHODS,
@@ -72,7 +75,9 @@ import {
   type OwnProfile,
   type SpendRange,
 } from './accounts';
-import { createAccountsFixtureDesk, type AccountsSeed } from './accounts-fixture';
+import { createAccountsFixtureDesk, expireClosureOf, type AccountsSeed } from './accounts-fixture';
+import { trashMsFrom, type ClosedEntry } from './community-closure';
+import { readClosedFile } from './community-closed-file';
 import {
   FRESH_TTL_MS,
   actDigest,
@@ -334,19 +339,101 @@ export function boundAccounts(binding: unknown): AccountDesk | null {
       typeof desk.communityLogo === 'function'
         ? stub.communityLogo(communityId, key)
         : absent('communityLogo'),
+    // Closing a community (D-131): optional too. Without them closing answers 503 and nothing is hidden.
+    closeCommunity: (wallet, communityId, house) =>
+      typeof desk.closeCommunity === 'function'
+        ? stub.closeCommunity(wallet, communityId, house)
+        : absent('closeCommunity'),
+    restoreCommunity: (wallet, communityId, house) =>
+      typeof desk.restoreCommunity === 'function'
+        ? stub.restoreCommunity(wallet, communityId, house)
+        : absent('restoreCommunity'),
+    closures: (house) =>
+      typeof desk.closures === 'function' ? stub.closures(house) : absent('closures'),
+    // Creating a community (2026-12-09): optional too. Without them the invitation routes say 503.
+    inviteOwner: (wallet, house, communityId, communityName, email) =>
+      typeof desk.inviteOwner === 'function'
+        ? stub.inviteOwner(wallet, house, communityId, communityName, email)
+        : absent('inviteOwner'),
+    communityInvitations: (wallet, house, communityId) =>
+      typeof desk.communityInvitations === 'function'
+        ? stub.communityInvitations(wallet, house, communityId)
+        : absent('communityInvitations'),
+    revokeInvitation: (wallet, house, invitationId) =>
+      typeof desk.revokeInvitation === 'function'
+        ? stub.revokeInvitation(wallet, house, invitationId)
+        : absent('revokeInvitation'),
+    readInvitation: (token) =>
+      typeof desk.readInvitation === 'function'
+        ? stub.readInvitation(token)
+        : absent('readInvitation'),
+    acceptInvitation: (wallet, token) =>
+      typeof desk.acceptInvitation === 'function'
+        ? stub.acceptInvitation(wallet, token)
+        : absent('acceptInvitation'),
+    appointStandIn: (wallet, house, communityId, oracleWallet, communityName) =>
+      typeof desk.appointStandIn === 'function'
+        ? stub.appointStandIn(wallet, house, communityId, oracleWallet, communityName)
+        : absent('appointStandIn'),
   };
 }
 
 let fixture: AccountDesk | null = null;
 
-/** The fixture desk, one per server process, so a top-up stays until it stops. */
+/**
+ * The fixture desk, one per server process, so a top-up stays until it stops. A closed
+ * community stays in the fixture's trash for TRASH_DAYS days, or for CLOSURE_TRASH_SECONDS
+ * seconds when that variable names a positive number (the walk-through of the local twin);
+ * `expireFixtureClosure` makes one run out at once. Its closures survive a restart: the local
+ * editor keeps them in `closed.json` and the desk reads them back (`keptClosures`).
+ */
 export function fixtureAccounts(): AccountDesk {
-  fixture ??= createAccountsFixtureDesk({
-    ...(deskSeed as unknown as AccountsSeed),
-    // «Mundos ↔ organizaciones»: where the fleet's worlds belong when the build is a fixture.
-    homes: (homesSeed as unknown as Pick<AccountsSeed, 'homes'>).homes,
-  });
+  const seed = deskSeed as unknown as AccountsSeed;
+  fixture ??= createAccountsFixtureDesk(
+    {
+      ...seed,
+      // A home's own people (local trial «Tessera»): its team comes from its file under
+      // src/data/casa/, which stays on the machine that runs the home.
+      // A platform downloaded for one community keeps only that community's team.
+      teams: [
+        ...(SOLO ? [] : seed.teams),
+        ...HOUSE_TEAMS.map((house) => house.team as unknown as AccountsSeed['teams'][number]),
+      ],
+      profiles: [
+        ...(seed.profiles ?? []),
+        ...HOUSE_TEAMS.flatMap((house) => house.profiles as NonNullable<AccountsSeed['profiles']>),
+      ],
+      signIns: [
+        ...(seed.signIns ?? []),
+        ...HOUSE_TEAMS.flatMap((house) => house.signIns as NonNullable<AccountsSeed['signIns']>),
+      ],
+      // «Mundos ↔ organizaciones»: where the fleet's worlds belong when the build is a fixture.
+      homes: (homesSeed as unknown as Pick<AccountsSeed, 'homes'>).homes,
+    },
+    () => new Date(),
+    { trashMs: trashMsFrom(process.env['CLOSURE_TRASH_SECONDS']), closed: keptClosures },
+  );
   return fixture;
+}
+
+/**
+ * Fixture only: makes the live closure of a community run out now, as if its trash term had
+ * passed and the nightly close had run. False when the fixture desk is not in use or the
+ * community has nothing in the trash.
+ */
+export async function expireFixtureClosure(communityId: string): Promise<boolean> {
+  return fixture === null ? false : expireClosureOf(fixture, communityId);
+}
+
+/**
+ * The closures the local twin kept next to the register (`closed.json`, written by the house's
+ * editor): read by the fixture desk when a closure is first asked about, so a restart of the
+ * server does not bring a closed community back. A built site has no such file: it reads none.
+ */
+async function keptClosures(): Promise<Readonly<Record<string, ClosedEntry>>> {
+  if (!import.meta.env.DEV) return {};
+  const { join } = await import('node:path');
+  return readClosedFile(join(process.cwd(), 'src/content/communities'));
 }
 
 /** Test seam: a fresh fixture desk for the next scenario. */
@@ -945,12 +1032,15 @@ async function houseEntries(
  * GET /api/saldo: the accounts this wallet sees, personal first. For the
  * house (an Oracle's session) the organizations it is not in follow,
  * marked, from the till's directory: additive, so a reader that does not
- * know the mark sees the same list, longer.
+ * know the mark sees the same list, longer. `hidden` holds the accounts of
+ * communities that are closed — in the trash or erased (`closedAccounts`, from the till's
+ * closures, D-131): no list shows them, though the till keeps them.
  */
 export async function answerOverview(
   desk: AccountDesk | null,
   asker: Asker | null,
   log: Log = logEvent,
+  hidden: ReadonlySet<string> = new Set(),
 ): Promise<Response> {
   if (asker === null) return signedOut();
   if (desk === null) return notBound();
@@ -959,9 +1049,14 @@ export async function answerOverview(
   if (!asked.ok) return asked.response;
   const overview = asked.value;
   if ('ok' in overview) return refused(overview.problems);
-  if (!house) return answer({ accounts: overview.accounts });
+  const shown = <T extends { readonly id: string }>(accounts: readonly T[]): T[] =>
+    accounts.filter((account) => !hidden.has(account.id));
+  if (!house) return answer({ accounts: shown(overview.accounts) });
   return answer({
-    accounts: [...overview.accounts, ...(await houseEntries(desk, you, overview.accounts, log))],
+    accounts: shown([
+      ...overview.accounts,
+      ...(await houseEntries(desk, you, overview.accounts, log)),
+    ]),
   });
 }
 

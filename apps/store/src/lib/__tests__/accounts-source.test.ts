@@ -1,8 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createThirdwebClient } from 'thirdweb';
 import { verifyEOASignature } from 'thirdweb/auth';
 import { privateKeyToAccount, type Account } from 'thirdweb/wallets';
 import {
+  DESK_METHODS,
+  OPTIONAL_DESK_METHODS,
   FRESH_SIGNATURE,
   SIGNATURE_EXPIRED,
   SIGNATURE_MISMATCH,
@@ -15,15 +20,31 @@ import {
   answerAction as answerActionAs,
   answerLog as answerLogAs,
   answerOverview as answerOverviewAs,
+  answerChangeSettings,
+  answerCitizens,
+  answerHappened,
+  answerProfile,
+  answerPublishTerms,
+  answerSetProfile,
+  answerSettings,
+  answerTerms,
   answerPeople,
+  deferFrom,
+  recordSignIn,
   answerRoles as answerRolesAs,
   answerSignature as answerSignatureAs,
   answerStatement as answerStatementAs,
   boundAccounts,
+  expireFixtureClosure,
   fixtureAccounts,
   readSaldoRequest,
   resetFixtureAccountsForTests,
 } from '../accounts-source';
+import { HOUSE_TEAMS } from '../house-data';
+import { NOT_HOUSE_CENSUS, NOT_IMPLEMENTED } from '../accounts';
+import { VOCABULARIES } from '../panel-settings';
+import { PROFILE_AVATARS } from '../profile-avatars';
+import deskSeed from '../../../fixtures/accounts/desk.json';
 import { FRESH_TTL_MS, actDigest, readFreshToken, type FreshDeps } from '../fresh-signature';
 
 // The desk is asked on behalf of an `Asker`: the session's wallet and whether it is the house's.
@@ -1279,6 +1300,14 @@ describe('the house: an Oracle’s session lists and enters every organization (
     expect(entered(INSTITUTE)).toMatchObject({ role: 'admin', balanceCents: 0, as: 'house' });
   });
 
+  it('leaves out the accounts of deleted communities, its own and the house’s alike', async () => {
+    const hidden = new Set([ACCOUNT.id, INSTITUTE.id]);
+    const house = await answerOverviewAs(fakeDesk(), oracle(), quiet, hidden);
+    expect(await house.json()).toEqual({ accounts: [entered(TARUGO)] });
+    const mine = await answerOverviewAs(fakeDesk(), citizen(ME), quiet, hidden);
+    expect(await mine.json()).toEqual({ accounts: [] });
+  });
+
   it('asks the directory as the same lowercase wallet the overview was asked with', async () => {
     const desk = fakeDesk();
     await answerOverviewAs(desk, oracle(ME.toUpperCase().replace('0X', '0x')), quiet);
@@ -1480,7 +1509,7 @@ describe('the house: an Oracle’s session lists and enters every organization (
     expect(await sentence(blind, oracle())).toBe(`Numinia · ${INSTITUTE.id}`);
   });
 
-  it('works end to end against the fixture desk: four organizations for the Oracle, one for a citizen', async () => {
+  it('works end to end against the fixture desk: five organizations for the Oracle, one for a citizen', async () => {
     const desk = fixtureAccounts();
     const listed = async (asker: Asker) =>
       (
@@ -1494,6 +1523,7 @@ describe('the house: an Oracle’s session lists and enters every organization (
       ['Active Inference Institute', 'house'],
       ['La Tarugo', 'house'],
       ['Reset', 'house'],
+      ['TRGCON', 'house'],
     ]);
     expect(await listed({ wallet: ME, house: false })).toEqual([
       [null, null],
@@ -1506,5 +1536,482 @@ describe('the house: an Oracle’s session lists and enters every organization (
     const refused = await rolesOf({ wallet: ME, house: false });
     expect(refused.status).toBe(403);
     expect(await refused.json()).toEqual({ error: 'refused', problems: ['not a member'] });
+  });
+});
+
+describe('creating a community (2026-12-09) through the binding', () => {
+  const METHODS = [
+    'inviteOwner',
+    'communityInvitations',
+    'revokeInvitation',
+    'readInvitation',
+    'acceptInvitation',
+    'appointStandIn',
+  ];
+  const all = (): Record<string, unknown> =>
+    Object.fromEntries(DESK_METHODS.map((method) => [method, vi.fn(async () => ({ ok: true }))]));
+
+  it('is still a desk without the six, and passes each through once the till has them', async () => {
+    const old = boundAccounts(
+      Object.fromEntries(Object.entries(all()).filter(([method]) => !METHODS.includes(method))),
+    );
+    expect(old).not.toBeNull();
+    await expect(old?.inviteOwner('0x1', true, 'vic', 'Vic')).rejects.toThrow(/does not implement/);
+    await expect(old?.communityInvitations('0x1', true, 'vic')).rejects.toThrow(
+      /does not implement/,
+    );
+    await expect(old?.revokeInvitation('0x1', true, 'inv')).rejects.toThrow(/does not implement/);
+    await expect(old?.readInvitation('t')).rejects.toThrow(/does not implement/);
+    await expect(old?.acceptInvitation('0x1', 't')).rejects.toThrow(/does not implement/);
+    await expect(old?.appointStandIn('0x1', true, 'vic', '0x2')).rejects.toThrow(
+      /does not implement/,
+    );
+    const binding = all();
+    const desk = boundAccounts(binding);
+    await desk?.inviteOwner('0x1', true, 'vic', 'Vic', 'a@b.c');
+    await desk?.communityInvitations('0x1', true, 'vic');
+    await desk?.revokeInvitation('0x1', true, 'inv');
+    await desk?.readInvitation('t');
+    await desk?.acceptInvitation('0x1', 't');
+    await desk?.appointStandIn('0x1', true, 'vic', '0x2', 'Vic');
+    expect(binding['inviteOwner']).toHaveBeenCalledWith('0x1', true, 'vic', 'Vic', 'a@b.c');
+    expect(binding['communityInvitations']).toHaveBeenCalledWith('0x1', true, 'vic');
+    expect(binding['revokeInvitation']).toHaveBeenCalledWith('0x1', true, 'inv');
+    expect(binding['readInvitation']).toHaveBeenCalledWith('t');
+    // accepting passes no house flag at all: an Oracle's session must not accept as the house
+    expect(binding['acceptInvitation']).toHaveBeenCalledWith('0x1', 't');
+    expect(binding['appointStandIn']).toHaveBeenCalledWith('0x1', true, 'vic', '0x2', 'Vic');
+  });
+});
+
+describe('closing a community (D-131) through the binding and the fixture', () => {
+  const all = (): Record<string, unknown> =>
+    Object.fromEntries(DESK_METHODS.map((method) => [method, vi.fn(async () => ({ ok: true }))]));
+  const without = (): Record<string, unknown> =>
+    Object.fromEntries(
+      Object.entries(all()).filter(
+        ([method]) => !['closeCommunity', 'restoreCommunity', 'closures'].includes(method),
+      ),
+    );
+
+  it('is still a desk without the three methods, and passes each through once the till has them', async () => {
+    const old = boundAccounts(without());
+    expect(old).not.toBeNull();
+    await expect(old?.closeCommunity('0x1', 'vic', true)).rejects.toThrow(/does not implement/);
+    await expect(old?.restoreCommunity('0x1', 'vic', true)).rejects.toThrow(/does not implement/);
+    await expect(old?.closures(true)).rejects.toThrow(/does not implement/);
+    const binding = all();
+    const desk = boundAccounts(binding);
+    await desk?.closeCommunity('0x1', 'vic', true);
+    await desk?.restoreCommunity('0x1', 'vic', false);
+    await desk?.closures(true);
+    expect(binding['closeCommunity']).toHaveBeenCalledWith('0x1', 'vic', true);
+    expect(binding['restoreCommunity']).toHaveBeenCalledWith('0x1', 'vic', false);
+    expect(binding['closures']).toHaveBeenCalledWith(true);
+  });
+
+  it('keeps the fixture’s closures for the whole process, and lets the walk-through expire one', async () => {
+    resetFixtureAccountsForTests();
+    expect(await expireFixtureClosure('vic')).toBe(false);
+    const desk = fixtureAccounts();
+    expect(await desk.closeCommunity(`0x${'99'.repeat(20)}`, 'vic', true)).toMatchObject({
+      ok: true,
+    });
+    expect(await expireFixtureClosure('vic')).toBe(true);
+    expect(await fixtureAccounts().closures(true)).toMatchObject({
+      ok: true,
+      closures: [{ communityId: 'vic', state: 'purged' }],
+    });
+    resetFixtureAccountsForTests();
+  });
+
+  it('takes up again, after a restart, the closures the local editor kept in closed.json', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'twin-'));
+    const register = join(dir, 'src/content/communities');
+    await mkdir(register, { recursive: true });
+    await writeFile(
+      join(register, 'closed.json'),
+      JSON.stringify({
+        vic: {
+          published: true,
+          requestedAt: '2026-12-09T10:00:00.000Z',
+          accountId: 'acc_t_vic',
+        },
+      }),
+    );
+    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    try {
+      resetFixtureAccountsForTests();
+      expect(await fixtureAccounts().closures(true)).toMatchObject({
+        ok: true,
+        closures: [{ communityId: 'vic', accountId: 'acc_t_vic', state: expect.any(String) }],
+      });
+      // A built site has no such file: nothing is read, nothing comes back.
+      vi.stubEnv('DEV', false);
+      resetFixtureAccountsForTests();
+      expect(await fixtureAccounts().closures(true)).toEqual({ ok: true, closures: [] });
+    } finally {
+      vi.unstubAllEnvs();
+      cwd.mockRestore();
+      resetFixtureAccountsForTests();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('shortens the fixture’s trash to CLOSURE_TRASH_SECONDS', async () => {
+    resetFixtureAccountsForTests();
+    vi.stubEnv('CLOSURE_TRASH_SECONDS', '90');
+    const answer = await fixtureAccounts().closeCommunity(`0x${'99'.repeat(20)}`, 'vic', true);
+    vi.unstubAllEnvs();
+    resetFixtureAccountsForTests();
+    const closure = (answer as { closure: { requestedAt: string; restoreUntil: string } }).closure;
+    expect(Date.parse(closure.restoreUntil) - Date.parse(closure.requestedAt)).toBe(90_000);
+  });
+});
+
+const OPTIONAL_METHODS = OPTIONAL_DESK_METHODS as readonly (typeof DESK_METHODS)[number][];
+
+describe('the optional methods of a bound desk', () => {
+  const REQUIRED = DESK_METHODS.filter((m) => !OPTIONAL_METHODS.includes(m));
+
+  it('forwards every method the binding has', async () => {
+    const full = Object.fromEntries(DESK_METHODS.map((m) => [m, vi.fn(async () => m)]));
+    const bound = boundAccounts(full) as unknown as Record<string, (...a: unknown[]) => unknown>;
+    for (const key of Object.keys(bound)) {
+      await expect(bound[key]!('a', 'b', 'c', 'd', 'e')).resolves.toBe(key);
+    }
+    expect(Object.keys(bound).length).toBeGreaterThanOrEqual(DESK_METHODS.length);
+  });
+
+  it('rejects, as an older till does, for the methods it lacks', async () => {
+    const bare = Object.fromEntries(REQUIRED.map((m) => [m, vi.fn(async () => m)]));
+    const bound = boundAccounts(bare) as unknown as Record<string, (...a: unknown[]) => unknown>;
+    expect(bound).not.toBeNull();
+    for (const key of OPTIONAL_METHODS) {
+      // Some optional methods forward as they are (and throw as a missing function); the
+      // rest answer as workerd does for a till older than the method.
+      const call = async () => bound[key]!('a', 'b', 'c', 'd', 'e');
+      await expect(call()).rejects.toThrow();
+    }
+    for (const key of ['profile', 'setProfile', 'signedIn', 'citizens', 'closures']) {
+      await expect(bound[key]!('a', 'b', 'c', 'd')).rejects.toThrow(NOT_IMPLEMENTED);
+    }
+  });
+});
+
+describe('the fixture desk with a home', () => {
+  it('adds the home teams, profiles and sign-ins it brings', () => {
+    const seed = deskSeed as unknown as { teams: { id: string }[] };
+    const house = {
+      team: { ...seed.teams[0], id: 'acc_t_house_probe' },
+      profiles: [],
+      signIns: [],
+    };
+    const teams = HOUSE_TEAMS as unknown as unknown[];
+    teams.push(house);
+    try {
+      expect(fixtureAccounts()).toBeDefined();
+    } finally {
+      teams.pop();
+    }
+  });
+
+  it('expireFixtureClosure is false before a fixture desk exists', async () => {
+    resetFixtureAccountsForTests();
+    await expect(expireFixtureClosure('nobody')).resolves.toBe(false);
+  });
+});
+
+const SETTINGS_OK = {
+  ok: true,
+  accountId: 'acc',
+  off: [],
+  vocabulary: VOCABULARIES[0],
+  mayEdit: true,
+  aiAgent: { enabled: false, model: 'm', trialCapCents: 0, spentCents: 0 },
+};
+const TERMS_OK = { ok: true, accountId: 'acc', current: null, history: [], mayEdit: false };
+const HAPPENED_OK = { ok: true, accountId: 'acc', lines: [], more: false };
+const REFUSED = { ok: false, problems: ['no'] };
+const get = (q: string) => new URL(`https://numinia.com/api/x?${q}`);
+
+type Reader = (
+  desk: AccountDesk | null,
+  asker: Asker | null,
+  url: URL,
+  log?: Log,
+) => Promise<Response>;
+
+function readerSuite(name: string, method: keyof AccountDesk, ok: unknown, run: Reader) {
+  describe(name, () => {
+    const url = get('cuenta=acc');
+    it('answers each way the desk and the asker can fail', async () => {
+      expect((await run(fakeDesk(), null, url, quiet)).status).toBe(401);
+      expect((await run(fakeDesk(), citizen(ME), get(''), quiet)).status).toBe(400);
+      expect((await run(null, citizen(ME), url, quiet)).status).toBe(503);
+      const missing = fakeDesk({
+        [method]: vi.fn(async () => {
+          throw new TypeError(`The desk ${NOT_IMPLEMENTED} "x".`);
+        }),
+      });
+      expect((await run(missing, citizen(ME), url, quiet)).status).toBe(503);
+      const threw = fakeDesk({
+        [method]: vi.fn(async () => {
+          throw new Error('boom');
+        }),
+      });
+      expect((await run(threw, citizen(ME), url, quiet)).status).toBe(502);
+      const odd = fakeDesk({ [method]: vi.fn(async () => ({ nonsense: 1 })) });
+      expect((await run(odd, citizen(ME), url, quiet)).status).toBe(502);
+      const refusing = fakeDesk({ [method]: vi.fn(async () => REFUSED) });
+      expect((await run(refusing, citizen(ME), url, quiet)).status).toBe(403);
+      const good = fakeDesk({ [method]: vi.fn(async () => ok) });
+      expect((await run(good, citizen(ME), url, quiet)).status).toBe(200);
+    });
+  });
+}
+
+readerSuite('GET settings', 'settings', SETTINGS_OK, answerSettings);
+readerSuite('GET terms', 'communityTerms', TERMS_OK, answerTerms);
+readerSuite('GET happened', 'happenings', HAPPENED_OK, answerHappened);
+
+describe('GET happened: the line number', () => {
+  it('reads «antes» as a line number or refuses it', async () => {
+    const happenings = vi.fn(async () => HAPPENED_OK);
+    const desk = fakeDesk({ happenings });
+    expect((await answerHappened(desk, citizen(ME), get('cuenta=acc&antes=x'), quiet)).status).toBe(
+      400,
+    );
+    await answerHappened(desk, citizen(ME), get('cuenta=acc&antes=42'), quiet);
+    expect(happenings).toHaveBeenLastCalledWith(ME, 'acc', 42, false);
+    await answerHappened(desk, citizen(ME), get('cuenta=acc'), quiet);
+    expect(happenings).toHaveBeenLastCalledWith(ME, 'acc', null, false);
+  });
+});
+
+type Writer = (
+  desk: AccountDesk | null,
+  asker: Asker | null,
+  request: Request,
+  log?: Log,
+) => Promise<Response>;
+
+function writerSuite(
+  name: string,
+  method: keyof AccountDesk,
+  ok: unknown,
+  valid: unknown,
+  run: Writer,
+) {
+  describe(name, () => {
+    it('answers each way the desk and the asker can fail', async () => {
+      expect((await run(fakeDesk(), null, post(valid), quiet)).status).toBe(401);
+      expect((await run(fakeDesk(), citizen(ME), post('{'), quiet)).status).toBe(400);
+      expect((await run(fakeDesk(), citizen(ME), post({ accountId: 5 }), quiet)).status).toBe(400);
+      expect((await run(fakeDesk(), citizen(ME), post({ nope: 1 }), quiet)).status).toBe(400);
+      expect((await run(null, citizen(ME), post(valid), quiet)).status).toBe(503);
+      const refusing = fakeDesk({ [method]: vi.fn(async () => REFUSED) });
+      expect((await run(refusing, citizen(ME), post(valid), quiet)).status).toBe(403);
+      const threw = fakeDesk({
+        [method]: vi.fn(async () => {
+          throw new Error('boom');
+        }),
+      });
+      expect((await run(threw, citizen(ME), post(valid), quiet)).status).toBe(502);
+      const good = fakeDesk({ [method]: vi.fn(async () => ok) });
+      expect((await run(good, citizen(ME), post(valid), quiet)).status).toBe(200);
+    });
+  });
+}
+
+writerSuite(
+  'POST settings',
+  'changeSettings',
+  SETTINGS_OK,
+  { accountId: 'acc', vocabulary: VOCABULARIES[0] },
+  answerChangeSettings,
+);
+writerSuite(
+  'POST terms',
+  'publishTerms',
+  TERMS_OK,
+  { accountId: 'acc', version: 'v1', puntos: [] },
+  answerPublishTerms,
+);
+
+describe('POST settings: an empty change', () => {
+  it('needs off, vocabulary or aiAgentEnabled', async () => {
+    const reply = await answerChangeSettings(
+      fakeDesk(),
+      citizen(ME),
+      post({ accountId: 'acc' }),
+      quiet,
+    );
+    expect(reply.status).toBe(400);
+  });
+});
+
+describe('profile routes', () => {
+  const NAMED = { ok: true, profile: { name: 'Ana', avatar: null, updatedAt: 'now' } };
+  const FACE = PROFILE_AVATARS[0]!;
+  const FACED = { ok: true, profile: { name: 'Ana', avatar: FACE.id, updatedAt: 'now' } };
+
+  it('GET answers signed out, unbound, failing, refused and fine', async () => {
+    expect((await answerProfile(fakeDesk(), null, quiet)).status).toBe(401);
+    expect((await answerProfile(null, ME, quiet)).status).toBe(503);
+    const make = (profile: unknown) => fakeDesk({ profile: vi.fn(async () => profile) });
+    const missing = fakeDesk({
+      profile: vi.fn(async () => {
+        throw new TypeError(`The desk ${NOT_IMPLEMENTED} "profile".`);
+      }),
+    });
+    expect((await answerProfile(missing, ME, quiet)).status).toBe(503);
+    const threw = fakeDesk({
+      profile: vi.fn(async () => {
+        throw new Error('boom');
+      }),
+    });
+    expect((await answerProfile(threw, ME, quiet)).status).toBe(502);
+    expect((await answerProfile(make({ junk: 1 }), ME, quiet)).status).toBe(502);
+    expect((await answerProfile(make(REFUSED), ME, quiet)).status).toBe(400);
+    const none = await answerProfile(make({ ok: true, profile: null }), ME, quiet);
+    expect(await none.json()).toEqual({ ok: true, profile: null });
+    const named = await answerProfile(make(NAMED), ME, quiet);
+    expect(((await named.json()) as { profile: { face: unknown } }).profile.face).toBeNull();
+    const faced = await answerProfile(make(FACED), ME, quiet);
+    expect(((await faced.json()) as { profile: { face: unknown } }).profile.face).toBe(FACE.face);
+  });
+
+  it('POST validates the body and asks the till', async () => {
+    const setProfile = vi.fn(async () => NAMED);
+    const desk = fakeDesk({ setProfile });
+    expect((await answerSetProfile(desk, null, post({ remove: true }), quiet)).status).toBe(401);
+    expect((await answerSetProfile(desk, ME, post('{'), quiet)).status).toBe(400);
+    expect((await answerSetProfile(desk, ME, post({ what: 1 }), quiet)).status).toBe(400);
+    expect(
+      (await answerSetProfile(desk, ME, post({ name: 'A', avatar: 'not-in-bazar' }), quiet)).status,
+    ).toBe(400);
+    expect(
+      (await answerSetProfile(null, ME, post({ name: 'A', avatar: null }), quiet)).status,
+    ).toBe(503);
+    expect((await answerSetProfile(desk, ME, post({ remove: true }), quiet)).status).toBe(200);
+    expect(setProfile).toHaveBeenLastCalledWith(ME, null);
+    await answerSetProfile(desk, ME, post({ name: 'A', avatar: FACE.id }), quiet);
+    expect(setProfile).toHaveBeenLastCalledWith(ME, { name: 'A', avatar: FACE.id });
+    await answerSetProfile(desk, ME, post({ name: 'A', avatar: null }), quiet);
+    expect(setProfile).toHaveBeenLastCalledWith(ME, { name: 'A', avatar: null });
+    const saved = await answerSetProfile(desk, ME, post({ name: 'Ana', avatar: null }), quiet);
+    expect(await saved.json()).toMatchObject({ ok: true, profile: { name: 'Ana' } });
+    const threw = fakeDesk({
+      setProfile: vi.fn(async () => {
+        throw new Error('boom');
+      }),
+    });
+    expect((await answerSetProfile(threw, ME, post({ remove: true }), quiet)).status).toBe(502);
+    const refusing = fakeDesk({ setProfile: vi.fn(async () => REFUSED) });
+    expect((await answerSetProfile(refusing, ME, post({ remove: true }), quiet)).status).toBe(400);
+  });
+});
+
+describe('GET citizens', () => {
+  const person = {
+    wallet: ME,
+    firstSeenAt: 'a',
+    lastSeenAt: 'b',
+    organizations: 1,
+    organizationIds: ['acc'],
+  };
+  const LIST = (people: unknown[]) => ({ ok: true, people, total: people.length, next: null });
+  const house = oracle();
+  const url = get('q=ana&cursor=c1');
+
+  it('is for the house alone and bounds its query', async () => {
+    const desk = fakeDesk({ citizens: vi.fn(async () => LIST([])) });
+    expect((await answerCitizens(desk, null, url, quiet)).status).toBe(403);
+    expect((await answerCitizens(desk, citizen(ME), url, quiet)).status).toBe(403);
+    expect((await answerCitizens(desk, house, get(`q=${'x'.repeat(101)}`), quiet)).status).toBe(
+      400,
+    );
+    expect(
+      (await answerCitizens(desk, house, get(`cursor=${'x'.repeat(201)}`), quiet)).status,
+    ).toBe(400);
+    expect((await answerCitizens(null, house, url, quiet)).status).toBe(503);
+  });
+
+  it('answers the failures and the list', async () => {
+    const make = (citizens: unknown) => fakeDesk({ citizens });
+    const missing = make(
+      vi.fn(async () => {
+        throw new TypeError(`The desk ${NOT_IMPLEMENTED} "citizens".`);
+      }),
+    );
+    expect((await answerCitizens(missing, house, url, quiet)).status).toBe(503);
+    const threw = make(
+      vi.fn(async () => {
+        throw new Error('boom');
+      }),
+    );
+    expect((await answerCitizens(threw, house, url, quiet)).status).toBe(502);
+    expect((await answerCitizens(make(vi.fn(async () => 7)), house, url, quiet)).status).toBe(502);
+    const notHouse = make(vi.fn(async () => ({ ok: false, problems: [NOT_HOUSE_CENSUS] })));
+    expect((await answerCitizens(notHouse, house, url, quiet)).status).toBe(403);
+    const other = make(vi.fn(async () => REFUSED));
+    expect((await answerCitizens(other, house, url, quiet)).status).toBe(400);
+    const citizens = vi.fn(async () =>
+      LIST([
+        person,
+        { ...person, name: 'Ana', avatar: PROFILE_AVATARS[0]!.id },
+        { ...person, name: 'Bo', avatar: null },
+      ]),
+    );
+    const reply = await answerCitizens(make(citizens), house, get(''), quiet);
+    expect(citizens).toHaveBeenCalledWith(ME, true, '', null);
+    const body = (await reply.json()) as { people: { name: unknown; face: unknown }[] };
+    expect(body.people.map((p) => p.face)).toEqual([null, PROFILE_AVATARS[0]!.face, null]);
+    expect(body.people[0]!.name).toBeNull();
+    expect(reply.headers.get('cache-control')).toBe('private, no-store');
+  });
+});
+
+describe('deferring work and recording sign-ins', () => {
+  it('uses the context waitUntil as a method, or does nothing', () => {
+    const waitUntil = vi.fn(function (this: unknown) {
+      return this;
+    });
+    const cfContext = { waitUntil };
+    deferFrom({ cfContext })(Promise.resolve());
+    expect(waitUntil).toHaveBeenCalledTimes(1);
+    expect(waitUntil.mock.contexts[0]).toBe(cfContext);
+    expect(() => deferFrom(undefined)(Promise.resolve())).not.toThrow();
+    expect(() => deferFrom({ cfContext: {} })(Promise.resolve())).not.toThrow();
+    const hostile = {
+      get cfContext(): unknown {
+        throw new Error('no');
+      },
+    };
+    expect(() => deferFrom(hostile)(Promise.resolve())).not.toThrow();
+  });
+
+  it('records a sign-in best effort and swallows every failure', async () => {
+    const deferred: Promise<unknown>[] = [];
+    const defer = (work: Promise<unknown>) => void deferred.push(work);
+    const signedIn = vi.fn(async () => ({ ok: true }));
+    recordSignIn(null, ME, defer);
+    expect(deferred).toHaveLength(0);
+    recordSignIn(fakeDesk({ signedIn }), ME.toUpperCase().replace('0X', '0x'), defer);
+    await Promise.all(deferred);
+    expect(signedIn).toHaveBeenCalledWith(ME);
+    const failing = fakeDesk({
+      signedIn: vi.fn(async () => {
+        throw new Error('boom');
+      }),
+    });
+    recordSignIn(failing, ME, defer);
+    await expect(Promise.all(deferred)).resolves.toBeDefined();
+    expect(() =>
+      recordSignIn(fakeDesk({ signedIn }), ME, () => {
+        throw new Error('no context');
+      }),
+    ).not.toThrow();
   });
 });

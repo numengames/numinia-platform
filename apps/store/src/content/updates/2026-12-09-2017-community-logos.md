@@ -1,0 +1,1 @@
+- NEW — Each community now wears its own logo, taken from its official website: in the sphere of its cover and in its square of the strip on the left. Every logo is kept light (SVG up to 12 KB, pictures up to 20 KB), and a logo drawn dark or in colour sits on a light ground so it still reads.

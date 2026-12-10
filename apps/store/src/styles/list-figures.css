@@ -1,0 +1,56 @@
+/*
+ * A list's figures (chrome/ListFigures.astro), over its bar: the big numbers of
+ * what the list holds. Global so a list drawn in the browser (the house's rooms)
+ * wears the same ones; `ul.cifras[data-list-figures]` keeps it to them.
+ */
+ul.cifras[data-list-figures] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  margin: 0 0 var(--s3);
+  padding: 0;
+  list-style: none;
+}
+ul.cifras[data-list-figures] li {
+  display: flex;
+}
+ul.cifras[data-list-figures] li > :is(button, b) {
+  font: inherit;
+}
+ul.cifras[data-list-figures] li,
+ul.cifras[data-list-figures] button {
+  flex-direction: column;
+  align-items: flex-start;
+}
+ul.cifras[data-list-figures] button {
+  display: flex;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  transition: background 0.2s var(--ciclo);
+}
+ul.cifras[data-list-figures] button:hover,
+ul.cifras[data-list-figures] button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--texto) 8%, transparent);
+}
+ul.cifras[data-list-figures] button[aria-pressed='true'] b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+ul.cifras[data-list-figures] button:disabled {
+  cursor: default;
+}
+ul.cifras[data-list-figures] b {
+  font-size: 1.8rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+ul.cifras[data-list-figures] span {
+  color: var(--texto-2);
+  font-size: 0.85rem;
+}

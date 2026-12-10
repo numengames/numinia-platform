@@ -29,6 +29,7 @@ import {
   signInHref,
   signOutHref,
 } from '../../lib/app-nav';
+import { placeWords } from '../../lib/place-menu';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -162,7 +163,11 @@ const mine = isPersonal(basePath);
   <div class="ht-crear">
     {
       CREATE_ITEMS.map((item) => (
-        <a href={localeHref(locale, item.path)} data-metric={`sheet-create-${item.id}`}>
+        <a
+          href={localeHref(locale, item.path)}
+          data-oracle-href={item.oraclePath === undefined ? undefined : localeHref(locale, item.oraclePath)}
+          data-metric={`sheet-create-${item.id}`}
+        >
           <Icon name={item.icon} size={22} use />
           <span>{ui.createItems[item.id].tile}</span>
         </a>
@@ -176,14 +181,24 @@ const mine = isPersonal(basePath);
     </a>
     {/* The platform's management, as at the foot of the city's menu: only for whoever runs it. */}
     <a
-      href={localeHref(locale, '/lap/admin/census/')}
+      href={localeHref(locale, '/lap/admin/communities/')}
       class="pie-link"
-      data-session-ranks="archon oracle"
+      data-session-ranks="oracle"
       hidden
       data-metric="sheet-platform"
     >
       <Icon name="gear" size={20} use />
-      <span>{ui.menu.platformManage}</span>
+      <span>{placeWords(locale).platformManage}</span>
+    </a>
+    <a
+      href={localeHref(locale, '/lap/admin/census/')}
+      class="pie-link"
+      data-session-ranks="archon"
+      hidden
+      data-metric="sheet-platform"
+    >
+      <Icon name="gear" size={20} use />
+      <span>{placeWords(locale).platformManage}</span>
     </a>
     <a href={signOutHref(locale)} class="pie-link" data-session-in hidden data-metric="sheet-sign-out">
       <Icon name="sign-out" size={20} use />

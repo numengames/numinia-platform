@@ -378,7 +378,7 @@
 .saldo-mundos-grafica rect {
   fill: var(--turquesa);
 }
-@container saldo (min-width: 560px) {
+@container saldo (min-width: 1100px) {
   .saldo-mundos-cuerpo {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
@@ -696,4 +696,30 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s1);
   }
+}
+
+/* Your own balance page (2026-12-02): short lists of movements and top-ups. */
+.saldo-breve {
+  list-style: none;
+  margin: 0 0 var(--s3);
+  padding: 0;
+}
+.saldo-breve li {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) auto;
+  gap: var(--s3);
+  align-items: baseline;
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--linea);
+}
+.saldo-breve li:first-child {
+  border-top: 0;
+}
+.saldo-breve .mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* «Ver más», under the table of lines: the next ones, the newest few being enough to open with. */
+.saldo-mas {
+  align-self: flex-start;
 }

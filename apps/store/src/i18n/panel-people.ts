@@ -52,16 +52,6 @@ export interface PeopleMessages {
       readonly since: string;
       readonly actions: string;
     };
-    /** The bar over the people: the filter's groups and the count. */
-    readonly bar: {
-      /** `{n}` of `{m}`: the people the bar leaves, of all of them. */
-      readonly countOf: string;
-      readonly roleHere: string;
-      readonly cityRank: string;
-      readonly noRole: string;
-      readonly others: string;
-      readonly ownersOnly: string;
-    };
     /** Each rank's name, as the city says it. */
     readonly ranks: Readonly<Record<Rank, string>>;
     /** The title of «—»: a rank nobody could read. */
@@ -154,14 +144,6 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
         since: 'Desde',
         actions: 'Acciones',
       },
-      bar: {
-        countOf: '{n} de {m}',
-        roleHere: 'Rol aquí',
-        cityRank: 'Rango en la ciudad',
-        noRole: 'Sin rol',
-        others: 'Otros',
-        ownersOnly: 'Solo titulares',
-      },
       ranks: city('es').ranks,
       rankUnknown: 'Rango desconocido: la ciudad no lo ha dicho ahora.',
       loadingRanks: 'Leyendo los rangos…',
@@ -210,7 +192,7 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
         organization: 'La comunidad',
         people: 'Gente',
         gatherings: 'Encuentros',
-        venues: 'Sedes',
+        venues: 'Mundos',
         money: 'Dinero',
       },
       labels: {
@@ -226,12 +208,12 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
         'invite-members': 'Añadir gente a la comunidad por su cartera.',
         'remove-members': 'Sacar a alguien de la comunidad. Puede volver.',
         'ban-members': 'Sacar a alguien y que no pueda volver.',
-        'mute-members': 'Callar a alguien un rato en la sede.',
+        'mute-members': 'Callar a alguien un rato en un mundo.',
         'create-rituals': 'Crear encuentros y cambiar los suyos.',
         'manage-rituals': 'Cambiar, mover o cancelar cualquier encuentro.',
-        'enter-worlds': 'Cuando la sede es solo para miembros.',
+        'enter-worlds': 'Cuando el mundo es solo para miembros.',
         'build-in-worlds': 'Colocar y mover cosas dentro del mundo 3D.',
-        'start-stop-worlds': 'Gasta saldo: encendida, cuesta cada día.',
+        'start-stop-worlds': 'Gasta saldo: encendido, cuesta cada día.',
         'create-worlds': 'Crear mundos con el saldo de la comunidad.',
         'view-balance': 'Cuánto queda, en qué se gasta y las facturas.',
         'top-up': 'Pagar recargas para la comunidad.',
@@ -274,14 +256,6 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
         roles: 'Roles',
         since: 'Since',
         actions: 'Actions',
-      },
-      bar: {
-        countOf: '{n} of {m}',
-        roleHere: 'Role here',
-        cityRank: 'Rank in the city',
-        noRole: 'No role',
-        others: 'Others',
-        ownersOnly: 'Owners only',
       },
       ranks: city('en').ranks,
       rankUnknown: 'Rank unknown: the city did not say it just now.',
@@ -397,14 +371,6 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
         since: '参加',
         actions: '操作',
       },
-      bar: {
-        countOf: '{m}人中{n}人',
-        roleHere: 'ここでのロール',
-        cityRank: '街でのランク',
-        noRole: 'ロールなし',
-        others: 'その他',
-        ownersOnly: 'オーナーのみ',
-      },
       ranks: city('ja').ranks,
       rankUnknown: 'ランク不明：いまは街から答えがありません。',
       loadingRanks: 'ランクを読み込み中…',
@@ -517,14 +483,6 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
         since: '가입',
         actions: '작업',
       },
-      bar: {
-        countOf: '{m}명 중 {n}명',
-        roleHere: '여기서의 역할',
-        cityRank: '도시 등급',
-        noRole: '역할 없음',
-        others: '기타',
-        ownersOnly: '소유자만',
-      },
       ranks: city('ko').ranks,
       rankUnknown: '등급을 알 수 없음: 지금은 도시가 답하지 않았습니다.',
       loadingRanks: '등급을 불러오는 중…',
@@ -636,14 +594,6 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
         roles: 'Papéis',
         since: 'Desde',
         actions: 'Ações',
-      },
-      bar: {
-        countOf: '{n} de {m}',
-        roleHere: 'Papel aqui',
-        cityRank: 'Posto na cidade',
-        noRole: 'Sem papel',
-        others: 'Outros',
-        ownersOnly: 'Só titulares',
       },
       ranks: city('pt-br').ranks,
       rankUnknown: 'Posto desconhecido: a cidade não o disse agora.',

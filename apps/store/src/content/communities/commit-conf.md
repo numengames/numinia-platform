@@ -40,13 +40,53 @@ people:
     Asistentes, ponentes, voluntarios, patrocinadores y las comunidades
     tecnológicas que aportan el contenido. En torno a cada edición siguen su
     canal de Telegram y su newsletter.
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://commit-conf.numinia.com/
+  world: commit-conf
 image:
   src: /images/communities/commit-conf.webp
   alt:
     en: A campus of schools seen from a courtyard, in sea-green light
     es: Un campus de escuelas visto desde un patio, en luz verdemar
-# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
-# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
-worlds:
-  - commit-conf
+# local-data:start (public pages read on 2026-12-02)
+archiveItems:
+  - title: "Charlas Commit Conf 2024 (lista de reproducción, 37 vídeos)"
+    href: "https://www.youtube.com/playlist?list=PLu976vDeELBquvUU5GLv0FVPAsrg7AEEv"
+    kind: "vídeos"
+    year: 2024
+  - title: "Antonio Leiva: Kotlin Multiplatform: la tecnología multiplataforma del futuro"
+    href: "https://www.youtube.com/watch?v=gmxvqYHCHM0"
+    kind: "vídeo"
+    year: 2024
+  - title: "Federico J. Álvarez Valero: ¿Has cumplido 50 años y todavía sigues de desarrollador?"
+    href: "https://www.youtube.com/watch?v=J3TJkD8TLus"
+    kind: "vídeo"
+    year: 2024
+  - title: "José Manuel Ortega: Asegurando tus APIs: Explorando el OWASP Top 10 de Seguridad en APIs"
+    href: "https://www.youtube.com/watch?v=x6aYtOEWb4M"
+    kind: "vídeo"
+    year: 2024
+  - title: "Mánu Fosela: Liderar no es coser y cantar"
+    href: "https://www.youtube.com/watch?v=WNlaWIQseUo"
+    kind: "vídeo"
+    year: 2024
+  - title: "Antonio Jiménez: What we learned from adopting OpenTelemetry"
+    href: "https://www.youtube.com/watch?v=uqvZmxeceB0"
+    kind: "vídeo"
+    year: 2024
+  - title: "Ángel Perea: Cálculo de riesgos en la bolsa en real time"
+    href: "https://www.youtube.com/watch?v=lcPryl8ehIc"
+    kind: "vídeo"
+    year: 2024
+  - title: "Producto Digital en IKEA. El trío Product Manager, Product Designer y Engineering Manager"
+    href: "https://www.youtube.com/watch?v=dFP6jmLLRuI"
+    kind: "vídeo"
+    year: 2024
+  - title: "Información importante para asistir a Commit Conf 2026"
+    href: "https://blog.commit-conf.com/informacion-commit-2026/"
+    kind: "entrada de blog"
+    year: 2026
+# local-data:end
 ---

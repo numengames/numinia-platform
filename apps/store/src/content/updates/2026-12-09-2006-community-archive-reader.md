@@ -1,0 +1,1 @@
+- NEW — Every community now has its own Archivo page. A community that publishes its files (Numen Games first) can be read there like its own site: the archive by section with its books, one page per document, the Listen player, and a link to each file in the forge. A community with no archive says so.

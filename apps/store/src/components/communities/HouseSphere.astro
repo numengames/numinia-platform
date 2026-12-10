@@ -15,21 +15,47 @@
 import type { SupportedLocale } from '@numinia/domain';
 import { fill } from '../../i18n/communities';
 import { HOUSE_UI } from '../../i18n/house';
-import type { Community } from '../../lib/communities';
 import { dotPlace, FRAME, REST, ringPaths, ringRadius, ringTilt } from '../../lib/house-sphere';
+import { symbolId } from '../../lib/svg-sprite';
+
+export interface SphereDot {
+  readonly id: string;
+  readonly name: string;
+  /** Where the dot leads; the community's page when not told. */
+  readonly href?: string | undefined;
+  /** A dot can be dim: a world that is off. */
+  readonly dim?: boolean | undefined;
+}
 
 interface Props {
   locale: SupportedLocale;
-  /** The communities with a dot, in the ring's order. */
-  dots: readonly Community[];
+  /** What has a dot, in the ring's order: communities, or anything with a page (`href`). */
+  dots: readonly SphereDot[];
   /** How many more the ring leaves out, and where their list is. */
   rest: number;
   restHref: string;
   /** The big sphere of the house's page; the small one sits in the index's card. */
   big?: boolean;
+  /** What the sphere holds: the house's oracle, or the city's mark alone (the index, 2026-12-02). */
+  face?: 'oracle' | 'mark';
+  /** The sphere's and the ring's names for a screen reader, when it is not the communities'. */
+  label?: string | undefined;
+  ringLabel?: string | undefined;
+  metric?: string;
 }
 
-const { locale, dots, rest, restHref, big = false } = Astro.props;
+const {
+  locale,
+  dots,
+  rest,
+  restHref,
+  big = false,
+  face = 'oracle',
+  label,
+  ringLabel,
+  metric = 'house-sphere-dot',
+} = Astro.props;
+const mark = face === 'mark';
 const ui = HOUSE_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const ORACLE = '/images/art/oracle.webp';
@@ -40,20 +66,29 @@ const viewBox = `0 0 ${FRAME.width} ${FRAME.height}`;
 const short = (name: string): string => name.split(' · ')[0] ?? name;
 ---
 
-<div class:list={['esfera', { grande: big }]} data-house-sphere data-big={big ? '' : undefined}>
+<div class:list={['esfera', { grande: big, marca: mark }]} data-house-sphere data-big={big ? '' : undefined}>
   <div class="halo" aria-hidden="true"></div>
   <svg class="anillo atras" viewBox={viewBox} aria-hidden="true" focusable="false">
     <path class="aro" d={paths.back}></path>
     <path class="marcas" d={paths.backTicks}></path>
   </svg>
-  <div class="esfera-css" aria-hidden="true"></div>
-  <canvas class="esfera-gl" aria-hidden="true" data-src={ORACLE}></canvas>
+  <div class="esfera-css" aria-hidden="true">
+    {
+      mark && (
+        <svg class="esfera-marca" fill="currentColor" focusable="false">
+          <use href={`#${symbolId('khepri')}`} />
+        </svg>
+      )
+    }
+  </div>
+  {/* The mark needs no picture: with no source the WebGL sphere never shows and the drawn one stays. */}
+  <canvas class="esfera-gl" aria-hidden="true" data-src={mark ? '' : ORACLE} hidden={mark}></canvas>
   <svg class="anillo delante" viewBox={viewBox} aria-hidden="true" focusable="false">
     <path class="aro" d={paths.front}></path>
     <path class="marcas" d={paths.frontTicks}></path>
   </svg>
-  <div class="mando" role="group" aria-label={ui.sphereLabel} data-sphere-handle>
-    <ul class="puntos" aria-label={ui.ringLabel}>
+  <div class="mando" role="group" aria-label={label ?? (mark ? ui.citySphereLabel : ui.sphereLabel)} data-sphere-handle>
+    <ul class="puntos" aria-label={ringLabel ?? ui.ringLabel}>
       {
         dots.map((community, index) => {
           const place = dotPlace(index, dots.length, REST.yaw, tilt, radius);
@@ -61,15 +96,21 @@ const short = (name: string): string => name.split(' · ')[0] ?? name;
             <li
               class:list={[
                 'punto-com',
-                { detras: place.behind, oculto: place.hidden, izq: place.onLeft, frente: place.front },
+                {
+                  detras: place.behind,
+                  oculto: place.hidden,
+                  izq: place.onLeft,
+                  frente: place.front,
+                  tenue: community.dim === true,
+                },
               ]}
               data-style={JSON.stringify({ left: `${place.left}%`, top: `${place.top}%` })}
               data-dot={community.id}
             >
               <a
-                href={`${prefix}/communities/${community.id}/`}
+                href={community.href ?? `${prefix}/communities/${community.id}/`}
                 aria-label={community.name}
-                data-metric="house-sphere-dot"
+                data-metric={metric}
               >
                 <span class="bola" />
                 <em aria-hidden="true">{short(community.name)}</em>
@@ -88,7 +129,8 @@ const short = (name: string): string => name.split(' · ')[0] ?? name;
     )
   }
 </div>
-<p class="esfera-gira" aria-hidden="true">{ui.sphereHint}</p>
+{/* The city's sphere says nothing of how it turns: that is for finding out. */}
+{!mark && <p class="esfera-gira" aria-hidden="true">{ui.sphereHint}</p>}
 
 <script>
   /* The island: the WebGL sphere and the turning load only once a sphere is
@@ -186,6 +228,25 @@ const short = (name: string): string => name.split(' · ')[0] ?? name;
       inset 12px 14px 30px rgba(255, 236, 200, 0.18),
       0 0 0 1px color-mix(in srgb, var(--ambar) 30%, transparent);
   }
+  /* The city's mark: a glass sphere with the scarab, no picture. */
+  .esfera.marca .esfera-css {
+    display: grid;
+    place-items: center;
+    background: radial-gradient(
+      circle at 34% 30%,
+      color-mix(in srgb, var(--ambar) 22%, var(--superficie)),
+      var(--superficie) 58%,
+      color-mix(in srgb, #000 28%, var(--superficie))
+    );
+    box-shadow:
+      inset -18px -22px 44px rgba(0, 0, 0, 0.35),
+      0 0 0 1px color-mix(in srgb, var(--ambar) 40%, transparent);
+    color: var(--ambar);
+  }
+  .esfera-marca {
+    width: 44%;
+    height: 44%;
+  }
   .anillo {
     position: absolute;
     inset: 0;
@@ -263,6 +324,10 @@ const short = (name: string): string => name.split(' · ')[0] ?? name;
   .punto-com a:hover .bola,
   .punto-com a:focus-visible .bola {
     transform: scale(1.6);
+  }
+  .punto-com.tenue .bola {
+    background: var(--texto-3);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--texto-3) 22%, transparent);
   }
   .punto-com.detras .bola {
     opacity: 0.4;

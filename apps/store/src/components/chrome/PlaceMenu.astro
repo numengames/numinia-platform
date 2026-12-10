@@ -1,13 +1,12 @@
 ---
 /**
- * The one menu: beside the strip, the menu of the place you are in — the
- * city, you, a community, «+» or the platform's rooms — always with the same
- * shape: the place's name (the city's wordmark; yours, with the bell of your
- * notices beside it), its pages in the same order (cover · who · when ·
- * where · its own), and a foot that never moves (the place's wheel, help, the
- * door, one globe for the language). A community's management is this same
- * menu with its own seven lines. Desktop and a phone on its side; a phone
- * upright keeps its bottom bar.
+ * The one menu (2026-12-01, local trial «esqueleto único»): beside the strip,
+ * the menu of the place you are in — the city, you, a community or «+» —
+ * always with the same shape: the place's name, its pages in the same order
+ * (cover · who · when · where · its own), and a foot that never moves (the
+ * place's wheel, help, the door, look and language). A community's
+ * management is this same menu with an arrow back to its cover.
+ * Desktop and a phone on its side; a phone upright keeps its bottom bar.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { APP_SHELL_UI } from '../../i18n/app-shell';
@@ -15,7 +14,7 @@ import { CHROME_MESSAGES } from '../../i18n/messages';
 import { HOW_PATH, NOTIFICATIONS_PATH, SEARCH_PATH, localeHref, signInHref, signOutHref } from '../../lib/app-nav';
 import { communityAccountId } from '../../lib/communities';
 import { communityOfAccount } from '../../lib/community-accounts';
-import { placeName, type MenuItem, type PlaceView } from '../../lib/place-menu';
+import { HOUSE_ID, placeName, placeWords, type MenuItem, type PlaceView } from '../../lib/place-menu';
 import { REGISTER } from '../communities/register';
 import Icon from './Icon.astro';
 import { symbolId } from '../../lib/svg-sprite';
@@ -31,16 +30,19 @@ interface Props {
 const { locale, basePath, view } = Astro.props;
 const ui = APP_SHELL_UI[locale];
 const t = CHROME_MESSAGES[locale];
+const w = placeWords(locale);
 const community = REGISTER.find((entry) => entry.id === view.community) ?? null;
 const name = placeName(locale, view, community?.name ?? null);
 const sub =
-  view.kind === 'you'
-    ? ui.menu.account
-    : view.kind === 'platform'
-      ? ui.menu.platform
-      : view.kind === 'org'
-        ? ui.menu.community
-        : '';
+  view.kind === 'city'
+    ? 'Numinia'
+    : view.kind === 'you'
+      ? ui.strip.account
+      : view.kind === 'create'
+        ? ''
+        : view.kind === 'platform'
+          ? w.platform
+          : w.community;
 // Which community each organization of the till is of, and each community's name:
 // the panel's address names an account, the menu names the community.
 const accounts = JSON.stringify(await communityOfAccount(REGISTER));
@@ -61,39 +63,40 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
   data-accounts={accounts}
   data-names={names}
   data-prefix={prefix}
+  data-house={HOUSE_ID}
 >
   <div class="menu-cab">
     {
-      view.kind === 'city' ? (
-        <svg class="menu-palabra" fill="currentColor" role="img" aria-label="Numinia">
-          <use href={`#${symbolId('wordmark')}`} />
-        </svg>
-      ) : (
-        <strong class="menu-nombre" data-menu-name>
-          {name}
-        </strong>
+      (
+        <>
+          {view.kind === 'city' ? (
+            <svg class="menu-palabra" fill="currentColor" role="img" aria-label="Numinia">
+              <use href={`#${symbolId('wordmark')}`} />
+            </svg>
+          ) : (
+            <strong class="menu-nombre" data-menu-name>{name}</strong>
+          )}
+          {view.kind === 'you' && (
+            <a
+              href={localeHref(locale, NOTIFICATIONS_PATH)}
+              class="menu-campana"
+              aria-label={ui.you.notices}
+              title={ui.you.notices}
+              aria-current={Astro.url.pathname.includes(NOTIFICATIONS_PATH) ? 'page' : undefined}
+              data-metric="menu-you-notices"
+            >
+              <Icon name="bell" size={20} use />
+              <span class="punto-aviso" data-notices-dot hidden role="img" aria-label={ui.noticesDot} />
+            </a>
+          )}
+          {sub && view.kind !== 'city' && <p class="rail-eti">{sub}</p>}
+        </>
       )
     }
-    {
-      view.kind === 'you' && (
-        <a
-          href={localeHref(locale, NOTIFICATIONS_PATH)}
-          class="menu-campana"
-          aria-label={ui.you.notices}
-          title={ui.you.notices}
-          aria-current={Astro.url.pathname.includes(NOTIFICATIONS_PATH) ? 'page' : undefined}
-          data-metric="menu-you-notices"
-        >
-          <Icon name="bell" size={20} use />
-          <span class="punto-aviso" data-notices-dot hidden role="img" aria-label={ui.noticesDot} />
-        </a>
-      )
-    }
-    {sub && <p class="rail-eti">{sub}</p>}
   </div>
 
   {
-    /* The city's search: at the head of the city's menu; «/» opens it (RailScript). */
+    /* The city's search (2026-12-02): back at the head of the city's menu; «/» opens it (RailScript). */
     view.kind === 'city' && (
       <a
         href={`${localeHref(locale, SEARCH_PATH)}#q`}
@@ -101,10 +104,11 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
         aria-keyshortcuts="/"
         aria-label={ui.search}
         data-search
+        data-search-open
         data-metric="menu-search"
       >
         <Icon name="magnifying-glass" size={20} use />
-        <span class="rail-t">{ui.menu.search}</span>
+        <span class="rail-t">{w.search}</span>
         <kbd aria-hidden="true">/</kbd>
       </a>
     )
@@ -112,19 +116,32 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
 
   <nav class="rail-nav" aria-label={name}>
     {
-      (['main', 'own', 'game'] as const).map((group) => {
+      (['main', 'own', 'game', 'house'] as const).map((group) => {
         const list = groups(group);
         if (list.length === 0) return null;
         return (
           <div
             class={`menu-grupo menu-${group}`}
+            data-menu-house={group === 'house' ? '' : undefined}
             data-menu-runs={group === 'own' && view.kind === 'org' ? '' : undefined}
-            hidden={group === 'own' && view.kind === 'org' && !view.managing}
+            hidden={
+              (group === 'house' && view.kind !== 'you' && view.community !== HOUSE_ID) ||
+              (group === 'own' && view.kind === 'org' && !view.managing)
+            }
           >
-            {group === 'game' && <p class="rail-eti">{ui.menu.game}</p>}
+            {group === 'house' && view.kind !== 'you' && <p class="rail-eti">{w.house}</p>}
+            {
+              /* From your own menu: the label too waits for the rank, so nobody else sees a bare title. */
+              group === 'house' && view.kind === 'you' && (
+                <p class="rail-eti" data-session-ranks="archon oracle" hidden>
+                  {w.platform}
+                </p>
+              )
+            }
+            {group === 'game' && <p class="rail-eti">{w.game}</p>}
             {group === 'own' && view.kind === 'org' && (
-              <p class="rail-eti" data-runs-label data-as-oracle={ui.menu.asOracle}>
-                {ui.menu.runs}
+              <p class="rail-eti" data-runs-label data-as-oracle={w.asOracle}>
+                {w.runs}
               </p>
             )}
             <ul>
@@ -137,6 +154,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
                     data-keeps-org={entry.keepsOrg ? '' : undefined}
                     data-community-rel={entry.rel}
                     data-run-path={entry.runPath === undefined ? undefined : localeHref(locale, entry.runPath)}
+                    data-oracle-href={entry.oraclePath === undefined ? undefined : localeHref(locale, entry.oraclePath)}
                     data-metric={`menu-${view.kind}-${entry.id}`}
                   >
                     <Icon name={entry.icon} size={20} />
@@ -170,7 +188,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
       ))
     }
     {
-      /* «How it works» explains the city: your own menu does not carry it. */
+      /* «How it works» explains the city: your own menu does not carry it (2026-12-02). */
       view.kind !== 'you' && (
         <a href={localeHref(locale, HOW_PATH)} class="pie-link" data-metric="menu-help">
           <Icon name="question" size={20} />
@@ -183,7 +201,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
       <span class="rail-t">{ui.enter}</span>
     </a>
     {
-      /* Signing out belongs to what is yours: only your own menu offers it. */
+      /* Signing out belongs to what is yours: only your own menu offers it (2026-12-02). */
       view.kind === 'you' && (
         <a href={signOutHref(locale)} class="pie-link" data-session-in hidden data-metric="menu-sign-out">
           <Icon name="sign-out" size={20} use />
@@ -199,10 +217,11 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
 
 <script>
   /* What only the browser knows: which organization the panel's address
-     names (its community's name heads the menu, every management link keeps
-     it) and whether you run the community whose cover you are on (then what
-     is theirs alone shows). */
+     names (its community's name heads the menu, the arrow leads to its
+     cover, every management link keeps it) and whether you run the community
+     whose cover you are on (then what is theirs alone shows). */
   import { readBelongOrgs } from '../../lib/belong-orgs';
+  import { SWITCHED_LINES, linesOff } from '../../lib/menu-pieces';
   import { orgFromSearch } from '../../lib/org-param';
   import { readSaldoOnce } from '../../lib/saldo-once';
   import { pageSession } from '../../lib/session-client';
@@ -225,6 +244,10 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
   const nameIt = (name: string): void => {
     document.querySelectorAll('[data-menu-name], [data-miga-place]').forEach((slot) => (slot.textContent = name));
   };
+  const showHouse = (community: string | undefined): void => {
+    const house = menu?.querySelector<HTMLElement>('[data-menu-house]');
+    if (house) house.hidden = community !== data['house'];
+  };
 
   /** The panel's address names an account: its public lines lead to that account's community. */
   const linkCommunity = (community: string): void => {
@@ -232,6 +255,37 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
       link.href = `${prefix}/communities/${community}/${link.dataset['communityRel'] ?? ''}`;
     });
   };
+
+  /**
+   * The pieces the community's Ajustes turned off leave its menu, and the strip of the phone, at
+   * once: the settings say it as they are read and each time they are saved
+   * (`numinia:community-pieces`), so nothing waits for the page to load again.
+   */
+  const applyPieces = (off: readonly string[]): void => {
+    const gone = linesOff(off);
+    for (const line of SWITCHED_LINES) {
+      document
+        .querySelectorAll<HTMLElement>(`[data-metric="menu-org-${line}"], [data-metric="tabs-org-${line}"]`)
+        .forEach((link) => ((link.closest('li') ?? link).hidden = gone.includes(line)));
+    }
+  };
+  const readPieces = (org: string): void => {
+    void fetch(`/api/saldo/settings?cuenta=${encodeURIComponent(org)}`, { headers: { accept: 'application/json' } })
+      // The body is read to its end, answered or refused: an unread one keeps its request open.
+      .then(async (response) => {
+        const text = await response.text();
+        return response.ok ? (JSON.parse(text) as unknown) : null;
+      })
+      .then((json: unknown) => {
+        const settings = (json as { settings?: { off?: unknown } } | null)?.settings;
+        if (Array.isArray(settings?.off)) applyPieces(settings.off.filter((piece) => typeof piece === 'string'));
+      })
+      .catch(() => undefined);
+  };
+  document.addEventListener('numinia:community-pieces', (event) => {
+    const off = (event as CustomEvent<unknown>).detail;
+    if (Array.isArray(off)) applyPieces(off.filter((piece) => typeof piece === 'string'));
+  });
 
   if (menu && managing) {
     const community = data['community'] || (asked === null ? undefined : accounts[asked]);
@@ -243,6 +297,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
       menu.dataset['community'] = community;
       document.dispatchEvent(new CustomEvent('numinia:place-community', { detail: community }));
     }
+    showHouse(community);
   }
 
   pageSession().subscribe(async (session) => {
@@ -258,6 +313,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
         const of = accounts[own.id];
         if (of !== undefined) linkCommunity(of);
       }
+      if (org !== undefined) readPieces(org);
       return;
     }
     const community = data['community'];
@@ -277,5 +333,6 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
     const label = menu.querySelector<HTMLElement>('[data-runs-label]');
     if (run === undefined && label) label.textContent = label.dataset['asOracle'] ?? label.textContent;
     document.querySelectorAll<HTMLElement>('[data-menu-runs]').forEach((line) => (line.hidden = false));
+    readPieces(org);
   });
 </script>

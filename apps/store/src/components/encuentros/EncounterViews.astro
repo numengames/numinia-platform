@@ -1,0 +1,65 @@
+---
+/**
+ * The view switch of the encounters (2026-12-02): grid, list and — on the
+ * city's side — month, the same pill the communities and the worlds carry.
+ * The grid opens first, as on the other two lists. Every view is built; the
+ * switch only hides the others (`data-enc-panel`), so a reader without
+ * JavaScript gets the grid and never a dead switch (the group stays hidden
+ * until the script runs).
+ */
+import Icon from '../chrome/Icon.astro';
+
+interface Props {
+  label: string;
+  grid: string;
+  list: string;
+  /** The words of the month view; none: no such view (your agenda). */
+  month?: string | undefined;
+  metric: string;
+}
+const { label, grid, list, month, metric } = Astro.props;
+---
+
+<div class="vista" role="group" aria-label={label} data-enc-views hidden>
+  <button type="button" data-enc-view="grid" aria-pressed="true" data-metric={`${metric}-view-grid`}>
+    <Icon name="squares-four" size={16} />
+    {grid}
+  </button>
+  <button type="button" data-enc-view="list" aria-pressed="false" data-metric={`${metric}-view-list`}>
+    <Icon name="list" size={16} />
+    {list}
+  </button>
+  {
+    month !== undefined && (
+      <button type="button" data-enc-view="month" aria-pressed="false" data-metric={`${metric}-view-month`}>
+        <Icon name="calendar-blank" size={16} />
+        {month}
+      </button>
+    )
+  }
+</div>
+
+<script>
+  // The switch: shown only once this runs, so it never sits there dead.
+  const group = document.querySelector<HTMLElement>('[data-enc-views]');
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-enc-view]'));
+  const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-enc-panel]'));
+  if (group) {
+    group.hidden = false;
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const view = button.dataset['encView'];
+        for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+        for (const panel of panels) {
+          panel.hidden = !(panel.dataset['encPanel'] ?? '').split(' ').includes(view ?? '');
+        }
+      });
+    }
+  }
+</script>
+
+<style>
+  :global(.lista-barra .vista[hidden]) {
+    display: none;
+  }
+</style>

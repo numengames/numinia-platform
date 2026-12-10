@@ -25,4 +25,8 @@ const desk = () =>
   accountsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE });
 
 export const GET: APIRoute = async ({ cookies }) =>
-  answerHouseCommunities(desk(), await sessionAsker(cookies.get(SESSION_COOKIE)?.value), REGISTER);
+  answerHouseCommunities(
+    desk(),
+    await sessionAsker(cookies.get(SESSION_COOKIE)?.value),
+    REGISTER,
+  );

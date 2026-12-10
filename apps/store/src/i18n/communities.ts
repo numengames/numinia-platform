@@ -52,6 +52,8 @@ export interface CommunitiesMessages {
 
   // ── cards and marks
   readonly founder: string;
+  /** On the page of a prepared community, to whoever runs it. */
+  readonly preparedNote: string;
   readonly openedByHouse: string;
   /** "{x}" is the operator's name. */
   readonly runBy: string;
@@ -63,13 +65,14 @@ export interface CommunitiesMessages {
   readonly modes: Readonly<Record<'in-person' | 'online' | 'mixed', string>>;
 
   // ── /communities/
+  readonly indexEyebrow: string;
   readonly indexTitle: string;
   readonly indexLead: string;
   readonly searchPlaceholder: string;
   readonly searchLabel: string;
   readonly filterLabel: string;
   readonly filterAll: string;
-  /** The grid-or-list switch of the list's bar. */
+  /** The grid-or-list switch (2026-12-02). */
   readonly viewLabel: string;
   readonly viewGrid: string;
   readonly viewList: string;
@@ -304,6 +307,7 @@ const ES: CommunitiesMessages = {
   openYourHome: 'Abre la sede de tu comunidad',
 
   founder: 'Fundó la ciudad',
+  preparedNote: 'Preparada, sin publicar: solo la ves tú y quien la lleva contigo.',
   openedByHouse: 'La abrió Numen Games',
   runBy: 'La lleva {x}',
   weekly: 'Cada semana',
@@ -313,8 +317,10 @@ const ES: CommunitiesMessages = {
   heldChip: 'Celebrado',
   modes: { 'in-person': 'En persona', online: 'En línea', mixed: 'En persona y en línea' },
 
+  indexEyebrow: 'La ciudad',
   indexTitle: 'Las comunidades',
-  indexLead: 'Las comunidades que tienen sede en Numinia.',
+  indexLead:
+    'Todas las comunidades de la ciudad. Entra en una para ver sus encuentros y sus mundos.',
   searchPlaceholder: 'Nombre, ciudad o encuentro',
   searchLabel: 'Buscar una comunidad',
   filterLabel: 'Filtrar por lugar',
@@ -541,6 +547,7 @@ const EN: CommunitiesMessages = {
   openYourHome: 'Open your community’s home',
 
   founder: 'Founded the city',
+  preparedNote: 'Prepared, not published: only you and those who run it with you see it.',
   openedByHouse: 'Opened by Numen Games',
   runBy: 'Run by {x}',
   weekly: 'Every week',
@@ -550,8 +557,10 @@ const EN: CommunitiesMessages = {
   heldChip: 'Held',
   modes: { 'in-person': 'In person', online: 'Online', mixed: 'In person and online' },
 
+  indexEyebrow: 'The city',
   indexTitle: 'The communities',
-  indexLead: 'The communities with a home in Numinia.',
+  indexLead:
+    'Those with a home in Numinia. A hidden community is reached by its link; a private one is seen by its members only.',
   searchPlaceholder: 'Name, city or gathering',
   searchLabel: 'Search for a community',
   filterLabel: 'Filter by place',
@@ -803,6 +812,7 @@ const JA: CommunitiesMessages = {
   howItWorks: '仕組み',
   openYourHome: 'コミュニティの拠点を開く',
   founder: '都市を創設',
+  preparedNote: '準備中・未公開：あなたと運営メンバーだけに表示されます。',
   openedByHouse: 'Numen Games が開設',
   runBy: '運営：{x}',
   weekly: '毎週',
@@ -811,8 +821,10 @@ const JA: CommunitiesMessages = {
   ofTheCity: '都市の集まり',
   heldChip: '開催済み',
   modes: { 'in-person': '対面', online: 'オンライン', mixed: '対面とオンライン' },
+  indexEyebrow: '都市',
   indexTitle: 'コミュニティ',
-  indexLead: 'Numinia に拠点を持つコミュニティ。',
+  indexLead:
+    'Numinia に拠点を持つコミュニティ。非公開のものはリンクから、プライベートなものはメンバーだけが見られます。',
   searchPlaceholder: '名前、都市、集まり',
   searchLabel: 'コミュニティを検索',
   filterLabel: '場所で絞り込む',
@@ -1029,6 +1041,7 @@ const KO: CommunitiesMessages = {
   howItWorks: '작동 방식',
   openYourHome: '커뮤니티의 거점 열기',
   founder: '도시를 세움',
+  preparedNote: '준비 중, 미공개: 나와 함께 운영하는 사람만 볼 수 있습니다.',
   openedByHouse: 'Numen Games가 열었음',
   runBy: '운영: {x}',
   weekly: '매주',
@@ -1037,8 +1050,10 @@ const KO: CommunitiesMessages = {
   ofTheCity: '도시의 모임',
   heldChip: '개최됨',
   modes: { 'in-person': '대면', online: '온라인', mixed: '대면과 온라인' },
+  indexEyebrow: '도시',
   indexTitle: '커뮤니티',
-  indexLead: 'Numinia에 거점을 둔 커뮤니티.',
+  indexLead:
+    'Numinia에 거점을 둔 커뮤니티. 숨겨진 커뮤니티는 링크로, 비공개 커뮤니티는 구성원만 볼 수 있습니다.',
   searchPlaceholder: '이름, 도시, 모임',
   searchLabel: '커뮤니티 검색',
   filterLabel: '장소로 필터',
@@ -1255,6 +1270,7 @@ const PT_BR: CommunitiesMessages = {
   howItWorks: 'Como funciona',
   openYourHome: 'Abra a sede da sua comunidade',
   founder: 'Fundou a cidade',
+  preparedNote: 'Preparada, sem publicar: só você e quem a lidera com você a veem.',
   openedByHouse: 'Aberta pela Numen Games',
   runBy: 'Conduzida por {x}',
   weekly: 'Toda semana',
@@ -1263,8 +1279,10 @@ const PT_BR: CommunitiesMessages = {
   ofTheCity: 'Da cidade',
   heldChip: 'Realizado',
   modes: { 'in-person': 'Presencial', online: 'On-line', mixed: 'Presencial e on-line' },
+  indexEyebrow: 'A cidade',
   indexTitle: 'As comunidades',
-  indexLead: 'As comunidades que têm sede na Numinia.',
+  indexLead:
+    'As que têm sede na Numinia. A uma comunidade oculta se chega pelo link; uma privada só os membros veem.',
   searchPlaceholder: 'Nome, cidade ou encontro',
   searchLabel: 'Buscar uma comunidade',
   filterLabel: 'Filtrar por lugar',

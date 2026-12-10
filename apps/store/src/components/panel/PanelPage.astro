@@ -1,11 +1,10 @@
 ---
 /**
- * «El panel»: a community's panel — the screen the account menu's
- * «Paneles» opens. Faces of one frame: `summary` (Resumen), `venues`
- * (Sedes: ./PanelSedes.tsx, the organization's worlds), `gente` (Gente: the
- * people, one screen under a bar — ./PanelMiembros.tsx, which `members` keeps
- * as its old address), `roles` (Roles: a tab of Ajustes, ./PanelRoles.tsx),
- * `agents` (Agentes: the community's AIs) and `balance` (Saldo y consumo); the balance
+ * «El panel»: an organization's panel — the screen the account menu's
+ * «Paneles» opens. Five faces of one frame: `summary` (Resumen), `venues`
+ * (Sedes: ./PanelSedes.tsx, the organization's worlds), `members`
+ * (Miembros), `roles` (Roles), `agents` (Agentes: the community's AIs) and `balance` (Saldo y consumo); the people's
+ * two are «La gente» (./PanelMiembros.tsx, ./PanelRoles.tsx), the balance
  * hosts the screen Saldo already has, for the organization the address
  * names (`?org=<account id>`, lib/panel.ts). The page is static and the
  * island reads the session and the till (/api/saldo): nothing is made up
@@ -23,7 +22,6 @@ import { PANEL_SETTINGS_UI } from '../../i18n/panel-settings';
 import { PANEL_TERMS_UI } from '../../i18n/panel-terms';
 import { LEGAL_DOC_VERSION } from '../../lib/legal';
 import { MUNDOS_UI } from '../../i18n/mundos';
-import { COMMUNITY_FACE_UI } from '../../i18n/community-face';
 import { PEOPLE_UI } from '../../i18n/panel-people';
 import { LIST_HEAD_UI } from '../../i18n/list-head';
 import { AGENTES_UI } from '../../i18n/panel-agentes';
@@ -35,7 +33,9 @@ import { localeHref, signInHref } from '../../lib/app-nav';
 import { PIECES, type BuiltPiece } from '../../lib/panel';
 import { PanelMiembros } from './PanelMiembros';
 import { PanelAgentes } from './PanelAgentes';
-import { PanelAjustes } from './PanelAjustes';
+import { PanelAjustes, type HomePieces } from './PanelAjustes';
+import { COMMUNITY_FACE_UI } from '../../i18n/community-face';
+import { HOUSE_ACCOUNTS, isHouse } from '../../lib/house-data';
 import { PanelRoles } from './PanelRoles';
 import { PanelSedes } from './PanelSedes';
 import PanelSummary from './PanelSummary.astro';
@@ -45,6 +45,7 @@ import '../saldo/saldo.css';
 // The invitation dialog is the world page's own (its rules, not a copy).
 import '../mundos/mundo.css';
 import '../../styles/list-bar.css';
+import '../../styles/list-head.css';
 import './panel.css';
 
 interface Props {
@@ -64,11 +65,40 @@ const saldoHref = localeHref(locale, '/saldo/');
 // The panel's door: where leaving an organization lands.
 const homeHref = localeHref(locale, '/panel/');
 // Which community each organization is of, for Members' «Peticiones».
-const communities =
-  face === 'members' || face === 'gente' || face === 'settings' ? await communityOfAccount(REGISTER) : {};
+const communities = face === 'members' || face === 'gente' ? await communityOfAccount(REGISTER) : {};
+// Every community's own rooms (Software, Hardware, Llaves; a home's Archivo too),
+// switched in Ajustes like the panel's pieces. They speak Spanish only for now.
+const roomsOf: Record<string, string> =
+  face === 'settings' ? { ...(await communityOfAccount(REGISTER)), ...HOUSE_ACCOUNTS } : {};
+const homes: Record<string, HomePieces> = Object.fromEntries(
+  Object.entries(roomsOf).map(([account, community]) => {
+    const name = REGISTER.find((entry) => entry.id === community)?.name ?? community;
+    const room = (path: string): string => `/es/communities/${community}/${path}`;
+    return [
+      account,
+      {
+        community,
+        title: `Salas de ${name}`,
+        note: 'Las salas de la comunidad. Lo que apagues sale de su menú; lo apuntado se guarda.',
+        items: [
+          { id: 'software', name: 'Software', icon: 'squares-four', href: room('software/') },
+          { id: 'hardware', name: 'Inventario', icon: 'package', href: room('inventario/') },
+          { id: 'keys', name: 'Llaves', icon: 'key', href: room('llaves/') },
+          { id: 'plans', name: 'Planos', icon: 'share-network', href: room('planos/') },
+          { id: 'pets', name: 'Mascotas', icon: 'paw-print', href: room('mascotas/') },
+          { id: 'vehicles', name: 'Vehículos', icon: 'car', href: room('vehiculos/') },
+          ...(isHouse(community)
+            ? [{ id: 'archive' as const, name: 'Archivo', icon: 'scroll' as const, href: room('archivo/') }]
+            : []),
+        ],
+      },
+    ] as const;
+  }),
+);
 ---
 
 <BaseLayout
+  place="org"
   locale={locale}
   title={`${words.names[face]} — Numinia`}
   description={words.leads[face]}
@@ -88,6 +118,7 @@ const communities =
         signIn={signIn}
         saldoHref={saldoHref}
         venues={MUNDOS_UI[locale].venues}
+        list={LIST_HEAD_UI[locale]}
       />
     )
   }
@@ -163,12 +194,12 @@ const communities =
         ui={PANEL_SETTINGS_UI[locale]}
         terms={PANEL_TERMS_UI[locale]}
         termsVersion={LEGAL_DOC_VERSION.terms}
-        signIn={signIn}
-        saldoHref={saldoHref}
-        faceWords={COMMUNITY_FACE_UI[locale]}
         saldo={SALDO_UI[locale]}
         people={PEOPLE_UI[locale]}
-        communities={communities}
+        signIn={signIn}
+        saldoHref={saldoHref}
+        homes={homes}
+        faceWords={COMMUNITY_FACE_UI[locale]}
       />
     )
   }

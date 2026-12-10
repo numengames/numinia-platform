@@ -4,14 +4,13 @@
  * (2026-12-04, as the worlds list and a community's cover): the state chips,
  * the title, the lead with its community linked, «Compartir» and — for the
  * community's people — «Gestionarlo», «Entrar» first among them (the pass
- * flow; signed out, the door and back), and on the right the world in a
- * sphere, as a community's cover has it, that a tap opens into the world (it
- * is a link to the sign-in door until the island makes it «Entrar»); no cover
- * card under it (Pablo, 2026-12-04: the sphere is the cover); three facts;
- * «Encuentros aquí»; the
+ * flow; signed out, the door and back), and on the right the world in the
+ * sphere that turns with a drag, as on the lists, and that a tap opens into the
+ * world (it is a link to the sign-in door until the island makes it «Entrar»); no cover card under it
+ * (Pablo, 2026-12-04: the sphere is the cover); three facts; «Encuentros aquí»; the
  * machine sheet; the community's card; for those who run it, one
- * administration card. Rendered on demand like the Codex's
- * chapters: a world's id is a fleet's, not a build's.
+ * administration card. Rendered on demand like the Codex's chapters: a
+ * world's id is a fleet's, not a build's.
  *
  * Everything here is what the data holds: the index's card (its picture,
  * its state, who is inside when the world said so, its community), the
@@ -26,11 +25,28 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { AHORA_UI } from '../../i18n/ahora';
 import { AGENDA_UI } from '../../i18n/agenda';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
+import { worldOwnerOf } from '../../lib/community-world';
 import { MUNDOS_UI } from '../../i18n/mundos';
 import { WORLDS_UI } from '../../i18n/worlds';
+import { WORLD_DESCRIPTION_UI } from '../../i18n/world-description';
+import { WORLD_PROFILE_UI } from '../../i18n/world-profile';
+import { cardLine } from '../../lib/world-description-client';
+import { descriptionHtml } from '../../lib/world-description';
+import { worldDescription } from './world-descriptions';
+import { worldProfile, worldTaxonomies } from './world-profiles';
+import {
+  DOMAIN,
+  profileGaps,
+  profilePath,
+  profileView,
+  tabHash,
+  worldPageName,
+} from '../../lib/world-profile';
+import { adventurePath, worldPath } from '../../lib/adventure-page';
 import { localeHref, signInHref } from '../../lib/app-nav';
 import { dayAndMonth, pick } from '../../lib/communities';
 import { runtimeEnv } from '../../lib/runtime-env';
+import { localHref } from '../../lib/local-worlds';
 import { readableWorldName, withAis } from '../../lib/world-index';
 import { hostOf, machineSheet, worldEncounters, worldLead } from '../../lib/world-page';
 import { fleetMachines } from '../../pages/api/mundos/_fleet';
@@ -40,14 +56,15 @@ import CommunitySphere from '../communities/CommunitySphere.astro';
 import RsvpAction from '../communities/RsvpAction.astro';
 import Icon from '../chrome/Icon.astro';
 import RitualsLive from '../encuentros/RitualsLive.astro';
-import { worldOwnerOf } from '../../lib/community-world';
 import { loadWorldIndex } from './world-index-data';
+import { localWorldFace, registeredAddress } from '../../lib/local-cover';
 import { WorldView } from './WorldView';
 
 /** Settled at render (register.ts): never at module scope. */
 const RITUALS = rituals();
 import '../../styles/communities.css';
 import '../saldo/saldo.css';
+import '../../styles/list-bar.css';
 import '../../styles/worlds-room.css';
 import './mundo.css';
 
@@ -69,12 +86,28 @@ const index = await loadWorldIndex();
 const card = index.ok ? index.cards.find((entry) => entry.id === worldId) : undefined;
 // The heading and the index's card say the same name: the card's when the
 // world is listed, the id read as words when it is not. Never a raw slug.
-const name = card?.name ?? readableWorldName(worldId);
+const owner = worldOwnerOf(COMMUNITIES, worldId);
+// The community that keeps the world's archive files (its description, its profile).
+const archiveOf = card?.community.id ?? owner;
+const profile = archiveOf === null ? null : worldProfile(archiveOf, worldId);
+const taxonomies = worldTaxonomies();
+// What the community wrote of the world (D-124): the card's line leads, the document follows.
+const kept = card ? worldDescription(card.community.id, worldId) : null;
+// A world with a profile is named as the archive names it when the index only read its id as words.
+const name =
+  profile === null || archiveOf === null
+    ? (card?.name ?? readableWorldName(worldId))
+    : worldPageName(card?.name ?? null, worldDescription(archiveOf, worldId)?.title ?? null, worldId);
+// A world served on this machine wears the picture it serves itself: the sphere, the cards and the engine's loading screen show one image.
+const placeAt = card?.url ?? localHref(registeredAddress(COMMUNITIES, worldId) ?? '', runtimeEnv());
+const face = await localWorldFace(placeAt);
+const cover = face.cover ?? card?.cover ?? null;
+// The overlay the sphere opens into writes the name the engine's loading screen writes.
+const loadingName = face.title ?? name;
 const community = card ? COMMUNITIES.find((entry) => entry.id === card.community.id) : undefined;
 const communityHref = card ? `${prefix}/communities/${card.community.id}/` : null;
-// The register says whose a world is: the community card below names that community even when the
-// index has no card for the world (planned, or not placed by the house yet).
-const owner = worldOwnerOf(COMMUNITIES, worldId);
+// The register says whose a world is: its page sits under that community (strip, menu, «Mundos»): `owner`, above.
+// The community card below names that same community when the index has no card for the world (a world served on this machine).
 const keeper = community ?? (owner === null ? undefined : COMMUNITIES.find((entry) => entry.id === owner));
 const keeperHref = keeper ? `${prefix}/communities/${keeper.id}/` : null;
 const encounters =
@@ -107,18 +140,54 @@ const insideText =
   card === undefined || peopleText === null
     ? null
     : withAis(peopleText, card.ais, { one: a.aiOne, many: a.aiMany });
+const lines = cardLine(kept?.card, locale);
+const aboutWords = WORLD_DESCRIPTION_UI[locale];
+const aboutHtml = kept && kept.body !== '' ? descriptionHtml(kept.body) : '';
 const whose = card ? (card.city ? own.leadKept : own.leadHome).split('{x}') : null;
+// ---- The profile («ficha de mundo»): only when the archive holds a valid one ----
+const pw = WORLD_PROFILE_UI[locale];
+const view =
+  profile === null || taxonomies === null
+    ? null
+    : profileView(profile, taxonomies, DOMAIN, locale, { description: aboutHtml !== '' });
+// The quick panel: the profile's known facts first, then what the page always said, six rows at most.
+type FactRow = 'duration' | 'difficulty' | 'experience' | 'mode' | 'access' | 'inside' | 'keeper';
+const sidesRows: FactRow[] = [
+  ...(card && card.inside !== null ? (['inside'] as const) : []),
+  ...(card && communityHref ? (['keeper'] as const) : []),
+];
+const factRows: readonly FactRow[] =
+  view === null || view.facts.length === 0
+    ? [...sidesRows, 'access']
+    : [...view.facts.map((fact) => fact.id), ...sidesRows].slice(0, 6);
+const experience = view?.experience ?? null;
+const minutesText = (duration: { min: number | null; max: number }): string =>
+  duration.min === null
+    ? fill(pw.minutes, { n: duration.max })
+    : fill(pw.range, { min: duration.min, max: duration.max });
+const proposed = experience?.difficulty?.proposed ?? false;
+const connection = view?.connection ?? null;
+const rewardIds = view?.rewards.map((reward) => reward.id) ?? [];
+const gaps = profileGaps(profile, { cover: cover !== null, synopsis: aboutHtml !== '' || lines !== null });
+const profileCard = {
+  path: profilePath(worldId),
+  hasProfile: profile !== null,
+  gaps,
+  community: keeper?.name ?? null,
+  words: pw.manage,
+};
 const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ?? Astro.url).href;
 ---
 
-<BaseLayout locale={locale} title={`${name} — Numinia`} description={words.eyebrow} wide>
-  <p class="migas mundo-migas">
-    <a href={localeHref(locale, '/mundos/')} data-metric="world-page-index">{a.worldsTitle}</a>
-    {' / '}
-    <span>{name}</span>
-  </p>
-
-  <header class="mundo-cabeza">
+<BaseLayout
+  locale={locale}
+  title={`${name} — Numinia`}
+  description={words.eyebrow}
+  wide
+  within={owner ?? undefined}
+  crumb={name}
+>
+  <header class="lista-cab mundo-cabeza">
     <div class="mundo-cabeza-texto">
       <p class="fila chips" data-world-chips>
         {
@@ -145,6 +214,13 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
         }
         {card?.city && <span class="chip ambar">{a.ofTheCity}</span>}
         {
+          view?.collection && (
+            <span class="chip turquesa" data-world-collection>
+              {view.collection.line}
+            </span>
+          )
+        }
+        {
           card?.state === 'on' && insideText !== null && (
             <span class="pastilla" data-world-inside={card.inside} data-world-ais={card.ais}>
               {(card.inside ?? 0) > 0 && <span class="punto" />}
@@ -155,9 +231,27 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
       </p>
       <h1 class="display-m" data-world-id>{name}</h1>
       {
+        view?.subtitle && (
+          <p class="mundo-subtitulo" data-world-subtitle>
+            {view.subtitle}
+          </p>
+        )
+      }
+      {
+        view?.motto && (
+          <p class="mundo-lema" data-world-motto>
+            {pw.quote[0]}
+            {view.motto}
+            {pw.quote[1]}
+          </p>
+        )
+      }
+      {
         card && community && whose && communityHref && (
           <p class="de mundo-lead" data-world-lead>
-            {worldLead(community, locale)}{' '}
+            <span data-world-lead-text data-fallback={worldLead(community, locale)}>
+              {lines ?? worldLead(community, locale)}
+            </span>{' '}
             {whose[0]}
             <a href={communityHref} data-metric="world-lead-community">
               {card.community.name}
@@ -192,16 +286,17 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
           {own.share}
         </button>
         <span data-world-manage-slot></span>
-      </div>
     </div>
-    <div class="mundo-cabeza-lado">
+    </div>
+    <div class="lista-cab-lado">
       <a
         class="mundo-esfera"
         href={signIn}
         aria-label={fill(words.sphereEnter, { x: name })}
         data-world-sphere
         data-world-name={name}
-        data-world-cover={card?.cover ?? undefined}
+        data-world-title={loadingName}
+        data-world-cover={cover ?? undefined}
         data-world-label={fill(words.sphereEnter, { x: name })}
         data-world-loading={words.loadingWorld}
         data-metric="world-sphere-enter"
@@ -209,7 +304,7 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
         <CommunitySphere
           id={worldId}
           name={name}
-          image={card?.cover ? { src: card.cover, alt: '' } : undefined}
+          image={cover ? { src: cover, alt: '' } : undefined}
           family="world"
         />
       </a>
@@ -218,41 +313,416 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
 
   <dl class="mundo-datos tarjeta" data-world-facts>
     {
-      card && card.inside !== null && (
-        <div class="dato" data-world-fact="inside">
-          <dt class="etiqueta">
-            <Icon name="users" size={14} />
-            {own.facts.inside}
-          </dt>
-          <dd class="mono">{card.inside}</dd>
-        </div>
-      )
+      factRows.map((row) => {
+        if (row === 'inside' && card)
+          return (
+            <div class="dato" data-world-fact="inside">
+              <dt class="etiqueta">
+                <Icon name="users" size={14} />
+                {own.facts.inside}
+              </dt>
+              <dd class="mono">{card.inside}</dd>
+            </div>
+          );
+        if (row === 'keeper' && card && communityHref)
+          return (
+            <div class="dato" data-world-fact="keeper">
+              <dt class="etiqueta">
+                <Icon name="planet" size={14} />
+                {own.facts.keeper}
+              </dt>
+              <dd>
+                <a href={communityHref} data-world-org data-metric="world-fact-community">
+                  {card.community.name}
+                </a>
+              </dd>
+            </div>
+          );
+        if (row === 'access')
+          return (
+            <div class="dato" data-world-fact="enters">
+              <dt class="etiqueta">
+                <Icon name="lock-key" size={14} />
+                {own.facts.enters}
+              </dt>
+              <dd data-world-enters-slot>{words.enterGuest}</dd>
+            </div>
+          );
+        if (row === 'duration' && experience?.duration)
+          return (
+            <div class="dato" data-world-fact="duration">
+              <dt class="etiqueta">
+                <Icon name="hourglass" size={14} />
+                {pw.facts.duration}
+              </dt>
+              <dd class="mono">{minutesText(experience.duration)}</dd>
+            </div>
+          );
+        if (row === 'difficulty' && experience?.difficulty)
+          return (
+            <div class="dato" data-world-fact="difficulty">
+              <dt class="etiqueta">
+                <Icon name="speedometer" size={14} />
+                {pw.facts.difficulty}
+              </dt>
+              <dd>
+                {experience.difficulty.label}
+                {proposed && (
+                  <sup class="mundo-marca">1</sup>
+                )}
+              </dd>
+            </div>
+          );
+        if (row === 'experience' && experience?.type)
+          return (
+            <div class="dato" data-world-fact="experience">
+              <dt class="etiqueta">
+                <Icon name="game-controller" size={14} />
+                {pw.facts.experience}
+              </dt>
+              <dd>{experience.type}</dd>
+            </div>
+          );
+        if (row === 'mode' && experience?.mode)
+          return (
+            <div class="dato" data-world-fact="mode">
+              <dt class="etiqueta">
+                <Icon name="users-three" size={14} />
+                {pw.facts.mode}
+              </dt>
+              <dd>{experience.mode}</dd>
+            </div>
+          );
+        return null;
+      })
     }
-    {
-      card && communityHref && (
-        <div class="dato" data-world-fact="keeper">
-          <dt class="etiqueta">
-            <Icon name="planet" size={14} />
-            {own.facts.keeper}
-          </dt>
-          <dd>
-            <a href={communityHref} data-world-org data-metric="world-fact-community">
-              {card.community.name}
-            </a>
-          </dd>
-        </div>
-      )
-    }
-    <div class="dato" data-world-fact="enters">
-      <dt class="etiqueta">
-        <Icon name="lock-key" size={14} />
-        {own.facts.enters}
-      </dt>
-      <dd data-world-enters-slot>{words.enterGuest}</dd>
-    </div>
   </dl>
+  {
+    proposed && (
+      <p class="mundo-nota" data-world-difficulty-note>
+        <sup>1</sup>
+        {pw.difficultyNote}
+      </p>
+    )
+  }
 
-  <div class="mundo-dos">
+
+  {
+    view && (view.challenge !== null || view.mechanics.length > 0 || view.featuredRewards.length > 0) && (
+      <div class="mundo-dos mundo-resumen" data-world-summary>
+        <div class="pila">
+          {(view.challenge !== null || view.mechanics.length > 0) && (
+            <section class="tarjeta mundo-reto" aria-labelledby="mundo-reto-t" data-world-challenge>
+              <h2 id="mundo-reto-t">{pw.summary.challenge}</h2>
+              {view.challenge !== null && <p class="mundo-reto-texto">{view.challenge}</p>}
+              {view.mechanics.length > 0 && (
+                <ul class="mundo-mecanicas" aria-label={pw.summary.mechanics} data-world-mechanics>
+                  {view.mechanics.map((mechanic) => (
+                    <li class="chip" data-mechanic={mechanic.id}>
+                      {mechanic.label}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </div>
+        <div class="pila">
+          {view.featuredRewards.length > 0 && (
+            <section class="tarjeta mundo-destacadas" aria-labelledby="mundo-dest-t" data-world-featured>
+              <h2 id="mundo-dest-t">{pw.summary.rewards}</h2>
+              <ul class="mundo-sellos">
+                {view.featuredRewards.map((reward) => (
+                  <li data-reward={reward.id}>
+                    <span class="mundo-sello" aria-hidden="true">
+                      <Icon name="shield-check" size={20} />
+                    </span>
+                    <span class="mundo-sello-texto">
+                      <b>{reward.name}</b>
+                      <span class:list={['chip', reward.kind === 'main' ? 'turquesa' : 'pendiente']}>
+                        {reward.kind === 'main' ? pw.summary.main : pw.summary.optional}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  {
+    view && view.tabs.length > 1 && (
+      <div
+        class="mundo-pestanas"
+        role="tablist"
+        aria-label={pw.tabsLabel}
+        hidden
+        data-world-tabs
+        data-tabs={JSON.stringify(view.tabs)}
+      >
+        {view.tabs.map((tab) => (
+          <button
+            type="button"
+            role="tab"
+            id={`mundo-tab-${tab}`}
+            aria-controls={`mundo-panel-${tab}`}
+            aria-selected="false"
+            tabindex="-1"
+            data-tab={tab}
+            data-hash={tabHash(tab)}
+            data-metric="world-tab"
+          >
+            {pw.tabs[tab]}
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  {
+    card && (
+      <section
+        class="tarjeta mundo-descripcion"
+        aria-labelledby="mundo-desc-t"
+        hidden={aboutHtml === ''}
+        id={view ? 'mundo-panel-description' : undefined}
+        data-world-panel={view ? 'description' : undefined}
+        data-world-description
+        data-world={worldId}
+        data-locale={locale}
+        data-words={JSON.stringify(aboutWords)}
+      >
+        <div class="mundo-desc-cab">
+          <h2 id="mundo-desc-t">{aboutWords.title}</h2>
+          <button
+            type="button"
+            class="btn btn-fantasma btn-sm"
+            hidden
+            data-world-desc-edit
+            aria-label={fill(aboutWords.editLabel, { x: name })}
+            data-metric="world-description-edit"
+          >
+            {aboutWords.edit}
+          </button>
+        </div>
+        <div class="mundo-desc-texto" data-world-desc-text hidden={aboutHtml === ''} set:html={aboutHtml} />
+        <p class="vacio" data-world-desc-none hidden={aboutHtml !== ''}>
+          {aboutWords.none}
+        </p>
+      </section>
+    )
+  }
+
+
+  {
+    view && experience && view.tabs.includes('experience') && (
+      <section
+        class="tarjeta mundo-panel"
+        id="mundo-panel-experience"
+        aria-labelledby="mundo-exp-t"
+        data-world-panel="experience"
+      >
+        <h2 id="mundo-exp-t">{pw.experience.title}</h2>
+        <dl class="mundo-specs">
+          {experience.type && (
+            <div>
+              <dt class="etiqueta">{pw.experience.type}</dt>
+              <dd>{experience.type}</dd>
+            </div>
+          )}
+          {experience.duration && (
+            <div>
+              <dt class="etiqueta">{pw.facts.duration}</dt>
+              <dd>{minutesText(experience.duration)}</dd>
+            </div>
+          )}
+          {experience.structure && (
+            <div>
+              <dt class="etiqueta">{pw.experience.structure}</dt>
+              <dd>{experience.structure}</dd>
+            </div>
+          )}
+          {experience.mode && (
+            <div>
+              <dt class="etiqueta">{pw.facts.mode}</dt>
+              <dd>{experience.mode}</dd>
+            </div>
+          )}
+          {experience.genres.length > 0 && (
+            <div>
+              <dt class="etiqueta">{pw.experience.genres}</dt>
+              <dd>
+                <ul class="mundo-mecanicas">
+                  {experience.genres.map((genre) => (
+                    <li class="chip">{genre.label}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+          {experience.mainMechanics.length > 0 && (
+            <div>
+              <dt class="etiqueta">{pw.experience.main}</dt>
+              <dd>
+                <ul class="mundo-mecanicas">
+                  {experience.mainMechanics.map((mechanic) => (
+                    <li class="chip">{mechanic.label}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+          {experience.secondaryMechanics.length > 0 && (
+            <div>
+              <dt class="etiqueta">{pw.experience.secondary}</dt>
+              <dd>
+                <ul class="mundo-mecanicas">
+                  {experience.secondaryMechanics.map((mechanic) => (
+                    <li class="chip">{mechanic.label}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+          {experience.difficulty && (
+            <div data-world-difficulty>
+              <dt class="etiqueta">{pw.facts.difficulty}</dt>
+              <dd>
+                {experience.difficulty.label}
+                {experience.difficulty.proposed && (
+                  <span class="mundo-propuesta"> · {pw.difficultyNote}</span>
+                )}
+              </dd>
+            </div>
+          )}
+        </dl>
+        {experience.bars.length > 0 && (
+          <div class="mundo-perfil" data-world-bars>
+            <h3 class="etiqueta">{pw.experience.bars}</h3>
+            <ul class="mundo-barras">
+              {experience.bars.map((bar) => (
+                <li>
+                  <span>{bar.label}</span>
+                  <span
+                    class="mundo-barra"
+                    role="img"
+                    aria-label={fill(pw.experience.bar, { x: bar.label, n: bar.level })}
+                  >
+                    {[1, 2, 3, 4, 5].map((step) => (
+                      <i data-on={step <= bar.level ? '' : undefined} />
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    )
+  }
+
+  {
+    view?.knowledge && view.tabs.includes('knowledge') && (
+      <section
+        class="tarjeta mundo-panel"
+        id="mundo-panel-knowledge"
+        aria-labelledby="mundo-con-t"
+        data-world-panel="knowledge"
+      >
+        <h2 id="mundo-con-t">{pw.knowledge.title}</h2>
+        <dl class="mundo-specs">
+          {([
+            ['areas', pw.knowledge.areas, view.knowledge.areas],
+            ['competencies', pw.knowledge.competencies, view.knowledge.competencies],
+            ['values', pw.knowledge.values, view.knowledge.values],
+          ] as const).map(
+            ([id, label, items]) =>
+              items.length > 0 && (
+                <div data-knowledge={id}>
+                  <dt class="etiqueta">{label}</dt>
+                  <dd>{items.join(' · ')}</dd>
+                </div>
+              ),
+          )}
+        </dl>
+      </section>
+    )
+  }
+
+  {
+    view && view.rewards.length > 0 && view.tabs.includes('rewards') && (
+      <div class="mundo-dos" id="mundo-panel-rewards" data-world-panel="rewards">
+        <div class="pila">
+          <section class="tarjeta mundo-premios" aria-labelledby="mundo-rec-t" data-world-rewards>
+            <h2 id="mundo-rec-t">{pw.rewards.title}</h2>
+            <ul class="mundo-sellos">
+              {view.rewards.map((reward) => (
+                <li data-reward={reward.id}>
+                  <span class="mundo-sello" aria-hidden="true">
+                    <Icon name="shield-check" size={20} />
+                  </span>
+                  <span class="mundo-sello-texto">
+                    <b>{reward.name}</b>
+                    <span class:list={['chip', reward.kind === 'main' ? 'turquesa' : 'pendiente']}>
+                      {reward.kind === 'main' ? pw.summary.main : pw.summary.optional}
+                    </span>
+                    <span class="mundo-sello-nota">{reward.description}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+        <div class="pila">
+          {connection && view.adventureId && (
+            <section
+              class="tarjeta mundo-huella"
+              aria-labelledby="mundo-huella-t"
+              hidden
+              data-world-footprint
+              data-season={connection.seasonId}
+              data-door={view.adventureId}
+              data-seals={JSON.stringify(rewardIds)}
+            >
+              <h2 id="mundo-huella-t">{pw.footprint.title}</h2>
+              <p class="mundo-huella-puerta" data-footprint-door data-state="unknown">
+                <span data-when="yes">{pw.footprint.crossed}</span>
+                <span data-when="no">{pw.footprint.notCrossed}</span>
+              </p>
+              <h3 class="etiqueta">{pw.footprint.seals}</h3>
+              <ul class="mundo-sellos">
+                {view.rewards.map((reward) => (
+                  <li data-seal={reward.id} data-state="unknown">
+                    <span class="mundo-sello" aria-hidden="true">
+                      <Icon name="shield-check" size={20} />
+                    </span>
+                    <span class="mundo-sello-texto">
+                      <b>{reward.name}</b>
+                      <span class="chip turquesa" data-when="yes">
+                        {pw.footprint.held}
+                      </span>
+                      <span class="chip" data-when="no">
+                        {pw.footprint.notHeld}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  <div
+    class="mundo-dos"
+    id={view ? 'mundo-panel-community' : undefined}
+    data-world-panel={view ? 'community' : undefined}
+  >
     <div class="pila">
       <section class="tarjeta mundo-encuentros" aria-labelledby="mundo-enc-t" data-world-encounters>
         <h2 id="mundo-enc-t">
@@ -361,6 +831,48 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
     </div>
   </div>
 
+
+  {
+    view && connection && view.tabs.includes('connections') && (
+      <section
+        class="tarjeta mundo-panel"
+        id="mundo-panel-connections"
+        aria-labelledby="mundo-cnx-t"
+        data-world-panel="connections"
+        data-world-connections
+      >
+        <h2 id="mundo-cnx-t">{pw.connections.title}</h2>
+        <p class="mundo-cnx-puerta">
+          {fill(pw.connections.door, {
+            season: connection.seasonName,
+            n: connection.door,
+            of: connection.of,
+          })}
+        </p>
+        {connection.others.length > 0 && (
+          <>
+            <h3 class="etiqueta">{fill(pw.connections.others, { season: connection.seasonName })}</h3>
+            <ul class="mundo-puertas">
+              {connection.others.map((door) => (
+                <li>
+                  <a
+                    href={localeHref(
+                      locale,
+                      door.worldId === null ? adventurePath(door.id) : worldPath(door.worldId),
+                    )}
+                    data-metric="world-connection-door"
+                  >
+                    {door.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+    )
+  }
+
   <WorldView
     client:load
     worldId={worldId}
@@ -372,8 +884,14 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
     room={WORLDS_UI[locale]}
     roomHref={localeHref(locale, '/lap/admin/worlds/')}
     sessionHref={signIn}
+    profile={profileCard}
   />
 </BaseLayout>
+
+<script>
+  import './world-description-edit';
+  import './world-tabs';
+</script>
 
 <script>
   /* «Compartir»: the browser's share sheet where there is one, the

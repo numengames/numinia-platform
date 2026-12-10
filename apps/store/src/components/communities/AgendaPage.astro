@@ -1,25 +1,36 @@
 ---
 /**
  * «Tu agenda» (cut F, 2026-10-17): the encounters you said you are going to
- * with «Me apunto», soonest first. It is the encounters' list (/calendar/)
- * opened on «Tuyos»: the same header, the same bar (search, and the
- * «Todos | Tuyos» switch) and the same rows (encuentros/EncounterRows.astro),
- * each with the way to your own calendar; the ones already over folded under
- * «Ya pasaron · N»; empty, a line and the way to the encounters. Rendered on demand (the page is a person's: it reads the
+ * with «Me apunto», soonest first, with the existing ritual card; the ones
+ * already over folded under «Ya pasaron · N»; empty, a line and the way to
+ * the encounters. Rendered on demand (the page is a person's: it reads the
  * session cookie and asks the till), never cached, never a static file.
  * Signed out it explains and offers the door, which comes back here. The
- * till not there yet is said plainly.
+ * till not there yet is said plainly. Since 2026-12-09 it wears the same list
+ * as «Encuentros»: the «discover» corner, the figures, the mode filter and the
+ * three views (grid, list, month), all over your own encounters.
  */
 import type { SupportedLocale } from '@numinia/domain';
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import ListShell from '../chrome/ListShell.astro';
+import ListBar from '../chrome/ListBar.astro';
+import OwnSwitch from '../chrome/OwnSwitch.astro';
+import EncounterMonths from '../encuentros/EncounterMonths.astro';
+import EncounterGrid from '../encuentros/EncounterGrid.astro';
+import EncounterViews from '../encuentros/EncounterViews.astro';
+import EncounterCalendar from '../encuentros/EncounterCalendar.astro';
+import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
+import FilterFold from '../chrome/FilterFold.astro';
+import ListFigures from '../chrome/ListFigures.astro';
+import { LIST_FIGURES_UI } from '../../i18n/list-figures';
+import { discoverWords } from '../../i18n/discover';
+import { calendarMonths, firstMonth, monthsToCover, pick } from '../../lib/communities';
+import { ENCUENTROS_UI } from '../../i18n/encuentros';
+import { YOU_UI } from '../../i18n/you';
+import { byMonth } from '../../lib/encuentros';
 import { AGENDA_UI } from '../../i18n/agenda';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
-import { ENCUENTROS_UI } from '../../i18n/encuentros';
-import { LIST_HEAD_UI } from '../../i18n/list-head';
-import { OWN_UI } from '../../i18n/own';
 import { accountsFrom } from '../../lib/accounts-source';
 import { agendaOf } from '../../lib/agenda';
-import { byMonth } from '../../lib/encuentros';
 import { AGENDA_PATH, localeHref, signInHref } from '../../lib/app-nav';
 import { SESSION_COOKIE } from '../../lib/auth/server';
 import { sessionWallet } from '../../lib/auth/session-wallet';
@@ -27,10 +38,6 @@ import { rsvpsFrom } from '../../lib/rsvp-source';
 import { allRituals, tillRituals } from '../../lib/rituals-till';
 import { runtimeBinding } from '../../lib/runtime-env';
 import Icon from '../chrome/Icon.astro';
-import ListBar from '../chrome/ListBar.astro';
-import ListHead from '../chrome/ListHead.astro';
-import OwnSwitch from '../chrome/OwnSwitch.astro';
-import EncounterRows from '../encuentros/EncounterRows.astro';
 import Countdown from './Countdown.astro';
 import { COMMUNITIES, rituals } from './register';
 
@@ -45,9 +52,8 @@ interface Props {
 const { locale } = Astro.props;
 const words = AGENDA_UI[locale];
 const ui = COMMUNITIES_UI[locale];
-const enc = ENCUENTROS_UI[locale];
-const head = LIST_HEAD_UI[locale];
-const own = OWN_UI[locale];
+const t = ENCUENTROS_UI[locale];
+const you = YOU_UI[locale].own;
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const signIn = signInHref(locale, AGENDA_PATH);
 const encountersHref = localeHref(locale, '/calendar/');
@@ -92,16 +98,56 @@ const rows = await tillRituals(
   false,
 );
 const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime()), now);
-const coming = byMonth(agenda.upcoming, locale);
-const over = byMonth(agenda.past, locale);
+const mine = agenda.upcoming;
+const lf = LIST_FIGURES_UI[locale];
+const dw = discoverWords(locale);
+// The «discover» corner: one of your coming weeks' encounters, as on the city's list.
+const SOON_MS = 42 * 24 * 60 * 60 * 1000;
+const soon = mine.filter((ritual) => Date.parse(ritual.start) - now.getTime() <= SOON_MS);
+const discover: DiscoverItem[] = (soon.length > 0 ? soon : mine.slice(0, 6)).map((ritual) => ({
+  id: ritual.id,
+  name: pick(ritual.title, locale),
+  href: `${prefix}/rituals/${ritual.id}/`,
+  image: ritual.image ? { src: ritual.image.src, alt: pick(ritual.image.alt, locale) } : undefined,
+  seed: ritual.mode ? `${ritual.id}:${ritual.mode}` : ritual.id,
+}));
+const MODES = ['in-person', 'online', 'mixed'] as const;
+const modes = MODES.filter((mode) => mine.some((ritual) => ritual.mode === mode));
+const from = firstMonth(mine, { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 });
+const months = calendarMonths(from, monthsToCover(from, mine, 4), mine, locale);
+const listed = state === 'ok' && mine.length > 0;
 ---
 
-<BaseLayout locale={locale} title={`${words.title} — Numinia`} description={words.lead} wide>
-  <header class="titulo-vista">
-    <p class="migas"><a href={`${prefix}/`}>Numinia</a> / {words.title}</p>
-    <h1 class="display-m">{words.title}</h1>
-    <p class="lead">{words.lead}</p>
-  </header>
+<ListShell locale={locale} title={`${words.title} — Numinia`} description={words.lead} own="agenda">
+  <div class="lista-cab">
+    <div class="cabeza">
+      <h1 class="display-m">{words.title}</h1>
+      <p class="desc">{words.lead}</p>
+    </div>
+    <div class="lista-cab-lado">
+      <Discover label={dw.encounter} open={dw.openEncounter} items={discover} metric="agenda-discover" />
+    </div>
+  </div>
+
+  {
+    state === 'ok' && (
+      <ListFigures
+        label={lf.label.replace('{list}', words.title)}
+        metric="agenda-figure"
+        figures={[
+          { n: mine.length, label: lf.encounters, press: modes.length > 1 ? '[data-enc-mode=""]' : undefined },
+          ...(modes.length > 1
+            ? modes.map((mode) => ({
+                n: mine.filter((ritual) => ritual.mode === mode).length,
+                label: ui.modes[mode].toLowerCase(),
+                press: `[data-enc-mode="${mode}"]`,
+                reset: '[data-enc-mode=""]',
+              }))
+            : []),
+        ]}
+      />
+    )
+  }
 
   {
     state === 'out' && (
@@ -115,6 +161,35 @@ const over = byMonth(agenda.past, locale);
     )
   }
   {
+    state !== 'out' && (
+      <ListBar id="enc-q" label={t.searchLabel} placeholder={t.searchPlaceholder} metric="agenda-search">
+        <OwnSwitch
+          label={you.switchLabel}
+          all={{ href: encountersHref, text: you.allWorlds }}
+          mine={{ href: localeHref(locale, AGENDA_PATH), text: you.mineWorlds }}
+          current="mine"
+          metric="encuentros-own"
+          always
+        />
+        {listed && modes.length > 1 && (
+          <FilterFold label={t.filterLabel} chosen={t.filterAll} metric="agenda-filter-open">
+            <button type="button" class="chip" data-enc-mode="" data-label={t.filterAll} aria-pressed="true" data-metric="agenda-filter">
+              {t.filterAll}
+            </button>
+            {modes.map((mode) => (
+              <button type="button" class="chip" data-enc-mode={mode} data-label={ui.modes[mode]} aria-pressed="false" data-metric="agenda-filter">
+                {ui.modes[mode]}
+              </button>
+            ))}
+          </FilterFold>
+        )}
+        {listed && (
+          <EncounterViews label={t.viewsLabel} grid={ui.viewGrid} list={t.viewList} month={t.viewMonth} metric="agenda" />
+        )}
+      </ListBar>
+    )
+  }
+  {
     state === 'unavailable' && (
       <p class="vacio" data-agenda="unavailable">
         <Icon name="hourglass" size={24} />
@@ -123,42 +198,23 @@ const over = byMonth(agenda.past, locale);
     )
   }
   {
-    state !== 'out' && (
-      <ListBar id="enc-q" label={enc.searchLabel} placeholder={enc.searchPlaceholder} metric="agenda-search">
-        <OwnSwitch
-          label={own.switchLabel}
-          all={{ href: `${prefix}/calendar/`, text: own.allThings }}
-          mine={{ href: localeHref(locale, AGENDA_PATH), text: own.mineThings }}
-          current="mine"
-          metric="agenda-own"
-          always
-        />
-      </ListBar>
-    )
-  }
-  {
     state === 'ok' &&
-      (agenda.upcoming.length > 0 ? (
-        <div data-agenda="upcoming">
-          {agenda.upcoming.length > 1 && (
-            <ListHead
-              rows="[data-agenda='upcoming'] [data-list-rows='mes']"
-              groups=".mes-lista"
-              groupKey="date"
-              label={head.label}
-              sortBy={head.sortBy}
-              metric="agenda-sort"
-              columns={[
-                { key: 'date', label: head.date, numeric: true },
-                { key: 'encounter', label: head.encounter },
-                { key: 'community', label: head.community },
-                { key: 'mode', label: head.mode },
-              ]}
-            />
-          )}
-          <EncounterRows groups={coming} locale={locale} prefix={prefix} ics={words.addToCalendar} />
+      (agenda.upcoming.length > 0 ? (<>
+        <div data-enc-panel="grid">
+          <EncounterGrid rituals={agenda.upcoming} locale={locale} prefix={prefix} ui={ui} />
         </div>
-      ) : (
+        <div data-agenda="upcoming" data-enc-panel="list" hidden>
+          <EncounterMonths
+            groups={byMonth(agenda.upcoming, locale)}
+            locale={locale}
+            prefix={prefix}
+            ui={ui}
+            metric="agenda-row"
+            ics={words.addToCalendar}
+          />
+        </div>
+        <EncounterCalendar months={months} locale={locale} prefix={prefix} ui={ui} />
+      </>) : (
         <p class="vacio" data-agenda="empty">
           <Icon name="calendar-blank" size={24} />
           <span>
@@ -170,58 +226,33 @@ const over = byMonth(agenda.past, locale);
         </p>
       ))
   }
+  <p class="vacio" data-enc-none hidden>{t.noneFound}</p>
   {
     state === 'ok' && agenda.past.length > 0 && (
       <details class="pasados" data-agenda="past">
         <summary data-metric="agenda-past">{fill(words.past, { n: agenda.past.length })}</summary>
-        <EncounterRows groups={over} locale={locale} prefix={prefix} />
+        <EncounterMonths
+          groups={byMonth(agenda.past, locale)}
+          locale={locale}
+          prefix={prefix}
+          ui={ui}
+          metric="agenda-row"
+          scope="pasado"
+        />
       </details>
     )
   }
-  {state === 'ok' && <p class="vacio" data-enc-none hidden>{enc.noneFound}</p>}
 
   <Countdown ui={ui} />
-</BaseLayout>
-
-<script>
-  // The search narrows the rows of the agenda; a month with none left goes with them.
-  const box = document.querySelector<HTMLInputElement>('#enc-q');
-  const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-enc-row]'));
-  const none = document.querySelector<HTMLElement>('[data-enc-none]');
-  function apply(): void {
-    const q = (box?.value ?? '').trim().toLowerCase();
-    let shown = 0;
-    for (const row of rows) {
-      const ok = !q || (row.dataset['search'] ?? '').includes(q);
-      row.hidden = !ok;
-      if (ok) shown += 1;
-    }
-    for (const month of document.querySelectorAll<HTMLElement>('.mes-lista')) {
-      month.hidden = month.querySelector('[data-enc-row]:not([hidden])') === null;
-    }
-    if (none) none.hidden = shown > 0 || rows.length === 0;
-  }
-  box?.addEventListener('input', apply);
-  box?.form?.addEventListener('submit', (event) => {
-    event.preventDefault();
-    apply();
-  });
-</script>
+</ListShell>
 
 <style>
-  .puerta {
-    flex-wrap: wrap;
-    margin-bottom: var(--s5);
-  }
-  .puerta span {
-    flex: 1 1 16rem;
-  }
   .pasados {
     margin-top: var(--s6);
   }
   .pasados summary {
     cursor: pointer;
-    min-height: 24px;
+    min-height: 44px;
     color: var(--texto-2);
     font-weight: 500;
     padding: var(--s2) 0;

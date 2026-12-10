@@ -14,7 +14,7 @@
  * route; «Ahora no» only hides the row for this visit.
  */
 import type { SupportedLocale } from '@numinia/domain';
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import LapShell from '../lap/LapShell.astro';
 import { APP_SHELL_UI } from '../../i18n/app-shell';
 import { NOTIFICATIONS_UI, type NoticeFilter } from '../../i18n/notifications';
 import { NOTIFICATIONS_PATH, signInHref } from '../../lib/app-nav';
@@ -31,7 +31,7 @@ const CHIPS: readonly NoticeFilter[] = ['all', 'encounter', 'world', 'community'
 const prefix = locale === 'en' ? '' : `/${locale}`;
 ---
 
-<BaseLayout locale={locale} title={`${t.title} — Numinia`} description={t.description}>
+<LapShell locale={locale} current="notices" title={`${t.title} — Numinia`} description={t.description}>
   <div class="avisos-pagina">
     <div class="cabecera-avisos">
       <h1>{t.title}</h1>
@@ -129,7 +129,7 @@ const prefix = locale === 'en' ? '' : `/${locale}`;
       <span data-words-accept-failed hidden>{t.acceptFailed}</span>
     </section>
   </div>
-</BaseLayout>
+</LapShell>
 
 <script>
   /* The one fetch of the page (lib/notices-client.ts): the rows are cloned

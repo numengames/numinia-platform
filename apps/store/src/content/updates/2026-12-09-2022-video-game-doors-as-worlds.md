@@ -1,0 +1,5 @@
+- NEW — The video game opens like a game: the season's name on the Veil's night, one line on what it is, a «Jugar» button that takes you to the door you are at, and the eight doors as a map of circles on a road. Each circle opens its door.
+- NEW — Each door has its own page, drawn like a world's: the door over the night with «Entrar», its state, its story and «Compartir»; how long it takes, how hard it is, its enigma and who enters; what you win; and the season's eight doors to move between them.
+- UPD — Session Zero goes below the map, as what comes next.
+- FIX — «Entrar» on a world now opens it with your pass: the new tab opened straight at the world and the browser refused to send it on, so you walked in as a guest.
+- FIX — In the local twin a house's own world (the portfolio, Vic…) has its page again, instead of «not found».

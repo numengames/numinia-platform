@@ -1,0 +1,1 @@
+- UPD — A community's «Mundos» wears the city's list of worlds: the figures (pressing one filters), the search box, the filter and Cuadrícula/Lista, over that community's worlds. The list is one piece now, shared by «Mundos», «Tus mundos» and every community's «Mundos».

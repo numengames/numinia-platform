@@ -60,16 +60,21 @@ test('Perfil and Ajustes name your real rank, never «Nómada» by default', asy
   await page.goto('/es/lap/');
   const card = page.locator('[data-citizen]');
   await expect(card.locator('[data-session-short]')).toHaveText('0x42e6…ca26');
-  await expect(card.locator('[data-rank-name="oracle"]')).toBeVisible();
-  await expect(card.locator('[data-rank-name="nomad"]')).toBeHidden();
+  // The rank is named in the summary's own card, under «Tu rango en la ciudad» (02feb180).
+  const rank = page.locator('section[aria-labelledby="you-rank"]');
+  await expect(rank.locator('[data-rank-name="oracle"]')).toBeVisible();
+  await expect(rank.locator('[data-rank-name="nomad"]')).toBeHidden();
   await expect(card.locator('[data-metric="citizen-enter"]')).toBeHidden();
 
-  await page.goto('/es/lap/settings/');
-  await expect(page.locator('[data-session-card] [data-rank-name="oracle"]')).toBeVisible();
-  // Every rank up to yours is granted; an Oracle holds them all.
-  const pills = page.locator('[data-rank-level] .pildora');
+  // Every rank up to yours is granted; an Oracle holds them all. The ladder is the summary's
+  // (the settings no longer repeat the rank: «The rank lives in your summary», 02feb180).
+  const pills = page.locator('[data-rank-ladder] .pildora');
   await expect(pills.first()).toHaveAttribute('data-estado', 'granted');
   await expect(pills.last()).toHaveAttribute('data-estado', 'granted');
+
+  await page.goto('/es/lap/settings/');
+  await expect(page.locator('[data-session-card] [data-session-short]')).toHaveText('0x42e6…ca26');
+  await expect(page.locator('[data-session-card] [data-rank-name]')).toHaveCount(0);
   await expect(page.locator('[data-metric="settings-sign-out"]')).toHaveAttribute(
     'href',
     '/es/lap/session/?salir=1',
@@ -78,8 +83,8 @@ test('Perfil and Ajustes name your real rank, never «Nómada» by default', asy
 
 test('a Nomad sees only the first rank granted', async ({ page }) => {
   await signedInAs(page, 'nomad');
-  await page.goto('/es/lap/settings/');
-  const pills = page.locator('[data-rank-level] .pildora');
+  await page.goto('/es/lap/');
+  const pills = page.locator('[data-rank-ladder] .pildora');
   await expect(pills.first()).toHaveAttribute('data-estado', 'granted');
   await expect(pills.nth(1)).toHaveAttribute('data-estado', 'locked');
 });

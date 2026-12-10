@@ -1,0 +1,2 @@
+- NEW — Numen Games' Archivo has numinia.org's own tools in its bar: Search (the archive's index, results opening here), the narrative dial with its three moons (plain words, half and half, Numinia's own; your choice is kept), the wayfinder strip and the compass back to the map.
+- UPD — The source button of a document now says «View in the forge» and carries a neutral source icon instead of GitHub's mark.

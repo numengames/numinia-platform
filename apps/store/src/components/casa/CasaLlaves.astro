@@ -1,0 +1,72 @@
+---
+/**
+ * «Llaves» of a home: where each secret lives day to day and where its master copy
+ * is kept. Never a value: this page names places, not keys.
+ */
+import type { Community } from '../../lib/communities';
+import { txt, type HouseData } from '../../lib/house-data';
+import { llaveDeFila, llavesDe } from './casa-llaves';
+import CasaLista, { type CasaItem } from './CasaLista.astro';
+import CasaPage from './CasaPage.astro';
+import type { Tono } from './tonos';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+}
+
+const { community, house } = Astro.props;
+const flojas = house.secretos.filter((s) => s['ok'] !== true).length;
+const salvia: Tono = 'salvia';
+const terracota: Tono = 'terracota';
+const llaves = llavesDe(house);
+const items: CasaItem[] = house.secretos.map((s, i) => {
+  const ok = s['ok'] === true;
+  const l = llaveDeFila(llaves, s);
+  return {
+    id: `k${i}`,
+    href: l ? `/es/communities/${community.id}/llaves/${l.id}/` : undefined,
+    kind: 'Llave',
+    name: txt(s, 's'),
+    icon: 'key' as const,
+    fact: txt(s, 'maestra'),
+    text: `Trabaja en ${txt(s, 'trabajo')}. Copia maestra: ${txt(s, 'maestra')}.`,
+    mark: ok ? { label: 'a salvo', tono: salvia } : { label: 'por asegurar', tono: terracota },
+    chips: [],
+    f: { estado: ok ? 'a-salvo' : 'por-asegurar' },
+  };
+});
+---
+
+<CasaPage
+  community={community}
+  eyebrow="Llaves"
+  title="Dónde vive cada llave"
+  desc="Cada secreto de la comunidad, dónde se usa cada día y dónde está su copia maestra. Aquí solo hay lugares, nunca un valor."
+>
+  <CasaLista
+    id="llaves"
+    items={items}
+    grupos={[
+      {
+        id: 'estado',
+        label: 'Estado',
+        opciones: [
+          { valor: 'a-salvo', label: 'A salvo', n: house.secretos.length - flojas },
+          { valor: 'por-asegurar', label: 'Por asegurar', n: flojas },
+        ],
+      },
+    ]}
+    placeholder="Busca una llave o dónde vive…"
+    cosas="llaves"
+    dato="Copia maestra"
+    cifras={[
+      { n: house.secretos.length, label: 'llaves' },
+      { n: house.secretos.length - flojas, label: 'con copia maestra a salvo', filtro: { grupo: 'estado', valor: 'a-salvo' } },
+      { n: flojas, label: 'por asegurar', filtro: { grupo: 'estado', valor: 'por-asegurar' } },
+    ]}
+  />
+  <p class="casa-nota">
+    Una llave «por asegurar» es una que hoy depende de una sola copia. Mientras siga así, perderla es perder lo que abre.
+  </p>
+</CasaPage>

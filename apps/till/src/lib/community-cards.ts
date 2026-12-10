@@ -41,6 +41,7 @@ export const COMMUNITY_PLACES = [
   'mesa',
   'online',
   'tba',
+  'home',
 ] as const;
 
 export const COMMUNITY_CARD_PROBLEMS = {

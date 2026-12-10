@@ -1,9 +1,9 @@
 ---
 /**
- * A list's filter as a fold: the funnel, what it is set to and, inside, the
- * options the page slots in — buttons with `data-label`. A click on one
- * writes its label on the fold and closes it; a click elsewhere closes it
- * too. What an option filters is the page's own script.
+ * A list's filter as a fold (2026-12-02): the funnel, what it is set to and,
+ * inside, the options the page slots in — buttons with `data-label`. A click
+ * on one writes its label on the fold and closes it; a click elsewhere
+ * closes it too. What an option filters is the page's own script.
  */
 import Icon from './Icon.astro';
 import '../../styles/list-bar.css';
@@ -13,15 +13,17 @@ interface Props {
   /** What it says before anything is chosen. */
   chosen: string;
   metric: string;
+  /** More than one group inside: the page writes the summary (how many narrow), not the option. */
+  many?: boolean;
 }
-const { label, chosen, metric } = Astro.props;
+const { label, chosen, metric, many = false } = Astro.props;
 ---
 
-<details class="filtro-plegado" data-filter-fold>
+<details class="filtro-plegado" data-fold data-fold-many={many ? '' : undefined}>
   <summary data-metric={metric}>
     <Icon name="funnel" size={16} />
     <span class="sr-solo">{label}:</span>
-    <span data-filter-chosen>{chosen}</span>
+    <span data-fold-chosen>{chosen}</span>
     <Icon name="caret-down" size={16} />
   </summary>
   <div class="filtro-opciones" role="group" aria-label={label}>
@@ -32,15 +34,15 @@ const { label, chosen, metric } = Astro.props;
 <script>
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    const option = target?.closest<HTMLElement>('[data-filter-fold] .filtro-opciones [data-label]');
-    const fold = option?.closest<HTMLDetailsElement>('[data-filter-fold]');
+    const option = target?.closest<HTMLElement>('[data-fold] .filtro-opciones [data-label]');
+    const fold = option?.closest<HTMLDetailsElement>('[data-fold]');
     if (option && fold) {
-      const chosen = fold.querySelector('[data-filter-chosen]');
-      if (chosen) chosen.textContent = option.dataset['label'] ?? '';
+      const chosen = fold.querySelector('[data-fold-chosen]');
+      if (chosen && fold.dataset['foldMany'] === undefined) chosen.textContent = option.dataset['label'] ?? '';
       fold.open = false;
       return;
     }
-    for (const open of document.querySelectorAll<HTMLDetailsElement>('[data-filter-fold][open]')) {
+    for (const open of document.querySelectorAll<HTMLDetailsElement>('[data-fold][open]')) {
       if (!target || !open.contains(target)) open.open = false;
     }
   });

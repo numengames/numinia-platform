@@ -36,13 +36,14 @@ people:
     corporaciones que vienen a conocerlos.
 # Prepared, not published: the house asks the community first.
 visibility: house
+# Its world, born new from an engine template (Pablo, 2026-12-04: every community has one).
+# Address provisional until it is in the fleet.
+sede:
+  href: https://mad-tech-campus.numinia.com/
+  world: mad-tech-campus
 image:
   src: /images/communities/mad-tech-campus.webp
   alt:
     en: Lanes of the old quarter, warm and pale
     es: Callejones del barrio viejo, cálidos y pálidos
-# Which world is whose is Pablo's call (2026-12-04). No address here: where a world is entered
-# is the fleet's to say, and a world the fleet does not list reads «Por abrir».
-worlds:
-  - mad-tech-campus
 ---

@@ -1,0 +1,1 @@
+- NEW — Every community gets an «Agentes» room: one card per digital agent of its archive (portrait, name and state), and a page per agent with its line, who it is, what it may do, what it does alone, what it asks first, where its knowledge comes from and its three files in the archive. Numen Games shows its agents first, Procyon with his portrait.

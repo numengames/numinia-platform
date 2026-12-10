@@ -42,4 +42,4 @@ Feature: The organization panel
   Scenario: Saldo's old «Miembros y roles» address sends to the panel's Miembros in every locale
     Given the store application has been built
     Then every locale's old members page of Saldo sends to its panel's Miembros, with a link, out of the index
-    And Saldo's members tab leads to the panel's Miembros in every locale
+    And Saldo's tabs are balance, usage and invoices, and none leads to members in every locale

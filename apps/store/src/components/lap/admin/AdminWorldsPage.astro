@@ -11,10 +11,12 @@ import { WORLDS_UI } from '../../../i18n/worlds';
 import { signInHref } from '../../../lib/app-nav';
 import { communityAccountId } from '../../../lib/community-teams';
 import { COMMUNITIES } from '../../communities/register';
-import LapShell from '../LapShell.astro';
-import '../../../styles/worlds-room.css';
+import { SERVERS_UI } from '../../../i18n/servers';
 import { LIST_HEAD_UI } from '../../../i18n/list-head';
+import LapShell from '../LapShell.astro';
 import '../../../styles/list-bar.css';
+import '../../../styles/list-figures.css';
+import '../../../styles/worlds-room.css';
 import { WorldsPanel } from './WorldsPanel';
 
 interface Props {
@@ -59,6 +61,8 @@ const covers = Object.fromEntries(
     sessionHref={sessionHref}
     covers={covers}
     list={LIST_HEAD_UI[locale]}
+    servers={SERVERS_UI[locale]}
+    serversHref={`/${locale}/lap/admin/servers/`}
   />
 </LapShell>
 

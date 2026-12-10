@@ -9,7 +9,8 @@
  * This file is the store's half: the pure merge (`withCard`,
  * `communityFromCard`, `mergeRegister`), the readers of what a browser sends
  * (untrusted input → problems in words, never a throw), and the answerers of
- * the three routes.
+ * the three routes. The dev-only file writer (pages/api/admin/community-file.ts)
+ * stays for the local site.
  *
  * Who asks is the session's, read from our own signed cookie
  * (lib/auth/session-wallet.ts `sessionAsker`), never from a body. The trust
@@ -219,12 +220,14 @@ export function communityFromCard(card: DeskCommunityCard): Community {
     visibility: card.published ? 'public' : 'house',
     operator: undefined,
     image: undefined,
+    model: undefined,
     weekly: [],
     sede: undefined,
     worlds: [],
     homeInProgress: false,
     home: undefined,
     archive: undefined,
+    archiveItems: [],
     people: undefined,
     team: undefined,
   };
@@ -318,7 +321,7 @@ export async function answerCommunityCards(
   );
 }
 
-/** One community as the house's communities room lists it. */
+/** One community as the house room lists it, in the shape of /api/admin/community-file. */
 function entryOf(community: Community) {
   return {
     id: community.id,
@@ -336,7 +339,7 @@ function entryOf(community: Community) {
 /**
  * GET /api/admin/community-cards: the register with the till's cards over it
  * — every community, published or not — as `{ places, communities }`, the
- * shape the house's communities room reads. The house alone: 403
+ * shape the house room reads from the dev file writer. The house alone: 403
  * for any other session or none; 503 without a till (or an older one).
  */
 export async function answerAdminCommunityCards(

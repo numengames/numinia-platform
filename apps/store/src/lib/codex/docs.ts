@@ -9,7 +9,17 @@
  * English document lands in the archive the English edition carries the
  * Spanish one — never an empty page.
  */
-import type { CodexLang } from './source.js';
+import { codexFixtureForced, type CodexLang } from './source.js';
+
+/** Replace until nothing is left to match: removals cannot knit a new match together. */
+const dropAll = (text: string, re: RegExp, by = ''): string => {
+  let out = text;
+  for (let prev = ''; prev !== out;) {
+    prev = out;
+    out = out.replace(re, by);
+  }
+  return out;
+};
 
 const loreFiles = import.meta.glob('../../../.lore/codex/*.md', {
   query: '?raw',
@@ -47,7 +57,7 @@ function pick(files: Record<string, string>, name: string): string | undefined {
 }
 
 export function loadCodexDoc(name: CodexDocName, lang: CodexLang = 'es'): string {
-  const fixture = process.env.DATA_SOURCE === 'fixture';
+  const fixture = codexFixtureForced;
   // English first when asked for; the Spanish document is its fallback.
   const english =
     lang === 'en' ? pick(fixture ? fixtureFilesEn : loreFilesEn, CODEX_DOC_EN[name]) : undefined;
@@ -56,5 +66,5 @@ export function loadCodexDoc(name: CodexDocName, lang: CodexLang = 'es'): string
   if (resolved === undefined) {
     throw new Error(`Codex doc missing: neither .lore/codex/${name}.md nor its fixture resolved.`);
   }
-  return resolved.replaceAll(/<!--[\s\S]*?-->/g, '').trim();
+  return dropAll(resolved, /<!--[\s\S]*?-->/g).trim();
 }

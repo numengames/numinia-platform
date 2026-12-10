@@ -1,0 +1,78 @@
+/*
+ * A community's archive read inside the platform (2026-12-03): the line under
+ * the title, the toolbar, the files a composed view is read from. The text
+ * itself uses the reading styles of the home rooms (.prosa in casa.css).
+ */
+.archivo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--texto-3);
+}
+.archivo-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s2);
+}
+.archivo-doc .prosa {
+  max-width: 78ch;
+  overflow-wrap: anywhere;
+}
+.archivo-doc .prosa pre {
+  overflow-x: auto;
+}
+.archivo-doc .prosa img {
+  max-width: 100%;
+}
+.archivo-fuentes {
+  max-width: 78ch;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-marco);
+  background: var(--superficie);
+  padding: var(--s3) var(--s4);
+}
+.archivo-fuentes summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.archivo-nota {
+  color: var(--texto-2);
+  font-size: 0.9rem;
+}
+.archivo-fuentes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.archivo-fuentes li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s1) 0;
+  border-bottom: 1px solid var(--linea);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.archivo-forja {
+  color: var(--texto-2);
+  white-space: nowrap;
+}
+/* Where the Listen dock sits: under the reading column, not under the window. */
+.archivo-doc {
+  position: relative;
+}
+.archivo-banda {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  pointer-events: none;
+}

@@ -1,17 +1,22 @@
 ---
 /**
  * The servers room: the fleet read as it is built — a server, and inside
- * it its worlds. The page is static; everything it shows comes from the
- * session-gated endpoint the worlds room reads, which only an Oracle
- * passes — anyone else receives the refusal, never a server. It only
- * reads: what changes a world (turn it on or off, create it, bring it from
- * a zip) stays in the worlds room, a link away.
+ * it its worlds. The same bar as every list of the city (ListBar: the
+ * search box and the grid-or-list switch). The page is static; everything
+ * it shows comes from the session-gated endpoint the worlds room reads,
+ * which only an Oracle passes. It reads; what changes a world (stop it,
+ * create it, bring it from a zip) stays in the worlds room, a link away.
  */
 import type { SupportedLocale } from '@numinia/domain';
+import { CARD_UI } from '../../../i18n/card';
 import { SERVERS_UI } from '../../../i18n/servers';
 import Icon from '../../chrome/Icon.astro';
+import ListBar from '../../chrome/ListBar.astro';
+import ListFigures from '../../chrome/ListFigures.astro';
+import { LIST_FIGURES_UI } from '../../../i18n/list-figures';
 import LapShell from '../LapShell.astro';
 import '../../../styles/communities.css';
+import '../../../styles/card.css';
 
 interface Props {
   locale: SupportedLocale;
@@ -19,6 +24,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const w = SERVERS_UI[locale];
+const words = { ...w, kindServer: CARD_UI[locale].server, kindWorld: CARD_UI[locale].world };
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 ---
@@ -36,15 +42,18 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
       </a>
       <a href={`${prefix}/lap/admin/worlds/`} data-metric="servers-manage">{w.manage}</a>
     </p>
-    <div class="controles" data-servers-controls>
-      <input
-        type="search"
-        id="servers-q"
-        aria-label={w.searchLabel}
-        placeholder={w.searchLabel}
-        autocomplete="off"
-        data-metric="servers-search"
+    <div data-servers-figures hidden>
+      <ListFigures
+        label={LIST_FIGURES_UI[locale].label.replace('{list}', w.title)}
+        metric="servers-figure"
+        figures={[
+          { n: '·', label: LIST_FIGURES_UI[locale].servers, key: 'servers' },
+          { n: '·', label: LIST_FIGURES_UI[locale].answering, key: 'answering' },
+          { n: '·', label: LIST_FIGURES_UI[locale].worldsRunning, key: 'running' },
+        ]}
       />
+    </div>
+    <ListBar label={w.searchLabel} placeholder={w.searchPlaceholder} metric="servers-search">
       <div class="vista" role="group" aria-label={w.viewLabel} data-view-switch>
         <button type="button" aria-pressed="true" data-view="grid" data-metric="servers-view">
           <Icon name="squares-four" size={16} />
@@ -59,13 +68,16 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
           {w.viewChart}
         </button>
       </div>
-    </div>
+    </ListBar>
     <p class="small texto-2" data-servers-note aria-live="polite">{w.reading}</p>
     <div class="rejilla" id="servers" data-view="grid"></div>
-    <p class="small texto-2 srv-carga">{w.chartNote}</p>
+    <div class="srv-tabla"><table data-servers-table></table></div>
+    <p class="small texto-2 srv-carga">{w.loadNote}</p>
     <p class="small texto-2" data-servers-none hidden>{w.none}</p>
   </div>
-  <script is:inline type="application/json" data-servers-words set:html={json(w)} />
+  <script is:inline type="application/json" data-servers-words set:html={json(words)} />
+  <template data-srv-icon="planet"><Icon name="planet" size={14} /></template>
+  <template data-srv-icon="users"><Icon name="users" size={14} /></template>
   <script>
     import { startServersRoom } from '../../../scripts/servers-room';
     startServersRoom();
@@ -73,71 +85,15 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 </LapShell>
 
 <style>
-  .cabecera {
-    margin-bottom: var(--s5);
-  }
-  h1 {
-    font-size: 2.074rem;
-    font-weight: 400;
-    letter-spacing: -0.025em;
-    margin: 0 0 var(--s2);
-  }
-  .intro {
-    color: var(--texto-2);
-    max-width: 65ch;
-    line-height: 1.55;
-    margin: 0;
-  }
   [data-servers-room] {
     display: flex;
     flex-direction: column;
     gap: var(--s4);
   }
-  /* Until the room knows who is asking, and for whoever may not be here: the refusal alone. */
-  [data-servers-room]:not([data-state='ready']) :is([data-servers-controls], #servers) {
+  /* Until the room knows who is asking, and for whoever may not be here: the note alone. */
+  [data-servers-room]:not([data-state='ready'])
+    :global(:is([data-list-bar], #servers, .srv-tabla, .srv-carga)) {
     display: none;
-  }
-  [data-servers-room] :global(.refuso p) {
-    margin: 0 0 var(--s2);
-  }
-  .controles {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s3);
-  }
-  .controles input[type='search'] {
-    flex: 1 1 16rem;
-    min-height: 44px;
-    padding: 10px var(--s4);
-    font: inherit;
-    color: inherit;
-    background: var(--fondo);
-    border: 1px solid var(--linea-f);
-    border-radius: var(--radio-control);
-  }
-  .vista {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-  }
-  .vista button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.875rem;
-    min-height: 44px;
-    padding: 4px var(--s3);
-    color: var(--texto-2);
-    background: transparent;
-    border: 1px solid var(--linea-f);
-    border-radius: var(--radio-control);
-    cursor: pointer;
-  }
-  .vista button[aria-pressed='true'] {
-    background: var(--texto);
-    border-color: var(--texto);
-    color: var(--fondo);
   }
   .srv-volver {
     display: flex;
@@ -150,66 +106,51 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
     align-items: center;
     gap: 4px;
   }
-  /* A world's card is not a link: it takes the same frame as the ones that are. */
+  /* The platform's one card (styles/card.css). A server has no picture: its two
+     bars and its worlds, one square each, take the picture's place. */
   :global(article.tarjeta.srv) {
     padding: 0;
     display: flex;
     flex-direction: column;
   }
-  :global(.tarjeta.srv .srv-estado) {
-    margin: 0;
-    font-size: 0.75rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--texto-2);
+  :global(.tarjeta.srv .srv-portada) {
+    aspect-ratio: 16 / 9;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 44px 18px 14px;
+    border-bottom: 1px solid var(--linea);
+    background: color-mix(in srgb, var(--texto) 4%, transparent);
+  }
+  :global(.tarjeta.srv .srv-fuera) {
+    position: relative;
+    z-index: 1;
+    color: inherit;
   }
   :global(.tarjeta.srv .srv-estado[data-state='open']) {
     color: var(--enlace);
+    border-color: color-mix(in srgb, var(--enlace) 45%, transparent);
   }
-  :global(.tarjeta.srv .srv-datos) {
-    margin: var(--s2) 0 0;
-    display: grid;
-    gap: 2px;
+  /* A world of a server has no picture either: its state stands in the card, not over one. */
+  :global(.tarjeta.srv.corta > .marcas) {
+    position: static;
+    padding: var(--s3) 14px 0;
   }
-  :global(.tarjeta.srv .srv-dato) {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--s3);
-    font-size: 0.875rem;
-  }
-  :global(.tarjeta.srv .srv-dato dt) {
-    color: var(--texto-2);
-  }
-  :global(.tarjeta.srv .srv-dato dd) {
-    margin: 0;
-    text-align: right;
-  }
-  :global(.tarjeta.srv .srv-nota) {
-    margin: var(--s2) 0 0;
-  }
-  :global(.tarjeta.srv .srv-enlace) {
-    margin-top: var(--s2);
-    align-self: flex-start;
-  }
-  /* The measures: bars where there is a whole to compare with, the figure alone where there is not. */
+  /* The charts: the same cards, their facts swapped for bars and a row of squares, one per world. */
   .srv-carga {
     display: none;
   }
   :global(.tarjeta.srv .srv-graf) {
     display: grid;
-    gap: var(--s3);
-    margin-top: var(--s3);
-  }
-  :global(.tarjeta.srv .srv-graf:empty) {
-    display: none;
+    gap: var(--s2);
   }
   /* A card draws the two that matter most and its worlds; the charts view, all of them and no words. */
+  :global(#servers[data-view='chart'] .srv-portada) {
+    aspect-ratio: auto;
+  }
   :global(#servers:not([data-view='chart']) .srv-medida:not([data-core])),
-  :global(#servers[data-view='chart'] .srv-datos),
-  :global(#servers[data-view='chart'] .srv-nota),
-  :global(#servers[data-view='grid'] .srv-dato[data-row]),
-  :global(#servers[data-view='list'] .srv-graf),
-  :global(#servers[data-view='list'] .srv-mapa) {
+  :global(#servers[data-view='chart'] .desc),
+  :global(#servers[data-view='list'] .srv-graf) {
     display: none;
   }
   :global(#servers[data-view='chart']) ~ .srv-carga {
@@ -249,7 +190,6 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    margin-top: var(--s2);
   }
   :global(.srv-mapa > span) {
     width: 16px;
@@ -261,27 +201,76 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
     border-color: var(--enlace);
     background: var(--enlace);
   }
-  /* The list: the same cards as rows, one under another. */
+  /* The list: a table, a column a fact, its head the way to put it in order. */
+  .srv-tabla {
+    display: none;
+    overflow-x: auto;
+  }
   :global(#servers[data-view='list']) {
-    grid-template-columns: 1fr;
-    gap: var(--s2);
+    display: none;
   }
-  :global(#servers[data-view='list'] .cuerpo) {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--s2) var(--s4);
-    padding: var(--s3) var(--s4);
+  :global(#servers[data-view='list']) ~ .srv-tabla {
+    display: block;
   }
-  :global(#servers[data-view='list'] .srv-datos) {
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2) var(--s4);
-    flex: 1;
+  .srv-tabla table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    white-space: nowrap;
   }
-  :global(#servers[data-view='list'] .srv-nota),
-  :global(#servers[data-view='list'] .srv-enlace) {
-    margin: 0;
+  .srv-tabla :global(th),
+  .srv-tabla :global(td) {
+    padding: var(--s2) var(--s3);
+    text-align: left;
+    border-bottom: 1px solid var(--linea-f);
+    font-variant-numeric: tabular-nums;
+  }
+  .srv-tabla :global(thead th) {
+    color: var(--texto-2);
+    font-weight: 400;
+  }
+  .srv-tabla :global(tbody th) {
+    font-weight: 600;
+  }
+  .srv-tabla :global(td[data-warn]) {
+    font-weight: 700;
+    color: var(--numinia-color-danger);
+  }
+  .srv-tabla :global(.srv-estado) {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--texto-2);
+  }
+  .srv-tabla :global(.srv-estado[data-state='open']) {
+    color: var(--enlace);
+  }
+  .srv-tabla :global(.srv-orden) {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .srv-tabla :global(.srv-orden:hover),
+  .srv-tabla :global([aria-sort] .srv-orden) {
+    color: var(--texto);
+    text-decoration: underline;
+  }
+  /* Which way it is in order: a small triangle drawn with borders. */
+  .srv-tabla :global([aria-sort] .srv-orden)::after {
+    content: '';
+    display: inline-block;
+    margin-left: 6px;
+    border: 4px solid transparent;
+  }
+  .srv-tabla :global([aria-sort='ascending'] .srv-orden)::after {
+    border-bottom-color: currentColor;
+    transform: translateY(-2px);
+  }
+  .srv-tabla :global([aria-sort='descending'] .srv-orden)::after {
+    border-top-color: currentColor;
+    transform: translateY(2px);
   }
 </style>

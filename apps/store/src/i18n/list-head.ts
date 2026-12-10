@@ -1,6 +1,6 @@
 /**
  * The words of a list's head (chrome/ListHead.astro): the columns a list of
- * rows is put in order by, in the five locales.
+ * rows is put in order by. Spanish and English; the other locales read English.
  */
 import type { SupportedLocale } from '@numinia/domain';
 
@@ -21,14 +21,48 @@ export interface ListHeadWords {
   readonly encounter: string;
   readonly community: string;
   readonly mode: string;
-  /** The house's rooms: their bar's own words. */
+  /** The house's rooms: their bar's words. */
+  readonly search: string;
   readonly filterLabel: string;
   readonly filterAll: string;
+  readonly noneFound: string;
+  readonly countOf: string;
+  readonly visibility: string;
+  readonly person: string;
+  readonly firstSeen: string;
+  readonly lastSeen: string;
+  readonly communities: string;
+  readonly server: string;
+  readonly charts: string;
+  readonly byServer: string;
+  readonly serversRoom: string;
   readonly viewLabel: string;
   readonly viewGrid: string;
   readonly viewList: string;
-  readonly withOrganization: string;
-  readonly withoutOrganization: string;
+  readonly withCommunity: string;
+  readonly withoutCommunity: string;
+  readonly roleHere: string;
+  readonly cityRank: string;
+  readonly noRole: string;
+  readonly others: string;
+  readonly ownersOnly: string;
+  readonly searchEncounters: string;
+  readonly searchWorlds: string;
+  readonly upcoming: string;
+  readonly held: string;
+  readonly mayEnter: string;
+  /** The house's worlds room: a world's short card, its sheet, the charts. */
+  readonly insideCount: string;
+  readonly engine: string;
+  readonly openSheet: string;
+  readonly closeSheet: string;
+  readonly newEmpty: string;
+  readonly peopleInside: string;
+  readonly engineLine: string;
+  readonly engineBehind: string;
+  readonly worldByWorld: string;
+  readonly more: string;
+  readonly tools: string;
 }
 
 const es: ListHeadWords = {
@@ -46,13 +80,46 @@ const es: ListHeadWords = {
   encounter: 'Encuentro',
   community: 'Comunidad',
   mode: 'Cómo',
+  search: 'Buscar',
   filterLabel: 'Filtro',
-  filterAll: 'Todo',
+  filterAll: 'Todas',
+  noneFound: 'Nada coincide con lo que buscas.',
+  countOf: '{n} de {m}',
+  visibility: 'Visibilidad',
+  person: 'Persona',
+  firstSeen: 'Primera vez',
+  lastSeen: 'Última vez',
+  communities: 'Comunidades',
+  server: 'Servidor',
+  charts: 'Gráficas',
+  byServer: 'Mundos por servidor',
+  serversRoom: 'Abrir la sala de servidores',
   viewLabel: 'Vista',
   viewGrid: 'Cuadrícula',
   viewList: 'Lista',
-  withOrganization: 'Con organización',
-  withoutOrganization: 'Sin organización',
+  withCommunity: 'Con comunidad',
+  withoutCommunity: 'Sin comunidad',
+  roleHere: 'Rol aquí',
+  cityRank: 'Rango en la ciudad',
+  noRole: 'Sin rol',
+  others: 'Otros',
+  ownersOnly: 'Solo superadministradores',
+  searchEncounters: 'Encuentro o lugar',
+  searchWorlds: 'Nombre del mundo',
+  upcoming: 'Próximos',
+  held: 'Ya celebrados',
+  mayEnter: 'Pueden entrar',
+  insideCount: '{n} personas dentro',
+  engine: 'Motor',
+  openSheet: 'Abrir la ficha de {w}',
+  closeSheet: 'Cerrar la ficha',
+  newEmpty: 'Crear uno vacío',
+  peopleInside: 'Personas dentro',
+  engineLine: 'Motor vigente {v}.',
+  engineBehind: '{n} mundos pueden actualizarse.',
+  worldByWorld: 'Ver mundo a mundo',
+  more: 'Ver más',
+  tools: 'Herramientas',
 };
 
 const en: ListHeadWords = {
@@ -61,100 +128,61 @@ const en: ListHeadWords = {
   name: 'Community',
   kind: 'What it is',
   place: 'Place',
-  next: 'Next gathering',
+  next: 'Next encounter',
   state: 'State',
   world: 'World',
   owner: 'Whose',
   inside: 'Inside',
   date: 'Date',
-  encounter: 'Gathering',
+  encounter: 'Encounter',
   community: 'Community',
   mode: 'How',
+  search: 'Search',
   filterLabel: 'Filter',
   filterAll: 'All',
+  noneFound: 'Nothing matches your search.',
+  countOf: '{n} of {m}',
+  visibility: 'Visibility',
+  person: 'Person',
+  firstSeen: 'First time',
+  lastSeen: 'Last time',
+  communities: 'Communities',
+  server: 'Server',
+  charts: 'Charts',
+  byServer: 'Running, by server',
+  serversRoom: 'Open the servers room',
   viewLabel: 'View',
   viewGrid: 'Grid',
   viewList: 'List',
-  withOrganization: 'In an organization',
-  withoutOrganization: 'In no organization',
-};
-
-const ja: ListHeadWords = {
-  label: 'リストの並べ替え',
-  sortBy: '{c}で並べ替え',
-  name: 'コミュニティ',
-  kind: '種類',
-  place: '場所',
-  next: '次の集まり',
-  state: '状態',
-  world: 'ワールド',
-  owner: '持ち主',
-  inside: '参加中',
-  date: '日付',
-  encounter: '集まり',
-  community: 'コミュニティ',
-  mode: '形式',
-  filterLabel: '絞り込み',
-  filterAll: 'すべて',
-  viewLabel: '表示',
-  viewGrid: 'グリッド',
-  viewList: 'リスト',
-  withOrganization: '組織あり',
-  withoutOrganization: '組織なし',
-};
-
-const ko: ListHeadWords = {
-  label: '목록 정렬',
-  sortBy: '{c} 기준으로 정렬',
-  name: '커뮤니티',
-  kind: '종류',
-  place: '장소',
-  next: '다음 모임',
-  state: '상태',
-  world: '월드',
-  owner: '소유',
-  inside: '접속 중',
-  date: '날짜',
-  encounter: '모임',
-  community: '커뮤니티',
-  mode: '방식',
-  filterLabel: '필터',
-  filterAll: '전체',
-  viewLabel: '보기',
-  viewGrid: '격자',
-  viewList: '목록',
-  withOrganization: '조직 있음',
-  withoutOrganization: '조직 없음',
-};
-
-const ptBr: ListHeadWords = {
-  label: 'Ordenar a lista',
-  sortBy: 'Ordenar por {c}',
-  name: 'Comunidade',
-  kind: 'O que é',
-  place: 'Lugar',
-  next: 'Próximo encontro',
-  state: 'Estado',
-  world: 'Mundo',
-  owner: 'De quem',
-  inside: 'Dentro',
-  date: 'Data',
-  encounter: 'Encontro',
-  community: 'Comunidade',
-  mode: 'Como',
-  filterLabel: 'Filtro',
-  filterAll: 'Tudo',
-  viewLabel: 'Vista',
-  viewGrid: 'Grade',
-  viewList: 'Lista',
-  withOrganization: 'Com organização',
-  withoutOrganization: 'Sem organização',
+  withCommunity: 'In a community',
+  withoutCommunity: 'In no community',
+  roleHere: 'Role here',
+  cityRank: 'Rank in the city',
+  noRole: 'No role',
+  others: 'Others',
+  ownersOnly: 'Owners only',
+  searchEncounters: 'Encounter or place',
+  searchWorlds: 'World’s name',
+  upcoming: 'Coming',
+  held: 'Already held',
+  mayEnter: 'May enter',
+  insideCount: '{n} people inside',
+  engine: 'Engine',
+  openSheet: 'Open the sheet of {w}',
+  closeSheet: 'Close the sheet',
+  newEmpty: 'Create an empty one',
+  peopleInside: 'People inside',
+  engineLine: 'Current engine {v}.',
+  engineBehind: '{n} worlds can be updated.',
+  worldByWorld: 'See world by world',
+  more: 'See more',
+  tools: 'Tools',
 };
 
 export const LIST_HEAD_UI: Readonly<Record<SupportedLocale, ListHeadWords>> = {
   es,
   en,
-  ja,
-  ko,
-  'pt-br': ptBr,
+  ja: en,
+  ko: en,
+  'pt-br': en,
 };

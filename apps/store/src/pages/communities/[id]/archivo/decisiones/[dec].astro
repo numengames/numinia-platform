@@ -1,0 +1,18 @@
+---
+import CasaDecision from '../../../../../components/casa/CasaDecision.astro';
+import { COMMUNITIES } from '../../../../../components/communities/register';
+import { HOUSE_IDS, houseOf, txt } from '../../../../../lib/house-data';
+
+export function getStaticPaths() {
+  return COMMUNITIES.filter((c) => HOUSE_IDS.includes(c.id)).flatMap((community) =>
+    houseOf(community.id)!.decisiones.map((decision) => ({
+      params: { id: community.id, dec: txt(decision, 'id') },
+      props: { community, decision },
+    })),
+  );
+}
+
+const { community, decision } = Astro.props;
+---
+
+<CasaDecision community={community} decision={decision} />

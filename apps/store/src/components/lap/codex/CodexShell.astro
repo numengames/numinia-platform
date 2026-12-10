@@ -1,14 +1,15 @@
 ---
 /**
- * The book plane's shell (MIS-085 B): a full-viewport paper surface inside
- * the platform document. BaseLayout keeps SEO, consent, metrics and the
+ * The book plane's shell (MIS-085 B): a paper surface inside the platform
+ * document. Since 2026-12-02 it opens in the page column, beside the strip
+ * and the city's menu (codex.css, «inside the shell»): reading the manual
+ * no longer takes you out of the site. BaseLayout keeps SEO, consent, metrics and the
  * error beacon; the shell keeps the paper, the chrome and the reader
  * behavior. The manual's Diurno/Nocturno and text size are restored BEFORE
  * first paint from the manual's own localStorage keys (D13).
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { CODEX_UI } from '../../../i18n/codex';
-import { CHROME_MESSAGES } from '../../../i18n/messages';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import type { CodexLang } from '../../../lib/codex/source';
 import CodexChrome from './CodexChrome.astro';
@@ -50,9 +51,6 @@ const {
   nextLabel,
 } = Astro.props;
 const prefix = locale === 'en' ? '' : `/${locale}`;
-// The Codex has no site footer (chrome=false): a discreet legal line at the
-// foot of the paper keeps the four texts and the cookie choice one tap away.
-const legal = CHROME_MESSAGES[locale];
 // The client scripts' live labels. Spanish is their built-in default, so
 // the attribute only travels with the English edition.
 const chrome = CODEX_UI[lang].chrome;
@@ -69,7 +67,7 @@ const clientUi =
       });
 ---
 
-<BaseLayout locale={locale} title={title} description={description} chrome={false} wide>
+<BaseLayout locale={locale} title={title} description={description} wide>
   <link
     slot="head"
     rel="preload"
@@ -88,13 +86,12 @@ const clientUi =
   />
   <div class="codex" data-tam="m" data-slug={slug} data-prefix={prefix} data-ui={clientUi}>
     <script is:inline>
-      /* The manual's own mode and size, restored before its first paint —
-         independent of the LAP chrome by decision D13. */
+      /* Before the first paint: the paper takes the site's Day/Night
+         (2026-12-02, one switch) and the manual's own text size. */
       (function () {
         var codex = document.currentScript.parentElement;
         try {
-          if (localStorage.getItem('numinia-codex-modo') === 'nocturno')
-            codex.classList.add('nocturno');
+          if (document.documentElement.dataset.modo === 'nocturno') codex.classList.add('nocturno');
           var tam = localStorage.getItem('numinia-codex-tam');
           if (tam === 's' || tam === 'l') codex.dataset.tam = tam;
         } catch (e) {}
@@ -124,15 +121,6 @@ const clientUi =
     </CodexChrome>
     <div class="lienzo">
       <slot />
-      <nav class="legal-pie" aria-label={legal.footerLegal}>
-        <a href={`${prefix}/legal/legal-notice/`} data-metric="codex-legal-notice">{legal.legalNotice}</a>
-        <a href={`${prefix}/legal/privacy/`} data-metric="codex-legal-privacy">{legal.legalPrivacy}</a>
-        <a href={`${prefix}/legal/cookies/`} data-metric="codex-legal-cookies">{legal.legalCookies}</a>
-        <a href={`${prefix}/legal/terms/`} data-metric="codex-legal-terms">{legal.legalTerms}</a>
-        <button type="button" data-cookie-choice data-metric="codex-cookie-choice">
-          {legal.legalCookieChoice}
-        </button>
-      </nav>
     </div>
   </div>
   <script>
@@ -176,8 +164,15 @@ const clientUi =
   .codex .chrome .speech-player {
     display: contents;
   }
+  /* A phone upright: the dock surfaces above the site's bottom bar. */
+  @media (max-width: 767px) and (min-height: 541px) {
+    body:has(.app .codex) {
+      --sp-bottom: calc(var(--barra-movil, 64px) + env(safe-area-inset-bottom, 0px));
+    }
+  }
   /* While the dock is up it takes the running footer's place. */
-  body.sp-on .codex .pie {
+  body.sp-on .codex .pie,
+  body.sp-voiceless .codex .pie {
     transform: translateY(100%);
   }
 </style>

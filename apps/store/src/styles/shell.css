@@ -246,6 +246,7 @@ html[data-rail-city='collapsed'] {
 .tira-orgs {
   display: contents;
 }
+/* The square's name for a screen reader: its visible text then holds the name its label says. */
 .tira-nombre {
   position: absolute;
   width: 1px;
@@ -297,6 +298,20 @@ html[data-rail-city='collapsed'] {
   border-radius: 0;
   background: var(--enlace);
 }
+/* A community with a logo wears it on a dark ground, light on dark, inset so it is never cropped. */
+.tira-sitio.tira-logo {
+  background: #14110f;
+}
+/* A logo drawn dark or in colour sits on a light ground (`logoGround: light`), whiter than the strip so the square still reads. */
+.tira-sitio.tira-logo.tira-logo-claro {
+  background: #fffdf9;
+}
+.tira-sitio.tira-logo img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  pointer-events: none;
+}
 .tira-ciudad {
   border-color: transparent;
 }
@@ -313,73 +328,21 @@ html[data-rail-city='collapsed'] {
   border-top: 1px solid var(--linea);
   margin: var(--s1) 0;
 }
-/* A square of the strip being dragged to its new place. */
-.tira-sitio.tira-arrastra,
-.tira-carpeta.tira-arrastra {
-  opacity: 0.4;
+/* The game's two rooms continue the city's list, with no gap of their own. */
+.rail-nav.rail-juego {
+  margin-top: 2px;
 }
-/* Where it lands: a line above or below, or a ring when it makes or joins a folder. */
-.tira-sitio.tira-antes {
-  box-shadow: 0 -6px 0 -4px var(--enlace);
+/* The game's row not built yet: a place in the list, never a link. */
+.rail-luego {
+  color: var(--texto-3);
+  cursor: default;
 }
-.tira-sitio.tira-despues {
-  box-shadow: 0 6px 0 -4px var(--enlace);
+.rail-luego small {
+  font-size: 0.75rem;
 }
-.tira-sitio.tira-junta {
-  border-color: var(--enlace);
-  border-radius: var(--radio-control);
-  background: color-mix(in srgb, var(--enlace) 14%, transparent);
-}
-
-/* A folder of squares: closed, a head with four small initials;
-   open, a tinted column with its squares under the head. */
-.tira-carpeta {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  border-radius: var(--radio-marco);
-}
-.tira-carpeta-abierta {
-  padding-bottom: 6px;
-  background: color-mix(in srgb, var(--texto) 6%, transparent);
-}
-.tira-carpeta-items {
-  display: contents;
-}
-.tira-carpeta-items[hidden] {
-  display: none;
-}
-.tira-carpeta-cab {
-  grid-template-columns: repeat(2, 14px);
-  grid-auto-rows: 14px;
-  gap: 3px;
-  place-content: center;
-  padding: 0;
-  background: color-mix(in srgb, var(--texto) 6%, transparent);
-  font: inherit;
-  font-size: 0.6rem;
-  cursor: pointer;
-}
-.tira-carpeta-cab span {
-  display: grid;
-  place-items: center;
-  border-radius: var(--radio-control);
-  background: color-mix(in srgb, var(--texto) 10%, transparent);
-  line-height: 1;
-}
-.tira-carpeta-abierta > .tira-carpeta-cab {
-  border-color: transparent;
-  background: none;
-}
-.tira-carpeta-abierta > .tira-carpeta-cab::after {
-  content: '';
-  width: 18px;
-  height: 14px;
-  grid-column: 1 / -1;
-  border: 1.5px solid currentColor;
-  clip-path: polygon(0 0, 40% 0, 50% 20%, 100% 20%, 100% 100%, 0 100%);
+/* The Khepri lives in the strip now: the city's rail keeps its fold only. */
+.rail-ciudad .rail-marca {
+  visibility: hidden;
 }
 .app-centro {
   min-width: 0;
@@ -1097,6 +1060,75 @@ html[data-rail-city='collapsed'] .rail-ciudad [data-live-n] {
   display: block;
   font-weight: 400;
   opacity: 0.72;
+}
+
+/* A square of the strip being dragged to its new place. */
+.tira-sitio.tira-arrastra,
+.tira-carpeta.tira-arrastra {
+  opacity: 0.4;
+}
+/* Where it lands: a line above or below, or a ring when it makes or joins a folder. */
+.tira-sitio.tira-antes {
+  box-shadow: 0 -6px 0 -4px var(--enlace);
+}
+.tira-sitio.tira-despues {
+  box-shadow: 0 6px 0 -4px var(--enlace);
+}
+.tira-sitio.tira-junta {
+  border-color: var(--enlace);
+  border-radius: var(--radio-control);
+  background: color-mix(in srgb, var(--enlace) 14%, transparent);
+}
+
+/* A folder of squares (2026-12-03): closed, a head with four small initials;
+   open, a tinted column with its squares under the head. */
+.tira-carpeta {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--radio-marco);
+}
+.tira-carpeta-abierta {
+  padding-bottom: 6px;
+  background: color-mix(in srgb, var(--texto) 6%, transparent);
+}
+.tira-carpeta-items {
+  display: contents;
+}
+.tira-carpeta-items[hidden] {
+  display: none;
+}
+.tira-carpeta-cab {
+  grid-template-columns: repeat(2, 14px);
+  grid-auto-rows: 14px;
+  gap: 3px;
+  place-content: center;
+  padding: 0;
+  background: color-mix(in srgb, var(--texto) 6%, transparent);
+  font: inherit;
+  font-size: 0.6rem;
+  cursor: pointer;
+}
+.tira-carpeta-cab span {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radio-control);
+  background: color-mix(in srgb, var(--texto) 10%, transparent);
+  line-height: 1;
+}
+.tira-carpeta-abierta > .tira-carpeta-cab {
+  border-color: transparent;
+  background: none;
+}
+.tira-carpeta-abierta > .tira-carpeta-cab::after {
+  content: '';
+  width: 18px;
+  height: 14px;
+  grid-column: 1 / -1;
+  border: 1.5px solid currentColor;
+  clip-path: polygon(0 0, 40% 0, 50% 20%, 100% 20%, 100% 100%, 0 100%);
 }
 
 /* ---- Menus: an elevated panel, 40 px rows ------------------------------ */

@@ -14,6 +14,8 @@ export interface CommunityRequestsMessages {
     readonly joinTitle: string;
     readonly joinText: string;
     readonly joinCta: string;
+    /** Beside it, when an Oracle holds the community for the time being: write to the house. */
+    readonly claimCta: string;
     /** The dialog's title for each ask. */
     readonly claimDialog: string;
     readonly joinDialog: string;
@@ -73,6 +75,7 @@ const ES: CommunityRequestsMessages = {
     joinText:
       'Esta comunidad ya tiene quien la lleva. Pide entrar y alguien de la comunidad lo verá.',
     joinCta: 'Quiero entrar',
+    claimCta: '¿Es tu comunidad? Escríbenos',
     claimDialog: 'Hazla tuya',
     joinDialog: 'Pedir entrar',
     noteLabel: 'Cuéntanos quién eres',
@@ -119,6 +122,7 @@ const EN: CommunityRequestsMessages = {
     joinText:
       'This community already has someone running it. Ask to enter and someone in it will see.',
     joinCta: 'I want in',
+    claimCta: 'Is this your community? Write to us',
     claimDialog: 'Make it yours',
     joinDialog: 'Ask to enter',
     noteLabel: 'Tell us who you are',
@@ -165,6 +169,7 @@ const JA: CommunityRequestsMessages = {
     joinText:
       'このコミュニティにはすでに運営者がいます。参加を申し込むと、コミュニティの誰かが確認します。',
     joinCta: '参加したい',
+    claimCta: 'あなたのコミュニティですか？ ご連絡ください',
     claimDialog: '自分のものにする',
     joinDialog: '参加を申し込む',
     noteLabel: 'あなたについて教えてください',
@@ -211,6 +216,7 @@ const KO: CommunityRequestsMessages = {
     joinText:
       '이 커뮤니티는 이미 운영자가 있습니다. 가입을 요청하면 커뮤니티의 누군가가 확인합니다.',
     joinCta: '들어가고 싶어요',
+    claimCta: '당신의 커뮤니티인가요? 연락 주세요',
     claimDialog: '내 것으로 만들기',
     joinDialog: '가입 요청',
     noteLabel: '당신이 누구인지 알려주세요',
@@ -256,6 +262,7 @@ const PT: CommunityRequestsMessages = {
     joinTitle: 'Quer entrar?',
     joinText: 'Esta comunidade já tem quem a leva. Peça para entrar e alguém da comunidade verá.',
     joinCta: 'Quero entrar',
+    claimCta: 'É a sua comunidade? Escreva para nós',
     claimDialog: 'Faça dela a sua',
     joinDialog: 'Pedir para entrar',
     noteLabel: 'Conte-nos quem você é',

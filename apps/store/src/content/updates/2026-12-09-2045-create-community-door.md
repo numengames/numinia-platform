@@ -1,0 +1,1 @@
+- NEW — «Crear» in the head of Comunidades. It and every «Crear → Una comunidad» door (the «+» menu, the phone's sheet, the /crear/ page, the empty «Tus comunidades») take an Oracle straight to the house's new-community form, and everybody else to «Escríbenos».

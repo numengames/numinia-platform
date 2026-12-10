@@ -23,6 +23,7 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createSessionToken } from '@numinia/auth';
 import { expect, test, type BrowserContext } from '@playwright/test';
+import { takeAnAddress } from './support/own-address';
 import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
 
 const ORACLE = `0x${'ab'.repeat(20)}`;
@@ -107,6 +108,10 @@ async function signIn(context: BrowserContext, wallet: string, rank: 'oracle' | 
   await context.addCookies([{ name: 'numinia_session', value, url: origin }]);
 }
 
+test.beforeEach(async ({ context }, testInfo) => {
+  await takeAnAddress(context, testInfo.parallelIndex);
+});
+
 test('without a session Miembros asks you to sign in, and the API says nobody', async ({
   page,
 }) => {
@@ -120,21 +125,31 @@ test('without a session Miembros asks you to sign in, and the API says nobody', 
   expect(ranks.status()).toBe(401);
 });
 
-test('an Oracle sees four organizations in Miembros and enters the others as the house', async ({
+// The fixture desk's organizations, as an Oracle sees them: its own first, then the others by
+// name (Reset holds two worlds in the fixture; TRGCON is the seeded community whose
+// administrator makes the cover's editing path testable).
+const HOUSE_VIEW = [
+  'Numen Games',
+  'Active Inference Institute',
+  'La Tarugo',
+  'Reset',
+  'TRGCON',
+] as const;
+
+// The panel's own switcher is drawn on a phone upright; on a desktop the strip of places changes
+// community. These tests drive the switcher, so they run on a phone.
+const PHONE = { width: 390, height: 844 } as const;
+
+test('an Oracle sees five organizations in Miembros and enters the others as the house', async ({
   page,
   context,
 }) => {
+  await page.setViewportSize(PHONE);
   await signIn(context, ORACLE, 'oracle');
   await page.goto(`${origin}/es/panel/miembros/`);
 
-  // Its own organization first, then the others by name (Reset holds two worlds in the fixture).
   const switcher = page.getByLabel('Panel de');
-  await expect(switcher.locator('option')).toHaveText([
-    'Numen Games',
-    'Active Inference Institute',
-    'La Tarugo',
-    'Reset',
-  ]);
+  await expect(switcher.locator('option')).toHaveText(HOUSE_VIEW);
   await expect(page.locator(`[data-person="${ORACLE}"]`)).toBeVisible();
   await expect(page.locator('[data-panel-house]')).toHaveCount(0);
   // Its rank in the city, read by the server: the allowlist says Oracle.
@@ -175,16 +190,22 @@ test('an Oracle sees four organizations in Miembros and enters the others as the
   await expect(page.locator('[data-panel-house]')).toHaveCount(0);
 });
 
-test('the Balance tab lists them too, and shows the statement of one the Oracle enters', async ({
+// /saldo/ is each person's own account alone (redrawn 2026-12-02); an organization's balance is
+// the panel's «Saldo», which lists them all for an Oracle.
+test('the panel’s Balance lists them too, and shows the statement of one the Oracle enters', async ({
   page,
   context,
 }) => {
+  await page.setViewportSize(PHONE);
   await signIn(context, ORACLE, 'oracle');
   await page.goto(`${origin}/es/saldo/`);
-  const picker = page.locator('#saldo-cuenta');
+  await expect(page.locator('[data-saldo-balance]')).toBeVisible();
+  await expect(page.locator('#saldo-cuenta')).toHaveCount(0);
+  await page.goto(`${origin}/es/panel/saldo/`);
+  const picker = page.getByLabel('Panel de');
   await expect(picker).toBeVisible();
   const options = await picker.locator('option').allTextContents();
-  expect(options).toHaveLength(5);
+  expect(options).toHaveLength(HOUSE_VIEW.length);
   expect(options.join(' | ')).toContain('Active Inference Institute');
   expect(options.join(' | ')).toContain('La Tarugo');
 
@@ -275,19 +296,15 @@ test('Miembros and Roles are accessible as the house, on a phone too', async ({
 
 // The seam between the two cuts: the panel (e2e/panel.spec.ts plays the till's
 // answers with page.route) reading what the house's session really gets.
-test('the panel offers an Oracle the same four organizations and says «La casa» in the three it only enters', async ({
+test('the panel offers an Oracle the same five organizations and says «La casa» in the four it only enters', async ({
   page,
   context,
 }) => {
+  await page.setViewportSize(PHONE);
   await signIn(context, ORACLE, 'oracle');
   await page.goto(`${origin}/es/panel/`);
   const switcher = page.getByLabel('Panel de');
-  await expect(switcher.locator('option')).toHaveText([
-    'Numen Games',
-    'Active Inference Institute',
-    'La Tarugo',
-    'Reset',
-  ]);
+  await expect(switcher.locator('option')).toHaveText(HOUSE_VIEW);
 
   await switcher.selectOption({ label: 'Active Inference Institute' });
   await expect(page).toHaveURL(new RegExp(`/es/panel/\\?org=${INSTITUTE}$`));

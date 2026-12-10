@@ -1,0 +1,3 @@
+- NEW — A community's cover is laid out like the Worlds page: its name, one sentence on what it does, who it is and where, and a sphere that holds its logo (or its picture), with its figures, three doors — its next encounter, its world and its archive — and the last encounters it has held.
+- NEW — A community's logo now shows in its square of the left strip, on a dark ground, in place of its initials.
+- UPD — The cover no longer repeats the members, the full encounter lists, the rules and the details: they live in the community's menu.

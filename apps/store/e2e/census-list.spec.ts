@@ -187,7 +187,7 @@ test.describe('the house sees who has signed in', () => {
     // The list: a head whose names put the rows in order, a second press turns them round.
     await list.locator('[data-view="list"]').click();
     await expect(list.locator('table')).toBeVisible();
-    const sorter = list.locator('th .lista-orden', { hasText: 'Organizaciones' });
+    const sorter = list.locator('th .lista-orden', { hasText: 'Comunidades' });
     await sorter.click();
     await expect(sorter.locator('xpath=..')).toHaveAttribute('aria-sort', 'ascending');
     const up = (await list.locator('td[data-citizen-orgs]').allInnerTexts()).map(Number);

@@ -248,15 +248,18 @@ describe('the folded footer', () => {
     );
   });
 
-  it('names only Numen Games, Numinia (here) and the Archive — no NWOS, no social', async () => {
+  it('names only Numen Games, as the house’s own page — no NWOS, no social, no outside house links', async () => {
     const src = await read(FOOTER);
-    expect(src).toContain('HOUSE_LINKS.map');
-    expect(src).toContain('{t.footerThisSite}');
-    expect(src).not.toContain('SOCIAL_LINKS');
-    expect(src).not.toContain('footer-social');
+    const markup = src.slice(src.indexOf('\n---\n', 4));
+    expect(markup).toContain("{'by '}<a href={SOLO_COMMUNITY === null ? localeHref(locale, `/communities/${HOUSE_ID}/`) : 'https://numen.games/'}");
+    expect(markup).toContain('data-metric="footer-numen-signature"');
+    expect(markup).not.toContain('HOUSE_LINKS');
+    expect(markup).not.toContain('SOCIAL_LINKS');
+    expect(markup).not.toContain('footer-social');
+    expect(markup).not.toMatch(/nwos|github|discord/i);
   });
 
-  it('folds the legal texts with the cookie choice and the build line, then signs and versions', async () => {
+  it('folds the legal texts, the cookie choice and the build line into one fold, then signs and versions', async () => {
     const src = await read(FOOTER);
     for (const metric of [
       'footer-notice',
@@ -274,7 +277,13 @@ describe('the folded footer', () => {
     ]) {
       expect(src).toContain(metric);
     }
-    expect(src.match(/<details class="pie-pliegue">/g)).toHaveLength(2);
+    // One fold holds all of it; the signature and the version sit outside it.
+    expect(src.match(/<details class="pie-pliegue">/g)).toHaveLength(1);
+    const fold = /<details class="pie-pliegue">([\s\S]*?)<\/details>/.exec(src)?.[1] ?? '';
+    expect(fold).toContain('footer-cookie-choice');
+    expect(fold).toContain('footer-commit');
+    expect(fold).not.toContain('footer-numen-signature');
+    expect(fold).not.toContain('footer-version');
   });
 });
 

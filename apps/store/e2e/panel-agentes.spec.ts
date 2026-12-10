@@ -16,6 +16,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { takeAnAddress } from './support/own-address';
 
 const ME = '0x42e6000000000000000000000000000000ca26';
 const LUCIA = `0x${'a1'.repeat(20)}`;
@@ -367,6 +368,10 @@ async function menuAction(card: Locator, action: 'disconnect' | 'renew' | 'remov
 const list = (page: Page) => page.locator('[data-agentes-list]');
 const NOTICE = 'Los cambios llegan a los mundos en unos 10 minutos como máximo.';
 
+test.beforeEach(async ({ context }, testInfo) => {
+  await takeAnAddress(context, testInfo.parallelIndex);
+});
+
 test.describe('Agentes — the list', () => {
   test('is a piece of the rail, kept by the organization, with its title and the notice', async ({
     page,
@@ -376,7 +381,11 @@ test.describe('Agentes — the list', () => {
     const link = page.locator('[data-org-rail] a[data-metric="panel-nav-agents"]');
     await expect(link).toHaveText('Agentes');
     await expect(link).toHaveAttribute('href', `/es/panel/agentes/?org=${GAMES.id}`);
-    await link.click();
+    // The panel's own list is not drawn (the place's menu is the one a person sees): the line
+    // of the menu leads there, and keeps the organization.
+    await page
+      .locator('[data-place-menu][data-kind="org"][data-managing] a[data-metric="menu-org-agents"]')
+      .click();
     await expect(page).toHaveURL(new RegExp(`/es/panel/agentes/\\?org=${GAMES.id}$`));
     await expect(page.locator('h1')).toHaveText('Agentes');
     await expect(page.locator('[data-agentes-notice]')).toHaveText(NOTICE);

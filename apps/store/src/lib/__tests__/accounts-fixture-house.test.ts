@@ -27,6 +27,7 @@ const seed = deskSeed as unknown as AccountsSeed;
 const NUMEN = 'acc_t_2e2dd18c880ba974da1512dc7cde2431';
 const INSTITUTE = 'acc_team_active_inference';
 const TARUGO = 'acc_team_la_tarugo';
+const TRGCON = 'acc_t_5e256854e4bd0fe5f8820971f9d8a888';
 const INSTITUTE_OWNER = '0x00000000000000000000000000000000000000c3';
 const INSTITUTE_PLAIN = '0x00000000000000000000000000000000000000d4';
 const NUMEN_OWNER = '0x00000000000000000000000000000000000000a1';
@@ -54,13 +55,14 @@ const lines = (answer: DeskLogAnswer) => {
   return answer.lines;
 };
 
-describe('the seed: four organizations', () => {
-  it('holds Numen Games, Active Inference Institute, La Tarugo and Reset, and the wallet asking is in the first only', async () => {
+describe('the seed: five organizations', () => {
+  it('holds Numen Games, Active Inference Institute, La Tarugo, Reset and TRGCON, and the wallet asking is in the first only', async () => {
     expect(seed.teams.map((team) => [team.id, team.name])).toEqual([
       [NUMEN, 'Numen Games'],
       [INSTITUTE, 'Active Inference Institute'],
       [TARUGO, 'La Tarugo'],
       ['acc_team_reset', 'Reset'],
+      [TRGCON, 'TRGCON'],
     ]);
     const mine = seed.teams.filter((team) =>
       team.members.some((member) => member.wallet === 'self'),
@@ -88,6 +90,7 @@ describe('the directory', () => {
         { id: TARUGO, kind: 'team', name: 'La Tarugo' },
         { id: NUMEN, kind: 'team', name: 'Numen Games' },
         { id: 'acc_team_reset', kind: 'team', name: 'Reset' },
+        { id: TRGCON, kind: 'team', name: 'TRGCON' },
       ],
     });
     // An organization the wallet founds meanwhile joins the list, in its place by name.
@@ -99,6 +102,7 @@ describe('the directory', () => {
       'La Tarugo',
       'Numen Games',
       'Reset',
+      'TRGCON',
     ]);
     expect(JSON.stringify(again)).not.toMatch(/balance|role|0x/i);
   });

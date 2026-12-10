@@ -28,15 +28,6 @@ import {
 } from '../../lib/accounts';
 import { inOrder, type OrderValue } from '../../lib/list-order';
 import {
-  FilterFold,
-  FilterGroup,
-  FilterOption,
-  SearchBox,
-  SortHead,
-  ViewSwitch,
-  type Order,
-} from '../lap/admin/ListControls';
-import {
   dotOf,
   matchesSearch,
   monthOf,
@@ -48,6 +39,7 @@ import {
 import { LunaEspera } from '../chrome/LunaEspera';
 import { usePeopleDesk } from './people-desk';
 import { HouseStrip, OwnerChip, PeopleNotices, Person, RoleDot, whoOf } from './PeopleBits';
+import { PanelListBar, SortHeads, type ListLayout, type ListSort } from './PanelListBar';
 import { PeopleGlyph } from './PeopleGlyph';
 import { PeopleRequests } from './PeopleRequests';
 import { WalletSuggest } from './WalletSuggest';
@@ -96,7 +88,6 @@ export function PeopleMembers({
 }) {
   const desk = usePeopleDesk(org, ui, words, locale);
   const said = words.members;
-  const bar = said.bar;
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
   const [typed, setTyped] = useState('');
@@ -108,12 +99,12 @@ export function PeopleMembers({
   const [ranks, setRanks] = useState<Ranks>({ at: 'loading' });
   const [log, setLog] = useState<LogState>({ at: 'closed' });
   // The bar of every list: it opens as a grid, one filter with its groups, a head that orders.
-  const [layout, setLayout] = useState<'grid' | 'list'>('grid');
+  const [layout, setLayout] = useState<ListLayout>('grid');
   const [byRole, setByRole] = useState('');
   const [byRank, setByRank] = useState('');
   const [ownersOnly, setOwnersOnly] = useState(false);
   type SortKey = 'person' | 'rank' | 'roles' | 'since';
-  const [sort, setSort] = useState<Order<SortKey> | null>(null);
+  const [sort, setSort] = useState<ListSort<SortKey> | null>(null);
   // The ranks already read: a person they do not name asks for them again.
   const known = useRef<Readonly<Record<string, Rank | null>> | null>(null);
 
@@ -463,110 +454,103 @@ export function PeopleMembers({
       )}
 
       <div className="gente-lista">
-        <div className="lista-barra" data-list-bar>
-          <SearchBox
-            id="gente-buscar"
-            label={said.search}
-            placeholder={said.search}
-            value={query}
-            onChange={setQuery}
-            metric="panel-people-search"
-          />
-          <FilterFold
-            label={list.filterLabel}
-            chosen={narrowed === 0 ? list.filterAll : `${list.filterLabel} · ${narrowed}`}
-            metric="panel-people-filter-open"
-          >
-            {(close) => {
-              const pick = (apply: () => void) => () => {
-                apply();
-                close();
-              };
-              return (
+        <PanelListBar
+          id="gente"
+          list={list}
+          searchLabel={said.search}
+          query={query}
+          onQuery={setQuery}
+          narrowed={narrowed}
+          layout={layout}
+          onLayout={setLayout}
+          metric="panel-people"
+          filter={
+            <>
+              <p className="filtro-grupo">{list.roleHere}</p>
+              <button
+                type="button"
+                aria-pressed={byRole === ''}
+                data-by-role=""
+                onClick={() => setByRole('')}
+                data-metric="panel-people-filter"
+              >
+                {list.filterAll}
+              </button>
+              {organization.roles.map((role) => (
+                <button
+                  key={role.id}
+                  type="button"
+                  aria-pressed={byRole === role.id}
+                  data-by-role={role.id}
+                  onClick={() => setByRole(role.id)}
+                  data-metric="panel-people-filter"
+                >
+                  {role.name}
+                </button>
+              ))}
+              <button
+                type="button"
+                aria-pressed={byRole === 'none'}
+                data-by-role="none"
+                onClick={() => setByRole('none')}
+                data-metric="panel-people-filter"
+              >
+                {list.noRole}
+              </button>
+              {ranksHere.length > 0 && (
                 <>
-                  <FilterGroup label={bar.roleHere} />
-                  <FilterOption
-                    label={list.filterAll}
-                    value="role:"
-                    pressed={byRole === ''}
-                    onPick={pick(() => setByRole(''))}
-                    metric="panel-people-filter"
-                  />
-                  {organization.roles.map((role) => (
-                    <FilterOption
-                      key={role.id}
-                      label={role.name}
-                      value={`role:${role.id}`}
-                      pressed={byRole === role.id}
-                      onPick={pick(() => setByRole(role.id))}
-                      metric="panel-people-filter"
-                    />
+                  <p className="filtro-grupo">{list.cityRank}</p>
+                  <button
+                    type="button"
+                    aria-pressed={byRank === ''}
+                    data-by-rank=""
+                    onClick={() => setByRank('')}
+                    data-metric="panel-people-filter"
+                  >
+                    {list.filterAll}
+                  </button>
+                  {ranksHere.map((rank) => (
+                    <button
+                      key={rank}
+                      type="button"
+                      aria-pressed={byRank === rank}
+                      data-by-rank={rank}
+                      onClick={() => setByRank(rank)}
+                      data-metric="panel-people-filter"
+                    >
+                      {said.ranks[rank]}
+                    </button>
                   ))}
-                  <FilterOption
-                    label={bar.noRole}
-                    value="role:none"
-                    pressed={byRole === 'none'}
-                    onPick={pick(() => setByRole('none'))}
-                    metric="panel-people-filter"
-                  />
-                  {ranksHere.length > 0 && (
-                    <>
-                      <FilterGroup label={bar.cityRank} />
-                      <FilterOption
-                        label={list.filterAll}
-                        value="rank:"
-                        pressed={byRank === ''}
-                        onPick={pick(() => setByRank(''))}
-                        metric="panel-people-filter"
-                      />
-                      {ranksHere.map((rank) => (
-                        <FilterOption
-                          key={rank}
-                          label={said.ranks[rank]}
-                          value={`rank:${rank}`}
-                          pressed={byRank === rank}
-                          onPick={pick(() => setByRank(rank))}
-                          metric="panel-people-filter"
-                        />
-                      ))}
-                    </>
-                  )}
-                  <FilterGroup label={bar.others} />
-                  <FilterOption
-                    label={bar.ownersOnly}
-                    value="owners"
-                    pressed={ownersOnly}
-                    onPick={pick(() => setOwnersOnly(!ownersOnly))}
-                    metric="panel-people-filter"
-                  />
                 </>
-              );
-            }}
-          </FilterFold>
-          <ViewSwitch
-            label={list.viewLabel}
-            views={[
-              { key: 'grid', label: list.viewGrid, glyph: 'squares-four' },
-              { key: 'list', label: list.viewList, glyph: 'list' },
-            ]}
-            value={layout}
-            onChange={setLayout}
-            metric="panel-people-view"
-          />
-          {mayInvite && !adding && (
-            <button
-              type="button"
-              className="btn btn-primario gente-anadir-btn"
-              onClick={() => setAdding(true)}
-              data-metric="panel-member-add"
-            >
-              <PeopleGlyph name="plus" size={16} />
-              {said.add}
-            </button>
-          )}
-        </div>
+              )}
+              <p className="filtro-grupo">{list.others}</p>
+              <button
+                type="button"
+                aria-pressed={ownersOnly}
+                data-owners-only
+                onClick={() => setOwnersOnly(!ownersOnly)}
+                data-metric="panel-people-filter"
+              >
+                {list.ownersOnly}
+              </button>
+            </>
+          }
+          action={
+            mayInvite && !adding ? (
+              <button
+                type="button"
+                className="btn btn-primario gente-anadir-btn"
+                onClick={() => setAdding(true)}
+                data-metric="panel-member-add"
+              >
+                <PeopleGlyph name="plus" size={16} />
+                {said.add}
+              </button>
+            ) : undefined
+          }
+        />
         <p className="lista-cuenta" data-people-count aria-live="polite">
-          {bar.countOf
+          {list.countOf
             .replace('{n}', String(shown.length))
             .replace('{m}', String(organization.members.length))}
         </p>
@@ -648,24 +632,18 @@ export function PeopleMembers({
             <table>
               <thead>
                 <tr>
-                  {(
-                    [
+                  <SortHeads
+                    columns={[
                       ['person', said.columns.person],
                       ['rank', said.columns.rank],
                       ['roles', said.columns.roles],
                       ['since', said.columns.since],
-                    ] as const
-                  ).map(([key, name]) => (
-                    <SortHead
-                      key={key}
-                      column={key}
-                      label={name}
-                      sortBy={list.sortBy}
-                      order={sort}
-                      onOrder={setSort}
-                      metric="panel-people-sort"
-                    />
-                  ))}
+                    ]}
+                    sort={sort}
+                    onSort={setSort}
+                    list={list}
+                    metric="panel-people"
+                  />
                   <th scope="col">
                     <span className="sr-only">{said.columns.actions}</span>
                   </th>

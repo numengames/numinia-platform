@@ -197,7 +197,13 @@ describe('answerMyWorlds', () => {
     expect(await response.json()).toEqual({
       ok: true,
       count: 1,
-      communities: [{ accountId: 'acc_t_2e2dd18c880ba974da1512dc7cde2431', name: 'Numen Games', worldIds: ['a'] }],
+      communities: [
+        {
+          accountId: 'acc_t_2e2dd18c880ba974da1512dc7cde2431',
+          name: 'Numen Games',
+          worldIds: ['a'],
+        },
+      ],
     });
   });
 });

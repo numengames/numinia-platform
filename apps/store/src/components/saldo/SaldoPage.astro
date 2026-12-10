@@ -1,23 +1,20 @@
 ---
 /**
- * «Saldo» (cut v0.87.0): your account and your organizations' — balance
- * that never expires, top-ups through Stripe in a new tab, usage and
- * movements — modelled on the Nous portal's billing (Pablo's brief,
- * 2026-10-14). Three faces of one page: `saldo` (the panel), `vuelta`
- * (where Stripe sends the buyer back) and `referidos` (coming soon). The
- * page is static; every figure comes from /api/saldo, which reads the
- * session and asks the till — nothing is made up here.
- *
- * The members tab leads to the organization panel's Miembros
- * (/panel/miembros/), where the people and their roles live now; its old
- * address, /saldo/miembros/, only sends there.
+ * «Tu saldo»: your own account alone (redrawn 2026-12-02; each community's
+ * balance is in its panel, /panel/saldo/). Three tabs, one page each:
+ * `saldo` (what is left, the top-up, the latest movements and the invitation
+ * that used to be the «Referidos» tab), `consumo` (usage, every movement, the
+ * rules) and `facturas` (one row per top-up). `vuelta` is where Stripe sends
+ * the buyer back. The page is static; every figure comes from /api/saldo,
+ * which reads the session and asks the till — nothing is made up here.
  *
  * Its rules are in ./saldo.css (global, `saldo-` prefixed): the organization
- * panel hosts the same islands and imports the same file.
+ * panel hosts the same island, whole, and imports the same file.
  */
 import type { SupportedLocale } from '@numinia/domain';
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import LapShell from '../lap/LapShell.astro';
 import { SALDO_UI } from '../../i18n/saldo';
+import { YOU_UI } from '../../i18n/you';
 import { localeHref, signInHref } from '../../lib/app-nav';
 import { SaldoPanel } from './SaldoPanel';
 import { SaldoVuelta } from './SaldoVuelta';
@@ -25,47 +22,56 @@ import './saldo.css';
 
 interface Props {
   locale: SupportedLocale;
-  face: 'saldo' | 'vuelta' | 'referidos';
+  face: 'saldo' | 'consumo' | 'facturas' | 'vuelta';
 }
 
 const { locale, face } = Astro.props;
 const ui = SALDO_UI[locale];
+const you = YOU_UI[locale].balance;
 const saldoHref = localeHref(locale, '/saldo/');
+const usageHref = localeHref(locale, '/saldo/consumo/');
+const invoicesHref = localeHref(locale, '/saldo/facturas/');
 const panelSaldoHref = localeHref(locale, '/panel/saldo/');
-const membersHref = localeHref(locale, '/panel/miembros/');
-const referralsHref = localeHref(locale, '/saldo/referidos/');
-const title =
-  face === 'referidos' ? ui.referrals.title : face === 'vuelta' ? ui.vuelta.title : ui.title;
+const title = face === 'vuelta' ? ui.vuelta.title : you.title;
+const TABS = [
+  { face: 'saldo', tab: 'balance', href: saldoHref, label: you.tabs.balance },
+  { face: 'consumo', tab: 'usage', href: usageHref, label: you.tabs.usage },
+  { face: 'facturas', tab: 'invoices', href: invoicesHref, label: you.tabs.invoices },
+] as const;
+const shown = TABS.find((entry) => entry.face === face);
 ---
 
-<BaseLayout locale={locale} title={`${title} — Numinia`} description={ui.lead}>
+<LapShell locale={locale} current="balance" title={`${title} — Numinia`} description={you.lead}>
   <header class="titulo-vista saldo-titulo">
     <h1 class="display-m">{title}</h1>
-    {face === 'saldo' && <p class="lead">{ui.lead}</p>}
+    {face !== 'vuelta' && <p class="lead">{you.lead}</p>}
   </header>
 
   {
-    face !== 'vuelta' && (
+    shown && (
       <nav class="saldo-pestanas" aria-label={ui.tabs.label}>
-        <a href={saldoHref} aria-current={face === 'saldo' ? 'page' : undefined}>
-          {ui.tabs.saldo}
-        </a>
-        <a href={membersHref}>{ui.tabs.members}</a>
-        <a href={referralsHref} aria-current={face === 'referidos' ? 'page' : undefined}>
-          {ui.tabs.referrals}
-        </a>
+        {TABS.map((entry) => (
+          <a
+            href={entry.href}
+            aria-current={entry.face === face ? 'page' : undefined}
+            data-metric={`saldo-tab-${entry.tab}`}
+          >
+            {entry.label}
+          </a>
+        ))}
       </nav>
     )
   }
 
   {
-    face === 'saldo' && (
+    shown && (
       <SaldoPanel
         client:load
         ui={ui}
         lang={locale}
         locale={locale}
         signIn={signInHref(locale, '/saldo/')}
+        personal={{ tab: shown.tab, you, usageHref }}
       />
     )
   }
@@ -81,12 +87,4 @@ const title =
       />
     )
   }
-  {
-    face === 'referidos' && (
-      <div class="saldo-marco saldo-pronto" data-saldo-referrals>
-        <p class="etiqueta">{ui.referrals.soon}</p>
-        <p class="saldo-nota">{ui.referrals.text}</p>
-      </div>
-    )
-  }
-</BaseLayout>
+</LapShell>

@@ -11,15 +11,21 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type SupportedLocale } from '@numini
 // lib/app-nav.ts).
 import '../styles/shell.css';
 import ChromeSprite from '../components/chrome/ChromeSprite.astro';
-import PlaceStrip from '../components/chrome/PlaceStrip.astro';
-import PlaceMenu from '../components/chrome/PlaceMenu.astro';
 import PlaceTabs from '../components/chrome/PlaceTabs.astro';
 import Trail from '../components/chrome/Trail.astro';
 import { trailOf, type TrailStep } from '../lib/trail';
+import PlaceMenu from '../components/chrome/PlaceMenu.astro';
+import { placeName, placeOf } from '../lib/place-menu';
+import { isHouse } from '../lib/house-data';
+import { SOLO_COMMUNITY } from '../components/communities/register';
+import '../styles/paletas.css';
+import { REGISTER } from '../components/communities/register';
+import PlaceStrip from '../components/chrome/PlaceStrip.astro';
 import YouRail from '../components/chrome/YouRail.astro';
 import PhoneHeader from '../components/chrome/PhoneHeader.astro';
 import PhoneBar from '../components/chrome/PhoneBar.astro';
 import RailScript from '../components/chrome/RailScript.astro';
+import SearchDialog from '../components/search/SearchDialog.astro';
 import RailTips from '../components/chrome/RailTips.astro';
 import YouCounts from '../components/chrome/YouCounts.astro';
 import ShellFooter from '../components/chrome/ShellFooter.astro';
@@ -27,8 +33,6 @@ import CookieNotice from '../components/chrome/CookieNotice.astro';
 import OpeningScreen from '../components/chrome/OpeningScreen.astro';
 import Starfield from '../components/chrome/Starfield.astro';
 import { APP_SHELL_UI } from '../i18n/app-shell';
-import { REGISTER } from '../components/communities/register';
-import { placeName, placeOf } from '../lib/place-menu';
 
 interface Props {
   locale: SupportedLocale;
@@ -43,9 +47,13 @@ interface Props {
   wide?: boolean;
   /** Share-card image; pages with their own visual (asset detail) override. */
   ogImage?: string | undefined;
+  /** Which place of the strip this page belongs to (2026-12-01): the city
+      (its rail beside the strip), you (the L.A.P.'s own menu) or one of your
+      communities (the panel's own menu). Only the city shows the city's rail. */
+  place?: 'city' | 'you' | 'org';
   /** A page the address does not tie to a community but that is one's (a
-      world's or an encounter's page): its strip square and menu stay lit, as
-      if the page sat under /communities/<id>/. */
+      world's page, 2026-12-04): its strip square, menu and «Mundos» stay lit,
+      as if the page sat under /communities/<id>/mundos/. */
   within?: string | undefined;
   /** With `within`: the id of the menu line the page sits under, when it is not «Mundos»
       (an encounter's page: `encounters`). */
@@ -78,18 +86,25 @@ const OG_LOCALES: Record<SupportedLocale, string> = {
 // SEO: canonical + hreflang alternates, derived from the current path.
 // Locale variants share the path minus the locale prefix; en is unprefixed.
 const site = (Astro.site?.toString() ?? '/').replace(/\/$/, '');
-const localePrefix = locale === DEFAULT_LOCALE ? '' : `/${locale}`;
-const basePath = Astro.url.pathname.startsWith(`${localePrefix}/`)
-  ? Astro.url.pathname.slice(localePrefix.length)
-  : Astro.url.pathname;
+// Any locale prefix is stripped, not only this page's: a room drawn in one
+// language only is also served under the other prefixes.
+const pathPrefix = /^\/(es|ja|ko|pt-br)(?=\/)/.exec(Astro.url.pathname)?.[0] ?? '';
+const basePath = Astro.url.pathname.slice(pathPrefix.length);
 const urlFor = (target: SupportedLocale): string =>
   `${site}${target === DEFAULT_LOCALE ? '' : `/${target}`}${basePath}`;
-// One skeleton: the place this page belongs to and its menu.
-const lit = placeOf(locale, within === undefined ? basePath : `/communities/${within}/`);
-// A page of a community's that sits under another line than the cover names it (`tab`);
-// a world's page (`within`) sits under «Mundos».
-const tabId = tab ?? (within === undefined ? undefined : 'worlds');
-const view = tabId === undefined ? lit : { ...lit, current: tabId };
+// One skeleton (2026-12-01): the place this page belongs to, its menu, and
+// the line that says where you are (place › screen).
+const lit = placeOf(locale, within === undefined ? basePath : `/communities/${within}/mundos/`);
+// A page of a community's that sits under another line than «Mundos» names it (`tab`).
+const view = tab === undefined ? lit : { ...lit, current: tab };
+// A home brings its own colours (local trial «Tessera»): the city's shape, the home's skin.
+// A platform downloaded for one home wears the home's colours everywhere (its panel and settings too).
+const paleta =
+  view.community !== null && isHouse(view.community)
+    ? view.community
+    : SOLO_COMMUNITY !== null && isHouse(SOLO_COMMUNITY)
+      ? SOLO_COMMUNITY
+      : undefined;
 const place = view.kind;
 const placeLabel = placeName(locale, view, REGISTER.find((entry) => entry.id === view.community)?.name ?? null);
 // The one trail (place › tab › page): only a page that names itself (`crumb`) sits inside a tab.
@@ -97,7 +112,7 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
 ---
 
 <!doctype html>
-<html lang={locale} data-modo="diurno">
+<html lang={locale} data-modo="diurno" data-paleta={paleta}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -110,10 +125,10 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
          render without JS, per the constitution). */
       document.documentElement.dataset.js = 'on';
       try {
-        /* M-029: stored choice > OS preference > diurno default. */
+        /* M-029: stored choice > OS preference > night, the house's own, when the OS says nothing. */
         var sm = localStorage.getItem('numinia-modo');
         if (sm === 'nocturno') document.documentElement.dataset.modo = 'nocturno';
-        else if (sm !== 'diurno' && matchMedia('(prefers-color-scheme: dark)').matches)
+        else if (sm !== 'diurno' && !matchMedia('(prefers-color-scheme: light)').matches)
           document.documentElement.dataset.modo = 'nocturno';
         /* M-029: language auto-detect — first visit, root only, then stored. */
         if (!localStorage.getItem('numinia-lang') && location.pathname === '/') {
@@ -146,7 +161,12 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
         if (hidden === null) hidden = 'codex,portals,loot,stats';
         if (hidden) document.documentElement.dataset.lapHidden = hidden.split(',').join(' ');
       } catch {}
-      /* Opening screen (chrome/OpeningScreen.astro): first page of a visit only. */
+      /* The opening screen (components/chrome/OpeningScreen.astro): the first
+         page of a visit only — arriving from outside the site, not a reload,
+         not back or forward, never under automation (the visual baselines).
+         Khepri only if the page is not ready at 300 ms, then at least 500 ms
+         in view; a line at 3 s, a notice at 8 s; a 280 ms fade. Ready = the
+         document parsed and its fonts in (the fonts wait at most 1.5 s). */
       try {
         var nv = (performance.getEntriesByType('navigation') || [])[0];
         var rf = document.referrer ? new URL(document.referrer).origin : '';
@@ -155,10 +175,14 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
           var shown = 0;
           var gone = false;
           de.dataset.apertura = 'on';
+          var ap = function () {
+            return document.getElementById('apertura');
+          };
           var say = function (key) {
-            var e = document.getElementById('apertura');
+            var e = ap();
             var s = e && e.querySelector('.apertura-txt');
             if (gone) return;
+            /* Not parsed yet on a slow line: say it as soon as it is. */
             if (!s) return void setTimeout(say, 200, key);
             s.textContent = e.getAttribute('data-' + key) || '';
             s.classList.remove('dice');
@@ -185,13 +209,15 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
                 de.dataset.apertura = shown ? 'on khepri sale' : 'on sale';
                 setTimeout(function () {
                   delete de.dataset.apertura;
-                  var e = document.getElementById('apertura');
+                  var e = ap();
                   if (e) e.remove();
                 }, 300);
               },
               shown ? Math.max(0, shown + 500 - performance.now()) : 0,
             );
           };
+          /* 'interactive': the whole page is parsed and laid out; the islands
+             and the deferred scripts come after, with the page in view. */
           var ready = function () {
             if (document.readyState === 'loading') return;
             document.removeEventListener('readystatechange', ready);
@@ -272,6 +298,7 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
     }
     {chrome && <PhoneBar locale={locale} basePath={basePath} />}
     {chrome && <RailScript />}
+    {chrome && <SearchDialog locale={locale} />}
     {chrome && <RailTips />}
     {chrome && <YouCounts />}
     {/* Every page asks, the chromeless Codex included (LEG-003 §4). */}

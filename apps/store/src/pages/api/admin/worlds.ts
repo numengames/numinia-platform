@@ -17,7 +17,6 @@
 import type { APIRoute } from 'astro';
 import { hasPermission, type Rank } from '@numinia/domain';
 import legacyBook from '../../../data/legacy-worlds.json';
-import fixtureFleet from '../../../../fixtures/worlds/fleet.json';
 import { authConfigured, SESSION_COOKIE, verifySession } from '../../../lib/auth/server';
 import { gatherFleet, readMachine, type MachineView } from '../../../lib/fleet';
 import { localFleetBase } from '../../../lib/local-worlds';
@@ -34,6 +33,7 @@ import {
   type WorldFace,
 } from '../../../lib/worlds';
 import { latestEngine, probeFleet, probeWorlds, readFaces } from '../../../lib/worlds-source';
+import { fixtureFleetData } from '../mundos/_fleet';
 
 export const prerender = false;
 
@@ -62,7 +62,6 @@ interface Fixture {
   /** The Numinia Engine's newest build, as its release would say. */
   readonly engine?: EngineRelease | null;
 }
-const FIXTURE = fixtureFleet as unknown as Fixture;
 // The worlds the old machine runs by hand: watched, never changed.
 const LEGACY = (legacyBook as unknown as { readonly worlds: readonly LegacyWorld[] }).worlds;
 
@@ -78,6 +77,8 @@ export const GET: APIRoute = async ({ cookies }) => {
   let faces: Readonly<Record<string, WorldFace>>;
   let engine: EngineRelease | null;
   if (useFixture()) {
+    // CI's hermetic fleet, or the local twin's written one (_fleet.ts).
+    const FIXTURE = fixtureFleetData() as Fixture;
     views = FIXTURE.machines;
     cards = FIXTURE.cards;
     probes = FIXTURE.probes;

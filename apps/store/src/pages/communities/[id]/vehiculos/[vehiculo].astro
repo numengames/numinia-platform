@@ -1,0 +1,21 @@
+---
+import CasaVehiculo from '../../../../components/casa/CasaVehiculo.astro';
+import { COMMUNITIES } from '../../../../components/communities/register';
+import { inventoryOf } from '../../../../lib/house-data';
+import { vehiculosDe } from '../../../../lib/vehiculos';
+
+// The second level of every vehicle's card: one page per vehicle, for every community.
+export function getStaticPaths() {
+  return COMMUNITIES.flatMap((community) => {
+    const house = inventoryOf(community.id);
+    return vehiculosDe(house).map((vehiculo) => ({
+      params: { id: community.id, vehiculo: vehiculo.id },
+      props: { community, house, vehiculo },
+    }));
+  });
+}
+
+const { community, house, vehiculo } = Astro.props;
+---
+
+<CasaVehiculo community={community} house={house} vehiculo={vehiculo} />

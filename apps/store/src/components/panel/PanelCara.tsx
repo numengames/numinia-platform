@@ -47,6 +47,7 @@ import {
 } from '../../lib/community-face-client';
 import { COMMUNITY_LIMITS } from '../../lib/community-limits';
 import { CharCounter } from '../CharCounter';
+import { renameMenu } from '../communities/menu-name';
 import '../face-form.css';
 import { PanelGlyph } from './PanelGlyph';
 
@@ -144,6 +145,11 @@ export function PanelCara({
       alive = false;
     };
   }, [community]);
+
+  // The menu's heading says the name the till has, as it is read and as it is saved.
+  useEffect(() => {
+    if (face !== null) renameMenu(community, face.name);
+  }, [community, face]);
 
   // Someone who may not edit never sees it: nothing is drawn.
   if (face === null || draft === null) return null;

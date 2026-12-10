@@ -30,10 +30,10 @@
  * in-game purchases).
  */
 import type { SupportedLocale } from '@numinia/domain';
-import { SEASONS, seasonMinutes } from '@numinia/domain';
+import { SEASONS, seasonMinutes, type Adventure } from '@numinia/domain';
 import { LAP_UI } from '../../i18n/lap';
 import { localeHref } from '../../lib/app-nav';
-import { adventurePath, doorsInOrder, isPreparing, playDoor, viewOfDoor } from '../../lib/adventure-page';
+import { doorPath, doorsInOrder, isPreparing, playDoor, viewOfDoor } from '../../lib/adventure-page';
 import { formatEur, loadSeasonPass, onSale } from '../../lib/season-pass';
 import { doorStates, NOBODY } from '../../lib/season-progress';
 import { seasonTabHref } from '../../lib/season-tabs';
@@ -54,7 +54,8 @@ const pass = loadSeasonPass();
 const payable = onSale(pass);
 const intl = locale === 'pt-br' ? 'pt-BR' : locale;
 const price = formatEur(pass.priceEur, intl);
-const hrefOf = (id: string): string => localeHref(locale, adventurePath(id));
+// A door's card (and «play», which follows the door it opens) goes to its world's page when it has one.
+const cardHref = (door: Adventure): string => localeHref(locale, doorPath(door));
 const seasonsHref = localeHref(locale, '/lap/seasons/');
 const tabLabel = (id: string): string => (SEASONS[0]?.id === id ? z.tabZero : z.tabOne);
 
@@ -169,7 +170,7 @@ const tabIds = JSON.stringify(panels.map((panel) => panel.season.id));
                 <div class="arranque">
                   <a
                     class="btn btn-primario btn-grande jugar"
-                    href={hrefOf(panel.first.id)}
+                    href={cardHref(panel.first)}
                     data-play
                     data-metric="season-play"
                   >
@@ -206,7 +207,7 @@ const tabIds = JSON.stringify(panels.map((panel) => panel.season.id));
                       data-state={viewOfDoor(door, panel.states[i] ?? 'current')}
                       data-preparing={isPreparing(door) ? '' : undefined}
                     >
-                      <a href={hrefOf(door.id)} data-metric="season-door-open">
+                      <a href={cardHref(door)} data-metric="season-door-open">
                         <span class="medalla">
                           <span class="n mono">{door.order}</span>
                           <span class="hecho" aria-hidden="true">

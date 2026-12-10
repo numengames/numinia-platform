@@ -1,0 +1,714 @@
+---
+/**
+ * «Planos» drawn: why the place is built so, how its information moves (one diagram:
+ * the outside on top, what joins the segments in the middle, the segments below, the
+ * disconnected ones apart), every segment with what it holds, the flow matrix, the
+ * services that hold it up, where it sits and what is still open. Anything pending or
+ * only proposed is dashed and labelled, never drawn as decided. The same view for a
+ * community (its rooms) and for the platform (its own side).
+ */
+import { MARCA, PASO, pasoEntre, type Planos, type PlanoSegmento } from '../../lib/planos';
+
+interface Props {
+  planos: Planos;
+  /** A piece of equipment's page, by its alias (a community's hardware), if it has one. */
+  enlaces?: Readonly<Record<string, string>>;
+}
+
+const { planos, enlaces = {} } = Astro.props;
+const segs = planos.segmentos;
+const fuera = segs.filter((s) => !s.aislado && /extern/i.test(`${s.n} ${s.funcion}`));
+const arriba = segs.filter((s) => !s.aislado && !fuera.includes(s)).slice(0, 1);
+const aparte = segs.filter((s) => s.aislado);
+const abajo = segs.filter((s) => !arriba.includes(s) && !fuera.includes(s) && !aparte.includes(s));
+const nucleo = planos.red.find((r) => r.seg === 'firewall');
+const equiposDe = (id: string) => planos.equipos.filter((e) => e.seg === id);
+const redDe = (id: string) => planos.red.filter((r) => r.seg === id);
+const dashed = (s: { marca?: string | undefined }) => s.marca === 'pendiente' || s.marca === 'propuesta';
+
+// The diagram, 1000 wide: the outside on top, the core in the middle, the segments below.
+const VW = 1000;
+const VH = 540;
+const anchoAbajo = aparte.length > 0 ? 720 : VW;
+const paso = (anchoAbajo - 40) / Math.max(abajo.length, 1);
+const caja = { w: Math.min(210, paso - 20), h: 92 };
+const xs = abajo.map((_, i) => 20 + (i + 0.5) * paso - caja.w / 2);
+const top = { x: anchoAbajo / 2 - 120, y: 24, w: 240, h: 70 };
+const core = { x: anchoAbajo / 2 - 140, y: 170, w: 280, h: 62 };
+const filaY = 330;
+const apar = { x: 770, y: 250, w: 215, h: 140 };
+const salida = (s: PlanoSegmento) => (arriba[0] ? pasoEntre(planos, s.id, arriba[0].id) : null);
+const tonoColor: Readonly<Record<string, string>> = {
+  salvia: 'var(--casa-salvia, var(--verdemar))',
+  ocre: 'var(--casa-ocre, var(--ambar))',
+  terracota: 'var(--casa-terracota, var(--grana))',
+  turquesa: 'var(--casa-turquesa, var(--turquesa))',
+};
+const lateral = planos.flujos.filter(
+  (f) =>
+    abajo.some((s) => s.id === f.de) &&
+    abajo.some((s) => s.id === f.a) &&
+    f.paso !== 'no' &&
+    f.paso !== 'imposible',
+);
+const medio = planos.flujos.find((f) => aparte.some((s) => s.id === f.a) && f.paso === 'unidireccional');
+const cols = segs.map((s) => s.id);
+const filas = [...cols, ...(medio ? [medio.de] : [])];
+const corto = (s: string, n = 30) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+/** The diagram shows the address block alone; the card below says the rest. */
+const bloque = (s: string) => s.replace(/^(hoy|propuesta)\s+/i, '').split(/[\s;(]/)[0] ?? s;
+const equipos = (n: number) => `${n} ${n === 1 ? 'equipo' : 'equipos'}`;
+const etiqueta = (id: string) => (id === '*' ? 'Cualquiera' : id);
+---
+
+<div class="planos" data-planos>
+  <header class="planos-cab">
+    <p class="planos-estado">
+      {planos.estado} <span class="planos-fecha">· {planos.fecha}</span>
+    </p>
+    <p class="planos-leyenda" aria-label="Leyenda">
+      <span><i class="l-firme"></i> existe</span>
+      <span><i class="l-disc"></i> pendiente o propuesta</span>
+      {
+        segs
+          .filter((s) => s.cable !== '—')
+          .map((s) => (
+            <span>
+              <i class="l-cable" style={`--c:${s.hex}`} /> {s.cable}: {s.id}
+            </span>
+          ))
+      }
+    </p>
+  </header>
+
+  <section aria-labelledby="pl-por-que">
+    <h2 id="pl-por-que">Por qué está hecha así</h2>
+    <ul class="planos-principios">
+      {
+        planos.principios.map((p) => (
+          <li class="tarjeta" data-dashed={p.marca ? '' : undefined}>
+            <b>{p.t}</b>
+            <span>{p.d}</span>
+            {p.marca && <em class="casa-chip">{MARCA[p.marca]}</em>}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="pl-flujo">
+    <h2 id="pl-flujo">Cómo se mueve la información</h2>
+    <div class="planos-lienzo tarjeta">
+      <svg viewBox={`0 0 ${VW} ${VH}`} role="img" aria-labelledby="pl-flujo" class="planos-svg">
+        <defs>
+          <marker
+            id="pl-flecha"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto-start-reverse"
+          >
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+          </marker>
+        </defs>
+        {
+          arriba.map((s) => (
+            <g class="nodo">
+              <rect x={top.x} y={top.y} width={top.w} height={top.h} rx="12" style={`--c:${s.hex}`} />
+              <text x={top.x + top.w / 2} y={top.y + 30} class="n">
+                {s.id} · {s.n}
+              </text>
+              <text x={top.x + top.w / 2} y={top.y + 52} class="s">
+                {corto(s.funcion)}
+              </text>
+            </g>
+          ))
+        }
+        {
+          fuera.map((s) => (
+            <g class="nodo" data-dashed="">
+              <line
+                x1={210}
+                y1={top.y + top.h / 2}
+                x2={top.x}
+                y2={top.y + top.h / 2}
+                class="enlace"
+                data-dashed=""
+              />
+              <rect x={20} y={top.y} width={190} height={top.h} rx="12" style={`--c:${s.hex}`} />
+              <text x={115} y={top.y + 30} class="n">
+                {s.id} · {corto(s.n, 18)}
+              </text>
+              <text x={115} y={top.y + 52} class="s">
+                {corto(s.subred, 24)}
+              </text>
+            </g>
+          ))
+        }
+        {
+          nucleo && (
+            <g class="nodo nucleo" data-dashed={dashed(nucleo) ? '' : undefined}>
+              <line
+                x1={anchoAbajo / 2}
+                y1={top.y + top.h}
+                x2={anchoAbajo / 2}
+                y2={core.y}
+                class="enlace grueso"
+                style={`--c:${arriba[0]?.hex ?? 'currentColor'}`}
+              />
+              <rect x={core.x} y={core.y} width={core.w} height={core.h} rx="10" />
+              <text x={anchoAbajo / 2} y={core.y + 26} class="n">
+                {corto(nucleo.n, 34)}
+              </text>
+              <text x={anchoAbajo / 2} y={core.y + 46} class="s">
+                {corto(nucleo.modelo, 36)}
+              </text>
+            </g>
+          )
+        }
+        {
+          abajo.map((s, i) => {
+            const x = xs[i] ?? 0;
+            const cx = x + caja.w / 2;
+            const sal = salida(s);
+            const p = PASO[sal?.paso ?? 'no'];
+            const izquierda = cx < anchoAbajo / 2 - 1;
+            const centro = Math.abs(cx - anchoAbajo / 2) < 1;
+            return (
+              <g class="nodo" data-dashed={dashed(s) ? '' : undefined} data-seg={s.id}>
+                <line
+                  x1={anchoAbajo / 2}
+                  y1={core.y + core.h}
+                  x2={cx}
+                  y2={filaY}
+                  class="enlace grueso"
+                  style={`--c:${s.hex}`}
+                />
+                <text
+                  x={centro ? cx + 8 : (anchoAbajo / 2 + cx) / 2 + (izquierda ? -10 : 10)}
+                  y={(core.y + core.h + filaY) / 2 + 4}
+                  class={`paso ${izquierda ? 'izq' : 'der'}`}
+                  style={`fill:${tonoColor[p.tono] ?? 'currentColor'}`}
+                >
+                  {arriba[0]?.id ?? 'WAN'}: {p.label.toLowerCase()}
+                </text>
+                <rect x={x} y={filaY} width={caja.w} height={caja.h} rx="12" style={`--c:${s.hex}`} />
+                <text x={cx} y={filaY + 28} class="n">
+                  {s.id} · {corto(s.n, 20)}
+                </text>
+                <text x={cx} y={filaY + 50} class="s">
+                  {bloque(s.subred)}
+                </text>
+                <text x={cx} y={filaY + 72} class="s">
+                  {equipos(equiposDe(s.id).length)} · cable {s.cable.toLowerCase()}
+                </text>
+              </g>
+            );
+          })
+        }
+        {
+          lateral.map((f, k) => {
+            const a = abajo.findIndex((s) => s.id === f.de);
+            const b = abajo.findIndex((s) => s.id === f.a);
+            const x1 = (xs[a] ?? 0) + caja.w / 2 + (b > a ? 20 : -20);
+            const x2 = (xs[b] ?? 0) + caja.w / 2 + (b > a ? -20 : 20);
+            const y = filaY + caja.h;
+            const dip = 40 + k * 46;
+            return (
+              <g class="flujo" style={`color:${tonoColor[PASO[f.paso].tono] ?? 'currentColor'}`}>
+                <path
+                  d={`M${x1},${y} C${x1},${y + dip} ${x2},${y + dip} ${x2},${y + 4}`}
+                  marker-end="url(#pl-flecha)"
+                  data-dashed={f.paso !== 'si' ? '' : undefined}
+                />
+                <text x={x2 + (b > a ? 12 : -12)} y={y + 24} class={`paso ${b > a ? 'der' : 'izq'}`}>
+                  {f.de} → {f.a}: {PASO[f.paso].label.toLowerCase()}
+                </text>
+              </g>
+            );
+          })
+        }
+        {
+          aparte.length > 0 && (
+            <g class="aparte">
+              <line x1={750} y1={10} x2={750} y2={VH - 10} class="hueco" />
+              <text x={758} y={VH - 18} class="s der">
+                sin enlace físico
+              </text>
+              {aparte.map((s) => (
+                <g class="nodo" data-seg={s.id}>
+                  <rect x={apar.x} y={apar.y} width={apar.w} height={apar.h} rx="12" style={`--c:${s.hex}`} class="doble" />
+                  <text x={apar.x + apar.w / 2} y={apar.y + 32} class="n">
+                    {s.id} · {corto(s.n.split(' ')[0] ?? s.n, 18)}
+                  </text>
+                  <text x={apar.x + apar.w / 2} y={apar.y + 54} class="s">
+                    {corto(s.n.split(' ').slice(1).join(' '), 26)}
+                  </text>
+                  <text x={apar.x + apar.w / 2} y={apar.y + 80} class="s">
+                    {bloque(s.subred)} · {equipos(equiposDe(s.id).length)}
+                  </text>
+                  <text x={apar.x + apar.w / 2} y={apar.y + 104} class="s">
+                    nada sale
+                  </text>
+                </g>
+              ))}
+              {medio && (
+                <g class="flujo" style={`color:${tonoColor['turquesa']}`}>
+                  <rect x={apar.x + 40} y={70} width={apar.w - 80} height={56} rx="10" class="medio" />
+                  <text x={apar.x + apar.w / 2} y={96} class="n">
+                    {medio.de}
+                  </text>
+                  <text x={apar.x + apar.w / 2} y={114} class="s">
+                    medio extraíble
+                  </text>
+                  <path d={`M${apar.x + apar.w / 2},126 L${apar.x + apar.w / 2},${apar.y - 4}`} marker-end="url(#pl-flecha)" />
+                  <text x={apar.x + apar.w / 2 + 10} y={(126 + apar.y) / 2 + 4} class="paso der">
+                    solo entra
+                  </text>
+                </g>
+              )}
+            </g>
+          )
+        }
+      </svg>
+    </div>
+  </section>
+
+  <section aria-labelledby="pl-segmentos">
+    <h2 id="pl-segmentos">Cada segmento y lo que tiene</h2>
+    <div class="planos-segs">
+      {
+        segs.map((s) => (
+          <article
+            class="tarjeta planos-seg"
+            style={`--c:${s.hex}`}
+            data-dashed={dashed(s) ? '' : undefined}
+            data-seg={s.id}
+          >
+            <header>
+              <h3>
+                <span class="planos-id">{s.id}</span> {s.n}
+              </h3>
+              <p>{s.funcion}</p>
+              <dl>
+                <div>
+                  <dt>Direcciones</dt>
+                  <dd>{s.subred}</dd>
+                </div>
+                <div>
+                  <dt>Salida a internet</dt>
+                  <dd>{s.wan}</dd>
+                </div>
+                <div>
+                  <dt>Cable</dt>
+                  <dd>{s.cable}</dd>
+                </div>
+              </dl>
+            </header>
+            {(equiposDe(s.id).length > 0 || redDe(s.id).length > 0) && (
+              <ul>
+                {redDe(s.id).map((r) => (
+                  <li data-dashed={dashed(r) ? '' : undefined}>
+                    <b>{r.n}</b>
+                    <span>{r.modelo}</span>
+                    <span class="sub">{r.papel}</span>
+                  </li>
+                ))}
+                {equiposDe(s.id).map((e) => {
+                  const href = e.alias ? enlaces[e.alias] : undefined;
+                  return (
+                    <li data-dashed={dashed(e) ? '' : undefined}>
+                      <b>{href ? <a href={href}>{e.n}</a> : e.n}</b>
+                      <span>
+                        {e.hw}
+                        {e.so && ` · ${e.so}`}
+                      </span>
+                      <span class="sub">{e.funcion}</span>
+                      {e.ip && <span class="casa-mono">{e.ip}</span>}
+                      {e.marca && <em class="casa-chip">{MARCA[e.marca]}</em>}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {s.aislado && planos.notaS1 && <p class="sub">{planos.notaS1}</p>}
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  {
+    nucleo && (
+      <section aria-labelledby="pl-nucleo">
+        <h2 id="pl-nucleo">Lo que une los segmentos</h2>
+        <p class="planos-texto">
+          <b>{nucleo.n}</b>, {nucleo.modelo}. {nucleo.papel}. {nucleo.estado}
+        </p>
+      </section>
+    )
+  }
+
+  <section aria-labelledby="pl-matriz">
+    <h2 id="pl-matriz">Qué puede hablar con qué</h2>
+    <p class="planos-texto">De la fila a la columna. Todo lo que no está escrito, denegado.</p>
+    <div class="casa-tabla">
+      <table class="planos-matriz">
+        <thead>
+          <tr>
+            <th scope="col">De ↓ · a →</th>
+            {cols.map((c) => <th scope="col">{c}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {
+            filas.map((de) => (
+              <tr>
+                <th scope="row">{de}</th>
+                {cols.map((a) => {
+                  const f = pasoEntre(planos, de, a);
+                  return f === null ? (
+                    <td class="mismo">—</td>
+                  ) : (
+                    <td title={f.d}>
+                      <span class="casa-chip" data-tono={PASO[f.paso].tono}>
+                        {PASO[f.paso].label}
+                      </span>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <ul class="planos-flujos">
+      {
+        planos.flujos.map((f) => (
+          <li>
+            <span class="casa-chip" data-tono={PASO[f.paso].tono}>
+              {etiqueta(f.de)} → {etiqueta(f.a).toLowerCase()}
+            </span>
+            <span>{f.d}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="pl-servicios">
+    <h2 id="pl-servicios">Lo que la sostiene</h2>
+    <ul class="planos-notas">
+      {
+        planos.servicios.map((s) => (
+          <li data-dashed={dashed(s) ? '' : undefined}>
+            <b>{s.n}</b> {s.d}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="pl-salas">
+    <h2 id="pl-salas">Dónde está cada cosa</h2>
+    <ul class="planos-notas">
+      {
+        planos.salas.map((s) => (
+          <li data-dashed={dashed(s) ? '' : undefined}>
+            <b>{s.n}</b> {s.d}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  {
+    planos.abiertas.length > 0 && (
+      <section aria-labelledby="pl-abiertas">
+        <h2 id="pl-abiertas">Lo que está por decidir</h2>
+        <ol class="planos-notas">
+          {planos.abiertas.map((a) => (
+            <li>{a}</li>
+          ))}
+        </ol>
+      </section>
+    )
+  }
+</div>
+
+<style>
+  .planos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s6, 2.5rem);
+    max-width: 76rem;
+  }
+  .planos > * {
+    min-width: 0;
+  }
+  .planos :global([data-tono='salvia']) {
+    --tono: var(--casa-salvia, var(--verdemar));
+  }
+  .planos :global([data-tono='ocre']) {
+    --tono: var(--casa-ocre, var(--ambar));
+  }
+  .planos :global([data-tono='terracota']) {
+    --tono: var(--casa-terracota, var(--grana));
+  }
+  .planos :global([data-tono='turquesa']) {
+    --tono: var(--casa-turquesa, var(--turquesa));
+  }
+  .planos h2 {
+    font-size: 1.2rem;
+    margin: 0 0 var(--s3);
+  }
+  .planos-cab {
+    display: grid;
+    gap: var(--s2);
+  }
+  .planos-estado,
+  .planos-texto {
+    color: var(--texto-2);
+    margin: 0 0 var(--s3);
+    max-width: 70ch;
+    line-height: 1.55;
+  }
+  .planos-fecha {
+    color: var(--texto-3);
+  }
+  .planos-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--texto-2);
+  }
+  .planos-leyenda i {
+    display: inline-block;
+    inline-size: 26px;
+    block-size: 0;
+    vertical-align: middle;
+    border-top: 3px solid var(--texto-2);
+    margin-right: 4px;
+  }
+  .planos-leyenda .l-disc {
+    border-top-style: dashed;
+  }
+  .planos-leyenda .l-cable {
+    border-color: var(--c);
+    border-top-width: 5px;
+  }
+  .planos-principios {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+    gap: var(--s3);
+  }
+  .planos-principios li {
+    display: grid;
+    gap: var(--s1);
+    align-content: start;
+    padding: var(--s4);
+  }
+  .planos-principios span {
+    color: var(--texto-2);
+    line-height: 1.5;
+    font-size: 0.95rem;
+  }
+  .planos em {
+    justify-self: start;
+    font-style: normal;
+  }
+  .planos .tarjeta[data-dashed] {
+    border-style: dashed;
+  }
+  .planos-lienzo {
+    padding: var(--s3);
+    overflow-x: auto;
+  }
+  .planos-svg {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 680px;
+    block-size: auto;
+    color: var(--texto);
+  }
+  .planos-svg rect {
+    fill: var(--superficie);
+    stroke: var(--c, var(--linea-f));
+    stroke-width: 3;
+  }
+  .planos-svg .nucleo rect {
+    fill: var(--fondo);
+    stroke: var(--texto-2);
+    stroke-width: 2;
+  }
+  .planos-svg .doble {
+    stroke-width: 5;
+  }
+  .planos-svg [data-dashed] > rect,
+  .planos-svg path[data-dashed],
+  .planos-svg line[data-dashed] {
+    stroke-dasharray: 8 6;
+  }
+  .planos-svg .enlace {
+    stroke: var(--c, var(--texto-2));
+    stroke-width: 2;
+  }
+  .planos-svg .enlace.grueso {
+    stroke-width: 4;
+  }
+  .planos-svg .hueco {
+    stroke: var(--casa-terracota, var(--grana));
+    stroke-width: 2;
+    stroke-dasharray: 2 8;
+  }
+  .planos-svg .medio {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+  .planos-svg .flujo path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+  }
+  .planos-svg text {
+    text-anchor: middle;
+    fill: var(--texto);
+    font-size: 15px;
+  }
+  .planos-svg text.n {
+    font-weight: 600;
+  }
+  .planos-svg text.s {
+    fill: var(--texto-2);
+    font-size: 13px;
+  }
+  .planos-svg .flujo text {
+    fill: currentColor;
+  }
+  .planos-svg text.paso {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .planos-svg text.izq {
+    text-anchor: end;
+  }
+  .planos-svg text.der {
+    text-anchor: start;
+  }
+  .planos-segs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
+    gap: var(--s4);
+  }
+  .planos-seg {
+    display: grid;
+    gap: var(--s3);
+    align-content: start;
+    padding: var(--s4);
+    border-top: 6px solid var(--c);
+  }
+  .planos-seg h3 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+  .planos-id {
+    font-family: var(--mono, ui-monospace, monospace);
+    color: var(--texto-2);
+  }
+  .planos-seg header > p {
+    margin: var(--s1) 0 var(--s2);
+    color: var(--texto-2);
+    line-height: 1.5;
+  }
+  .planos-seg dl {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--s2);
+    margin: 0;
+    font-size: 0.85rem;
+  }
+  .planos-seg dt {
+    color: var(--texto-3);
+  }
+  .planos-seg dd {
+    margin: 0;
+  }
+  .planos-seg ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s2);
+  }
+  .planos-seg li {
+    display: grid;
+    gap: 2px;
+    padding: var(--s2) var(--s3);
+    border: 1px solid var(--linea);
+    border-radius: 8px;
+    font-size: 0.92rem;
+  }
+  .planos-seg li[data-dashed] {
+    border-style: dashed;
+  }
+  .sub {
+    color: var(--texto-2);
+    line-height: 1.45;
+    font-size: 0.88rem;
+  }
+  .planos-matriz th,
+  .planos-matriz td {
+    text-align: center;
+    padding: var(--s2);
+    white-space: nowrap;
+  }
+  .planos-matriz .mismo {
+    color: var(--texto-3);
+  }
+  .planos-flujos,
+  .planos-notas {
+    margin: var(--s3) 0 0;
+    padding-left: 1.2rem;
+    display: grid;
+    gap: var(--s2);
+    line-height: 1.5;
+    color: var(--texto-2);
+    max-width: 80ch;
+  }
+  .planos-flujos {
+    list-style: none;
+    padding: 0;
+  }
+  .planos-flujos li {
+    display: flex;
+    gap: var(--s2);
+    align-items: baseline;
+  }
+  .planos-flujos .casa-chip {
+    flex: none;
+  }
+  .planos-notas b {
+    color: var(--texto);
+  }
+  .planos-notas li[data-dashed]::after {
+    content: ' · pendiente o propuesta';
+    color: var(--texto-3);
+  }
+  @media (max-width: 40rem) {
+    .planos-seg dl {
+      grid-template-columns: 1fr;
+    }
+    .planos-segs {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

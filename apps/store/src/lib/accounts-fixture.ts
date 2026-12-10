@@ -92,6 +92,14 @@ import {
   type DeskDirectoryEntry,
   type DeskLine,
   type DeskLogAct,
+  type DeskInvitation,
+  type DeskInvitationState,
+  type DeskInviteAnswer,
+  type DeskInvitationsAnswer,
+  type DeskRevokeInvitationAnswer,
+  type DeskReadInvitationAnswer,
+  type DeskAcceptInvitationAnswer,
+  type DeskStandInAnswer,
   type DeskRitual,
   type DeskRitualAnswer,
   type DeskRitualOneAnswer,
@@ -112,6 +120,9 @@ import {
   type DeskCommunityCard,
   type DeskCommunityCardAnswer,
   type DeskCommunityCardsAnswer,
+  type DeskClosure,
+  type DeskClosureAnswer,
+  type DeskClosuresAnswer,
   type DeskLogoAnswer,
   type DeskLogoPutAnswer,
   type DeskCommunityFieldsAnswer,
@@ -149,11 +160,29 @@ import {
 } from './community-fields';
 import { communityAccountId, readCommunityId } from './community-teams';
 import {
+  BOOKS_KEPT_YEARS,
+  FOUNDER_COMMUNITY,
+  TRASH_DAYS,
+  closingOfEntry,
+  plusYears,
+  type ClosedEntry,
+} from './community-closure';
+import {
   REQUEST_PROBLEMS,
   readRequestId,
   readRequestKind,
   readRequestNote,
 } from './community-requests';
+import {
+  INVITATION_PROBLEMS,
+  hashInvitationToken,
+  invitationExpiresAt,
+  invitationIdOf,
+  newInvitationToken,
+  readInvitationEmail,
+  readInvitationId,
+  readInvitationToken,
+} from './community-invitations';
 import { RITUAL_PROBLEMS, readRitualDraft, readTillRitualId } from './rituals-till';
 import {
   DEFAULT_AI_MODEL,
@@ -487,6 +516,29 @@ async function readPicture(
 const OPEN_ALL_MAX = 50;
 const ONLY_HOUSE_OPENS = 'only the house opens the organization of a community';
 
+/** The words of the fixture's closures: a fake of the till's, which holds the real rules. */
+const CLOSURE_PROBLEMS = {
+  founder: 'the community that founded the city cannot be closed',
+  notAllowed: 'only the house or an owner of the community closes it',
+  already: 'the community is already closed',
+  none: 'the community has nothing in the trash',
+  late: 'the trash has run out: the community is erased',
+  closed: 'a closed community takes no top-ups',
+} as const;
+
+/** A closure as the fixture keeps it; its state is read off the clock, never stored. */
+interface FixtureClosing {
+  readonly communityId: string;
+  readonly accountId: string | null;
+  readonly requestedAt: string;
+  restoreUntil: string;
+  restoredAt: string | null;
+  readonly refundCents: number;
+}
+
+/** A desk's way to make a closure run out at once, for the local twin's walk-through. */
+const closureControls = new WeakMap<AccountDesk, (communityId: string) => Promise<boolean>>();
+
 const nameOf = (book: Book): string => book.name as string;
 
 /** The flag as the till reads it: absent is false, anything but a boolean is a problem. */
@@ -740,11 +792,21 @@ function booksFor(seed: AccountsSeed, wallet: string, now: Date): Book[] {
   return [personal, ...teams];
 }
 
-/** A desk in memory, seeded as given, on the clock given (the real one by default). */
+/**
+ * A desk in memory, seeded as given, on the clock given (the real one by default). `trashMs` is
+ * how long a closed community stays in the trash; `closed` reads, once and when a closure is
+ * first asked about, the closures the local twin kept on disk (`closed.json`), so that a restart
+ * does not bring a closed community back.
+ */
 export function createAccountsFixtureDesk(
   seed: AccountsSeed,
   now: () => Date = () => new Date(),
+  options: {
+    readonly trashMs?: number;
+    readonly closed?: () => Promise<Readonly<Record<string, ClosedEntry>>>;
+  } = {},
 ): AccountDesk {
+  const trashMs = options.trashMs ?? TRASH_DAYS * DAY_MS;
   const wallets = new Map<string, Book[]>();
   const checkouts = new Map<string, Checkout>();
   /**
@@ -1096,6 +1158,74 @@ export function createAccountsFixtureDesk(
     return { book, as };
   };
 
+  // ---- Creating a community (2026-12-09): invitations and stand-in owners, in memory ----
+
+  interface FixtureInvitation extends Omit<DeskInvitation, 'state'> {
+    readonly communityName: string;
+    readonly tokenHash: string;
+  }
+  const invitations: FixtureInvitation[] = [];
+  let invitationSeq = 0;
+  /** The owners the house named for the time being, as the till's `team_members.stand_in`: `book id|wallet`. */
+  const standIns = new Set<string>();
+
+  const isStandIn = (book: Book, wallet: string): boolean => standIns.has(`${book.id}|${wallet}`);
+  const ownersOf = (book: Book): DeskMember[] =>
+    book.members.filter((member) => member.role === 'admin');
+  /** An owner that is not a stand-in: the community is run already. */
+  const hasRealOwner = (book: Book | undefined): boolean =>
+    book !== undefined && ownersOf(book).some((member) => !isStandIn(book, member.wallet));
+  /** Every owner is a stand-in (and there is one): a claim is open to the person who runs it. */
+  const heldByStandIn = (book: Book): boolean => {
+    const owners = ownersOf(book);
+    return owners.length > 0 && owners.every((member) => isStandIn(book, member.wallet));
+  };
+
+  /**
+   * The till's `ownerStatements`: the wallet becomes an owner holding the
+   * administrator role — a stand-in the house named, or the person who will
+   * run the community. A member already in keeps their place and is marked; a
+   * real owner also takes the stand-ins' place: each steps down to
+   * administrator (still holding the role).
+   */
+  const makeOwner = (entry: Entry, wallet: string, standIn: boolean): void => {
+    const { book } = entry;
+    const existing = book.members.find((member) => member.wallet === wallet);
+    if (existing === undefined) {
+      book.members.push({ wallet, role: 'admin', addedAt: now().toISOString() });
+      record(entry, 'member-added', wallet, { owner: 'yes' });
+    } else {
+      existing.role = 'admin';
+    }
+    if (standIn) standIns.add(`${book.id}|${wallet}`);
+    else standIns.delete(`${book.id}|${wallet}`);
+    const role = administratorOf(book);
+    const held = book.held.get(wallet) ?? [];
+    if (role !== undefined && !held.includes(role.id)) {
+      book.held.set(wallet, [...held, role.id]);
+      record(entry, 'role-given', wallet, { role: role.id });
+    }
+    if (standIn) return;
+    for (const member of ownersOf(book)) {
+      if (member.wallet !== wallet && isStandIn(book, member.wallet)) {
+        member.role = 'member';
+        standIns.delete(`${book.id}|${member.wallet}`);
+      }
+    }
+  };
+
+  const stateOfInvitation = (invitation: FixtureInvitation): DeskInvitationState => {
+    if (invitation.acceptedAt !== null) return 'accepted';
+    if (invitation.revokedAt !== null) return 'revoked';
+    return invitation.expiresAt > now().toISOString() ? 'open' : 'expired';
+  };
+
+  /** An invitation as the till answers it: never the token's hash, nor the name kept for opening. */
+  const invitationView = (invitation: FixtureInvitation): DeskInvitation => {
+    const { communityName: _name, tokenHash: _hash, ...shown } = invitation;
+    return { ...copy(shown), state: stateOfInvitation(invitation) };
+  };
+
   // ---- «Crear → Un encuentro» for real (cut M): the encounters, in memory ----
 
   const rituals: DeskRitual[] = [];
@@ -1315,7 +1445,87 @@ export function createAccountsFixtureDesk(
     now,
   );
 
-  return {
+  // ---- Closing a community (D-131): the trash, in memory ----
+
+  const closings: FixtureClosing[] = [];
+
+  /** The closures kept on disk, taken up once before the first call that reads or writes one. */
+  let seeding: Promise<void> | undefined;
+  const seeded = (): Promise<void> =>
+    (seeding ??= (async () => {
+      const kept = (await options.closed?.()) ?? {};
+      for (const [community, entry] of Object.entries(kept)) {
+        const closing = closingOfEntry(community, entry, trashMs);
+        if (closing !== null) closings.push({ ...closing, restoredAt: null });
+      }
+    })());
+
+  /** The book of a community's account — the one the house opened, or the seed's team — or null. */
+  const accountBookOf = async (who: string, community: string): Promise<Book | null> =>
+    communityBooks.get(await communityAccountId(community)) ??
+    booksOf(who).find(
+      (candidate) => candidate.kind === 'team' && candidate.id === seededTeamOf(community),
+    ) ??
+    null;
+
+  /** Who may close or restore: the house, or an owner of the community's account. */
+  const closureDoor = async (
+    wallet: unknown,
+    communityId: unknown,
+    house: unknown,
+  ): Promise<{ community: string; book: Book | null; who: string } | DeskRefusal> => {
+    const asking = asker(wallet, house);
+    const community = readCommunityId(communityId);
+    if ('ok' in asking || community === undefined) {
+      return refuse(
+        ...('ok' in asking ? asking.problems : []),
+        ...(community === undefined ? ['communityId must be a community id'] : []),
+      );
+    }
+    if (community === FOUNDER_COMMUNITY) return refuse(CLOSURE_PROBLEMS.founder);
+    const book = await accountBookOf(asking.who, community);
+    const as =
+      book === null ? (asking.house ? 'house' : null) : standing(book, asking.who, asking.house);
+    if (as === null || as === 'member') return refuse(CLOSURE_PROBLEMS.notAllowed);
+    return { community, book, who: asking.who };
+  };
+
+  /** The closure as the till shows it now: in the trash, or — its term run out — erased. */
+  const closureView = (closing: FixtureClosing): DeskClosure => {
+    const state =
+      closing.restoredAt !== null
+        ? 'restored'
+        : now().getTime() >= Date.parse(closing.restoreUntil)
+          ? 'purged'
+          : 'trash';
+    return {
+      communityId: closing.communityId,
+      accountId: closing.accountId,
+      state,
+      requestedAt: closing.requestedAt,
+      restoreUntil: closing.restoreUntil,
+      booksLockedUntil:
+        state === 'purged' ? plusYears(new Date(closing.restoreUntil), BOOKS_KEPT_YEARS) : null,
+      refunds:
+        state === 'purged' && closing.refundCents > 0
+          ? [{ amountCents: closing.refundCents, state: 'due' }]
+          : [],
+    };
+  };
+
+  /** The community's closure that was not taken back, if any. */
+  const standingClosing = (community: string): FixtureClosing | undefined =>
+    closings.find((closing) => closing.communityId === community && closing.restoredAt === null);
+
+  const expire = async (community: string): Promise<boolean> => {
+    await seeded();
+    const closing = standingClosing(community);
+    if (closing === undefined || closureView(closing).state !== 'trash') return false;
+    closing.restoreUntil = new Date(now().getTime() - 1).toISOString();
+    return true;
+  };
+
+  const desk: AccountDesk = {
     overview: async (wallet): Promise<DeskOverview | DeskRefusal> => {
       const who = typeof wallet === 'string' ? walletOf(wallet) : null;
       if (who === null) return refuse(BAD_WALLET);
@@ -1648,6 +1858,10 @@ export function createAccountsFixtureDesk(
       const found = find(wallet, accountId, house);
       if ('ok' in found) return found;
       if (!isTopupKey(amountKey)) return refuse('amount must be 10, 50 or 100');
+      await seeded();
+      if (closings.some((c) => c.accountId === found.book.id && c.restoredAt === null)) {
+        return refuse(CLOSURE_PROBLEMS.closed);
+      }
       if (typeof returnBase !== 'string' || !RETURN_BASES.some((b) => returnBase.startsWith(b))) {
         return refuse('returnBase is not this site');
       }
@@ -1829,9 +2043,11 @@ export function createAccountsFixtureDesk(
           ...(account === undefined ? [PLACEMENT_PROBLEMS.account] : []),
         );
       }
-      const book = booksOf(asking.who).find(
+      // A wallet's seeded books may carry the same account twice: the one it belongs to wins.
+      const same = booksOf(asking.who).filter(
         (candidate) => candidate.kind === 'team' && candidate.id === account,
       );
+      const book = same.find((candidate) => roleIn(candidate, asking.who) !== null) ?? same[0];
       if (asking.house) {
         if (book === undefined) return refuse(PLACEMENT_PROBLEMS.noAccount);
       } else if (book === undefined || roleIn(book, asking.who) === null) {
@@ -2081,7 +2297,7 @@ export function createAccountsFixtureDesk(
       const book = communityBooks.get(await communityAccountId(community));
       if (book !== undefined) {
         if (roleIn(book, who) !== null) return refuse(REQUEST_PROBLEMS.member);
-        if (what === 'claim' && book.members.some((member) => member.role === 'admin')) {
+        if (what === 'claim' && hasRealOwner(book)) {
           return refuse(REQUEST_PROBLEMS.hasOwner);
         }
       }
@@ -2131,10 +2347,11 @@ export function createAccountsFixtureDesk(
       const book = communityBooks.get(await communityAccountId(community));
       const standing =
         book === undefined
-          ? { member: false, hasOwner: false }
+          ? { member: false, hasOwner: false, heldByStandIn: false }
           : {
               member: roleIn(book, who) !== null,
-              hasOwner: book.members.some((member) => member.role === 'admin'),
+              hasOwner: ownersOf(book).length > 0,
+              heldByStandIn: heldByStandIn(book),
             };
       return { ok: true, requests: mine, standing };
     },
@@ -2221,22 +2438,7 @@ export function createAccountsFixtureDesk(
             record(entry, 'member-added', request.wallet, null);
           }
         } else {
-          if (already === undefined) {
-            book.members.push({
-              wallet: request.wallet,
-              role: 'admin',
-              addedAt: request.decidedAt,
-            });
-            record(entry, 'member-added', request.wallet, { owner: 'yes' });
-          } else {
-            already.role = 'admin';
-          }
-          const role = administratorOf(book);
-          const held = book.held.get(request.wallet) ?? [];
-          if (role !== undefined && !held.includes(role.id)) {
-            book.held.set(request.wallet, [...held, role.id]);
-            record(entry, 'role-given', request.wallet, { role: role.id });
-          }
+          makeOwner(entry, request.wallet, false);
         }
       }
       record(entry, accept ? 'request-accepted' : 'request-declined', request.wallet, {
@@ -2244,6 +2446,180 @@ export function createAccountsFixtureDesk(
         request: request.id,
       });
       return { ok: true, request: copy(request) };
+    },
+
+    // ---- Creating a community (2026-12-09): who runs it — a stand-in Oracle or an invited person ----
+
+    inviteOwner: async (
+      wallet,
+      house,
+      communityId,
+      communityName,
+      email,
+    ): Promise<DeskInviteAnswer> => {
+      const asking = asker(wallet, house);
+      const community = readCommunityId(communityId);
+      const name = typeof communityName === 'string' ? teamName(communityName) : null;
+      const note = readInvitationEmail(email);
+      if ('ok' in asking || community === undefined || name === null || note === undefined) {
+        return refuse(
+          ...('ok' in asking ? asking.problems : []),
+          ...(community === undefined ? ['communityId must be a community id'] : []),
+          ...(name === null ? ['name must be 1 to 60 characters'] : []),
+          ...(note === undefined ? [INVITATION_PROBLEMS.email] : []),
+        );
+      }
+      if (!asking.house) return refuse(INVITATION_PROBLEMS.notHouse);
+      if (hasRealOwner(communityBooks.get(await communityAccountId(community)))) {
+        return refuse(INVITATION_PROBLEMS.hasOwner);
+      }
+      const at = now();
+      const open = invitations.some(
+        (invitation) =>
+          invitation.communityId === community && stateOfInvitation(invitation) === 'open',
+      );
+      if (open) return refuse(INVITATION_PROBLEMS.openInvitation);
+      invitationSeq += 1;
+      const token = newInvitationToken();
+      const invitation: FixtureInvitation = {
+        id: invitationIdOf(invitationSeq),
+        communityId: community,
+        communityName: name,
+        tokenHash: await hashInvitationToken(token),
+        email: note,
+        createdBy: asking.who,
+        createdAt: at.toISOString(),
+        expiresAt: invitationExpiresAt(at),
+        acceptedBy: null,
+        acceptedAt: null,
+        revokedAt: null,
+      };
+      invitations.push(invitation);
+      return { ok: true, invitation: invitationView(invitation), token };
+    },
+
+    communityInvitations: async (wallet, house, communityId): Promise<DeskInvitationsAnswer> => {
+      const asking = asker(wallet, house);
+      const community = readCommunityId(communityId);
+      if ('ok' in asking || community === undefined) {
+        return refuse(
+          ...('ok' in asking ? asking.problems : []),
+          ...(community === undefined ? ['communityId must be a community id'] : []),
+        );
+      }
+      if (!asking.house) return refuse(INVITATION_PROBLEMS.notHouse);
+      return {
+        ok: true,
+        invitations: invitations
+          .filter((invitation) => invitation.communityId === community)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
+          .map(invitationView),
+      };
+    },
+
+    revokeInvitation: async (wallet, house, invitationId): Promise<DeskRevokeInvitationAnswer> => {
+      const asking = asker(wallet, house);
+      const id = readInvitationId(invitationId);
+      if ('ok' in asking || id === undefined) {
+        return refuse(
+          ...('ok' in asking ? asking.problems : []),
+          ...(id === undefined ? [INVITATION_PROBLEMS.invitationId] : []),
+        );
+      }
+      if (!asking.house) return refuse(INVITATION_PROBLEMS.notHouse);
+      const invitation = invitations.find((candidate) => candidate.id === id);
+      if (invitation === undefined) return refuse(INVITATION_PROBLEMS.noSuchInvitation);
+      if (stateOfInvitation(invitation) !== 'open') return refuse(INVITATION_PROBLEMS.notOpen);
+      invitation.revokedAt = now().toISOString();
+      return { ok: true, invitation: invitationView(invitation) };
+    },
+
+    readInvitation: async (token): Promise<DeskReadInvitationAnswer> => {
+      const read = readInvitationToken(token);
+      if (read === undefined) return refuse(INVITATION_PROBLEMS.token);
+      const hash = await hashInvitationToken(read);
+      const invitation = invitations.find((candidate) => candidate.tokenHash === hash);
+      if (invitation === undefined) return refuse(INVITATION_PROBLEMS.noSuchInvitation);
+      return {
+        ok: true,
+        invitation: {
+          communityId: invitation.communityId,
+          communityName: invitation.communityName,
+          expiresAt: invitation.expiresAt,
+          state: stateOfInvitation(invitation),
+        },
+      };
+    },
+
+    // No `house`: an Oracle's session carries the flag, and accepting never runs as the house.
+    acceptInvitation: async (wallet, token): Promise<DeskAcceptInvitationAnswer> => {
+      const who = typeof wallet === 'string' ? walletOf(wallet) : null;
+      const read = readInvitationToken(token);
+      if (who === null || read === undefined) {
+        return refuse(
+          ...(who === null ? [BAD_WALLET] : []),
+          ...(read === undefined ? [INVITATION_PROBLEMS.token] : []),
+        );
+      }
+      const hash = await hashInvitationToken(read);
+      const invitation = invitations.find((candidate) => candidate.tokenHash === hash);
+      if (invitation === undefined) return refuse(INVITATION_PROBLEMS.noSuchInvitation);
+      if (stateOfInvitation(invitation) !== 'open') return refuse(INVITATION_PROBLEMS.notOpen);
+      const id = await communityAccountId(invitation.communityId);
+      // Opened as an accepted claim opens it: by the house, the Oracle who invited.
+      if (!communityBooks.has(id)) {
+        await ensureOne(invitation.createdBy, invitation.communityId, invitation.communityName);
+      }
+      const book = communityBooks.get(id) as Book;
+      if (hasRealOwner(book)) return refuse(INVITATION_PROBLEMS.hasOwner);
+      const replaced = ownersOf(book)
+        .filter((member) => member.wallet !== who && isStandIn(book, member.wallet))
+        .map((member) => member.wallet)
+        .sort();
+      makeOwner({ who: invitation.createdBy, book, as: 'house' }, who, false);
+      invitation.acceptedBy = who;
+      invitation.acceptedAt = now().toISOString();
+      record({ who, book, as: 'member' }, 'invitation-accepted', who, {
+        invitation: invitation.id,
+        ...(replaced.length === 0 ? {} : { standIns: replaced.join(',') }),
+      });
+      return { ok: true, invitation: invitationView(invitation), accountId: id };
+    },
+
+    appointStandIn: async (
+      wallet,
+      house,
+      communityId,
+      oracleWallet,
+      communityName,
+    ): Promise<DeskStandInAnswer> => {
+      const asking = asker(wallet, house);
+      const community = readCommunityId(communityId);
+      const oracle = typeof oracleWallet === 'string' ? walletOf(oracleWallet) : null;
+      if ('ok' in asking || community === undefined || oracle === null) {
+        return refuse(
+          ...('ok' in asking ? asking.problems : []),
+          ...(community === undefined ? ['communityId must be a community id'] : []),
+          ...(oracle === null ? [BAD_WALLET] : []),
+        );
+      }
+      if (!asking.house) return refuse(INVITATION_PROBLEMS.notHouse);
+      const id = await communityAccountId(community);
+      if (!communityBooks.has(id)) {
+        const clean = typeof communityName === 'string' ? teamName(communityName) : null;
+        if (clean === null) {
+          return refuse(INVITATION_PROBLEMS.noOrganization, 'name must be 1 to 60 characters');
+        }
+        await ensureOne(asking.who, community, clean);
+      }
+      const book = communityBooks.get(id) as Book;
+      if (hasRealOwner(book)) return refuse(INVITATION_PROBLEMS.hasOwner);
+      if (!isStandIn(book, oracle)) {
+        const entry: Entry = { who: asking.who, book, as: 'house' };
+        makeOwner(entry, oracle, true);
+        record(entry, 'stand-in-appointed', oracle, null);
+      }
+      return { ok: true, communityId: community, accountId: id, wallet: oracle };
     },
 
     // ---- «Crear → Un encuentro» for real (cut M, 2026-10-17): encounters published from the site ----
@@ -2462,6 +2838,54 @@ export function createAccountsFixtureDesk(
         : { ok: true, contentType: found.type, data: found.data };
     },
 
+    // ---- Closing a community (D-131): to the trash, back from it, and the list ----
+
+    closeCommunity: async (wallet, communityId, house): Promise<DeskClosureAnswer> => {
+      await seeded();
+      const door = await closureDoor(wallet, communityId, house);
+      if ('ok' in door) return door;
+      if (standingClosing(door.community) !== undefined) return refuse(CLOSURE_PROBLEMS.already);
+      const topups = (door.book?.lines ?? [])
+        .filter((line) => line.kind === 'topup')
+        .reduce((sum, line) => sum + line.amountCents, 0);
+      const closing: FixtureClosing = {
+        communityId: door.community,
+        accountId: door.book?.id ?? null,
+        requestedAt: now().toISOString(),
+        restoreUntil: new Date(now().getTime() + trashMs).toISOString(),
+        restoredAt: null,
+        // An estimate: what the account holds, up to what was paid in. The till works it out lot by lot.
+        refundCents: door.book === null ? 0 : Math.max(0, Math.min(balanceOf(door.book), topups)),
+      };
+      closings.push(closing);
+      return { ok: true, closure: closureView(closing) };
+    },
+
+    restoreCommunity: async (wallet, communityId, house): Promise<DeskClosureAnswer> => {
+      await seeded();
+      const door = await closureDoor(wallet, communityId, house);
+      if ('ok' in door) return door;
+      const closing = standingClosing(door.community);
+      if (closing === undefined) return refuse(CLOSURE_PROBLEMS.none);
+      if (closureView(closing).state !== 'trash') return refuse(CLOSURE_PROBLEMS.late);
+      closing.restoredAt = now().toISOString();
+      return { ok: true, closure: closureView(closing) };
+    },
+
+    closures: async (house): Promise<DeskClosuresAnswer> => {
+      await seeded();
+      return isFlag(house)
+        ? { ok: true, closures: closings.map(closureView) }
+        : refuse(HOUSE_BOOLEAN);
+    },
+
     ...agents,
   };
+  closureControls.set(desk, expire);
+  return desk;
+}
+
+/** Fixture only: makes a community's closure run out now (accounts-source `expireFixtureClosure`). */
+export async function expireClosureOf(desk: AccountDesk, communityId: string): Promise<boolean> {
+  return (await closureControls.get(desk)?.(communityId)) ?? false;
 }
