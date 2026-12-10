@@ -15,7 +15,7 @@ import type { SupportedLocale } from '@numinia/domain';
 import { AHORA_UI } from '../../i18n/ahora';
 import { CARD_UI } from '../../i18n/card';
 import { fill } from '../../i18n/communities';
-import { worldHref } from '../../lib/mundos';
+import { worldCardHref } from '../../lib/mundos';
 import { cardLine } from '../../lib/world-description-client';
 import { filtersOf, withAis, type WorldCard } from '../../lib/world-index';
 import Card from '../chrome/Card.astro';
@@ -34,7 +34,7 @@ interface Props {
 const { card, locale, actions = true, heading = 'h3' } = Astro.props;
 const a = AHORA_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
-const page = worldHref(locale, card.id);
+const page = worldCardHref(locale, card);
 const state = card.state === null ? null : a.states[card.state];
 const tip = `estado-${card.id}`;
 const peopleText =
