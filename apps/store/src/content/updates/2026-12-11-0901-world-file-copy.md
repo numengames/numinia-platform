@@ -1,0 +1,1 @@
+- FIX — The note on downloadable world files in the archive now says "tu espacio 3D" instead of the retired "tu espacio" (Spanish).
