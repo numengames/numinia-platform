@@ -1,0 +1,1 @@
+- FIX — The community links on a community's home page (the legend chips and the "see more" links) are now 44 px tall on touch screens, so they are easy to hit with a thumb.
