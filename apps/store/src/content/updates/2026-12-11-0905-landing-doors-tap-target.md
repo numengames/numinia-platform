@@ -1,0 +1,1 @@
+- FIX — The links under the home page's main call to action are now 44 px tall on touch screens, so they are easy to hit with a thumb.
