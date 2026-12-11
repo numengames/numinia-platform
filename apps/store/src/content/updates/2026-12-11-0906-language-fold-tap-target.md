@@ -1,0 +1,1 @@
+- FIX — The language choices in the menu are now 44 px tall on touch screens, so they are easy to hit with a thumb.
