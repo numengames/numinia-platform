@@ -1,0 +1,24 @@
+{
+  "name": "@numinia/qa",
+  "version": "0.1.0",
+  "description": "The QA desk: receives the engine's QA sessions (signed push from the Oracle's machine), keeps them in its own D1 and serves them to numinia.com over a service binding.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run --coverage",
+    "build": "WRANGLER_SEND_METRICS=false wrangler deploy --dry-run --outdir dist",
+    "dev": "wrangler dev --local --persist-to .wrangler/state"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261104.1",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "vitest": "^5.1.2"
+  }
+}

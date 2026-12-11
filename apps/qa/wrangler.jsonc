@@ -1,0 +1,20 @@
+{
+  // The QA desk. NOT DEPLOYED, local only: `npm run dev` serves it on this
+  // machine with a local D1. Before any deploy the house creates the D1
+  // database and puts its id here, and sets QA_PUSH_SECRET.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "numinia-qa",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-08-15",
+  "send_metrics": false,
+  "workers_dev": false,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "numinia-qa",
+      "database_id": "LOCAL-ONLY",
+      "migrations_dir": "migrations",
+    },
+  ],
+}
