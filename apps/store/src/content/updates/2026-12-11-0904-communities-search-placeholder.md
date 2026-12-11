@@ -1,0 +1,1 @@
+- FIX — The communities search box shows its whole hint on the phone instead of cutting it off.

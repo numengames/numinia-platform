@@ -321,7 +321,7 @@ const ES: CommunitiesMessages = {
   indexTitle: 'Las comunidades',
   indexLead:
     'Todas las comunidades de la ciudad. Entra en una para ver sus encuentros y sus mundos.',
-  searchPlaceholder: 'Nombre, ciudad o encuentro',
+  searchPlaceholder: 'Nombre o ciudad',
   searchLabel: 'Buscar una comunidad',
   filterLabel: 'Filtrar por lugar',
   filterAll: 'Todas',
@@ -561,7 +561,7 @@ const EN: CommunitiesMessages = {
   indexTitle: 'The communities',
   indexLead:
     'Those with a home in Numinia. A hidden community is reached by its link; a private one is seen by its members only.',
-  searchPlaceholder: 'Name, city or gathering',
+  searchPlaceholder: 'Name or city',
   searchLabel: 'Search for a community',
   filterLabel: 'Filter by place',
   filterAll: 'All',
@@ -825,7 +825,7 @@ const JA: CommunitiesMessages = {
   indexTitle: 'コミュニティ',
   indexLead:
     'Numinia に拠点を持つコミュニティ。非公開のものはリンクから、プライベートなものはメンバーだけが見られます。',
-  searchPlaceholder: '名前、都市、集まり',
+  searchPlaceholder: '名前か都市',
   searchLabel: 'コミュニティを検索',
   filterLabel: '場所で絞り込む',
   filterAll: 'すべて',
@@ -1054,7 +1054,7 @@ const KO: CommunitiesMessages = {
   indexTitle: '커뮤니티',
   indexLead:
     'Numinia에 거점을 둔 커뮤니티. 숨겨진 커뮤니티는 링크로, 비공개 커뮤니티는 구성원만 볼 수 있습니다.',
-  searchPlaceholder: '이름, 도시, 모임',
+  searchPlaceholder: '이름 또는 도시',
   searchLabel: '커뮤니티 검색',
   filterLabel: '장소로 필터',
   filterAll: '전체',
@@ -1283,7 +1283,7 @@ const PT_BR: CommunitiesMessages = {
   indexTitle: 'As comunidades',
   indexLead:
     'As que têm sede na Numinia. A uma comunidade oculta se chega pelo link; uma privada só os membros veem.',
-  searchPlaceholder: 'Nome, cidade ou encontro',
+  searchPlaceholder: 'Nome ou cidade',
   searchLabel: 'Buscar uma comunidade',
   filterLabel: 'Filtrar por lugar',
   filterAll: 'Todas',
