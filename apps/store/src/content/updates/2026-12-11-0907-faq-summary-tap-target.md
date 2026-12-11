@@ -1,0 +1,1 @@
+- FIX — The questions on the How it works page are now 44 px tall on touch screens, so they are easy to hit with a thumb.
