@@ -27,6 +27,7 @@ export * from './types/creation.js';
 export * from './types/organization.js';
 export * from './types/community-terms.js';
 export * from './types/agent-presence.js';
+export * from './types/ficha.js';
 
 export * from './constants/guilds.js';
 export * from './constants/factions.js';
@@ -43,11 +44,13 @@ export * from './constants/portals.js';
 export * from './constants/creation.js';
 export * from './constants/seasons.js';
 export * from './constants/organization-roles.js';
+export * from './constants/ficha.js';
 
 export * from './validators/env.js';
 export * from './validators/asset.js';
 export * from './validators/community-terms.js';
 export * from './validators/agent-presence.js';
+export * from './validators/ficha.js';
 
 export * from './resolvers/asset-url.js';
 export * from './resolvers/guild-resolver.js';
