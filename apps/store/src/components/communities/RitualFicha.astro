@@ -1,0 +1,420 @@
+---
+/**
+ * RitualFicha — displays a Ritual/Encounter using the universal Ficha component.
+ *
+ * This component wraps the Ritual type to show it as a data sheet, with:
+ * - Family: Activities & Events
+ * - Preview: Large date or world cover
+ * - Main action: Join (Apuntarme)
+ * - Type-specific block: When/where, programme
+ * - Relations: Occurs in (world), Organized by (community)
+ *
+ * Usage:
+ *   <RitualFicha locale={locale} ritual={ritual} community={community} />
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import type { Ritual, Community } from '../../lib/communities';
+import { ritualToFicha, ritualDateLarge, isPastRitual, ritualActionLabel } from '../../lib/ritual-ficha';
+import { pick, pickList, whenLong, spanDays, worldOf, ritualEndMs } from '../../lib/communities';
+import { AGORA_PLAZA } from '@numinia/domain';
+import { RITUAL_FICHA_UI } from '../../i18n/community-ritual-ficha';
+import { COMMUNITIES_UI, fill } from '../../i18n/communities';
+import { AGENDA_UI } from '../../i18n/agenda';
+import { localeHref, signInHref } from '../../lib/app-nav';
+import { Ficha } from '../ficha';
+import Icon from '../chrome/Icon.astro';
+import Cover from './Cover.astro';
+import RsvpAction from './RsvpAction.astro';
+
+/** From TillRitualPage: whether the encounter is cancelled and can be cancelled. */
+interface TillState {
+  readonly cancelledAt: string | null;
+  readonly mayCancel: boolean;
+}
+
+interface Props {
+  locale: SupportedLocale;
+  ritual: Ritual;
+  community: Community;
+  /** Present for an encounter published from the site; absent for a file of the register. */
+  till?: TillState;
+}
+
+const { locale, ritual, community, till } = Astro.props;
+
+const rfui = RITUAL_FICHA_UI[locale];
+const cui = COMMUNITIES_UI[locale];
+const agenda = AGENDA_UI[locale];
+const prefix = locale === 'en' ? '' : `/${locale}`;
+
+const cancelled = till?.cancelledAt != null;
+
+// Convert to Ficha
+const ficha = ritualToFicha(ritual, community, locale, rfui, cancelled);
+
+// Ritual-specific data
+const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
+const world = worldOf(community, commons, locale, ritual);
+const days = spanDays(ritual);
+const dateLarge = ritualDateLarge(ritual, locale);
+const isHeld = isPastRitual(ritual);
+const icsHref = `/rituals/${ritual.id}.ics`;
+const signIn = signInHref(locale, `/rituals/${ritual.id}/`);
+const agendaHref = localeHref(locale, '/agenda/');
+const inPerson = ritual.mode === 'in-person' || ritual.mode === 'mixed';
+
+// Community image for card
+const communityImage = community.image
+  ? { src: community.image.src, alt: pick(community.image.alt, locale) }
+  : undefined;
+
+// Action label
+const actionLabel = ritualActionLabel(ritual, cancelled, {
+  join: rfui.join,
+  held: rfui.held,
+  cancelled: rfui.cancelled,
+});
+---
+
+<Ficha
+  ficha={ficha}
+  locale={locale}
+  listUrl={`${prefix}/communities/${community.id}/`}
+  listLabel={community.name}
+  typeLabel={rfui.typeEncounter}
+  metricPrefix="ritual"
+>
+  {/* Preview slot: Large date or world cover */}
+  <div slot="preview" class="ritual-preview">
+    {ritual.image ? (
+      <div class="ritual-cover">
+        <img src={ritual.image.src} alt={pick(ritual.image.alt, locale)} loading="eager" />
+      </div>
+    ) : (
+      <div class="ritual-date-large">
+        <span class="date-day">{dateLarge.day}</span>
+        <span class="date-month">{dateLarge.month}</span>
+        <span class="date-year">{dateLarge.year}</span>
+      </div>
+    )}
+
+    {/* Primary action */}
+    {!isHeld && !cancelled && (
+      <div class="ritual-action">
+        <RsvpAction
+          locale={locale}
+          ritualId={ritual.id}
+          signIn={signIn}
+          metric="ritual-ficha-rsvp"
+          until={ritualEndMs(ritual)}
+        />
+      </div>
+    )}
+  </div>
+
+  {/* Type-block slot: Custom ritual sections */}
+  <div slot="type-block" class="ritual-blocks">
+    {/* When & Where section */}
+    <section class="ficha-block" aria-labelledby="ritual-when-where-title">
+      <h2 id="ritual-when-where-title" class="ficha-block-title">
+        <Icon name="clock" size={18} />
+        {rfui.blockWhenWhere}
+      </h2>
+
+      <div class="when-where-grid">
+        <div class="when-where-item">
+          <span class="when-where-label">
+            <Icon name="calendar-blank" size={14} />
+            {cui.when}
+          </span>
+          <b>{whenLong(ritual, locale)}</b>
+          <span class="when-where-note">
+            {ritual.allDay ? (days > 1 ? fill(cui.wholeDays, { n: days }) : cui.wholeDay) : 'UTC'}
+          </span>
+        </div>
+
+        <div class="when-where-item">
+          <span class="when-where-label">
+            <Icon name="map-pin" size={14} />
+            {cui.where}
+          </span>
+          <b>{pick(ritual.where, locale)}</b>
+          <span class="when-where-note">{ritual.mode ? cui.modes[ritual.mode] : cui.howToAnnounce}</span>
+        </div>
+
+        <div class="when-where-item">
+          <span class="when-where-label">
+            <Icon name="users" size={14} />
+            {cui.whoCanGo}
+          </span>
+          <b>{cui.anyone}</b>
+          <span class="when-where-note">{cui.openNote}</span>
+        </div>
+
+        <div class="when-where-item">
+          <span class="when-where-label">
+            <Icon name="download-simple" size={14} />
+            {cui.inYourCalendar}
+          </span>
+          <b>
+            <a href={icsHref} data-metric="ritual-ficha-ics">{cui.add}</a>
+          </b>
+          <span class="when-where-note">{cui.addNote}</span>
+        </div>
+      </div>
+    </section>
+
+    {/* Programme section (if exists) */}
+    {ritual.programme && (
+      <section class="ficha-block" aria-labelledby="ritual-programme-title">
+        <h2 id="ritual-programme-title" class="ficha-block-title">
+          <Icon name="clipboard-text" size={18} />
+          {rfui.blockProgramme}
+        </h2>
+
+        <ol class="programme-list">
+          {pickList(ritual.programme, locale).map((line) => (
+            <li>{line}</li>
+          ))}
+        </ol>
+
+        {ritual.source && (
+          <p class="programme-source">
+            {fill(cui.readOn, {
+              source: ritual.source.name,
+              date: new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-GB', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                timeZone: 'UTC',
+              }).format(new Date(`${ritual.source.date}T00:00:00Z`)),
+            })}
+          </p>
+        )}
+      </section>
+    )}
+
+    {/* After section (for upcoming) */}
+    {!isHeld && (
+      <section class="ficha-block" aria-labelledby="ritual-after-title">
+        <h2 id="ritual-after-title" class="ficha-block-title">
+          <Icon name="scroll" size={18} />
+          {rfui.blockAfter}
+        </h2>
+        <p class="ficha-text">{cui.afterText}</p>
+      </section>
+    )}
+
+    {/* Community card */}
+    <a class="community-mini-card" href={`${prefix}/communities/${community.id}/`} data-metric="ritual-ficha-community">
+      <span class="mini-cover">
+        <Cover id={community.id} name={community.name} image={communityImage} />
+      </span>
+      <span class="mini-info">
+        <b>{community.name}</b>
+        <span class="mini-detail">{pick(community.kind, locale)} · {pick(community.places[0] ?? 'online', locale)}</span>
+      </span>
+    </a>
+
+    {/* How to get there (for in-person) */}
+    {inPerson && (
+      <section class="ficha-block" aria-labelledby="ritual-location-title">
+        <h2 id="ritual-location-title" class="ficha-block-title">
+          <Icon name="map-pin" size={18} />
+          {cui.howToGetThere}
+        </h2>
+        <p class="ficha-text">{pick(ritual.where, locale)}</p>
+      </section>
+    )}
+  </div>
+</Ficha>
+
+<style>
+  .ritual-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s4);
+    text-align: center;
+  }
+
+  .ritual-cover {
+    width: 100%;
+    max-width: 400px;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radio-marco);
+    overflow: hidden;
+  }
+
+  .ritual-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .ritual-date-large {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--s5) var(--s6);
+    background: var(--superficie);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-marco);
+  }
+
+  .date-day {
+    font-size: 3.5rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--enlace);
+  }
+
+  .date-month {
+    font-size: 1.5rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--texto);
+  }
+
+  .date-year {
+    font-size: 1rem;
+    color: var(--texto-2);
+  }
+
+  .ritual-action {
+    width: 100%;
+    max-width: 300px;
+  }
+
+  .ritual-blocks {
+    display: grid;
+    gap: var(--s5);
+  }
+
+  .ficha-block {
+    padding: var(--s4);
+    background: var(--superficie);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-marco);
+  }
+
+  .ficha-block-title {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin: 0 0 var(--s3);
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  .ficha-block-title :global(svg) {
+    color: var(--enlace);
+  }
+
+  .when-where-grid {
+    display: grid;
+    gap: var(--s4);
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  }
+
+  .when-where-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .when-where-label {
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+    margin-bottom: 4px;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--texto-2);
+  }
+
+  .when-where-item b {
+    font-weight: 500;
+    font-size: 1.05rem;
+  }
+
+  .when-where-item a {
+    color: var(--enlace);
+    text-decoration: none;
+  }
+
+  .when-where-item a:hover {
+    text-decoration: underline;
+  }
+
+  .when-where-note {
+    font-size: 0.875rem;
+    color: var(--texto-2);
+  }
+
+  .programme-list {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    line-height: 1.5;
+  }
+
+  .programme-source {
+    margin: var(--s4) 0 0;
+    font-size: 0.875rem;
+    color: var(--texto-2);
+  }
+
+  .ficha-text {
+    margin: 0;
+    color: var(--texto-2);
+    line-height: 1.5;
+  }
+
+  .community-mini-card {
+    display: flex;
+    align-items: center;
+    gap: var(--s4);
+    padding: var(--s3);
+    background: var(--superficie);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-marco);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.15s var(--ciclo);
+  }
+
+  .community-mini-card:hover {
+    border-color: var(--enlace);
+  }
+
+  .mini-cover {
+    flex: 0 0 96px;
+    width: 96px;
+    height: 54px;
+    border-radius: var(--radio-control);
+    overflow: hidden;
+  }
+
+  .mini-cover :global(.cover.card) {
+    height: 100%;
+    aspect-ratio: auto;
+    border-bottom: 0;
+  }
+
+  .mini-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .mini-detail {
+    font-size: 0.875rem;
+    color: var(--texto-2);
+  }
+</style>

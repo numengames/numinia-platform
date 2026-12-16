@@ -1,0 +1,377 @@
+---
+/**
+ * CommunityFicha — displays a Community using the universal Ficha component.
+ *
+ * This component wraps the Community type to show it as a data sheet, with:
+ * - Family: Agents (community is an agent type)
+ * - Type-specific block: Next encounters, people, worlds, rules
+ * - Relations: Hosts (world), Organizes (rituals)
+ *
+ * Usage:
+ *   <CommunityFicha locale={locale} community={community} rituals={rituals} />
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import type { Community, Ritual } from '../../lib/communities';
+import { communityToFicha, communityTypeLabel, hasHomeWorld } from '../../lib/community-ficha';
+import { ritualsOf, upcoming, held, pick, worldOf, placesLine } from '../../lib/communities';
+import { AGORA_PLAZA } from '@numinia/domain';
+import { COMMUNITY_FICHA_UI } from '../../i18n/community-ritual-ficha';
+import { COMMUNITIES_UI, fill } from '../../i18n/communities';
+import { Ficha } from '../ficha';
+import Icon from '../chrome/Icon.astro';
+import CommunitySphere from './CommunitySphere.astro';
+import RitualCard from './RitualCard.astro';
+import PeopleList from './PeopleList.astro';
+import { COMMUNITY_TERMS_PAGE_UI } from '../../i18n/community-terms-page';
+
+interface Props {
+  locale: SupportedLocale;
+  community: Community;
+  rituals: readonly Ritual[];
+}
+
+const { locale, community, rituals } = Astro.props;
+
+const cfui = COMMUNITY_FICHA_UI[locale];
+const cui = COMMUNITIES_UI[locale];
+const tui = COMMUNITY_TERMS_PAGE_UI[locale];
+const prefix = locale === 'en' ? '' : `/${locale}`;
+
+// Convert to Ficha
+const ficha = communityToFicha(community, rituals, locale, cfui);
+const typeLabel = communityTypeLabel(community, locale);
+
+// Community-specific data
+const ownRituals = ritualsOf(community.id, rituals);
+const upcomingRituals = upcoming(ownRituals);
+const pastRituals = held(ownRituals);
+const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
+const world = worldOf(community, commons, locale);
+const founder = community.state === 'founder';
+
+// Image for preview
+const image = community.image
+  ? { src: community.image.src, alt: pick(community.image.alt, locale) }
+  : undefined;
+---
+
+<Ficha
+  ficha={ficha}
+  locale={locale}
+  listUrl={`${prefix}/communities/`}
+  listLabel={cui.crumbCommunities}
+  typeLabel={typeLabel}
+  metricPrefix="community"
+>
+  {/* Preview slot: Community sphere */}
+  <div slot="preview" class="community-preview">
+    <CommunitySphere id={community.id} name={community.name} logo={community.logo} image={image} />
+  </div>
+
+  {/* Type-block slot: Custom community sections */}
+  <div slot="type-block" class="community-blocks">
+    {/* Encounters section */}
+    <section class="ficha-block" aria-labelledby="community-encounters-title">
+      <h2 id="community-encounters-title" class="ficha-block-title">
+        <Icon name="calendar-blank" size={18} />
+        {cfui.blockEncounters}
+        <span class="ficha-block-count">{upcomingRituals.length}</span>
+      </h2>
+
+      {upcomingRituals.length > 0 ? (
+        <ul class="ritual-list">
+          {upcomingRituals.slice(0, 3).map((ritual) => (
+            <li>
+              <RitualCard ritual={ritual} community={community} locale={locale} prefix={prefix} ui={cui} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="ficha-empty">
+          <Icon name="hourglass" size={20} />
+          <span>{cui.noUpcoming}</span>
+        </p>
+      )}
+
+      {pastRituals.length > 0 && (
+        <details class="held-rituals">
+          <summary data-metric="community-ficha-held">
+            {cfui.heldEncounters} ({pastRituals.length})
+          </summary>
+          <ul class="held-list">
+            {pastRituals.slice(0, 5).map((ritual) => (
+              <li>
+                <a href={`${prefix}/rituals/${ritual.id}/`} data-metric="community-ficha-ritual">
+                  {pick(ritual.title, locale)}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+
+    {/* People section */}
+    <section class="ficha-block" aria-labelledby="community-people-title">
+      <h2 id="community-people-title" class="ficha-block-title">
+        <Icon name="users" size={18} />
+        {cfui.blockPeople}
+      </h2>
+
+      {community.people ? (
+        <p class="ficha-text">{pick(community.people, locale)}</p>
+      ) : (
+        <p class="ficha-empty">
+          <Icon name="user" size={20} />
+          <span>{cui.membersEmpty}</span>
+        </p>
+      )}
+
+      {community.team !== undefined && <PeopleList ui={cui} community={community.id} />}
+      <p class="ficha-note">{cui.membersNote}</p>
+    </section>
+
+    {/* Worlds section */}
+    <section class="ficha-block" aria-labelledby="community-worlds-title">
+      <h2 id="community-worlds-title" class="ficha-block-title">
+        <Icon name="planet" size={18} />
+        {cfui.blockWorlds}
+      </h2>
+
+      {world ? (
+        <div class="world-card">
+          <div class="world-image">
+            <img src="/images/art/city.webp" alt="" loading="lazy" decoding="async" width="892" height="960" />
+          </div>
+          <div class="world-info">
+            <b>{world.name}</b>
+            {founder && <p class="world-note">{cui.homeFounderNote}</p>}
+            <a
+              class="btn btn-primario btn-sm"
+              href={world.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-world-door={world.worldId}
+              data-metric="community-ficha-enter-world"
+            >
+              <Icon name="play" size={14} />
+              {cui.enter}
+            </a>
+          </div>
+        </div>
+      ) : (
+        <p class="ficha-empty">
+          <Icon name="planet" size={20} />
+          <span>{community.homeInProgress ? cfui.homeInProgress : cfui.homeToOpen}</span>
+        </p>
+      )}
+    </section>
+
+    {/* Rules section */}
+    <section class="ficha-block" aria-labelledby="community-rules-title">
+      <h2 id="community-rules-title" class="ficha-block-title">
+        <Icon name="scroll" size={18} />
+        {cfui.blockRules}
+      </h2>
+
+      <p class="ficha-text">{tui.card.text}</p>
+      <a class="ficha-link" href={`${prefix}/communities/${community.id}/normas/`} data-metric="community-ficha-terms">
+        {tui.card.link} <span aria-hidden="true">→</span>
+      </a>
+    </section>
+
+    {/* Details section */}
+    <section class="ficha-block" aria-labelledby="community-details-title">
+      <h2 id="community-details-title" class="ficha-block-title">
+        <Icon name="gear" size={18} />
+        {cfui.blockDetails}
+      </h2>
+
+      <dl class="details-list">
+        <div><dt>{cui.whoSees}</dt><dd>{cui.everyone}</dd></div>
+        <div><dt>{cui.howToEnter}</dt><dd>{founder ? cui.byInvitation : cui.decidedByCommunity}</dd></div>
+        <div><dt>{cui.district}</dt><dd>{cui.toChoose}</dd></div>
+      </dl>
+    </section>
+  </div>
+</Ficha>
+
+<style>
+  .community-preview {
+    width: 100%;
+    max-width: 300px;
+    margin: 0 auto;
+  }
+
+  .community-blocks {
+    display: grid;
+    gap: var(--s5);
+  }
+
+  .ficha-block {
+    padding: var(--s4);
+    background: var(--superficie);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-marco);
+  }
+
+  .ficha-block-title {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin: 0 0 var(--s3);
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  .ficha-block-title :global(svg) {
+    color: var(--enlace);
+  }
+
+  .ficha-block-count {
+    margin-left: auto;
+    padding: 2px var(--s2);
+    background: var(--fondo);
+    border-radius: var(--radio-control);
+    font-size: 0.8rem;
+    color: var(--texto-2);
+  }
+
+  .ritual-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s3);
+  }
+
+  .held-rituals {
+    margin-top: var(--s4);
+    padding-top: var(--s3);
+    border-top: 1px solid var(--linea);
+  }
+
+  .held-rituals summary {
+    color: var(--enlace);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .held-list {
+    list-style: none;
+    margin: var(--s2) 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+  }
+
+  .held-list a {
+    color: var(--texto);
+    text-decoration: none;
+  }
+
+  .held-list a:hover {
+    text-decoration: underline;
+  }
+
+  .ficha-empty {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin: 0;
+    padding: var(--s3);
+    color: var(--texto-2);
+    background: var(--fondo);
+    border-radius: var(--radio-control);
+  }
+
+  .ficha-text {
+    margin: 0;
+    color: var(--texto-2);
+    line-height: 1.5;
+  }
+
+  .ficha-note {
+    margin: var(--s3) 0 0;
+    font-size: 0.875rem;
+    color: var(--texto-3);
+  }
+
+  .ficha-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    margin-top: var(--s2);
+    color: var(--enlace);
+    text-decoration: none;
+  }
+
+  .ficha-link:hover {
+    text-decoration: underline;
+  }
+
+  .world-card {
+    display: grid;
+    gap: var(--s3);
+  }
+
+  .world-image {
+    height: 140px;
+    border-radius: var(--radio-control);
+    overflow: hidden;
+  }
+
+  .world-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .world-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2) var(--s4);
+  }
+
+  .world-info b {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .world-note {
+    width: 100%;
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--texto-2);
+  }
+
+  .details-list {
+    display: grid;
+    gap: var(--s2);
+    margin: 0;
+  }
+
+  .details-list div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: var(--s2) 0;
+    border-bottom: 1px solid var(--linea);
+  }
+
+  .details-list div:last-child {
+    border-bottom: none;
+  }
+
+  .details-list dt {
+    color: var(--texto-2);
+    font-size: 0.9rem;
+  }
+
+  .details-list dd {
+    margin: 0;
+    text-align: right;
+  }
+</style>
