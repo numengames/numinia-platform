@@ -1,0 +1,312 @@
+---
+/**
+ * AssetFicha.astro — the third-level detail view for digital assets.
+ *
+ * Uses the universal Ficha component with:
+ * - Format-specific preview (image, audio, video, 3D viewer, HYP note)
+ * - Summa extension in Tech > Forms tab (forms, copies, embedded licence)
+ * - Download action as primary
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../chrome/Icon.astro';
+import { ModelViewer } from '../viewer/ModelViewer';
+import { Ficha } from '../ficha';
+import { FICHA_UI } from '../../i18n/ficha';
+import { ARCHIVE_MESSAGES, BAZAAR_MESSAGES } from '../../i18n/messages';
+import { VIEWER_MESSAGES } from '../../i18n/viewer';
+import { downloadUrl } from '../../lib/archive';
+import { bazaarHref } from '../../lib/bazaar-view';
+import { goodTitle, lineOf } from '../../lib/bazaar';
+import { sizeText } from '../../lib/goods';
+import type { CatalogedAsset } from '../../lib/data';
+import { findCard, loadSumma, depotDownloadUrl, SUMMA_SITE, type SummaCard } from '../../lib/summa';
+import { assetToFicha, buildFormDisplays, type AssetOwnRowLabels } from '../../lib/archive-ficha';
+
+interface Props {
+  entry: CatalogedAsset;
+  locale: SupportedLocale;
+}
+
+const { entry, locale } = Astro.props;
+const { asset, category } = entry;
+const t = ARCHIVE_MESSAGES[locale];
+const bazaar = BAZAAR_MESSAGES[locale];
+const viewerLabels = VIEWER_MESSAGES[locale];
+const fichaUI = FICHA_UI[locale];
+
+const binaryUrl = downloadUrl(asset);
+const title = goodTitle(asset.name);
+const heading = title ?? bazaar.kinds[category];
+const line = lineOf(asset.description);
+const description = line ?? `${asset.format.toUpperCase()} · CC0 · Numinia`;
+
+// Load Summa card if available
+const card = findCard(await loadSumma(), asset.id);
+
+// Build own row labels
+const ownRowLabels: AssetOwnRowLabels = {
+  format: t.format,
+  category: t.category,
+  collection: bazaar.factCollection,
+  size: bazaar.factSize,
+  categoryLabels: bazaar.kinds,
+};
+
+// Convert to Ficha
+const ficha = assetToFicha(entry, card, locale, ownRowLabels);
+
+// Build forms display for Tech > Forms tab
+const formDisplays = buildFormDisplays(card);
+const totalCopies = card ? card.forms.reduce((n, f) => n + f.copies.length, 0) : 0;
+const depotUrl = card ? depotDownloadUrl(card) : null;
+const cardUrl = card ? `${SUMMA_SITE}/corpus/${card.path.replace(/\.md$/, '')}` : null;
+
+// Size display for 3D viewer button
+const sizeDisplay = asset.sizeBytes !== null ? sizeText(asset.sizeBytes, locale) : null;
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${heading} — Numinia`}
+  description={description}
+  ogImage={asset.thumbnailUrl ?? undefined}
+>
+  <Ficha
+    ficha={ficha}
+    locale={locale}
+    listUrl={bazaarHref(locale)}
+    listLabel={bazaar.title}
+    typeLabel={bazaar.kinds[category]}
+    metricPrefix="archive"
+    class="asset-ficha"
+  >
+    <!-- Preview slot: format-specific -->
+    <div slot="preview" class="asset-preview">
+      {asset.format === 'png' || asset.format === 'jpg' ? (
+        binaryUrl ? (
+          <img src={binaryUrl} alt={heading} loading="lazy" />
+        ) : (
+          <p class="preview-unavailable">{t.downloadUnavailable}</p>
+        )
+      ) : asset.format === 'mp3' ? (
+        binaryUrl ? (
+          <div class="audio-preview">
+            <Icon name="music-notes" size={40} />
+            <audio controls src={binaryUrl} />
+          </div>
+        ) : (
+          <p class="preview-unavailable">{t.downloadUnavailable}</p>
+        )
+      ) : asset.format === 'mp4' ? (
+        binaryUrl ? <video controls src={binaryUrl}></video> : <p class="preview-unavailable">{t.downloadUnavailable}</p>
+      ) : asset.format === 'hyp' ? (
+        <div class="hyp-note">
+          <Icon name="cube" size={48} />
+          <p>{t.worldFileNote}</p>
+        </div>
+      ) : (
+        <ModelViewer
+          client:visible
+          url={binaryUrl}
+          kind={asset.format === 'vrm' ? 'vrm' : 'glb'}
+          labels={viewerLabels}
+          bytes={asset.sizeBytes}
+        />
+      )}
+    </div>
+
+    <!-- Type-specific block: download action -->
+    <div slot="type-block" class="asset-actions">
+      {binaryUrl ? (
+        <a
+          href={binaryUrl}
+          download
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-primario"
+          data-metric="archive-download"
+        >
+          <Icon name="download-simple" size={16} />
+          {t.download}
+        </a>
+      ) : (
+        <p class="download-unavailable">{t.downloadUnavailable}</p>
+      )}
+      {depotUrl && (
+        <a
+          href={depotUrl}
+          download
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-secundario"
+          data-metric="summa-download"
+        >
+          <Icon name="download-simple" size={16} />
+          {t.summaDownloadDepot}
+        </a>
+      )}
+    </div>
+
+    <!-- Tech > Forms slot: Summa forms and copies -->
+    <div slot="tech-forms" class="summa-forms">
+      {card ? (
+        <>
+          <p class="summa-intro">{t.summaIntro}</p>
+          
+          <h4>{t.summaStatus}</h4>
+          <span class="badge" data-status={card.status}>
+            {card.status === 'active' ? t.summaStatusActive : card.status === 'draft' ? t.summaStatusDraft : card.status}
+          </span>
+
+          <h4>{t.summaForms}</h4>
+          <ul class="forms-list">
+            {formDisplays.map((form) => (
+              <li>
+                <span class="badge">{form.role}</span>
+                <span class="badge badge-muted">{form.format}</span>
+                <span class="mono">{form.license}</span>
+                <span class="dim">· {t.summaRightsHolder}: {form.holder}</span>
+                {form.embeddedLicense && (
+                  <span class="dim">· {t.summaEmbedded}: {form.embeddedLicense}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          <h4>{t.summaCopies}</h4>
+          <p class="dim">{t.summaCopiesCount.replace('{n}', String(totalCopies))}</p>
+
+          {cardUrl && (
+            <p class="summa-link">
+              <a href={cardUrl} target="_blank" rel="noopener noreferrer" data-metric="summa-card-link">
+                {t.summaReadCard} ↗
+              </a>
+            </p>
+          )}
+        </>
+      ) : (
+        <p class="ficha-empty">{fichaUI.noRelations}</p>
+      )}
+    </div>
+  </Ficha>
+</BaseLayout>
+
+<style>
+  .asset-ficha {
+    --ficha-preview-aspect: auto;
+  }
+
+  .asset-preview {
+    width: 100%;
+  }
+
+  .asset-preview img,
+  .asset-preview video {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radio-marco);
+  }
+
+  .audio-preview {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    color: var(--texto-2);
+  }
+
+  .audio-preview audio {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .hyp-note {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s3);
+    padding: var(--s5);
+    color: var(--texto-2);
+    text-align: center;
+  }
+
+  .preview-unavailable {
+    color: var(--texto-2);
+    padding: var(--s4);
+    text-align: center;
+  }
+
+  .asset-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3);
+    margin: var(--s4) 0;
+  }
+
+  .asset-actions .btn {
+    text-decoration: none;
+  }
+
+  .download-unavailable {
+    color: var(--texto-2);
+  }
+
+  /* Summa forms styling */
+  .summa-forms h4 {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--enlace);
+    font-weight: 500;
+    margin: var(--s4) 0 var(--s2);
+  }
+
+  .summa-intro {
+    color: var(--texto-2);
+    margin-bottom: var(--s3);
+  }
+
+  .forms-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .forms-list li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1) var(--s2);
+    align-items: center;
+    margin-bottom: var(--s2);
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--radio-control);
+    border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+    color: var(--enlace);
+  }
+
+  .badge-muted,
+  .badge[data-status='draft'] {
+    color: var(--texto-2);
+  }
+
+  .mono {
+    font-family: var(--mono);
+    color: var(--texto-2);
+  }
+
+  .dim {
+    color: var(--texto-2);
+  }
+
+  .summa-link {
+    margin-top: var(--s4);
+  }
+</style>

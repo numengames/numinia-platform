@@ -382,3 +382,13 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `community-face-save`, `community-face-cancel`; the links are edited in both places
 //   (`community-face-link-add`, `community-face-link-remove`) and so are the cities,
 //   each a checkbox: `community-face-place-toggle`.
+
+// ---- Archive asset ficha (2026-12-16): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`.
+// - The archive ficha uses metricPrefix="archive" with the universal Ficha component:
+//   `archive-view` (the ficha opened), `archive-view-repo` (view in repository),
+//   `archive-copy-link`, `archive-tech-expand`, `archive-tech-tab-*` (properties,
+//   forms, code, history, ai).
+// - Download actions: `archive-download` (the asset's binary), `summa-download`
+//   (from the Summa depot, when a card exists), `summa-card-link` (read the card
+//   on numinia.org).

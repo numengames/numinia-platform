@@ -1,5 +1,5 @@
 ---
-import AssetDetail from '../../../../components/archive/AssetDetail.astro';
+import AssetFicha from '../../../../components/archive/AssetFicha.astro';
 import { loadArchive } from '../../../../lib/archive';
 import type { CatalogedAsset } from '../../../../lib/data';
 
@@ -15,4 +15,4 @@ interface Props {
 const { entry } = Astro.props;
 ---
 
-<AssetDetail entry={entry} locale="pt-br" />
+<AssetFicha entry={entry} locale="pt-br" />

@@ -1,0 +1,4 @@
+- NEW — La ficha del archivo usa el componente universal Ficha
+- NEW — Cada bien digital muestra su vista previa según formato (imagen, audio, vídeo, 3D, mundo)
+- NEW — Los datos de la Suma (formas, copias, licencia embebida) van a «Técnica y código › Formas»
+- UPD — La ficha del archivo conserva frase, colección y tamaño que hoy solo se ven en el panel del Bazar
