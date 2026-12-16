@@ -16,6 +16,13 @@ describe('event taxonomy (funnel backbone)', () => {
       'wallet_connect_success',
       'session_zero_start',
       'seal_earned',
+      'ficha_view',
+      'ficha_tab_toggle',
+      'ficha_back',
+      'ficha_copy_link',
+      'ficha_tech_expand',
+      'ficha_tech_tab',
+      'ficha_relation_click',
     ]);
   });
 
