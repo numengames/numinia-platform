@@ -3,11 +3,18 @@
  * The Oracle's asset table (MISSION-011). The page itself is static; the
  * DATA is not — it arrives from a session-gated endpoint, so what a visitor
  * without rank receives is a refusal, never a leak.
+ *
+ * v0.172.0 — Ficha (level 3): clicking a row opens the asset's data sheet.
  */
 import type { SupportedLocale } from '@numinia/domain';
-import { ADMIN_ASSETS_MESSAGES } from '../../../i18n/admin-assets';
+import {
+  ADMIN_ASSETS_MESSAGES,
+  ASSET_FICHA_MESSAGES,
+  ASSET_FAMILY_MESSAGES,
+} from '../../../i18n/admin-assets';
 import { LAP_UI } from '../../../i18n/lap';
 import { BAZAAR_MESSAGES } from '../../../i18n/messages';
+import { VIEWER_MESSAGES } from '../../../i18n/viewer';
 import LapShell from '../LapShell.astro';
 import { AdminAssets } from './AdminAssets';
 
@@ -35,6 +42,9 @@ const t = LAP_UI[locale];
     labels={t.admin}
     edit={ADMIN_ASSETS_MESSAGES[locale]}
     kinds={BAZAAR_MESSAGES[locale].kinds}
+    ficha={ASSET_FICHA_MESSAGES[locale]}
+    families={ASSET_FAMILY_MESSAGES[locale]}
+    viewer={VIEWER_MESSAGES[locale]}
   />
 </LapShell>
 
@@ -211,7 +221,7 @@ const t = LAP_UI[locale];
     clip: rect(0 0 0 0);
   }
 
-  /* v0.89.0 — the room edits through GitHub: «Añadir» (the one primary)
+  /* v0.89.0 — the room edits through GitHub: «Anadir» (the one primary)
      unfolds the kinds; the publish line beside it; per row two quiet links. */
   [data-admin-assets] .editar {
     display: flex;
@@ -294,7 +304,7 @@ const t = LAP_UI[locale];
     }
   }
 
-  /* While the table loads («tarda un poquito»): a still skeleton of it. */
+  /* While the table loads (tarda un poquito): a still skeleton of it. */
   [data-admin-assets] .esqueleto {
     margin-top: var(--s3);
   }
@@ -321,5 +331,178 @@ const t = LAP_UI[locale];
   }
   [data-admin-assets] .fila-esqueleto .corta {
     width: 45%;
+  }
+
+  /* v0.172.0 — Ficha (level 3 detail view) styles */
+  [data-admin-assets][data-state='ficha'] {
+    max-width: 72rem;
+  }
+
+  .ficha-asset {
+    background: var(--superficie);
+    border-radius: var(--radio-marco);
+    border: 1px solid var(--linea);
+    padding: var(--s5);
+  }
+
+  .ficha-crumbs {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    margin-bottom: var(--s5);
+  }
+
+  .ficha-esc-hint {
+    color: var(--texto-3);
+    font-size: 0.75rem;
+  }
+
+  .ficha-header {
+    display: grid;
+    grid-template-columns: minmax(200px, 400px) 1fr;
+    gap: var(--s5);
+    margin-bottom: var(--s5);
+  }
+
+  @media (max-width: 50rem) {
+    .ficha-header {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .ficha-preview {
+    aspect-ratio: 1;
+    background: var(--fondo);
+    border-radius: var(--radio-marco);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .ficha-preview-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--s5);
+  }
+
+  .ficha-preview-image {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  .ficha-preview-audio {
+    padding: var(--s4);
+    width: 100%;
+  }
+
+  .ficha-preview-audio audio {
+    width: 100%;
+  }
+
+  .ficha-preview-video {
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  .ficha-preview-note,
+  .ficha-preview-empty {
+    color: var(--texto-2);
+    font-size: 0.875rem;
+    text-align: center;
+    padding: var(--s4);
+  }
+
+  .ficha-header-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+  }
+
+  .ficha-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+
+  .ficha-chip-family {
+    background: var(--ambar-suave);
+    color: var(--ambar);
+  }
+
+  .ficha-name {
+    font-size: 1.728rem;
+    font-weight: 400;
+    margin: 0;
+    letter-spacing: -0.025em;
+  }
+
+  .ficha-id {
+    color: var(--texto-3);
+    font-size: 0.875rem;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ficha-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    margin-top: auto;
+  }
+
+  .ficha-data {
+    margin-top: var(--s5);
+  }
+
+  .ficha-data h2 {
+    font-size: 1rem;
+    font-weight: 500;
+    margin: 0 0 var(--s3);
+    color: var(--ambar);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .ficha-data dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--s2) var(--s4);
+  }
+
+  .ficha-data dt {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ambar);
+    font-weight: 500;
+    align-self: center;
+  }
+
+  .ficha-data dd {
+    margin: 0;
+    color: var(--texto-2);
+  }
+
+  .ficha-data dd .pildora[data-permission='verified'] {
+    background: var(--verdemar-suave);
+    color: var(--verdemar);
+  }
+
+  .ficha-data dd .pildora[data-permission='pending'] {
+    background: var(--ambar-suave);
+    color: var(--ambar);
+  }
+
+  @media (max-width: 30rem) {
+    .ficha-data dl {
+      grid-template-columns: 1fr;
+    }
+    .ficha-data dt {
+      margin-top: var(--s2);
+    }
   }
 </style>

@@ -10,6 +10,11 @@
  * commit or the pull request. Keyless: the site writes nothing. Every
  * address comes from lib/asset-edit.ts (one encoding helper). While the
  * table loads, a still skeleton of it holds the place.
+ *
+ * v0.172.0 — Ficha (level 3): clicking a row opens the asset's data sheet,
+ * with preview (3D viewer, audio/video player, image) and data fields.
+ * Family derived from format: GLB/VRM → Objects, audio/video/image →
+ * Media & Documents, HYP → Places. Back button and Esc return to the list.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -20,8 +25,10 @@ import {
   editAssetHref,
   isEditableCategory,
 } from '../../../lib/asset-edit';
+
 import type { AssetCategory } from '../../../lib/data';
 import { LunaEspera } from '../../chrome/LunaEspera';
+import { AdminAssetFicha } from './AdminAssetFicha';
 
 interface AdminAsset {
   readonly id: string;
@@ -31,6 +38,16 @@ interface AdminAsset {
   readonly license: string;
   readonly createdAt: string;
   readonly layers: Readonly<Record<'r2' | 'github' | 'ipfs' | 'arweave', boolean>>;
+  /** Size in bytes, when known. */
+  readonly sizeBytes?: number;
+  /** URL to download/view the asset. */
+  readonly url?: string;
+  /** SHA-256 fingerprint, when measured. */
+  readonly sha256?: string;
+  /** Rights holder from .license file. */
+  readonly holder?: string;
+  /** Permission verified from Summa or .license. */
+  readonly permissionVerified?: boolean;
 }
 
 interface AdminLabels {
@@ -47,11 +64,61 @@ interface AdminLabels {
   readonly count: string;
 }
 
+interface FichaLabels {
+  readonly back: string;
+  readonly escHint: string;
+  readonly identifier: string;
+  readonly format: string;
+  readonly family: string;
+  readonly category: string;
+  readonly storage: string;
+  readonly created: string;
+  readonly size: string;
+  readonly fingerprint: string;
+  readonly licence: string;
+  readonly holder: string;
+  readonly permission: string;
+  readonly permissionVerified: string;
+  readonly permissionPending: string;
+  readonly data: string;
+  readonly download: string;
+  readonly copyLink: string;
+  readonly linkCopied: string;
+  readonly previewLabel: string;
+  readonly noPreview: string;
+  readonly worldFileNote: string;
+}
+
+interface FamilyLabels {
+  readonly objects: string;
+  readonly mediaDocuments: string;
+  readonly places: string;
+}
+
+interface ViewerLabels {
+  readonly loading: string;
+  readonly loadingShare: string;
+  readonly ready: string;
+  readonly skeleton: string;
+  readonly nothing: string;
+  readonly empty: string;
+  readonly error: string;
+  readonly noWebgl: string;
+  readonly downloadInstead: string;
+  readonly canvasLabel: string;
+}
+
 interface AdminAssetsProps {
   labels: AdminLabels;
   edit: AdminAssetsMessages;
   /** Each kind's name, in the page's language (the Bazaar's words). */
   kinds: Readonly<Record<AssetCategory, string>>;
+  /** Labels for the ficha view. */
+  ficha: FichaLabels;
+  /** Family labels. */
+  families: FamilyLabels;
+  /** Labels for the 3D viewer. */
+  viewer: ViewerLabels;
 }
 
 type SortKey = 'name' | 'format' | 'createdAt';
@@ -96,12 +163,14 @@ function GithubLink({ href, className, title, metric, opens, children }: GithubL
   );
 }
 
-export function AdminAssets({ labels, edit, kinds }: AdminAssetsProps) {
+export function AdminAssets({ labels, edit, kinds, ficha, families, viewer }: AdminAssetsProps) {
   const [state, setState] = useState<'loading' | 'forbidden' | 'ready'>('loading');
   const [assets, setAssets] = useState<readonly AdminAsset[]>([]);
   const [query, setQuery] = useState('');
   const [format, setFormat] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: 'name', asc: true });
+  /** Selected asset for ficha view (level 3). */
+  const [selectedAsset, setSelectedAsset] = useState<AdminAsset | null>(null);
 
   useEffect(() => {
     void fetch('/api/admin/overview')
@@ -133,6 +202,21 @@ export function AdminAssets({ labels, edit, kinds }: AdminAssetsProps) {
       return left.localeCompare(right) * direction;
     });
   }, [assets, query, format, sort]);
+
+  // If an asset is selected, show its ficha
+  if (selectedAsset !== null) {
+    return (
+      <div data-admin-assets data-state="ficha">
+        <AdminAssetFicha
+          asset={selectedAsset}
+          labels={ficha}
+          families={families}
+          viewerLabels={viewer}
+          onClose={() => setSelectedAsset(null)}
+        />
+      </div>
+    );
+  }
 
   if (state === 'loading')
     return (
@@ -261,14 +345,30 @@ export function AdminAssets({ labels, edit, kinds }: AdminAssetsProps) {
             {rows.map((asset) => {
               const kind = isEditableCategory(asset.category) ? asset.category : null;
               return (
-                <tr key={asset.id}>
+                <tr
+                  key={asset.id}
+                  onClick={() => setSelectedAsset(asset)}
+                  style={{ cursor: 'pointer' }}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedAsset(asset);
+                    }
+                  }}
+                  data-metric="admin-asset-row-click"
+                >
                   <td>
                     <span className="nombre">{asset.name}</span>
                     <span className="id mono">{asset.id}</span>
                   </td>
                   <td>
                     {kind !== null && (
-                      <span className="acciones">
+                      <span
+                        className="acciones"
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => e.stopPropagation()}
+                      >
                         <GithubLink
                           href={editAssetHref(kind)}
                           className="btn btn-silencioso"

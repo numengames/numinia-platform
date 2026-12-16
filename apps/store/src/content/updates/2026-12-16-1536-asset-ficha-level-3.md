@@ -1,0 +1,1 @@
+- NEW — Asset fichas in the Lab: each asset row now opens a level 3 data sheet with preview (3D viewer for GLB/VRM, native players for audio/video/image), family (Objects, Media & Documents, Places), and data fields (identifier, format, licence, size, storage, fingerprint)
