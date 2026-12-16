@@ -1,41 +1,33 @@
 ---
 /**
- * A world's page, /mundos/<id>/ in five locales. The head is the lists' head
- * (2026-12-04, as the worlds list and a community's cover): the state chips,
- * the title, the lead with its community linked, «Compartir» and — for the
- * community's people — «Gestionarlo», «Entrar» first among them (the pass
- * flow; signed out, the door and back), and on the right the world in a
- * sphere, as a community's cover has it, that a tap opens into the world (it
- * is a link to the sign-in door until the island makes it «Entrar»); no cover
- * card under it (Pablo, 2026-12-04: the sphere is the cover); three facts;
- * «Encuentros aquí»; the
- * machine sheet; the community's card; for those who run it, one
- * administration card. Rendered on demand like the Codex's
- * chapters: a world's id is a fleet's, not a build's.
+ * A world's page, /mundos/<id>/ in five locales. Now uses the universal Ficha
+ * component (2026-12-16). The head is the Ficha header: status chips, title,
+ * lead with its community linked, breadcrumbs, and actions; the sphere is the
+ * preview; the type block holds server info, capacity, and encounters; facts
+ * become the Ficha's own rows. «Administración» (WorldView island) stays
+ * outside the Ficha as a separate section. Rendered on demand: a world's id
+ * is a fleet's, not a build's.
  *
- * Everything here is what the data holds: the index's card (its picture,
- * its state, who is inside when the world said so, its community), the
- * register's encounters (lib/world-page.ts says which happen here), the
- * fleet's machine. Nothing the data does not hold: no capacity, no people's
- * faces, no machine figures. The island (./WorldView.tsx) reads
- * GET /api/mundos/<id> — whose it is — and draws «Entrar», «Gestionarlo»,
- * «Quién entra» and the «Administración» block into this page's slots.
+ * Everything here is what the data holds: the index's card, the register's
+ * encounters, the fleet's machine. Nothing the data does not hold.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { Ficha } from '../ficha';
 import { AHORA_UI } from '../../i18n/ahora';
 import { AGENDA_UI } from '../../i18n/agenda';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
 import { MUNDOS_UI } from '../../i18n/mundos';
 import { WORLDS_UI } from '../../i18n/worlds';
+import { FICHA_UI } from '../../i18n/ficha';
 import { localeHref, signInHref } from '../../lib/app-nav';
 import { dayAndMonth, pick } from '../../lib/communities';
 import { runtimeEnv } from '../../lib/runtime-env';
 import { readableWorldName, withAis } from '../../lib/world-index';
 import { hostOf, machineSheet, worldEncounters, worldLead } from '../../lib/world-page';
+import { worldToFicha, isWorldOn, offReason } from '../../lib/world-ficha';
 import { fleetMachines } from '../../pages/api/mundos/_fleet';
 import { COMMUNITIES, rituals } from '../communities/register';
-import Cover from '../communities/Cover.astro';
 import CommunitySphere from '../communities/CommunitySphere.astro';
 import RsvpAction from '../communities/RsvpAction.astro';
 import Icon from '../chrome/Icon.astro';
@@ -57,10 +49,12 @@ interface Props {
 
 const { locale, worldId } = Astro.props;
 const words = MUNDOS_UI[locale].page;
+const fichaWords = MUNDOS_UI[locale].ficha;
 const own = words.own;
 const a = AHORA_UI[locale];
 const agenda = AGENDA_UI[locale];
 const ui = COMMUNITIES_UI[locale];
+const fichaUi = FICHA_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 // Under DATA_SOURCE=fixture the «IA» section talks to an in-memory door, not a real world.
 const fixture = runtimeEnv()['DATA_SOURCE'] === 'fixture';
@@ -103,92 +97,77 @@ const insideText =
     : withAis(peopleText, card.ais, { one: a.aiOne, many: a.aiMany });
 const whose = card ? (card.city ? own.leadKept : own.leadHome).split('{x}') : null;
 const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ?? Astro.url).href;
+
+// Build the Ficha data for this world
+const fichaLabels = {
+  typeLabel: fichaWords.typeLabel,
+  summary: fichaWords.summary,
+  enters: own.facts.enters,
+  keeper: own.facts.keeper,
+  inside: own.facts.inside,
+  machine: own.machine.title,
+  runsOn: fill(own.machine.runsOn, { machine: '{machine}' }),
+  capacity: fichaWords.capacity,
+  states: {
+    on: fichaWords.stateOn,
+    off: fichaWords.stateOff,
+    works: fichaWords.stateWorks,
+  },
+  cityBadge: fichaWords.cityBadge,
+  unknown: fichaWords.stateUnknown,
+  whatYouCanDo: fichaWords.whatYouCanDo,
+  whatYouLearn: fichaWords.whatYouLearn,
+};
+
+const worldFicha = card
+  ? worldToFicha(card, community, sheet, fichaLabels, locale)
+  : {
+      family: 'places' as const,
+      type: 'world',
+      status: fichaWords.stateUnknown,
+      id: worldId,
+      uid: undefined,
+      name,
+      aliases: [],
+      summary: fichaWords.summary,
+      version: '',
+      updated: new Date().toISOString(),
+      licence: { spdx: 'Proprietary', holder: '', permission: 'pending' as const },
+      authorship: '',
+      owner: '',
+      digitalSourceType: 'human' as const,
+      epistemic: fichaWords.whatYouLearn,
+      pragmatic: fichaWords.whatYouCanDo,
+      audience: [],
+      file: undefined,
+      relations: [],
+      ownRows: [],
+      previewKind: '3d' as const,
+    };
+
+// Is the world accessible?
+const worldOn = card ? isWorldOn(card) : false;
+const worldOffReason = card
+  ? offReason(card, {
+      off: fichaWords.offReason,
+      works: fichaWords.worksReason,
+      unknown: fichaWords.unknownReason,
+    })
+  : fichaWords.unknownReason;
 ---
 
 <BaseLayout locale={locale} title={`${name} — Numinia`} description={words.eyebrow} wide>
-  <p class="migas mundo-migas">
-    <a href={localeHref(locale, '/mundos/')} data-metric="world-page-index">{a.worldsTitle}</a>
-    {' / '}
-    <span>{name}</span>
-  </p>
-
-  <header class="mundo-cabeza">
-    <div class="mundo-cabeza-texto">
-      <p class="fila chips" data-world-chips>
-        {
-          state && card && (
-            <span class="mundo-tip" data-tip>
-              <span
-                class:list={['chip', {
-          encendido: card.state === 'on',
-          apagado: card.state === 'off',
-          ambar: card.state === 'works',
-        }]}
-                tabindex="0"
-                aria-describedby={`estado-${worldId}`}
-                data-world-state={card.state}
-              >
-                {card.state === 'on' && <span class="punto" />}
-                {state.label}
-              </span>
-              <span class="bocadillo" role="tooltip" id={`estado-${worldId}`}>
-                {state.note}
-              </span>
-            </span>
-          )
-        }
-        {card?.city && <span class="chip ambar">{a.ofTheCity}</span>}
-        {
-          card?.state === 'on' && insideText !== null && (
-            <span class="pastilla" data-world-inside={card.inside} data-world-ais={card.ais}>
-              {(card.inside ?? 0) > 0 && <span class="punto" />}
-              {insideText}
-            </span>
-          )
-        }
-      </p>
-      <h1 class="display-m" data-world-id>{name}</h1>
-      {
-        card && community && whose && communityHref && (
-          <p class="de mundo-lead" data-world-lead>
-            {worldLead(community, locale)}{' '}
-            {whose[0]}
-            <a href={communityHref} data-metric="world-lead-community">
-              {card.community.name}
-            </a>
-            {whose[1]}
-          </p>
-        )
-      }
-      <div class="fila mundo-actos" data-world-actions>
-        <a
-          class="btn btn-primario btn-grande"
-          href={signIn}
-          data-session-out
-          data-world-enter-door
-          data-metric="world-enter-sign-in"
-        >
-          <Icon name="play" size={20} />
-          {words.enter}
-        </a>
-        <span class="mh-entrar" data-session-in hidden data-world-enter-slot></span>
-        <button
-          type="button"
-          class="btn btn-fantasma"
-          data-world-share
-          data-share-title={name}
-          data-share-url={pageUrl}
-          data-share-copied={own.shareCopied}
-          data-share-failed={own.shareFailed}
-          data-metric="world-share"
-        >
-          <Icon name="share-network" size={18} />
-          {own.share}
-        </button>
-        <span data-world-manage-slot></span>
-      </div>
-    </div>
-    <div class="mundo-cabeza-lado">
+  <Ficha
+    ficha={worldFicha}
+    locale={locale}
+    listUrl={localeHref(locale, '/mundos/')}
+    listLabel={a.worldsTitle}
+    metricPrefix="world"
+    typeLabel={fichaWords.typeLabel}
+    class="mundo-ficha"
+  >
+    <!-- Preview: the world sphere -->
+    <div slot="preview" class="mundo-esfera-contenedor">
       <a
         class="mundo-esfera"
         href={signIn}
@@ -208,51 +187,87 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
         />
       </a>
     </div>
-  </header>
 
-  <dl class="mundo-datos tarjeta" data-world-facts>
-    {
-      card && card.inside !== null && (
-        <div class="dato" data-world-fact="inside">
-          <dt class="etiqueta">
-            <Icon name="users" size={14} />
-            {own.facts.inside}
-          </dt>
-          <dd class="mono">{card.inside}</dd>
-        </div>
-      )
-    }
-    {
-      card && communityHref && (
-        <div class="dato" data-world-fact="keeper">
-          <dt class="etiqueta">
-            <Icon name="planet" size={14} />
-            {own.facts.keeper}
-          </dt>
-          <dd>
-            <a href={communityHref} data-world-org data-metric="world-fact-community">
-              {card.community.name}
-            </a>
-          </dd>
-        </div>
-      )
-    }
-    <div class="dato" data-world-fact="enters">
-      <dt class="etiqueta">
-        <Icon name="lock-key" size={14} />
-        {own.facts.enters}
-      </dt>
-      <dd data-world-enters-slot>{words.enterGuest}</dd>
-    </div>
-  </dl>
+    <!-- Type-specific block: server info, capacity, encounters -->
+    <div slot="type-block" class="mundo-bloque-propio">
+      <!-- Primary action: Enter the world -->
+      <div class="mundo-acciones" data-world-actions>
+        {
+          worldOn ? (
+            <>
+              <a
+                class="btn btn-primario btn-grande"
+                href={signIn}
+                data-session-out
+                data-world-enter-door
+                data-metric="world-enter-sign-in"
+              >
+                <Icon name="play" size={20} />
+                {words.enter}
+              </a>
+              <span class="mh-entrar" data-session-in hidden data-world-enter-slot />
+            </>
+          ) : (
+            <div class="mundo-apagado">
+              <span class="chip apagado">
+                {card?.state === 'off' ? fichaWords.stateOff : fichaWords.stateWorks}
+              </span>
+              <p class="mundo-razon">{worldOffReason}</p>
+            </div>
+          )
+        }
+        <button
+          type="button"
+          class="btn btn-fantasma"
+          data-world-share
+          data-share-title={name}
+          data-share-url={pageUrl}
+          data-share-copied={own.shareCopied}
+          data-share-failed={own.shareFailed}
+          data-metric="world-share"
+        >
+          <Icon name="share-network" size={18} />
+          {own.share}
+        </button>
+        <span data-world-manage-slot></span>
+      </div>
 
-  <div class="mundo-dos">
-    <div class="pila">
-      <section class="tarjeta mundo-encuentros" aria-labelledby="mundo-enc-t" data-world-encounters>
-        <h2 id="mundo-enc-t">
+      <!-- Server and capacity -->
+      {
+        sheet && (
+          <section class="mundo-servidor" aria-labelledby="mundo-srv-t" data-world-machine>
+            <h3 id="mundo-srv-t">
+              <Icon name="monitor" size={18} />
+              {fichaWords.serverTitle}
+            </h3>
+            <dl class="mundo-servidor-datos">
+              <div class="dato">
+                <dt>{own.machine.title}</dt>
+                <dd data-world-machine-name>{sheet.name}</dd>
+              </div>
+              {card && card.inside !== null && (
+                <div class="dato">
+                  <dt>{fichaWords.occupancy}</dt>
+                  <dd data-world-inside={card.inside}>
+                    {insideText}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+        )
+      }
+
+      <!-- Encounters in this world -->
+      <section
+        class="mundo-encuentros"
+        aria-labelledby="mundo-enc-t"
+        data-world-encounters
+      >
+        <h3 id="mundo-enc-t">
           <Icon name="calendar-blank" size={18} />
           {own.encounters.title}
-        </h2>
+        </h3>
         {
           encounters.length > 0 ? (
             <ul class="agenda-lista">
@@ -266,11 +281,11 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
                     </span>
                     <div class="fila-enc">
                       <div>
-                        <h3>
+                        <h4>
                           <a href={`${prefix}/rituals/${ritual.id}/`} data-metric="world-encounter">
                             {pick(ritual.title, locale)}
                           </a>
-                        </h3>
+                        </h4>
                         <p>
                           {pick(ritual.where, locale)}
                           {ritual.mode && ` · ${ui.modes[ritual.mode]}`}
@@ -321,40 +336,9 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
         )}
       </section>
     </div>
-    <div class="pila">
-      {
-        sheet && (
-          <section class="tarjeta mundo-maquina" aria-labelledby="mundo-maq-t" data-world-machine>
-            <h2 id="mundo-maq-t">
-              <Icon name="monitor" size={18} />
-              {own.machine.title}
-            </h2>
-            <p data-world-machine-name>{fill(own.machine.runsOn, { machine: sheet.name })}</p>
-          </section>
-        )
-      }
-      {
-        card && community && communityHref && (
-          <a class="tarjeta mini-com" href={communityHref} data-world-community data-metric="world-community-card">
-            <Cover
-              id={community.id}
-              name={community.name}
-              image={
-                community.image
-                  ? { src: community.image.src, alt: pick(community.image.alt, locale) }
-                  : undefined
-              }
-            />
-            <span class="mini-com-texto">
-              <b>{community.name}</b>
-              <span>{card.city ? own.community.keptForCity : own.community.home}</span>
-            </span>
-          </a>
-        )
-      }
-    </div>
-  </div>
+  </Ficha>
 
+  <!-- Administration (WorldView): stays outside the Ficha -->
   <WorldView
     client:load
     worldId={worldId}
@@ -406,7 +390,7 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
   }
 
   /* The state chip's tooltip closes with Esc, as the card's does. */
-  for (const tip of document.querySelectorAll<HTMLElement>('[data-world-chips] [data-tip]')) {
+  for (const tip of document.querySelectorAll<HTMLElement>('.ficha-chips [data-tip]')) {
     tip.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') tip.setAttribute('data-tip-off', '');
     });

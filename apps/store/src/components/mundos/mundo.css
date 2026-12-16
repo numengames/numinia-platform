@@ -1,5 +1,133 @@
 /* A world's page (cut 4). The cards are Saldo's (saldo-marco); secondary
-   words are --texto-2 (AA on a card); every grid child may shrink. */
+   words are --texto-2 (AA on a card); every grid child may shrink.
+   Cut 5 (2026-12-16): uses the universal Ficha component. */
+
+/* ---- Ficha integration ---- */
+.mundo-ficha {
+  --ficha-preview-width: minmax(280px, 380px);
+}
+@media (max-width: 1180px) {
+  .mundo-ficha {
+    --ficha-preview-width: minmax(220px, 300px);
+  }
+}
+.mundo-esfera-contenedor {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ---- Type-specific block: actions, server, encounters ---- */
+.mundo-bloque-propio {
+  display: grid;
+  gap: var(--s4);
+  min-width: 0;
+}
+.mundo-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.mundo-acciones .btn {
+  gap: 6px;
+  text-decoration: none;
+}
+.mundo-acciones span:empty {
+  display: none;
+}
+.mundo-acciones .mh-entrar {
+  display: grid;
+  justify-items: start;
+  gap: var(--s2);
+}
+.mundo-acciones .mh-fallo {
+  font-size: 0.85rem;
+  color: var(--texto-2);
+  border-left: 2px solid var(--ambar);
+  padding-left: var(--s2);
+}
+.mundo-apagado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+.mundo-razon {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: 0.9rem;
+}
+.mundo-servidor {
+  padding: var(--s3);
+  background: var(--fondo);
+  border-radius: var(--radio-control);
+}
+.mundo-servidor h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0 0 var(--s2);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.mundo-servidor-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--s3);
+  margin: 0;
+}
+.mundo-servidor-datos .dato {
+  display: grid;
+  gap: 2px;
+}
+.mundo-servidor-datos dt {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: 0.85rem;
+}
+.mundo-servidor-datos dd {
+  margin: 0;
+  font-weight: 500;
+}
+.mundo-encuentros {
+  padding: var(--s3);
+  background: var(--fondo);
+  border-radius: var(--radio-control);
+}
+.mundo-encuentros h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0 0 var(--s3);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.mundo-encuentros h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.mundo-encuentros .fila-enc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  align-items: center;
+  justify-content: space-between;
+}
+.mundo-encuentros .fila-enc > div {
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+.mundo-encuentros .modo .btn {
+  gap: 6px;
+  text-decoration: none;
+}
+.mundo-encuentros .vacio span {
+  overflow-wrap: anywhere;
+}
+
+/* ---- Legacy styles kept for compatibility ---- */
 .mundo-migas {
   margin: 0 0 var(--s3);
 }

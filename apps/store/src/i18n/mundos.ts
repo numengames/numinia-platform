@@ -292,10 +292,45 @@ interface WorldOwnMessages {
   };
 }
 
+/** Ficha-specific labels for the world page. */
+export interface WorldFichaMessages {
+  /** Type label shown in the ficha header chips. */
+  readonly typeLabel: string;
+  /** Summary phrase (7-14 words). */
+  readonly summary: string;
+  /** State label: on. */
+  readonly stateOn: string;
+  /** State label: off. */
+  readonly stateOff: string;
+  /** State label: works/maintenance. */
+  readonly stateWorks: string;
+  /** State label: unknown. */
+  readonly stateUnknown: string;
+  /** Off reason when world is not accessible. */
+  readonly offReason: string;
+  /** Works reason when world is under maintenance. */
+  readonly worksReason: string;
+  /** Unknown reason when state is unknown. */
+  readonly unknownReason: string;
+  /** City badge in ficha chips. */
+  readonly cityBadge: string;
+  /** Pragmatic: what you can do in this world. */
+  readonly whatYouCanDo: string;
+  /** Epistemic: what you learn from this world. */
+  readonly whatYouLearn: string;
+  /** Capacity label for server block. */
+  readonly capacity: string;
+  /** Server block title. */
+  readonly serverTitle: string;
+  /** Current occupancy label. */
+  readonly occupancy: string;
+}
+
 export interface MundosMessages {
   readonly placement: PlacementMessages;
   readonly venues: VenuesMessages;
   readonly page: WorldPageMessages;
+  readonly ficha: WorldFichaMessages;
 }
 
 export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
@@ -516,6 +551,23 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         },
       },
     },
+    ficha: {
+      typeLabel: 'Mundo',
+      summary: 'Un espacio virtual donde jugar, explorar y conectar',
+      stateOn: 'encendido',
+      stateOff: 'apagado',
+      stateWorks: 'en obras',
+      stateUnknown: 'desconocido',
+      offReason: 'Este mundo está apagado y no se puede entrar ahora mismo.',
+      worksReason: 'Este mundo está en obras y no se puede entrar de momento.',
+      unknownReason: 'No sabemos el estado de este mundo.',
+      cityBadge: 'De la ciudad',
+      whatYouCanDo: 'Explorar el mundo, interactuar con otros jugadores, participar en encuentros',
+      whatYouLearn: 'Mecánicas de juego, navegación 3D, el lore de Numinia',
+      capacity: 'Aforo',
+      serverTitle: 'Servidor y aforo',
+      occupancy: 'Ocupación actual',
+    },
   },
   en: {
     placement: {
@@ -733,6 +785,23 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
             'Your permission does not let you change this world’s features: you need to be able to manage the organization.',
         },
       },
+    },
+    ficha: {
+      typeLabel: 'World',
+      summary: 'A virtual space to play, explore and connect',
+      stateOn: 'online',
+      stateOff: 'offline',
+      stateWorks: 'maintenance',
+      stateUnknown: 'unknown',
+      offReason: 'This world is turned off and cannot be entered right now.',
+      worksReason: 'This world is under maintenance and cannot be entered at the moment.',
+      unknownReason: "We don't know the state of this world.",
+      cityBadge: 'City world',
+      whatYouCanDo: 'Explore the world, interact with other players, attend gatherings',
+      whatYouLearn: 'Game mechanics, 3D navigation, Numinia lore',
+      capacity: 'Capacity',
+      serverTitle: 'Server & capacity',
+      occupancy: 'Current occupancy',
     },
   },
   ja: {
@@ -952,6 +1021,23 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         },
       },
     },
+    ficha: {
+      typeLabel: 'ワールド',
+      summary: 'プレイ、探索、交流のためのバーチャル空間',
+      stateOn: 'オンライン',
+      stateOff: 'オフライン',
+      stateWorks: 'メンテナンス中',
+      stateUnknown: '不明',
+      offReason: 'このワールドはオフになっており、今は入れません。',
+      worksReason: 'このワールドはメンテナンス中で、今は入れません。',
+      unknownReason: 'このワールドの状態は不明です。',
+      cityBadge: '都市のワールド',
+      whatYouCanDo: 'ワールドを探索、他のプレイヤーと交流、集まりに参加',
+      whatYouLearn: 'ゲームの仕組み、3Dナビゲーション、Numiniaの伝承',
+      capacity: '収容人数',
+      serverTitle: 'サーバーと収容人数',
+      occupancy: '現在の人数',
+    },
   },
   ko: {
     placement: {
@@ -1162,6 +1248,23 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
           forbidden: '이 월드의 기능을 바꿀 권한이 없습니다. 조직을 관리할 수 있어야 합니다.',
         },
       },
+    },
+    ficha: {
+      typeLabel: '월드',
+      summary: '플레이, 탐험, 소통을 위한 가상 공간',
+      stateOn: '온라인',
+      stateOff: '오프라인',
+      stateWorks: '점검 중',
+      stateUnknown: '알 수 없음',
+      offReason: '이 월드는 꺼져 있어서 지금은 입장할 수 없습니다.',
+      worksReason: '이 월드는 점검 중이라 지금은 입장할 수 없습니다.',
+      unknownReason: '이 월드의 상태를 알 수 없습니다.',
+      cityBadge: '도시 월드',
+      whatYouCanDo: '월드 탐험, 다른 플레이어와 교류, 모임 참여',
+      whatYouLearn: '게임 메커니즘, 3D 탐색, Numinia의 이야기',
+      capacity: '수용 인원',
+      serverTitle: '서버 및 수용 인원',
+      occupancy: '현재 인원',
     },
   },
   'pt-br': {
@@ -1381,6 +1484,23 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
             'Sua permissão não deixa mudar as funções deste mundo: é preciso poder administrar a organização.',
         },
       },
+    },
+    ficha: {
+      typeLabel: 'Mundo',
+      summary: 'Um espaço virtual para jogar, explorar e conectar',
+      stateOn: 'online',
+      stateOff: 'offline',
+      stateWorks: 'em manutenção',
+      stateUnknown: 'desconhecido',
+      offReason: 'Este mundo está desligado e não dá para entrar agora.',
+      worksReason: 'Este mundo está em manutenção e não dá para entrar no momento.',
+      unknownReason: 'Não sabemos o estado deste mundo.',
+      cityBadge: 'Mundo da cidade',
+      whatYouCanDo: 'Explorar o mundo, interagir com outros jogadores, participar de encontros',
+      whatYouLearn: 'Mecânicas do jogo, navegação 3D, a história de Numinia',
+      capacity: 'Capacidade',
+      serverTitle: 'Servidor e capacidade',
+      occupancy: 'Ocupação atual',
     },
   },
 };
