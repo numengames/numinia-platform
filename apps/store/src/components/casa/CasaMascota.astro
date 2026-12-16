@@ -1,0 +1,199 @@
+---
+/**
+ * One animal of a community, whole (the second level of its card): its sheet, its
+ * photos, the history of its sex reviews (with a form for a new one), and its care,
+ * renewals and papers as any inventory thing's. Drawn with the rooms' one detail page.
+ */
+import type { Community } from '../../lib/communities';
+import { txt, writableHome, type HouseData } from '../../lib/house-data';
+import { hoyIso } from '../../lib/inventario';
+import { SEXO, edadDe, fotosDe, revisionesDe, seguridadDe, sexoDe, type Animal } from '../../lib/mascotas';
+import Icon from '../chrome/Icon.astro';
+import CasaCuidados from './CasaCuidados.astro';
+import CasaDetalle, { type DetalleChip } from './CasaDetalle.astro';
+import { tonoEstado } from './tonos';
+
+interface Props {
+  community: Community;
+  house: HouseData;
+  animal: Animal;
+}
+
+const { community, house, animal } = Astro.props;
+const r = animal.row;
+const base = `/es/communities/${community.id}`;
+const hoy = hoyIso();
+const sexo = sexoDe(r);
+const largo = (iso: string) =>
+  iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+const corto = (iso: string) =>
+  iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const nacimiento = txt(r, 'nacimiento');
+const edad = edadDe(nacimiento, hoy);
+const fotos = fotosDe(r);
+const revisiones = [...revisionesDe(r)].reverse();
+const papeles = (house.papeles ?? []).filter((p) => p.objeto === animal.objeto);
+const escribible = writableHome(community.id);
+const estado = txt(r, 'estado');
+
+const ficha: readonly (readonly [string, string])[] = [
+  ['Especie', txt(r, 'especie')],
+  ['Grupo', txt(r, 'grupo')],
+  ['Color y señas', txt(r, 'color')],
+  ['Sexo', [SEXO[sexo].label, seguridadDe(r['seguridad'])].filter(Boolean).join(' · ')],
+  ['Cómo está el sexo', txt(r, 'estadoSexo')],
+  ['Va con', txt(r, 'va')],
+  ['Nació', nacimiento ? `${largo(nacimiento)}${edad ? ` (${edad})` : ''}` : ''],
+  ['Por qué ese sexo', txt(r, 'porque')],
+  ['Dudas', txt(r, 'dudas')],
+  ['Salud', txt(r, 'salud')],
+];
+const chips: DetalleChip[] = [
+  { label: [SEXO[sexo].label, seguridadDe(r['seguridad'])].filter(Boolean).join(' · '), tono: SEXO[sexo].tono },
+  ...(estado ? [{ label: estado, tono: tonoEstado(estado) }] : []),
+];
+---
+
+<CasaDetalle
+  community={community}
+  room={{ name: 'Mascotas', href: `${base}/mascotas/` }}
+  kind={txt(r, 'especie') || 'Animal'}
+  id={animal.id}
+  title={animal.name}
+  desc={txt(r, 'color')}
+  chips={chips}
+  ficha={ficha}
+  nota={txt(r, 'nota')}
+  grupos={[]}
+  solo=""
+>
+  {
+    fotos.length > 0 && (
+      <section class="tarjeta casa-fotos" aria-labelledby="fotos-t">
+        <h2 id="fotos-t">
+          <Icon name="image-square" size={18} />
+          Fotos <span class="detalle-n">{fotos.length}</span>
+        </h2>
+        <ul>
+          {fotos.map((f) => (
+            <li>
+              <a href={f.src} target="_blank" rel="noopener">
+                <img src={f.src} alt={f.t || animal.name} loading="lazy" decoding="async" />
+              </a>
+              {(f.fecha || f.t) && (
+                <p>
+                  {f.fecha && <b>{corto(f.fecha)}</b>}
+                  {f.t && <span>{f.t}</span>}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <section class="tarjeta casa-cuidados" id="sexado" aria-labelledby="sexado-t">
+    <h2 id="sexado-t">
+      <Icon name="clipboard-text" size={18} />
+      Revisiones del sexo <span class="detalle-n">{revisiones.length}</span>
+    </h2>
+    {
+      revisiones.length === 0 ? (
+        <p class="casa-nota">Ninguna revisión apuntada todavía.</p>
+      ) : (
+        <ul class="casa-cuid-lista">
+          {revisiones.map((v) => (
+            <li>
+              <div class="casa-cuid-cabeza">
+                <b>
+                  {largo(v.fecha)}
+                  {v.hora && ` · ${v.hora}`}
+                </b>
+                <span class="casa-chip" data-tono={SEXO[v.sexo]?.tono}>
+                  {[SEXO[v.sexo]?.label ?? v.sexo, seguridadDe(v.seguridad)].filter(Boolean).join(' · ')}
+                </span>
+              </div>
+              {v.nota && <p class="casa-nota">{v.nota}</p>}
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    {
+      escribible && (
+        <details class="casa-mini">
+          <summary>
+            <Icon name="plus" size={16} />
+            Apuntar una revisión
+          </summary>
+          <form data-inv="sexado" class="casa-form casa-form-linea" novalidate>
+            <input type="hidden" name="comunidad" value={community.id} />
+            <input type="hidden" name="objeto" value={animal.objeto} />
+            <label>
+              El día <input name="fecha" type="date" value={hoy} max={hoy} required />
+            </label>
+            <label>
+              Sexo
+              <select name="sexo" required>
+                <option value="macho">Macho</option>
+                <option value="hembra">Hembra</option>
+                <option value="dudoso">Dudoso</option>
+                <option value="sin-saber">Sin saber</option>
+              </select>
+            </label>
+            <label>
+              Seguridad (%) <input name="seguridad" type="number" min="0" max="100" step="5" />
+            </label>
+            <label class="ancho">
+              Qué se vio <input name="nota" maxlength="600" placeholder="Testículos visibles, pezones, distancia…" />
+            </label>
+            <p class="casa-fallo" role="alert" data-inv-fallo hidden />
+            <button type="submit" class="btn btn-primario btn-sm">Guardar</button>
+          </form>
+        </details>
+      )
+    }
+  </section>
+
+  <CasaCuidados
+    community={community}
+    objeto={animal.objeto}
+    name={animal.name}
+    row={r}
+    papeles={papeles}
+    escribible={escribible}
+    vacio="Nada apuntado todavía. Limpiar la jaula, una revisión, el veterinario, una vacuna: lo que pida, cada cuánto, y cae solo en el calendario."
+  />
+</CasaDetalle>
+
+<style>
+  .casa-fotos ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 0.75rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .casa-fotos li {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+  .casa-fotos img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border-radius: 8px;
+    background: var(--superficie);
+  }
+  .casa-fotos p {
+    display: grid;
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: var(--ink-soft);
+  }
+</style>

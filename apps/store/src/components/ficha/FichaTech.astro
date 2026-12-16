@@ -1,0 +1,165 @@
+---
+/**
+ * FichaTech.astro — collapsible Technical & Code section with tabs.
+ */
+interface Props {
+  /** JSON representation of properties. */
+  readonly propertiesJson: string;
+  /** Section title. */
+  readonly title: string;
+  /** Section hint. */
+  readonly hint: string;
+  /** Label for collapsed state. */
+  readonly collapsedLabel: string;
+  /** Label for expanded state. */
+  readonly expandedLabel: string;
+  /** Tab labels. */
+  readonly tabPropertiesLabel: string;
+  readonly tabFormsLabel: string;
+  readonly tabCodeLabel: string;
+  readonly tabHistoryLabel: string;
+  readonly tabAiLabel: string;
+  /** Copy button label. */
+  readonly copyLabel: string;
+  /** Open code button label. */
+  readonly openCodeLabel: string;
+  /** Data-metric prefix. */
+  readonly metricPrefix?: string | undefined;
+}
+
+const {
+  propertiesJson,
+  title,
+  hint,
+  collapsedLabel: _collapsedLabel,
+  expandedLabel: _expandedLabel,
+  tabPropertiesLabel,
+  tabFormsLabel,
+  tabCodeLabel,
+  tabHistoryLabel,
+  tabAiLabel,
+  copyLabel: _copyLabel,
+  openCodeLabel: _openCodeLabel,
+  metricPrefix = 'ficha',
+} = Astro.props;
+
+// Reserved for future use: _collapsedLabel, _expandedLabel, _copyLabel, _openCodeLabel
+
+const tabs = [
+  { id: 'properties', label: tabPropertiesLabel },
+  { id: 'forms', label: tabFormsLabel },
+  { id: 'code', label: tabCodeLabel },
+  { id: 'history', label: tabHistoryLabel },
+  { id: 'ai', label: tabAiLabel },
+];
+---
+
+<details class="ficha-tech" data-metric={`${metricPrefix}-tech-expand`}>
+  <summary class="ficha-tech-toggle">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M6 4L10 8L6 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>{title}</span>
+    <span class="ficha-section-hint">{hint}</span>
+  </summary>
+
+  <div class="ficha-tech-content">
+    <div class="ficha-tech-tabs" role="tablist" aria-label="Secciones técnicas">
+      {tabs.map((tab, index) => (
+        <button
+          type="button"
+          role="tab"
+          id={`tab-${tab.id}`}
+          aria-selected={index === 0 ? 'true' : 'false'}
+          aria-controls={`panel-${tab.id}`}
+          data-tab={tab.id}
+          data-metric={`${metricPrefix}-tech-tab-${tab.id}`}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+
+    <div
+      id="panel-properties"
+      class="ficha-tech-panel"
+      role="tabpanel"
+      aria-labelledby="tab-properties"
+      data-active
+    >
+      <pre><code>{propertiesJson}</code></pre>
+    </div>
+
+    <div
+      id="panel-forms"
+      class="ficha-tech-panel"
+      role="tabpanel"
+      aria-labelledby="tab-forms"
+    >
+      <slot name="forms">
+        <p class="ficha-empty">Sin contenido de formas.</p>
+      </slot>
+    </div>
+
+    <div
+      id="panel-code"
+      class="ficha-tech-panel"
+      role="tabpanel"
+      aria-labelledby="tab-code"
+    >
+      <slot name="code">
+        <p class="ficha-empty">Sin código asociado.</p>
+      </slot>
+    </div>
+
+    <div
+      id="panel-history"
+      class="ficha-tech-panel"
+      role="tabpanel"
+      aria-labelledby="tab-history"
+    >
+      <slot name="history">
+        <p class="ficha-empty">Sin historial.</p>
+      </slot>
+    </div>
+
+    <div
+      id="panel-ai"
+      class="ficha-tech-panel"
+      role="tabpanel"
+      aria-labelledby="tab-ai"
+    >
+      <slot name="ai">
+        <p class="ficha-empty">Sin contenido para IA.</p>
+      </slot>
+    </div>
+  </div>
+</details>
+
+<script>
+  // Tab switching
+  const techTabs = document.querySelectorAll<HTMLButtonElement>('.ficha-tech-tabs [role="tab"]');
+  techTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const container = tab.closest('.ficha-tech');
+      if (!container) return;
+
+      const tabId = tab.dataset.tab;
+      
+      // Update tab states
+      container.querySelectorAll<HTMLButtonElement>('[role="tab"]').forEach((t) => {
+        t.setAttribute('aria-selected', 'false');
+      });
+      tab.setAttribute('aria-selected', 'true');
+
+      // Update panel visibility
+      container.querySelectorAll<HTMLDivElement>('[role="tabpanel"]').forEach((panel) => {
+        delete panel.dataset.active;
+      });
+      const targetPanel = container.querySelector<HTMLDivElement>(`#panel-${tabId}`);
+      if (targetPanel) {
+        targetPanel.dataset.active = '';
+      }
+    });
+  });
+</script>

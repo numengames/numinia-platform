@@ -1,0 +1,67 @@
+---
+/**
+ * FichaCrumbs.astro — breadcrumb navigation with Back + Esc and optional Ficha/Fichero toggle.
+ */
+interface Props {
+  /** URL to go back to. */
+  readonly listUrl: string;
+  /** Label for the list (e.g. "Mundos"). */
+  readonly listLabel: string;
+  /** Label for the back action. */
+  readonly backLabel: string;
+  /** Hint about Esc key. */
+  readonly escHint: string;
+  /** Whether to show the Ficha/Fichero toggle. */
+  readonly showFicheroToggle?: boolean | undefined;
+  /** Label for the Ficha tab. */
+  readonly fichaTabLabel?: string | undefined;
+  /** Label for the Fichero tab. */
+  readonly ficheroTabLabel?: string | undefined;
+  /** Data-metric prefix. */
+  readonly metricPrefix?: string | undefined;
+}
+
+const {
+  listUrl,
+  listLabel,
+  backLabel,
+  escHint,
+  showFicheroToggle = false,
+  fichaTabLabel = 'Ficha',
+  ficheroTabLabel = 'Fichero',
+  metricPrefix = 'ficha',
+} = Astro.props;
+---
+
+<nav class="ficha-crumbs" aria-label="Navegación">
+  <a href={listUrl} data-metric={`${metricPrefix}-back`}>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M10 12L6 8L10 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>{backLabel}</span>
+    <span class="ficha-sr-only"> a {listLabel}</span>
+  </a>
+
+  {showFicheroToggle && (
+    <div class="ficha-tabs" role="group" aria-label="Vista">
+      <button
+        type="button"
+        aria-pressed="true"
+        data-tab="ficha"
+        data-metric={`${metricPrefix}-tab-ficha`}
+      >
+        {fichaTabLabel}
+      </button>
+      <button
+        type="button"
+        aria-pressed="false"
+        data-tab="fichero"
+        data-metric={`${metricPrefix}-tab-fichero`}
+      >
+        {ficheroTabLabel}
+      </button>
+    </div>
+  )}
+
+  <span class="esc-hint" aria-hidden="true">{escHint}</span>
+</nav>

@@ -1,0 +1,509 @@
+/**
+ * ficha.css — the universal third-level data sheet.
+ *
+ * The ficha is the deepest level of Numinia's information architecture.
+ * Layout: narrow column on mobile, two-column on larger screens with
+ * preview/actions on the left and data on the right.
+ */
+
+/* Container and layout */
+.ficha {
+  --ficha-gap: 1.5rem;
+  --ficha-radius: 0.75rem;
+  --ficha-bg: oklch(from var(--surface-1) l c h / 95%);
+  --ficha-border: oklch(from var(--surface-2) l c h / 60%);
+
+  display: grid;
+  gap: var(--ficha-gap);
+  padding-block: 1rem;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+}
+
+@media (width >= 48rem) {
+  .ficha {
+    grid-template-columns: 1fr 2fr;
+    padding-block: 2rem;
+  }
+}
+
+/* Crumbs and navigation */
+.ficha-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-2);
+  grid-column: 1 / -1;
+}
+
+.ficha-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ficha-crumbs a:hover {
+  color: var(--text-1);
+}
+
+.ficha-crumbs .esc-hint {
+  margin-inline-start: auto;
+  opacity: 0.6;
+  font-size: 0.75rem;
+}
+
+/* Tab toggle (Ficha / Fichero) */
+.ficha-tabs {
+  display: inline-flex;
+  gap: 0;
+  border: 1px solid var(--ficha-border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.ficha-tabs button {
+  padding: 0.375rem 1rem;
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  font-size: 0.875rem;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.ficha-tabs button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.ficha-tabs button:hover:not([aria-pressed='true']) {
+  background: var(--surface-2);
+}
+
+/* Header */
+.ficha-header {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ficha-preview {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--ficha-radius);
+  overflow: hidden;
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ficha-preview img,
+.ficha-preview video,
+.ficha-preview canvas {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.ficha-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ficha-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.ficha-chip--family {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.ficha-chip--status {
+  background: var(--success, oklch(0.7 0.15 145));
+  color: var(--text-on-success, white);
+}
+
+.ficha-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-1);
+  margin: 0;
+}
+
+.ficha-phrase {
+  font-size: 1rem;
+  color: var(--text-2);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.ficha-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ficha-actions button,
+.ficha-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ficha-border);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.ficha-actions button:hover,
+.ficha-actions a:hover {
+  background: var(--surface-2);
+  border-color: var(--text-2);
+}
+
+/* Main content */
+.ficha-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ficha-gap);
+}
+
+/* Sections */
+.ficha-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ficha-section-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0;
+}
+
+.ficha-section-hint {
+  font-size: 0.75rem;
+  color: var(--text-3, oklch(0.5 0 0));
+  font-weight: normal;
+  text-transform: none;
+  letter-spacing: normal;
+  margin-inline-start: 0.5rem;
+}
+
+/* Epistemic and pragmatic content */
+.ficha-bullets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ficha-bullets li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.ficha-bullets li::before {
+  content: '•';
+  color: var(--accent);
+  font-weight: bold;
+}
+
+.ficha-evidence {
+  font-size: 0.75rem;
+  color: var(--text-3);
+  font-style: italic;
+}
+
+.ficha-evidence--verified {
+  color: var(--success, oklch(0.6 0.15 145));
+}
+
+/* Data table */
+.ficha-data {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ficha-data dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.ficha-data dt {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.ficha-data dd {
+  margin: 0;
+  color: var(--text-1);
+  word-break: break-word;
+}
+
+.ficha-data .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.ficha-data .badge--verified {
+  background: var(--success, oklch(0.7 0.15 145));
+  color: var(--text-on-success, white);
+}
+
+.ficha-data .badge--pending {
+  background: var(--warning, oklch(0.8 0.15 85));
+  color: var(--text-on-warning, black);
+}
+
+.ficha-data .badge--human {
+  background: oklch(0.75 0.1 200);
+  color: white;
+}
+
+.ficha-data .badge--ai-assisted {
+  background: oklch(0.6 0.15 280);
+  color: white;
+}
+
+.ficha-data .badge--ai-generated {
+  background: oklch(0.5 0.2 300);
+  color: white;
+}
+
+/* File box */
+.ficha-file {
+  border: 1px solid var(--ficha-border);
+  border-radius: var(--ficha-radius);
+  padding: 1rem;
+  background: var(--ficha-bg);
+}
+
+.ficha-file-path {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8125rem;
+  color: var(--text-1);
+  word-break: break-all;
+}
+
+.ficha-file-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-block-start: 0.75rem;
+  font-size: 0.75rem;
+  color: var(--text-2);
+}
+
+.ficha-file-meta code {
+  font-family: ui-monospace, monospace;
+  background: var(--surface-2);
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+}
+
+.ficha-file-note {
+  margin-block-start: 0.75rem;
+  font-size: 0.75rem;
+  color: var(--text-3);
+  line-height: 1.4;
+}
+
+/* Relations */
+.ficha-relations {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ficha-relation-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ficha-relation-verb {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-2);
+  text-transform: lowercase;
+}
+
+.ficha-relation-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+/* Technical section */
+.ficha-tech {
+  border: 1px solid var(--ficha-border);
+  border-radius: var(--ficha-radius);
+  overflow: hidden;
+}
+
+.ficha-tech-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: none;
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: start;
+}
+
+.ficha-tech-toggle:hover {
+  background: var(--surface-3, oklch(0.3 0 0));
+}
+
+.ficha-tech-toggle svg {
+  transition: transform 0.2s;
+}
+
+.ficha-tech[open] .ficha-tech-toggle svg {
+  transform: rotate(90deg);
+}
+
+.ficha-tech-content {
+  padding: 1rem;
+  border-block-start: 1px solid var(--ficha-border);
+}
+
+.ficha-tech-tabs {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  margin-block-end: 1rem;
+}
+
+.ficha-tech-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ficha-tech-tabs button {
+  flex-shrink: 0;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-block-end: 2px solid transparent;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ficha-tech-tabs button[aria-selected='true'] {
+  color: var(--accent);
+  border-block-end-color: var(--accent);
+}
+
+.ficha-tech-tabs button:hover:not([aria-selected='true']) {
+  color: var(--text-1);
+}
+
+.ficha-tech-panel {
+  display: none;
+}
+
+.ficha-tech-panel[data-active] {
+  display: block;
+}
+
+.ficha-tech-panel pre {
+  margin: 0;
+  padding: 1rem;
+  background: var(--surface-1);
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.ficha-tech-panel code {
+  font-family: ui-monospace, monospace;
+}
+
+/* Fichero (raw view) */
+.ficha-fichero {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 1rem;
+  background: var(--surface-1);
+  border-radius: var(--ficha-radius);
+  border: 1px solid var(--ficha-border);
+}
+
+/* Empty states */
+.ficha-empty {
+  font-size: 0.875rem;
+  color: var(--text-3);
+  font-style: italic;
+}
+
+/* Utilities */
+.ficha-hidden {
+  display: none;
+}
+
+.ficha-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

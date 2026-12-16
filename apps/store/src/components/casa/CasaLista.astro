@@ -1,0 +1,158 @@
+---
+/** The shared toolbar filters the same Carta V1 deck and its list rows. */
+import type { ComponentProps } from 'astro/types';
+import type Icon from '../chrome/Icon.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import ListHead from '../chrome/ListHead.astro';
+import CasaCartaV1 from './CasaCartaV1.astro';
+import type { Grupo } from './casa-lista';
+import type { AgenteCartaInput } from './carta-persona';
+import type { Tono } from './tonos';
+
+export interface Chip {
+  readonly label: string;
+  /** A colour by meaning; none: a plain chip. */
+  readonly tono?: Tono | undefined;
+}
+
+export interface CasaItem {
+  readonly id: string;
+  /** Its own page or address; none: the card points at itself. */
+  readonly href?: string | undefined;
+  readonly kind: string;
+  readonly name: string;
+  readonly icon: ComponentProps<typeof Icon>['name'];
+  /** Its own photo; none: the generated scene. */
+  readonly image?: { readonly src: string; readonly alt: string } | undefined;
+  readonly fact: string;
+  readonly text?: string | undefined;
+  /** Over the picture: its state. */
+  readonly mark?: Chip | undefined;
+  /** At the foot. */
+  readonly chips: readonly Chip[];
+  /** One entry per filter group: its values, space-separated. */
+  readonly f: Readonly<Record<string, string>>;
+  /** What the column head orders by (state is the mark's word unless given). */
+  readonly sort?: Readonly<Record<string, string | number>>;
+  /** An agent of the community: its carta is the people's (carta-persona.ts), not a thing's. */
+  readonly agente?: Omit<AgenteCartaInput, 'id' | 'nombre'> | undefined;
+}
+
+export interface Cifra {
+  /** Not drawn as a figure any more; kept so a figure's filter is still offered in the fold. */
+  readonly n: string | number;
+  readonly label: string;
+  /** The figure filters by this group's value when pressed. */
+  readonly filtro?: { readonly grupo: string; readonly valor: string } | undefined;
+}
+
+interface Props {
+  id: string;
+  items: readonly CasaItem[];
+  grupos: readonly Grupo[];
+  cifras?: readonly Cifra[];
+  placeholder: string;
+  /** What a card is called, plural («servicios y piezas»). */
+  cosas: string;
+  /** The third column's name: what the card's fact says. */
+  dato: string;
+}
+
+const { id, items, grupos, cifras = [], placeholder, cosas, dato } = Astro.props;
+const conMarca = items.some((item) => item.mark !== undefined);
+const listId = `casa-${id}`;
+const columns = [
+  { key: 'name', label: 'Nombre', alphabetical: true },
+  { key: 'kind', label: 'Qué es' },
+  { key: 'fact', label: dato, numeric: items.some((item) => typeof item.sort?.['fact'] === 'number') },
+  {
+    key: 'state',
+    label: conMarca ? 'Estado' : 'Detalle',
+    numeric: items.some((item) => typeof item.sort?.['state'] === 'number'),
+  },
+];
+// Some figures (e.g. verified missions) supply a facet not in the room's groups.
+// Keep their own group so they intersect rather than broaden unrelated choices.
+const token = (group: string, value: string) => `${group}:${value}`;
+const groups = new Map(
+  grupos.map((g) => [g.id, {
+    label: g.label,
+    options: g.opciones.map((o) => ({ id: token(g.id, o.valor), label: o.label })),
+  }]),
+);
+for (const { filtro, label } of cifras) {
+  if (!filtro) continue;
+  const { grupo, valor } = filtro;
+  const group = groups.get(grupo) ?? { label: cosas, options: [] };
+  const option = token(grupo, valor);
+  if (!group.options.some((o) => o.id === option)) group.options.push({ id: option, label });
+  groups.set(grupo, group);
+}
+---
+
+<div class="casa-lista" data-casa-filtro={id} data-list-scope>
+  <ListToolbar
+    locale="es"
+    listId={listId}
+    metric={listId}
+    search={{ id: `${id}-q`, label: `Buscar ${cosas}`, placeholder, words: true, selector: '[data-casa-fila]' }}
+    groups={items.length ? [...groups.values()].filter((group) => group.options.length > 0) : []}
+    columns={columns}
+  />
+
+  <ListHead
+    rows={`#${listId}`}
+    label="Columnas"
+    sortBy="Ordenar por {c}"
+    metric={`casa-${id}-sort`}
+    template="minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.4fr)"
+    columns={columns}
+  />
+  <div class="rejilla casa-rejilla-lista" id={listId} data-casa-rejilla>
+    {
+      items.map((item) => {
+        const filters = Object.entries(item.f).flatMap(([group, values]) =>
+          values.split(/\s+/).filter(Boolean).map((value) => token(group, value)),
+        );
+        return (
+          <CasaCartaV1
+            item={item}
+            lista={id}
+            dato={dato}
+            cosas={cosas}
+            destino={`#${listId}`}
+            filters={filters.join(' ')}
+          />
+        );
+      })
+    }
+  </div>
+  <p class="vacio casa-vacio" data-casa-vacio data-list-empty={items.length ? listId : undefined} hidden={items.length > 0}>
+    {items.length > 0 ? 'Nada coincide con lo que buscas.' : `Esta comunidad aún no ha apuntado ${cosas}.`}
+  </p>
+</div>
+
+<style>
+  .casa-lista {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+  }
+
+  .casa-vacio[hidden] {
+    display: none;
+  }
+  .casa-rejilla-lista > :global([hidden]) {
+    display: none;
+  }
+  /* The head stands only over the rows. */
+  :global(.casa-lista .lista-cabecera:not(:has(~ [data-view='list']))) {
+    display: none;
+  }
+  /* The rows themselves (name, what it is, its fact, its state) are drawn by CasaCartaV1.astro. */
+  :global(.casa-rejilla-lista[data-view='list']) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--linea);
+  }
+</style>

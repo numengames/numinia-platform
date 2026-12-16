@@ -1,0 +1,58 @@
+---
+/**
+ * «Añadir un animal» to a community's pets: a button and its form. What is written
+ * goes to the community's own file on this machine, never to the cloud.
+ */
+import type { Community } from '../../lib/communities';
+import { hoyIso } from '../../lib/inventario';
+import Icon from '../chrome/Icon.astro';
+
+interface Props {
+  community: Community;
+}
+
+const { community } = Astro.props;
+const hoy = hoyIso();
+---
+
+<div class="casa-alta">
+  <button type="button" class="btn btn-primario" data-inv-abre="casa-alta-mascota" data-metric="casa-mascotas-anadir">
+    <Icon name="plus" size={18} />Añadir un animal
+  </button>
+  <p class="casa-nota">Se guarda en este ordenador, en las mascotas de {community.name}. No sube a ninguna nube.</p>
+</div>
+
+<dialog id="casa-alta-mascota" class="casa-dialogo" aria-labelledby="casa-alta-mascota-t">
+  <form data-inv="animal" data-inv-va="nuevo" class="casa-form" novalidate>
+    <input type="hidden" name="comunidad" value={community.id} />
+    <h2 id="casa-alta-mascota-t">Un animal nuevo</h2>
+    <div class="casa-campos">
+      <label class="ancho">Nombre <input name="n" required maxlength="80" placeholder="Ratón H, Luna…" /></label>
+      <label>Especie <input name="especie" maxlength="60" placeholder="Ratón, gato, perro…" /></label>
+      <label>Grupo <input name="grupo" maxlength="80" placeholder="Camada 2026, jaula grande…" /></label>
+      <label>Color <input name="color" maxlength="80" /></label>
+      <label>Sexo
+        <select name="sexo">
+          <option value="sin-saber">Sin saber</option>
+          <option value="macho">Macho</option>
+          <option value="hembra">Hembra</option>
+          <option value="dudoso">Dudoso</option>
+        </select>
+      </label>
+      <label>Seguridad (%) <input name="seguridad" type="number" min="0" max="100" step="5" /></label>
+      <label>Nació el <input name="nacimiento" type="date" max={hoy} /></label>
+      <label class="ancho">Nota <textarea name="nota" rows="2" maxlength="1000"></textarea></label>
+    </div>
+    <p class="casa-nota">Sus cuidados, sus revisiones y sus papeles se añaden después, en su propia página. Las fotos me las pasas y las pongo.</p>
+    <p class="casa-fallo" role="alert" data-inv-fallo hidden></p>
+    <div class="casa-acciones">
+      <button type="button" class="btn btn-fantasma" data-inv-cierra>Cancelar</button>
+      <button type="submit" class="btn btn-primario">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { cablearFormularios } from './casa-escribir';
+  cablearFormularios();
+</script>

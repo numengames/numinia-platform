@@ -1,0 +1,206 @@
+---
+/**
+ * Carta V1 of a thing of a home (or of an agent): reuses `CartaBaraja` (which uses `RibeteCarta`) without touching it
+ * and only gives it real data (carta-casa.ts, carta-persona.ts). The same carta in every room of the home that is a
+ * list (software, inventory, keys, missions, decisions, papers, library, animals, vehicles, the agents) and on the
+ * shelves of the archive and the rooms of the cover. Around the carta, what the previous card gave and the carta does
+ * not hold: the state as a chip over the drawing (its help is the platform's one tooltip, baraja-ayuda.ts: no design
+ * and no animation of its own) and, in the list view, the row with the same columns as ListHead. A picture of its own
+ * (an agent's portrait) goes into the drawing of the front. The name and the centre lead where the card led.
+ * The width and the height (63 × 88 mm) are CartaBaraja's.
+ */
+import CartaBaraja from '../lap/admin/CartaBaraja.astro';
+import { cartaDeCasa, type CasaCartaItem } from './carta-casa';
+
+interface Props {
+  item: CasaCartaItem;
+  /** The list's id. */
+  lista: string;
+  /** The column's name for the fact. */
+  dato: string;
+  /** What the list holds, plural. */
+  cosas: string;
+  /** Where the card leads when the thing has no page of its own (the list itself). */
+  destino?: string | undefined;
+  /** Group-qualified options for the shared list toolbar, absent outside a list. */
+  filters?: string;
+}
+
+const { item, lista, dato, cosas, destino, filters } = Astro.props;
+const { carta, href, meta, fila, esAgente } = cartaDeCasa(item, { lista, dato, cosas });
+const va = href ?? destino ?? `#casa-${lista}`;
+const notas = item.chips;
+---
+
+<div class="casa-v1" data-casa-item data-casa-carta data-casa-href={href}
+  data-filters={filters} data-search-text={meta['data-busca']} data-agente={esAgente ? '' : undefined} {...meta}>
+  <CartaBaraja carta={carta} />
+  {
+    item.image && (
+      <span class="cv-portada" aria-hidden="true">
+        <img src={item.image.src} alt="" loading="lazy" decoding="async" />
+      </span>
+    )
+  }
+  {
+    item.mark && (
+      <span class="cv-estado">
+        <span class="casa-chip" data-tono={item.mark.tono} tabindex="0" data-bj-ayuda={`Estado: ${item.mark.label}`}>
+          {item.mark.label}
+        </span>
+      </span>
+    )
+  }
+  <a class="cv-fila" href={va} data-casa-fila>
+    <b data-f="name">{fila.name}</b>
+    <span data-f="kind">{fila.kind}</span>
+    <span data-f="fact">{fila.fact}</span>
+    <span data-f="state" class="cv-fila-estado">
+      {item.mark && <span class="casa-chip" data-tono={item.mark.tono}>{item.mark.label}</span>}
+      {notas.map((c) => <span class:list={['casa-chip', { liso: c.tono === undefined }]} data-tono={c.tono}>{c.label}</span>)}
+    </span>
+  </a>
+</div>
+
+<style is:global>
+  .casa-v1 {
+    position: relative;
+    width: 63mm;
+    max-width: 100%;
+    margin-inline: auto;
+    min-width: 0;
+  }
+  .casa-v1[hidden] {
+    display: none;
+  }
+  .casa-v1 .cv-fila,
+  .casa-v1 .cv-portada {
+    display: none;
+  }
+  /* Nothing on these cards is underlined, at rest, under the pointer or with focus (the focus ring stays). */
+  .casa-v1,
+  .casa-v1 *,
+  .casa-v1 *:hover,
+  .casa-v1 *:focus,
+  .casa-v1 *:focus-visible,
+  .casa-v1 *::before,
+  .casa-v1 *::after {
+    text-decoration: none !important;
+  }
+  /* The picture of its own goes into the drawing of the front (moved there by the script below); the collection
+     number is not a fact of a thing of the home. */
+  .casa-v1[data-portada] .bj-anverso .bj-arte > .cv-portada {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .casa-v1[data-portada] .bj-anverso .bj-arte > .cv-portada > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .casa-v1[data-portada] .bj-anverso .bj-arte > .bj-dibujo {
+    visibility: hidden;
+  }
+  .casa-v1 .bj-anverso .bj-num {
+    display: none;
+  }
+  /* The state's chip, over the drawing; the back says it in its own words. */
+  .casa-v1 .cv-estado {
+    position: absolute;
+    top: 13mm;
+    left: 5mm;
+    z-index: 5;
+    max-width: calc(100% - 10mm);
+  }
+  .casa-v1:has([data-bj-cara='reverso']) .cv-estado {
+    visibility: hidden;
+  }
+  .casa-v1 .cv-estado .casa-chip {
+    background: var(--fondo);
+    min-height: 24px;
+    cursor: help;
+    max-width: 100%;
+  }
+
+  /* The list: one row per thing with the columns of ListHead (name, what it is, its fact, its state); the carta hides. */
+  .casa-rejilla-lista[data-view='list'] .casa-v1 {
+    width: auto;
+    max-width: none;
+    margin: 0;
+  }
+  .casa-rejilla-lista[data-view='list'] .casa-v1 .bj-carta,
+  .casa-rejilla-lista[data-view='list'] .casa-v1 .cv-estado {
+    display: none;
+  }
+  .casa-rejilla-lista[data-view='list'] .casa-v1 .cv-fila {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.4fr);
+    align-items: center;
+    gap: var(--s4);
+    min-height: 56px;
+    padding: var(--s2) var(--s3);
+    color: inherit;
+    border-bottom: 1px solid var(--linea);
+  }
+  .casa-rejilla-lista[data-view='list'] .casa-v1 .cv-fila:hover {
+    background: color-mix(in srgb, var(--enlace) 7%, transparent);
+  }
+  .casa-v1 .cv-fila > b {
+    font-weight: 600;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .casa-v1 .cv-fila > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--texto-2);
+  }
+  .casa-v1 .cv-fila-estado {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  @media (max-width: 767px) {
+    .casa-rejilla-lista[data-view='list'] .casa-v1 .cv-fila {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+      padding: var(--s3) var(--s2);
+    }
+    .casa-rejilla-lista[data-view='list'] .casa-v1 .cv-fila > [data-f='kind'] {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  /* The picture of its own goes into the drawing of the front face (it turns with the carta). */
+  const montar = (): void => {
+    for (const root of document.querySelectorAll<HTMLElement>('[data-casa-carta]:not([data-portada])')) {
+      const arte = root.querySelector('.bj-anverso .bj-arte');
+      const portada = root.querySelector(':scope > .cv-portada');
+      if (!arte || !portada) continue;
+      arte.prepend(portada);
+      root.setAttribute('data-portada', '');
+    }
+  };
+  montar();
+  /* The name of the carta is a button of CartaBaraja (it opens the catalog's sheet): here it opens the thing, only when
+     it has a page of its own (before, a card without one led nowhere). */
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!(t instanceof Element) || t.closest('[data-bj-girar]')) return;
+    const dest = t.closest<HTMLElement>('[data-cat-abrir]');
+    const raiz = dest?.closest<HTMLElement>('[data-casa-carta]');
+    if (!dest || !raiz || dest.closest('[data-catalogo-componentes]')) return;
+    e.preventDefault();
+    const href = raiz.dataset.casaHref ?? raiz.querySelector<HTMLAnchorElement>('[data-casa-fila]')?.getAttribute('href');
+    if (!href) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) window.open(href, '_blank', 'noopener');
+    else window.location.assign(href);
+  });
+</script>

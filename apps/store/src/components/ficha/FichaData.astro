@@ -1,0 +1,60 @@
+---
+/**
+ * FichaData.astro — data section with common and type-specific rows.
+ */
+import type { CommonDataRow } from '../../lib/ficha';
+
+interface Props {
+  /** Common data rows. */
+  readonly commonRows: readonly CommonDataRow[];
+  /** Type-specific data rows. */
+  readonly ownRows: readonly CommonDataRow[];
+  /** Section title. */
+  readonly title: string;
+  /** Label for common section. */
+  readonly commonLabel: string;
+  /** Label for type-specific section. */
+  readonly ownLabel: string;
+}
+
+const { commonRows, ownRows, title, commonLabel, ownLabel } = Astro.props;
+
+const hasOwnRows = ownRows.length > 0;
+---
+
+<section class="ficha-section ficha-data-section" aria-labelledby="ficha-data-title">
+  <h2 id="ficha-data-title" class="ficha-section-title">{title}</h2>
+
+  <div class="ficha-data">
+    <h3 class="ficha-section-title" style="font-size: 0.75rem;">{commonLabel}</h3>
+    <dl>
+      {commonRows.map((row) => (
+        <>
+          <dt>{row.label}</dt>
+          <dd>
+            {row.value}
+            {row.badge && (
+              <span class:list={['badge', `badge--${row.badge}`]}>
+                {row.badge === 'verified' ? '✓' : row.badge === 'pending' ? '…' : ''}
+              </span>
+            )}
+          </dd>
+        </>
+      ))}
+    </dl>
+  </div>
+
+  {hasOwnRows && (
+    <div class="ficha-data" style="margin-block-start: 1rem;">
+      <h3 class="ficha-section-title" style="font-size: 0.75rem;">{ownLabel}</h3>
+      <dl>
+        {ownRows.map((row) => (
+          <>
+            <dt>{row.label}</dt>
+            <dd>{row.value}</dd>
+          </>
+        ))}
+      </dl>
+    </div>
+  )}
+</section>

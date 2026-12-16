@@ -33,6 +33,20 @@ const EVENT_PROP_SPECS = {
   session_zero_start: { required: [], optional: [] },
   /** A Session Zero seal was earned. */
   seal_earned: { required: ['sealId'], optional: [] },
+  /** A ficha (data sheet) was opened at level 3 depth. */
+  ficha_view: { required: ['family', 'entityId'], optional: ['type'] },
+  /** User toggled between Ficha (formatted) and Fichero (raw) tabs. */
+  ficha_tab_toggle: { required: ['tab'], optional: ['family'] },
+  /** User clicked back from a ficha (Volver or Esc). */
+  ficha_back: { required: [], optional: ['family'] },
+  /** User copied the ficha link. */
+  ficha_copy_link: { required: ['entityId'], optional: [] },
+  /** User expanded the Technical & code section in a ficha. */
+  ficha_tech_expand: { required: [], optional: ['tab'] },
+  /** User switched tabs in the Technical & code section. */
+  ficha_tech_tab: { required: ['tab'], optional: [] },
+  /** User viewed a relation card within a ficha. */
+  ficha_relation_click: { required: ['verb', 'targetId'], optional: [] },
 } as const satisfies Record<string, PropSpec>;
 
 export type AnalyticsEventName = keyof typeof EVENT_PROP_SPECS;

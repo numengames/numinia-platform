@@ -1,0 +1,117 @@
+---
+/**
+ * FichaHeader.astro — preview, chips, name, summary, and actions.
+ */
+interface Props {
+  /** Entity name. */
+  readonly name: string;
+  /** Summary phrase (7-14 words). */
+  readonly summary?: string | undefined;
+  /** Family label (e.g. "Lugar"). */
+  readonly familyLabel: string;
+  /** Type label (e.g. "Casa"). */
+  readonly typeLabel?: string | undefined;
+  /** Entity status. */
+  readonly status?: string | undefined;
+  /** Repository URL. */
+  readonly repoUrl?: string | undefined;
+  /** Label for "View in repo". */
+  readonly viewInRepoLabel: string;
+  /** Label for "Copy link". */
+  readonly copyLinkLabel: string;
+  /** Label for "Link copied". */
+  readonly linkCopiedLabel: string;
+  /** Label for "Propose change". */
+  readonly proposeChangeLabel: string;
+  /** Data-metric prefix. */
+  readonly metricPrefix?: string | undefined;
+}
+
+const {
+  name,
+  summary,
+  familyLabel,
+  typeLabel,
+  status,
+  repoUrl,
+  viewInRepoLabel,
+  copyLinkLabel,
+  linkCopiedLabel,
+  metricPrefix = 'ficha',
+} = Astro.props;
+---
+
+<header class="ficha-header">
+  <div class="ficha-preview">
+    <slot name="preview">
+      <span class="ficha-preview-placeholder" aria-hidden="true">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+          <rect width="48" height="48" rx="8" fill="currentColor" opacity="0.1"/>
+          <path d="M24 16v16M16 24h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.3"/>
+        </svg>
+      </span>
+    </slot>
+  </div>
+
+  <div class="ficha-chips">
+    <span class="ficha-chip ficha-chip--family">{familyLabel}</span>
+    {typeLabel && <span class="ficha-chip">{typeLabel}</span>}
+    {status && <span class="ficha-chip ficha-chip--status">{status}</span>}
+  </div>
+
+  <h1 class="ficha-title">{name}</h1>
+
+  {summary && <p class="ficha-phrase">{summary}</p>}
+
+  <div class="ficha-actions">
+    {repoUrl && (
+      <a
+        href={repoUrl}
+        target="_blank"
+        rel="noopener"
+        data-metric={`${metricPrefix}-view-repo`}
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M6 10L10 6M10 6H6M10 6V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        {viewInRepoLabel}
+      </a>
+    )}
+    <button
+      type="button"
+      class="ficha-copy-link"
+      data-label={copyLinkLabel}
+      data-copied-label={linkCopiedLabel}
+      data-metric={`${metricPrefix}-copy-link`}
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M10.5 5.5V4.5C10.5 3.67 9.83 3 9 3H4.5C3.67 3 3 3.67 3 4.5V9C3 9.83 3.67 10.5 4.5 10.5H5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+      </svg>
+      <span class="ficha-copy-link-text">{copyLinkLabel}</span>
+    </button>
+  </div>
+</header>
+
+<script>
+  // Copy link handler
+  const copyButtons = document.querySelectorAll<HTMLButtonElement>('.ficha-copy-link');
+  copyButtons.forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        const textEl = btn.querySelector('.ficha-copy-link-text');
+        const original = btn.dataset.label;
+        const copied = btn.dataset.copiedLabel;
+        if (textEl && copied) {
+          textEl.textContent = copied;
+          setTimeout(() => {
+            textEl.textContent = original ?? '';
+          }, 2000);
+        }
+      } catch {
+        // Clipboard API not available
+      }
+    });
+  });
+</script>

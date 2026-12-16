@@ -1,0 +1,59 @@
+---
+/**
+ * «Añadir un vehículo» to a community: a button and its form. Its inspection and its
+ * insurance become renewals that fall in the calendar. What is written goes to the
+ * community's own file on this machine, never to the cloud.
+ */
+import type { Community } from '../../lib/communities';
+import { TIPO } from '../../lib/vehiculos';
+import Icon from '../chrome/Icon.astro';
+
+interface Props {
+  community: Community;
+}
+
+const { community } = Astro.props;
+---
+
+<div class="casa-alta">
+  <button type="button" class="btn btn-primario" data-inv-abre="casa-alta-vehiculo" data-metric="casa-vehiculos-anadir">
+    <Icon name="plus" size={18} />Añadir un vehículo
+  </button>
+  <p class="casa-nota">Se guarda en este ordenador, en los vehículos de {community.name}. No sube a ninguna nube.</p>
+</div>
+
+<dialog id="casa-alta-vehiculo" class="casa-dialogo" aria-labelledby="casa-alta-vehiculo-t">
+  <form data-inv="vehiculo" data-inv-va="nuevo" class="casa-form" novalidate>
+    <input type="hidden" name="comunidad" value={community.id} />
+    <h2 id="casa-alta-vehiculo-t">Un vehículo nuevo</h2>
+    <div class="casa-campos">
+      <label class="ancho">Nombre <input name="n" required maxlength="80" placeholder="El coche, la moto de…" /></label>
+      <label>Tipo
+        <select name="tipo">
+          {Object.entries(TIPO).map(([v, l]) => <option value={v}>{l}</option>)}
+        </select>
+      </label>
+      <label>Marca <input name="marca" maxlength="60" /></label>
+      <label>Modelo <input name="modelo" maxlength="80" /></label>
+      <label>Matrícula <input name="matricula" maxlength="20" autocomplete="off" /></label>
+      <label>Año <input name="año" type="number" min="1900" max="2100" /></label>
+      <label>Combustible <input name="combustible" maxlength="40" placeholder="Gasolina, diésel, eléctrico…" /></label>
+      <label>Kilómetros hoy <input name="km" type="number" min="0" step="1" /></label>
+      <label>Próxima ITV <input name="itv" type="date" /></label>
+      <label>El seguro vence <input name="seguro" type="date" /></label>
+      <label>Aseguradora <input name="compania" maxlength="80" /></label>
+      <label class="ancho">Nota <textarea name="nota" rows="2" maxlength="1000"></textarea></label>
+    </div>
+    <p class="casa-nota">Las revisiones (aceite, ruedas…), los papeles y las fotos se añaden después, en su propia página.</p>
+    <p class="casa-fallo" role="alert" data-inv-fallo hidden></p>
+    <div class="casa-acciones">
+      <button type="button" class="btn btn-fantasma" data-inv-cierra>Cancelar</button>
+      <button type="submit" class="btn btn-primario">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { cablearFormularios } from './casa-escribir';
+  cablearFormularios();
+</script>

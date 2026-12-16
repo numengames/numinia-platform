@@ -1,0 +1,42 @@
+---
+/**
+ * FichaEpistemic.astro — "What you learn from it" section.
+ * epistemic is a plain string in the Ficha domain type.
+ */
+interface Props {
+  /** Epistemic content (what you learn). */
+  readonly epistemic: string;
+  /** Section title. */
+  readonly title: string;
+  /** Section hint. */
+  readonly hint: string;
+  /** Label when empty. */
+  readonly emptyLabel: string;
+}
+
+const { epistemic, title, hint, emptyLabel } = Astro.props;
+
+const hasContent = epistemic.trim().length > 0;
+---
+
+<section class="ficha-section ficha-epistemic" aria-labelledby="ficha-epistemic-title">
+  <h2 id="ficha-epistemic-title" class="ficha-section-title">
+    {title}
+    <span class="ficha-section-hint">{hint}</span>
+  </h2>
+
+  {hasContent ? (
+    <p class="ficha-text">{epistemic}</p>
+  ) : (
+    <p class="ficha-empty">{emptyLabel}</p>
+  )}
+</section>
+
+<style>
+  .ficha-text {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--text-1);
+    margin: 0;
+  }
+</style>

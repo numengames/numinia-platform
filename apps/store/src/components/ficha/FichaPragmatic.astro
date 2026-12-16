@@ -1,0 +1,60 @@
+---
+/**
+ * FichaPragmatic.astro — "What you can do with it" and audience section.
+ * pragmatic is a plain string; audience is string[] in the Ficha domain type.
+ */
+interface Props {
+  /** Pragmatic content (what you can do). */
+  readonly pragmatic: string;
+  /** Audience items (for whom). */
+  readonly audience: readonly string[];
+  /** Section title. */
+  readonly title: string;
+  /** Section hint. */
+  readonly hint: string;
+  /** Label for audience. */
+  readonly audienceLabel: string;
+  /** Label when empty. */
+  readonly emptyLabel: string;
+}
+
+const { pragmatic, audience, title, hint, audienceLabel, emptyLabel } = Astro.props;
+
+const hasPragmatic = pragmatic.trim().length > 0;
+const hasAudience = audience.length > 0;
+---
+
+<section class="ficha-section ficha-pragmatic" aria-labelledby="ficha-pragmatic-title">
+  <h2 id="ficha-pragmatic-title" class="ficha-section-title">
+    {title}
+    <span class="ficha-section-hint">{hint}</span>
+  </h2>
+
+  {hasPragmatic ? (
+    <p class="ficha-text">{pragmatic}</p>
+  ) : (
+    <p class="ficha-empty">{emptyLabel}</p>
+  )}
+
+  {hasAudience && (
+    <>
+      <h3 class="ficha-section-title" style="margin-block-start: 1rem;">
+        {audienceLabel}
+      </h3>
+      <ul class="ficha-bullets">
+        {audience.map((item) => (
+          <li>{item}</li>
+        ))}
+      </ul>
+    </>
+  )}
+</section>
+
+<style>
+  .ficha-text {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--text-1);
+    margin: 0;
+  }
+</style>

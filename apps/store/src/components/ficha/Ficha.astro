@@ -1,0 +1,268 @@
+---
+/**
+ * Ficha.astro — the universal third-level data sheet.
+ *
+ * Renders any entity from the eight families using the Ficha domain type.
+ * Has slots for: preview, type-specific block, relations (level 2 cards).
+ * Sub-components: FichaCrumbs, FichaHeader, FichaData, FichaFile, FichaTech.
+ *
+ * Usage:
+ *   <Ficha ficha={entity} locale="es" listUrl="/mundos">
+ *     <div slot="preview">...</div>
+ *     <div slot="type-block">...</div>
+ *   </Ficha>
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import type { Ficha as FichaType, FichaPersona } from '@numinia/domain';
+import { FICHA_UI, fillFicha } from '../../i18n/ficha';
+import {
+  familyName,
+  buildCommonRows,
+  buildOwnRows,
+  groupRelations,
+  hasEpistemic,
+  hasPragmatic,
+  hasRelations,
+  hasFile,
+} from '../../lib/ficha';
+
+import FichaCrumbs from './FichaCrumbs.astro';
+import FichaHeader from './FichaHeader.astro';
+import FichaEpistemic from './FichaEpistemic.astro';
+import FichaPragmatic from './FichaPragmatic.astro';
+import FichaData from './FichaData.astro';
+import FichaFileSection from './FichaFileSection.astro';
+import FichaRelations from './FichaRelations.astro';
+import FichaTech from './FichaTech.astro';
+
+import '../../styles/ficha.css';
+
+interface Props {
+  /** The ficha data. */
+  readonly ficha: FichaType | FichaPersona;
+  /** Current locale. */
+  readonly locale: SupportedLocale;
+  /** URL to go back to (the list view). */
+  readonly listUrl: string;
+  /** Label for the list (e.g. "Mundos", "Casas"). */
+  readonly listLabel?: string | undefined;
+  /** Whether to show the Ficha/Fichero toggle. If true and rawText is provided, enables toggle. */
+  readonly showFicheroToggle?: boolean | undefined;
+  /** Raw text content for the Fichero view. */
+  readonly rawText?: string | undefined;
+  /** Type-specific label (e.g. "Casa", "Mundo"). */
+  readonly typeLabel?: string | undefined;
+  /** Repository URL for "View in repo" action. */
+  readonly repoUrl?: string | undefined;
+  /** Data-metric prefix for analytics. */
+  readonly metricPrefix?: string | undefined;
+  /** Class name for the container. */
+  readonly class?: string | undefined;
+}
+
+const {
+  ficha,
+  locale,
+  listUrl,
+  listLabel,
+  showFicheroToggle = false,
+  rawText,
+  typeLabel,
+  repoUrl,
+  metricPrefix = 'ficha',
+  class: className,
+} = Astro.props;
+
+const ui = FICHA_UI[locale];
+const family = familyName(ficha.family, locale);
+const name = ficha.name;
+const summary = ficha.summary;
+
+// Build data rows
+const commonRows = buildCommonRows(ficha, locale, {
+  identifier: ui.identifier,
+  alsoKnown: ui.alsoKnown,
+  version: ui.version,
+  updated: ui.updated,
+  licence: ui.licence,
+  holder: ui.holder,
+  permission: ui.permission,
+  permissionVerified: ui.permissionVerified,
+  permissionPending: ui.permissionPending,
+  authorship: ui.authorship,
+  owner: ui.owner,
+  digitalSource: ui.digitalSource,
+  digitalSourceHuman: ui.digitalSourceHuman,
+  digitalSourceAiAssisted: ui.digitalSourceAiAssisted,
+  digitalSourceAiGenerated: ui.digitalSourceAiGenerated,
+});
+const ownRows = buildOwnRows(ficha.ownRows, locale);
+
+// Group relations by verb
+const relationGroups = groupRelations(ficha.relations, locale);
+
+// Flags
+const showEpistemic = hasEpistemic(ficha);
+const showPragmatic = hasPragmatic(ficha);
+const showRelations = hasRelations(ficha);
+const showFile = hasFile(ficha);
+
+// Tech section: properties JSON
+const techProperties = JSON.stringify(ficha, null, 2);
+---
+
+<article
+  class:list={['ficha', className]}
+  data-family={ficha.family}
+  data-entity-id={ficha.id}
+  data-metric={`${metricPrefix}-view`}
+>
+  <FichaCrumbs
+    listUrl={listUrl}
+    listLabel={listLabel ?? ui.list}
+    backLabel={ui.back}
+    escHint={ui.escHint}
+    showFicheroToggle={showFicheroToggle}
+    fichaTabLabel={ui.fichaTab}
+    ficheroTabLabel={ui.ficheroTab}
+    metricPrefix={metricPrefix}
+  />
+
+  <div class="ficha-content" data-tab="ficha">
+    <FichaHeader
+      name={name}
+      summary={summary}
+      familyLabel={family}
+      typeLabel={typeLabel}
+      status={ficha.status}
+      repoUrl={repoUrl}
+      viewInRepoLabel={ui.viewInRepo}
+      copyLinkLabel={ui.copyLink}
+      linkCopiedLabel={ui.linkCopied}
+      proposeChangeLabel={ui.proposeChange}
+      metricPrefix={metricPrefix}
+    >
+      <slot name="preview" slot="preview" />
+    </FichaHeader>
+
+    <main class="ficha-main">
+      {showEpistemic && (
+        <FichaEpistemic
+          epistemic={ficha.epistemic}
+          title={ui.epistemicTitle}
+          hint={ui.epistemicHint}
+          emptyLabel={ui.noEpistemic}
+        />
+      )}
+
+      {showPragmatic && (
+        <FichaPragmatic
+          pragmatic={ficha.pragmatic}
+          audience={ficha.audience}
+          title={ui.pragmaticTitle}
+          hint={ui.pragmaticHint}
+          audienceLabel={ui.audienceLabel}
+          emptyLabel={ui.noPragmatic}
+        />
+      )}
+
+      <slot name="type-block" />
+
+      <FichaData
+        commonRows={commonRows}
+        ownRows={ownRows}
+        title={ui.dataTitle}
+        commonLabel={ui.dataCommon}
+        ownLabel={fillFicha(ui.dataOwn, { type: typeLabel ?? family })}
+      />
+
+      {showFile && ficha.file && (
+        <FichaFileSection
+          file={ficha.file}
+          title={ui.fileTitle}
+          versionLabel={ui.versionPinned}
+          fingerprintLabel={ui.fingerprint}
+          note={ui.fileNote}
+        />
+      )}
+
+      {showRelations && (
+        <FichaRelations
+          relationGroups={relationGroups}
+          title={ui.relationsTitle}
+          hint={ui.relationsHint}
+          emptyLabel={ui.noRelations}
+        >
+          <slot name="relations" />
+        </FichaRelations>
+      )}
+
+      <FichaTech
+        propertiesJson={techProperties}
+        title={ui.techTitle}
+        hint={ui.techHint}
+        collapsedLabel={ui.collapsed}
+        expandedLabel={ui.expanded}
+        tabPropertiesLabel={ui.techTabProperties}
+        tabFormsLabel={ui.techTabForms}
+        tabCodeLabel={ui.techTabCode}
+        tabHistoryLabel={ui.techTabHistory}
+        tabAiLabel={ui.techTabAi}
+        copyLabel={ui.copy}
+        openCodeLabel={ui.openCode}
+        metricPrefix={metricPrefix}
+      >
+        <slot name="tech-forms" slot="forms" />
+        <slot name="tech-code" slot="code" />
+        <slot name="tech-history" slot="history" />
+        <slot name="tech-ai" slot="ai" />
+      </FichaTech>
+    </main>
+  </div>
+
+  {showFicheroToggle && rawText && (
+    <div class="ficha-fichero ficha-hidden" data-tab="fichero">
+      <pre>{rawText}</pre>
+    </div>
+  )}
+</article>
+
+<script>
+  // Esc key handler: go back to list
+  document.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      const ficha = document.querySelector('.ficha');
+      const backLink = ficha?.querySelector<HTMLAnchorElement>('.ficha-crumbs a[href]');
+      if (backLink) {
+        e.preventDefault();
+        backLink.click();
+      }
+    }
+  });
+
+  // Tab toggle handler
+  const fichaTabButtons = document.querySelectorAll<HTMLButtonElement>('.ficha-tabs button');
+  fichaTabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      if (!tab) return;
+
+      // Update buttons
+      fichaTabButtons.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      btn.setAttribute('aria-pressed', 'true');
+
+      // Update content visibility
+      const ficha = btn.closest('.ficha');
+      const fichaContent = ficha?.querySelector('[data-tab="ficha"]');
+      const ficheroContent = ficha?.querySelector('[data-tab="fichero"]');
+      
+      if (tab === 'ficha') {
+        fichaContent?.classList.remove('ficha-hidden');
+        ficheroContent?.classList.add('ficha-hidden');
+      } else {
+        fichaContent?.classList.add('ficha-hidden');
+        ficheroContent?.classList.remove('ficha-hidden');
+      }
+    });
+  });
+</script>

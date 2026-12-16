@@ -1,0 +1,59 @@
+---
+/** One decision of a home, whole: what was decided, the context, what was set aside and what it cost. */
+import type { Community } from '../../lib/communities';
+import { txt } from '../../lib/house-data';
+import CasaPage from './CasaPage.astro';
+import { tonoEstado } from './tonos';
+
+interface Props {
+  community: Community;
+  decision: Record<string, unknown>;
+}
+
+const { community, decision: d } = Astro.props;
+const vals = Array.isArray(d['vals']) ? (d['vals'] as string[]) : [];
+---
+
+<CasaPage
+  community={community}
+  eyebrow="Archivo · Decisiones"
+  title={txt(d, 't')}
+  desc={txt(d, 'dec')}
+  back={{ href: `/es/communities/${community.id}/archivo/decisiones/`, label: 'Decisiones' }}
+>
+  <p class="casa-decision-datos">
+    <span class="casa-mono">{txt(d, 'id')} · {txt(d, 'area')} · {txt(d, 'fecha')}</span>
+    <span class="casa-chip" data-tono={tonoEstado(txt(d, 'estado'))}>{txt(d, 'estado')}</span>
+    {vals.map((v) => <span class="casa-chip liso">{v}</span>)}
+  </p>
+  <section class="casa-decision-texto">
+    <h2>Contexto</h2>
+    <p>{txt(d, 'ctx')}</p>
+    <h2>Lo que se descartó</h2>
+    <p>{txt(d, 'alt')}</p>
+    <h2>Lo que cuesta</h2>
+    <p>{txt(d, 'coste')}</p>
+  </section>
+</CasaPage>
+
+<style>
+  .casa-decision-datos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+    margin: 0;
+  }
+  .casa-decision-texto {
+    max-width: 68ch;
+  }
+  .casa-decision-texto h2 {
+    font-size: 1.1rem;
+    margin: var(--s5) 0 var(--s2);
+  }
+  .casa-decision-texto p {
+    color: var(--texto-2);
+    line-height: 1.6;
+    margin: 0;
+  }
+</style>

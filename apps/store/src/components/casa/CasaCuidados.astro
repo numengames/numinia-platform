@@ -1,0 +1,281 @@
+---
+/**
+ * A thing's care, renewals and papers, on its own page (the inventory's second
+ * level): each care with how often, the last time and the next one, marked when it
+ * is due; «Hecho» writes today's line in its history. Renewals (the warranty, an
+ * insurance, a filter that expires) by date. Its papers live in the archive and are
+ * listed here, each linking there. A member adds all of it from here, to the
+ * community's own file on this machine.
+ */
+import type { Community } from '../../lib/communities';
+import type { HouseRow } from '../../lib/house-data';
+import {
+  ESTADO_CUIDADO,
+  TIPOS_PAPEL,
+  cuidadosDe,
+  estadoFecha,
+  hoyIso,
+  proximaDe,
+  renovacionesDe,
+  tipoPapel,
+  type EstadoCuidado,
+  type Papel,
+} from '../../lib/inventario';
+import Icon from '../chrome/Icon.astro';
+import type { Tono } from './tonos';
+
+interface Props {
+  community: Community;
+  /** Its address in the inventory. */
+  objeto: string;
+  name: string;
+  /** The row its own fields live on. */
+  row: HouseRow;
+  papeles: readonly Papel[];
+  escribible: boolean;
+  /** Said when it has no care yet (what care means for this kind of thing). */
+  vacio?: string;
+}
+
+const {
+  community,
+  objeto,
+  name,
+  row,
+  papeles,
+  escribible,
+  vacio = 'Nada apuntado todavía. Una limpieza de la tela, la revisión de la caldera, deshollinar la chimenea: lo que pida, cada cuánto, y cae solo en el calendario.',
+} = Astro.props;
+const hoy = hoyIso();
+const archivo = `/es/communities/${community.id}/archivo/papeles/`;
+const TONO: Readonly<Record<EstadoCuidado, Tono>> = { vencido: 'terracota', pronto: 'ocre', 'al-dia': 'salvia', 'sin-fecha': 'azul' };
+const fecha = (iso: string | null | undefined): string =>
+  iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+const cada = (meses: number | undefined): string =>
+  !meses ? 'Una vez' : meses === 12 ? 'Cada año' : meses % 12 === 0 ? `Cada ${meses / 12} años` : meses === 1 ? 'Cada mes' : `Cada ${meses} meses`;
+
+const cuidados = cuidadosDe(row)
+  .map((c) => {
+    const proxima = proximaDe(c);
+    return { c, proxima, estado: estadoFecha(proxima, hoy) };
+  })
+  .sort((a, b) => (a.proxima ?? '9999').localeCompare(b.proxima ?? '9999'));
+const renovaciones = renovacionesDe(row)
+  .map((r) => ({ r, estado: estadoFecha(r.fecha, hoy) }))
+  .sort((a, b) => a.r.fecha.localeCompare(b.r.fecha));
+const comun = { comunidad: community.id, objeto };
+---
+
+<section class="tarjeta casa-cuidados" id="cuidados" aria-labelledby="cuidados-t">
+  <h2 id="cuidados-t"><Icon name="wrench" size={18} />Cuidados <span class="detalle-n">{cuidados.length}</span></h2>
+  {
+    cuidados.length === 0 ? (
+      <p class="casa-nota">{vacio}</p>
+    ) : (
+      <ul class="casa-cuid-lista">
+        {cuidados.map(({ c, proxima, estado }) => (
+          <li data-cuidado={c.id} data-estado={estado}>
+            <div class="casa-cuid-cabeza">
+              <b>{c.tarea}</b>
+              <span class="casa-chip" data-tono={TONO[estado]}>
+                {ESTADO_CUIDADO[estado]}
+              </span>
+            </div>
+            <p class="casa-cuid-datos">
+              <span>{cada(c.cada)}</span>
+              <span>Última: {fecha(c.ultima)}</span>
+              <span>Próxima: {fecha(proxima)}</span>
+              {c.quien && <span>Quién: {c.quien}</span>}
+            </p>
+            {c.nota && <p class="casa-nota">{c.nota}</p>}
+            {(c.hechos?.length ?? 0) > 0 && (
+              <details class="casa-historial">
+                <summary>Historial ({c.hechos!.length})</summary>
+                <ol>
+                  {[...c.hechos!].reverse().map((h) => (
+                    <li>
+                      {fecha(h.fecha)}
+                      {h.quien && ` · ${h.quien}`}
+                      {h.coste !== undefined && ` · ${euros.format(h.coste)}`}
+                      {h.nota && ` — ${h.nota}`}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
+            {escribible && (
+              <details class="casa-mini">
+                <summary>Hecho</summary>
+                <form data-inv="hecho" class="casa-form casa-form-linea" novalidate>
+                  <input type="hidden" name="comunidad" value={comun.comunidad} />
+                  <input type="hidden" name="objeto" value={objeto} />
+                  <input type="hidden" name="cuidado" value={c.id} />
+                  <label>El día <input name="fecha" type="date" value={hoy} max={hoy} required /></label>
+                  <label>Quién <input name="quien" maxlength="80" /></label>
+                  <label>Coste (€) <input name="coste" type="number" min="0" step="0.01" /></label>
+                  <label class="ancho">Nota <input name="nota" maxlength="600" /></label>
+                  <p class="casa-fallo" role="alert" data-inv-fallo hidden />
+                  <button type="submit" class="btn btn-primario btn-sm">Apuntar</button>
+                </form>
+              </details>
+            )}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  {
+    escribible && (
+      <details class="casa-mini">
+        <summary>
+          <Icon name="plus" size={16} />
+          Añadir un cuidado
+        </summary>
+        <form data-inv="cuidado" class="casa-form casa-form-linea" novalidate>
+          <input type="hidden" name="comunidad" value={comun.comunidad} />
+          <input type="hidden" name="objeto" value={objeto} />
+          <label class="ancho">
+            Qué hay que hacer <input name="tarea" required maxlength="160" placeholder="Limpiar la tela, revisión anual…" />
+          </label>
+          <label>
+            Cada (meses) <input name="cada" type="number" min="1" max="240" step="1" placeholder="6" />
+          </label>
+          <label>
+            Última vez <input name="ultima" type="date" max={hoy} />
+          </label>
+          <label>
+            O un día fijo <input name="proxima" type="date" />
+          </label>
+          <label>
+            Quién lo hace <input name="quien" maxlength="80" placeholder="Nosotros, el técnico…" />
+          </label>
+          <label class="ancho">
+            Nota <input name="nota" maxlength="600" />
+          </label>
+          <p class="casa-fallo" role="alert" data-inv-fallo hidden />
+          <button type="submit" class="btn btn-primario btn-sm">Guardar</button>
+        </form>
+      </details>
+    )
+  }
+</section>
+
+<section class="tarjeta casa-cuidados" id="renovaciones" aria-labelledby="renovaciones-t">
+  <h2 id="renovaciones-t"><Icon name="hourglass" size={18} />Renovaciones <span class="detalle-n">{renovaciones.length}</span></h2>
+  {
+    renovaciones.length === 0 ? (
+      <p class="casa-nota">Ni garantía ni nada que caduque apuntado: un seguro, un filtro, un extintor, unas pilas.</p>
+    ) : (
+      <ul class="casa-cuid-lista">
+        {renovaciones.map(({ r, estado }) => (
+          <li data-estado={estado}>
+            <div class="casa-cuid-cabeza">
+              <b>{r.que}</b>
+              <span class="casa-chip" data-tono={TONO[estado]}>
+                {estado === 'vencido' ? 'vencida' : estado === 'pronto' ? 'vence pronto' : 'vigente'}
+              </span>
+            </div>
+            <p class="casa-cuid-datos">
+              <span>{fecha(r.fecha)}</span>
+            </p>
+            {r.nota && <p class="casa-nota">{r.nota}</p>}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  {
+    escribible && (
+      <details class="casa-mini">
+        <summary>
+          <Icon name="plus" size={16} />
+          Añadir una renovación
+        </summary>
+        <form data-inv="renovacion" class="casa-form casa-form-linea" novalidate>
+          <input type="hidden" name="comunidad" value={comun.comunidad} />
+          <input type="hidden" name="objeto" value={objeto} />
+          <label class="ancho">
+            Qué vence <input name="que" required maxlength="160" placeholder="Seguro, filtro, extintor…" />
+          </label>
+          <label>
+            Cuándo <input name="fecha" type="date" required />
+          </label>
+          <label class="ancho">
+            Nota <input name="nota" maxlength="600" />
+          </label>
+          <p class="casa-fallo" role="alert" data-inv-fallo hidden />
+          <button type="submit" class="btn btn-primario btn-sm">Guardar</button>
+        </form>
+      </details>
+    )
+  }
+</section>
+
+<section class="tarjeta casa-cuidados" id="papeles" aria-labelledby="papeles-t">
+  <h2 id="papeles-t"><Icon name="file-text" size={18} />Papeles <span class="detalle-n">{papeles.length}</span></h2>
+  {
+    papeles.length === 0 ? (
+      <p class="casa-nota">Sin papeles todavía: el manual, la factura, la garantía, los certificados. Se guardan en el Archivo.</p>
+    ) : (
+      <ul class="casa-cuid-lista">
+        {papeles.map((p) => (
+          <li>
+            <div class="casa-cuid-cabeza">
+              <a href={`${archivo}#papel-${p.id}`}>
+                <b>{p.t}</b>
+              </a>
+              <span class="casa-chip">{tipoPapel(p.tipo)}</span>
+            </div>
+            <p class="casa-cuid-datos">
+              {p.fecha && <span>{fecha(p.fecha)}</span>}
+              {p.fichero && <span class="casa-mono">{p.fichero}</span>}
+            </p>
+            {p.nota && <p class="casa-nota">{p.nota}</p>}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  {
+    escribible && (
+      <details class="casa-mini">
+        <summary>
+          <Icon name="plus" size={16} />
+          Añadir un papel
+        </summary>
+        <form data-inv="papel" class="casa-form casa-form-linea" novalidate>
+          <input type="hidden" name="comunidad" value={comun.comunidad} />
+          <input type="hidden" name="objeto" value={objeto} />
+          <label>
+            Qué es
+            <select name="tipo">
+              {TIPOS_PAPEL.map((t) => (
+                <option value={t.id}>{t.label}</option>
+              ))}
+            </select>
+          </label>
+          <label class="ancho">
+            Título <input name="t" required maxlength="160" placeholder={`Manual de ${name}`} />
+          </label>
+          <label>
+            Fecha <input name="fecha" type="date" />
+          </label>
+          <label class="ancho">
+            Dónde está el fichero en el ordenador <input name="fichero" maxlength="400" placeholder="Documentos/Casa/…" />
+          </label>
+          <label class="ancho">
+            Nota <input name="nota" maxlength="600" />
+          </label>
+          <p class="casa-fallo" role="alert" data-inv-fallo hidden />
+          <button type="submit" class="btn btn-primario btn-sm">Guardar</button>
+        </form>
+      </details>
+    )
+  }
+</section>
+
+<script>
+  import { cablearFormularios } from './casa-escribir';
+  cablearFormularios();
+</script>
