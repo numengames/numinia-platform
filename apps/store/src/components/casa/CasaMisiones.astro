@@ -16,6 +16,7 @@ interface Props {
 }
 
 const { community, house } = Astro.props;
+const home = `/es/communities/${community.id}/archivo/misiones/`;
 const orden = ['doing', 'todo', 'done', 'ice'];
 const prio: Readonly<Record<string, number>> = { 'crítica': 0, alta: 1, media: 2, baja: 3 };
 const misiones = [...house.misiones].sort(
@@ -29,9 +30,11 @@ const ocre: Tono = 'ocre';
 const items: CasaItem[] = misiones.map((m) => {
   const estado = ESTADO_MISION[txt(m, 'est')] ?? { label: txt(m, 'est'), tono: 'pino' as const };
   const hecha = m['est'] === 'done';
+  const id = txt(m, 'id');
   return {
-    id: txt(m, 'id'),
-    kind: `${txt(m, 'id')} · ${txt(m, 'area')}`,
+    id,
+    href: `${home}${id}/`,
+    kind: `${id} · ${txt(m, 'area')}`,
     name: `${txt(m, 'tipo')} ${txt(m, 't')}`.trim(),
     icon: 'clipboard-text' as const,
     fact: [txt(m, 'gremio'), txt(m, 'esf')].filter(Boolean).join(' · '),

@@ -1,0 +1,8 @@
+- UPD — AdventurePage uses universal Ficha component with activities-events family
+- UPD — CodexFichaPage adds Ficha metadata chips for media-documents family
+- UPD — CasaMisiones adds level 3 (individual mission detail pages with href links)
+- NEW — CasaMision component for individual mission detail view
+- UPD — CasaDecision uses universal Ficha component
+- NEW — adventure-ficha.ts helper for building adventure Ficha data
+- NEW — decision-ficha.ts helper for building decision Ficha data
+- NEW — mission-ficha.ts helper for building mission Ficha data

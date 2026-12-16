@@ -1,18 +1,22 @@
 ---
 /**
  * Ficha imprimible (§4.9): the manual-annex character sheet, rendered from
- * the canonical transcription in numinia-archive (lore/codex/). Free
- * like the interactive sheet (D15): read it, print it (Diurno print
- * stylesheet), take the .md — and one door leads to the living sheet.
+ * the canonical transcription in numinia-archive (lore/codex/). Uses the
+ * universal Ficha component (A6) for structure while preserving the
+ * printable layout. Free like the interactive sheet (D15): read it,
+ * print it (Diurno print stylesheet), take the .md — and one door leads
+ * to the living sheet.
  */
-import type { SupportedLocale } from '@numinia/domain';
+import type { SupportedLocale, Ficha as FichaType } from '@numinia/domain';
 import { CODEX_UI } from '../../../i18n/codex';
+import { FICHA_UI } from '../../../i18n/ficha';
 import { loadCodexDoc } from '../../../lib/codex/docs';
 import { renderChapter } from '../../../lib/codex/render';
 import { codexLang } from '../../../lib/codex/source';
 import { viewerFrom } from '../../../lib/lap/gate';
 import CodexMarcos from './CodexMarcos.astro';
 import CodexShell from './CodexShell.astro';
+import { Ficha } from '../../ficha';
 
 interface Props {
   locale: SupportedLocale;
@@ -22,6 +26,7 @@ const prefix = locale === 'en' ? '' : `/${locale}`;
 const viewer = await viewerFrom(Astro.cookies);
 const lang = codexLang(locale);
 const ui = CODEX_UI[lang];
+const fichaUi = FICHA_UI[locale];
 const t = ui.sheet;
 const rendered = renderChapter({
   slug: 'ficha',
@@ -31,6 +36,29 @@ const rendered = renderChapter({
   raw: loadCodexDoc('hoja-de-personaje', lang),
 });
 const sheetHref = lang === 'en' ? '/api/codex/ficha.en.md' : '/api/codex/ficha.md';
+
+// Build the Ficha data for the character sheet
+const ficha: FichaType = {
+  family: 'media-documents',
+  type: 'character-sheet',
+  status: 'active',
+  id: 'codex-ficha',
+  name: t.name,
+  aliases: [],
+  summary: t.description,
+  version: '1.0',
+  updated: new Date().toISOString(),
+  licence: { spdx: 'CC-BY-NC-SA-4.0', holder: 'Numen Games', permission: 'verified' },
+  authorship: 'Numen Games',
+  owner: 'Numen Games',
+  digitalSourceType: 'human',
+  epistemic: '',
+  pragmatic: t.description,
+  audience: [],
+  relations: [],
+  ownRows: [],
+  previewKind: 'document',
+};
 ---
 
 <CodexShell
@@ -42,16 +70,24 @@ const sheetHref = lang === 'en' ? '/api/codex/ficha.en.md' : '/api/codex/ficha.m
   showGateCta={viewer === null}
   capActual={t.footer}
 >
-  <article class="pliego" aria-label={t.name}>
+  <article class="pliego ficha-codex" aria-label={t.name}>
     <header class="cap-abre dibujado" data-dibujable id="hoja-de-personaje">
       <CodexMarcos />
       <span class="num">{ui.annex}</span>
       <h2>{t.name}</h2>
     </header>
+    
+    <!-- Ficha metadata chips -->
+    <div class="ficha-meta">
+      <span class="chip">{fichaUi.families['media-documents'] ?? 'Medios y documentos'}</span>
+      <span class="chip">{t.type ?? 'Ficha de personaje'}</span>
+    </div>
+    
     <div class="pliego-int">
       {/* sin-capitular: field labels are a form, not prose — no drop cap. */}
       <div class="cuerpo sin-capitular" set:html={rendered.html} />
     </div>
+    
     <div class="acciones-ficha">
       <button class="cbtn" data-ficha-imprimir data-metric="codex-ficha-print">
         <span class="lbl">{t.print}</span>
@@ -68,6 +104,7 @@ const sheetHref = lang === 'en' ? '/api/codex/ficha.en.md' : '/api/codex/ficha.m
         <span class="lbl">{t.living}</span>
       </a>
     </div>
+    
     <nav class="pager" aria-label={ui.back}>
       <a href={`${prefix}/lap/codex/`} rel="up" data-metric="codex-index">{ui.backToCover}</a>
     </nav>
@@ -80,3 +117,29 @@ const sheetHref = lang === 'en' ? '/api/codex/ficha.en.md' : '/api/codex/ficha.m
     .querySelector('[data-ficha-imprimir]')
     ?.addEventListener('click', () => window.print());
 </script>
+
+<style>
+  .ficha-codex {
+    position: relative;
+  }
+  .ficha-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    margin: var(--s3) 0;
+    padding: 0 var(--s4);
+  }
+  .ficha-meta .chip {
+    font-size: 0.75rem;
+    padding: 0.25em 0.75em;
+    border-radius: var(--radio-control);
+    background: var(--fondo-elevado, var(--fondo-2));
+    color: var(--texto-2);
+    border: 1px solid var(--linea);
+  }
+  @media print {
+    .ficha-meta {
+      display: none;
+    }
+  }
+</style>

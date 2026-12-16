@@ -1,59 +1,85 @@
 ---
-/** One decision of a home, whole: what was decided, the context, what was set aside and what it cost. */
+/**
+ * One decision of a home, whole: what was decided, the context, what was set
+ * aside and what it cost. Uses the universal Ficha component (A6).
+ */
 import type { Community } from '../../lib/communities';
+import type { HouseRow } from '../../lib/house-data';
 import { txt } from '../../lib/house-data';
-import CasaPage from './CasaPage.astro';
-import { tonoEstado } from './tonos';
+import { buildDecisionFicha } from '../../lib/decision-ficha';
+import { Ficha } from '../ficha';
+import { FICHA_UI } from '../../i18n/ficha';
 
 interface Props {
-  community: Community;
-  decision: Record<string, unknown>;
+  readonly community: Community;
+  readonly decision: HouseRow;
 }
 
-const { community, decision: d } = Astro.props;
-const vals = Array.isArray(d['vals']) ? (d['vals'] as string[]) : [];
+const { community, decision } = Astro.props;
+const locale = 'es' as const;
+const ui = FICHA_UI[locale];
+
+// Build labels for decision-specific rows
+const labels = {
+  area: 'Área',
+  date: 'Fecha',
+  values: 'Valores al que sirve',
+  status: 'Estado',
+  context: 'Contexto',
+  alternatives: 'Lo que se descartó',
+  cost: 'Lo que cuesta',
+};
+
+const ficha = buildDecisionFicha(decision, locale, labels);
+
+// Add context, alternatives, and cost to the ficha's epistemic/pragmatic
+// Since these are decision-specific, we override them directly
+const ctx = txt(decision, 'ctx');
+const alt = txt(decision, 'alt');
+const coste = txt(decision, 'coste');
+
+// Override the ficha with actual content
+const enrichedFicha = {
+  ...ficha,
+  epistemic: ctx || '',
+  pragmatic: alt || '',
+};
+
+const listUrl = `/es/communities/${community.id}/archivo/decisiones/`;
 ---
 
-<CasaPage
-  community={community}
-  eyebrow="Archivo · Decisiones"
-  title={txt(d, 't')}
-  desc={txt(d, 'dec')}
-  back={{ href: `/es/communities/${community.id}/archivo/decisiones/`, label: 'Decisiones' }}
+<Ficha
+  ficha={enrichedFicha}
+  locale={locale}
+  listUrl={listUrl}
+  listLabel="Decisiones"
+  typeLabel="Decisión"
+  metricPrefix="decision"
 >
-  <p class="casa-decision-datos">
-    <span class="casa-mono">{txt(d, 'id')} · {txt(d, 'area')} · {txt(d, 'fecha')}</span>
-    <span class="casa-chip" data-tono={tonoEstado(txt(d, 'estado'))}>{txt(d, 'estado')}</span>
-    {vals.map((v) => <span class="casa-chip liso">{v}</span>)}
-  </p>
-  <section class="casa-decision-texto">
-    <h2>Contexto</h2>
-    <p>{txt(d, 'ctx')}</p>
-    <h2>Lo que se descartó</h2>
-    <p>{txt(d, 'alt')}</p>
-    <h2>Lo que cuesta</h2>
-    <p>{txt(d, 'coste')}</p>
-  </section>
-</CasaPage>
+  <div slot="type-block" class="decision-cost">
+    {coste && (
+      <section class="decision-section">
+        <h2>{labels.cost}</h2>
+        <p>{coste}</p>
+      </section>
+    )}
+  </div>
+</Ficha>
 
 <style>
-  .casa-decision-datos {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s2);
-    margin: 0;
+  .decision-cost {
+    margin-top: var(--s5);
   }
-  .casa-decision-texto {
-    max-width: 68ch;
-  }
-  .casa-decision-texto h2 {
+  .decision-section h2 {
     font-size: 1.1rem;
-    margin: var(--s5) 0 var(--s2);
+    font-weight: 600;
+    margin: 0 0 var(--s2);
+    color: var(--texto);
   }
-  .casa-decision-texto p {
+  .decision-section p {
     color: var(--texto-2);
     line-height: 1.6;
     margin: 0;
+    max-width: 68ch;
   }
 </style>
