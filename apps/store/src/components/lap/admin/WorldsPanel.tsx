@@ -413,7 +413,11 @@ function FleetEngineBanner({
                             b: laggard.build,
                           })}
                   </span>
-                  {laggard.pinned !== undefined ? null : laggard.canUpdate && row !== undefined ? (
+                  {laggard.pinned !== undefined ? null : laggard.selfUpdates === true ? (
+                    <span className="nota-motor" data-self-updates={laggard.id}>
+                      {text.selfUpdates}
+                    </span>
+                  ) : laggard.canUpdate && row !== undefined ? (
                     <button
                       type="button"
                       className="btn btn-fantasma"

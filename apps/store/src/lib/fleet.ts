@@ -1085,7 +1085,12 @@ export interface ReleaseState {
   readonly halted: boolean;
   readonly haltedReason: string | null;
   readonly lastPass: { readonly at: string; readonly action: string } | null;
+  /** Its last pass is older than RELEASE_STALE_MS: the updater no longer runs, whatever it aims at. */
+  readonly stale?: boolean;
 }
+
+/** A pass runs every five minutes; after this long without one, the updater has stopped. */
+export const RELEASE_STALE_MS = 30 * 60 * 1000;
 
 /** A door's `release`; null when it says nothing (a machine older than the self-updating pass). */
 export function readRelease(body: unknown): ReleaseState | null {
@@ -1099,6 +1104,12 @@ export function readRelease(body: unknown): ReleaseState | null {
     ONE_LINE.test(lastPass['action'])
       ? { at: lastPass['at'], action: lastPass['action'] }
       : null;
+  // Both stamps are the machine's own, so no other clock takes part.
+  const at = body['at'];
+  const stale =
+    pass !== null &&
+    typeof at === 'string' &&
+    Date.parse(at) - Date.parse(pass.at) > RELEASE_STALE_MS;
   return {
     target: typeof target === 'string' && PIN_IMAGE.test(target) ? target : null,
     commit: typeof commit === 'string' && /^[0-9a-f]{7,40}$/.test(commit) ? commit : null,
@@ -1106,6 +1117,7 @@ export function readRelease(body: unknown): ReleaseState | null {
     haltedReason:
       typeof haltedReason === 'string' && ONE_LINE.test(haltedReason) ? haltedReason : null,
     lastPass: pass,
+    ...(stale ? { stale } : {}),
   };
 }
 

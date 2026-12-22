@@ -1,0 +1,1 @@
+- UPD — Worlds trusts each machine's own engine updater: a world on the build its machine aims at counts as up to date, and a world its machine will move on its own says so instead of showing an Update button that asked for a signature. The button stays for a pinned world, and for a machine whose updater has stopped or that has none
