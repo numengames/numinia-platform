@@ -977,31 +977,29 @@ function machineTarget(machine: EngineMachine | undefined): string | null {
 }
 
 /**
- * Whether a world's image is the newest build for its machine. The machine's
- * own target is the truth when its door says one; the release is the fallback
- * for a machine that says none. One build counts once, by tag or by digest.
+ * Whether a world's image is the newest build for its machine: the build its
+ * machine aims at, or the newest release (by tag or by digest), which is never
+ * behind even while the machine still aims at an older one.
  */
 export function onNewest(
   image: string,
   machine: EngineMachine | undefined,
   engine: EngineRelease | null,
 ): boolean {
-  const target = machineTarget(machine);
-  if (target !== null) {
-    return (
-      image === target || (engine !== null && isRelease(image, engine) && isRelease(target, engine))
-    );
-  }
-  return engine !== null && isRelease(image, engine);
+  return image === machineTarget(machine) || (engine !== null && isRelease(image, engine));
 }
 
 /**
  * Whether a machine moves its worlds to the newest build on its own: its
- * door shows an updater with a target that has not halted. Then the room
- * asks for no signature; the updater moves one world each pass.
+ * door shows an updater with a target that has not halted and still makes its
+ * passes. Then the room asks for no signature.
  */
 export function updatesItself(machine: EngineMachine | undefined): boolean {
-  return machineTarget(machine) !== null && machine?.release?.halted !== true;
+  return (
+    machineTarget(machine) !== null &&
+    machine?.release?.halted !== true &&
+    machine?.release?.stale !== true
+  );
 }
 
 /**
@@ -1021,7 +1019,7 @@ export function updateFor(
   if (engine === null || engineOf(order.image) !== 'numinia-engine') return null;
   const machine = machines.find((candidate) => candidate.alias === order.server);
   // Never a signature that would move a world to the build it already runs.
-  if (isRelease(order.image, engine) || onNewest(order.image, machine, engine)) return null;
+  if (onNewest(order.image, machine, engine)) return null;
   if (!pinned && updatesItself(machine)) return null;
   return machine?.open === true && machine.updates === true ? engine.image : null;
 }

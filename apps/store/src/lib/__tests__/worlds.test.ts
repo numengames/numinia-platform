@@ -1363,6 +1363,20 @@ describe('fleetEngine: the newest build and who is behind it', () => {
       );
     });
 
+    it('never calls the newest release behind, even while its machine aims at an older build', () => {
+      const older = [machine(digestOf('a'))];
+      expect(fleetEngine([fresh], older, RELEASE).laggards).toEqual([]);
+      expect(machineMarks([fresh], older, RELEASE)[0]?.worlds[0]?.mark).toBe('current');
+    });
+
+    it('offers the signature again when the updater no longer makes its passes', () => {
+      const running = machine(digestOf('a'));
+      const stopped = { ...running, release: { ...running.release, stale: true } };
+      expect(updatesItself(stopped)).toBe(false);
+      expect(updateFor(old.order, [stopped], RELEASE)).toBe(RELEASE.image);
+      expect(fleetEngine([old], [stopped], RELEASE).laggards[0]?.selfUpdates).toBeUndefined();
+    });
+
     it('takes the release by tag as current when the machine aims at its digest', () => {
       expect(
         onNewest(

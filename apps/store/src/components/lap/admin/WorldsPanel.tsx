@@ -68,7 +68,6 @@ import {
   fleetHomes,
   fleetServers,
   fleetEngine,
-  isRelease,
   groupNotes,
   machineMarks,
   releaseLabel,
@@ -427,9 +426,7 @@ function FleetEngineBanner({
                     >
                       {room.actions.update}
                     </button>
-                  ) : row?.order &&
-                    current !== null &&
-                    isRelease(row.order.image, current) ? null : (
+                  ) : (
                     <span className="nota-motor">{text.manual}</span>
                   )}
                 </li>

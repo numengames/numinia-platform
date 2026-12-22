@@ -133,6 +133,17 @@ describe('the machine’s self-updating pass', () => {
     ).toEqual({ target: null, commit: null, halted: false, haltedReason: null, lastPass: null });
   });
 
+  it('says the updater stopped when its last pass is old by the machine’s own clock', () => {
+    const at = (stamp: unknown) => readRelease({ at: stamp, release: RELEASE })?.stale;
+    expect(at('2026-10-18T10:10:30Z')).toBeUndefined();
+    expect(at('2026-10-18T10:10:31Z')).toBe(true);
+    expect(at('not a date')).toBeUndefined();
+    expect(at(5)).toBeUndefined();
+    expect(
+      readRelease({ at: '2026-10-19T00:00:00Z', release: { ...RELEASE, lastPass: null } })?.stale,
+    ).toBeUndefined();
+  });
+
   it('keeps what is plain and nulls what is not', () => {
     expect(
       readRelease({
