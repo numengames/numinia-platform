@@ -59,6 +59,7 @@ import {
   importMachines,
   inHouseZone,
   isRelease,
+  onNewest,
   joinDomain,
   listedRows,
   machineChoices,
@@ -86,6 +87,7 @@ import {
   slugify,
   fleetEngine,
   updateFor,
+  updatesItself,
   worldCards,
   worldUrl,
   type EngineRelease,
@@ -1336,6 +1338,116 @@ describe('fleetEngine: the newest build and who is behind it', () => {
     expect(updateFor(moved.order, [door('bronte', true)], RELEASE)).toBeNull();
     expect(machineMarks([moved], [door('bronte')], RELEASE)[0]?.worlds[0]?.mark).toBe('current');
     expect(engineVersion(moved.order.image, RELEASE)).toBe('Numinia Engine · ddddddd 2026-10-16');
+  });
+
+  describe("the machine's own updater is the truth", () => {
+    const release = (target: string | null, halted = false) => ({
+      target,
+      commit: null,
+      halted,
+      haltedReason: null,
+      lastPass: null,
+    });
+    const machine = (target: string | null, halted = false) => ({
+      ...door('bronte', true),
+      release: release(target, halted),
+    });
+    const digestOf = (hex: string) => `ghcr.io/numengames/numinia-engine@sha256:${hex.repeat(64)}`;
+
+    it('takes a world on its machine target as current, even when the release says another build', () => {
+      const onTarget = row('vault', 'bronte', digestOf('a'));
+      expect(onNewest(onTarget.order.image, machine(digestOf('a')), RELEASE)).toBe(true);
+      expect(fleetEngine([onTarget], [machine(digestOf('a'))], RELEASE).laggards).toEqual([]);
+      expect(machineMarks([onTarget], [machine(digestOf('a'))], RELEASE)[0]?.worlds[0]?.mark).toBe(
+        'current',
+      );
+    });
+
+    it('takes the release by tag as current when the machine aims at its digest', () => {
+      expect(
+        onNewest(
+          RELEASE.image,
+          machine(`ghcr.io/numengames/numinia-engine@${RELEASE.digest}`),
+          RELEASE,
+        ),
+      ).toBe(true);
+    });
+
+    it('asks no signature for a world its machine moves on its own', () => {
+      const got = fleetEngine([old], [machine(digestOf('a'))], RELEASE);
+      expect(got.laggards).toEqual([
+        {
+          id: 'atrium',
+          server: 'bronte',
+          build: 'sha-c57dbb7',
+          canUpdate: false,
+          selfUpdates: true,
+        },
+      ]);
+      expect(updateFor(old.order, [machine(digestOf('a'))], RELEASE)).toBeNull();
+      expect(updatesItself(machine(digestOf('a')))).toBe(true);
+    });
+
+    it('offers the signature again when the updater halted or aims at nothing', () => {
+      expect(updatesItself(machine(digestOf('a'), true))).toBe(false);
+      expect(updatesItself(machine(null))).toBe(false);
+      expect(updateFor(old.order, [machine(digestOf('a'), true)], RELEASE)).toBe(RELEASE.image);
+      expect(fleetEngine([old], [machine(digestOf('a'), true)], RELEASE).laggards[0]).toEqual({
+        id: 'atrium',
+        server: 'bronte',
+        build: 'sha-c57dbb7',
+        canUpdate: true,
+      });
+    });
+
+    it('keeps the signature for a pinned world, which the updater skips', () => {
+      const pin = { image: ENGINE_OLD, reason: 'demo', at: '2026-12-22T00:00:00Z' };
+      const running = [machine(digestOf('a'))];
+      expect(updateFor(old.order, running, RELEASE, true)).toBe(RELEASE.image);
+      expect(fleetEngine([{ ...old, pin }], running, RELEASE).laggards[0]).toMatchObject({
+        canUpdate: true,
+        pinned: { reason: 'demo' },
+      });
+      expect(
+        fleetEngine([{ ...old, pin }], running, RELEASE).laggards[0]?.selfUpdates,
+      ).toBeUndefined();
+    });
+
+    it('offers the card button by pin, updater and machine', () => {
+      const offered = (of: ReturnType<typeof machine>, held: boolean) =>
+        buildRows({
+          orders: [old.order],
+          cards: [],
+          phases: {},
+          probes: {},
+          machines: [of],
+          engine: RELEASE,
+          pins: held
+            ? { atrium: { image: ENGINE_OLD, reason: 'demo', at: '2026-12-22T00:00:00Z' } }
+            : {},
+        })[0]?.update;
+      expect(offered(machine(digestOf('a')), false)).toBeNull();
+      expect(offered(machine(digestOf('a')), true)).toBe(RELEASE.image);
+      expect(offered(machine(digestOf('a'), true), false)).toBe(RELEASE.image);
+    });
+
+    it('keeps the signature for a machine with no updater', () => {
+      expect(updateFor(old.order, [door('bronte', true)], RELEASE)).toBe(RELEASE.image);
+      expect(fleetEngine([old], [door('bronte', true)], RELEASE).laggards[0]?.canUpdate).toBe(true);
+    });
+
+    it('never offers to move a world to the build it already runs', () => {
+      expect(updateFor(fresh.order, [machine(digestOf('a'), true)], RELEASE)).toBeNull();
+    });
+
+    it('falls back to the release for a machine that says no target, or whose door did not answer', () => {
+      expect(onNewest(RELEASE.image, machine(null), RELEASE)).toBe(true);
+      expect(onNewest(digestOf('a'), machine(null), RELEASE)).toBe(false);
+      expect(onNewest(digestOf('a'), { ...machine(digestOf('a')), open: false }, RELEASE)).toBe(
+        false,
+      );
+      expect(onNewest(RELEASE.image, undefined, RELEASE)).toBe(true);
+    });
   });
 
   it('counts Hyperfy worlds apart, never as behind', () => {

@@ -964,20 +964,65 @@ export function isRelease(image: string, release: EngineRelease): boolean {
   return image === release.image || image === `${REGISTRY}numinia-engine@${release.digest}`;
 }
 
+/** What the room needs of a machine to judge its worlds' builds. */
+type EngineMachine = Pick<MachineSummary, 'alias' | 'open'> &
+  Partial<Pick<MachineSummary, 'updates' | 'release'>>;
+
+/**
+ * The build a machine's own updater aims at, as its door says
+ * (`release.target`); null when its door did not answer or says none.
+ */
+function machineTarget(machine: EngineMachine | undefined): string | null {
+  return machine?.open === true ? (machine.release?.target ?? null) : null;
+}
+
+/**
+ * Whether a world's image is the newest build for its machine. The machine's
+ * own target is the truth when its door says one; the release is the fallback
+ * for a machine that says none. One build counts once, by tag or by digest.
+ */
+export function onNewest(
+  image: string,
+  machine: EngineMachine | undefined,
+  engine: EngineRelease | null,
+): boolean {
+  const target = machineTarget(machine);
+  if (target !== null) {
+    return (
+      image === target || (engine !== null && isRelease(image, engine) && isRelease(target, engine))
+    );
+  }
+  return engine !== null && isRelease(image, engine);
+}
+
+/**
+ * Whether a machine moves its worlds to the newest build on its own: its
+ * door shows an updater with a target that has not halted. Then the room
+ * asks for no signature; the updater moves one world each pass.
+ */
+export function updatesItself(machine: EngineMachine | undefined): boolean {
+  return machineTarget(machine) !== null && machine?.release?.halted !== true;
+}
+
 /**
  * The build a world can move to with one signature («Actualizar»): the
  * newest Numinia Engine, for a world of that engine running another build,
- * on a machine whose door says it takes updates; null otherwise. Hyperfy
- * worlds are not offered one (the machine would take it; the room does not ask).
+ * on a machine whose door says it takes updates and that does not move it on
+ * its own; null otherwise. A machine's updater skips a pinned world, so a
+ * pinned one keeps the offer. Hyperfy worlds are not offered one (the machine
+ * would take it; the room does not ask).
  */
 export function updateFor(
   order: WorldOrder,
-  machines: readonly Pick<MachineSummary, 'alias' | 'open' | 'updates'>[],
+  machines: readonly EngineMachine[],
   engine: EngineRelease | null,
+  pinned = false,
 ): string | null {
   if (engine === null || engineOf(order.image) !== 'numinia-engine') return null;
-  if (isRelease(order.image, engine)) return null;
   const machine = machines.find((candidate) => candidate.alias === order.server);
+  // Never a signature that would move a world to the build it already runs.
+  if (isRelease(order.image, engine) || onNewest(order.image, machine, engine)) return null;
+  if (!pinned && updatesItself(machine)) return null;
   return machine?.open === true && machine.updates === true ? engine.image : null;
 }
 
@@ -989,6 +1034,8 @@ export interface EngineLaggard {
   readonly build: string;
   /** Its machine takes updates: one signature moves it. */
   readonly canUpdate: boolean;
+  /** Its machine moves it on its own (its updater runs and has not halted): no signature. */
+  readonly selfUpdates?: boolean;
   /** Held on a build, with the reason; absent when it follows the fleet. */
   readonly pinned?: { readonly reason: string; readonly build: string };
   /** Why its last move to a new build failed (its machine's own words); absent when none did. */
@@ -1015,7 +1062,7 @@ export interface FleetEngine {
  */
 export function fleetEngine(
   rows: readonly Pick<WorldRow, 'id' | 'order' | 'pin' | 'updateError' | 'canPin'>[],
-  machines: readonly Pick<MachineSummary, 'alias' | 'open' | 'updates'>[],
+  machines: readonly EngineMachine[],
   engine: EngineRelease | null,
 ): FleetEngine {
   const laggards: EngineLaggard[] = [];
@@ -1028,12 +1075,14 @@ export function fleetEngine(
       continue;
     }
     total += 1;
-    if (engine === null || isRelease(order.image, engine)) continue;
+    const machine = machines.find((candidate) => candidate.alias === order.server);
+    if (engine === null || onNewest(order.image, machine, engine)) continue;
     laggards.push({
       id,
       server: order.server,
       build: buildTag(order.image),
-      canUpdate: updateFor(order, machines, engine) !== null,
+      canUpdate: updateFor(order, machines, engine, pin !== undefined) !== null,
+      ...(!pin && updatesItself(machine) ? { selfUpdates: true } : {}),
       ...(pin ? { pinned: { reason: pin.reason, build: buildTag(pin.image) } } : {}),
       ...(updateError ? { failed: updateError } : {}),
       ...(canPin ? { canPin } : {}),
@@ -1065,7 +1114,7 @@ export interface MachineMarks {
  */
 export function machineMarks(
   rows: readonly Pick<WorldRow, 'id' | 'order' | 'pin'>[],
-  machines: readonly Pick<MachineSummary, 'alias' | 'open'>[],
+  machines: readonly EngineMachine[],
   engine: EngineRelease | null,
 ): MachineMarks[] {
   if (engine === null) return [];
@@ -1080,7 +1129,7 @@ export function machineMarks(
           ? 'other'
           : pin
             ? 'pinned'
-            : isRelease(order.image, engine)
+            : onNewest(order.image, machine, engine)
               ? 'current'
               : 'behind';
         return [{ id, build: mine ? buildTag(order.image) : engineTag(order.image), mark }];
@@ -1321,7 +1370,7 @@ export function buildRows(input: RowsInput): WorldRow[] {
       legacy: null,
       place: { server: order.server, domain: order.domain },
       upload: null,
-      update: updateFor(order, machines, engine),
+      update: updateFor(order, machines, engine, pins[order.id] !== undefined),
       ...(pins[order.id] === undefined ? {} : { pin: pins[order.id] }),
       ...(updateErrors[order.id] === undefined ? {} : { updateError: updateErrors[order.id] }),
       ...(machineTakesPin(machines, order.server) ? { canPin: true } : {}),
