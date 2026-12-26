@@ -66,7 +66,15 @@ const ENTRIES: readonly Entry[] = (
     ['objetos', 'intent', 'borrar', { id: text(16) }],
     ['objetos', 'intent', 'deshacer', {}],
     ['objetos', 'event', 'permiso', { construir: BOOL }],
-    ['objetos', 'event', 'hecho', { id: text(16) }],
+    [
+      'objetos',
+      'event',
+      'hecho',
+      {
+        id: text(16),
+        accion: { kind: 'enum', values: ['colocar', 'mover', 'borrar', 'deshacer'] },
+      },
+    ],
     ['objetos', 'event', 'rechazado', { motivo: text(120) }],
     [
       'llamar',
@@ -185,8 +193,8 @@ function readIntent(bytes: Uint8Array): IntentSeen | null {
   return { feature: entry.feature, name: entry.name, fields };
 }
 
-/** WELCOME: entity 16, tick 32, x 32, z 32, seed 32, ticks 32, n 16, hash 32, format 8 (big-endian). */
-function welcome(entity: number): Uint8Array {
+/** WELCOME: entity 16, tick 32, x 32, z 32, seed 32, ticks 32, n 16, hash 32, format 8 (big-endian; 4 today). */
+function welcome(entity: number, format: number): Uint8Array {
   const bytes = new Uint8Array(30);
   const view = new DataView(bytes.buffer);
   view.setUint8(0, MSG_WELCOME);
@@ -198,7 +206,7 @@ function welcome(entity: number): Uint8Array {
   view.setUint32(19, 0);
   view.setUint16(23, 0);
   view.setUint32(25, 0);
-  view.setUint8(29, 2);
+  view.setUint8(29, format); // the engine's wire format
   return bytes;
 }
 
@@ -250,7 +258,8 @@ export class FakeSocket extends EventTarget {
     this.dispatchEvent(new Event('open'));
     // The world speaks first a moment later, once the client listens (as over a real network).
     setTimeout(() => {
-      if (this.readyState === 1) this.deliver(welcome(this.world.sockets.indexOf(this) + 1));
+      if (this.readyState === 1 && this.world.welcomes)
+        this.deliver(welcome(this.world.sockets.indexOf(this) + 1, this.world.format));
     }, 5);
   }
 
@@ -279,9 +288,16 @@ export class FakeSocket extends EventTarget {
     const id = seen.name === 'deshacer' ? '' : `o${this.made}`;
     queueMicrotask(() =>
       this.deliver(
-        refusal === null ? event('hecho', { id }) : event('rechazado', { motivo: refusal }),
+        refusal === null
+          ? event('hecho', { id, accion: seen.name })
+          : event('rechazado', { motivo: refusal }),
       ),
     );
+  }
+
+  /** A WELCOME that arrives later than usual. */
+  greet(): void {
+    this.deliver(welcome(1, this.world.format));
   }
 
   /** The world tells the body something (a call, someone entering its bubble…). */
@@ -318,6 +334,10 @@ export class FakeWorld {
   readonly sockets: FakeSocket[] = [];
   /** false: every connection fails (a world that is not there). */
   answers = true;
+  /** Whether it sends its WELCOME by itself. */
+  welcomes = true;
+  /** The wire format it welcomes with. */
+  format = 4;
   name = 'Claude de Ana · IA';
   /** Whether the world lets the body build (`objetos.permiso`, sent with its name). */
   build = true;

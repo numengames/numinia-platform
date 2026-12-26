@@ -1,0 +1,24 @@
+{
+  "motor": "0.108.0",
+  "sha256": "7b0678fc7832768d653a1a28e766fb0f23bcd594fed521a13db8de7616439717",
+  "bytes": 239971,
+  "herramientas": [
+    "leeme_ia",
+    "mirar",
+    "decir",
+    "hablar",
+    "ir_a",
+    "esperar",
+    "usar",
+    "colocar",
+    "mover",
+    "borrar",
+    "deshacer",
+    "oir",
+    "llamadas",
+    "esperar_llamada",
+    "gesto",
+    "seguir",
+    "parar"
+  ]
+}
