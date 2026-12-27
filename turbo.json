@@ -25,6 +25,12 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".vercel/output/**"]
+    },
+    // The site's pages depend on the day they are built (which encounters are
+    // still ahead), and turbo cannot see the date: never replay an old build.
+    "@numinia/store#build": {
+      "dependsOn": ["^build"],
+      "cache": false
     }
   }
 }
