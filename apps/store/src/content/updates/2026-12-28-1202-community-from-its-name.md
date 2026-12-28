@@ -1,0 +1,1 @@
+- UPD — A new community asks only for its name. Its address comes from the name and never changes after (the name can); what it is, its summary, where it meets and its links are filled in later on its cover.

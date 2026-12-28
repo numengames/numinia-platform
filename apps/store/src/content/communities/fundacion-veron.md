@@ -3,6 +3,7 @@ name: Fundación Verón · Escuela del Vidrio
 kind:
   en: NGO · a school
   es: ONG · escuela
+form: institution
 does:
   en: From Madrid, it supports a school for young people in poverty in Honduras.
   es: Desde Madrid, apoya una escuela para jóvenes en situación de pobreza en Honduras.

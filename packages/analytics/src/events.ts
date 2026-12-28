@@ -183,17 +183,18 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // ---- W6 «Mundos ↔ organizaciones» (cut 2026-10-16): its data-metric ids --------
 // No new event and no new prop: each travels as `cta_click.metricId`.
 // - The Worlds room, the house only: `worlds-select` (a row's checkbox),
-//   `worlds-select-shown`, `worlds-select-clear`, `worlds-assign` (one row),
+//   `worlds-assign` (one row),
 //   `worlds-assign-chosen` (the chosen rows), `worlds-page-link` (to the
 //   world's own page), `worlds-assign-org`, `worlds-assign-save`,
 //   `worlds-assign-cancel` (the dialog).
 // - The panel's «Sedes»: `panel-venue-open`, `panel-venue-enter`, `panel-venues-retry`.
-// - A world's page: `world-enter`, `world-page-retry`, `world-page-home`,
-//   `world-page-venues`, `world-page-members`, `world-page-balance`.
+// - A world's page: `world-enter`, `world-page-retry`, `world-page-home`. (The community's
+//   shortcuts `world-page-venues`, `world-page-members`, `world-page-balance` went when the
+//   management mode took the page, 2026-12-09: the side rail already leads there.)
 // - A world's page as the wireframe draws it (cut K, 2026-10-17):
 //   `world-enter-sign-in` (the door, signed out), `world-sphere-enter` (a tap
 //   on the sphere: enters, or goes to the same door), `world-share`,
-//   `world-manage-act` («Gestionarlo»), `world-lead-community`,
+//   `world-lead-community`,
 //   `world-fact-community`, `world-encounter`, `world-encounter-calendar`,
 //   `world-encounter-rsvp` (+ `-sign-in`), `world-encounters-calendar`
 //   (none yet → the community's calendar), `world-community-card`.
@@ -232,9 +233,14 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - The Bazar: `bazaar-community-shelf` (a community's chip).
 // ---- A world's profile on its page (2026-12-09): its data-metric ids ----
 // No new event and no new prop: each travels as `cta_click.metricId`. `world-tab` (a tab of the
-// world's page: Descripción, Experiencia, Conocimiento, Recompensas, Comunidad, Conexiones),
-// `world-connection-door` (a link from «Conexiones» to another door of the season). The
-// «Ficha del mundo» card of the people who run the world is read-only: nothing to click.
+// world's page: Descripción, Conocimiento, Comunidad, Conexiones), `world-connection-door` (a
+// link from «Conexiones» to another door of the season). The «Ficha del mundo» section of the
+// people who run the world is read-only: nothing to click in it.
+// ---- A world's management mode (2026-12-09): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`. The switch under the
+// title, for the people who run the world: `world-mode-ficha`, `world-mode-gestion`. The index of
+// its one screen: `world-gestion-entra`, `world-gestion-ia`, `world-gestion-funciones`,
+// `world-gestion-ficha`. (The sections' own controls keep `ai-*` and the functions' ids.)
 // ---- A door's world page (2026-12-09): its data-metric id ----
 // No new event and no new prop: it travels as `cta_click.metricId`. `adventure-world`: the link
 // «Ver el mundo» on a Session Zero door's own page (/lap/seasons/<door>/), to the world's page
@@ -415,7 +421,8 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // ---- Creating a community (2026-12-09): its data-metric ids ----
 // No new event and no new prop: each travels as `cta_click.metricId`.
 // - The house's «Nueva comunidad» form, «Quién la lleva»: `house-community-owner-oracle` and
-//   `house-community-owner-outside` (the two choices), `house-community-oracle` (which Oracle);
+//   `house-community-owner-outside` and `house-community-owner-later` («Más tarde», skips it),
+//   `house-community-oracle` (which Oracle); step 1's optional website, `house-community-web`;
 //   on a prepared community with an invitation: `house-community-invite-revoke` («Anular»),
 //   `house-community-invite-again` («Invitar de nuevo»); the link's own dialog:
 //   `house-community-copy-link` («Copiar enlace») and `house-community-link-done`.
@@ -431,3 +438,4 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - LAP «Comunidades»: `house-communities-figure` (all, published, prepared; pressing one filters).
 // - LAP «Mundos»: `worlds-figure` (all, running, stopped, not answering; pressing one filters).
 // - LAP «Servidores»: `servers-figure` (servers, answering, worlds running; figures only).
+// - LAP «Censo»: `census-citizens-figure` (people, in a community, in none; pressing one filters).

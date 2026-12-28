@@ -213,13 +213,6 @@ export interface WorldPageMessages {
   readonly unplaced: string;
   readonly unplacedNote: string;
   readonly manage: {
-    readonly title: string;
-    readonly note: string;
-    readonly venues: string;
-    readonly members: string;
-    readonly balance: string;
-    /** The section titles inside the one administration card. */
-    readonly shortcuts: string;
     /** The world on its machine: what the house's server room does, for this world alone. */
     readonly server: string;
     readonly serverNote: string;
@@ -267,14 +260,10 @@ interface WorldOwnMessages {
   readonly share: string;
   readonly shareCopied: string;
   readonly shareFailed: string;
-  /** «Gestionarlo»: scrolls to the «Administración» block. */
-  readonly manageAct: string;
   /** After the lead: whose the world is. */
   readonly leadKept: string;
   readonly leadHome: string;
   readonly facts: {
-    readonly inside: string;
-    readonly keeper: string;
     readonly enters: string;
   };
   readonly encounters: {
@@ -365,12 +354,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       unplaced: 'Sin comunidad',
       unplacedNote: 'La casa todavía no lo ha asignado a ninguna comunidad.',
       manage: {
-        title: 'Administración',
-        note: 'Formas parte de la comunidad de este mundo: la que lo paga es la que lo administra.',
-        venues: 'Mundos de la comunidad',
-        members: 'Miembros',
-        balance: 'Saldo',
-        shortcuts: 'Atajos de la comunidad',
         server: 'Servidor',
         serverNote:
           'Solo lo ves porque llevas los servidores de la ciudad. Cada acción la firma tu cartera.',
@@ -400,10 +383,9 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         share: 'Compartir',
         shareCopied: 'Enlace copiado',
         shareFailed: 'No se pudo copiar el enlace.',
-        manageAct: 'Gestionarlo',
         leadKept: 'Es de todos; lo cuida {x}.',
         leadHome: 'Es la sede de {x}.',
-        facts: { inside: 'Dentro ahora', keeper: 'Quién lo cuida', enters: 'Quién entra' },
+        facts: { enters: 'Quién entra' },
         encounters: {
           title: 'Encuentros aquí',
           none: 'Ningún encuentro anunciado aquí todavía.',
@@ -585,12 +567,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       unplaced: 'No community',
       unplacedNote: 'The house has not assigned it to a community yet.',
       manage: {
-        title: 'Administration',
-        note: 'You are in this world’s community: the one that pays for it is the one that administers it.',
-        venues: "The community's homes",
-        members: 'Members',
-        balance: 'Balance',
-        shortcuts: 'Community shortcuts',
         server: 'Server',
         serverNote:
           'You see this only because you run the city’s servers. Your wallet signs each action.',
@@ -620,10 +596,9 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         share: 'Share',
         shareCopied: 'Link copied',
         shareFailed: 'Could not copy the link.',
-        manageAct: 'Manage it',
         leadKept: 'It is everyone’s; {x} keeps it.',
         leadHome: 'It is the home of {x}.',
-        facts: { inside: 'Inside now', keeper: 'Who keeps it', enters: 'Who goes in' },
+        facts: { enters: 'Who goes in' },
         encounters: {
           title: 'Encounters here',
           none: 'No encounter announced here yet.',
@@ -808,12 +783,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       unplaced: 'コミュニティなし',
       unplacedNote: 'ハウスはまだこのワールドをコミュニティに割り当てていません。',
       manage: {
-        title: '管理',
-        note: 'あなたはこのワールドのコミュニティに所属しています。料金を支払うコミュニティが管理するコミュニティです。',
-        venues: 'コミュニティの拠点',
-        members: 'メンバー',
-        balance: '残高と利用',
-        shortcuts: 'コミュニティのショートカット',
         server: 'サーバー',
         serverNote:
           '街のサーバーを管理しているため表示されています。各操作はあなたのウォレットで署名します。',
@@ -842,10 +811,9 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         share: '共有',
         shareCopied: 'リンクをコピーしました',
         shareFailed: 'リンクをコピーできませんでした。',
-        manageAct: '管理する',
         leadKept: 'みんなのものです。{x}が管理しています。',
         leadHome: '{x}の拠点です。',
-        facts: { inside: '今いる人', keeper: '管理者', enters: '入れる人' },
+        facts: { enters: '入れる人' },
         encounters: {
           title: 'ここでの集い',
           none: 'ここでの集いはまだ告知されていません。',
@@ -1024,12 +992,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       unplaced: '커뮤니티 없음',
       unplacedNote: '하우스가 아직 이 월드를 커뮤니티에 배정하지 않았습니다.',
       manage: {
-        title: '관리',
-        note: '당신은 이 월드의 커뮤니티에 속해 있습니다. 비용을 내는 커뮤니티가 관리하는 커뮤니티입니다.',
-        venues: '커뮤니티의 거점',
-        members: '구성원',
-        balance: '잔액과 사용량',
-        shortcuts: '커뮤니티 바로가기',
         server: '서버',
         serverNote: '도시의 서버를 관리하기 때문에 보입니다. 모든 작업은 지갑으로 서명합니다.',
         serverRuns: '{m} · {s}',
@@ -1057,10 +1019,9 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         share: '공유',
         shareCopied: '링크를 복사했습니다',
         shareFailed: '링크를 복사할 수 없습니다.',
-        manageAct: '관리하기',
         leadKept: '모두의 것입니다. {x}이(가) 관리합니다.',
         leadHome: '{x}의 거점입니다.',
-        facts: { inside: '지금 안에', keeper: '관리하는 곳', enters: '들어갈 수 있는 사람' },
+        facts: { enters: '들어갈 수 있는 사람' },
         encounters: {
           title: '이곳의 모임',
           none: '아직 이곳에 예고된 모임이 없습니다.',
@@ -1236,12 +1197,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       unplaced: 'Sem comunidade',
       unplacedNote: 'A casa ainda não o atribuiu a nenhuma comunidade.',
       manage: {
-        title: 'Administração',
-        note: 'Você faz parte da comunidade deste mundo: a que o paga é a que o administra.',
-        venues: 'Sedes da comunidade',
-        members: 'Membros',
-        balance: 'Saldo e consumo',
-        shortcuts: 'Atalhos da comunidade',
         server: 'Servidor',
         serverNote:
           'Você vê isto só porque cuida dos servidores da cidade. Cada ação é assinada pela sua carteira.',
@@ -1271,10 +1226,9 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         share: 'Compartilhar',
         shareCopied: 'Link copiado',
         shareFailed: 'Não foi possível copiar o link.',
-        manageAct: 'Gerenciar',
         leadKept: 'É de todos; {x} cuida dele.',
         leadHome: 'É a sede de {x}.',
-        facts: { inside: 'Dentro agora', keeper: 'Quem cuida', enters: 'Quem entra' },
+        facts: { enters: 'Quem entra' },
         encounters: {
           title: 'Encontros aqui',
           none: 'Nenhum encontro anunciado aqui ainda.',

@@ -172,8 +172,7 @@ export interface DomainData {
 /** The domain as it is. */
 export const DOMAIN: DomainData = { seasons: SEASONS, thresholds: THRESHOLDS, guilds: GUILDS };
 
-export type TabId =
-  'description' | 'experience' | 'knowledge' | 'rewards' | 'community' | 'connections';
+export type TabId = 'description' | 'knowledge' | 'community' | 'connections';
 
 export type Fact =
   | { readonly id: 'duration'; readonly min: number | null; readonly max: number }
@@ -459,10 +458,9 @@ export function profileView(
         };
 
   const tabs: TabId[] = [];
+  // The experience and the rewards repeat the summary above the tabs: they have no tab of their own.
   if (options.description !== false) tabs.push('description');
-  if (experience !== null) tabs.push('experience');
   if (knowledge !== null) tabs.push('knowledge');
-  if (rewards.length > 0) tabs.push('rewards');
   if (options.community !== false) tabs.push('community');
   if (connection !== null) tabs.push('connections');
 
@@ -557,4 +555,28 @@ export function tabAfterKey(
   if (key === 'ArrowRight') return step(rtl ? -1 : 1);
   if (key === 'ArrowLeft') return step(rtl ? 1 : -1);
   return null;
+}
+
+// ---- The management mode ------------------------------------------------------
+
+/** The sections of the management mode, in the order its index lists them. */
+export const GESTION_SECTIONS = ['entra', 'ia', 'funciones', 'ficha'] as const;
+
+export type GestionSection = (typeof GESTION_SECTIONS)[number];
+
+/** The prefix of the management mode's hash: `#gestion/funciones`. */
+export const GESTION_HASH = '#gestion';
+
+/** The hash that keeps the management mode and its section through a reload. */
+export const gestionHash = (section: GestionSection): string => `${GESTION_HASH}/${section}`;
+
+/**
+ * The section a hash asks for, or null when it asks for the player view. `#gestion` alone, an
+ * unknown section and the old `#mundo-admin` anchor all mean the first section.
+ */
+export function gestionFromHash(hash: string): GestionSection | null {
+  if (hash === '#mundo-admin' || hash === GESTION_HASH) return GESTION_SECTIONS[0];
+  if (!hash.startsWith(`${GESTION_HASH}/`)) return null;
+  const named = hash.slice(GESTION_HASH.length + 1);
+  return GESTION_SECTIONS.find((section) => section === named) ?? GESTION_SECTIONS[0];
 }

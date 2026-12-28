@@ -338,8 +338,6 @@ Then(
 
 const CUT_METRICS = [
   'worlds-select',
-  'worlds-select-shown',
-  'worlds-select-clear',
   'worlds-assign',
   'worlds-assign-chosen',
   'worlds-page-link',
@@ -352,9 +350,6 @@ const CUT_METRICS = [
   'world-enter',
   'world-page-retry',
   'world-page-home',
-  'world-page-venues',
-  'world-page-members',
-  'world-page-balance',
 ];
 
 Then('every control of the cut carries a registered data-metric', async function () {
@@ -374,8 +369,7 @@ Then('every control of the cut carries a registered data-metric', async function
   const code = sources.join('\n');
   for (const metric of CUT_METRICS) {
     assert.ok(events.includes(`\`${metric}\``), `${metric} is not registered`);
-    // `world-page-${id}` is how the three links of the administration block are written.
-    const written = code.includes(`data-metric="${metric}"`) || code.includes(`world-page-$\{id}`);
+    const written = code.includes(`data-metric="${metric}"`);
     assert.ok(written, `${metric} is registered but no control carries it`);
   }
   // And no control of these screens carries a metric that is not in the list above.

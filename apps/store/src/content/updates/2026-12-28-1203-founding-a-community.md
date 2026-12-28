@@ -1,0 +1,1 @@
+- NEW — Founding a community takes three short steps (its name, who runs it, found it), each one explained, then a founding screen where its tasks tick by and the community's road shows what comes next.

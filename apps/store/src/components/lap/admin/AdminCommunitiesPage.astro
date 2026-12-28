@@ -22,6 +22,7 @@ import ListFigures from '../../chrome/ListFigures.astro';
 import { LIST_FIGURES_UI } from '../../../i18n/list-figures';
 import ListHead from '../../chrome/ListHead.astro';
 import { COMMUNITY_LIMITS } from '../../../lib/community-limits';
+import { COMMUNITY_FORMS, DEFAULT_FORM, FORM_ICON } from '../../../lib/community-form';
 import { INVITATION_PATH } from '../../../lib/invitation-client';
 import { COMMUNITIES } from '../../communities/register';
 import LapShell from '../LapShell.astro';
@@ -111,12 +112,39 @@ const hrefs = JSON.stringify({
   <dialog class="ficha" data-hc-dialog>
     <form method="dialog" data-hc-form>
       <h2 data-hc-title data-new={w.newTitle} data-edit={w.editTitle}>{w.newTitle}</h2>
-      <label data-hc-id-row>
-        <span>{w.id}</span>
-        <input name="id" required pattern="[a-z0-9][a-z0-9-]{0,62}" autocomplete="off" />
-        <small>{w.idHint}</small>
+      {/* A new community is founded in three steps (2026-12-09). */}
+      <ol class="pasos" data-only-new aria-label={w.newTitle}>
+        <li data-step-mark="1"><span>1</span>{w.stepName}</li>
+        <li data-step-mark="2"><span>2</span>{w.stepOwner}</li>
+        <li data-step-mark="3"><span>3</span>{w.stepFound}</li>
+      </ol>
+      <p class="decir" data-only-new data-in-step="1">{w.sayName}</p>
+      <p class="decir" data-only-new data-in-step="2">{w.sayOwner}</p>
+      <label data-in-step="1"><span>{w.name}</span><input name="name" required maxlength={COMMUNITY_LIMITS.name} autocomplete="off" /></label>
+      {/* A new community: only its name. The address comes from it and never changes (2026-12-09). */}
+      <div class="direccion" data-hc-address-row data-in-step="1">
+        <p><span class="texto-2">{w.address}:</span> <code data-hc-address data-base={`numinia.com${localeHref(locale, '/communities/')}`}></code></p>
+        <small>{w.addressHint}</small>
+      </div>
+      {/* Optional: a website is what NWOS reads to prepare its card (2026-12-09). */}
+      <label class="web" data-only-new data-in-step="1">
+        <span>{w.web}</span>
+        <input name="web" type="text" inputmode="url" maxlength="300" autocomplete="off" placeholder="logia.org" data-metric="house-community-web" />
+        <small>{w.webHint}</small>
       </label>
-      <label><span>{w.name}</span><input name="name" required maxlength={COMMUNITY_LIMITS.name} /></label>
+      {/* The five forms (2026-12-10): the founder picks one; nothing guesses it. */}
+      <fieldset class="formas" data-only-new data-in-step="1">
+        <legend>{w.formLegend}</legend>
+        {COMMUNITY_FORMS.map((form) => (
+          <label class="forma">
+            <input type="radio" name="form" value={form} checked={form === DEFAULT_FORM} data-metric={`house-community-form-${form}`} />
+            <Icon name={FORM_ICON[form]} size={20} />
+            <span><strong>{w.forms[form].name}</strong><small class="texto-2">{w.forms[form].say}</small></span>
+          </label>
+        ))}
+      </fieldset>
+      <small class="texto-2" data-only-new data-in-step="1">{w.later}</small>
+      <div class="mas" data-hc-more>
       <div class="dos">
         <label><span>{w.kindEs}</span><input name="kindEs" required maxlength={COMMUNITY_LIMITS.kind} /></label>
         <label><span>{w.kindEn}</span><input name="kindEn" required maxlength={COMMUNITY_LIMITS.kind} /></label>
@@ -132,11 +160,13 @@ const hrefs = JSON.stringify({
         <textarea name="links" rows="3"></textarea>
         <small>{w.linksHint}</small>
       </label>
-      <fieldset data-hc-owner hidden>
+      </div>
+      <fieldset data-hc-owner data-in-step="2" hidden>
         <legend>{w.owner}</legend>
         <div class="lugares" data-hc-owner-choice>
           <label class="casilla"><input type="radio" name="owner" value="oracle" checked data-metric="house-community-owner-oracle" /> <span>{w.ownerOracle}</span></label>
           <label class="casilla"><input type="radio" name="owner" value="outside" data-metric="house-community-owner-outside" /> <span>{w.ownerOutside}</span></label>
+          <label class="casilla"><input type="radio" name="owner" value="none" data-metric="house-community-owner-later" /> <span>{w.ownerLater}</span></label>
         </div>
         <label data-hc-oracle-row><span>{w.oracleLabel}</span><select name="oracle" data-hc-oracle data-metric="house-community-oracle"></select></label>
         <label data-hc-email-row hidden><span>{w.emailLabel}</span><input type="email" name="email" maxlength="254" autocomplete="off" /></label>
@@ -149,13 +179,56 @@ const hrefs = JSON.stringify({
         </div>
         <p data-hc-held hidden>{w.heldByOracle}</p>
       </fieldset>
+      <div class="repaso" data-only-new data-in-step="3" data-hc-review>
+        <p class="repaso-nombre" data-hc-review-name></p>
+        <p><span class="texto-2">{w.address}:</span> <code data-hc-review-address></code></p>
+        <p><span class="texto-2">{w.formLegend}</span> <span data-hc-review-form></span></p>
+        <p data-hc-review-web-row><span class="texto-2">{w.webShort}:</span> <span data-hc-review-web></span></p>
+        <p><span class="texto-2">{w.owner}:</span> <span data-hc-review-owner></span></p>
+      </div>
       <label class="casilla" data-hc-published-row><input type="checkbox" name="published" /> <span>{w.visibility}</span></label>
       <p class="problema" data-hc-problem role="alert" hidden></p>
       <div class="botones">
+        <span class="paso-de texto-2" data-only-new data-hc-step-of data-template={w.stepOf}></span>
         <button type="button" value="cancel" data-hc-cancel data-metric="house-community-cancel">{w.cancel}</button>
-        <button type="submit" class="primario" data-metric="house-community-save">{w.save}</button>
+        <button type="button" data-only-new data-hc-back data-metric="house-community-back">{w.back}</button>
+        <button type="submit" class="primario" data-metric="house-community-save" data-hc-submit>{w.save}</button>
       </div>
     </form>
+
+    {/* The founding: its tasks tick by as they are done, then the community's road. */}
+    <div class="fundando" data-hc-founding hidden>
+      <div class="en-marcha" data-hc-running>
+        <h2 data-hc-founding-title data-template={w.foundingTitle}></h2>
+        <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" data-hc-bar><span></span></div>
+        <ul class="tareas" data-hc-tasks></ul>
+        <p class="problema" data-hc-founding-problem role="alert" hidden></p>
+        <div class="botones" data-hc-retry-row hidden>
+          <button type="button" data-hc-founding-close data-metric="house-community-founding-close">{w.cancel}</button>
+          <button type="button" class="primario" data-hc-retry data-metric="house-community-founding-retry">{w.retry}</button>
+        </div>
+      </div>
+      <div class="fundada" data-hc-founded hidden>
+        <div class="brote" aria-hidden="true"></div>
+        <span class="sello" aria-hidden="true"></span>
+        <h2 data-hc-founded-title data-template={w.foundedTitle}></h2>
+        <p><span class="texto-2">{w.foundedSay}:</span> <code data-hc-founded-address></code></p>
+        <h3>{w.roadTitle}</h3>
+        <ol class="camino" data-hc-road></ol>
+        <div class="enlace-invitacion" data-hc-founded-link hidden>
+          <p data-hc-founded-link-title data-template={w.linkFor}></p>
+          <input readonly aria-label={w.copyLink} data-hc-founded-link-input />
+          <p class="texto-2" data-hc-founded-link-until></p>
+          <div class="botones">
+            <button type="button" data-hc-founded-copy data-metric="house-community-copy-link">{w.copyLink}</button>
+          </div>
+        </div>
+        <div class="botones">
+          <a data-hc-complete data-metric="house-community-complete">{w.complete}</a>
+          <button type="button" class="primario" data-hc-founding-close data-metric="house-community-founding-done">{w.done}</button>
+        </div>
+      </div>
+    </div>
   </dialog>
 
   <dialog class="ficha" data-hc-link-dialog>
@@ -175,6 +248,21 @@ const hrefs = JSON.stringify({
 
 <script>
   import { COMMUNITY_LIMITS } from '../../../lib/community-limits';
+  import { addressFrom, NEW_COMMUNITY_CARD } from '../../../lib/community-address';
+  import {
+    foundingProgress,
+    foundingTasks,
+    keptText,
+    milestonesAfter,
+    nextTask,
+    readFounding,
+    withoutInvitation,
+    type Founding,
+    type FoundingOwner,
+    type FoundingTask,
+    webAddress,
+  } from '../../../lib/community-founding';
+  import { DEFAULT_FORM, kindOfForm, readForm, type CommunityForm } from '../../../lib/community-form';
   import { loadMine } from '../../../lib/community-requests-client';
   import {
     appointOracle,
@@ -477,7 +565,6 @@ const hrefs = JSON.stringify({
 
   /** The link dialog: the address to hand over, shown once, with «Copiar enlace». */
   const linkDialog = document.querySelector<HTMLDialogElement>('[data-hc-link-dialog]');
-  const STASH = 'house-community-link';
   function showLink(name: string, token: string, expiresAt?: string): void {
     if (!linkDialog) return;
     const title = linkDialog.querySelector<HTMLElement>('[data-hc-link-title]')!;
@@ -501,7 +588,6 @@ const hrefs = JSON.stringify({
     });
   });
   linkDialog?.addEventListener('close', () => {
-    sessionStorage.removeItem(STASH);
     void load();
   });
 
@@ -518,40 +604,356 @@ const hrefs = JSON.stringify({
     }
   });
 
-  /** After the card is saved: an Oracle chosen is put in charge. Says whether it failed. An invitation was made before the card (see `inviteFirst`). */
+  /** After the card is saved: an Oracle chosen is put in charge. Says whether it failed. (A new community is founded apart: `found`.) */
   async function placeOwner(id: string, name: string): Promise<{ failed: boolean }> {
     if (!ownerActive || chosen() !== 'oracle') return { failed: false };
     const wallet = inBox<HTMLSelectElement>('[data-hc-oracle]').value;
     return { failed: !(await appointOracle(fetch, id, name, wallet)) };
   }
 
-  // The link must outlive the page: on a local install saving a card writes a file, and the dev server reloads the page
-  // right after. The link waits in this tab's session storage from the moment it is made until its dialog is closed.
-  function showStashedLink(): void {
-    const stored = sessionStorage.getItem(STASH);
-    if (stored === null) return;
-    let kept: { name: string; token: string; expiresAt?: string } | null = null;
-    try {
-      kept = JSON.parse(stored) as { name: string; token: string; expiresAt?: string };
-    } catch {
-      // Nothing readable was kept: the house invites again from the card.
+  /** A new community's address, as its name now gives it: the register's ids are taken. */
+  const newAddress = (): string =>
+    addressFrom(field<HTMLInputElement>('name').value, (register?.communities ?? []).map((one) => one.id));
+  function showAddress(): void {
+    const code = form?.querySelector<HTMLElement>('[data-hc-address]');
+    if (!code || editing !== null) return;
+    code.textContent = `${code.dataset['base'] ?? ''}${field<HTMLInputElement>('name').value.trim() === '' ? '…' : newAddress()}/`;
+  }
+  field<HTMLInputElement>('name').addEventListener('input', showAddress);
+  // A refused website's warning goes as soon as it is typed again.
+  field<HTMLInputElement>('web').addEventListener('input', () => {
+    form!.querySelector<HTMLElement>('[data-hc-problem]')!.hidden = true;
+  });
+
+  // ── A new community, step by step: 1 its name, 2 who runs it, 3 found it. 0 is editing a card (one form).
+  let step = 0;
+  const STEPS = 3;
+  function showStep(next: number): void {
+    step = next;
+    if (next === 0) delete form!.dataset['step'];
+    else form!.dataset['step'] = String(next);
+    for (const mark of form!.querySelectorAll<HTMLElement>('[data-step-mark]')) {
+      const n = Number(mark.dataset['stepMark']);
+      mark.dataset['state'] = n < next ? 'done' : n === next ? 'now' : 'ahead';
     }
-    if (kept !== null) showLink(kept.name, kept.token, kept.expiresAt);
+    const stepOf = form!.querySelector<HTMLElement>('[data-hc-step-of]')!;
+    stepOf.textContent = say(stepOf.dataset['template'] ?? '', { n: String(next), m: String(STEPS) });
+    form!.querySelector<HTMLButtonElement>('[data-hc-back]')!.hidden = next < 2;
+    form!.querySelector<HTMLButtonElement>('[data-hc-cancel]')!.hidden = next >= 2;
+    form!.querySelector<HTMLButtonElement>('[data-hc-submit]')!.textContent =
+      next === 0 ? words['save']! : next < STEPS ? words['next']! : words['found']!;
+    form!.querySelector<HTMLElement>('[data-hc-problem]')!.hidden = true;
+    if (next === STEPS) review();
+    if (next === 1) field<HTMLInputElement>('name').focus();
+  }
+  form?.querySelector('[data-hc-back]')?.addEventListener('click', () => showStep(Math.max(1, step - 1)));
+
+  /** Who the new community will be run by, as step 2 left it. */
+  function ownerNow(): { owner: FoundingOwner; oracle?: string; wallet?: string; email?: string } {
+    if (!ownerActive || ownerBox().hidden || chosen() === 'none') return { owner: 'none' };
+    if (chosen() === 'outside') {
+      return { owner: 'outside', email: inBox<HTMLInputElement>('input[name="email"]').value.trim() };
+    }
+    const select = inBox<HTMLSelectElement>('[data-hc-oracle]');
+    return { owner: 'oracle', oracle: select.selectedOptions[0]?.textContent ?? '', wallet: select.value };
   }
 
-  /** A new community led by someone from outside: the invitation is made before the card, so a refusal writes nothing. */
-  async function inviteFirst(
-    id: string,
-    name: string,
-  ): Promise<{ ok: true; invitationId: string | null } | { ok: false; why: 'email' | 'other' }> {
-    if (!ownerActive || chosen() !== 'outside') return { ok: true, invitationId: null };
-    const made = await inviteOwner(fetch, id, name, inBox<HTMLInputElement>('input[name="email"]').value);
-    if (!made.ok) return { ok: false, why: made.why === 'email' ? 'email' : 'other' };
-    sessionStorage.setItem(
-      STASH,
-      JSON.stringify({ name, token: made.token, expiresAt: made.invitation.expiresAt }),
+  /** Step 3: the community as it will be founded. */
+  function review(): void {
+    const who = ownerNow();
+    form!.querySelector('[data-hc-review-name]')!.textContent = field<HTMLInputElement>('name').value.trim();
+    form!.querySelector('[data-hc-review-address]')!.textContent =
+      form!.querySelector('[data-hc-address]')?.textContent ?? '';
+    form!.querySelector('[data-hc-review-owner]')!.textContent =
+      who.owner === 'oracle' ? who.oracle! : who.owner === 'outside' ? `${words['ownerOutside']!} · ${who.email}` : words['ownerLater']!;
+    const web = webAddress(field<HTMLInputElement>('web').value) ?? '';
+    const picked = form!.querySelector<HTMLInputElement>('input[name="form"]:checked');
+    form!.querySelector('[data-hc-review-form]')!.textContent =
+      picked?.closest('label')?.querySelector('strong')?.textContent ?? '';
+    form!.querySelector<HTMLElement>('[data-hc-review-web-row]')!.hidden = web === '';
+    form!.querySelector('[data-hc-review-web]')!.textContent = web;
+  }
+
+  // ── The founding: each task ticks as it is done; a local install reloads the page when the card's file lands,
+  // so the founding waits in this tab's session storage and carries on after the reload.
+  const KEPT = 'house-community-founding';
+  const founding = document.querySelector<HTMLElement>('[data-hc-founding]')!;
+  const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Each task shows for a moment at least, so the founding reads as steps and not as a flash. */
+  const paced = async <T,>(work: Promise<T>): Promise<T> => (await Promise.all([work, pause(reduced ? 0 : 650)]))[0];
+  let current: Founding | null = null;
+  let archiveLater = false;
+  // The invited person's email lives in memory only, until the founding ends: the invitation is made before the card, so
+  // before any reload, and made again when a refused card withdrew it.
+  let pendingEmail = '';
+  // Whether the card's answer already told how its archive stands (then the archive's task only shows it).
+  let archiveKnown = false;
+  // Whether the store answered no to the card: nothing was written.
+  let cardRefused = false;
+
+  const keep = (next: Founding): void => {
+    current = next;
+    sessionStorage.setItem(KEPT, keptText(next));
+  };
+
+  function taskLabel(task: FoundingTask, kept: Founding): string {
+    if (task === 'owner') {
+      if (kept.owner === 'outside') return words['taskOwnerOutside']!;
+      return kept.oracle === undefined ? words['mOwner']! : say(words['taskOwnerOracle']!, { oracle: kept.oracle });
+    }
+    if (task === 'archive' && archiveLater) return words['archiveLater']!;
+    return task === 'card' ? words['taskCard']! : words['taskArchive']!;
+  }
+
+  /** Draw the tasks: those before `at` done, `at` going (or failed), the rest ahead. */
+  function drawTasks(kept: Founding, failed = false): void {
+    const tasks = foundingTasks(kept.owner);
+    const at = kept.at === 'done' ? tasks.length : tasks.indexOf(kept.at);
+    founding.querySelector('[data-hc-tasks]')!.replaceChildren(
+      ...tasks.map((task, index) => {
+        const li = document.createElement('li');
+        li.dataset['state'] =
+          index < at ? (task === 'archive' && archiveLater ? 'later' : 'done') : index === at ? (failed ? 'failed' : 'doing') : 'ahead';
+        li.textContent = taskLabel(task, kept);
+        return li;
+      }),
     );
-    return { ok: true, invitationId: made.invitation.id };
+    const share = Math.round(foundingProgress(tasks, at) * 100);
+    const bar = founding.querySelector<HTMLElement>('[data-hc-bar]')!;
+    bar.setAttribute('aria-valuenow', String(share));
+    bar.querySelector<HTMLElement>('span')!.style.width = `${share}%`;
+  }
+
+  /** Run one task; true when it is done. */
+  async function runTask(kept: Founding, task: FoundingTask): Promise<boolean> {
+    if (task === 'owner' && kept.owner === 'outside') {
+      if (kept.token) return true;
+      const made = await inviteOwner(fetch, kept.id, kept.name, pendingEmail);
+      if (!made.ok) {
+        founding.querySelector('[data-hc-founding-problem]')!.textContent = words['inviteFailed']!;
+        return false;
+      }
+      keep({ ...kept, invitationId: made.invitation.id, token: made.token, expiresAt: made.invitation.expiresAt });
+      return true;
+    }
+    if (task === 'owner') {
+      // Who the Oracle is lives in memory only: after a reload nobody is put in charge from here.
+      if (kept.wallet !== undefined && (await appointOracle(fetch, kept.id, kept.name, kept.wallet))) return true;
+      // Asked before a reload: an owner already there is the task done. Else the house picks one from the card.
+      const sheet = await loadMine(fetch, kept.id);
+      if (sheet.at === 'ready' && sheet.mine.standing.hasOwner) return true;
+      founding.querySelector('[data-hc-founding-problem]')!.textContent = words['ownerFailed']!;
+      return false;
+    }
+    if (task === 'card') {
+      // Written already (the page reloaded under the answer): the register has it.
+      if (register?.communities.some((one) => one.id === kept.id)) return true;
+      const response = await fetch(api.write, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          id: kept.id,
+          create: true,
+          name: kept.name,
+          // Its form, when it picked one, is its kind and a field of its own.
+          kind: kept.form === undefined ? { ...NEW_COMMUNITY_CARD.kind } : kindOfForm(kept.form),
+          ...(kept.form === undefined ? {} : { form: kept.form }),
+          places: [...NEW_COMMUNITY_CARD.places],
+          summary: { ...NEW_COMMUNITY_CARD.summary },
+          // Its website, when it gave one, is its first link (and what NWOS will read).
+          links: kept.web === undefined ? [] : [{ label: 'Web', href: kept.web }],
+          published: false,
+        }),
+      }).catch(() => null);
+      const answer = (await response?.json().catch(() => null)) as {
+        ok?: boolean;
+        problem?: string;
+        archive?: { state: string };
+      } | null;
+      if (!response?.ok || answer?.ok !== true) {
+        cardRefused = response !== null && !response.ok;
+        founding.querySelector('[data-hc-founding-problem]')!.textContent =
+          answer?.problem === 'owner' ? words['needsOwner']! : (answer?.problem ?? String(response?.status ?? 'red'));
+        return false;
+      }
+      if (answer.archive !== undefined) {
+        archiveLater = answer.archive.state !== 'ready';
+        archiveKnown = true;
+      }
+      return true;
+    }
+    // The archive: made with the card; asked after a reload, or when the card's answer did not tell (never a second one).
+    if (!archiveKnown) archiveLater = !(await askArchive(kept.id));
+    archiveKnown = true;
+    return true;
+  }
+
+  /** Ask the archive's repository of a community: true when it stands ready. */
+  async function askArchive(id: string): Promise<boolean> {
+    const response = await fetch('/api/admin/community-repository', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ community: id }),
+    }).catch(() => null);
+    const answer = (await response?.json().catch(() => null)) as { repository?: { state?: string } } | null;
+    return response?.ok === true && answer?.repository?.state === 'ready';
+  }
+
+  /** Nothing was written: the invitation made for the card is withdrawn, and trying again makes a new one. */
+  async function withdrawInvitation(): Promise<void> {
+    if (current?.invitationId === undefined) return;
+    if (await revokeInvitation(fetch, current.invitationId)) keep(withoutInvitation(current));
+  }
+
+  /** Carry the founding on from where it was kept, to its end or to a task that fails. */
+  async function runFounding(kept: Founding): Promise<void> {
+    form!.hidden = true;
+    founding.hidden = false;
+    founding.querySelector<HTMLElement>('[data-hc-running]')!.hidden = false;
+    founding.querySelector<HTMLElement>('[data-hc-founded]')!.hidden = true;
+    founding.querySelector<HTMLElement>('[data-hc-founding-problem]')!.hidden = true;
+    founding.querySelector<HTMLElement>('[data-hc-retry-row]')!.hidden = true;
+    const title = founding.querySelector<HTMLElement>('[data-hc-founding-title]')!;
+    title.textContent = say(title.dataset['template'] ?? '', { name: kept.name });
+    if (!dialog!.open) dialog!.showModal();
+    let now = kept;
+    while (now.at !== 'done') {
+      drawTasks(now);
+      const task = now.at;
+      if (!(await paced(runTask(now, task)))) {
+        drawTasks(now, true);
+        if (task === 'card' && cardRefused) await withdrawInvitation();
+        founding.querySelector<HTMLElement>('[data-hc-founding-problem]')!.hidden = false;
+        founding.querySelector<HTMLElement>('[data-hc-retry-row]')!.hidden = false;
+        return;
+      }
+      now = { ...(current ?? now), at: nextTask(now.owner, task) };
+      keep(now);
+    }
+    drawTasks(now);
+    await pause(reduced ? 0 : 400);
+    showFounded(now);
+  }
+
+  /** The end: the community's name, its address and its road, with the invitation's link when one was made. */
+  function showFounded(kept: Founding): void {
+    founding.querySelector<HTMLElement>('[data-hc-running]')!.hidden = true;
+    const done = founding.querySelector<HTMLElement>('[data-hc-founded]')!;
+    done.hidden = false;
+    const title = done.querySelector<HTMLElement>('[data-hc-founded-title]')!;
+    title.textContent = say(title.dataset['template'] ?? '', { name: kept.name });
+    const address = `${form!.querySelector<HTMLElement>('[data-hc-address]')?.dataset['base'] ?? ''}${kept.id}/`;
+    done.querySelector('[data-hc-founded-address]')!.textContent = address;
+    const said: Record<string, string> = {
+      founded: words['mFounded']!,
+      owner: kept.owner === 'none' ? words['mOwnerLater']! : words['mOwner']!,
+      nwos: words['mNwos']!,
+      world: words['mWorld']!,
+      ai: words['mAi']!,
+      invite: words['mInvite']!,
+    };
+    done.querySelector('[data-hc-road]')!.replaceChildren(
+      ...milestonesAfter(kept.owner, kept.web !== undefined).map((milestone) => {
+        const li = document.createElement('li');
+        li.dataset['state'] = milestone.state;
+        li.dataset['milestone'] = milestone.id;
+        li.textContent = milestone.state === 'waiting' ? words['mOwnerWaiting']! : said[milestone.id]!;
+        return li;
+      }),
+    );
+    const link = done.querySelector<HTMLElement>('[data-hc-founded-link]')!;
+    link.hidden = !kept.token;
+    if (kept.token) {
+      const linkTitle = link.querySelector<HTMLElement>('[data-hc-founded-link-title]')!;
+      linkTitle.textContent = say(linkTitle.dataset['template'] ?? '', { name: kept.name });
+      link.querySelector<HTMLInputElement>('[data-hc-founded-link-input]')!.value = invitationLink(location.origin, hrefs.invite, kept.token);
+      link.querySelector('[data-hc-founded-link-until]')!.textContent = kept.expiresAt
+        ? say(words['openUntil']!, { date: untilDate(kept.expiresAt, document.documentElement.lang || 'es') })
+        : '';
+    }
+    // «Completar su ficha»: its page in editing when this build has it, else the card here.
+    const complete = done.querySelector<HTMLAnchorElement>('[data-hc-complete]')!;
+    complete.href = (hrefs.pages ?? []).includes(kept.id) ? `${hrefs.view}${kept.id}/#editar` : `#editar-${kept.id}`;
+  }
+
+  founding.querySelector('[data-hc-founded-copy]')?.addEventListener('click', (event) => {
+    const input = founding.querySelector<HTMLInputElement>('[data-hc-founded-link-input]')!;
+    input.select();
+    const button = event.currentTarget as HTMLButtonElement;
+    void navigator.clipboard?.writeText(input.value).then(() => {
+      const was = button.textContent;
+      button.textContent = words['copied']!;
+      setTimeout(() => (button.textContent = was), 1800);
+    });
+  });
+  founding.querySelector('[data-hc-retry]')?.addEventListener('click', () => {
+    if (current) void runFounding(current);
+  });
+  const endFounding = (): void => {
+    sessionStorage.removeItem(KEPT);
+    pendingEmail = '';
+    current = null;
+    archiveLater = false;
+    archiveKnown = false;
+  };
+  for (const close of founding.querySelectorAll('[data-hc-founding-close]')) {
+    close.addEventListener('click', async () => {
+      dialog?.close();
+      const left = current;
+      await load();
+      // Left before its card was written: no invitation stays open for a community that does not exist.
+      if (left?.at === 'card' && !register?.communities.some((one) => one.id === left.id)) await withdrawInvitation();
+      endFounding();
+    });
+  }
+  founding.querySelector('[data-hc-complete]')?.addEventListener('click', (event) => {
+    const href = (event.currentTarget as HTMLAnchorElement).getAttribute('href') ?? '';
+    endFounding();
+    if (!href.startsWith('#editar-')) return;
+    event.preventDefault();
+    dialog?.close();
+    const entry = register?.communities.find((item) => `#editar-${item.id}` === href);
+    if (entry) open(entry);
+  });
+
+  /** A founding kept in this tab (the page reloaded under it): carry it on. */
+  function resumeFounding(): boolean {
+    const kept = readFounding(sessionStorage.getItem(KEPT));
+    if (kept === null) return false;
+    current = kept;
+    if (kept.at === 'done') {
+      form!.hidden = true;
+      founding.hidden = false;
+      if (!dialog!.open) dialog!.showModal();
+      showFounded(kept);
+    } else void runFounding(kept);
+    return true;
+  }
+
+  /** Step 3's «Fundar»: keep the founding, then run it. */
+  function found(): void {
+    const who = ownerNow();
+    const name = field<HTMLInputElement>('name').value.trim();
+    const web = webAddress(field<HTMLInputElement>('web').value) ?? '';
+    const shape: CommunityForm =
+      readForm(form!.querySelector<HTMLInputElement>('input[name="form"]:checked')?.value) ?? DEFAULT_FORM;
+    const kept: Founding = {
+      id: newAddress(),
+      name,
+      owner: who.owner,
+      at: foundingTasks(who.owner)[0]!,
+      ...(who.oracle === undefined ? {} : { oracle: who.oracle }),
+      ...(who.wallet === undefined ? {} : { wallet: who.wallet }),
+      ...(web === '' ? {} : { web }),
+      form: shape,
+    };
+    pendingEmail = who.email ?? '';
+    keep(kept);
+    archiveLater = false;
+    archiveKnown = false;
+    cardRefused = false;
+    void runFounding(kept);
   }
 
   function open(entry: Entry | null): void {
@@ -560,8 +962,12 @@ const hrefs = JSON.stringify({
     form.reset();
     const title = form.querySelector<HTMLElement>('[data-hc-title]')!;
     title.textContent = entry ? `${title.dataset['edit']} · ${entry.name}` : title.dataset['new']!;
-    form.querySelector<HTMLElement>('[data-hc-id-row]')!.hidden = entry !== null;
-    field<HTMLInputElement>('id').required = entry === null;
+    // A new community asks for its name alone; the rest of the card is filled in later, on its cover.
+    form.querySelector<HTMLElement>('[data-hc-address-row]')!.hidden = entry !== null;
+    form.querySelector<HTMLElement>('[data-hc-more]')!.hidden = entry === null;
+    for (const name of ['kindEs', 'kindEn', 'summaryEs', 'summaryEn']) {
+      field<HTMLInputElement | HTMLTextAreaElement>(name).required = entry !== null;
+    }
     field<HTMLInputElement>('name').value = entry?.name ?? '';
     field<HTMLInputElement>('kindEs').value = entry?.kind.es ?? '';
     field<HTMLInputElement>('kindEn').value = entry?.kind.en ?? '';
@@ -569,11 +975,15 @@ const hrefs = JSON.stringify({
     field<HTMLTextAreaElement>('summaryEn').value = entry?.summary.en ?? '';
     field<HTMLTextAreaElement>('links').value = (entry?.links ?? []).map((l) => `${l.label} | ${l.href}`).join('\n');
     for (const again of repaint) again();
+    showAddress();
     field<HTMLInputElement>('published').checked = entry?.published ?? false;
     form.querySelectorAll<HTMLInputElement>('input[name="place"]').forEach((input) => {
       input.checked = entry?.places.includes(input.value) ?? false;
     });
     form.querySelector<HTMLElement>('[data-hc-problem]')!.hidden = true;
+    form.hidden = false;
+    founding.hidden = true;
+    showStep(entry === null ? 1 : 0);
     dialog.showModal();
     void setupOwner(entry);
   }
@@ -581,6 +991,33 @@ const hrefs = JSON.stringify({
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const problem = form.querySelector<HTMLElement>('[data-hc-problem]')!;
+    if (editing === null) {
+      if (step === 1) {
+        // The website is optional; typed, it must read as one.
+        const web = field<HTMLInputElement>('web');
+        if (webAddress(web.value) === null) {
+          problem.textContent = words['webBad']!;
+          problem.hidden = false;
+          web.focus();
+          return;
+        }
+        // Nobody to choose (the Oracles could not be read): straight to founding.
+        showStep(ownerBox().hidden ? 3 : 2);
+      } else if (step === 2) {
+        const who = ownerNow();
+        if (who.owner === 'outside' && !inBox<HTMLInputElement>('input[name="email"]').checkValidity()) {
+          problem.textContent = words['inviteFailed']!;
+          problem.hidden = false;
+          return;
+        }
+        if (who.owner === 'outside' && who.email === '') {
+          inBox<HTMLInputElement>('input[name="email"]').focus();
+          return;
+        }
+        showStep(3);
+      } else found();
+      return;
+    }
     const links = field<HTMLTextAreaElement>('links')
       .value.split('\n')
       .map((line) => line.trim())
@@ -589,25 +1026,18 @@ const hrefs = JSON.stringify({
         const [label = '', href = ''] = line.split('|').map((part) => part.trim());
         return { label, href };
       });
+    // Editing a card: every field as the form holds it.
+    const entry = editing;
     const body = {
-      id: editing?.id ?? field<HTMLInputElement>('id').value.trim(),
-      create: editing === null,
+      id: entry.id,
+      create: false,
       name: field<HTMLInputElement>('name').value,
       kind: { es: field<HTMLInputElement>('kindEs').value, en: field<HTMLInputElement>('kindEn').value },
       places: [...form.querySelectorAll<HTMLInputElement>('input[name="place"]:checked')].map((i) => i.value),
-      summary: {
-        es: field<HTMLTextAreaElement>('summaryEs').value,
-        en: field<HTMLTextAreaElement>('summaryEn').value,
-      },
+      summary: { es: field<HTMLTextAreaElement>('summaryEs').value, en: field<HTMLTextAreaElement>('summaryEn').value },
       links,
       published: field<HTMLInputElement>('published').checked,
     };
-    const invited = editing === null ? await inviteFirst(body.id, body.name) : { ok: true as const, invitationId: null };
-    if (!invited.ok) {
-      problem.textContent = words['inviteFailed']!;
-      problem.hidden = false;
-      return;
-    }
     const response = await fetch(api.write, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -619,11 +1049,6 @@ const hrefs = JSON.stringify({
       archive?: { state: string; problem?: string };
     } | null;
     if (!response?.ok || answer?.ok !== true) {
-      // Nothing was written: the invitation made for it is withdrawn.
-      if (invited.invitationId !== null) {
-        sessionStorage.removeItem(STASH);
-        await revokeInvitation(fetch, invited.invitationId);
-      }
       problem.textContent = answer?.problem === 'owner' ? words['needsOwner']! : (answer?.problem ?? String(response?.status ?? 'red'));
       problem.hidden = false;
       return;
@@ -649,7 +1074,6 @@ const hrefs = JSON.stringify({
         note.hidden = false;
       }
     }
-    showStashedLink();
     document.getElementById(`c-${body.id}`)?.scrollIntoView({ block: 'center' });
   });
   document.querySelector('[data-hc-cancel]')?.addEventListener('click', () => dialog?.close());
@@ -663,10 +1087,9 @@ const hrefs = JSON.stringify({
   };
   window.addEventListener('hashchange', openNew);
 
-  // Landing here with #nueva: the form opens once the room has loaded.
+  // Landing here with #nueva: the form opens once the room has loaded; a founding under way carries on first.
   const opened = (): void => {
-    showStashedLink();
-    openNew();
+    if (!resumeFounding()) openNew();
   };
   const signedIn = (): boolean => document.documentElement.dataset['session'] === 'in';
   if (signedIn()) void load().then(opened);
@@ -890,6 +1313,21 @@ const hrefs = JSON.stringify({
     grid-template-columns: 1fr 1fr;
     gap: var(--s3);
   }
+  .ficha .mas:not([hidden]),
+  .ficha .direccion:not([hidden]) {
+    display: grid;
+    gap: var(--s3);
+  }
+  .ficha .direccion:not([hidden]) {
+    gap: var(--s1);
+  }
+  .ficha .direccion p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .ficha .direccion code {
+    font-family: var(--mono, ui-monospace, monospace);
+  }
   .ficha fieldset {
     border: 1px solid var(--linea);
     border-radius: var(--radio-control);
@@ -905,6 +1343,27 @@ const hrefs = JSON.stringify({
     align-items: center;
     gap: var(--s2);
   }
+  /* The five forms: one row each, the picked one outlined. */
+  .ficha .formas {
+    display: grid;
+    gap: var(--s2);
+  }
+  .ficha .forma {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    gap: var(--s3);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-control);
+    padding: var(--s2) var(--s3);
+    cursor: pointer;
+  }
+  .ficha .forma:has(input:checked) {
+    border-color: var(--enlace);
+  }
+  .ficha .forma span {
+    display: grid;
+  }
   .ficha .problema {
     color: var(--peligro, #c0392b);
     margin: 0;
@@ -918,5 +1377,270 @@ const hrefs = JSON.stringify({
     border-color: var(--enlace);
     background: var(--enlace);
     color: var(--fondo);
+  }
+  .botones a {
+    min-height: 40px;
+    padding: 0 var(--s4);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-control);
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  /* ── A new community, step by step. Editing a card has no steps: the whole form at once. */
+  .ficha form:not([data-step]) [data-only-new] {
+    display: none;
+  }
+  .ficha form[data-step='1'] [data-in-step]:not([data-in-step='1']),
+  .ficha form[data-step='2'] [data-in-step]:not([data-in-step='2']),
+  .ficha form[data-step='3'] [data-in-step]:not([data-in-step='3']) {
+    display: none;
+  }
+  .ficha .pasos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--s2);
+    counter-reset: paso;
+  }
+  .ficha .pasos li {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    padding-top: var(--s2);
+    border-top: 3px solid var(--linea);
+    color: var(--texto-2);
+    font-size: 0.9rem;
+    transition: border-color 0.4s ease, color 0.4s ease;
+  }
+  .ficha .pasos li span {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    border: 1px solid var(--linea);
+    font-size: 0.8rem;
+    flex: none;
+  }
+  .ficha .pasos li[data-state='now'] {
+    border-color: var(--enlace);
+    color: var(--texto);
+  }
+  .ficha .pasos li[data-state='now'] span {
+    border-color: var(--enlace);
+    color: var(--enlace);
+  }
+  .ficha .pasos li[data-state='done'] {
+    border-color: color-mix(in srgb, var(--enlace) 55%, transparent);
+  }
+  .ficha .pasos li[data-state='done'] span {
+    background: var(--enlace);
+    border-color: var(--enlace);
+    color: var(--fondo);
+  }
+  .ficha .decir {
+    margin: 0;
+    color: var(--texto-2);
+    line-height: 1.55;
+    max-width: 60ch;
+  }
+  .ficha .repaso {
+    display: grid;
+    gap: var(--s2);
+    padding: var(--s4);
+    border: 1px solid color-mix(in srgb, var(--enlace) 40%, var(--linea));
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--enlace) 6%, var(--superficie));
+  }
+  .ficha form:not([data-step='3']) .repaso {
+    display: none;
+  }
+  .ficha .repaso p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .ficha .repaso-nombre {
+    font-size: 1.44rem;
+    letter-spacing: -0.015em;
+  }
+  .ficha .paso-de {
+    margin-right: auto;
+    align-self: center;
+    font-size: 0.85rem;
+  }
+
+  /* ── The founding: a bar that fills, tasks that tick, then the community's road. */
+  .fundando,
+  .fundando .en-marcha,
+  .fundando .fundada {
+    display: grid;
+    gap: var(--s3);
+  }
+  .fundando [hidden] {
+    display: none;
+  }
+  .fundando h3 {
+    margin: var(--s2) 0 0;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--texto-2);
+  }
+  .fundando .barra {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--linea);
+    overflow: hidden;
+  }
+  .fundando .barra span {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--enlace) 60%, transparent), var(--enlace));
+    transition: width 0.6s ease;
+  }
+  .fundando .tareas,
+  .fundando .camino {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s2);
+  }
+  .fundando .tareas :global(li),
+  .fundando .camino :global(li) {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    color: var(--texto-2);
+  }
+  .fundando .tareas :global(li)::before,
+  .fundando .camino :global(li)::before {
+    content: '';
+    width: 1.1rem;
+    height: 1.1rem;
+    flex: none;
+    border-radius: 50%;
+    border: 2px solid var(--linea);
+    box-sizing: border-box;
+  }
+  .fundando .tareas :global(li[data-state='doing']) {
+    color: var(--texto);
+  }
+  .fundando .tareas :global(li[data-state='doing'])::before {
+    border-color: var(--enlace);
+    border-right-color: transparent;
+    animation: girar 0.8s linear infinite;
+  }
+  .fundando :global(li[data-state='done']) {
+    color: var(--texto);
+  }
+  .fundando :global(li[data-state='done'])::before {
+    border-color: var(--enlace);
+    background: var(--enlace)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E")
+      center / 80% no-repeat;
+    animation: brotar 0.35s ease-out;
+  }
+  .fundando .tareas :global(li[data-state='later'])::before,
+  .fundando .camino :global(li[data-state='waiting'])::before {
+    border-color: var(--enlace);
+    border-style: dashed;
+  }
+  .fundando .tareas :global(li[data-state='failed']) {
+    color: var(--peligro, #c0392b);
+  }
+  .fundando .tareas :global(li[data-state='failed'])::before {
+    border-color: var(--peligro, #c0392b);
+  }
+  .fundando .fundada {
+    position: relative;
+    overflow: hidden;
+  }
+  .fundando .fundada > :not(.brote) {
+    position: relative;
+  }
+  .fundando .fundada p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .fundando .fundada h2 {
+    font-size: 1.728rem;
+    letter-spacing: -0.02em;
+    animation: subir 0.6s ease-out;
+  }
+  /* A soft light rising behind the name: the community has just been born. */
+  .fundando .brote {
+    position: absolute;
+    inset: -40% -20% auto;
+    height: 220px;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--enlace) 28%, transparent), transparent);
+    pointer-events: none;
+    animation: amanecer 1.2s ease-out both;
+  }
+  .fundando .camino {
+    padding-left: var(--s1);
+  }
+  .fundando .sello {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--enlace)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E")
+      center / 70% no-repeat;
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--enlace) 14%, transparent);
+    animation: brotar 0.5s ease-out;
+  }
+  .fundando .enlace-invitacion {
+    display: grid;
+    gap: var(--s2);
+    padding: var(--s3);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-control);
+  }
+  .fundando .enlace-invitacion input {
+    padding: var(--s2) var(--s3);
+    background: var(--superficie);
+    color: var(--texto);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-control);
+    font: inherit;
+  }
+  @keyframes girar {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes brotar {
+    from {
+      transform: scale(0.4);
+    }
+  }
+  @keyframes subir {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes amanecer {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fundando *,
+    .fundando *::before,
+    .ficha .pasos li {
+      animation: none !important;
+      transition: none !important;
+    }
   }
 </style>

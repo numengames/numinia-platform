@@ -24,7 +24,9 @@ export interface WorldProfileWords {
     readonly experience: string;
     readonly mode: string;
   };
-  /** Under the quick panel, after the difficulty's mark. */
+  /** The small word after the difficulty when it is only proposed; its note is the tooltip. */
+  readonly difficultyTag: string;
+  /** The tooltip of that word. */
   readonly difficultyNote: string;
   readonly summary: {
     readonly challenge: string;
@@ -36,22 +38,9 @@ export interface WorldProfileWords {
   readonly tabsLabel: string;
   readonly tabs: {
     readonly description: string;
-    readonly experience: string;
     readonly knowledge: string;
-    readonly rewards: string;
     readonly community: string;
     readonly connections: string;
-  };
-  readonly experience: {
-    readonly title: string;
-    readonly type: string;
-    readonly structure: string;
-    readonly genres: string;
-    readonly main: string;
-    readonly secondary: string;
-    readonly bars: string;
-    /** `{x}`: the dimension; `{n}`: its grade, of five. */
-    readonly bar: string;
   };
   readonly knowledge: {
     readonly title: string;
@@ -59,15 +48,16 @@ export interface WorldProfileWords {
     readonly competencies: string;
     readonly values: string;
   };
-  readonly rewards: { readonly title: string };
   /** «Tu huella en este mundo»: for a signed-in person only. */
   readonly footprint: {
-    readonly title: string;
+    /** «Tu huella:», before the line. */
+    readonly label: string;
     readonly crossed: string;
     readonly notCrossed: string;
-    readonly seals: string;
+    /** `{n}`: seals held; `{of}`: seals of the door. */
+    readonly count: string;
+    /** A seal the person holds. */
     readonly held: string;
-    readonly notHeld: string;
   };
   readonly connections: {
     readonly title: string;
@@ -75,6 +65,37 @@ export interface WorldProfileWords {
     readonly door: string;
     /** `{season}`. */
     readonly others: string;
+  };
+  /** The management mode of the people who run the world: the switch, the index and its states. */
+  readonly gestion: {
+    readonly switchLabel: string;
+    readonly ficha: string;
+    readonly manage: string;
+    readonly indexLabel: string;
+    readonly sections: {
+      readonly enters: string;
+      readonly ai: string;
+      readonly functions: string;
+      readonly profile: string;
+    };
+    /** One line under each section of the index; `{n}`, `{on}`, `{total}` are numbers. */
+    readonly status: {
+      readonly reading: string;
+      readonly unavailable: string;
+      readonly everyone: string;
+      readonly ownersOnly: string;
+      readonly rolesOne: string;
+      readonly rolesMany: string;
+      readonly peopleOne: string;
+      readonly peopleMany: string;
+      readonly aiNone: string;
+      readonly aiOne: string;
+      readonly aiMany: string;
+      readonly functionsOn: string;
+      readonly ready: string;
+      readonly missingOne: string;
+      readonly missingMany: string;
+    };
   };
   /** The card of the people who run the world. */
   readonly manage: {
@@ -105,32 +126,21 @@ const ES: WorldProfileWords = {
     experience: 'Experiencia',
     mode: 'Modalidad',
   },
+  difficultyTag: 'propuesta',
   difficultyNote: 'Dificultad propuesta, pendiente de validar.',
   summary: {
     challenge: 'El desafío',
     mechanics: 'Mecánicas principales',
-    rewards: 'Recompensas destacadas',
+    rewards: 'Lo que te llevas',
     main: 'Principal',
     optional: 'Opcional',
   },
   tabsLabel: 'Secciones del mundo',
   tabs: {
     description: 'Descripción',
-    experience: 'Experiencia',
     knowledge: 'Conocimiento',
-    rewards: 'Recompensas',
     community: 'Comunidad',
     connections: 'Conexiones',
-  },
-  experience: {
-    title: 'La experiencia',
-    type: 'Tipo de experiencia',
-    structure: 'Estructura',
-    genres: 'Géneros',
-    main: 'Mecánicas principales',
-    secondary: 'Mecánicas secundarias',
-    bars: 'Perfil de dificultad',
-    bar: '{x}: {n} de 5',
   },
   knowledge: {
     title: 'Conocimiento',
@@ -138,19 +148,46 @@ const ES: WorldProfileWords = {
     competencies: 'Competencias',
     values: 'Valores',
   },
-  rewards: { title: 'Objetivos y recompensas' },
   footprint: {
-    title: 'Tu huella en este mundo',
-    crossed: 'Has cruzado este umbral.',
-    notCrossed: 'Aún no has cruzado este umbral.',
-    seals: 'Sellos',
+    label: 'Tu huella:',
+    crossed: 'Has cruzado este umbral',
+    notCrossed: 'Aún no has cruzado este umbral',
+    count: '{n} de {of} sellos',
     held: 'Lo tienes',
-    notHeld: 'Aún no',
   },
   connections: {
     title: 'Conexiones',
     door: '{season} · puerta {n} de {of}',
     others: 'Otras puertas de {season}',
+  },
+  gestion: {
+    switchLabel: 'Vista',
+    ficha: 'Ficha',
+    manage: 'Gestión',
+    indexLabel: 'Gestión del mundo',
+    sections: {
+      enters: 'Quién entra',
+      ai: 'IA',
+      functions: 'Funciones',
+      profile: 'Ficha',
+    },
+    status: {
+      reading: 'Leyendo…',
+      unavailable: 'No disponible',
+      everyone: 'Cualquier persona',
+      ownersOnly: 'Solo titulares',
+      rolesOne: '{n} rol',
+      rolesMany: '{n} roles',
+      peopleOne: '{n} persona',
+      peopleMany: '{n} personas',
+      aiNone: 'Ninguna todavía',
+      aiOne: '{n} IA',
+      aiMany: '{n} IAs',
+      functionsOn: '{on} de {total} encendidas',
+      ready: 'Lista para publicar',
+      missingOne: 'Falta {n} dato',
+      missingMany: 'Faltan {n} datos',
+    },
   },
   manage: {
     title: 'Ficha del mundo',
@@ -179,32 +216,21 @@ const EN: WorldProfileWords = {
     experience: 'Experience',
     mode: 'Play mode',
   },
+  difficultyTag: 'proposed',
   difficultyNote: 'Proposed difficulty, still to be validated.',
   summary: {
     challenge: 'The challenge',
     mechanics: 'Main mechanics',
-    rewards: 'Featured rewards',
+    rewards: 'What you take away',
     main: 'Main',
     optional: 'Optional',
   },
   tabsLabel: 'Sections of the world',
   tabs: {
     description: 'Description',
-    experience: 'Experience',
     knowledge: 'Knowledge',
-    rewards: 'Rewards',
     community: 'Community',
     connections: 'Connections',
-  },
-  experience: {
-    title: 'The experience',
-    type: 'Type of experience',
-    structure: 'Structure',
-    genres: 'Genres',
-    main: 'Main mechanics',
-    secondary: 'Secondary mechanics',
-    bars: 'Difficulty profile',
-    bar: '{x}: {n} of 5',
   },
   knowledge: {
     title: 'Knowledge',
@@ -212,19 +238,46 @@ const EN: WorldProfileWords = {
     competencies: 'Competencies',
     values: 'Values',
   },
-  rewards: { title: 'Goals and rewards' },
   footprint: {
-    title: 'Your footprint in this world',
-    crossed: 'You have crossed this threshold.',
-    notCrossed: 'You have not crossed this threshold yet.',
-    seals: 'Seals',
+    label: 'Your footprint:',
+    crossed: 'You have crossed this threshold',
+    notCrossed: 'You have not crossed this threshold yet',
+    count: '{n} of {of} seals',
     held: 'You hold it',
-    notHeld: 'Not yet',
   },
   connections: {
     title: 'Connections',
     door: '{season} · door {n} of {of}',
     others: 'Other doors of {season}',
+  },
+  gestion: {
+    switchLabel: 'View',
+    ficha: 'Profile',
+    manage: 'Management',
+    indexLabel: 'Manage the world',
+    sections: {
+      enters: 'Who goes in',
+      ai: 'AI',
+      functions: 'Functions',
+      profile: 'Profile',
+    },
+    status: {
+      reading: 'Reading…',
+      unavailable: 'Unavailable',
+      everyone: 'Anyone',
+      ownersOnly: 'Owners only',
+      rolesOne: '{n} role',
+      rolesMany: '{n} roles',
+      peopleOne: '{n} person',
+      peopleMany: '{n} people',
+      aiNone: 'None yet',
+      aiOne: '{n} AI',
+      aiMany: '{n} AIs',
+      functionsOn: '{on} of {total} on',
+      ready: 'Ready to publish',
+      missingOne: '{n} thing missing',
+      missingMany: '{n} things missing',
+    },
   },
   manage: {
     title: 'World profile',
@@ -249,47 +302,63 @@ const JA: WorldProfileWords = {
   minutes: '{n}分',
   range: '{min}〜{max}分',
   facts: { duration: '所要時間', difficulty: '難易度', experience: '体験', mode: 'プレイ形式' },
+  difficultyTag: '提案',
   difficultyNote: '難易度は提案中で、検証待ちです。',
   summary: {
     challenge: 'チャレンジ',
     mechanics: '主なメカニクス',
-    rewards: '注目の報酬',
+    rewards: '持ち帰れるもの',
     main: 'メイン',
     optional: '任意',
   },
   tabsLabel: 'ワールドのセクション',
   tabs: {
     description: '説明',
-    experience: '体験',
     knowledge: '知識',
-    rewards: '報酬',
     community: 'コミュニティ',
     connections: 'つながり',
   },
-  experience: {
-    title: '体験',
-    type: '体験の種類',
-    structure: '構成',
-    genres: 'ジャンル',
-    main: '主なメカニクス',
-    secondary: '副次的なメカニクス',
-    bars: '難易度の内訳',
-    bar: '{x}：5段階中{n}',
-  },
   knowledge: { title: '知識', areas: '分野', competencies: '力', values: '価値観' },
-  rewards: { title: '目標と報酬' },
   footprint: {
-    title: 'このワールドでのあなたの足跡',
-    crossed: 'この門をくぐりました。',
-    notCrossed: 'まだこの門をくぐっていません。',
-    seals: '印章',
+    label: 'あなたの足跡：',
+    crossed: 'この門をくぐりました',
+    notCrossed: 'まだこの門をくぐっていません',
+    count: '印章 {of}個中{n}個',
     held: '持っています',
-    notHeld: 'まだです',
   },
   connections: {
     title: 'つながり',
     door: '{season} · {of}つの扉のうち{n}番目',
     others: '{season}のほかの扉',
+  },
+  gestion: {
+    switchLabel: '表示',
+    ficha: 'プロフィール',
+    manage: '管理',
+    indexLabel: 'ワールドの管理',
+    sections: {
+      enters: '入れる人',
+      ai: 'AI',
+      functions: '機能',
+      profile: 'プロフィール',
+    },
+    status: {
+      reading: '読み込み中…',
+      unavailable: '利用できません',
+      everyone: 'だれでも',
+      ownersOnly: 'オーナーのみ',
+      rolesOne: '{n}ロール',
+      rolesMany: '{n}ロール',
+      peopleOne: '{n}人',
+      peopleMany: '{n}人',
+      aiNone: 'まだありません',
+      aiOne: 'AI {n}体',
+      aiMany: 'AI {n}体',
+      functionsOn: '{total}件中{on}件オン',
+      ready: '公開できます',
+      missingOne: '不足 {n}件',
+      missingMany: '不足 {n}件',
+    },
   },
   manage: {
     title: 'ワールドのプロフィール',
@@ -314,47 +383,63 @@ const KO: WorldProfileWords = {
   minutes: '{n}분',
   range: '{min}–{max}분',
   facts: { duration: '소요 시간', difficulty: '난이도', experience: '경험', mode: '플레이 방식' },
+  difficultyTag: '제안',
   difficultyNote: '난이도는 제안 단계이며 검증을 기다리고 있습니다.',
   summary: {
     challenge: '도전 과제',
     mechanics: '주요 메커닉',
-    rewards: '주요 보상',
+    rewards: '얻을 수 있는 것',
     main: '주요',
     optional: '선택',
   },
   tabsLabel: '월드 섹션',
   tabs: {
     description: '설명',
-    experience: '경험',
     knowledge: '지식',
-    rewards: '보상',
     community: '커뮤니티',
     connections: '연결',
   },
-  experience: {
-    title: '경험',
-    type: '경험 유형',
-    structure: '구성',
-    genres: '장르',
-    main: '주요 메커닉',
-    secondary: '보조 메커닉',
-    bars: '난이도 구성',
-    bar: '{x}: 5점 만점에 {n}',
-  },
   knowledge: { title: '지식', areas: '분야', competencies: '역량', values: '가치' },
-  rewards: { title: '목표와 보상' },
   footprint: {
-    title: '이 월드에서의 내 발자취',
-    crossed: '이 문턱을 넘었습니다.',
-    notCrossed: '아직 이 문턱을 넘지 않았습니다.',
-    seals: '인장',
+    label: '내 발자취:',
+    crossed: '이 문턱을 넘었습니다',
+    notCrossed: '아직 이 문턱을 넘지 않았습니다',
+    count: '인장 {of}개 중 {n}개',
     held: '보유 중',
-    notHeld: '아직 아님',
   },
   connections: {
     title: '연결',
     door: '{season} · {of}개 중 {n}번째 문',
     others: '{season}의 다른 문',
+  },
+  gestion: {
+    switchLabel: '보기',
+    ficha: '프로필',
+    manage: '관리',
+    indexLabel: '월드 관리',
+    sections: {
+      enters: '입장 가능한 사람',
+      ai: 'AI',
+      functions: '기능',
+      profile: '프로필',
+    },
+    status: {
+      reading: '불러오는 중…',
+      unavailable: '사용할 수 없음',
+      everyone: '누구나',
+      ownersOnly: '소유자만',
+      rolesOne: '역할 {n}개',
+      rolesMany: '역할 {n}개',
+      peopleOne: '{n}명',
+      peopleMany: '{n}명',
+      aiNone: '아직 없음',
+      aiOne: 'AI {n}개',
+      aiMany: 'AI {n}개',
+      functionsOn: '{total}개 중 {on}개 켜짐',
+      ready: '게시 준비 완료',
+      missingOne: '{n}개 부족',
+      missingMany: '{n}개 부족',
+    },
   },
   manage: {
     title: '월드 프로필',
@@ -383,32 +468,21 @@ const PT_BR: WorldProfileWords = {
     experience: 'Experiência',
     mode: 'Modalidade',
   },
+  difficultyTag: 'proposta',
   difficultyNote: 'Dificuldade proposta, ainda a validar.',
   summary: {
     challenge: 'O desafio',
     mechanics: 'Mecânicas principais',
-    rewards: 'Recompensas em destaque',
+    rewards: 'O que você leva',
     main: 'Principal',
     optional: 'Opcional',
   },
   tabsLabel: 'Seções do mundo',
   tabs: {
     description: 'Descrição',
-    experience: 'Experiência',
     knowledge: 'Conhecimento',
-    rewards: 'Recompensas',
     community: 'Comunidade',
     connections: 'Conexões',
-  },
-  experience: {
-    title: 'A experiência',
-    type: 'Tipo de experiência',
-    structure: 'Estrutura',
-    genres: 'Gêneros',
-    main: 'Mecânicas principais',
-    secondary: 'Mecânicas secundárias',
-    bars: 'Perfil de dificuldade',
-    bar: '{x}: {n} de 5',
   },
   knowledge: {
     title: 'Conhecimento',
@@ -416,19 +490,46 @@ const PT_BR: WorldProfileWords = {
     competencies: 'Competências',
     values: 'Valores',
   },
-  rewards: { title: 'Objetivos e recompensas' },
   footprint: {
-    title: 'Sua marca neste mundo',
-    crossed: 'Você já cruzou este limiar.',
-    notCrossed: 'Você ainda não cruzou este limiar.',
-    seals: 'Selos',
+    label: 'Sua marca:',
+    crossed: 'Você já cruzou este limiar',
+    notCrossed: 'Você ainda não cruzou este limiar',
+    count: '{n} de {of} selos',
     held: 'Você tem',
-    notHeld: 'Ainda não',
   },
   connections: {
     title: 'Conexões',
     door: '{season} · porta {n} de {of}',
     others: 'Outras portas de {season}',
+  },
+  gestion: {
+    switchLabel: 'Vista',
+    ficha: 'Ficha',
+    manage: 'Gestão',
+    indexLabel: 'Gestão do mundo',
+    sections: {
+      enters: 'Quem entra',
+      ai: 'IA',
+      functions: 'Funções',
+      profile: 'Ficha',
+    },
+    status: {
+      reading: 'Lendo…',
+      unavailable: 'Indisponível',
+      everyone: 'Qualquer pessoa',
+      ownersOnly: 'Só titulares',
+      rolesOne: '{n} papel',
+      rolesMany: '{n} papéis',
+      peopleOne: '{n} pessoa',
+      peopleMany: '{n} pessoas',
+      aiNone: 'Nenhuma ainda',
+      aiOne: '{n} IA',
+      aiMany: '{n} IAs',
+      functionsOn: '{on} de {total} ligadas',
+      ready: 'Pronta para publicar',
+      missingOne: 'Falta {n} item',
+      missingMany: 'Faltam {n} itens',
+    },
   },
   manage: {
     title: 'Ficha do mundo',

@@ -1,0 +1,1 @@
+- UPD — Founding a community asks for its name alone: who runs it can wait («Más tarde»), and an optional website is what NWOS will read to prepare its card. The community's road no longer asks for the card; it shows what comes next: NWOS reading the website, a blank world asleep until someone walks in, its AI, and inviting its people.

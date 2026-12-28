@@ -1,0 +1,4 @@
+- UPD — A world's page is now two views for the people who run it: «Ficha», what a player sees, and «Gestión», one screen with an index of four sections (who goes in, the AIs, the functions, the profile), each with its status line, and one card for the one you pick. It is kept in the address (`#gestion/funciones`), so a reload comes back to it.
+- UPD — The player's view is shorter: the facts sit in one row between two lines, the challenge and what you take away share one card (with your footprint inside it), and the tabs are Descripción, Comunidad and Conexiones — Experiencia and Recompensas said again what the card above shows.
+- UPD — «Quién lo cuida» sits beside the description.
+- UPD — The community's shortcuts (venues, members, balance) are gone from the world's page: the side rail already has them.

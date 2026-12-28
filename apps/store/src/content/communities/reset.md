@@ -3,6 +3,7 @@ name: R3S3T
 kind:
   en: Experience studio
   es: Estudio de experiencias
+form: company
 does:
   en: It makes entertainment experiences with music, play and web3 culture.
   es: Hace experiencias de entretenimiento con música, juego y cultura web3.

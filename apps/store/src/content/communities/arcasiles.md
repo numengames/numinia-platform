@@ -3,6 +3,7 @@ name: Arcasiles Group
 kind:
   en: Events, technology and community
   es: Eventos, tecnología y comunidad
+form: group
 does:
   en: It produces events and technology, and brings a tech community together every month in Madrid.
   es: Produce eventos y tecnología, y junta cada mes en Madrid a una comunidad tech.

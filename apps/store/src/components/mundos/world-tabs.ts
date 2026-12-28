@@ -1,10 +1,11 @@
 /**
- * A world's page, the browser's side of its profile: the tabs and «Tu huella en este mundo».
+ * A world's page, the browser's side of its profile: the tabs and «Tu huella» (the line inside the
+ * challenge card, and the state of each seal listed in it).
  *
  * The page draws every panel stacked and the tab list `hidden`: with no script that is the whole
  * page, in reading order. This turns it into tabs (role tablist / tab / tabpanel; arrows, Home and
  * End; the chosen tab in the URL hash, so a reload keeps it) and, for a signed-in person, fills the
- * footprint block from GET /api/seasons/progress. The rules (which tab a key or a hash means, what
+ * footprint line from GET /api/seasons/progress. The rules (which tab a key or a hash means, what
  * the route's answer says) are lib/world-profile.ts and lib/world-footprint.ts, both tested.
  */
 import { tabAfterKey, tabFromHash, tabHash } from '../../lib/world-profile';
@@ -98,10 +99,19 @@ function startFootprint(block: HTMLElement): void {
       block
         .querySelector('[data-footprint-door]')
         ?.setAttribute('data-state', footprint.crossed ? 'yes' : 'no');
+      // The seals are listed beside the line, in «Lo que te llevas»: each wears its own state.
       for (const seal of footprint.seals) {
-        block
+        document
           .querySelector(`[data-seal="${CSS.escape(seal.id)}"]`)
           ?.setAttribute('data-state', seal.held ? 'yes' : 'no');
+      }
+      const count = block.querySelector('[data-footprint-count]');
+      const template = block.dataset['count'];
+      if (count !== null && template !== undefined) {
+        const held = footprint.seals.filter((seal) => seal.held).length;
+        count.textContent = ` · ${template
+          .replace('{n}', String(held))
+          .replace('{of}', String(footprint.seals.length))}`;
       }
       block.hidden = false;
     } catch {

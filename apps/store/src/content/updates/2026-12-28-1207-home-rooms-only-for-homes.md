@@ -1,0 +1,1 @@
+- UPD — A community's menu no longer lists a home's rooms (software, inventory, keys, plans, pets, vehicles) unless it is a home: its form is «home», or it is one of the homes on this machine. Its archive stays for every community.

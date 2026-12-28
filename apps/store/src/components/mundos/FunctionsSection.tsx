@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { WorldAiMessages, WorldFunctionsMessages } from '../../i18n/mundos';
 import { fill } from '../../lib/accounts';
+import type { FunctionsFigures, Summary } from '../../lib/world-gestion';
 import {
   FUNCTION_IDS,
   type Door,
@@ -94,6 +95,7 @@ export function FunctionsSection({
   words,
   aiFailures,
   retryLabel,
+  onSummary,
 }: {
   /** The world's door, shared with the other blocks of the page (./use-world-door.ts). */
   readonly door: Door;
@@ -101,6 +103,8 @@ export function FunctionsSection({
   /** The «IA» section's sentences for the failures every door call shares. */
   readonly aiFailures: WorldAiMessages['failures'];
   readonly retryLabel: string;
+  /** Tells the management index how many functions are on. */
+  readonly onSummary?: (summary: Summary<FunctionsFigures>) => void;
 }) {
   const [read, setRead] = useState<Read>({ at: 'loading' });
   const [working, setWorking] = useState<FunctionId | null>(null);
@@ -126,6 +130,20 @@ export function FunctionsSection({
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    onSummary?.(
+      read.at === 'ready'
+        ? {
+            at: 'ready',
+            value: {
+              on: read.list.filter((entry) => entry.active).length,
+              total: read.list.length,
+            },
+          }
+        : { at: read.at },
+    );
+  }, [read, onSummary]);
 
   const textOf = (failure: FunctionsFailure, name: string): string => {
     if (failure === 'unsupported') return words.failures.unsupported;

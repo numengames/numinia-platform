@@ -1,0 +1,1 @@
+- UPD — LAP «Censo» wears the city's list figures over «Quién ha entrado»: people, in a community, in no community; pressing one filters. «Avisos» narrows with the same chips as the city's lists.
