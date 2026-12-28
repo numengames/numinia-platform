@@ -1,0 +1,9 @@
+---
+import { isSupportedLocale } from '@numinia/domain';
+import NotFoundPage from '../components/chrome/NotFoundPage.astro';
+
+// A page answered at request time says it in the language of its address.
+const prefix = Astro.url.pathname.split('/')[1] ?? '';
+---
+
+<NotFoundPage locale={isSupportedLocale(prefix) ? prefix : 'en'} />

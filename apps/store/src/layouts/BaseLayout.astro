@@ -63,6 +63,8 @@ interface Props {
   crumb?: string | undefined;
   /** The tab of the trail when the menu has no line for it (an asset's Bazaar). */
   crumbTab?: TrailStep | undefined;
+  /** Canonical and hreflang links. A page that is no address of its own (the «not found» page) passes false. */
+  alternates?: boolean;
 }
 
 // Font preloads: same files the kit CSS declares — Vite dedupes to one
@@ -71,7 +73,7 @@ interface Props {
 import geistWoff from '../../../../packages/ui/src/assets/fonts/Geist-Variable.woff2?url';
 import geistMonoWoff from '../../../../packages/ui/src/assets/fonts/GeistMono-Variable.woff2?url';
 
-const { locale, title, description, chrome = true, wide = false, ogImage, within, tab, crumb, crumbTab } = Astro.props;
+const { locale, title, description, chrome = true, wide = false, ogImage, within, tab, crumb, crumbTab, alternates = true } = Astro.props;
 const shell = APP_SHELL_UI[locale];
 
 /** OG locale codes (territory formats differ from our ids). */
@@ -248,11 +250,11 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta property="og:locale" content={OG_LOCALES[locale]} />
-    <link rel="canonical" href={urlFor(locale)} />
-    {SUPPORTED_LOCALES.map((alt) => (
+    {alternates && <link rel="canonical" href={urlFor(locale)} />}
+    {alternates && SUPPORTED_LOCALES.map((alt) => (
       <link rel="alternate" hreflang={alt} href={urlFor(alt)} />
     ))}
-    <link rel="alternate" hreflang="x-default" href={urlFor(DEFAULT_LOCALE)} />
+    {alternates && <link rel="alternate" hreflang="x-default" href={urlFor(DEFAULT_LOCALE)} />}
     <slot name="head" />
   </head>
   <body>
