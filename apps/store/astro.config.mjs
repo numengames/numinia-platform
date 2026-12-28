@@ -14,6 +14,7 @@ import { archiveStatics } from '../../scripts/archive-statics.mjs';
 // The doors that went out (v0.83.0) and where each leads now — one map,
 // also read by the link checker and the tests (src/lib/redirects.ts).
 import { REDIRECTS } from './src/lib/redirects';
+import { notFoundDelivery } from './src/lib/not-found-delivery';
 
 // Fail closed AT BOOT: a missing required variable kills dev/build here,
 // before any server binds (MISSION-000 env-validation scenario).
@@ -131,6 +132,8 @@ export default defineConfig({
     archiveStatics(),
     // MIS-269: seals the script-src hash list into _headers from the built pages.
     cspScriptHashes(),
+    // The «not found» page in the language of the address (src/lib/not-found-delivery.ts).
+    notFoundDelivery({ onDemand: process.env.DEPLOY_TARGET !== 'cloudflare' }),
     sitemap({
       // Internal pages stay out of the index (robots.txt disallows them too).
       // Internal pages and redirect stubs stay out of the index.
@@ -142,7 +145,9 @@ export default defineConfig({
         // /support/thanks/ holds the redirect stubs to /back/thanks/ (v0.70.0).
         !/\/(back|support)\/thanks\//.test(page) &&
         // Saldo's old members tab only sends to the panel's Miembros now.
-        !/\/saldo\/miembros\//.test(page),
+        !/\/saldo\/miembros\//.test(page) &&
+        // The «not found» pages (one per language) answer with 404 and are no addresses to index.
+        !/\/404\/$/.test(page),
     }),
   ],
   markdown: {

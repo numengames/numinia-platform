@@ -72,6 +72,17 @@ async function resolves(target, hops = 0) {
   // /path/ -> /path/index.html ; /file.ext -> as-is ; /path -> try both.
   const clean = target.split(/[?#]/)[0];
   if (isOnDemand(clean)) return true;
+  // English has no `404/index.html`: its «not found» page is the root `404.html`.
+  if (clean === '/404/') return exists(path.join(DIST, '404.html'));
+  // The Node build renders the other languages' «not found» pages per request
+  // (src/lib/not-found-delivery.ts): the route's source must be there.
+  const lost = /^\/(es|ja|ko|pt-br)\/404\/$/.exec(clean);
+  if (lost !== null) {
+    return (
+      (await exists(path.join(DIST, lost[1], '404', 'index.html'))) ||
+      exists(path.join('apps', 'store', 'src', 'pages', lost[1], '404.astro'))
+    );
+  }
   // A redirected address counts as built when where it leads does: an
   // external home, or a built file (two hops at most — a chain is a defect).
   const moved = redirectOf(clean);
