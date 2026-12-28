@@ -44,7 +44,7 @@
     "fflate": "^0.8.4",
     "knip": "^6.57.0",
     "license-checker-rseidelsohn": "^5.0.1",
-    "playwright": "^1.65.2",
+    "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "secretlint": "^14.1.0",
     "turbo": "^2.11.17",
