@@ -22,7 +22,8 @@ const PAGES = [
   '/es/lap/',
   '/es/lap/character/',
   '/es/lap/codex/',
-  '/es/lap/codex/glosario/',
+  '/es/lap/codex/?filter=term&view=list',
+  '/es/lap/codex/species-humanitas/',
   '/es/lap/stats/',
   '/es/lap/settings/',
   '/es/lap/admin/assets/',
@@ -66,10 +67,8 @@ for (const viewport of VIEWPORTS) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto('/es/lap/codex/');
     const chapters = await page
-      .locator('.toc a')
-      .evaluateAll((links) =>
-        links.map((link) => (link as HTMLAnchorElement).getAttribute('href') ?? ''),
-      );
+      .locator('#codex [data-filters~="chapter"] [data-href]')
+      .evaluateAll((cards) => cards.map((card) => card.getAttribute('data-href') ?? ''));
     expect(chapters.length).toBeGreaterThan(0);
     for (const href of chapters) {
       await page.goto(href);
@@ -155,8 +154,16 @@ test('a veiled chapter ships only its teaser, never the text', async ({ page, re
   const download = await request.get('/api/codex/manual.md');
   expect(download.status()).toBe(200);
   expect(await download.text()).toContain('CAPÍTULO');
+  // The list searches inside the open chapters only.
   await page.goto('/es/lap/codex/');
-  await expect(page.locator('[data-metric="codex-gate-enter"]')).toBeVisible();
+  const veiled = page.locator('#codex [data-filters~="chapter"][data-filters~="account"]').first();
+  const words = (await veiled.getAttribute('data-search-text')) ?? '';
+  const title = (await veiled.getAttribute('data-sort-name')) ?? '';
+  expect(words.toLowerCase()).toBe(title.toLowerCase());
+  // Its page shows the door, and does not list the headings behind it.
+  await page.goto((await veiled.locator('[data-href]').first().getAttribute('data-href')) ?? '');
+  await expect(page.locator('[data-metric="codex-umbral-cross"]')).toBeVisible();
+  await expect(page.locator('[data-metric="reading-contents-item"]')).toHaveCount(0);
 });
 
 test('the book travels: PDF and EPUB editions download free (D6)', async ({ request }) => {
@@ -183,46 +190,53 @@ test('the book travels: PDF and EPUB editions download free (D6)', async ({ requ
  * hardcoding one — the same path a reader walks. */
 async function gotoFirstChapter(page: import('@playwright/test').Page): Promise<void> {
   await page.goto('/es/lap/codex/');
-  const href = await page.locator('.toc a').first().getAttribute('href');
+  const href = await page
+    .locator('#codex [data-filters~="chapter"] [data-href]')
+    .first()
+    .getAttribute('data-href');
   await page.goto(href!);
   await page.waitForLoadState('networkidle');
 }
 
-test('the chrome compacts but never leaves; the final paragraph can be marked', async ({
-  page,
-}) => {
+test('the final paragraph can be marked, and the list leads back to it', async ({ page }) => {
   // A short viewport guarantees scroll room on the lean fixture corpus too.
   await page.setViewportSize({ width: 1024, height: 500 });
   await gotoFirstChapter(page);
-  // Reading downward compacts the bar — it must NOT leave the screen
-  // (Oracle amendment 2026-08-18: bookmark and index always one tap away).
-  await page.evaluate(() => window.scrollTo(0, 400));
-  await page.waitForFunction(() =>
-    document.querySelector('.codex .chrome')?.classList.contains('compacta'),
-  );
-  await expect(page.locator('.codex .chrome')).toBeInViewport();
   // At the very end of the page, the bookmark pins the LAST block — the
   // top-most rule alone made a chapter's closing paragraphs unmarkable.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForTimeout(200);
-  await page.locator('[data-codex-marca]').click();
-  const marked = await page.evaluate(
-    () =>
-      (JSON.parse(localStorage.getItem('numinia-codex-marca') ?? '{}') as { blockId?: string })
-        .blockId,
-  );
+  const mark = page.locator('[data-metric="codex-bookmark"]');
+  // Pressed where the reader is: a click would scroll the button into view first.
+  await mark.dispatchEvent('click');
+  await expect(mark).toHaveAttribute('aria-pressed', 'true');
   const lastBlock = await page.evaluate(() => {
     const blocks = document.querySelectorAll('.cuerpo [id]');
     return blocks[blocks.length - 1]?.id;
   });
-  expect(marked).toBe(lastBlock);
-  // Chapter jumps live in the running footer, mid-read.
-  await page.evaluate(() => window.scrollBy(0, -160));
-  await expect(page.locator('.pie [data-metric="codex-pie-next"]')).toBeVisible();
-  await expect(page.locator('.pie [data-metric="codex-pie-prev"]')).toHaveAttribute(
+  const chapter = new URL(page.url()).pathname;
+  await expect(page.locator('[data-metric="codex-next-card"]').first()).toBeAttached();
+  await page.goto('/es/lap/codex/');
+  await expect(page.locator('[data-discover-item="codex-start"]')).toHaveAttribute(
     'href',
-    /\/lap\/codex\//,
+    `${chapter}#${lastBlock}`,
   );
+});
+
+test('the old glossary and identities addresses lead to the list, filtered', async ({
+  page,
+  request,
+}) => {
+  const answer = await request.get('/es/lap/codex/glosario/', { maxRedirects: 0 });
+  expect(answer.status()).toBe(302);
+  await page.goto('/es/lap/codex/glosario/');
+  await expect(page.locator('#codex [data-filters~="term"]').first()).toBeVisible();
+  await expect(page.locator('#codex [data-filters~="chapter"]').first()).toBeHidden();
+  await page.goto('/es/lap/codex/identities/');
+  await expect(page.locator('#codex [data-filters~="identity"]').first()).toBeVisible();
+  await expect(page.locator('#codex [data-filters~="term"]').first()).toBeHidden();
+  const missing = await request.get('/es/lap/codex/no-such-page/');
+  expect(missing.status()).toBe(404);
 });
 
 test('Listen reads the chapter aloud: the dock, the speed, pause and stop', async ({ page }) => {
@@ -269,11 +283,10 @@ test('Listen reads the chapter aloud: the dock, the speed, pause and stop', asyn
     (window as { SpeechSynthesisUtterance?: unknown }).SpeechSynthesisUtterance = FakeUtterance;
   });
   await gotoFirstChapter(page);
-  const listen = page.locator('.codex .chrome .sp-toggle');
+  const listen = page.locator('.lectura-barra .sp-toggle');
   await expect(listen).toBeVisible();
-  // The name opens with the words the button shows — «Escuchar · ~N min» —
-  // and goes on to say what it reads (WCAG 2.5.3).
-  await expect(listen).toHaveAttribute('aria-label', /^Escuchar · (<1|~\d+) min este capítulo$/);
+  // An icon alone: its name is the accessible one.
+  await expect(listen).toHaveAttribute('aria-label', 'Escuchar');
   await listen.click();
   await expect(listen).toHaveAttribute('aria-pressed', 'true');
   // The dock surfaces, names the chapter and keeps the clock.
@@ -296,12 +309,9 @@ test('Listen reads the chapter aloud: the dock, the speed, pause and stop', asyn
   await dock.locator('.sp-stop').click();
   await expect(dock).not.toHaveClass(/is-on/);
   await expect(listen.locator('.sp-label')).toHaveText('Escuchar');
-  // The glossary reads too.
-  await page.goto('/es/lap/codex/glosario/');
-  await expect(page.locator('.codex .chrome .sp-toggle')).toBeVisible();
-  // The cover has nothing to read: no button.
+  // The list has nothing to read: no button.
   await page.goto('/es/lap/codex/');
-  await expect(page.locator('.codex .chrome .sp-toggle')).toBeHidden();
+  await expect(page.locator('.lectura-barra')).toHaveCount(0);
 });
 
 test('management data is refused without a session', async ({ request }) => {

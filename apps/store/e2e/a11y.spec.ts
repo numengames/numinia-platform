@@ -38,8 +38,11 @@ const PAGES = [
   '/es/mundos/agora-plaza/', // a world's page with its card
   '/es/lap/',
   '/es/lap/character/',
-  '/es/lap/codex/', // gated: what axe sees is the door, which must be accessible too
-  '/es/lap/codex/glosario/',
+  '/es/lap/codex/',
+  '/es/lap/codex/?view=list',
+  '/es/lap/codex/introduccion/',
+  '/es/lap/codex/la-memoria-del-fixture/', // veiled: axe sees the door
+  '/es/lap/codex/species-humanitas/',
   '/es/lap/codex/ficha/',
   '/es/lap/portals/',
   '/es/lap/seasons/',

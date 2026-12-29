@@ -3,6 +3,7 @@
  * issued by the PAGE component in Astro, so the decision lives here and
  * every locale page applies it in one line.
  */
+import { identityOf } from '../../components/lap/codex/identidades.js';
 import { loadCodex, type CodexLang } from './source.js';
 
 export type CodexRoute =
@@ -31,4 +32,25 @@ export function resolveCodexRoute(slug: string, prefix: string, lang: CodexLang)
     return { kind: 'redirect', to: `${prefix}/lap/codex/`, permanent: false };
   }
   return { kind: 'chapter', slug };
+}
+
+/** What the reading address shows: identities live beside the chapters. */
+export type CodexPageRoute =
+  CodexRoute | { readonly kind: 'identity'; readonly id: string } | { readonly kind: 'missing' };
+
+/** Pages folded into the list: the same thing, with a filter on. */
+const FOLDED = new Map([
+  // The browser carries the `#term` over by itself.
+  ['glosario', '?filter=term&view=list&sort=name'],
+  ['identities', '?filter=identity'],
+]);
+
+export function resolveCodexPage(slug: string, prefix: string, lang: CodexLang): CodexPageRoute {
+  const filter = FOLDED.get(slug);
+  // Temporary, so no browser remembers it.
+  if (filter) return { kind: 'redirect', to: `${prefix}/lap/codex/${filter}`, permanent: false };
+  if (identityOf(slug)) return { kind: 'identity', id: slug };
+  const route = resolveCodexRoute(slug, prefix, lang);
+  // The only temporary redirect is the one for an address that does not exist.
+  return route.kind === 'redirect' && !route.permanent ? { kind: 'missing' } : route;
 }

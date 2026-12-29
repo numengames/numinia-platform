@@ -1,0 +1,73 @@
+---
+/** One identity on the common reading page. */
+import type { SupportedLocale } from '@numinia/domain';
+import { CODICE_UI } from '../../../i18n/codice';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import HoloComunidad from '../../chrome/HoloComunidad.astro';
+import Carta from '../../piezas/Carta.astro';
+import Lectura from '../../piezas/Lectura.astro';
+import Proximamente from '../../piezas/Proximamente.astro';
+import type { ListItem } from '../../piezas/tipos';
+import { identityOf, type Identity } from './identidades';
+import '../../../styles/codex-lectura.css';
+
+interface Props {
+  locale: SupportedLocale;
+  id: string;
+}
+const { locale, id } = Astro.props;
+const t = CODICE_UI[locale];
+const home = `${locale === 'en' ? '' : `/${locale}`}/lap/codex/`;
+const identity = identityOf(id)!;
+const listOf = (ids: readonly string[]): Identity[] =>
+  ids.map(identityOf).filter((entry): entry is Identity => entry !== undefined);
+const gives = listOf(identity.gives);
+const related: ListItem[] = listOf(identity.related).map((entry) => ({
+  id: entry.id,
+  name: entry.name[locale],
+  href: `${home}${entry.id}/`,
+  kind: t.identity,
+  icon: 'user',
+  bottom: [
+    { icono: 'users', etiqueta: t.what, valor: t.families[entry.family] },
+    { icono: 'book-open', etiqueta: t.read, valor: t.read },
+  ],
+}));
+const name = identity.name[locale];
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${name} — ${t.title} — Numinia`}
+  description={identity.description[locale]}
+>
+  <Lectura
+    locale={locale}
+    title={name}
+    data={[t.families[identity.family], t.identity]}
+    back={`${home}?filter=identity`}
+  >
+    <div class="codex-emblema" slot="emblema" aria-hidden="true">
+      <HoloComunidad seccion="codex" />
+    </div>
+    <p>{identity.description[locale]}</p>
+    {identity.extra.map((line) => <p>{line[locale]}</p>)}
+    {gives.length > 0 && <h2>{t.contributes}</h2>}
+    {
+      gives.length > 0 && (
+        <ul>
+          {gives.map((entry) => (
+            <li>{entry.name[locale]}</li>
+          ))}
+        </ul>
+      )
+    }
+    <div class="codex-despues" slot="despues">
+      {related.length > 0 && <h2>{t.related}</h2>}
+      <div>
+        {related.map((item) => <Carta locale={locale} item={item} metric="codex-related" />)}
+      </div>
+      <Proximamente locale={locale} metric="codex-identity-wear">{t.wear}</Proximamente>
+    </div>
+  </Lectura>
+</BaseLayout>

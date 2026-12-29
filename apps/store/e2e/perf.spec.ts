@@ -89,7 +89,13 @@ const BUDGETS: readonly Budget[] = [
   // search dialog, the player's dock and its rules); measured 857KB.
   // JS 50→58 on 2026-12-29 (the shared listening bar, which follows the text and keeps the
   // reader's place and speed): measured 57KB.
-  { path: '/lap/codex/', totalKB: 860, jsKB: 58, imgKB: 10 },
+  // JS 58→104 and total 860→1160 on 2026-12-29 (the Codex as one list): its front page is now the
+  // shared head, bar and cards, as /legal/ is (95KB of script there), with 53 cards in its HTML
+  // (522KB before compression). A third of the script is the head's drawing, fetched after the
+  // page has loaded. Measured 103KB and 1150KB. The reader keeps a line of its own below.
+  { path: '/lap/codex/', totalKB: 1160, jsKB: 104, imgKB: 12 },
+  // A chapter (2026-12-29): the four book faces and the same drawing; measured 72KB and 898KB.
+  { path: '/lap/codex/introduccion/', totalKB: 910, jsKB: 73, imgKB: 10 },
   // Raised 280→290 on 2026-12-09 (the strip of places): its markup, its 4.3KB of
   // script and the shell's styles ride on every chromed page; measured 283KB.
   // Raised 290→296 on 2026-12-09 (sorting the strip): the folders' markup and styles and the

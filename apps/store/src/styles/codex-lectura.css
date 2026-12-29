@@ -1,0 +1,79 @@
+/* The manual's marks (terms, rules, the Umbral, the downloads) on the site's own paper. */
+.codex-emblema {
+  position: relative;
+  width: 112px;
+  height: 112px;
+}
+.codex.codex-lectura {
+  --papel: var(--fondo);
+  --papel-prof: var(--superficie);
+  --tinta: var(--texto);
+  --tinta-2: var(--texto-2);
+  --tinta-3: var(--texto-3);
+  --estructura: var(--texto-2);
+  --inter: var(--enlace);
+  --inter-viva: var(--enlace);
+  min-height: 0;
+  background: none;
+}
+.codex.codex-lectura::before {
+  content: none;
+}
+/* The notes sit under the text, so their inline copies stay hidden. */
+.codex.codex-lectura .cuerpo .nota-pie {
+  display: none;
+}
+.codex.codex-lectura .notas {
+  margin-top: var(--s6);
+  font-size: 0.85em;
+}
+.codex-despues {
+  display: grid;
+  justify-items: center;
+  gap: var(--s4);
+}
+.codex-despues > h2 {
+  margin: 0;
+}
+.codex-despues > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s4);
+}
+.codex-despues > div > * {
+  width: min(16rem, 100%);
+}
+.codex-plegado summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+/* The downloads folded under the list: the list does without the book's sheet and its typefaces. */
+.codex-plegado .descargas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--s4);
+  margin-block: var(--s4) var(--s8);
+}
+.codex-plegado .dcard {
+  display: block;
+  padding: var(--s4);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  color: var(--texto);
+  text-decoration: none;
+}
+.codex-plegado .dcard:hover {
+  border-color: var(--enlace);
+}
+.codex-plegado .dcard .f {
+  color: var(--texto-2);
+  font-family: var(--mono, monospace);
+  font-size: 0.8125rem;
+}
+.codex-plegado .dcard .d {
+  margin: var(--s1) 0 0;
+}

@@ -1,18 +1,29 @@
 ---
 /**
- * One chapter route (D8: /lap/codex/[chapter-slug], unversioned). Open
- * chapters read in full; a veiled chapter shows its teaser under the
- * Umbral instead — and after the last open chapter the Umbral closes the
- * view. Legacy capitulo-N ids redirect to the new slugs.
+ * One chapter route (D8: /lap/codex/[chapter-slug], unversioned), on the
+ * common reading page. Open chapters read in full; a veiled chapter shows its
+ * teaser under the Umbral instead — and after the last open chapter the Umbral
+ * closes the view. Legacy capitulo-N ids redirect to the new slugs.
  */
 import type { SupportedLocale } from '@numinia/domain';
+import { CODICE_UI } from '../../../i18n/codice';
 import { CODEX_UI } from '../../../i18n/codex';
 import { codexLang, loadCodex } from '../../../lib/codex/source';
-import { chapterPreview } from '../../../lib/codex/render';
+import { chapterPreview, renderChapter } from '../../../lib/codex/render';
 import { viewerFrom } from '../../../lib/lap/gate';
-import CodexCapitulo from './CodexCapitulo.astro';
-import CodexShell from './CodexShell.astro';
+import { MANUAL_VERSION } from '../../../lib/codex/manifest';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { parseGlossary } from '../../../lib/codex/glossary';
+import { loadCodexDoc } from '../../../lib/codex/docs';
+import { glossaryVariants, linkGlossaryTerms } from '../../../lib/codex/terms';
+import HoloComunidad from '../../chrome/HoloComunidad.astro';
+import Icon from '../../chrome/Icon.astro';
+import Carta from '../../piezas/Carta.astro';
+import Lectura from '../../piezas/Lectura.astro';
+import CodexColofon from './CodexColofon.astro';
 import CodexUmbral from './CodexUmbral.astro';
+import '../../../styles/codex.css';
+import '../../../styles/codex-lectura.css';
 
 interface Props {
   locale: SupportedLocale;
@@ -22,6 +33,7 @@ const { locale, slug } = Astro.props;
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const lang = codexLang(locale);
 const t = CODEX_UI[lang];
+const words5 = CODICE_UI[locale];
 const { chapters, manifest } = loadCodex(lang);
 
 // The page already resolved the route (redirects live there — only pages
@@ -36,6 +48,34 @@ const prev = manifest.chapters[index - 1];
 const next = manifest.chapters[index + 1];
 const nextVeiled = next !== undefined && next.access === 'gated' && viewer === null;
 
+// §4.8: chapter prose links its glossary terms (first occurrence only).
+const rendered = renderChapter(chapter);
+const bodyHtml = linkGlossaryTerms(
+  rendered.html,
+  glossaryVariants(parseGlossary(loadCodexDoc('glosario', lang))),
+  `${prefix}/lap/codex/?filter=term&view=list`,
+);
+// A veiled chapter ships only its teaser: its headings stay out of the page too.
+const toc = veiled
+  ? []
+  : [...rendered.html.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)].map((heading) => ({
+      id: heading[1] ?? '',
+      label: (heading[2] ?? '').replace(/<[^>]+>/g, ''),
+    }));
+const words = rendered.html.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+const minutes = Math.max(1, Math.round(words / 200));
+const kicker =
+  chapter.number !== null
+    ? t.chapterKicker(chapter.number)
+    : chapter.slug === 'el-espejo-roto' || chapter.slug === 'the-broken-mirror'
+      ? t.moduleKicker
+      : t.introKicker;
+
+const thanks = loadCodexDoc('agradecimientos', lang)
+  .split('\n')
+  .map((line) => line.trim())
+  .filter((line) => line !== '' && !line.startsWith('#'));
+
 const ORDINALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const capActual =
   chapter.number !== null
@@ -43,42 +83,151 @@ const capActual =
     : chapter.title;
 ---
 
-<CodexShell
+<BaseLayout
   locale={locale}
-  lang={lang}
   title={`${chapter.title} — ${t.chapterPage.titleSuffix}`}
   description={t.chapterPage.description(capActual)}
-  slug={chapter.slug}
-  path={`/ codex / ${chapter.slug}`}
-  showGateCta={viewer === null}
-  capActual={capActual}
-  prevHref={prev ? `${prefix}/lap/codex/${prev.slug}/` : `${prefix}/lap/codex/`}
-  prevLabel={prev ? prev.title : t.cover}
-  nextHref={next ? `${prefix}/lap/codex/${next.slug}/` : undefined}
-  nextLabel={next?.title}
 >
-  {
-    veiled ? (
-      <div class="pliego">
-        <CodexUmbral
-          prefix={prefix}
-          lang={lang}
-          next={manifest.chapters[index]!}
-          preview={chapterPreview(chapter)}
-        />
-      </div>
-    ) : (
-      <>
-        <CodexCapitulo prefix={prefix} lang={lang} chapter={chapter} prev={prev} next={next} />
-        {nextVeiled && next && (
+  <Lectura
+    locale={locale}
+    textLocale={lang}
+    title={chapter.title}
+    data={[kicker, veiled ? t.index.veiled : `${minutes} ${words5.minutes}`]}
+    back={`${prefix}/lap/codex/`}
+    toc={toc}
+    prev={prev && { href: `${prefix}/lap/codex/${prev.slug}/`, title: prev.title }}
+  >
+    <Fragment slot="acciones">
+      {
+        !veiled && (
+          <button
+            type="button"
+            class="lectura-escuchar codex-marcar"
+            aria-pressed="false"
+            aria-label={words5.mark}
+            title={words5.mark}
+            data-slug={chapter.slug}
+            data-off={words5.mark}
+            data-on={words5.unmark}
+            data-metric="codex-bookmark"
+          >
+            <Icon name="scroll" size={18} />
+          </button>
+        )
+      }
+    </Fragment>
+    <div class="codex-emblema" slot="emblema" aria-hidden="true">
+      <HoloComunidad seccion="codex" />
+    </div>
+    <div class="codex codex-lectura" data-codex-chapter={chapter.slug}>
+      {
+        veiled ? (
           <CodexUmbral
             prefix={prefix}
             lang={lang}
-            next={next}
-            preview={chapterPreview(chapters[index + 1]!)}
+            next={manifest.chapters[index]!}
+            preview={chapterPreview(chapter)}
           />
-        )}
-      </>
-    )
+        ) : (
+          <>
+            <div class="cuerpo" set:html={bodyHtml} />
+            {rendered.notes.length > 0 && (
+              <aside class="notas" aria-label={t.marginNotes}>
+                {rendered.notes.map((note) => (
+                  <div class="nota-m">
+                    <span class="num">{note.number}</span> · <Fragment set:html={note.html} />
+                  </div>
+                ))}
+              </aside>
+            )}
+            {nextVeiled && next && (
+              <CodexUmbral
+                prefix={prefix}
+                lang={lang}
+                next={next}
+                preview={chapterPreview(chapters[index + 1]!)}
+              />
+            )}
+          </>
+        )
+      }
+    </div>
+    <div class="codex-despues" slot="despues">
+      {next && <h2>{words5.next}</h2>}
+      {
+        next && (
+          <div>
+            <Carta
+              locale={locale}
+              metric="codex-next"
+              item={{
+                id: next.slug,
+                name: next.title,
+                href: `${prefix}/lap/codex/${next.slug}/`,
+                kind: words5.chapter,
+                icon: 'book-open',
+                bottom: [
+                  {
+                    icono: 'book-open',
+                    etiqueta: words5.access,
+                    valor: next.access === 'gated' ? words5.account : words5.free,
+                  },
+                  { icono: 'book-open', etiqueta: words5.read, valor: words5.read },
+                ],
+              }}
+            />
+          </div>
+        )
+      }
+      <details class="codex-plegado codex codex-lectura">
+        <summary data-metric="codex-data">{words5.chapterData}</summary>
+        <dl>
+          <dt>{words5.version}</dt>
+          <dd>{MANUAL_VERSION}</dd>
+          <dt>{words5.licence}</dt>
+          <dd>{t.colophon.line2}</dd>
+          <dt>{words5.changes}</dt>
+          <dd>—</dd>
+        </dl>
+        <p class="etq">{t.home.acknowledgments}</p>
+        {
+          thanks.map((line) => (
+            <p class={line.includes('·') ? 'gracias nombres' : 'gracias'}>{line}</p>
+          ))
+        }
+        <CodexColofon lang={lang} />
+      </details>
+    </div>
+  </Lectura>
+</BaseLayout>
+
+<script>
+  import { readBookmark, toggleBookmark } from '../../../scripts/codex-mark';
+
+  const button = document.querySelector<HTMLButtonElement>('.codex-marcar');
+  if (button) {
+    const slug = button.dataset['slug'] ?? '';
+    const sync = (): void => {
+      const mark = readBookmark();
+      const here = mark?.chapterSlug === slug;
+      const label = (here ? button.dataset['on'] : button.dataset['off']) ?? '';
+      button.setAttribute('aria-pressed', String(here));
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      document.querySelector('.marcado')?.classList.remove('marcado');
+      if (mark && here) document.getElementById(mark.blockId)?.classList.add('marcado');
+    };
+    button.addEventListener('click', () => {
+      toggleBookmark(slug);
+      sync();
+    });
+    sync();
   }
-</CodexShell>
+</script>
+
+<style is:global>
+  .lectura .codex-marcar[aria-pressed='true'] {
+    border-color: var(--enlace);
+    color: var(--enlace);
+  }
+</style>
