@@ -6,7 +6,7 @@
  */
 import type { SupportedLocale } from '@numinia/domain';
 import type { CommunitiesMessages } from '../../i18n/communities';
-import { pick, ritualStartMs, type Ritual } from '../../lib/communities';
+import { pick, ritualStartMs, type Community, type Ritual } from '../../lib/communities';
 import { communityOf } from '../communities/register';
 import RitualCard from '../communities/RitualCard.astro';
 
@@ -14,21 +14,24 @@ interface Props {
   listId: string;
   rituals: readonly Ritual[];
   locale: SupportedLocale;
+  /** The communities of a page served on demand; none: the register's. */
+  communities?: readonly Community[] | undefined;
   prefix: string;
   ui: CommunitiesMessages;
 }
-const { listId, rituals, locale, prefix, ui } = Astro.props;
+const { listId, rituals, locale, prefix, ui, communities } = Astro.props;
 ---
 
 <ul class="enc-rejilla" id={listId} data-enc-cards>
   {
     rituals.map((ritual) => {
-      const community = communityOf(ritual.community);
+      const community = communityOf(ritual.community, communities);
       return (
         <li
           data-enc-row={ritual.id}
           data-enc-row-mode={ritual.mode ?? ''}
           data-filters={ritual.mode ?? ''}
+          data-search-text={[pick(ritual.title, locale), ritual.city ? ui.ofTheCity : community.name, pick(ritual.where, locale), ritual.mode && ui.modes[ritual.mode]].join(' ')}
           data-sort-date={ritualStartMs(ritual)}
           data-sort-encounter={pick(ritual.title, locale)}
           data-sort-community={ritual.city ? ui.ofTheCity : community.name}
@@ -53,8 +56,9 @@ const { listId, rituals, locale, prefix, ui } = Astro.props;
     margin: 0 0 var(--s6);
     padding: 0;
     display: grid;
-    gap: var(--s4);
-    grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+    gap: var(--s5, 1.5rem) var(--s4);
+    grid-template-columns: repeat(auto-fill, minmax(min(63mm, 100%), 1fr));
+    justify-items: center;
   }
   .enc-rejilla > li {
     min-width: 0;

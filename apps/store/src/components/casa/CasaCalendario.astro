@@ -2,38 +2,40 @@
 /**
  * «Encuentros» of a home: its calendar. A month to page through, birthdays every
  * year (with the age they turn) and the home's own days, and the next ones in a
- * list beside it. The month is the city's own (EncounterCalendar), fed with the
- * home's days alone; the days are worked out here, at build, and the browser
- * only reads today for the counters and the list.
+ * list beside it. The page is static: the browser reads today and draws.
  */
+import type { SupportedLocale } from '@numinia/domain';
+import { CASA_CALENDAR_UI } from '../../i18n/casa-calendar';
 import { COMMUNITIES_UI } from '../../i18n/communities';
 import type { Community } from '../../lib/communities';
-import { entreCasa, mesesCasa, type CuidadoCasa, type RenovacionCasa } from '../../lib/casa-calendario';
-import EncounterCalendar from '../encuentros/EncounterCalendar.astro';
 import type { HouseData } from '../../lib/house-data';
 import { cuidadosDe, proximaDe, renovacionesDe } from '../../lib/inventario';
 import { animalesDe } from '../../lib/mascotas';
 import { vehiculosDe } from '../../lib/vehiculos';
 import { piezasDe } from './casa-hardware';
 import CasaPage from './CasaPage.astro';
+import CalendarControls from '../encuentros/CalendarControls.astro';
+import '../../styles/calendario.css';
 
 interface Props {
   community: Community;
   house: HouseData;
+  locale?: SupportedLocale;
 }
 
-const { community, house } = Astro.props;
+const { community, house, locale = 'es' } = Astro.props;
+const t = CASA_CALENDAR_UI[locale];
 const calendario = house.calendario ?? { cumpleanos: [], encuentros: [] };
 // The inventory's care and renewals fall here on their own: each thing's next date.
 const inventario = `/es/communities/${community.id}/inventario/`;
 const cosas = piezasDe(house).filter((p) => p.clase !== 'compra');
-const cuidados: CuidadoCasa[] = cosas.flatMap((p) =>
+const cuidados = cosas.flatMap((p) =>
   cuidadosDe(p.inventario ?? p.row).flatMap((c) => {
     const proxima = proximaDe(c);
     return proxima ? [{ objeto: p.name, href: `${inventario}${p.id}/#cuidados`, tarea: c.tarea, cada: c.cada ?? 0, proxima }] : [];
   }),
 );
-const renovaciones: RenovacionCasa[] = cosas.flatMap((p) =>
+const renovaciones = cosas.flatMap((p) =>
   renovacionesDe(p.inventario ?? p.row).map((r) => ({ objeto: p.name, href: `${inventario}${p.id}/#renovaciones`, que: r.que, fecha: r.fecha })),
 );
 // The animals' care falls here too, each linking to its card.
@@ -51,88 +53,264 @@ for (const a of suyos) {
   for (const r of renovacionesDe(a.row))
     renovaciones.push({ objeto: a.name, href: `${a.sala}${a.id}/#renovaciones`, que: r.que, fecha: r.fecha });
 }
-const datos = { ...calendario, cuidados, renovaciones };
-// A year and a half of days from last month: the grid's months and the list's year.
-const ahora = new Date();
-const desde = { year: ahora.getUTCFullYear(), month: ahora.getUTCMonth() + 1 };
-const inicio = desde.month === 1 ? { year: desde.year - 1, month: 12 } : { year: desde.year, month: desde.month - 1 };
-const MESES_CASA = 20;
-const meses = mesesCasa(datos, inicio, MESES_CASA);
-const ultimo = meses[meses.length - 1]!;
-const eventos = entreCasa(
-  datos,
-  `${inicio.year}-${String(inicio.month).padStart(2, '0')}-01`,
-  `${ultimo.year}-${String(ultimo.month).padStart(2, '0')}-31`,
-);
-const ui = {
-  ...COMMUNITIES_UI.es,
-  ritualOne: '1 apunte',
-  ritualMany: '{n} apuntes',
-  monthNav: { ...COMMUNITIES_UI.es.monthNav, empty: 'Nada apuntado este mes.' },
-};
+// Without scripts the home's days are still a list; the script redraws it from today.
+const dayName = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const fullDay = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
+const written = [
+  ...calendario.cumpleanos.map((c) => ({ fecha: c.fecha, cuando: dayName, titulo: t.birthdayOf.replace('{who}', c.quien), linea: '', href: undefined as string | undefined })),
+  ...calendario.encuentros.map((e) => ({ fecha: e.fecha, cuando: fullDay, titulo: e.titulo, linea: [e.hora, e.donde].filter(Boolean).join(' · '), href: undefined })),
+  ...cuidados.map((c) => ({ fecha: c.proxima, cuando: fullDay, titulo: `${c.tarea} · ${c.objeto}`, linea: '', href: c.href })),
+  ...renovaciones.map((r) => ({ fecha: r.fecha, cuando: fullDay, titulo: `${r.que} · ${r.objeto}`, linea: t.expires, href: r.href })),
+].map((row) => ({ ...row, cuando: row.cuando.format(new Date(`${row.fecha}T00:00:00Z`)) }));
 ---
 
-<CasaPage
-  community={community}
-  eyebrow="Encuentros"
-  title="El calendario de la casa"
-  desc="Los cumpleaños, que vuelven cada año, los días que la casa se reúne para algo y los cuidados y renovaciones de lo que hay en ella, de sus animales y de sus vehículos. Todo vive en casa."
->
-  <ul class="casa-cuenta" aria-label="El calendario en cifras" data-cal-cuenta>
-    <li><b data-cal-n="30">·</b><span>en los próximos 30 días</span></li>
-    <li><b data-cal-n="mes">·</b><span>este mes</span></li>
-    <li><b>{calendario.cumpleanos.length}</b><span>cumpleaños</span></li>
-    <li><b>{calendario.encuentros.length}</b><span>encuentros apuntados</span></li>
-    <li><b data-cal-n="vencidos">·</b><span>cuidados que tocan ya</span></li>
+<CasaPage community={community} locale={locale} eyebrow={t.eyebrow} title={t.title} desc={t.desc}>
+  <ul class="casa-cuenta" aria-label={t.figures} data-cal-cuenta>
+    <li><b data-cal-n="30">·</b><span>{t.next30}</span></li>
+    <li><b data-cal-n="mes">·</b><span>{t.thisMonth}</span></li>
+    <li><b>{calendario.cumpleanos.length}</b><span>{t.birthdays}</span></li>
+    <li><b>{calendario.encuentros.length}</b><span>{t.noted}</span></li>
+    <li><b data-cal-n="vencidos">·</b><span>{t.overdue}</span></li>
   </ul>
 
-  <div class="cal" data-cal={JSON.stringify({ eventos, cuidados })}>
-    <section class="cal-mes" aria-label="El mes de la casa">
-      <EncounterCalendar months={meses} locale="es" prefix={`/es/communities/${community.id}`} ui={ui} standalone local />
+  <div class="cal" data-cal={JSON.stringify({ ...calendario, cuidados, renovaciones })}>
+    <section class="casa-ficha cal-mes cal-calino" aria-labelledby="cal-titulo" data-cal-mes hidden>
+      <CalendarControls locale={locale} />
+      <h2 id="cal-titulo" class="cal-titulo" aria-live="polite">·</h2>
+      <div class="cal-rejilla" role="table" aria-labelledby="cal-titulo">
+        <div class="cal-dias" role="row">
+          {COMMUNITIES_UI[locale].weekdays.map((d) => <span role="columnheader">{d}</span>)}
+        </div>
+        <div class="cal-celdas" role="rowgroup" data-cal-celdas></div>
+      </div>
       <p class="cal-leyenda">
-        <span class="casa-chip" style="--tono: var(--casa-terracota, var(--grana))">Cumpleaños</span>
-        <span class="casa-chip" style="--tono: var(--casa-salvia, var(--verdemar))">Encuentro de la casa</span>
-        <span class="casa-chip" style="--tono: var(--casa-ocre, var(--oro, #c9a66b))">Cuidado</span>
-        <span class="casa-chip" style="--tono: var(--casa-lavanda, #b08fb0)">Renovación</span>
+        <span class="casa-chip tono-terracota">{t.birthday}</span>
+        <span class="casa-chip tono-salvia">{t.encounter}</span>
+        <span class="casa-chip tono-ocre">{t.care}</span>
+        <span class="casa-chip tono-lavanda">{t.renewal}</span>
       </p>
     </section>
 
     <section class="cal-proximos" aria-labelledby="cal-proximos-t">
-      <h2 id="cal-proximos-t" class="cal-h2">Lo próximo</h2>
-      <ol class="cal-lista" data-cal-lista></ol>
+      <div data-cal-dia aria-live="polite"></div>
+      <h2 id="cal-proximos-t" class="cal-h2">{t.upcoming}</h2>
+      <ol class="cal-lista" data-cal-lista>
+        {written.map((row) => (
+          <li class="casa-ficha cal-item">
+            <span class="cal-cuando">{row.cuando}</span>
+            <b>{row.href ? <a href={row.href} data-metric="calendar-detail">{row.titulo}</a> : row.titulo}</b>
+            <p>{row.linea}</p>
+          </li>
+        ))}
+      </ol>
     </section>
   </div>
 </CasaPage>
 
 <script>
-  type Dia = { fecha: string; tipo: string; titulo: string; linea: string; href?: string; vencido?: boolean };
-  type Cuidado = { objeto: string; href: string; tarea: string; proxima: string };
+  import { bindPeriod } from '../encuentros/calendar-period';
+  import { readCalendarState } from '../../lib/calendar-state';
+  import { CASA_CALENDAR_UI } from '../../i18n/casa-calendar';
+  import type { SupportedLocale } from '@numinia/domain';
+  type Cumple = { quien: string; fecha: string };
+  type Encuentro = { fecha: string; hora?: string; titulo: string; donde?: string; mision?: string; nota?: string };
+  type Cuidado = { objeto: string; href: string; tarea: string; cada: number; proxima: string };
+  type Renovacion = { objeto: string; href: string; que: string; fecha: string };
+  type Dia = { fecha: string; tipo: 'cumple' | 'encuentro' | 'cuidado' | 'renovacion'; titulo: string; linea: string; href?: string; vencido?: boolean };
 
   const raiz = document.querySelector<HTMLElement>('[data-cal]');
   if (raiz) {
-    const datos = JSON.parse(raiz.dataset['cal'] ?? '{}') as { eventos: Dia[]; cuidados: Cuidado[] };
-    const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-    // Today is the reader's own day.
+    const datos = JSON.parse(raiz.dataset['cal'] ?? '{}') as {
+      cumpleanos: Cumple[];
+      encuentros: Encuentro[];
+      cuidados: Cuidado[];
+      renovaciones: Renovacion[];
+    };
+    /** A date plus some months, the day kept where the month allows. */
+    const masMeses = (f: string, meses: number): string => {
+      const [y = 0, m = 1, d = 1] = f.split('-').map(Number);
+      const ultimo = new Date(y, m - 1 + meses + 1, 0).getDate();
+      return iso(new Date(y, m - 1 + meses, Math.min(d, ultimo)));
+    };
+    const lang = (raiz.closest('[lang]')?.getAttribute('lang') ?? 'es') as string;
+    const locale: SupportedLocale =
+      lang === 'pt-BR' || lang === 'pt-br' ? 'pt-br' : lang === 'en' || lang === 'ja' || lang === 'ko' ? lang : 'es';
+    const t = CASA_CALENDAR_UI[locale];
+    const formato = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options);
+    const nombreDia = formato({ day: 'numeric', month: 'long' });
+    const nombreMes = formato({ month: 'long', year: 'numeric' });
     const iso = (d: Date): string =>
       `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const hoy = new Date();
     hoy.setHours(0, 0, 0, 0);
-    const hoyIso = iso(hoy);
-    const entre = (de: string, a: string): Dia[] => datos.eventos.filter((e) => e.fecha >= de && e.fecha <= a);
+
+    /** Everything that falls between two days (birthdays repeat every year). */
+    const entre = (desde: Date, hasta: Date): Dia[] => {
+      const dias: Dia[] = [];
+      for (let año = desde.getFullYear(); año <= hasta.getFullYear(); año++) {
+        for (const c of datos.cumpleanos ?? []) {
+          const [nacio = 0, mes = 1, dia = 1] = c.fecha.split('-').map(Number);
+          const fecha = new Date(año, mes - 1, dia);
+          if (fecha < desde || fecha > hasta) continue;
+          const cumple = año - nacio;
+          dias.push({ fecha: iso(fecha), tipo: 'cumple', titulo: t.birthdayOf.replace('{who}', c.quien), linea: t.turns.replace('{n}', String(cumple)) });
+        }
+      }
+      for (const e of datos.encuentros ?? []) {
+        const fecha = new Date(`${e.fecha}T00:00:00`);
+        if (fecha < desde || fecha > hasta) continue;
+        const linea = [e.hora, e.donde, e.mision].filter(Boolean).join(' · ');
+        dias.push({ fecha: e.fecha, tipo: 'encuentro', titulo: e.titulo, linea: e.nota ? `${linea} — ${e.nota}` : linea });
+      }
+      // Care repeats every so many months from its next date; renewals fall once.
+      const de = iso(desde);
+      const a = iso(hasta);
+      for (const c of datos.cuidados ?? []) {
+        let f = c.proxima;
+        for (let n = 0; n < 400 && f <= a; n++) {
+          if (f >= de) dias.push({ fecha: f, tipo: 'cuidado', titulo: `${c.tarea} · ${c.objeto}`, linea: !c.cada ? t.once : c.cada === 1 ? t.everyOne : t.everyMany.replace('{n}', String(c.cada)), href: c.href });
+          if (!c.cada) break;
+          f = masMeses(c.proxima, c.cada * (n + 1));
+        }
+      }
+      for (const r of datos.renovaciones ?? []) {
+        if (r.fecha >= de && r.fecha <= a) dias.push({ fecha: r.fecha, tipo: 'renovacion', titulo: `${r.que} · ${r.objeto}`, linea: t.expires, href: r.href });
+      }
+      return dias.sort((x, y) => x.fecha.localeCompare(y.fecha));
+    };
+    /** Care whose date has passed: it is due now, whatever month is shown. */
+    const vencidos = (): Dia[] =>
+      (datos.cuidados ?? [])
+        .filter((c) => c.proxima < iso(hoy))
+        .map((c) => ({ fecha: c.proxima, tipo: 'cuidado' as const, titulo: `${c.tarea} · ${c.objeto}`, linea: t.due, href: c.href, vencido: true }));
+
+    const saved = readCalendarState(location.search).day ?? history.state?.calendarDay;
+    const restored = new Date(`${saved}T00:00:00`);
+    let elegido = Number.isFinite(restored.getTime()) && iso(restored) === saved ? restored : new Date(hoy);
+    let visto = new Date(elegido.getFullYear(), elegido.getMonth(), 1);
+    const period = bindPeriod(raiz, () => pintar());
+    const titulo = raiz.querySelector<HTMLElement>('#cal-titulo')!;
+    const picker = raiz.querySelector<HTMLSelectElement>('[data-month-picker]')!;
+    raiz.querySelector<HTMLElement>('[data-month-controls]')!.hidden = false;
+    picker.addEventListener('change', () => {
+      visto = new Date(visto.getFullYear(), visto.getMonth() + Number(picker.value), 1);
+      elegido = new Date(visto);
+      pintar();
+    });
+    const celdas = raiz.querySelector<HTMLElement>('[data-cal-celdas]')!;
+    const detalle = raiz.querySelector<HTMLElement>('[data-cal-dia]')!;
+
+    const pintar = (): void => {
+      const primero = new Date(visto.getFullYear(), visto.getMonth(), 1);
+      const ultimo = new Date(visto.getFullYear(), visto.getMonth() + 1, 0);
+      titulo.textContent = nombreMes.format(visto);
+      picker.replaceChildren();
+      for (let offset = -12; offset <= 12; offset++) {
+        const month = new Date(visto.getFullYear(), visto.getMonth() + offset, 1);
+        picker.add(new Option(nombreMes.format(month), String(offset)));
+      }
+      picker.value = '0';
+      const delMes = entre(primero, ultimo);
+      celdas.replaceChildren();
+      detalle.replaceChildren();
+      const hueco = (primero.getDay() + 6) % 7;
+      const addCell = (cell: HTMLElement): void => {
+        if (!celdas.lastElementChild || celdas.lastElementChild.childElementCount === 7) {
+          const week = document.createElement('div');
+          week.className = 'cal-semana';
+          week.setAttribute('role', 'row');
+          celdas.append(week);
+        }
+        cell.setAttribute('role', 'cell');
+        celdas.lastElementChild?.append(cell);
+      };
+      const blank = (): void => addCell(Object.assign(document.createElement('span'), { className: 'cal-celda cal-vacia' }));
+      for (let i = 0; i < hueco; i++) blank();
+      for (let d = 1; d <= ultimo.getDate(); d++) {
+        const fecha = iso(new Date(visto.getFullYear(), visto.getMonth(), d));
+        const celda = document.createElement('div');
+        celda.className = 'cal-celda';
+
+        if (fecha === iso(hoy)) {
+          celda.dataset['hoy'] = '';
+          celda.setAttribute('aria-current', 'date');
+        }
+        const nombre = nombreDia.format(new Date(visto.getFullYear(), visto.getMonth(), d));
+        celda.setAttribute('aria-label', nombre);
+        const num = document.createElement('button');
+        num.type = 'button';
+        num.dataset['metric'] = 'calendar-day';
+        num.setAttribute('aria-label', nombre);
+        num.className = 'cal-num';
+        num.textContent = String(d);
+        celda.append(num);
+        const eventos = delMes.filter((x) => x.fecha === fecha);
+        const showDay = (): void => {
+          elegido = new Date(visto.getFullYear(), visto.getMonth(), d);
+          if (!period.step() && !period.agenda()) period.draw(fecha, () => [], '', iso(hoy));
+          celdas.querySelector('[data-selected-day]')?.removeAttribute('data-selected-day');
+          celda.setAttribute('data-selected-day', '');
+          const head = document.createElement('h3');
+          head.textContent = nombre;
+          detalle.replaceChildren(head);
+          if (!eventos.length) detalle.append(t.emptyDay);
+          for (const ev of eventos) {
+            const line = document.createElement('p');
+            if (ev.href) {
+              const a = Object.assign(document.createElement('a'), { href: ev.href, textContent: ev.titulo });
+              a.dataset['metric'] = 'calendar-detail';
+              line.append(a);
+            } else line.textContent = ev.titulo;
+            if (ev.linea) line.append(` · ${ev.linea}`);
+            detalle.append(line);
+          }
+        };
+        num.addEventListener('click', showDay);
+        if (fecha === iso(elegido)) showDay();
+        for (const ev of eventos) {
+          const marca = document.createElement(ev.href ? 'a' : 'span');
+          if (ev.href) {
+            (marca as HTMLAnchorElement).href = ev.href;
+            marca.dataset['metric'] = 'calendar-detail';
+          }
+          marca.className = 'cal-marca';
+          marca.dataset['tipo'] = ev.tipo;
+          marca.textContent = ev.titulo;
+          marca.title = `${ev.titulo}${ev.linea ? ` — ${ev.linea}` : ''}`;
+          celda.append(marca);
+        }
+        addCell(celda);
+      }
+      for (let i = (hueco + ultimo.getDate()) % 7; i > 0 && i < 7; i++) blank();
+      if (period.step() || period.agenda()) {
+        const from = new Date(elegido);
+        const through = new Date(elegido);
+        from.setDate(from.getDate() - 6);
+        through.setDate(through.getDate() + 6);
+        const range = period.agenda() ? delMes : entre(from, through);
+        period.draw(iso(elegido), key => range.filter(ev => ev.fecha === key).map(ev => {
+          const item = ev.href ? Object.assign(document.createElement('a'), {href:ev.href}) : document.createElement('span');
+          item.dataset['metric'] = 'calendar-detail';
+          item.textContent = [ev.titulo, ev.linea].filter(Boolean).join(' · ');
+          return item;
+        }), period.agenda() ? t.emptyMonth : t.emptyDay, iso(hoy));
+      } else period.draw(iso(elegido), () => [], '', iso(hoy));
+
+      const mesHoy = entre(new Date(hoy.getFullYear(), hoy.getMonth(), 1), new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0));
+      raiz.ownerDocument.querySelector('[data-cal-n="mes"]')!.textContent = String(mesHoy.length);
+    };
+
     const fin30 = new Date(hoy);
     fin30.setDate(fin30.getDate() + 30);
+    document.querySelector('[data-cal-n="30"]')!.textContent = String(entre(hoy, fin30).length);
+
     const finAño = new Date(hoy);
     finAño.setFullYear(finAño.getFullYear() + 1);
-    document.querySelector('[data-cal-n="30"]')!.textContent = String(entre(hoyIso, iso(fin30)).length);
-    document.querySelector('[data-cal-n="mes"]')!.textContent = String(entre(hoyIso.slice(0, 8) + '01', hoyIso.slice(0, 8) + '31').length);
-
-    // Care whose date has passed is due now, whatever month is shown.
-    const atrasados: Dia[] = datos.cuidados
-      .filter((c) => c.proxima < hoyIso)
-      .map((c) => ({ fecha: c.proxima, tipo: 'cuidado', titulo: `${c.tarea} · ${c.objeto}`, linea: 'Toca ya: tenía que hacerse', href: c.href, vencido: true }));
-    document.querySelector('[data-cal-n="vencidos"]')!.textContent = String(atrasados.length);
     const lista = raiz.querySelector<HTMLElement>('[data-cal-lista]')!;
-    for (const ev of [...atrasados, ...entre(hoyIso, iso(finAño))].slice(0, 10)) {
+    const atrasados = vencidos();
+    document.querySelector('[data-cal-n="vencidos"]')!.textContent = String(atrasados.length);
+    lista.replaceChildren();
+    for (const ev of [...atrasados, ...entre(hoy, finAño)].slice(0, 10)) {
       const li = document.createElement('li');
       li.className = 'casa-ficha cal-item';
       li.dataset['tipo'] = ev.tipo;
@@ -140,15 +318,31 @@ const ui = {
       const f = new Date(`${ev.fecha}T00:00:00`);
       const cuando = document.createElement('span');
       cuando.className = 'cal-cuando';
-      cuando.textContent = `${f.getDate()} de ${MESES[f.getMonth()]}${f.getFullYear() !== hoy.getFullYear() ? ` de ${f.getFullYear()}` : ''}`;
+      cuando.textContent = f.getFullYear() !== hoy.getFullYear() ? formato({ dateStyle: 'long' }).format(f) : nombreDia.format(f);
       const que = document.createElement('b');
-      if (ev.href) que.append(Object.assign(document.createElement('a'), { href: ev.href, textContent: ev.titulo }));
-      else que.textContent = ev.titulo;
+      if (ev.href) {
+        const enlace = Object.assign(document.createElement('a'), { href: ev.href, textContent: ev.titulo });
+        enlace.dataset['metric'] = 'calendar-detail';
+        que.append(enlace);
+      } else que.textContent = ev.titulo;
       const linea = document.createElement('p');
       linea.textContent = ev.linea;
       li.append(cuando, que, linea);
       lista.append(li);
     }
+
+    raiz.querySelectorAll<HTMLButtonElement>('[data-cal-paso]').forEach((boton) =>
+      boton.addEventListener('click', () => {
+        const paso = Number(boton.dataset['calPaso']);
+        if (!paso) elegido = new Date(hoy);
+        else if (period.step()) elegido.setDate(elegido.getDate() + paso * period.step());
+        else elegido = new Date(visto.getFullYear(), visto.getMonth() + paso, 1);
+        visto = new Date(elegido.getFullYear(), elegido.getMonth(), 1);
+        pintar();
+      }),
+    );
+    raiz.querySelector<HTMLElement>('[data-cal-mes]')!.hidden = false;
+    pintar();
   }
 </script>
 
@@ -163,6 +357,42 @@ const ui = {
     .cal {
       grid-template-columns: 1fr;
     }
+  }
+  .cal-mes { container-type: inline-size; min-width: 0; }
+  .cal-titulo {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .cal-mes[hidden] {
+    display: none;
+  }
+  @media (max-width: 560px) {
+    /* Seven days of 44 px need the card's side room. */
+    .cal-mes.casa-ficha {
+      padding-inline: var(--s2);
+    }
+    :global(.cal-item b a),
+    :global([data-cal-dia] a) {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
+    }
+  }
+  :global(.cal-item[data-tipo='cuidado']) {
+    border-inline-start-color: var(--casa-ocre, #c9a66b);
+  }
+  :global(.cal-item[data-tipo='renovacion']) {
+    border-inline-start-color: var(--casa-lavanda, #b08fb0);
+  }
+  :global(.cal-item[data-vencido]) {
+    border-inline-start-color: var(--casa-terracota, var(--grana));
+    background: color-mix(in srgb, var(--casa-terracota, var(--grana)) 8%, var(--superficie));
+  }
+  :global(.cal-item b a) {
+    color: inherit;
   }
   .cal-leyenda {
     display: flex;
@@ -187,19 +417,6 @@ const ui = {
   }
   :global(.cal-item[data-tipo='cumple']) {
     border-inline-start-color: var(--casa-terracota, var(--grana));
-  }
-  :global(.cal-item[data-tipo='cuidado']) {
-    border-inline-start-color: var(--casa-ocre, #c9a66b);
-  }
-  :global(.cal-item[data-tipo='renovacion']) {
-    border-inline-start-color: var(--casa-lavanda, #b08fb0);
-  }
-  :global(.cal-item[data-vencido]) {
-    border-inline-start-color: var(--casa-terracota, var(--grana));
-    background: color-mix(in srgb, var(--casa-terracota, var(--grana)) 8%, var(--superficie));
-  }
-  :global(.cal-item b a) {
-    color: inherit;
   }
   :global(.cal-cuando) {
     font-size: 0.78rem;

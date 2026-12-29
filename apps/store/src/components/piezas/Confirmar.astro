@@ -1,0 +1,40 @@
+---
+/**
+ * The step before a delicate action: what happens, «yes» and «go back».
+ * Any button with `data-confirm-open={id}` opens it. «Yes» sends `confirm:yes` (detail: id) from the block;
+ * with `soon` it is drawn off. A third way out goes in the slot `third`, under «yes». Escape and «go back» close it and return the focus.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { PIECES_UI } from '../../i18n/lista-ficha';
+import '../../styles/piezas.css';
+
+interface Props {
+  id: string;
+  locale: SupportedLocale;
+  /** The question: «¿Apagar este mundo?» */
+  title: string;
+  /** What happens if they say yes. */
+  text: string;
+  confirm: string;
+  back?: string | undefined;
+  metric: string;
+  soon?: boolean;
+}
+const { id, locale, title, text, confirm, back, metric, soon = false } = Astro.props;
+const p = PIECES_UI[locale];
+---
+
+<section class="pz-confirmar" id={id} role="alertdialog" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`} tabindex="-1" data-confirm hidden>
+  <h2 id={`${id}-t`}>{title}</h2>
+  <p id={`${id}-d`}>{text}</p>
+  <slot />
+  <div class="pz-confirmar-pie">
+    <button type="button" class="btn btn-primario" data-confirm-yes disabled={soon} data-metric={`${metric}-yes`}>{confirm}{soon && ` · ${p.soon}`}</button>
+    <button type="button" class="btn btn-fantasma" data-confirm-back data-metric={`${metric}-back`}>{back ?? p.back}</button>
+    {Astro.slots.has('third') && <div class="pz-confirmar-otra"><slot name="third" /></div>}
+  </div>
+</section>
+
+<script>
+  import './ficha-cliente';
+</script>

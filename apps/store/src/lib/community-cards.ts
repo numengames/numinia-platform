@@ -286,7 +286,7 @@ function refused(problems: readonly string[]): Response {
 }
 
 /** The cards of the till as the pages read them, or the response to send instead. */
-async function cardsOf(
+export async function cardsOf(
   desk: AccountDesk,
   house: boolean,
   log: Log,

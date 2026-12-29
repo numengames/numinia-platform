@@ -5,37 +5,58 @@
  */
 
 import type { APIRoute } from 'astro';
-import { COMMUNITIES, rituals } from '../../components/communities/register';
-import { accountsFrom } from '../../lib/accounts-source';
-import { icsFeed, pick, type Ritual } from '../../lib/communities';
-import { env } from '../../lib/env';
+import { communityDesk, publicCommunities } from '../../components/communities/catalogue';
+import { rituals } from '../../components/communities/register';
+import { icsFeed, pick, type Community, type Ritual } from '../../lib/communities';
+import { siteOrigin } from '../../lib/env';
 import { isTillRitualId, ritualFromTill, tillRitual } from '../../lib/rituals-till';
-import { runtimeBinding } from '../../lib/runtime-env';
 
 export const prerender = false;
 
-async function ritualById(id: string): Promise<Ritual | undefined> {
-  if (!isTillRitualId(id)) return rituals().find((ritual) => ritual.id === id);
-  const desk = accountsFrom({
-    binding: runtimeBinding('TILL_ACCOUNTS'),
-    dataSource: process.env.DATA_SOURCE,
-  });
-  const row = await tillRitual(desk, id);
-  const community = row === null ? undefined : COMMUNITIES.find((c) => c.id === row.communityId);
-  if (row === null || community === undefined || row.cancelledAt !== null) return undefined;
-  return ritualFromTill(row, community.name, Date.now());
+/** The ritual of an id and the communities it is written with, or the status to answer. */
+type Lookup =
+  | { readonly ritual: Ritual; readonly communities: readonly Community[] }
+  | { readonly status: 404 | 502 };
+
+const ABSENT: Lookup = { status: 404 };
+/** The cards or the closures cannot be read: whether it may be served is not known. */
+const UNKNOWN: Lookup = { status: 502 };
+
+/** Only of a community public now: one withdrawn by its card, or closed, has no file. */
+async function ritualById(id: string): Promise<Lookup> {
+  const desk = communityDesk();
+  if (!isTillRitualId(id)) {
+    const now = await publicCommunities(desk);
+    if (!now.ok) return UNKNOWN;
+    const ritual = rituals(new Date(), now.communities).find((entry) => entry.id === id);
+    return ritual ? { ritual, communities: now.communities } : ABSENT;
+  }
+  const found = await tillRitual(desk, id);
+  if (desk === null || found === null || found.cancelledAt !== null) return ABSENT;
+  const now = await publicCommunities(desk);
+  if (!now.ok) return UNKNOWN;
+  const community = now.communities.find((entry) => entry.id === found.communityId);
+  return community
+    ? { ritual: ritualFromTill(found, community.name, Date.now()), communities: now.communities }
+    : ABSENT;
 }
 
 export const GET: APIRoute = async ({ params }) => {
-  const ritual = await ritualById(params.id ?? '');
-  if (ritual === undefined) return new Response(null, { status: 404 });
+  const found = await ritualById(params.id ?? '');
+  if ('status' in found) {
+    return new Response(null, { status: found.status, headers: { 'cache-control': 'no-store' } });
+  }
+  const { ritual, communities } = found;
   return new Response(
-    icsFeed([ritual], COMMUNITIES, {
+    icsFeed([ritual], communities, {
       name: `${pick(ritual.title, 'en')} · Numinia`,
-      site: env.publicSiteUrl.replace(/\/$/, ''),
+      site: siteOrigin(),
       locale: 'en',
       stamp: Date.now(),
     }),
-    { headers: { 'Content-Type': 'text/calendar; charset=utf-8' } },
+    {
+      // Kept nowhere: it must be gone the day its community is.
+      headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'cache-control': 'no-store' },
+    },
   );
 };

@@ -1,0 +1,31 @@
+---
+/** An encounter that cannot be shown: the empty record and the way back to the calendar. */
+import type { SupportedLocale } from '@numinia/domain';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ENCOUNTER_PAGE_UI } from '../../i18n/ficha-encuentro';
+import { localeHref } from '../../lib/app-nav';
+import Ficha from '../piezas/Ficha.astro';
+import { unavailable } from './ritual-ficha';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+const back = {
+  href: localeHref(locale, '/calendar/'),
+  label: ENCOUNTER_PAGE_UI[locale].backToCalendar,
+};
+---
+
+<BaseLayout locale={locale} title={unavailable[locale]} description={unavailable[locale]} tab="encounters">
+  <Ficha
+    locale={locale}
+    name={unavailable[locale]}
+    metric="ritual"
+    icon="calendar-blank"
+    available={false}
+    unavailable={{ title: unavailable[locale] }}
+    back={back}
+  />
+</BaseLayout>

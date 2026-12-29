@@ -1,26 +1,17 @@
 /**
- * One community's calendar as an iCalendar feed: its rituals, upcoming and
- * held, so a member's calendar keeps the chronicle's dates too.
+ * One community's calendar as an iCalendar feed: its own encounters only —
+ * the register's files, upcoming and held, and the ones published live from
+ * the site — so a member's calendar keeps the chronicle's dates too. On
+ * demand (the live ones live in the till), any public community of the
+ * register or opened from the site; an empty one answers an empty, valid
+ * calendar, an unknown or non-public one a 404.
  */
 
 import type { APIRoute } from 'astro';
-import { COMMUNITIES, rituals } from '../../../components/communities/register';
-import { icsFeed, ritualsOf } from '../../../lib/communities';
-import { env } from '../../../lib/env';
+import { loadCommunityFeed } from '../../../components/communities/community-calendar-load';
 
-export function getStaticPaths() {
-  return COMMUNITIES.map((community) => ({ params: { id: community.id }, props: { community } }));
-}
+export const prerender = false;
 
-export const GET: APIRoute = ({ props }) => {
-  const { community } = props as { community: (typeof COMMUNITIES)[number] };
-  return new Response(
-    icsFeed(ritualsOf(community.id, rituals()), COMMUNITIES, {
-      name: `${community.name} · Numinia`,
-      site: env.publicSiteUrl.replace(/\/$/, ''),
-      locale: 'en',
-      stamp: Date.now(),
-    }),
-    { headers: { 'Content-Type': 'text/calendar; charset=utf-8' } },
-  );
-};
+export const GET: APIRoute = async ({ params }) =>
+  (await loadCommunityFeed(params.id)) ??
+  new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });

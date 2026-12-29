@@ -42,6 +42,23 @@ export function administered(
   });
 }
 
+/**
+ * The browser's half of `administered`: whether the till's overview (the body
+ * of GET /api/saldo) lists the wallet as owner or admin of one of these
+ * organizations. Anything that is not an overview answers no.
+ */
+export function runsOneOf(overview: unknown, organizations: readonly string[]): boolean {
+  const accounts = (overview as { accounts?: unknown } | null | undefined)?.accounts;
+  if (!Array.isArray(accounts)) return false;
+  return (accounts as readonly (Partial<DeskAccount> | null)[]).some(
+    (account) =>
+      account?.kind === 'team' &&
+      (account.role === 'owner' || account.role === 'admin') &&
+      account.id !== undefined &&
+      organizations.includes(account.id),
+  );
+}
+
 /** How people meet, as the form's radios say it: `world` is online in the community's world. */
 type MeetHow = 'in-person' | 'online' | 'world';
 
@@ -61,7 +78,7 @@ export interface EncounterFields {
 
 /** Which field is wrong, for the form to say it under that field. */
 export type FieldProblem =
-  'community' | 'title' | 'day' | 'end' | 'how' | 'world' | 'where' | 'note';
+  'community' | 'title' | 'day' | 'past' | 'end' | 'how' | 'world' | 'where' | 'note';
 
 export type DraftOutcome =
   | { readonly ok: true; readonly draft: DeskRitualDraft }
@@ -89,10 +106,10 @@ const MODE_OF: Readonly<Record<MeetHow, DeskRitualMode>> = {
  * The draft from the fields: a whole-day encounter when no time is given
  * (the end day optional, not before the day), a timed one when it is (the
  * end time on the same or the end day, after the start). «In its world»
- * needs a world. Trimming is the till's; lengths are checked here so the
- * form says which field.
+ * needs a world. Nothing over by `at` (the browser's clock and zone) is new.
+ * Trimming is the till's; lengths are checked here so the form says which field.
  */
-export function draftFrom(fields: EncounterFields, toInstant: ToInstant): DraftOutcome {
+export function draftFrom(fields: EncounterFields, toInstant: ToInstant, at: Date): DraftOutcome {
   if (fields.community === '') return { ok: false, problem: 'community' };
   const title = fields.title.trim();
   if (title.length === 0 || title.length > TITLE_MAX) return { ok: false, problem: 'title' };
@@ -124,6 +141,13 @@ export function draftFrom(fields: EncounterFields, toInstant: ToInstant): DraftO
     } else {
       end = null;
     }
+  }
+  const last = end ?? start;
+  const today = [at.getFullYear(), at.getMonth() + 1, at.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('-');
+  if (last.includes('T') ? Date.parse(last) < at.getTime() : last < today) {
+    return { ok: false, problem: 'past' };
   }
   return {
     ok: true,

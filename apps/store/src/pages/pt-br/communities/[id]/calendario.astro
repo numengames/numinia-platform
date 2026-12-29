@@ -1,16 +1,6 @@
 ---
-import CasaCalendario from '../../../../components/casa/CasaCalendario.astro';
-import { COMMUNITIES } from '../../../../components/communities/register';
-import { HOUSE_IDS, houseOf } from '../../../../lib/house-data';
+// Folded into the community's own calendar.
+export const prerender = false;
 
-export function getStaticPaths() {
-  return COMMUNITIES.filter((c) => HOUSE_IDS.includes(c.id)).map((community) => ({
-    params: { id: community.id },
-    props: { community, house: houseOf(community.id)! },
-  }));
-}
-
-const { community, house } = Astro.props;
+return Astro.redirect(`/pt-br/communities/${encodeURIComponent(Astro.params.id ?? '')}/encuentros/${Astro.url.search}`, 302);
 ---
-
-<CasaCalendario community={community} house={house} />

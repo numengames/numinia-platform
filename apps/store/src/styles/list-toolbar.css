@@ -280,3 +280,8 @@
     flex: none;
   }
 }
+
+/* A create door for organizers only (scripts/run-door.ts): its place is kept, so nothing moves when it shows. */
+.list-toolbar a[data-runs]:not([data-run]) {
+  visibility: hidden;
+}

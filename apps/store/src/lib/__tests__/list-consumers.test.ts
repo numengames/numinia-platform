@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 const consumers = [
   'communities/CommunitiesIndex.astro',
   'communities/AgendaPage.astro',
-  'encuentros/EncuentrosPage.astro',
+  'encuentros/Calendario.astro',
   'casa/CasaLista.astro',
   'lap/admin/AdminCommunitiesPage.astro',
   'lap/admin/AdminServersPage.astro',

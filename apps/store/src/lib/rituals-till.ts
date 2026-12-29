@@ -16,7 +16,13 @@
  */
 
 import { z } from 'zod';
-import type { AccountDesk, Asker, DeskRitual, DeskRitualDraft, DeskRitualMode } from './accounts';
+import {
+  type AccountDesk,
+  type Asker,
+  type DeskRitual,
+  type DeskRitualDraft,
+  type DeskRitualMode,
+} from './accounts';
 import {
   byStart,
   type Community,
@@ -24,7 +30,8 @@ import {
   type Ritual,
   type RitualStatus,
 } from './communities';
-import { readCommunityId } from './community-teams';
+import { mergedCommunities } from './community-resolve';
+import { communityAccountId, readCommunityId } from './community-teams';
 import { logEvent } from './telemetry';
 import { answer, ask, bodyOf, lowercase, notBound, type Log } from './worlds-homes';
 
@@ -52,6 +59,17 @@ export const RITUAL_PROBLEMS = {
   cancelled: 'that encounter is cancelled already',
   noOrganization: 'the organization of that community is not open: nobody runs it yet',
 } as const;
+
+/**
+ * Over already, as something new: a timed one by its end instant (or its start); a whole day only
+ * once it has ended everywhere (UTC-12), since a day carries no zone and nobody's today is refused.
+ */
+export function isPastDraft(draft: DeskRitualDraft, nowMs: number): boolean {
+  const last = draft.end ?? draft.start;
+  return last.includes('T')
+    ? Date.parse(last) < nowMs
+    : Date.parse(`${last}T00:00:00Z`) + 36 * 3_600_000 <= nowMs;
+}
 
 /** A till id (`rit_` and 16 hex) tells a till encounter from a file's (a slug). */
 export function isTillRitualId(id: string): boolean {
@@ -82,6 +100,13 @@ function readMode(value: unknown): DeskRitualMode | undefined {
   return RITUAL_MODES.some((mode) => mode === value) ? (value as DeskRitualMode) : undefined;
 }
 
+/** A day the calendar has: `2027-02-30` parses, but rolls over to March. */
+const realDay = (text: string): boolean => {
+  const day = text.slice(0, 10);
+  const read = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(read.getTime()) && read.toISOString().startsWith(day);
+};
+
 /** When: both days (the end its inclusive last day, absent = the start) or both UTC instants, the end not before the start. */
 function readWhen(start: unknown, end: unknown): { start: string; end: string | null } | undefined {
   if (typeof start !== 'string') return undefined;
@@ -89,10 +114,10 @@ function readWhen(start: unknown, end: unknown): { start: string; end: string | 
   const last = typeof end === 'string' ? end : null;
   const asDay = DAY.test(start);
   if (!asDay && !INSTANT.test(start)) return undefined;
-  if (Number.isNaN(Date.parse(asDay ? `${start}T00:00:00Z` : start))) return undefined;
+  if (!realDay(start) || (!asDay && Number.isNaN(Date.parse(start)))) return undefined;
   if (last === null) return { start, end: null };
   if (asDay ? !DAY.test(last) : !INSTANT.test(last)) return undefined;
-  if (Number.isNaN(Date.parse(asDay ? `${last}T00:00:00Z` : last)) || last < start)
+  if (!realDay(last) || (!asDay && Number.isNaN(Date.parse(last))) || last < start)
     return undefined;
   return { start, end: last };
 }
@@ -232,9 +257,29 @@ function refused(problems: readonly string[]): Response {
 }
 
 /**
+ * Why a community takes no writing now, or null when it does. Retired by its
+ * card or closed: refused, filed in the register or not. A filed one still in
+ * preparation keeps its owners' rules.
+ */
+async function withdrawn(
+  desk: AccountDesk | null,
+  register: readonly Community[],
+  communityId: string,
+  log: Log,
+): Promise<Response | null> {
+  const now = await mergedCommunities(desk, register, log);
+  if (!now.ok) return now.response;
+  const writable = [...now.communities, ...(now.preparing ?? [])];
+  return writable.some(({ id }) => id === communityId)
+    ? null
+    : answer({ error: 'no-community' }, 404);
+}
+
+/**
  * POST /api/ritual: the signed-in person publishes an encounter of a
- * community they run. 401 with no session; 404 for a community the register
- * lacks; 400 for a body out of shape; the till's refusals with their status.
+ * community they run. 401 with no session; 404 for a community that is neither
+ * of the register nor published from the site, or is retired or closed; 400 for a body out of shape; the
+ * till's refusals with their status.
  */
 export async function answerCreateRitual(
   desk: AccountDesk | null,
@@ -242,16 +287,22 @@ export async function answerCreateRitual(
   register: readonly Community[],
   request: Request,
   log: Log = logEvent,
+  nowMs: number = Date.now(),
 ): Promise<Response> {
   if (asker === null) return answer({ error: 'sign-in' }, 401);
   const body = await bodyOf(request);
   if (!body.ok) return body.response;
   const draft = readRitualDraft(body.json);
   if (draft === null) return answer({ error: RITUAL_PROBLEMS.draft }, 400);
-  if (!register.some((community) => community.id === draft.communityId)) {
-    return answer({ error: 'no-community' }, 404);
+  if (isPastDraft(draft, nowMs)) return answer({ error: 'past' }, 400);
+  // With no till there are only the files to go by, and nothing to write to.
+  if (desk === null) {
+    return register.some(({ id }) => id === draft.communityId)
+      ? notBound()
+      : answer({ error: 'no-community' }, 404);
   }
-  if (desk === null) return notBound();
+  const shut = await withdrawn(desk, register, draft.communityId, log);
+  if (shut !== null) return shut;
   const asked = await ask(
     log,
     'createRitual',
@@ -303,16 +354,19 @@ export async function answerCancelRitual(
 /** The public list is the same for everyone: a minute in any cache. */
 const PUBLIC_HEADERS = { 'cache-control': 'public, max-age=60' } as const;
 
-/** What the public list carries: the row and the community's name, for a browser to draw a row. */
-interface PublicRitual extends DeskRitual {
+/** What the public list carries: the row without its author's wallet, and the community's name. */
+interface PublicRitual extends Omit<DeskRitual, 'createdBy'> {
   readonly communityName: string;
 }
 
 /**
  * GET /api/rituals?upcoming=1&comunidad=a,b: the not cancelled encounters of
  * the till for the published communities, soonest first, each with its
- * community's name. Public, cached a minute; 503 without a till or with one
- * older than the method — the lists then show the files alone.
+ * community's name. The till answers for every community and knows nothing of
+ * which are published, so this is the only place that leaves the others out,
+ * whatever register it is given: `mergedCommunities` says which are public now.
+ * Public, cached a minute; 503 without a till or with one older than the
+ * method — the lists then show the files alone.
  */
 export async function answerRituals(
   desk: AccountDesk | null,
@@ -335,23 +389,77 @@ export async function answerRituals(
   );
   if (!listed.ok) return listed.response;
   if ('problems' in listed.value) return refused(listed.value.problems);
-  const rituals: PublicRitual[] = listed.value.rituals.flatMap((row) => {
-    const community = communities.find((entry) => entry.id === row.communityId);
+  const now = await mergedCommunities(desk, communities, log);
+  if (!now.ok) return now.response;
+  const rituals: PublicRitual[] = listed.value.rituals.flatMap(({ createdBy: _by, ...row }) => {
+    const community = now.communities.find((entry) => entry.id === row.communityId);
     return community === undefined ? [] : [{ ...row, communityName: community.name }];
   });
   return Response.json({ ok: true, rituals }, { headers: PUBLIC_HEADERS });
 }
 
-/** One till encounter for its page, cancelled or not: null when the till has none or is not there. */
+/** What the till says of one encounter. */
+export type RitualLookup =
+  | { readonly state: 'found'; readonly ritual: DeskRitual }
+  | { readonly state: 'missing' }
+  | { readonly state: 'unreachable' };
+
+/**
+ * One encounter, cancelled or not. «missing» is the till's own word that it
+ * has none (or an id no till can hold); without that word (no till, a failed
+ * call, a refusal) it is «unreachable», which says nothing about the encounter.
+ */
+export async function lookUpRitual(
+  desk: AccountDesk | null,
+  id: string,
+  log: Log = logEvent,
+): Promise<RitualLookup> {
+  if (!isTillRitualId(id)) return { state: 'missing' };
+  if (desk === null) return { state: 'unreachable' };
+  const asked = await ask(log, 'ritual', () => desk.ritual(id), SHAPES.maybe);
+  if (!asked.ok || 'problems' in asked.value) return { state: 'unreachable' };
+  const { ritual: found } = asked.value;
+  return found === null ? { state: 'missing' } : { state: 'found', ritual: found };
+}
+
+/** The row alone, where «not there» and «no answer» come to the same: null. */
 export async function tillRitual(
   desk: AccountDesk | null,
   id: string,
   log: Log = logEvent,
 ): Promise<DeskRitual | null> {
-  if (desk === null) return null;
-  const asked = await ask(log, 'ritual', () => desk.ritual(id), SHAPES.maybe);
-  if (!asked.ok || 'problems' in asked.value) return null;
-  return asked.value.ritual;
+  const looked = await lookUpRitual(desk, id, log);
+  return looked.state === 'found' ? looked.ritual : null;
+}
+
+const HELD = z.union([
+  z.object({ ok: z.literal(true), permissions: z.array(z.string()) }),
+  z.object({ ok: z.literal(false), problems: z.array(z.string()) }),
+]);
+
+/**
+ * Whether this visitor is offered «cancel»: those whose cancel the till takes
+ * (apps/till db/rituals.ts `runnerFor`), who hold `administrator` in the
+ * organization derived from the community's id — the house only where that
+ * organization lets it in; having created the encounter gives nothing. Asked
+ * of the desk's `access`; no answer means no offer. Nothing is asked about a
+ * cancelled one, as the till logs what the house reads.
+ */
+export async function mayCancelRitual(
+  desk: AccountDesk | null,
+  asker: Asker | null,
+  ritual: Pick<DeskRitual, 'communityId' | 'cancelledAt'>,
+  log: Log = logEvent,
+): Promise<boolean> {
+  if (desk === null || asker === null || ritual.cancelledAt !== null) return false;
+  const account = await communityAccountId(ritual.communityId);
+  const asked = await ask(
+    log,
+    'access',
+    () => desk.access(lowercase(asker), account, asker.house),
+    HELD,
+  );
+  return asked.ok && asked.value.ok && asked.value.permissions.includes('administrator');
 }
 
 /** The till's rows for a page rendered on demand: empty when the till is not there or refuses. */
@@ -362,12 +470,25 @@ export async function tillRituals(
   log: Log = logEvent,
 ): Promise<readonly DeskRitual[]> {
   if (desk === null) return [];
+  return (await readTillRituals(desk, communityIds, upcoming, log)) ?? [];
+}
+
+/**
+ * The till's rows, or null:
+ * an exact count must distinguish no encounters from no reliable answer.
+ */
+export async function readTillRituals(
+  desk: AccountDesk,
+  communityIds: readonly string[] | null,
+  upcoming: boolean,
+  log: Log = logEvent,
+): Promise<readonly DeskRitual[] | null> {
   const asked = await ask(
     log,
     'ritualsOf',
     () => desk.ritualsOf(communityIds, upcoming),
     SHAPES.list,
   );
-  if (!asked.ok || 'problems' in asked.value) return [];
+  if (!asked.ok || 'problems' in asked.value) return null;
   return asked.value.rituals;
 }

@@ -1,0 +1,67 @@
+---
+import type { SupportedLocale } from '@numinia/domain';
+import { COMMUNITIES_UI } from '../../i18n/communities';
+import type { CalendarMonth } from '../../lib/communities';
+import Icon from '../chrome/Icon.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  months?: readonly CalendarMonth[];
+  /** False: month, week and day only. */
+  agenda?: boolean;
+}
+const { locale, months = [], agenda: withAgenda = true } = Astro.props;
+const ui = COMMUNITIES_UI[locale];
+const [month, week, day, agenda] = {
+  es: ['Mes','Semana','Día','Agenda'],
+  en: ['Month','Week','Day','Agenda'],
+  ja: ['月','週','日','予定一覧'],
+  ko: ['월','주','일','일정 목록'],
+  'pt-br': ['Mês','Semana','Dia','Agenda'],
+}[locale];
+const today = { es: 'Hoy', en: 'Today', ja: '今日', ko: '오늘', 'pt-br': 'Hoje' }[locale];
+---
+<div class="cal-nav" data-month-controls hidden>
+  <button type="button" class="btn btn-fantasma" data-month-prev data-cal-paso="-1" data-metric="calendar-prev" aria-label={ui.previous}><Icon name="caret-left" size={16} /></button>
+  <select aria-label={ui.calendarTitle} data-month-picker data-metric="calendar-month">
+    {months.map((month) => <option value={`${month.year}-${month.month}`}>{month.label}</option>)}
+  </select>
+  <button type="button" class="btn btn-fantasma" data-month-next data-cal-paso="1" data-metric="calendar-next" aria-label={ui.next}><Icon name="caret-left" size={16} /></button>
+  <button type="button" class="btn btn-fantasma" data-month-today data-cal-paso="0" data-metric="calendar-today">{today}</button>
+  <div class="cal-periods">
+    {[month, week, day, ...(withAgenda ? [agenda] : [])].map((label, index) => <button type="button" class="btn btn-fantasma" data-period={['month','week','day','agenda'][index]} aria-pressed={index === 0 ? 'true' : 'false'} data-metric="calendar-period">{label}</button>)}
+  </div>
+</div>
+<script>
+  import { carryCalendarState } from '../../lib/calendar-state';
+  // A link to another calendar takes this one's day, view and filters with it.
+  const carry = (event: Event): void => {
+    const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+    if (!(link instanceof HTMLAnchorElement)) return;
+    const at = document.querySelector<HTMLElement>('[data-calendar-at]')?.dataset['calendarAt'];
+    const here = `${location.origin}${location.pathname}${at ?? location.search}`;
+    const next = carryCalendarState(here, link.href);
+    if (next) link.setAttribute('href', next);
+  };
+  document.addEventListener('click', carry, true);
+  document.addEventListener('auxclick', carry, true);
+</script>
+<style>
+  .cal-nav[hidden] { display: none; }
+  .cal-nav, .cal-periods { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
+  .cal-nav button { min-width: 40px; min-height: 40px; padding: 0 var(--s2); }
+  [data-month-next] :global(svg) { transform: rotate(180deg); }
+  .cal-periods { margin-inline-start: auto; border-bottom: 1px solid var(--linea); }
+  .cal-periods button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-size: .93rem; }
+  .cal-periods [aria-pressed="true"] { border-color: var(--texto); color: var(--texto); font-weight: 700; }
+  .cal-nav button:disabled { opacity: .45; cursor: default; }
+  .cal-nav select { min-width: 0; min-height: 40px; background: var(--fondo); color: var(--texto); border: 0; font: inherit; font-weight: 650; }
+  @container (max-width: 650px) {
+    .cal-nav select { flex: 1; font-size: .9rem; }
+    .cal-periods { flex-basis: 100%; }
+    .cal-periods button { flex: 1; }
+  }
+  @media (max-width: 560px) {
+    .cal-nav button, .cal-nav select { min-width: 44px; min-height: 44px; }
+  }
+</style>

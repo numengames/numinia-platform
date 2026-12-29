@@ -1,31 +1,24 @@
 ---
 /**
- * A ritual's page — the world first (the app shell, v0.83.0, the Oracle
- * 2026-10-14): a wide stage with the home where the ritual happens; the call
- * is to enter it, and joining comes after. Only a real world gets «Enter the
- * world»: the city's own rituals open in the commons; every other community
- * has its home still to open, and the stage says so and offers the calendar.
- *
- * Below: the date line with its countdown, the mode, the title, who holds
- * it, the actions (the calendar file, share), then the facts, the programme
- * as read on the community's site, what happens after, and the side column
- * (the community, how to get there in person, the details).
+ * The page of one encounter, the same for a file of the register and for one published from the
+ * site: the record's head (date, sentence, «Me apunto»), the sphere that is the door of its world,
+ * and its things as cards, rows or the programme by hours. Only what there is data for is drawn.
  */
+import TxAviso from '../chrome/TxAviso.astro';
 import { AGORA_PLAZA, type SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { AGENDA_UI } from '../../i18n/agenda';
-import { CREAR_ENCUENTRO_UI } from '../../i18n/crear-encuentro';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
+import { CREAR_ENCUENTRO_UI } from '../../i18n/crear-encuentro';
+import { ENCOUNTER_PAGE_UI } from '../../i18n/ficha-encuentro';
 import { localeHref, signInHref } from '../../lib/app-nav';
 import {
   editHref,
   pick,
   pickList,
-  placesLine,
   ritualEndMs,
+  ritualStartMs,
   sedeDomain,
-  spanDays,
-  whenLong,
   worldOf,
   type Community,
   type Ritual,
@@ -33,16 +26,18 @@ import {
 import { eventLd, ldScript } from '../../lib/structured-data';
 import CopyForAi from '../chrome/CopyForAi.astro';
 import Icon from '../chrome/Icon.astro';
-import Cover from './Cover.astro';
-import CoverArt from './CoverArt.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import Confirmar from '../piezas/Confirmar.astro';
+import Ficha from '../piezas/Ficha.astro';
+import Filas from '../piezas/Filas.astro';
+import type { Column, ListItem } from '../piezas/tipos';
+import WorldDoors from '../mundos/WorldDoors.astro';
 import Countdown from './Countdown.astro';
 import InsideCount from './InsideCount.astro';
 import RsvpAction from './RsvpAction.astro';
-import RsvpNote from './RsvpNote.astro';
-import WorldDoors from '../mundos/WorldDoors.astro';
 import '../../styles/communities.css';
 
-/** «Crear → Un encuentro» (cut M): an encounter of the till — whether it is cancelled, and whether this visitor may cancel it. */
+/** An encounter published from the site: whether it is cancelled, and whether this visitor may cancel it. */
 interface TillState {
   readonly cancelledAt: string | null;
   readonly mayCancel: boolean;
@@ -60,577 +55,362 @@ const { locale, ritual, community, till } = Astro.props;
 const ui = COMMUNITIES_UI[locale];
 const agenda = AGENDA_UI[locale];
 const crear = CREAR_ENCUENTRO_UI[locale];
+const t = ENCOUNTER_PAGE_UI[locale];
+
 const cancelled = till?.cancelledAt != null;
-// «Me apunto» signed out leads to the door and back here; «Tu agenda» is the page of what you said.
-const signIn = signInHref(locale, `/rituals/${ritual.id}/`);
-const agendaHref = localeHref(locale, '/agenda/');
-const prefix = locale === 'en' ? '' : `/${locale}`;
+const start = ritualStartMs(ritual);
+const end = ritualEndMs(ritual);
+const now = Date.now();
+const held = ritual.status === 'held' || now >= end;
+const upcoming = !held && !cancelled;
+const live = upcoming && now >= start;
+const manages = till?.mayCancel === true && !cancelled;
+
+const title = pick(ritual.title, locale);
+const place = pick(ritual.where, locale);
+const note = ritual.note ? pick(ritual.note, locale) : '';
+const sentence = note || (ritual.mode ? ui.modes[ritual.mode] : '');
+
 const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
 const world = worldOf(community, commons, locale, ritual);
 const homeName = ritual.city ? commons.name : fill(ui.homeOf, { x: community.name });
-// Who is inside, only when the ritual opens on the community's own home of the fleet.
+// Who is inside, only when the encounter opens on the community's own home of the fleet.
 const counted =
   !ritual.city && community.sede !== undefined && sedeDomain(community.sede.href) !== null;
-const days = spanDays(ritual);
-const description = `${whenLong(ritual, locale)} · ${pick(ritual.where, locale)}`;
-const icsHref = `/rituals/${ritual.id}.ics`;
+
+// Whole days are calendar days; a timed one is shown in UTC until the browser says it in local time.
+const day = new Intl.DateTimeFormat(locale, {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+  ...(!ritual.allDay && { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }),
+});
+const lastDay = new Date(ritual.allDay ? Date.parse(`${ritual.end}T00:00:00Z`) : start);
+const when = ritual.allDay ? day.formatRange(new Date(start), lastDay) : day.format(new Date(start));
+const stateWord = cancelled ? crear.cancelled : held ? ui.heldChip : '';
+
+/* The programme: a line may open with its day («Friday 23: …») or its hour («11:00 …»). */
+const lines = ritual.programme ? pickList(ritual.programme, locale) : [];
+const rows = lines.map((line) => {
+  const dayed = /^([^:]{3,24}\d{1,2}):\s+(.*)$/.exec(line);
+  const rest = dayed?.[2] ?? line;
+  const timed = /^(\d{1,2}[:.]\d{2})\s*[-–·]?\s*(.*)$/.exec(rest);
+  const what = timed?.[2] ?? rest;
+  const name = dayed?.[1] ?? what.split(/[,:(—]/)[0]!.trim();
+  return { day: dayed?.[1], hour: timed?.[1], what, name };
+});
+const days = [...new Set(rows.flatMap((row) => (row.day ? [row.day] : [])))];
+
+const columns: readonly Column[] = [
+  { key: 'name', label: t.name, alphabetical: true },
+  { key: 'kind', label: t.kind, alphabetical: true },
+  { key: 'detail', label: t.detail },
+];
+const card = (
+  id: string,
+  kind: 'site' | 'programme' | 'people' | 'community',
+  name: string,
+  detail: string,
+  rest: Partial<ListItem> = {},
+): ListItem => ({
+  id,
+  name,
+  kind: t[kind],
+  icon: { site: 'map-pin', programme: 'calendar-blank', people: 'user', community: 'users-three' }[
+    kind
+  ] as ListItem['icon'],
+  text: detail,
+  cells: { kind: t[kind], detail },
+  ...rest,
+  filters: [kind, ...(rest.filters ?? [])],
+});
+const mapped = ritual.mode === 'in-person' || ritual.mode === 'mixed';
+const items: readonly ListItem[] = [
+  ...(mapped
+    ? [
+        card('site', 'site', place, t.openMap, {
+          href: `https://www.openstreetmap.org/search?query=${encodeURIComponent(place)}`,
+        }),
+      ]
+    : []),
+  ...rows.map((row, at) =>
+    card(`line-${at}`, 'programme', row.name, row.hour ?? row.day ?? '—', {
+      text: row.what,
+      ...(row.day ? { filters: [`day-${days.indexOf(row.day)}`] } : {}),
+    }),
+  ),
+  // A count at most, and only what today's answer gives the session: never a name.
+  // Only an upcoming one is given a count; the card stays out of sight until it arrives.
+  ...(cancelled || held ? [] : [card('people', 'people', t.whoGoes, '')]),
+  card('community', 'community', community.name, t.organises, {
+    href: localeHref(locale, `/communities/${community.id}/`),
+    ...(community.logo
+      ? { image: { src: community.logo, fit: 'contain', ground: community.logoGround ?? 'dark' } }
+      : {}),
+  }),
+];
+const kinds = (['site', 'programme', 'people', 'community'] as const).filter((kind) =>
+  items.some((item) => item.filters?.includes(kind)),
+);
+const groups = [
+  { label: t.what, options: kinds.map((kind) => ({ id: kind, label: t[kind] })) },
+  ...(days.length > 1
+    ? [{ label: t.day, options: days.map((label, at) => ({ id: `day-${at}`, label })) }]
+    : []),
+];
+const views =
+  rows.length === 0
+    ? (['grid', 'list'] as const)
+    : live
+      ? (['month', 'grid', 'list'] as const)
+      : (['grid', 'list', 'month'] as const);
+
+const description = `${when} · ${place}`;
 const ritualUrl = new URL(localeHref(locale, `/rituals/${ritual.id}/`), Astro.site ?? Astro.url).href;
 const structured = ldScript(
   eventLd(ritual, community, { site: new URL(ritualUrl).origin, locale }, cancelled),
 );
-const communityImage = community.image
-  ? { src: community.image.src, alt: pick(community.image.alt, locale) }
-  : undefined;
-const inPerson = ritual.mode === 'in-person' || ritual.mode === 'mixed';
 const sourceDate = ritual.source
-  ? new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-GB', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }).format(new Date(`${ritual.source.date}T00:00:00Z`))
+  ? new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(
+      new Date(`${ritual.source.date}T00:00:00Z`),
+    )
   : '';
 ---
 
 <BaseLayout
   locale={locale}
-  title={`${pick(ritual.title, locale)} — ${community.name} — Numinia`}
+  title={`${title} — ${community.name} — Numinia`}
   description={description}
   within={community.id}
   tab="encounters"
-  crumb={pick(ritual.title, locale)}
 >
   <script slot="head" is:inline type="application/ld+json" set:html={structured} />
-  <section class:list={['mundo', { 'con-mundo': world, escena: !world }]} aria-label={ui.stageLabel}>
-    {
-      world ? (
-        <img
-          class="fondo"
-          src="/images/art/city.webp"
-          alt=""
-          width="892"
-          height="960"
-          decoding="async"
-          fetchpriority="high"
-        />
-      ) : (
-        <>
-          <CoverArt id={`${community.id}:${ritual.id}`} family="world" />
-        </>
-      )
-    }
-    <div class="entrar">
-      {
-        world ? (
-          <>
-            <h2>{homeName}</h2>
-            <a
-              class="btn btn-primario btn-grande"
-              href={world.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-world-door={world.worldId}
-              data-metric="ritual-enter-world"
-            >
-              <Icon name="play" size={20} />
-              {ui.enterWorld}
-            </a>
-            <p>{ui.worldNote}</p>
-            {counted && <p class="dentro" data-inside={community.id} />}
-          </>
-        ) : (
-          <>
-            <h2>{fill(ui.homeOfToOpen, { x: community.name })}</h2>
-            <a class="btn btn-primario btn-grande" href={icsHref} data-metric="ritual-stage-calendar">
-              <Icon name="calendar-plus" size={20} />
-              {ui.toMyCalendar}
-            </a>
-          </>
-        )
-      }
-    </div>
-  </section>
-
-  <div class="cabeza-rit">
-    <div class="titulo">
-      <div class="fila">
-        <span class="etiqueta">
-          {whenLong(ritual, locale)}
-          <span
-            class="falta"
-            data-countdown={ritual.status === 'held' ? undefined : ritual.start}
-            data-countdown-end={ritual.status === 'held' ? undefined : ritualEndMs(ritual)}
-          ></span>
-        </span>
-        {ritual.mode && <span class="chip">{ui.modes[ritual.mode]}</span>}
-        {ritual.city && <span class="chip ambar">{ui.ofTheCity}</span>}
-        {ritual.status === 'held' && <span class="chip">{ui.heldChip}</span>}
-        {cancelled && <span class="chip ambar" data-ritual-cancelled>{crear.cancelled}</span>}
-      </div>
-      <h1 class="display-m">{pick(ritual.title, locale)}</h1>
-      {cancelled && <p class="desc" data-ritual-cancelled-lead>{crear.cancelledLead}</p>}
-      <p class="van" data-rsvp-count={ritual.id} hidden></p>
-      <p class="desc">
-        {ritual.city ? ui.cityKeeps : ui.organisedBy}{' '}
-        <a href={`${prefix}/communities/${community.id}/`} data-metric="ritual-community">{community.name}</a>.
-        {ritual.note && <> {pick(ritual.note, locale)}</>}
-      </p>
-      {ritual.status !== 'held' && !cancelled && <RsvpNote locale={locale} />}
-    </div>
-    <div class="acciones-rit">
-      {ritual.status !== 'held' && !cancelled && (
-        <RsvpAction
-          locale={locale}
-          ritualId={ritual.id}
-          signIn={signIn}
-          metric="ritual-rsvp"
-          until={ritualEndMs(ritual)}
-        />
-      )}
-      <a class="btn btn-fantasma" href={icsHref} data-metric="ritual-add-calendar">
-        <Icon name="calendar-plus" size={18} />
-        {agenda.onlyThisInCalendar}
-      </a>
-      {
-        !cancelled && (
-          <CopyForAi
-            locale={locale}
-            kind="encounter"
-            name={pick(ritual.title, locale)}
-            url={ritualUrl}
-            summary={ritual.note && pick(ritual.note, locale)}
-            when={whenLong(ritual, locale)}
-            where={`${pick(ritual.where, locale)}${ritual.city ? '' : ` · ${community.name}`}`}
-          />
-        )
-      }
-      <button
-        type="button"
-        class="btn btn-fantasma compartir"
-        data-share
-        data-metric="ritual-share"
-        aria-label={ui.share}
-        title={ui.share}
-      >
-        <Icon name="share-network" size={18} />
-      </button>
-      <span class="aviso-copia" data-share-note data-copied={ui.linkCopied} role="status"></span>
-    </div>
-  </div>
-  {
-    till?.mayCancel === true && !cancelled && (
-      <div class="cancelar-rit" data-ritual-cancel-root data-ritual-id={ritual.id}>
-        <button type="button" class="btn btn-fantasma btn-sm" data-ritual-cancel data-metric="ritual-cancel">
-          {crear.cancel}
-        </button>
-        <dialog class="cancelar-dialogo" data-ritual-cancel-dialog aria-labelledby="cancelar-titulo">
-          <form method="dialog">
-            <h2 id="cancelar-titulo" class="titulo-s">{crear.cancelAsk}</h2>
-            <p class="texto-2">{crear.cancelLead}</p>
-            <p class="fallo" role="alert" data-ritual-cancel-problem hidden>{crear.failed}</p>
-            <div class="acciones">
-              <button type="button" class="btn btn-fantasma" data-ritual-cancel-keep data-metric="ritual-cancel-keep">
-                {crear.cancelKeep}
-              </button>
-              <button type="button" class="btn btn-primario" data-ritual-cancel-confirm data-metric="ritual-cancel-confirm">
-                {crear.cancelConfirm}
-              </button>
-            </div>
-          </form>
-        </dialog>
-      </div>
-    )
-  }
-
-  <div class="dos">
-    <div class="pila">
-      <section class="tarjeta">
-        <div class="datos">
-          <div class="dato">
-            <span class="etiqueta corta"><Icon name="calendar-blank" size={14} />{ui.when}</span>
-            <b>{whenLong(ritual, locale)}</b>
-            <span class="small texto-2">
-              {ritual.allDay ? (days > 1 ? fill(ui.wholeDays, { n: days }) : ui.wholeDay) : 'UTC'}
-            </span>
-          </div>
-          <div class="dato">
-            <span class="etiqueta corta"><Icon name="map-pin" size={14} />{ui.where}</span>
-            <b>{pick(ritual.where, locale)}</b>
-            <span class="small texto-2">{ritual.mode ? ui.modes[ritual.mode] : ui.howToAnnounce}</span>
-          </div>
-          <div class="dato">
-            <span class="etiqueta corta"><Icon name="users" size={14} />{ui.whoCanGo}</span>
-            <b>{ui.anyone}</b>
-            <span class="small texto-2">{ui.openNote}</span>
-          </div>
-          <div class="dato">
-            <span class="etiqueta corta"><Icon name="download-simple" size={14} />{ui.inYourCalendar}</span>
-            <b><a href={icsHref} data-metric="ritual-ics">{ui.add}</a></b>
-            <span class="small texto-2">{ui.addNote}</span>
-          </div>
-          <div class="dato" data-session-in hidden>
-            <span class="etiqueta corta"><Icon name="check-circle" size={14} />{agenda.yourAgenda}</span>
-            <b><a href={agendaHref} data-metric="ritual-your-agenda">{agenda.yourAgenda}</a></b>
-            <span class="small texto-2">{agenda.lead}</span>
-          </div>
-        </div>
-        {
-          (ritual.mode === 'online' || ritual.mode === 'mixed') && ritual.status !== 'held' && !world && (
-            <p class="small texto-2 u-m-t-s4">{ui.onlineNote}</p>
-          )
-        }
-      </section>
-      {
-        ritual.programme && (
-          <section class="tarjeta">
-            <h2 class="card-h2"><Icon name="clipboard-text" size={20} />{ui.programme}</h2>
-            <ol class="agenda">
-              {pickList(ritual.programme, locale).map((line) => (
-                <li>{line}</li>
-              ))}
-            </ol>
-            {ritual.source && (
-              <p class="small texto-2 u-m-t-s4">
-                {fill(ui.readOn, { source: ritual.source.name, date: sourceDate })}
-              </p>
+  <TxAviso />
+  <div class="enc" data-enc>
+    <Ficha
+      locale={locale}
+      name={title}
+      phrase={sentence}
+      metric="ritual"
+      icon="calendar-blank"
+      image={ritual.image && { src: ritual.image.src }}
+      share
+      edit={manages || undefined}
+      orb={world && !cancelled
+        ? {
+            item: { id: community.id, name: homeName, href: world.href, door: world.worldId },
+            label: t.enter,
+            open: ui.enterWorld,
+          }
+        : undefined}
+    >
+      <Fragment slot="icons">
+        {upcoming && (
+          <a href={`/rituals/${ritual.id}.ics`} download={`${ritual.id}.ics`} aria-label={agenda.addToCalendar}
+            data-ayuda={agenda.addToCalendar} data-metric="ritual-add-calendar">
+            <Icon name="calendar-plus" size={20} />
+          </a>
+        )}
+        {till === undefined && (
+          <a href={editHref('ritual', ritual.id)} target="_blank" rel="noopener noreferrer" aria-label={ui.editRitual}
+            data-ayuda={ui.editRitual} data-session-ranks="oracle" data-metric="ritual-edit" hidden>
+            <Icon name="pencil-simple" size={20} />
+          </a>
+        )}
+      </Fragment>
+      <Fragment slot="actions">
+        <div class="enc-cabeza">
+          <p class="enc-fecha" data-ritual-date data-start={start} data-end={end} data-timed={ritual.allDay ? undefined : ''}
+            data-upcoming={upcoming} data-held={ui.heldChip} data-live={t.live} data-local={t.localTime}>
+            <span data-ritual-when>{live ? t.live : when}</span>
+            {stateWord && (
+              <span data-ritual-cancelled={cancelled ? '' : undefined}>{` · ${stateWord}`}</span>
             )}
-          </section>
-        )
-      }
-      {
-        ritual.status !== 'held' && (
-          <section class="tarjeta">
-            <h2 class="card-h2"><Icon name="scroll" size={20} />{ui.after}</h2>
-            <p class="texto-2 u-m0">{ui.afterText}</p>
-          </section>
-        )
-      }
-    </div>
-    <div class="pila">
-      <a class="tarjeta mini-com" href={`${prefix}/communities/${community.id}/`} data-metric="ritual-community-card">
-        <span class="mini-cover">
-          <Cover id={community.id} name={community.name} image={communityImage} />
-        </span>
-        <span class="mini-texto">
-          <b>{community.name}</b>
-          <span class="small texto-2">{pick(community.kind, locale)} · {placesLine(community.places, locale)}</span>
-        </span>
-      </a>
-      {
-        inPerson && (
-          <section class="tarjeta">
-            <h2 class="card-h2"><Icon name="map-pin" size={20} />{ui.howToGetThere}</h2>
-            <p class="texto-2 u-m0">{pick(ritual.where, locale)}</p>
-          </section>
-        )
-      }
-      {till === undefined && (
-      <section class="tarjeta" data-session-ranks="oracle" hidden>
-        <h2 class="card-h2"><Icon name="github-logo" size={20} />{ui.editRitual}</h2>
-        <p class="small texto-2 u-m-b-s4">{ui.editNote}</p>
-        <a
-          class="btn btn-fantasma btn-sm"
-          href={editHref('ritual', ritual.id)}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-metric="ritual-edit"
-        >
-          <Icon name="arrow-square-out" size={16} />
-          {ui.editOpen}
-        </a>
-      </section>
-      )}
-    </div>
+          </p>
+          {upcoming && (
+            <RsvpAction locale={locale} ritualId={ritual.id} signIn={signInHref(locale, `/rituals/${ritual.id}/`)}
+              metric="ritual-rsvp" until={end} large />
+          )}
+          {upcoming && <p data-rsvp-count={ritual.id} hidden />}
+          {cancelled && <p data-ritual-cancelled-lead>{crear.cancelledLead}</p>}
+          {!cancelled && (
+            <CopyForAi locale={locale} kind="encounter" name={title} url={ritualUrl} summary={note || undefined}
+              when={when} where={`${place}${ritual.city ? '' : ` · ${community.name}`}`} />
+          )}
+        </div>
+      </Fragment>
+      <Fragment slot="orb">
+        {t.enter}
+        {counted && !cancelled && <span class="dentro" data-inside={community.id} />}
+      </Fragment>
+      <ListToolbar
+        slot="toolbar"
+        listId="encounter"
+        locale={locale}
+        metric="ritual"
+        columns={columns}
+        views={views}
+        {...(rows.length > 0 && { extraView: { key: 'month' as const, label: t.programme } })}
+        search={{ id: 'q', label: t.search, placeholder: t.search, selector: '[data-col]' }}
+        groups={groups}
+      />
+      <Fragment slot="confirm">
+        {manages && (
+          <Confirmar id="ritual-cancel" locale={locale} title={crear.cancelAsk} text={crear.cancelLead}
+            confirm={crear.cancelConfirm} back={crear.cancelKeep} metric="ritual-cancel-confirm" />
+        )}
+      </Fragment>
+      <div class="enc-cuerpo" data-ritual-id={ritual.id}>
+        <Filas listId="encounter" locale={locale} metric="ritual" columns={columns} items={items} />
+        {rows.length > 0 && (
+          <div class="enc-programa" data-list-panel="encounter" data-view="month" hidden>
+            {days.length > 1 && (
+              <div class="enc-dias" role="group" aria-label={t.day}>
+                {days.map((label, at) => (
+                  <button type="button" class="btn btn-fantasma btn-sm" data-enc-day={label}
+                    aria-pressed={at === 0 ? 'true' : 'false'} data-metric="ritual-programme-day">
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <table>
+              <caption class="sr-solo">{ui.programme}</caption>
+              <thead>
+                <tr><th scope="col">{t.time}</th><th scope="col">{t.thing}</th><th scope="col">{t.who}</th><th scope="col">{t.where}</th></tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr data-enc-line={row.day} hidden={days.length > 1 && row.day !== undefined && row.day !== days[0]}>
+                    <td>{row.hour ?? '—'}</td><td>{row.what}</td><td>—</td><td>{place}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {ritual.source && rows.length > 0 && (
+          <p class="small texto-2">{fill(ui.readOn, { source: ritual.source.name, date: sourceDate })}</p>
+        )}
+      </div>
+    </Ficha>
   </div>
-
   <Countdown ui={ui} />
   {counted && <InsideCount ui={ui} />}
+  <WorldDoors />
+
   <script>
-    /* «Publicado…»: the toast the form asks for (`?publicado=1`, dropped from the address), said once. The
-       cancel dialog: confirm, POST /api/ritual/cancel, then reload — the
-       page says it is cancelled; Esc or «No» keeps it. */
     import { CREAR_ENCUENTRO_UI } from '../../i18n/crear-encuentro';
+
+    const root = document.querySelector<HTMLElement>('[data-enc]');
+
+    // The sphere is the world's door.
+    const door = root?.querySelector<HTMLAnchorElement>('[data-metric="ritual-open"]');
+    if (door) {
+      door.target = '_blank';
+      door.rel = 'noopener noreferrer';
+    }
+
+    const date = root?.querySelector<HTMLElement>('[data-ritual-date]');
+    const when = date?.querySelector<HTMLElement>('[data-ritual-when]');
+    if (date && when) {
+      const start = Number(date.dataset['start']);
+      const at = Date.now();
+      const over = at >= Number(date.dataset['end']);
+      if (date.dataset['upcoming'] === 'true' && !over && at >= start) {
+        when.textContent = date.dataset['live'] ?? '';
+      } else {
+        if (date.dataset['timed'] !== undefined) {
+          const local = new Intl.DateTimeFormat(document.documentElement.lang, {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          }).format(start);
+          when.textContent = `${local} · ${date.dataset['local']}`;
+        }
+        if (date.dataset['upcoming'] === 'true' && over) when.textContent += ` · ${date.dataset['held']}`;
+      }
+    }
+
+    // «Who is going»: the card says the same count the head's line was given, and nothing else.
+    const count = root?.querySelector<HTMLElement>('[data-rsvp-count]');
+    const people = document.querySelector<HTMLElement>('#encounter [data-id="people"]');
+    if (root && count && people) {
+      new MutationObserver(() => {
+        root.toggleAttribute('data-counted', !count.hidden);
+        const said = count.textContent ?? '';
+        for (const slot of people.querySelectorAll('[data-col="detail"], .bj-anverso .bj-texto .bj-clamp'))
+          slot.textContent = said;
+      }).observe(count, { childList: true, attributeFilter: ['hidden'] });
+    }
+
+    for (const button of root?.querySelectorAll<HTMLButtonElement>('[data-enc-day]') ?? []) {
+      button.addEventListener('click', () => {
+        const day = button.dataset['encDay'];
+        for (const other of root?.querySelectorAll('[data-enc-day]') ?? [])
+          other.setAttribute('aria-pressed', String(other === button));
+        for (const line of root?.querySelectorAll<HTMLElement>('[data-enc-line]') ?? [])
+          line.hidden = line.dataset['encLine'] !== day;
+      });
+    }
+
     const locale = document.documentElement.lang as keyof typeof CREAR_ENCUENTRO_UI;
     const words = CREAR_ENCUENTRO_UI[locale] ?? CREAR_ENCUENTRO_UI.en;
+    type Notice = (text: string, tone: string, options?: object) => void;
+    const notice = (): Notice | undefined => (window as Window & { numiniaAviso?: Notice }).numiniaAviso;
+
+    // «Published…»: the toast the form asks for (`?publicado=1`, dropped from the address), said once.
     const url = new URL(location.href);
     if (url.searchParams.get('publicado') === '1') {
       url.searchParams.delete('publicado');
       history.replaceState(null, '', url);
-      const toast = document.createElement('p');
-      toast.className = 'aviso';
-      toast.dataset['tono'] = 'exito';
-      toast.dataset['ritualToast'] = '';
-      toast.setAttribute('role', 'status');
-      toast.textContent = words.published;
-      document.body.append(toast);
-      window.setTimeout(() => toast.remove(), 6000);
+      const say = notice();
+      if (say) say(words.published, 'exito', { stay: 6000, attrs: { 'data-ritual-toast': '' } });
     }
-    const root = document.querySelector<HTMLElement>('[data-ritual-cancel-root]');
-    const dialog = root?.querySelector<HTMLDialogElement>('[data-ritual-cancel-dialog]');
-    if (root && dialog) {
-      const open = root.querySelector<HTMLButtonElement>('[data-ritual-cancel]');
-      const problem = dialog.querySelector<HTMLElement>('[data-ritual-cancel-problem]');
-      open?.addEventListener('click', () => dialog.showModal());
-      dialog.querySelector('[data-ritual-cancel-keep]')?.addEventListener('click', () => dialog.close());
-      dialog.addEventListener('close', () => open?.focus());
-      dialog.querySelector<HTMLButtonElement>('[data-ritual-cancel-confirm]')?.addEventListener('click', (event) => {
-        const button = event.currentTarget as HTMLButtonElement;
-        button.disabled = true;
-        void fetch('/api/ritual/cancel', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ ritualId: root.dataset['ritualId'] }),
-        })
-          .then((response) => {
-            if (response.ok) {
-              location.reload();
-              return;
-            }
-            if (problem) problem.hidden = false;
-            button.disabled = false;
-          })
-          .catch(() => {
-            if (problem) problem.hidden = false;
-            button.disabled = false;
-          });
-      });
-    }
-  </script>
-  <script is:inline>
-    /* Share: the device's own sheet where there is one, else the address
-       copied to the clipboard and said aloud. Without JavaScript the button
-       hides (the address bar does the job). */
-    document.querySelectorAll('[data-share]').forEach(function (button) {
-      var note = document.querySelector('[data-share-note]');
-      button.addEventListener('click', function () {
-        var data = { title: document.title, url: location.href };
-        if (navigator.share) {
-          navigator.share(data).catch(function () {});
-          return;
-        }
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(location.href).then(function () {
-            if (note) note.textContent = note.getAttribute('data-copied');
-          }, function () {});
-        }
-      });
+
+    // Cancel: confirmed first, then POST /api/ritual/cancel and reload.
+    root?.addEventListener('confirm:yes', () => {
+      const ritualId = root.querySelector<HTMLElement>('[data-ritual-id]')?.dataset['ritualId'];
+      const failed = (): void => notice()?.(words.failed, 'aviso');
+      void fetch('/api/ritual/cancel', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ritualId }),
+      })
+        .then((response) => (response.ok ? location.reload() : failed()))
+        .catch(failed);
     });
   </script>
-  <WorldDoors />
 </BaseLayout>
 
 <style>
-  /* The stage: wide, about 21:9 where the column allows, never under 360 px
-     high. On a phone the ratio would widen the box past the screen to keep
-     both rules, so there the height alone holds. */
-  .mundo {
-    position: relative;
-    min-height: 360px;
-    border: 1px solid var(--linea);
-    border-radius: var(--radio-marco);
-    overflow: hidden;
-    display: grid;
+  .enc-cabeza { display: grid; gap: var(--s2); justify-items: center; }
+  .enc-cabeza p { margin: 0; }
+  .enc:not([data-counted]) :global(#encounter [data-id='people']) { display: none; }
+  .enc-fecha { font-weight: 700; font-size: 1.15rem; text-align: center; }
+  .enc-cuerpo { min-width: 0; overflow-wrap: anywhere; }
+  .enc :global(.cab-ficha-nombre a) {
+    display: inline-grid;
     place-items: center;
-    background-color: var(--fondo);
+    min-width: 44px;
+    min-height: 44px;
   }
-  @media (min-width: 56.25rem) {
-    .mundo {
-      aspect-ratio: 21 / 9;
-    }
-  }
-  .mundo .fondo {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    max-width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .con-mundo::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(
-      70% 70% at 50% 50%,
-      color-mix(in srgb, var(--fondo) 78%, transparent),
-      color-mix(in srgb, var(--fondo) 35%, transparent)
-    );
-  }
-  .entrar {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--s4);
-    padding: var(--s6) var(--s5);
-    text-align: center;
-    max-width: 40rem;
-  }
-  .entrar h2 {
-    margin: 0;
-    font-size: clamp(1.6rem, 1.6vw + 1.2rem, 2.4rem);
-    font-weight: 500;
-    letter-spacing: -0.025em;
-    color: var(--texto);
-  }
-  .entrar p {
-    margin: 0;
-    color: var(--texto);
-  }
-  .entrar .dentro:empty {
-    display: none;
-  }
-  .entrar .dentro:not([data-count='0']) {
-    color: var(--enlace);
-    font-weight: 500;
-  }
-  .btn-grande {
-    min-height: 52px;
-    padding: 12px var(--s6);
-    font-size: 1.1rem;
-  }
-  .cabeza-rit {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s4) var(--s6);
-    align-items: end;
-    justify-content: space-between;
-    padding: var(--s5) 0 var(--s6);
-    border-bottom: 1px solid var(--linea);
-    margin-bottom: var(--s5);
-  }
-  .titulo {
-    display: grid;
-    gap: var(--s3);
-    min-width: 0;
-    flex: 1 1 28rem;
-  }
-  .titulo h1 {
-    margin: 0;
-  }
-  .titulo .etiqueta {
-    margin: 0;
-  }
-  .titulo .desc {
-    font-size: 1.1rem;
-    color: var(--texto-2);
-    max-width: 62ch;
-    margin: 0;
-  }
-  .van {
-    margin: 0;
-    font-weight: 500;
-    color: var(--enlace);
-  }
-  .falta:not(:empty)::before {
-    content: ' · ';
-  }
-  .acciones-rit {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-    align-items: center;
-  }
-  .compartir {
-    padding-inline: var(--s3);
-  }
-  :global(html:not([data-js='on'])) .compartir {
-    display: none;
-  }
-  .aviso-copia {
-    font-size: 0.875rem;
-    color: var(--texto-2);
-  }
-  .aviso-copia:empty {
-    display: none;
-  }
-  .datos {
-    display: grid;
-    gap: var(--s4);
-    grid-template-columns: 1fr;
-  }
-  @media (min-width: 40rem) {
-    .datos {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-  .dato {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-  .dato .etiqueta {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    margin: 0 0 4px;
-  }
-  .dato b {
-    font-weight: 500;
-    font-size: 1.05rem;
-  }
-  .agenda {
-    margin: 0;
-    padding-left: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .mini-com {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--s4);
-    padding: var(--s3);
-  }
-  .mini-cover {
-    flex: 0 0 96px;
-    width: 96px;
-    height: 54px;
-    border-radius: var(--radio-control);
-    overflow: hidden;
-  }
-  .mini-cover :global(.cover.card) {
-    height: 100%;
-    aspect-ratio: auto;
-    border-bottom: 0;
-  }
-  .mini-cover :global(.monogram b) {
-    font-size: 1.4rem;
-  }
-  .mini-texto {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-  .cancelar-rit {
-    margin: var(--s3) 0 0;
-  }
-  .cancelar-dialogo {
-    width: min(28rem, calc(100% - 2rem));
-    padding: var(--s5);
-    border: 1px solid var(--linea);
-    border-radius: var(--radio-marco);
-    background: var(--elevada);
-    color: inherit;
-  }
-  .cancelar-dialogo::backdrop {
-    background: rgba(20, 17, 15, 0.5);
-  }
-  .cancelar-dialogo h2,
-  .cancelar-dialogo p {
-    margin: 0 0 var(--s3);
-  }
-  .cancelar-dialogo .fallo {
-    color: var(--ambar);
-    font-size: 0.875rem;
-  }
-  .cancelar-dialogo .acciones {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--s2);
+  .enc :global(.cab-ficha-nombre a[hidden]) { display: none; }
+  .enc :global(.dentro) { display: block; }
+  .enc :global(.dentro:empty) { display: none; }
+  .enc:has(:global([data-pz-edicion]:not([hidden]))) .enc-cuerpo { display: none; }
+  .enc-dias { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s3); }
+  .enc-dias button { min-height: 44px; }
+  .enc-dias button[aria-pressed='true'] { background: var(--texto); color: var(--elevada); }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { padding: var(--s3) var(--s2); text-align: left; vertical-align: top; border-bottom: 1px solid var(--linea); }
+  th:first-child { width: 5rem; }
+  @media (max-width: 767px) {
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table, tbody { display: block; }
+    tr:not([hidden]) { display: grid; gap: var(--s1); padding-block: var(--s3); border-bottom: 1px solid var(--linea); }
+    td { padding: 0; border: 0; }
+    /* Nobody is named against a line yet: the empty column only takes room. */
+    td:nth-child(3) { display: none; }
   }
 </style>

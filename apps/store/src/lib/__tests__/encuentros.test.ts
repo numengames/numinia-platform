@@ -9,7 +9,7 @@ import { byMonth } from '../encuentros';
 
 function ritual(id: string, start: string, end: string = start): Ritual {
   return parseRitual(id, {
-    community: 'trgcon',
+    community: 'expocon',
     title: id,
     start,
     end,
