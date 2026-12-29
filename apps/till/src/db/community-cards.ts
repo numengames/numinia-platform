@@ -37,6 +37,7 @@ const UPSERT_CARD = `
     places, links, published, edited_by, edited_at, created_at
   ) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11
     WHERE ?9 = 0 OR EXISTS (SELECT 1 FROM team_members WHERE account_id = ?12 AND owner = 1)
+       OR EXISTS (SELECT 1 FROM community_cards WHERE community_id = ?1 AND published = 1)
   ON CONFLICT (community_id) DO UPDATE
      SET name = excluded.name, kind_es = excluded.kind_es, kind_en = excluded.kind_en,
          summary_es = excluded.summary_es, summary_en = excluded.summary_en,
@@ -125,7 +126,11 @@ export async function preparedCommunityCard(
   return row === null ? refuse('not-found') : { ok: true, card: cardOf(row) };
 }
 
-/** `AccountDesk.putCommunityCard`: the house saves one card, creating it or replacing it. */
+/**
+ * `AccountDesk.putCommunityCard`: the house saves one card, creating it or
+ * replacing it. Publishing needs an owner (`owner`); a card already published
+ * stays published through a save, whoever runs the community.
+ */
 export async function putCommunityCard(
   db: TillDatabase,
   sentWallet: unknown,
@@ -169,12 +174,10 @@ export async function putCommunityCard(
 
 const SELECT_ONE = `SELECT ${COLUMNS} FROM community_cards WHERE community_id = ?1`;
 
-/** The card just written, read back as the schema keeps it (the face columns included). */
-async function cardWritten(db: TillDatabase, communityId: string): Promise<CommunityCard> {
+/** The card just written, as the schema keeps it, or null when the write was refused. */
+async function cardWritten(db: TillDatabase, communityId: string): Promise<CommunityCard | null> {
   const row = await db.prepare(SELECT_ONE).bind(communityId).first<Row>();
-  if (row === null)
-    throw new TypeError('till database: the community card just written is missing');
-  return cardOf(row);
+  return row === null ? null : cardOf(row);
 }
 
 // ---- The face, written by whoever runs the community (migration 0030) -------------------------
@@ -183,9 +186,9 @@ const UPSERT_FACE = `
   INSERT INTO community_cards (
     community_id, name, kind_es, kind_en, summary_es, summary_en,
     places, links, published, does_es, does_en, logo, edited_by, edited_at, created_at
-  ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
-            ?9 AND EXISTS (SELECT 1 FROM team_members WHERE account_id = ?15 AND owner = 1),
-            ?10, ?11, ?12, ?13, ?14, ?14)
+  ) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?14
+    WHERE ?9 = 0 OR EXISTS (SELECT 1 FROM team_members WHERE account_id = ?15 AND owner = 1)
+       OR EXISTS (SELECT 1 FROM community_cards WHERE community_id = ?1)
   ON CONFLICT (community_id) DO UPDATE
      SET name = excluded.name, places = excluded.places,
          kind_es = excluded.kind_es, kind_en = excluded.kind_en,
@@ -193,8 +196,9 @@ const UPSERT_FACE = `
          links = excluded.links, does_es = excluded.does_es, does_en = excluded.does_en,
          logo = excluded.logo, edited_by = excluded.edited_by, edited_at = excluded.edited_at`;
 
-/** Every picture of the community but the one the face now names: an upload never saved goes with it. */
-const DROP_OTHER_LOGOS = `DELETE FROM community_logos WHERE community_id = ?1 AND key IS NOT ?2`;
+/** Every picture of the community but the one the saved face names; a face refused drops none. */
+const DROP_OTHER_LOGOS = `DELETE FROM community_logos WHERE community_id = ?1 AND key IS NOT ?2
+  AND EXISTS (SELECT 1 FROM community_cards WHERE community_id = ?1)`;
 
 const HAS_LOGO = `SELECT 1 AS found FROM community_logos WHERE community_id = ?1 AND key = ?2`;
 
@@ -275,8 +279,10 @@ async function mayManage(
  * face says — its name, its cities, the sentence on what it does, its kind,
  * its summary, its links and its logo — and not whether it is published. A
  * card that exists keeps its publication; a community with no card yet gets
- * one from the `base` the store read in the register. Saving drops the
- * community's other pictures.
+ * one from the `base` the store read in the register. A first card that would
+ * be public needs an owner, as in `putCommunityCard`: without one nothing is
+ * written and the answer is `owner`, never a save nobody sees. Saving drops
+ * the community's other pictures.
  */
 export async function editCommunityFace(
   db: TillDatabase,
@@ -328,7 +334,8 @@ export async function editCommunityFace(
     ...(await bindings(db, face.communityId, accountId, house)),
     db.prepare(DROP_OTHER_LOGOS).bind(face.communityId, face.logo),
   ]);
-  return { ok: true, card: await cardWritten(db, face.communityId) };
+  const card = await cardWritten(db, face.communityId);
+  return card === null ? refuse('owner') : { ok: true, card };
 }
 
 export type CommunityLogoPutAnswer =

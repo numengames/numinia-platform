@@ -429,7 +429,9 @@ export async function answerPutFace(
   );
   if (!asked.ok) return asked.response;
   if ('problems' in asked.value) {
-    return refused(asked.value.problems, asked.value.problems.some(isLack) ? 403 : 400);
+    const { problems } = asked.value;
+    // `owner`: the first card of a public community nobody runs is not written (D-133).
+    return refused(problems, problems.some(isLack) ? 403 : problems.includes('owner') ? 409 : 400);
   }
   log({ level: 'info', kind: 'community-face', action: 'put', community: face.community });
   return answer({

@@ -554,11 +554,12 @@ const hrefs = JSON.stringify({
     }
   });
 
-  /** After the card is saved: an Oracle chosen is put in charge. Says whether it failed. (A new community is founded apart: `found`.) */
-  async function placeOwner(id: string, name: string): Promise<{ failed: boolean }> {
-    if (!ownerActive || chosen() !== 'oracle') return { failed: false };
+  /** Before the card is saved: an Oracle chosen is put in charge. Says whether it was done or failed. (A new community is founded apart: `found`.) */
+  async function placeOwner(id: string, name: string): Promise<{ done: boolean; failed: boolean }> {
+    if (!ownerActive || chosen() !== 'oracle') return { done: false, failed: false };
     const wallet = inBox<HTMLSelectElement>('[data-hc-oracle]').value;
-    return { failed: !(await appointOracle(fetch, id, name, wallet)) };
+    const done = await appointOracle(fetch, id, name, wallet);
+    return { done, failed: !done };
   }
 
   /** A new community's address, as its name now gives it: the register's ids are taken. */
@@ -988,6 +989,8 @@ const hrefs = JSON.stringify({
       links,
       published: field<HTMLInputElement>('published').checked,
     };
+    // An Oracle chosen is put in charge first: the till publishes a card only once somebody runs the community.
+    const placed = await placeOwner(body.id, body.name);
     const response = await fetch(api.write, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -1001,12 +1004,12 @@ const hrefs = JSON.stringify({
     if (!response?.ok || answer?.ok !== true) {
       problem.textContent = answer?.problem === 'owner' ? words['needsOwner']! : (answer?.problem ?? String(response?.status ?? 'red'));
       problem.hidden = false;
+      // The Oracle is already in charge: show it, so saving again does not appoint them twice.
+      if (placed.done) await setupOwner(entry);
       return;
     }
     dialog?.close();
     history.replaceState(null, '', `#c-${body.id}`);
-    // The card is saved: an Oracle chosen is put in charge, and an invitation's link opens apart.
-    const placed = await placeOwner(body.id, body.name);
     await load();
     // The card is saved either way; say when its archive repository could not be made.
     const archive = answer.archive;

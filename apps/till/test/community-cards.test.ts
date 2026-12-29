@@ -410,6 +410,27 @@ describe('the account desk: saving a community card', () => {
     });
   });
 
+  it('keeps a card published before without an owner, and once retired asks for one', async () => {
+    const { desk, sqlite } = scene();
+    sqlite.exec(
+      `INSERT INTO community_cards (community_id, name, kind_es, kind_en, summary_es, summary_en,
+         places, links, published, edited_by, edited_at)
+       VALUES ('club', 'Old', 'k', 'k', 's', 's', '["madrid"]', '[]', 1, '${HOUSE}',
+               '2026-12-01T09:30:00.000Z')`,
+    );
+    const save = (over: Record<string, unknown>) =>
+      desk.putCommunityCard(HOUSE, true, sent({ communityId: 'club', ...over }));
+    expect(cardOf(await save({ name: 'New', published: true }))).toMatchObject({
+      name: 'New',
+      published: true,
+    });
+    expect(cardsOf(await desk.communityCards(false)).map((card) => card.name)).toEqual(['New']);
+    expect(cardOf(await save({ published: false })).published).toBe(false);
+    expect(await save({ published: true })).toEqual({ ok: false, problems: ['owner'] });
+    await own(desk, 'club');
+    expect(cardOf(await save({ published: true })).published).toBe(true);
+  });
+
   it('saves a card for the house alone, and answers it with the wallet and the instant', async () => {
     const { desk, sqlite } = scene();
     await own(desk, String(sent()['communityId']));

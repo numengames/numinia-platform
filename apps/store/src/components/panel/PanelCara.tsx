@@ -41,6 +41,7 @@ import {
 import {
   loadFace,
   refreshCards,
+  refusalOf,
   saveFace,
   uploadLogo,
   type FaceView,
@@ -51,7 +52,8 @@ import { renameMenu } from '../communities/menu-name';
 import '../face-form.css';
 import { PanelGlyph } from './PanelGlyph';
 
-type Status = 'idle' | 'saving' | 'saved' | 'failed' | 'refused' | 'type' | 'size' | 'logo';
+type Status =
+  'idle' | 'saving' | 'saved' | 'failed' | 'refused' | 'owner' | 'type' | 'size' | 'logo';
 
 type Pairs = 'does' | 'kind' | 'summary';
 
@@ -187,7 +189,7 @@ export function PanelCara({
     setStatus('saving');
     const saved = await saveFace(fetch, saveOf(face, draft));
     if (!saved.ok) {
-      setStatus(saved.problem === 'failed' ? 'failed' : 'refused');
+      setStatus(refusalOf(saved.problem));
       return;
     }
     setFace(saved.face);
@@ -213,6 +215,7 @@ export function PanelCara({
     saved: ui.saved,
     failed: ui.failed,
     refused: ui.refused,
+    owner: ui.needsOwner,
     type: ui.logoType,
     size: ui.logoSize,
     logo: ui.logoFailed,

@@ -1,0 +1,2 @@
+- FIX — Saving the cover of a public community that nobody runs yet says so, instead of answering «saved» and showing nothing new.
+- FIX — The house can put an Oracle in charge of a community and publish it in the same save.

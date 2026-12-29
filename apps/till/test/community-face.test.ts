@@ -279,13 +279,41 @@ describe('migration 0030: the face columns and the logos', () => {
 });
 
 describe('the account desk: whoever runs a community writes its face', () => {
-  it('never publishes a first face from a public base without a community owner', async () => {
+  it('refuses a first public face without a community owner, and writes nothing', async () => {
     const s = scene();
-    const card = cardOf(
-      await s.desk.editCommunityFace(HOUSE, true, 'acc_t_' + '0'.repeat(32), face()),
+    const nobody = 'acc_t_' + '0'.repeat(32);
+    const put = await s.desk.putCommunityLogo(
+      HOUSE,
+      true,
+      nobody,
+      'arcasiles',
+      'image/png',
+      b64(PNG),
     );
-    expect(card.published).toBe(false);
-    expect(await s.desk.communityCards()).toEqual({ ok: true, cards: [] });
+    expect(put.ok).toBe(true);
+    const save = () => s.desk.editCommunityFace(HOUSE, true, nobody, face());
+    expect(await save()).toEqual({ ok: false, problems: ['owner'] });
+    expect(rows(s, 'community_cards')).toHaveLength(0);
+    expect(rows(s, 'community_logos')).toHaveLength(1);
+
+    await team(s);
+    expect(cardOf(await save()).published).toBe(true);
+    expect(await s.desk.communityCards()).toMatchObject({ ok: true, cards: [{ published: true }] });
+    expect(rows(s, 'community_logos')).toHaveLength(0);
+  });
+
+  it('writes the face of a card already there without an owner, published or not', async () => {
+    for (const published of [0, 1]) {
+      const s = scene();
+      s.sqlite.exec(
+        `INSERT INTO community_cards (community_id, name, kind_es, kind_en, summary_es, summary_en,
+           places, links, published, edited_by, edited_at)
+         VALUES ('arcasiles', 'Old', 'k', 'k', 's', 's', '["madrid"]', '[]', ${published},
+                 '${HOUSE}', '2026-12-01T09:30:00.000Z')`,
+      );
+      const saved = await s.desk.editCommunityFace(HOUSE, true, 'acc_t_' + '0'.repeat(32), face());
+      expect(cardOf(saved)).toMatchObject({ name: 'Arcasiles', published: published === 1 });
+    }
   });
 
   it('lets the owner write it, starting a first card from the base the store sends', async () => {
@@ -362,7 +390,7 @@ describe('the account desk: whoever runs a community writes its face', () => {
         HOUSE,
         true,
         'acc_t_' + '0'.repeat(32),
-        face({ communityId: 'b' }),
+        face({ communityId: 'b', base: { published: false } }),
       ),
     ).toMatchObject({ ok: true, card: { communityId: 'b' } });
     expect(

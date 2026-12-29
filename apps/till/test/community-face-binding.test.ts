@@ -151,9 +151,8 @@ describe('a team that a community’s file names', () => {
       (await s.desk.putCommunityLogo(ALPHA_OWNER, false, s.alpha, 'victim', 'image/png', PNG)).ok,
     ).toBe(true);
     // The same account is no door into another community.
-    expect((await s.desk.editCommunityFace(HOUSE, true, s.victim, face('other', 'Other'))).ok).toBe(
-      true,
-    );
+    const other = { ...face('other', 'Other'), base: { published: false } };
+    expect((await s.desk.editCommunityFace(HOUSE, true, s.victim, other)).ok).toBe(true);
     expect(
       (await s.desk.editCommunityFace(ALPHA_OWNER, false, s.alpha, face('other', 'HIJACKED'))).ok,
     ).toBe(false);
