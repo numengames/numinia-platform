@@ -445,3 +445,8 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - LAP «Mundos»: `worlds-figure` (all, running, stopped, not answering; pressing one filters).
 // - LAP «Servidores»: `servers-figure` (servers, answering, worlds running; figures only).
 // - LAP «Censo»: `census-citizens-figure` (people, in a community, in none; pressing one filters).
+
+// ---- «Copiar para IA» (IA-6): its data-metric id ----
+// No new event and no new prop: it travels as `cta_click.metricId`.
+// - `copy-for-ai`: the one shared button on a world's page, an encounter's page and
+//   a community's page; it copies a short text for the visitor's own AI.

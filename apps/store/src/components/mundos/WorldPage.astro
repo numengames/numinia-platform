@@ -56,6 +56,7 @@ import Cover from '../communities/Cover.astro';
 import CommunitySphere from '../communities/CommunitySphere.astro';
 import RsvpAction from '../communities/RsvpAction.astro';
 import KeeperBox from './KeeperBox.astro';
+import CopyForAi from '../chrome/CopyForAi.astro';
 import Icon from '../chrome/Icon.astro';
 import RitualsLive from '../encuentros/RitualsLive.astro';
 import { loadWorldIndex } from './world-index-data';
@@ -308,6 +309,14 @@ const pageUrl = new URL(localeHref(locale, `/mundos/${worldId}/`), Astro.site ??
         >
           <Icon name="share-network" size={18} />
         </button>
+        <CopyForAi
+          locale={locale}
+          kind="world"
+          name={name}
+          url={pageUrl}
+          summary={lines ?? (community && worldLead(community, locale))}
+          where={card?.community.name}
+        />
         <span class="mundo-modo-hueco" data-world-manage-slot></span>
       </div>
     </div>
