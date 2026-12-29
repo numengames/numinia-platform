@@ -1,9 +1,8 @@
 /**
  * The month walker (2026-12-12) of «Encuentros» and «Tu agenda» in a real
  * browser against the built site: one month at a time, previous, next and
- * Today, PageUp/PageDown/Home, the month said aloud, the year's end, an
- * empty month, the list's filter untouched and a live encounter still hung
- * on its day. Like e2e/agenda.spec.ts it starts the built server a second
+ * Today, keyboard navigation, the selected day said aloud, the year's end, an
+ * empty month and the list's filter untouched. Like e2e/agenda.spec.ts it starts the built server a second
  * time (the agenda is rendered on demand), on a free port.
  */
 
@@ -77,8 +76,10 @@ test.afterAll(async () => {
   await gone;
 });
 
-const grid = (page: Page) => page.locator('[data-enc-panel="month"]');
-const shown = (page: Page) => grid(page).locator('section[data-cal-month]:not([hidden])');
+const grid = (page: Page) => page.locator('[data-enc-grid]');
+const shown = (page: Page) => grid(page).locator('[data-month-page]:visible');
+const month = (page: Page) => shown(page).locator('[data-month-count]');
+const selected = (page: Page) => shown(page).locator('[data-selected-day]');
 
 async function openMonth(page: Page, path: string): Promise<void> {
   await page.goto(`${origin}${path}`);
@@ -99,122 +100,89 @@ for (const size of [
       // Let the page believe it is the last day of the year.
       await page.clock.install({ time: new Date('2026-12-31T12:00:00Z') });
       await openMonth(page, '/es/calendar/');
-      const status = grid(page).locator('[data-cal-status]');
-      const today = grid(page).locator('[data-cal-today]');
-      const prev = grid(page).locator('[data-cal-prev]');
-      const next = grid(page).locator('[data-cal-next]');
+      const picker = grid(page).locator('[data-month-picker]');
+      const label = picker.locator('option:checked');
+      const today = grid(page).locator('[data-month-today]');
+      const prev = grid(page).locator('[data-month-prev]');
+      const next = grid(page).locator('[data-month-next]');
+      const status = grid(page).locator('[aria-live="polite"] [data-day-title]');
 
-      // One month shows, and it is the current one, its 31st marked.
       await expect(shown(page)).toHaveCount(1);
-      await expect(shown(page)).toHaveAttribute('data-cal-month', '2026-12');
-      await expect(grid(page).locator('td[data-day="2026-12-31"]')).toHaveAttribute(
-        'aria-current',
-        'date',
-      );
-      await expect(today).toHaveAttribute('aria-disabled', 'true');
+      await expect(month(page)).toHaveAttribute('data-month-count', '2026-12');
+      await expect(selected(page)).toHaveAttribute('data-day', '2026-12-31');
+      await expect(selected(page)).toHaveAttribute('aria-current', 'date');
+      await expect(today).toBeEnabled();
 
-      // The year's end: next is January, said aloud.
       await next.click();
-      await expect(shown(page)).toHaveAttribute('data-cal-month', '2027-01');
-      await expect(status).toHaveText(/enero de 2027/i);
-      await expect(today).toHaveAttribute('aria-disabled', 'false');
+      await expect(month(page)).toHaveAttribute('data-month-count', '2027-01');
+      await expect(label).toHaveText(/enero de 2027/i);
+      await expect(status).toHaveText(/enero/i);
+      await expect(today).toBeEnabled();
 
-      // An empty month says so.
       await next.click();
-      await expect(shown(page)).toHaveAttribute('data-cal-month', '2027-02');
-      await expect(shown(page).locator('[data-cal-empty]')).toBeVisible();
-      await expect(shown(page).locator('[data-cal-empty]')).toHaveText(/Ningún encuentro/);
-      await expect(status).toHaveText(/febrero de 2027/i);
+      await expect(month(page)).toHaveAttribute('data-month-count', '2027-02');
+      await expect(month(page)).toHaveAttribute('data-n', '0');
+      await expect(month(page)).toHaveText('Sin encuentros este mes');
+      await expect(label).toHaveText(/febrero de 2027/i);
+      await expect(status).toHaveText(/febrero/i);
 
-      // Back across the year, and «Hoy» straight home.
-      await next.click();
+      // The last month depends on the encounters published: go to whichever it is.
+      await picker.selectOption({ index: (await picker.locator('option').count()) - 1 });
+      await expect(next).toBeDisabled();
       await today.click();
-      await expect(shown(page)).toHaveAttribute('data-cal-month', '2026-12');
-      await expect(status).toHaveText(/diciembre de 2026/i);
+      await expect(month(page)).toHaveAttribute('data-month-count', '2026-12');
+      await expect(label).toHaveText(/diciembre de 2026/i);
+      await expect(selected(page)).toHaveAttribute('aria-current', 'date');
       await prev.click();
-      await expect(shown(page)).toHaveAttribute('data-cal-month', '2026-11');
-      await expect(shown(page).locator('[data-cal-empty]')).toBeVisible();
+      await expect(month(page)).toHaveAttribute('data-month-count', '2026-11');
+      // The month shows what is over too: «coming» narrows the lists, not the grid.
+      expect(Number(await month(page).getAttribute('data-n'))).toBeGreaterThan(0);
+      await expect(shown(page).locator('a.ev:visible').first()).toBeVisible();
 
-      // Keyboard: PageDown, ArrowRight, PageUp, ArrowLeft and Home.
-      await next.focus();
-      await page.keyboard.press('PageDown');
-      await expect(shown(page)).toHaveAttribute('data-cal-month', '2026-12');
-      await page.keyboard.press('ArrowRight');
-      await expect(shown(page)).toHaveAttribute('data-cal-month', '2027-01');
-      await page.keyboard.press('PageUp');
-      await expect(shown(page)).toHaveAttribute('data-cal-month', '2026-12');
-      await page.keyboard.press('ArrowLeft');
-      await page.keyboard.press('ArrowLeft');
-      await page.keyboard.press('Home');
-      await expect(shown(page)).toHaveAttribute('data-cal-month', '2026-12');
+      // Native picker for months, arrow keys on day buttons across the year boundary.
+      await picker.press('ArrowDown');
+      await expect(month(page)).toHaveAttribute('data-month-count', '2026-12');
+      await today.press('Enter');
+      const day = selected(page).locator('button');
+      await day.press('ArrowRight');
+      await expect(day).toBeFocused();
+      await expect(selected(page)).toHaveAttribute('data-day', '2027-01-01');
+      await day.press('ArrowLeft');
+      await expect(selected(page)).toHaveAttribute('data-day', '2026-12-31');
+      await picker.press('Home');
+      await expect(prev).toBeDisabled();
+      const first = await picker.inputValue();
+      await picker.press('ArrowUp');
+      await expect(picker).toHaveValue(first);
+      await expect(shown(page)).toHaveCount(1);
 
-      // The ends do not run off: the first month's «anterior» stays put.
-      for (let i = 0; i < 4; i += 1) await prev.click({ force: i > 1 });
-      const first = await shown(page).getAttribute('data-cal-month');
-      await expect(prev).toHaveAttribute('aria-disabled', 'true');
-      await prev.click({ force: true });
-      await expect(shown(page)).toHaveAttribute('data-cal-month', first ?? '');
-
-      // The buttons are touchable.
-      const box = await next.boundingBox();
-      expect(box?.width).toBeGreaterThanOrEqual(44);
-      expect(box?.height).toBeGreaterThanOrEqual(44);
+      // Shared calendar controls use a 40px minimum on both axes.
+      for (const control of [prev, next, today, picker]) {
+        const box = await control.boundingBox();
+        expect(box?.width).toBeGreaterThanOrEqual(40);
+        expect(box?.height).toBeGreaterThanOrEqual(40);
+      }
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBe(true);
     });
 
-    test('the list keeps its filter and a live encounter hangs on its day', async ({ page }) => {
-      await page.clock.install({ time: new Date('2026-12-31T12:00:00Z') });
-      // The till answers when the test says so: the grid is on the empty month by then.
-      let answer = (): void => undefined;
-      const asked = new Promise<void>((resolve) => {
-        answer = resolve;
-      });
-      await page.route('**/api/rituals?*', async (route) => {
-        await asked;
-        await route.fulfill({
-          json: {
-            rituals: [
-              {
-                id: 'live-walker',
-                communityName: 'Numinia',
-                title: 'Live walker',
-                start: '2027-02-10',
-                end: '2027-02-10',
-                allDay: true,
-                mode: 'online',
-                where: 'Online',
-                worldId: null,
-              },
-            ],
-          },
-        });
-      });
+    test('the search is one for the list and the month', async ({ page }) => {
       await page.goto(`${origin}/es/calendar/`);
-      // The search narrows the list, whatever the month shows.
+      await page.locator('[data-layout="list"]').click();
+      const rows = page.locator('#encuentros > [data-id]:visible');
+      await expect(rows.first()).toBeVisible();
       await page.locator('#enc-q').fill('zzzz-no-such-encounter');
-      await expect(page.locator('[data-enc-panel="list"] [data-enc-row]:visible')).toHaveCount(0);
-      await page.locator('[data-metric="encuentros-view-month"]').click();
-      await page.locator('[data-cal-next]').click();
-      await page.locator('[data-metric="encuentros-view-list"]').click();
+      await expect(rows).toHaveCount(0);
+      await page.locator('[data-layout="month"]').click();
+      await expect(shown(page).locator('a.ev:visible')).toHaveCount(0);
+      await expect(month(page)).toHaveText('Sin encuentros este mes');
+      await page.locator('[data-month-next]').click();
+      await page.locator('[data-layout="list"]').click();
       await expect(page.locator('#enc-q')).toHaveValue('zzzz-no-such-encounter');
-      await expect(page.locator('[data-enc-panel="list"] [data-enc-row]:visible')).toHaveCount(0);
-
-      // A live encounter in an empty month fills it and takes the note away.
+      await expect(rows).toHaveCount(0);
       await page.locator('#enc-q').fill('');
-      await page.locator('[data-metric="encuentros-view-month"]').click();
-      await page.locator('[data-cal-today]').click();
-      await page.locator('[data-cal-next]').click();
-      await page.locator('[data-cal-next]').click();
-      await expect(shown(page)).toHaveAttribute('data-cal-month', '2027-02');
-      await expect(shown(page).locator('[data-cal-empty]')).toBeVisible();
-      answer();
-      await expect(shown(page).locator('[data-enc-live="live-walker"]')).toBeVisible();
-      await expect(shown(page).locator('[data-cal-empty]')).toBeHidden();
-      // The month follows the search, as the cards and the list do.
-      await page.locator('#enc-q').fill('zzzz-no-such-encounter');
-      await expect(shown(page).locator('[data-enc-live="live-walker"]')).toBeHidden();
+      await expect(rows.first()).toBeVisible();
     });
   });
 }
@@ -223,8 +191,12 @@ test('without JavaScript every month is there and no dead walker shows', async (
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(`${origin}/es/calendar/`);
-  await expect(page.locator('[data-cal-nav]')).toBeHidden();
-  expect(await page.locator('section[data-cal-month]').count()).toBeGreaterThan(3);
+  await expect(grid(page).locator('[data-month-controls]')).toHaveCount(1);
+  await expect(grid(page).locator('[data-month-controls]')).toBeHidden();
+  const months = grid(page).locator('section[data-month-page]');
+  expect(await months.count()).toBeGreaterThan(3);
+  await expect(months).toHaveCount(await grid(page).locator('[data-month-picker] option').count());
+  await expect(page.locator('#encuentros > [data-id]').first()).toBeVisible();
   await context.close();
 });
 
@@ -246,19 +218,24 @@ test.describe('Tu agenda', () => {
       );
       await context.addCookies([{ name: 'numinia_session', value, url: origin }]);
       const id = ahead[0]?.id ?? '';
-      await page.goto(`${origin}/es/rituals/${id}/`);
-      const going = page.locator('button[data-rsvp]');
-      await going.click();
-      await expect(going).toHaveAttribute('aria-pressed', 'true');
-
+      // The local detail offers a download; seed attendance through its fixture API.
+      const join = await page.request.post(`${origin}/api/rsvp`, {
+        data: { ritualId: id, on: true },
+      });
+      expect(join.ok()).toBe(true);
       await openMonth(page, '/es/agenda/');
       await expect(shown(page)).toHaveCount(1);
-      await grid(page).locator('[data-cal-next]').click();
-      await expect(grid(page).locator('[data-cal-status]')).not.toHaveText('');
-      await grid(page).locator('[data-cal-today]').click();
-      await expect(grid(page).locator('[data-cal-today]')).toHaveAttribute('aria-disabled', 'true');
-      await page.goto(`${origin}/es/rituals/${id}/`);
-      await page.locator('button[data-rsvp]').click();
+      const start = await month(page).getAttribute('data-month-count');
+      await grid(page).locator('[data-month-next]').click();
+      await expect(month(page)).not.toHaveAttribute('data-month-count', start!);
+      await expect(grid(page).locator('[aria-live="polite"] [data-day-title]')).not.toHaveText('');
+      await grid(page).locator('[data-month-today]').click();
+      await expect(month(page)).toHaveAttribute('data-month-count', start!);
+      await expect(selected(page)).toHaveAttribute('aria-current', 'date');
+      const leave = await page.request.post(`${origin}/api/rsvp`, {
+        data: { ritualId: id, on: false },
+      });
+      expect(leave.ok()).toBe(true);
     });
   }
 });

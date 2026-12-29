@@ -1,0 +1,46 @@
+---
+/**
+ * What is left of each AI and what it has worked today, in one row. The workshop takes a while to give
+ * the meter, so the page does not wait for it: the browser asks once the rest is on screen.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { LAB_MACHINES_UI } from '../../i18n/lab-infraestructura';
+import { machinesHref } from './infra-datos';
+
+interface Props {
+  locale: SupportedLocale;
+}
+const { locale } = Astro.props;
+const w = LAB_MACHINES_UI[locale];
+const words = { locale, room: machinesHref(locale), left: w.left, today: w.today, worked: w.worked, minds: w.minds, unread: w.unread };
+---
+
+<section class="consumo" aria-label={w.spending} data-lab-spend data-words={JSON.stringify(words)}>
+  <h2>{w.spending}</h2>
+  <p role="status" data-spend-note>{w.readingSpend}</p>
+  <ul data-spend-list></ul>
+</section>
+
+<script>
+  import { mountSpend } from './consumo-cliente';
+  mountSpend();
+</script>
+
+<style>
+  /* The height is kept while it is read, so the list under it does not jump. */
+  .consumo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); min-height: 64px; margin: var(--s3) 0; }
+  .consumo h2 { margin: 0; font-size: 1rem; }
+  .consumo p { margin: 0; color: var(--texto-2); }
+  .consumo p:empty { display: none; }
+  .consumo ul { display: flex; flex: 1; flex-wrap: wrap; gap: var(--s2); min-width: 0; margin: 0; padding: 0; list-style: none; }
+  .consumo ul:empty { display: none; }
+  .consumo :global(li) { flex: 1 1 15rem; min-width: 0; }
+  .consumo :global(li a) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s3); min-height: 44px; padding: var(--s2) var(--s3); border: 1px solid var(--linea); border-radius: var(--radio); color: var(--texto); text-decoration: none; }
+  .consumo :global(li a:hover) { border-color: var(--linea-f); }
+  .consumo :global(li small) { grid-column: 1 / -1; color: var(--texto-2); }
+  .consumo :global(li i) { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: linear-gradient(var(--enlace) 0 0) 0 / var(--left) 100% no-repeat color-mix(in srgb, var(--texto) 12%, transparent); }
+  @media (max-width: 767px) {
+    .consumo { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .consumo ul { display: grid; grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

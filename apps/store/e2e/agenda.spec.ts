@@ -124,14 +124,13 @@ test.describe('signed out', () => {
       `/es/lap/session/?vuelta=${encodeURIComponent(`/es/rituals/${TRG}/`)}`,
     );
     await expect(page.locator('button[data-rsvp]')).toBeHidden();
-    await expect(page.locator('[data-metric="ritual-add-calendar"]')).toHaveText(
-      /Solo este encuentro en mi calendario/,
+    await expect(page.locator('[data-metric="ritual-add-calendar"]')).toHaveAccessibleName(
+      /Añadir a mi calendario/,
     );
     await expect(page.locator('[data-rsvp-count]')).toBeHidden();
 
     await page.goto(agendaPage());
     await expect(page.locator('[data-agenda="out"]')).toBeVisible();
-    await expect(page.locator('[data-own-switch]')).toHaveCount(0);
     const signIn = page.locator('[data-metric="agenda-sign-in"]');
     await expect(signIn).toHaveAttribute(
       'href',
@@ -163,7 +162,6 @@ test.describe('signed in', () => {
     await expect(button).toHaveAttribute('aria-pressed', 'false');
     await expect(button).toHaveText(/Me apunto/);
     await expect(page.locator('[data-metric="ritual-rsvp-sign-in"]')).toBeHidden();
-    await expect(page.locator('[data-metric="ritual-your-agenda"]')).toBeVisible();
 
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -177,16 +175,7 @@ test.describe('signed in', () => {
     await expect(page.locator(`[data-rsvp-count="${TRG}"]`)).toHaveText('1 persona va');
 
     await page.goto(agendaPage());
-    // The encounters' list opened on «Tuyos»: the same bar and the same rows.
-    await expect(page.locator('[data-own-switch] a[aria-current="page"]')).toHaveText('Tuyos');
-    await expect(page.locator('[data-own-switch] a').first()).toHaveAttribute(
-      'href',
-      '/es/calendar/',
-    );
-    await expect(
-      page.locator('[data-agenda="upcoming"] [data-enc-panel="grid"] [data-enc-row]'),
-    ).toHaveCount(1);
-    await expect(page.locator('[data-agenda="upcoming"] [data-metric="agenda-ics"]')).toHaveCount(
+    await expect(page.locator('[data-agenda="upcoming"] [data-metric="ritual-card"]')).toHaveCount(
       1,
     );
     await expect(page.locator('[data-agenda="upcoming"]')).toContainText(TRG_TITLE);
@@ -236,14 +225,14 @@ test.describe('signed in', () => {
     expect(missing.status()).toBe(404);
   });
 
-  test('a held encounter offers the calendar only; the front page offers «Me apunto»', async ({
+  test('a held encounter offers neither «Me apunto» nor the calendar; the front page offers «Me apunto»', async ({
     page,
     context,
   }) => {
     await signIn(context, LUIS);
     await page.goto(ritualPage(HELD));
     await expect(page.locator('button[data-rsvp]')).toHaveCount(0);
-    await expect(page.locator('[data-metric="ritual-add-calendar"]')).toBeVisible();
+    await expect(page.locator('[data-metric="ritual-add-calendar"]')).toHaveCount(0);
 
     await page.goto(`${origin}/es/`);
     // The featured frame has one slide per encounter; the first is the one shown.

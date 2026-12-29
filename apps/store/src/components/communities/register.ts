@@ -89,12 +89,19 @@ const FILED: readonly Ritual[] = Object.entries(ritualModules)
  * module scope: the Cloudflare prerender runs inside a Worker, where a clock
  * read while the module loads is the Unix epoch, so nothing ever settled.
  */
-export function rituals(now: Date = new Date()): readonly Ritual[] {
-  return settle(FILED, now);
+export function rituals(
+  now: Date = new Date(),
+  communities: readonly Community[] = COMMUNITIES,
+): readonly Ritual[] {
+  const allowed = new Set(communities.map(({ id }) => id));
+  return settle(
+    FILED.filter((ritual) => allowed.has(ritual.community)),
+    now,
+  );
 }
 
-export function communityOf(id: string): Community {
-  const community = COMMUNITIES.find((entry) => entry.id === id);
+export function communityOf(id: string, among: readonly Community[] = COMMUNITIES): Community {
+  const community = among.find((entry) => entry.id === id);
   if (!community) throw new Error(`no published community "${id}"`);
   return community;
 }

@@ -1,275 +1,257 @@
 ---
 /**
- * The one list of worlds (2026-12-09): the figures, the bar (search box, an optional
- * scope switch, the filter and Cuadrícula/Lista), the column
- * head of the rows and the grid of world cards (WorldCard.astro). The city's «Mundos»,
- * your «Tus mundos» and a community's «Mundos» all wear it, each with its own head above
- * (title, lead and the «discover» corner) and its own empty answer (the default slot,
- * shown when there are no cards).
- *
- * `marks`: on the city's side the script asks the till which are yours, marks them
- * («Tuyo») and puts them first; elsewhere nothing is asked.
+ * The one list of worlds: the city's and a community's share the section head, the toolbar, the
+ * shared rows (components/piezas/Filas) and the world's card. The page says whom it is drawn for;
+ * what only an Oracle or a leader may see arrives here as data only for them.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { AHORA_UI } from '../../i18n/ahora';
+import { CARD_UI } from '../../i18n/card';
+import { PIECES_UI } from '../../i18n/lista-ficha';
 import { LIST_TOOLBAR_UI } from '../../i18n/list-toolbar';
-import { YOU_UI } from '../../i18n/you';
-import { LIST_FIGURES_UI } from '../../i18n/list-figures';
-import { LIST_HEAD_UI } from '../../i18n/list-head';
-import { worldFilters, type WorldCard as WorldCardData } from '../../lib/world-index';
-import ListToolbar, { type ListScope } from '../chrome/ListToolbar.astro';
-import ListFigures from '../chrome/ListFigures.astro';
-import ListHead from '../chrome/ListHead.astro';
+import { APP_SHELL_UI } from '../../i18n/app-shell';
+import { FLEET_VIEW_UI } from '../../i18n/fleet-view';
+import { WORLD_LIST_UI } from '../../i18n/mundos-lista';
+import { localeHref } from '../../lib/app-nav';
+import { runtimeEnv } from '../../lib/runtime-env';
+import { FLEET_FILTERS, FLEET_ROOM, fleetHref } from '../../lib/world-fleet-view';
+import { filtersOf, worldFilters, type WorldCard as WorldCardData } from '../../lib/world-index';
+import Icon from '../chrome/Icon.astro';
+import { headSections } from '../encuentros/encounters-head';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import Filas from '../piezas/Filas.astro';
+import Elemento from '../piezas/Elemento.astro';
+import type { Column, ListItem, RowAction } from '../piezas/tipos';
 import WorldCard from './WorldCard.astro';
+import { canEnterWorld, cartaDeMundo } from './world-carta';
+import type { WorldRole } from './world-list-data';
 import '../../styles/communities.css';
 
 interface Props {
   locale: SupportedLocale;
   cards: readonly WorldCardData[];
-  /** The list's name, for the figures' label. */
   title: string;
+  phrase: string;
   /** The prefix of every data-metric id here (`worlds`, `community-worlds`). */
   metric: string;
-  /** Show the bar even with no cards (your own side keeps the scope switch). */
-  bar?: boolean;
-  own?: ListScope;
-  /** `all`: mark yours and put them first; `mine`: already only yours; `none`: ask nothing. */
-  marks?: 'all' | 'mine' | 'none';
+  items: readonly import('../chrome/Discover.astro').DiscoverItem[];
+  orbLabel: string;
+  orbOpen: string;
+  /** `community`: every world is its own, so no owner column and no «All | Yours». */
+  side?: 'city' | 'community';
+  /** «All | Yours» on the city's list; false on the page that is only yours. */
+  scope?: boolean;
+  signedIn?: boolean;
+  /** An Oracle's session: the server column and filter, the fleet and «Crear». */
+  oracle?: boolean;
+  roles?: ReadonlyMap<string, WorldRole> | undefined;
+  /** Whoever looks runs this community. */
+  leads?: boolean;
+  mayEnter?: ReadonlyMap<string, number> | undefined;
+  /** World id → its server; only ever filled for an Oracle. */
+  servers?: ReadonlyMap<string, string> | undefined;
+  createHref: string;
+  empty: { readonly text: string; readonly action?: { readonly href: string; readonly label: string } };
+  mineEmpty?: string | undefined;
 }
 
-const { locale, cards, title, metric, own, bar = cards.length > 0, marks = 'none' } = Astro.props;
+const {
+  locale, cards, title, phrase, metric, items: discover, orbLabel, orbOpen, side = 'city', scope = true,
+  signedIn = false, oracle = false, roles = new Map<string, WorldRole>(), leads = false,
+  mayEnter = new Map<string, number>(), servers = new Map<string, string>(), createHref, empty, mineEmpty,
+} = Astro.props;
+const city = side === 'city';
+const listId = 'mundos';
+const mineReturn = city && scope ? '/mundos/?tuyas=1' : undefined;
+const fv = FLEET_VIEW_UI[locale];
 const a = AHORA_UI[locale];
 const t = LIST_TOOLBAR_UI[locale];
-const you = YOU_UI[locale].own;
-const chips = worldFilters(cards);
-const columns = [
-  { key: 'state', label: t.state, numeric: true },
+const l = WORLD_LIST_UI[locale];
+const worldsPath = localeHref(locale, '/mundos/');
+const room = localeHref(locale, FLEET_ROOM);
+const fixture = runtimeEnv()['DATA_SOURCE'] === 'fixture';
+const showRole = city && signedIn && !oracle;
+
+const columns: readonly Column[] = [
   { key: 'world', label: t.world, alphabetical: true },
-  { key: 'owner', label: t.owner },
+  { key: 'state', label: t.state, numeric: true },
+  ...(city ? [{ key: 'owner', label: t.owner, alphabetical: true }] : []),
   { key: 'inside', label: t.inside, numeric: true },
+  { key: 'access', label: l.access },
+  ...(!city && leads ? [{ key: 'may', label: l.mayEnter, numeric: true }] : []),
+  ...(oracle ? [{ key: 'server', label: l.server, alphabetical: true }] : []),
+  ...(showRole ? [{ key: 'role', label: l.role }] : []),
 ];
-const chipName = {
-  all: a.filterAll,
-  people: a.filterPeople,
-  city: a.filterCity,
-  communities: a.filterCommunities,
-} as const;
+
+const stateRank = { on: 0, works: 1, off: 2 } as const;
+const items: readonly ListItem[] = cards.map((card) => {
+  const { href, ownerName, state } = cartaDeMundo({ card, locale });
+  const role = roles.get(card.id);
+  const server = servers.get(card.id);
+  const manages = !city && leads;
+  const actions: RowAction[] = [];
+  if (manages && canEnterWorld(card, fixture)) actions.push({ id: 'enter', label: l.enter });
+  if (oracle)
+    actions.push({ id: 'manage', label: l.manage, href: fleetHref(room, { mundo: card.id }) });
+  else if (manages && href !== null) actions.push({ id: 'manage', label: l.manage, href });
+  if (manages && !oracle) actions.push({ id: 'power', label: l.power, soon: true });
+  return {
+    id: card.id,
+    name: card.name,
+    href: href ?? undefined,
+    kind: CARD_UI[locale].world,
+    icon: 'planet',
+    image: card.cover ? { src: card.cover } : undefined,
+    cells: {
+      state: card.state === null || state === null ? undefined : { text: state.label, sort: stateRank[card.state] },
+      owner: ownerName,
+      inside:
+        card.inside === null
+          ? undefined
+          : { text: card.ais ? `${card.inside} · ${card.ais} IA` : String(card.inside), sort: card.inside },
+      access: card.private ? l.isPrivate : l.isPublic,
+      may: mayEnter.get(card.id),
+      server,
+      role: role === undefined ? undefined : l[role],
+    },
+    filters: [
+      ...filtersOf(card),
+      ...(card.state === null ? [] : [`state-${card.state}`]),
+      ...(role === undefined ? [] : [`role-${role}`]),
+      ...(server === undefined ? [] : [`server-${server}`]),
+    ],
+    mine: role !== undefined,
+    actions,
+  };
+});
+/** Those running go first, then the ones being worked on, those off, and those that said nothing. */
+const rankOf = (card: (typeof cards)[number]): number => (card.state === null ? 3 : stateRank[card.state]);
+const rows = items
+  .map((item, at) => ({ item, card: cards[at]! }))
+  .sort((one, other) => rankOf(one.card) - rankOf(other.card));
+const hasActions = items.some((item) => item.actions?.length);
+
+const someClosed = worldFilters(cards).some((chip) => chip.id === 'private');
+const groups = [
+  {
+    label: t.state,
+    options: [
+      { id: 'state-on', label: l.on },
+      ...(cards.some((card) => card.state === 'works') ? [{ id: 'state-works', label: l.works }] : []),
+      { id: 'state-off', label: l.off },
+    ],
+  },
+  { label: t.inside, options: [{ id: 'people', label: a.filterPeople }] },
+  ...(city
+    ? [{ label: t.owner, options: [{ id: 'city', label: a.filterCity }, { id: 'communities', label: a.filterCommunities }] }]
+    : []),
+  ...(city && signedIn
+    ? [{ label: l.role, options: [{ id: 'role-lead', label: l.lead }, { id: 'role-member', label: l.member }] }]
+    : []),
+  ...(!city || oracle || someClosed
+    ? [{ label: l.access, options: [{ id: 'public', label: l.isPublic }, { id: 'private', label: l.isPrivate }] }]
+    : []),
+  ...(oracle && servers.size > 0
+    ? [{ label: l.server, options: [...new Set(servers.values())].sort().map((name) => ({ id: `server-${name}`, label: name })) }]
+    : []),
+];
+const drawn = { locale, columns, metric, actions: hasActions };
 ---
 
-{
-  cards.length > 0 && (
-    <ListFigures
-      listId="mundos"
-      label={LIST_FIGURES_UI[locale].label.replace('{list}', title)}
-      metric={`${metric}-figure`}
-      figures={chips.map((chip) => ({
-        n: chip.count,
-        label: chip.id === 'all' ? LIST_FIGURES_UI[locale].worlds : chipName[chip.id].toLowerCase(),
-        filter: chip.id === 'all' ? '' : chip.id,
-      }))}
-    />
-  )
-}
-{
-  bar && (
-    <ListToolbar
-      listId="mundos" locale={locale} metric={metric} own={own} columns={columns}
-      search={{ id: 'world-q', label: a.worldsSearchLabel, placeholder: a.worldsSearchPlaceholder, selector: '.nombre, .dato' }}
-      groups={[
-        { label: t.inside, options: [{ id: 'people', label: chipName.people }] },
-        { label: t.owner, options: [{ id: 'city', label: chipName.city }, { id: 'communities', label: chipName.communities }] },
-      ]}
-    />
-  )
-}
+<div class="mundos-encuadre" data-oracle={oracle ? '' : undefined}>
+  <SectionHeader locale={locale} sections={headSections(locale)} current="worlds" title={title}
+    phrase={phrase} items={discover} orbLabel={orbLabel} orbOpen={orbOpen} metric={`${metric}-head`}>
+    <Fragment slot="toolbar">
+      <ListToolbar
+        listId="mundos" locale={locale} metric={metric} columns={columns} original={l.onFirst} scope={city && scope} scopeLabels={PIECES_UI[locale].things}
+        create={{ href: createHref, label: APP_SHELL_UI[locale].create, allowed: oracle, rank: 'oracle' }}
+        search={{ id: 'world-q', label: a.worldsSearchLabel, placeholder: a.worldsSearchPlaceholder, selector: '.pz-fila' }}
+        groups={groups}
+      />
+    </Fragment>
+  </SectionHeader>
 
-{
-  cards.length > 0 ? (
-    <ListHead
-      rows="#mundos"
-      label={LIST_HEAD_UI[locale].label}
-      sortBy={LIST_HEAD_UI[locale].sortBy}
-      metric={`${metric}-sort`}
-      template="7.5rem minmax(0, 1.2fr) minmax(0, 1.4fr) 4rem 13rem"
-      columns={columns}
-    />
-    <div class="mundos-rejilla" id="mundos" data-world-grid data-own={marks} data-yours={you.yoursMark}>
-      {cards.map((card) => (
-        <WorldCard card={card} locale={locale} />
+  {rows.length > 0 ? (
+    <Filas locale={locale} listId={listId} metric={metric} columns={columns} items={rows.map(({ item }) => item)} view="grid"
+      actionsWidth="13rem" lastIn={showRole} empty={empty} mineEmpty={mineEmpty} mineReturn={mineReturn} seeAll={PIECES_UI[locale].things.see}>
+      {rows.map(({ item, card }) => (
+        <Elemento item={item} {...drawn}>
+          <Fragment slot="card"><WorldCard card={card} locale={locale} side={side} /></Fragment>
+        </Elemento>
       ))}
-    </div>
+    </Filas>
   ) : (
-    <slot />
-  )
-}
-<p class="vacio" data-world-filter-empty data-list-empty="mundos" hidden>{a.emptyFilter}</p>
-{cards.some((card) => card.inside !== null) && <p class="nota small">{a.countNote}</p>}
+    <Filas locale={locale} listId={listId} metric={metric} columns={columns} view="grid" empty={empty}
+      mineEmpty={mineEmpty} mineReturn={mineReturn} />
+  )}
+  {cards.some((card) => card.inside !== null) && <p class="nota small">{a.countNote}</p>}
 
-<script>
-  import { enterWorldInTab } from '../../lib/mundos';
+  <slot name="foot" />
+  {oracle && city && (
+    <template data-fleet-controls>
+      <fieldset data-fleet-filter>
+        <legend>{fv.group}</legend>
+        {[fv.published, ...[fv.off, fv.private], fv.all].map((label, at) => (
+          <a class="btn btn-silencioso btn-sm"
+            href={at === 0 ? worldsPath : fleetHref(room, at < FLEET_FILTERS.length ? { filter: FLEET_FILTERS[at]! } : {})}
+            aria-current={at === 0 ? 'page' : undefined}
+            data-metric={`${metric}-fleet-view`}>{label}</a>
+        ))}
+      </fieldset>
+      <a class="lt-tool" href={fleetHref(room, { view: 'chart' })} aria-label={fv.tools} data-ayuda={fv.tools} data-metric={`${metric}-tools`}>
+        <Icon name="chart-bar" />
+      </a>
+    </template>
+  )}
+</div>
 
-  const grid = document.querySelector<HTMLElement>('[data-world-grid]');
-  // On the city's side, yours are marked and go first (the till says which, with the session).
-  if (grid?.dataset.own === 'all') {
-    const mark = async (): Promise<void> => {
-      let body: unknown = null;
-      try {
-        const response = await fetch('/api/mundos/mine', { headers: { accept: 'application/json' } });
-        body = response.ok ? ((await response.json()) as unknown) : null;
-      } catch {
-        body = null;
-      }
-      const teams = (body as { communities?: readonly { worldIds?: readonly unknown[] }[] } | null)?.communities;
-      if (!Array.isArray(teams)) return;
-      const ids = new Set(teams.flatMap((team) => team.worldIds ?? []));
-      const yours = [...grid.querySelectorAll<HTMLElement>('[data-world-card]')].filter((card) =>
-        ids.has(card.dataset.worldCard),
-      );
-      for (const card of yours) {
-        card.dataset.mine = '';
-        const tag = document.createElement('span');
-        tag.className = 'chip turquesa tuyo';
-        tag.textContent = grid.dataset.yours ?? '';
-        card.querySelector('.pie-vivo')?.prepend(tag);
-      }
-      grid.dispatchEvent(new Event('list:rank'));
-    };
-    const signedIn = (): boolean => document.documentElement.getAttribute('data-session') === 'in';
-    if (signedIn()) void mark();
-    else {
-      const watcher = new MutationObserver(() => {
-        if (!signedIn()) return;
-        watcher.disconnect();
-        void mark();
-      });
-      watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-session'] });
-    }
-  }
-
-  // «Entrar»: the pass for a member, the plain address for a guest (lib/mundos.ts),
-  // in a new tab (card t_677de28a) — the tab opens on the click itself so
-  // the browser allows it.
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-world-enter]')) {
-    button.addEventListener('click', () => {
-      const label = button.querySelector('span');
-      const page = button.dataset.worldPage ?? '/';
-      const tab = window.open(page, '_blank');
-      if (tab) tab.opener = null;
-      button.disabled = true;
-      button.setAttribute('aria-busy', 'true');
-      if (label) label.textContent = button.dataset.entering ?? '';
-      void enterWorldInTab(fetch, button.dataset.worldEnter ?? '', button.dataset.worldUrl || null, tab);
-    });
-  }
-
-  // A state's explanation closes with Esc, and opens again on the next hover or focus.
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    for (const tip of document.querySelectorAll<HTMLElement>('[data-tip]')) {
-      if (tip.matches(':hover, :focus-within')) tip.setAttribute('data-tip-off', '');
-    }
-  });
-  for (const tip of document.querySelectorAll<HTMLElement>('[data-tip]')) {
-    const reopen = (): void => tip.removeAttribute('data-tip-off');
-    tip.addEventListener('pointerleave', reopen);
-    tip.addEventListener('focusout', reopen);
-  }
-  // A page restored from the back/forward cache must not keep a button working.
-  window.addEventListener('pageshow', (event) => {
-    if (!event.persisted) return;
-    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-world-enter]')) {
-      button.removeAttribute('aria-busy');
-      button.disabled = (button.closest<HTMLElement>('[data-world-card]')?.dataset.state ?? '') === 'works' || !button.dataset.worldUrl;
-    }
-  });
-</script>
-
-<style>
-  .mundos-rejilla {
-    display: grid;
-    gap: var(--s4);
-    grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
-  }
-  .mundos-rejilla > :global([hidden]) {
-    display: none;
-  }
-  /* The head stands only over the rows. */
-  :global(.lista-cabecera:not(:has(~ [data-view='list']))) {
-    display: none;
-  }
-  /* The list: one row per world — its state, its name, whose it is, who is inside, the way in. */
-  .mundos-rejilla[data-view='list'] {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    border-top: 1px solid var(--linea);
-  }
-  .mundos-rejilla[data-view='list'] :global(.mundo-t) {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--s4);
-    padding: var(--s2) var(--s3);
-    border: 0;
-    border-bottom: 1px solid var(--linea);
-    border-radius: 0;
-    box-shadow: none;
-    background: none;
-  }
-  .mundos-rejilla[data-view='list'] :global(.mt-portada),
-  .mundos-rejilla[data-view='list'] :global(.desc),
-  .mundos-rejilla[data-view='list'] :global(.tipo) {
-    display: none;
-  }
-  .mundos-rejilla[data-view='list'] :global(.mt-estado) {
-    position: static;
-    flex: none;
-    width: 7.5rem;
-  }
-  .mundos-rejilla[data-view='list'] :global(.cuerpo) {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) calc(17rem + var(--s4));
-    align-items: center;
-    gap: var(--s1) var(--s4);
-    padding: 0;
+<style is:global>
+  .mundos-encuadre {
+    max-width: 85rem;
+    margin-inline: auto;
     min-width: 0;
-    flex: 1;
   }
-  .mundos-rejilla[data-view='list'] :global(.nombre) {
-    font-size: 1rem;
-    min-height: 0;
-  }
-  .mundos-rejilla[data-view='list'] :global(.pie) {
-    display: grid;
-    grid-template-columns: 4rem 13rem;
-    gap: var(--s4);
-    margin: 0;
-    padding: 0;
-    border: 0;
-    min-height: 0;
-  }
-  /* In a row the link is the name alone: a row is read across, not pressed whole. */
-  .mundos-rejilla[data-view='list'] :global(.pieza-enlace::after) {
-    content: none;
-  }
-  @media (max-width: 40rem) {
-    .mundos-rejilla[data-view='list'] :global(.mundo-t) {
-      align-items: flex-start;
-      flex-direction: column;
-      gap: var(--s2);
-      padding: var(--s3) var(--s2);
-    }
-    .mundos-rejilla[data-view='list'] :global(.mt-estado) {
-      width: auto;
-    }
-    .mundos-rejilla[data-view='list'] :global(.cuerpo) {
-      grid-template-columns: minmax(0, 1fr);
-      width: 100%;
-    }
-  }
-  .vacio[hidden] {
+  .mundos-encuadre .pz-lista[data-view='list'] .mundo-v1,
+  .mundos-encuadre:not([data-oracle]) .pz-lista:not([data-view='list']) .pz-acciones {
     display: none;
   }
-  .nota {
+  .mundos-encuadre .pz-lista:not([data-view='list']) [data-action-id='enter'] {
+    display: none;
+  }
+  .mundos-encuadre .mundo-v1[data-state='off'] .mt-portada {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+  .mundos-encuadre .pz-acciones .btn {
+    display: inline-flex;
+    align-items: center;
+  }
+  .mundos-encuadre .nota {
     color: var(--texto-2);
     margin-top: var(--s5);
   }
+  [data-fleet-filter] a[aria-current] {
+    font-weight: 700;
+  }
 </style>
+
+<script>
+  import { enterWorldInNewTab } from '../../lib/mundos';
+
+  // Only an Oracle's page carries these: the filter's fleet options and «Tools».
+  const controls = document.querySelector<HTMLTemplateElement>('[data-fleet-controls]');
+  if (controls) {
+    const bar = document.querySelector<HTMLElement>('[data-list-toolbar="mundos"]');
+    const filter = controls.content.querySelector('[data-fleet-filter]');
+    const tools = controls.content.querySelector('a.lt-tool');
+    if (filter) bar?.querySelector('.lt-groups')?.prepend(filter);
+    if (tools) bar?.querySelector('.lt-tools .vista[role="group"]')?.after(tools);
+  }
+  document.getElementById('mundos')?.addEventListener('list:action', (event) => {
+    const { action, id } = (event as CustomEvent<{ action: string; id: string }>).detail;
+    if (action !== 'enter') return;
+    const door = (event.target as HTMLElement).querySelector<HTMLElement>('[data-world-url]');
+    void enterWorldInNewTab(fetch, id, door?.dataset.worldUrl ?? null, (to, target) => window.open(to, target));
+  });
+</script>

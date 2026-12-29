@@ -14,7 +14,8 @@ import { SESSION_COOKIE } from '../../../lib/auth/server';
 import { sessionAsker } from '../../../lib/auth/session-wallet';
 import { runtimeBinding } from '../../../lib/runtime-env';
 import { answerOrgWorlds } from '../../../lib/worlds-homes';
-import { loadWorldIndex } from '../../../components/mundos/world-index-data';
+import type { Asker } from '../../../lib/accounts';
+import { loadWorldIndexFor } from '../../../components/mundos/world-index-data';
 
 export const prerender = false;
 
@@ -22,16 +23,13 @@ const desk = () =>
   accountsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE });
 
 /** The index's cards (kept 30 s), so each world of «Sedes» wears its card's name and picture (MIS-265). */
-const cards = async () => {
-  const index = await loadWorldIndex();
+const cards = (asker: Asker | null) => async () => {
+  // A community's private worlds are among its «Sedes» for the people who may see them.
+  const index = await loadWorldIndexFor(asker);
   return index.ok ? index.cards : [];
 };
 
-export const GET: APIRoute = async ({ cookies, url }) =>
-  answerOrgWorlds(
-    desk(),
-    await sessionAsker(cookies.get(SESSION_COOKIE)?.value),
-    url,
-    undefined,
-    cards,
-  );
+export const GET: APIRoute = async ({ cookies, url }) => {
+  const asker = await sessionAsker(cookies.get(SESSION_COOKIE)?.value);
+  return answerOrgWorlds(desk(), asker, url, undefined, cards(asker));
+};

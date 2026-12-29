@@ -1,0 +1,158 @@
+/* A world's record page: only what the shared pieces do not carry. */
+.mundo-registro {
+  max-width: 85rem;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0 var(--s5);
+}
+.mundo-puerta {
+  display: grid;
+  justify-items: center;
+}
+.mundo-puerta b {
+  color: var(--texto);
+}
+.mundo-puerta [hidden] {
+  display: none;
+}
+.mundo-registro[data-power='off'] .descubre-bola {
+  filter: grayscale(1);
+}
+/* Editing is a view of its own: the head and the list wait behind it. */
+.mundo-registro .pz-ficha:has(> .pz-edicion:not([hidden])) > :not(.pz-edicion) {
+  display: none;
+}
+.mundo-registro .pz-edicion {
+  max-width: 64rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+}
+.mundo-editar {
+  display: grid;
+  gap: var(--s5);
+  max-width: 44rem;
+}
+.mundo-editar > header {
+  border-bottom: 1px solid var(--linea);
+}
+.mundo-editar .campo {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mundo-editar .campo > :is(label, legend, b) {
+  padding: 0;
+  font-weight: 600;
+}
+.mundo-editar .campo > :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--linea-f);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+}
+.mundo-editar .campo > input:disabled {
+  opacity: 0.7;
+}
+.mundo-editar .campo :is(small, p) {
+  margin: 0;
+  color: var(--texto-2);
+}
+.mundo-editar .casillas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s5);
+}
+.mundo-editar .casillas label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+}
+.mundo-editar .btn {
+  min-height: 44px;
+}
+.mundo-editar .fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+.mundo-editar details {
+  border-top: 1px solid var(--linea);
+}
+.mundo-editar summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s3);
+  min-height: 44px;
+  cursor: pointer;
+}
+.mundo-editar summary small {
+  color: var(--texto-2);
+}
+.mundo-graficas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5);
+}
+.mundo-graficas > section {
+  min-width: 0;
+  padding: var(--s4);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-marco);
+}
+.mundo-graficas h2 {
+  margin: 0 0 var(--s3);
+  font-size: 1rem;
+}
+.mundo-cifras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s3);
+  margin: 0 0 var(--s4);
+}
+.mundo-cifras dt,
+.mundo-graficas p {
+  color: var(--texto-2);
+}
+.mundo-cifras dd {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.mundo-barra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s1) var(--s3);
+  margin-bottom: var(--s3);
+}
+.mundo-barra progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 8px;
+  accent-color: var(--turquesa);
+}
+.mundo-graficas .btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+@media (max-width: 760px) {
+  .mundo-registro {
+    padding: 0 var(--s4);
+  }
+  .mundo-graficas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

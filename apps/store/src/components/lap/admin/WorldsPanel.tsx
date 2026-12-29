@@ -85,7 +85,7 @@ import type { WorldHome } from '../../../lib/worlds-homes';
 import { LunaEspera } from '../../chrome/LunaEspera';
 import { problemText } from './fleet-action';
 import { ImportDialog, ZIP_ACCEPT, type Handover, type ImportSource } from './ImportDialog';
-import { ActionDialog, NewWorldDialog, WorldCodeDialog } from './WorldDialogs';
+import { ActionDialog, NewWorldDialog, SheetDialog, WorldCodeDialog } from './WorldDialogs';
 import { VersionDialog, type VersionAsk } from './WorldVersionDialog';
 import { PlaceDialog, type PlaceAsk } from './WorldPlace';
 import { WorldRenameDialog, type RenameAsk } from './WorldRenameDialog';
@@ -105,6 +105,8 @@ import {
   type WorldAction,
 } from './WorldViews';
 import { hashZip } from './zip-hash';
+import { FLEET_VIEW_UI } from '../../../i18n/fleet-view';
+import { FLEET_FILTERS, fleetTokens } from '../../../lib/world-fleet-view';
 
 export interface WorldsLabels {
   readonly forbidden: string;
@@ -243,16 +245,19 @@ function arrivingRow(transfer: Transfer): WorldRow {
 }
 
 /**
- * Keep the unfinished uploads in the tab's history entry. While a dialog is
- * open its own entry is the current one: the room's entry gets them too once
- * the dialog's is gone.
+ * Keep the unfinished uploads in the tab's history entry. While a dialog or a
+ * world's sheet is open its own entry is the current one: the entry under it
+ * gets them too once it is gone.
  */
 function keepTickets(tickets: readonly ImportTicket[]): void {
-  const write = (): void =>
+  const write = (): void => {
     window.history.replaceState(withTickets(window.history.state, tickets), '');
+    const state = window.history.state as { worldsDialog?: boolean; adminWorld?: string } | null;
+    if (state?.worldsDialog === true || state?.adminWorld !== undefined) {
+      window.addEventListener('popstate', write, { once: true });
+    }
+  };
   write();
-  const state = window.history.state as { worldsDialog?: boolean } | null;
-  if (state?.worldsDialog === true) window.addEventListener('popstate', write, { once: true });
 }
 
 /** What a drop holds, as the room takes it: one file, several, or a folder. */
@@ -670,6 +675,7 @@ export function WorldsPanel({
   locale,
   sessionHref,
   covers,
+  communityAccountIds = [],
   list,
   servers: serverWords,
   serversHref,
@@ -689,13 +695,29 @@ export function WorldsPanel({
   sessionHref: string;
   /** Each community's picture by its till account: a world of it with no picture of its own wears it. */
   covers?: Readonly<Record<string, string>>;
+  /** The register's communities' till accounts: a world of one of them is published. */
+  communityAccountIds?: readonly string[];
 }) {
   const [panel, setPanel] = useState<Panel>({ at: 'loading' });
   const configure = useListToolbar();
-  // The world whose sheet is open beside the list, and how much of the history shows.
+  // The world whose sheet is open over the list, and how much of the history shows.
   const [openId, setOpenId] = useState<string | null>(null);
   const [historyShown, setHistoryShown] = useState(HISTORY_AT_FIRST);
-  const sheet = useRef<HTMLElement>(null);
+  // The open sheet lives in the history entry: Back closes it, a reload keeps it, and a dialog of the
+  // sheet, which owns an entry of its own, returns to it.
+  useEffect(() => {
+    const restore = (): void => {
+      const state = window.history.state as { adminWorld?: string } | null;
+      setOpenId(state?.adminWorld ?? null);
+    };
+    restore();
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+  const openSheet = (id: string): void => {
+    window.history.pushState({ ...window.history.state, adminWorld: id }, '');
+    setOpenId(id);
+  };
 
   const [wizard, setWizard] = useState(false);
   const [change, setChange] = useState<{
@@ -759,6 +781,16 @@ export function WorldsPanel({
   useEffect(() => {
     if (fleetReady) void readHomes();
   }, [fleetReady, readHomes]);
+  // «Manage» in /mundos/: the address names the world whose sheet opens, once.
+  useEffect(() => {
+    if (!fleetReady) return;
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get('mundo');
+    if (id === null) return;
+    url.searchParams.delete('mundo');
+    window.history.replaceState(window.history.state, '', url);
+    openSheet(id);
+  }, [fleetReady]);
 
   const load = useCallback(() => {
     let alive = true;
@@ -1366,10 +1398,34 @@ export function WorldsPanel({
         text: [row.id, row.title, row.order?.card, place?.domain, place?.server]
           .filter(Boolean)
           .join(' '),
-        filters: [row.status, `server:${place?.server}`, `home:${home?.accountId}`],
+        filters: [
+          row.status,
+          `server:${place?.server}`,
+          `home:${home?.accountId}`,
+          ...fleetTokens({
+            stopped: row.status === 'stopped',
+            home:
+              homes === null
+                ? undefined
+                : home === undefined
+                  ? null
+                  : {
+                      listed: communityAccountIds.includes(home.accountId),
+                      private: home.private === true,
+                    },
+          }),
+        ],
       };
     },
     groups: [
+      {
+        label: FLEET_VIEW_UI[locale].group,
+        options: FLEET_FILTERS.map((id) => ({
+          id,
+          label:
+            FLEET_VIEW_UI[locale][id.slice('fleet:'.length) as 'published' | 'off' | 'private'],
+        })),
+      },
       { label: list.state, options: present.map((id) => ({ id, label: room.status[id] })) },
       {
         label: list.server,
@@ -1421,13 +1477,7 @@ export function WorldsPanel({
     inside,
     openId: openRow?.id ?? null,
     list,
-    onOpen: (row) => {
-      setOpenId(openId === row.id ? null : row.id);
-      // The sheet is drawn after this press: then it takes the focus, and the reader hears it.
-      requestAnimationFrame(() =>
-        sheet.current?.querySelector<HTMLElement>('[data-sheet-title]')?.focus(),
-      );
-    },
+    onOpen: (row) => openSheet(row.id),
   };
   const behind = rows.filter((row) => typeof row.update === 'string').length;
 
@@ -1546,47 +1596,47 @@ export function WorldsPanel({
       {shown.length === 0 && rows.length > 0 && view !== 'chart' && (
         <p className="estado vacio">{room.noMatch}</p>
       )}
-      {view !== 'chart' && shown.length > 0 && (
-        <div className="mundos-dos" data-sheet-open={openRow === undefined ? undefined : ''}>
-          {view === 'grid' ? (
-            <CardsView
-              rows={shown}
-              room={room}
-              transfers={transferViews}
-              placement={placement}
-              brief={brief}
-            />
-          ) : (
-            <ListView
-              model={model}
-              rows={shown}
-              room={room}
-              transfers={transferViews}
-              placement={placement}
-              brief={brief}
-              release={fleet.engine}
-            />
-          )}
-          {openRow !== undefined && (
-            <aside className="mundos-ficha" ref={sheet} aria-label={openRow.title}>
-              <WorldSheet
-                row={openRow}
-                room={room}
-                onClose={() => setOpenId(null)}
-                closeLabel={list.closeSheet}
-                onAction={onAction}
-                onCode={onCode}
-                onRename={onRename}
-                transfer={transferViews.get(openRow.id)}
-                onTransfer={onTransfer}
-                placement={placement}
-                release={fleet.engine}
-                versions={versions}
-              />
-            </aside>
-          )}
-        </div>
-      )}
+      {view !== 'chart' &&
+        shown.length > 0 &&
+        (view === 'grid' ? (
+          <CardsView
+            rows={shown}
+            room={room}
+            transfers={transferViews}
+            placement={placement}
+            brief={brief}
+            release={fleet.engine}
+          />
+        ) : (
+          <ListView
+            model={model}
+            rows={shown}
+            room={room}
+            transfers={transferViews}
+            placement={placement}
+            brief={brief}
+            release={fleet.engine}
+          />
+        ))}
+
+      <SheetDialog label={openRow?.title} onClose={() => window.history.back()}>
+        {openRow !== undefined && (
+          <WorldSheet
+            row={openRow}
+            room={room}
+            onClose={() => window.history.back()}
+            closeLabel={list.closeSheet}
+            onAction={onAction}
+            onCode={onCode}
+            onRename={onRename}
+            transfer={transferViews.get(openRow.id)}
+            onTransfer={onTransfer}
+            placement={placement}
+            release={fleet.engine}
+            versions={versions}
+          />
+        )}
+      </SheetDialog>
 
       {/* The charts: the fleet's figures, each server's share, its engine and its machines. */}
       {view === 'chart' && (

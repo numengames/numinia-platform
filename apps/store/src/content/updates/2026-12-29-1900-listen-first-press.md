@@ -1,0 +1,1 @@
+- FIX — Listen plays at the first press, also after the pointer has rested on the button.

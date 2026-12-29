@@ -647,6 +647,8 @@ export interface AccountDesk {
     house: boolean,
     worldIds: string[],
     accountId: string,
+    /** true: a world placed for the first time is born private. */
+    asPrivate?: boolean,
   ): Promise<DeskPlaceAnswer>;
   /** Where every placed world stands, to the house alone (`house` true). */
   placements(wallet: string, house: boolean): Promise<DeskPlacementsAnswer>;
@@ -654,6 +656,16 @@ export interface AccountDesk {
   worldsOf(wallet: string, house: boolean, accountId: string): Promise<DeskWorldsOfAnswer>;
   /** The organization one world belongs to — public: `wallet` may be null — and whether the caller may manage it. */
   homeOf(worldId: string, wallet?: string | null, house?: boolean): Promise<DeskHomeOfAnswer>;
+  /**
+   * A private world (2026-12-16): only its community's people enter it and the city's list does not
+   * show it. The house, or whoever holds `manage-organization` in the world's organization.
+   */
+  setWorldPrivacy(
+    wallet: string,
+    house: boolean,
+    worldId: string,
+    isPrivate: boolean,
+  ): Promise<DeskPrivacyAnswer>;
   /**
    * Card t_a856c570 (2026-10-18): the house renames an existing world (or
    * server); the new name persists and overrides the world's own title.
@@ -666,6 +678,11 @@ export interface AccountDesk {
   ): Promise<DeskRenameAnswer>;
   /** Every world the house has renamed, to the house alone. */
   worldNames(wallet: string, house: boolean): Promise<DeskNamesAnswer>;
+  /** The name each renamed world shows, ids and names only (an older till has none). */
+  givenNames(): Promise<{
+    readonly ok: true;
+    readonly names: readonly { readonly worldId: string; readonly name: string }[];
+  }>;
   /**
    * «Una comunidad ES una organización»: the house opens the till account of a
    * community of the register the first time it uses it — the account's id is
@@ -1162,6 +1179,8 @@ export const DESK_METHODS = [
   'homeOf',
   'renameWorld',
   'worldNames',
+  'givenNames',
+  'setWorldPrivacy',
   'ensureCommunityTeam',
   'settings',
   'changeSettings',
@@ -1248,6 +1267,8 @@ export const OPTIONAL_DESK_METHODS: readonly (typeof DESK_METHODS)[number][] = [
   'homeOf',
   'renameWorld',
   'worldNames',
+  'givenNames',
+  'setWorldPrivacy',
   'ensureCommunityTeam',
   'settings',
   'changeSettings',
@@ -2032,6 +2053,8 @@ export function readCitizens(json: unknown): CitizensPage | null {
 
 /** Where one world stands: its organization, by name, and since when. */
 export interface DeskHome {
+  /** A person owns it, not an organization. */
+  person?: boolean;
   worldId: string;
   accountId: string;
   accountName: string;
@@ -2056,11 +2079,21 @@ export type DeskWorldsOfAnswer =
 export type DeskHomeOfAnswer =
   | {
       ok: true;
-      home: { accountId: string; accountName: string; placedAt: string } | null;
+      home: {
+        accountId: string;
+        accountName: string;
+        placedAt: string;
+        /** Only its community's people enter it; absent from a till before migration 0033 (public). */
+        private?: boolean;
+        /** A person owns it; `accountName` is their public name, '' with none. */
+        person?: boolean;
+      } | null;
       /** The caller is a member or owner of the home organization, or the house. */
       manage: boolean;
     }
   | DeskRefusal;
+
+export type DeskPrivacyAnswer = { ok: true; worldId: string; private: boolean } | DeskRefusal;
 
 /** One world's own name, and since when (card t_a856c570, 2026-10-18). */
 export interface DeskName {

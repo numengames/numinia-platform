@@ -33,6 +33,8 @@ afterEach(() => {
   forgetWorldIa();
 });
 
+import { HOUSE_KEEPER } from '../world-owner';
+
 describe('loopbackOrigin', () => {
   it('takes the machine’s own loopback over plain http, with or without a port, and drops a closing slash', () => {
     expect(loopbackOrigin('http://127.0.0.1:8871')).toBe('http://127.0.0.1:8871');
@@ -170,6 +172,8 @@ describe('with the install’s variables set', () => {
       new Set(['simposio']),
       () => undefined,
       new Map([['simposio', 'simposio.numinia.localhost']]),
+      // A declared home: an unclaimed world is the house's alone (2026-12-22).
+      { house: HOUSE_KEEPER, homes: new Map([['simposio', HOUSE_KEEPER]]) },
     );
     expect(await out.json()).toMatchObject({ url: 'http://127.0.0.1:8871/' });
   });

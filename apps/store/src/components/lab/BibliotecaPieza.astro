@@ -1,0 +1,39 @@
+---
+/** One screen or template of the workshop: its picture, what it is for and how far it has got. */
+import type { SupportedLocale } from '@numinia/domain';
+import { LAB_LIBRARY_UI } from '../../i18n/lab-biblioteca';
+import type { LabPiece } from '../../lib/lab-library';
+import Ficha from '../piezas/Ficha.astro';
+import { KIND_ICON, libraryHref, pieceImage } from './biblioteca-datos';
+
+interface Props {
+  locale: SupportedLocale;
+  piece: LabPiece;
+  origin: string;
+}
+const { locale, piece, origin } = Astro.props;
+const w = LAB_LIBRARY_UI[locale];
+const image = pieceImage(piece);
+const data = [
+  w.kind[piece.kind],
+  ...(piece.where ? [w.where[piece.where]] : []),
+  ...(piece.state ? [w.state[piece.state]] : []),
+];
+---
+
+<Ficha locale={locale} metric="lab-library-piece" icon={KIND_ICON[piece.kind]} name={piece.name} phrase={piece.about}>
+  <Fragment slot="actions">
+    <a class="btn btn-fantasma" href={libraryHref(locale)} data-metric="lab-library-back">{w.back}</a>
+    <a class="btn btn-fantasma" href={`${origin}/${piece.page}`} target="_blank" rel="noopener noreferrer" data-metric="lab-library-workshop">{w.inWorkshop}</a>
+  </Fragment>
+  <div class="biblioteca-pieza">
+    <p>{data.join(' · ')}</p>
+    {image && <img src={image} alt={piece.name} decoding="async" />}
+  </div>
+</Ficha>
+
+<style>
+  .biblioteca-pieza { max-width: 60rem; margin: 0 auto var(--s8); text-align: center; }
+  .biblioteca-pieza p { color: var(--texto-2); }
+  .biblioteca-pieza img { max-width: 100%; height: auto; border: 1px solid var(--linea); border-radius: var(--radio); }
+</style>

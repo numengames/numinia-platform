@@ -169,7 +169,8 @@ test.describe('the worlds room pins a world to a build', () => {
     await page.goto(`${origin}${ROOM()}`);
     await openSheet(page, 'atrium');
     await page.locator('[data-metric="worlds-pin"]').first().click();
-    const dialog = page.locator('dialog[open]');
+    // The sheet is a dialog too: this one lies over it.
+    const dialog = page.locator('dialog[open]:not(.dialogo-ficha)');
     await expect(dialog).toBeVisible();
     const build = dialog.locator('#mundo-fijar-version');
     const reason = dialog.locator('#mundo-fijar-motivo');
@@ -215,6 +216,8 @@ test.describe('the worlds room pins a world to a build', () => {
       await expect(
         sheet.locator('[data-metric="worlds-pin"], [data-metric="worlds-unpin"]'),
       ).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await expect(sheet).toHaveCount(0);
     }
     await expect(
       (await openSheet(page, 'atrium')).locator('[data-metric="worlds-pin"]'),

@@ -58,6 +58,9 @@ export interface AhoraMessages {
   readonly filterPeople: string;
   readonly filterCity: string;
   readonly filterCommunities: string;
+  /** A world public or private (2026-12-16); the padlock's name too. */
+  readonly filterPublic: string;
+  readonly filterPrivate: string;
   readonly states: Readonly<Record<'on' | 'off' | 'works', StateWords>>;
   /** "{x}" is the community's name. */
   readonly keptBy: string;
@@ -116,6 +119,8 @@ const ES: AhoraMessages = {
   filterPeople: 'Con gente ahora',
   filterCity: 'De la ciudad',
   filterCommunities: 'De comunidades',
+  filterPublic: 'Públicos',
+  filterPrivate: 'Privados',
   states: {
     on: {
       label: 'Encendido',
@@ -179,6 +184,8 @@ const EN: AhoraMessages = {
   filterPeople: 'With people now',
   filterCity: 'Of the city',
   filterCommunities: 'Of communities',
+  filterPublic: 'Public',
+  filterPrivate: 'Private',
   states: {
     on: { label: 'On', note: 'Open now: you enter from the browser, on your phone too.' },
     off: {
@@ -239,6 +246,8 @@ const JA: AhoraMessages = {
   filterPeople: 'いま人がいる',
   filterCity: '都市のもの',
   filterCommunities: 'コミュニティのもの',
+  filterPublic: '公開',
+  filterPrivate: '非公開',
   states: {
     on: { label: '稼働中', note: 'いま開いています：ブラウザから入れます。スマートフォンでも。' },
     off: {
@@ -299,6 +308,8 @@ const KO: AhoraMessages = {
   filterPeople: '지금 사람 있음',
   filterCity: '도시의 것',
   filterCommunities: '커뮤니티의 것',
+  filterPublic: '공개',
+  filterPrivate: '비공개',
   states: {
     on: { label: '켜짐', note: '지금 열림: 브라우저에서 들어갑니다. 휴대폰에서도.' },
     off: {
@@ -359,6 +370,8 @@ const PT_BR: AhoraMessages = {
   filterPeople: 'Com gente agora',
   filterCity: 'Da cidade',
   filterCommunities: 'De comunidades',
+  filterPublic: 'Públicos',
+  filterPrivate: 'Privados',
   states: {
     on: {
       label: 'Ligado',

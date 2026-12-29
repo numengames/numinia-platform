@@ -72,16 +72,16 @@ describe('the desk contract', () => {
   });
 
   it('has one’s own name and avatar, which a till older than the store may still lack', () => {
-    expect(DESK_METHODS.slice(-58, -56)).toEqual(['profile', 'setProfile']);
+    expect(DESK_METHODS.slice(-60, -58)).toEqual(['profile', 'setProfile']);
     for (const method of OPTIONAL_DESK_METHODS) expect(DESK_METHODS).toContain(method);
   });
 
   it('has the census (cut «El censo»), optional too: a till without it changes nothing', () => {
-    expect(DESK_METHODS.slice(-56, -54)).toEqual(['signedIn', 'citizens']);
+    expect(DESK_METHODS.slice(-58, -56)).toEqual(['signedIn', 'citizens']);
   });
 
   it('has where worlds belong (cut «Mundos ↔ organizaciones»), optional as well', () => {
-    expect(DESK_METHODS.slice(-54, -50)).toEqual([
+    expect(DESK_METHODS.slice(-56, -52)).toEqual([
       'placeWorld',
       'placements',
       'worldsOf',
@@ -116,6 +116,7 @@ describe('the desk contract', () => {
       'editCommunityFields',
       'ensureCommunityTeam',
       'giveAgentRole',
+      'givenNames',
       'happenings',
       'homeOf',
       'inviteOwner',
@@ -142,6 +143,7 @@ describe('the desk contract', () => {
       'ritualsOf',
       'setAgentWorlds',
       'setProfile',
+      'setWorldPrivacy',
       'settings',
       'signedIn',
       'takeAgentRole',

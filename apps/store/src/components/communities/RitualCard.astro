@@ -1,20 +1,19 @@
 ---
 /**
- * An encounter as a card: it fills the platform's one card (chrome/Card.astro)
- * — what it is and how it is held, its name, its date as text (never laid
- * over the picture — the Oracle, 2026-10-14), who holds it and where, and at
- * the foot the countdown the page's script fills.
+ * An encounter as a card: the platform's Carta V1 (63 × 88 mm, lap/admin/CartaBaraja.astro), filled with the
+ * encounter's real data by ritual-carta.ts — the same way CommunityCard.astro hands a community to
+ * CommunityCartaV1.astro. This is the one card an encounter has everywhere (the encounters' grid, the agenda,
+ * a community's and a house's dates, the home's carousel); the month and the list views keep their rows.
  */
 import type { Community, Ritual } from '../../lib/communities';
-import { pick, ritualEndMs, whenShort } from '../../lib/communities';
 import type { CommunitiesMessages } from '../../i18n/communities';
 import type { SupportedLocale } from '@numinia/domain';
 import { CARD_UI } from '../../i18n/card';
-import Card from '../chrome/Card.astro';
-import Icon from '../chrome/Icon.astro';
-import Cover from './Cover.astro';
+import RitualCartaV1 from './RitualCartaV1.astro';
+import { rituals } from './register';
 
 interface Props {
+  heading?: 'h2' | 'h3';
   ritual: Ritual;
   community: Community;
   locale: string;
@@ -22,59 +21,19 @@ interface Props {
   ui: CommunitiesMessages;
   /** The carousel's cards keep a fixed width; a list's cards fill their column. */
   inCarousel?: boolean;
-  /** The name's level: «h2» where the cards follow the page's title directly (the grid of encounters). */
-  heading?: 'h2' | 'h3';
 }
 
-const { ritual, community, locale, prefix, ui, inCarousel = false, heading = 'h3' } = Astro.props;
-const who = ritual.city ? ui.ofTheCity : community.name;
-const word = (CARD_UI[locale as SupportedLocale] ?? CARD_UI.en).encounter;
-const kind = ritual.mode ? `${word} · ${ui.modes[ritual.mode]}` : word;
-const held = ritual.status === 'held';
-/** An upcoming card goes once the ritual is over, even before the next build (Countdown.astro). */
-const until = ritual.status === 'upcoming' ? ritualEndMs(ritual) : undefined;
-const image = ritual.image ? { src: ritual.image.src, alt: pick(ritual.image.alt, locale) } : community.image ? { src: community.image.src, alt: pick(community.image.alt, locale) } : undefined;
+const { ritual, community, locale, prefix, ui, inCarousel = false } = Astro.props;
+const encounterWord = (CARD_UI[locale as SupportedLocale] ?? CARD_UI.en).encounter;
 ---
 
-<Card
-  class={inCarousel ? 'rit carrusel' : 'rit'}
-  href={`${prefix}/rituals/${ritual.id}/`}
-  kind={kind}
-  heading={heading}
-  name={pick(ritual.title, locale)}
-  factIcon="calendar-blank"
-  fact={whenShort(ritual, locale)}
-  text={`${who} · ${pick(ritual.where, locale)}`}
-  data-metric="ritual-card"
-  data-until={until}
->
-  <Cover slot="cover" id={community.id} name={community.name} image={image} ritualMode={ritual.mode} />
-  {
-    (ritual.city || held) && (
-      <span slot="marks" class="fila marcas">
-        {ritual.city && <span class="chip ambar">{ui.ofTheCity}</span>}
-        {held && <span class="chip">{ui.heldChip}</span>}
-      </span>
-    )
-  }
-  <Fragment slot="foot">
-    <span class="falta" data-countdown={held ? undefined : ritual.start} data-countdown-end={until} data-held={held ? '' : undefined} />
-    <span class="lugar-pie"><Icon name="map-pin" size={14} />{pick(ritual.where, locale)}</span>
-  </Fragment>
-</Card>
-
-<style>
-  :global(.tarjeta.rit.carrusel) {
-    flex: 0 0 min(336px, 86vw);
-    scroll-snap-align: start;
-  }
-  /* The countdown, when the script has one, takes the foot; the place stays in the text. */
-  :global(.tarjeta.rit .falta:not(:empty) + .lugar-pie),
-  :global(.tarjeta.rit .falta:empty) {
-    display: none;
-  }
-  :global(.tarjeta.rit .lugar-pie .icono) {
-    vertical-align: -2px;
-    margin-right: 6px;
-  }
-</style>
+<RitualCartaV1
+  ritual={ritual}
+  community={community}
+  rituals={rituals()}
+  locale={locale}
+  prefix={prefix}
+  ui={ui}
+  encounterWord={encounterWord}
+  inCarousel={inCarousel}
+/>

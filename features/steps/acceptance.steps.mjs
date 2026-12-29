@@ -5,13 +5,14 @@
  */
 import { strict as assert } from 'node:assert';
 import { execFile } from 'node:child_process';
-import { readFile, unlink, writeFile } from 'node:fs/promises';
-import { readdirSync, readFileSync } from 'node:fs';
+import { unlink, writeFile } from 'node:fs/promises';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Given, When, Then } from '@cucumber/cucumber';
 import { upcomingOnFile } from './encuentros.steps.mjs';
+import { readAddress, readFile } from './served-pages.mjs';
 import { parseEnv, EnvValidationError } from '@numinia/domain';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -697,10 +698,7 @@ Then('every public community has a page and every prepared one has none', async 
     } else {
       published += 1;
       assert.ok(exists, `${id} has no page`);
-      const feed = await readFile(
-        path.join(this.distDir, 'communities', id, 'calendar.ics'),
-        'utf8',
-      ).catch(() => null);
+      const feed = await readAddress(`/communities/${id}/calendar.ics`).catch(() => null);
       assert.ok(feed && feed.startsWith('BEGIN:VCALENDAR'), `${id}: no calendar feed`);
     }
   }
@@ -716,7 +714,7 @@ Then('the home lists the upcoming rituals and the city feed is a calendar', asyn
   assert.equal(cards, ahead.length, `home shows ${cards} ritual cards, ${ahead.length} ahead`);
   // The «full calendar» button left the home with the app shell (v0.83.0):
   // the calendar is one click away in the shell itself.
-  const feed = await readFile(path.join(this.distDir, 'calendar.ics'), 'utf8');
+  const feed = await readAddress('/calendar.ics');
   assert.ok(feed.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0'), 'city feed is not a calendar');
   const events = (feed.match(/BEGIN:VEVENT/g) ?? []).length;
   assert.equal(events, cards, `feed has ${events} events, home ${cards} cards`);
@@ -925,30 +923,56 @@ Then(
     // The built page carries both faces — the door signed out, the toggle
     // signed in — and the .ics as the ghost button; no count is painted at
     // build (it is asked once the session is in, and only shown above zero).
+    // The pages are served on demand: the calendar says which encounters there are.
     const dir = path.join(this.distDir, 'es', 'rituals');
+    const calendarPage = await readFile(
+      path.join(this.distDir, 'es', 'calendar', 'index.html'),
+      'utf8',
+    );
+    const ids = new Set(
+      [...calendarPage.matchAll(/href="\/es\/rituals\/([a-z0-9-]+)\/"/g)].map((match) => match[1]),
+    );
     let upcoming = 0;
-    for (const id of readdirSync(dir)) {
-      const html = await readFile(path.join(dir, id, 'index.html'), 'utf8').catch(() => null);
-      if (html === null) continue;
-      const held = /class="chip"[^>]*>Celebrado</.test(html);
+    // Which encounters are still ahead is the register's to say.
+    const ahead = new Set((await upcomingOnFile()).map(([id]) => id));
+    for (const id of ids) {
+      const html = await readFile(path.join(dir, id, 'index.html'), 'utf8');
+      const held = !ahead.has(id);
       if (held) {
         assert.ok(!html.includes('data-rsvp="'), `${id} is held and still offers «Me apunto»`);
+        assert.ok(
+          !html.includes('data-metric="ritual-rsvp-sign-in"'),
+          `${id} is held and still offers the «Me apunto» door`,
+        );
         continue;
       }
       upcoming += 1;
+      const toggle = /<button\b[^>]*\bdata-metric="ritual-rsvp"[^>]*>/.exec(html)?.[0] ?? '';
       assert.ok(
-        html.includes(`data-rsvp="${id}"`) && html.includes('aria-pressed="false"'),
+        toggle.includes(`data-rsvp="${id}"`) &&
+          toggle.includes('aria-pressed="false"') &&
+          /\bdata-session-in\b/.test(toggle) &&
+          /\shidden\b/.test(toggle),
         `${id} lacks the RSVP toggle`,
       );
-      assert.ok(html.includes('data-metric="ritual-rsvp-sign-in"'), `${id} lacks the door`);
+      const door = /<a\b[^>]*\bdata-metric="ritual-rsvp-sign-in"[^>]*>/.exec(html)?.[0] ?? '';
+      assert.ok(/\bdata-session-out\b/.test(door), `${id} lacks the door`);
+      const back = new URL(/\bhref="([^"]+)"/.exec(door)?.[1] ?? '', 'https://numinia.com');
+      assert.equal(back.searchParams.get('vuelta'), `/es/rituals/${id}/`, `${id}: the door`);
+      const calendar = /<a\b([^>]*\bdata-metric="ritual-add-calendar"[^>]*)>([\s\S]*?)<\/a>/.exec(
+        html,
+      );
+      // An icon beside the name, never a main button: «Me apunto» stays the action.
       assert.ok(
-        /class="btn btn-fantasma" href="\/rituals\/[^"]+\.ics" data-metric="ritual-add-calendar"[^<]*(<[^>]*>[^<]*)*?Solo este encuentro en mi calendario<\/a>/.test(
-          html,
-        ),
-        `${id} lacks «Solo este encuentro en mi calendario» as a ghost button`,
+        calendar &&
+          !calendar[1].includes('btn-primario') &&
+          calendar[1].includes(`href="/rituals/${id}.ics"`) &&
+          calendar[1].includes('aria-label="Añadir a mi calendario"'),
+        `${id} lacks «Añadir a mi calendario»`,
       );
       assert.ok(html.includes(`data-rsvp-count="${id}" hidden`), `${id} paints a count at build`);
-      assert.ok(html.includes('data-metric="ritual-your-agenda"'), `${id} lacks «Tu agenda»`);
+      // «Tu agenda» left the sheet: it is not in the approved screen.
+      assert.ok(!html.includes('data-metric="ritual-your-agenda"'), `${id}: «Tu agenda» is back`);
     }
     assert.ok(upcoming >= 1, 'no upcoming encounter page to check');
   },
@@ -962,11 +986,9 @@ Then('the agenda page is rendered on demand under every locale prefix', async fu
       server.includes(`"pathname":"${pathname}","prerender":false`),
       `${pathname} is not an on-demand route`,
     );
-    const file = await readFile(
-      path.join(this.distDir, prefix, 'agenda', 'index.html'),
-      'utf8',
-    ).catch(() => null);
-    assert.equal(file, null, `${pathname} was built as a static file`);
+    // On disk, not through the server: that one would render it.
+    const file = path.join(this.distDir, prefix, 'agenda', 'index.html');
+    assert.equal(existsSync(file), false, `${pathname} was built as a static file`);
   }
 });
 
@@ -988,49 +1010,54 @@ Then('every community page carries the follow button', async function () {
   }
 });
 
-Then('a ritual page opens on its world stage', async function () {
+Then('a ritual page opens on its date and leads into its world', async function () {
   // A city ritual opens in the commons: a real world, entered from the stage.
   const city = await readFile(
     path.join(this.distDir, 'es', 'rituals', 'numinia-anniversary-2026', 'index.html'),
     'utf8',
   );
-  const stage = city.indexOf('class="mundo');
-  assert.ok(stage > -1 && stage < city.indexOf('<h1'), 'city ritual: the stage is not first');
+  // The sheet leads with its name and date; the sphere beside them is the world's door.
+  const door = (html) => /<a\b[^>]*\bdata-discover-item=[^>]*>/.exec(html)?.[0] ?? '';
+  const address = (tag) => new URL(/\bhref="([^"]+)"/.exec(tag)?.[1] ?? '', 'https://numinia.com');
+  const main = city.slice(city.indexOf('<main'));
+  const date = main.indexOf('data-ritual-date');
+  assert.ok(date > -1 && main.indexOf('<h1') < date, 'city ritual: no name and date first');
+  assert.ok(door(main), 'city ritual: no way into its world');
   assert.ok(
-    city.includes('data-metric="ritual-enter-world"'),
-    'city ritual: no way into its world',
+    door(main).includes('data-metric="ritual-open"'),
+    'city ritual: the door is unmeasured',
   );
+  assert.ok(date < main.indexOf(door(main)), 'city ritual: the world comes before the date');
   // The way in leads to the commons: the link's own address, parsed and
   // compared whole — a substring of the page could sit inside any URL.
-  const enter = /<a\b[^>]*\bdata-metric="ritual-enter-world"[^>]*>/.exec(city);
-  const href = enter && /\bhref="([^"]+)"/.exec(enter[0]);
-  assert.ok(href, 'city ritual: the way in has no address');
-  const world = new URL(href[1]);
+  const world = address(door(main));
   assert.equal(
     `${world.origin}${world.pathname}`,
     'https://v2.oncyber.io/agora_plaza_of_numinia',
     'city ritual: the way in does not lead to the commons',
   );
-  // Every community has its own home now (its file's `sede`): the ritual of MERGE
-  // opens on MERGE's world, entered from the stage, and offers the calendar too.
-  const trg = await readFile(
+  // A community's ritual outside the city's days opens on that community's home.
+  const own = await readFile(
     path.join(this.distDir, 'es', 'rituals', 'merge-madrid-2026', 'index.html'),
     'utf8',
   );
-  assert.ok(
-    trg.indexOf('class="mundo') < trg.indexOf('<h1'),
-    'merge-madrid-2026: the stage is not first',
-  );
-  const door = /<a\b[^>]*\bdata-metric="ritual-enter-world"[^>]*>/.exec(trg);
-  const doorHref = door && /\bhref="([^"]+)"/.exec(door[0]);
-  assert.ok(doorHref, 'merge-madrid-2026: no way into its world');
   assert.equal(
-    new URL(doorHref[1]).origin,
-    'https://merge.numinia.com',
-    'merge-madrid-2026: its world is another',
+    address(door(own.slice(own.indexOf('<main')))).href,
+    'https://merge.numinia.com/',
+    'merge-madrid-2026: the way in does not lead to its home',
   );
-  assert.ok(trg.includes('data-metric="ritual-add-calendar"'), 'merge-madrid-2026: no calendar');
-  assert.ok(trg.includes('data-metric="ritual-share"'), 'merge-madrid-2026: no share');
+  assert.ok(own.includes('data-inside="merge"'), 'merge-madrid-2026: no slot for who is inside');
+  // The calendar is offered only while the encounter is ahead.
+  assert.equal(
+    own.includes('data-metric="ritual-add-calendar"'),
+    (await upcomingOnFile()).some(([id]) => id === 'merge-madrid-2026'),
+    'merge-madrid-2026: the calendar does not follow the date',
+  );
+  assert.match(
+    own,
+    /<button\b[^>]*\bdata-metric="ritual-share"[^>]*>/,
+    'merge-madrid-2026: no share',
+  );
 });
 
 /** The address of the first link carrying a metric, parsed (never a substring of the page). */
@@ -1277,7 +1304,8 @@ Then('the bazaar and lap pages exist under every locale prefix', async function 
   assert.ok(lap.includes('data-citizen-status'), 'lap page lacks the citizen status');
 });
 
-Then('the link integrity gate passes', async function () {
+// It asks the built server for every address with no file: more than the default five seconds.
+Then('the link integrity gate passes', { timeout: 120_000 }, async function () {
   const { execFile } = await import('node:child_process');
   const { promisify } = await import('node:util');
   const run = promisify(execFile);

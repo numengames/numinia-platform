@@ -6,9 +6,14 @@ const svg = (alt: string, cuerpo: string): string =>
   `<svg class="bj-dibujo" preserveAspectRatio="xMidYMid slice" viewBox="0 0 220 112" role="img" aria-label="${alt}"><rect width="220" height="112" fill="var(--bj-sky)"/>${cuerpo}</svg>`;
 
 const barras = (): string => {
-  const alturas = [10, 22, 34, 18, 44, 60, 38, 26, 52, 70, 46, 30, 16, 40, 58, 36, 20, 12, 28, 48, 64, 42, 24, 14];
+  const alturas = [
+    10, 22, 34, 18, 44, 60, 38, 26, 52, 70, 46, 30, 16, 40, 58, 36, 20, 12, 28, 48, 64, 42, 24, 14,
+  ];
   return alturas
-    .map((h, i) => `<rect x="${14 + i * 8.4}" y="${56 - h / 2}" width="4.6" height="${h}" rx="1.2" fill="${i < 9 ? 'var(--bj-sun)' : 'var(--bj-ink)'}"/>`)
+    .map(
+      (h, i) =>
+        `<rect x="${14 + i * 8.4}" y="${56 - h / 2}" width="4.6" height="${h}" rx="1.2" fill="${i < 9 ? 'var(--bj-sun)' : 'var(--bj-ink)'}"/>`,
+    )
     .join('');
 };
 

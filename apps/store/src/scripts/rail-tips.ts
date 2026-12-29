@@ -99,3 +99,12 @@ document.addEventListener(
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && tip && !tip.hidden) hide();
 });
+
+/** Answers the event that asked for this file, which happened before anyone here was listening. */
+export const answer = (event: Event): void => {
+  const element = tipped(event.target);
+  if (!element || owner) return;
+  if (event.type === 'focusin' ? element.matches(':focus-visible') : false) show(element);
+  if (!(event instanceof PointerEvent) || event.type !== 'pointerover') return;
+  if (event.pointerType !== 'touch' && element.matches(':hover')) show(element);
+};

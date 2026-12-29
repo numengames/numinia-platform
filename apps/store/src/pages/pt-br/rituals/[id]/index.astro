@@ -1,18 +1,21 @@
 ---
+import RitualMissing from '../../../../components/communities/RitualMissing.astro';
 import RitualPage from '../../../../components/communities/RitualPage.astro';
-import { rituals, communityOf } from '../../../../components/communities/register';
+import { filedEncounter } from '../../../../components/communities/catalogue';
 
-export function getStaticPaths() {
-  return rituals().map((ritual) => ({
-    params: { id: ritual.id },
-    props: { ritual, community: communityOf(ritual.community) },
-  }));
+// On demand: a retired or closed community loses the page without a deploy.
+export const prerender = false;
+
+const load = await filedEncounter(Astro.request, Astro.params.id);
+if (load.status !== 200 && load.status !== 404) {
+  return new Response(null, { status: load.status, headers: { 'cache-control': 'no-store' } });
 }
-
-const { community } = Astro.props;
-/** Settled at render (register.ts): the paths may be listed before the clock runs. */
-const ritual =
-  rituals().find((entry) => entry.id === Astro.props.ritual.id) ?? Astro.props.ritual;
+Astro.response.status = load.status;
+Astro.response.headers.set('cache-control', 'no-store');
 ---
 
-<RitualPage locale="pt-br" ritual={ritual} community={community} />
+{load.status === 200 ? (
+  <RitualPage locale="pt-br" ritual={load.ritual} community={load.community} />
+) : (
+  <RitualMissing locale="pt-br" />
+)}

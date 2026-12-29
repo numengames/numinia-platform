@@ -19,3 +19,6 @@ export const env: DomainEnv = parseEnv({
   PUBLIC_SITE_URL: process.env.PUBLIC_SITE_URL,
   DATA_SOURCE: process.env.DATA_SOURCE,
 });
+
+/** The site's origin without a trailing slash, for absolute links in the calendar files. */
+export const siteOrigin = (): string => env.publicSiteUrl.replace(/\/$/, '');

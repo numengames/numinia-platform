@@ -1,28 +1,30 @@
 ---
 /**
- * «Mundos» of a community (/communities/<id>/mundos/, 2026-12-04): the community's own world
- * first, then its other worlds when the register lists them (`worlds`).
- * The same list header as the city's Worlds page (`lista-cab`: title, lead and the one shared
- * «discover» corner, chrome/Discover.astro), then that world's card (the one card of the
- * index, WorldCard.astro) each with its way in — or, while the community has no world, an honest
- * «Por abrir» and no empty box. The tools of whoever runs the community stay in the panel.
- * Since 2026-12-09 the list is the city's own (WorldsList.astro): figures, search, filter and
- * Cuadrícula/Lista, over this community's worlds.
+ * «Mundos» of a community (/communities/<id>/mundos/): the community's own world first, then its
+ * other worlds, in the city's own list (mundos/WorldsList.astro): same head, toolbar, rows and
+ * card. Whoever runs the community also gets who may enter and each row's tools; an Oracle, the
+ * server and «Crear».
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { COMMUNITY_WORLDS_UI } from '../../i18n/community-worlds';
 import { discoverWords } from '../../i18n/discover';
 import { fill } from '../../i18n/communities';
+import { HELLO_EMAIL } from '../../i18n/help';
+import { WORLD_LIST_UI } from '../../i18n/mundos-lista';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { localeHref } from '../../lib/app-nav';
+import { SESSION_COOKIE } from '../../lib/auth/server';
+import { sessionAsker } from '../../lib/auth/session-wallet';
 import { type Community } from '../../lib/communities';
-import { worldHref } from '../../lib/mundos';
-import type { WorldCard as WorldCardData } from '../../lib/world-index';
-import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
-import Icon from '../chrome/Icon.astro';
+import { worldLink } from '../../lib/mundos';
+import { FLEET_ROOM } from '../../lib/world-fleet-view';
+import { onFirst, type WorldCard as WorldCardData } from '../../lib/world-index';
+import { desk, fleetMachines } from '../../pages/api/mundos/_fleet';
+import type { DiscoverItem } from '../chrome/Discover.astro';
 import WorldsList from '../mundos/WorldsList.astro';
+import { communityAccounts } from '../mundos/world-index-data';
+import { myPart } from '../mundos/world-list-data';
 import '../../styles/communities.css';
-import '../../styles/list-bar.css';
 
 interface Props {
   locale: SupportedLocale;
@@ -34,13 +36,31 @@ interface Props {
 }
 
 const { locale, community, card, others = [] } = Astro.props;
-const cards: readonly WorldCardData[] = [...(card === null ? [] : [card]), ...others];
+// Lit worlds first, as in the city's list; the community's own keeps its place among its equals.
+const cards: readonly WorldCardData[] = onFirst([...(card === null ? [] : [card]), ...others]);
 const ui = COMMUNITY_WORLDS_UI[locale];
+const l = WORLD_LIST_UI[locale];
 const dw = discoverWords(locale);
 const words = { x: community.name };
 const title = fill(ui.title, words);
 const lead = fill(cards.length === 0 ? ui.leadNone : cards.length > 1 ? ui.leadMany : ui.lead, words);
 const home = localeHref(locale, `/communities/${community.id}/`);
+const worldsPath = localeHref(locale, '/mundos/');
+
+const asker = await sessionAsker(Astro.cookies.get(SESSION_COOKIE)?.value);
+const oracle = asker?.house === true;
+const part = await myPart(asker === null ? null : desk(), asker);
+const accounts =
+  asker === null ? [] : ((await communityAccounts()).find((c) => c.id === community.id)?.accounts ?? []);
+const leads = accounts.some((id) => part.leads.has(id));
+// Running this community is what gives its rows their tools, not a part held elsewhere.
+const roles = new Map(
+  cards.flatMap((world) => {
+    const role = leads ? ('lead' as const) : part.roles.get(world.id);
+    return role === undefined ? [] : [[world.id, role] as const];
+  }),
+);
+const servers = oracle ? await fleetMachines().catch(() => new Map<string, string>()) : undefined;
 
 // The sphere: the community's worlds; with none yet, the community itself (its own mark
 // and its own page), never another community's world.
@@ -54,50 +74,42 @@ const discover: DiscoverItem[] =
           image: community.image ? { src: community.image.src, alt: '' } : undefined,
         },
       ]
-    : cards.map((world) => ({
-        id: world.id,
-        name: world.name,
-        href: worldHref(locale, world.id),
-        image: world.cover ? { src: world.cover, alt: '' } : undefined,
-      }));
+    : cards.flatMap((world) => {
+        const href = worldLink(locale, world);
+        const image = world.cover ? { src: world.cover, alt: '' } : undefined;
+        return href === null ? [] : [{ id: world.id, name: world.name, href, image }];
+      });
 ---
 
-<BaseLayout locale={locale} title={`${title} — Numinia`} description={lead} wide>
-  <div class="lista-cab" data-community-worlds={community.id}>
-    <div class="cabeza">
-      <h1 class="display-m">{title}</h1>
-      <p class="desc">{lead}</p>
-    </div>
-    <div class="lista-cab-lado">
-      <Discover
-        label={cards.length === 0 ? dw.community : dw.world}
-        open={cards.length === 0 ? dw.openCommunity : dw.openWorld}
-        items={discover}
-        metric="community-worlds-discover"
-        family={cards.length === 0 ? 'place' : 'world'}
-      />
-    </div>
-  </div>
-
-  <WorldsList locale={locale} cards={cards} title={title} metric="community-worlds">
-    <div class="vacio puerta" data-community-world-none>
-      <Icon name="planet" size={24} />
-      <span>
-        <strong>{ui.noneTitle}.</strong> {fill(ui.noneText, words)}{' '}
-        <a href={home} data-metric="community-worlds-back">
-          {ui.noneBack}
-        </a>
-      </span>
-    </div>
+<BaseLayout locale={locale} title={`${title} — Numinia`} description={lead}>
+  <div data-community-worlds={community.id}>
+  <WorldsList
+    locale={locale}
+    cards={cards}
+    title={title}
+    phrase={l.communityPhrase}
+    metric="community-worlds"
+    side="community"
+    items={discover}
+    orbLabel={cards.length === 0 ? dw.community : dw.world}
+    orbOpen={cards.length === 0 ? dw.openCommunity : dw.openWorld}
+    signedIn={asker !== null}
+    oracle={oracle}
+    roles={roles}
+    leads={leads}
+    mayEnter={part.mayEnter}
+    servers={servers}
+    createHref={localeHref(locale, FLEET_ROOM)}
+    empty={{
+      text: l.communityNone,
+      action: leads
+        ? { href: `mailto:${HELLO_EMAIL}`, label: l.writeUs }
+        : { href: worldsPath, label: l.seeCity },
+    }}
+  >
+    <p class="nota small" slot="foot">
+      <a href={worldsPath} data-metric="community-worlds-all">{ui.seeAll}</a>
+    </p>
   </WorldsList>
-  <p class="nota small">
-    <a href={localeHref(locale, '/mundos/')} data-metric="community-worlds-all">{ui.seeAll}</a>
-  </p>
+  </div>
 </BaseLayout>
-
-<style>
-  .nota {
-    color: var(--texto-2);
-    margin-top: var(--s5);
-  }
-</style>

@@ -17,7 +17,7 @@ import { isHouseSession, listboxStep, personLines, suggestCitizens } from '../..
 import { pageSessionClient } from '../../lib/island-session';
 
 /** Typing settles for this long before the house's list is asked. */
-const PAUSE_MS = 200;
+export const PAUSE_MS = 200;
 
 const LISTBOX = 'gente-cartera-sugerencias';
 const optionId = (index: number): string => `${LISTBOX}-${index}`;

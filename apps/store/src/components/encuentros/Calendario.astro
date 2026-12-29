@@ -1,0 +1,272 @@
+---
+/**
+ * The one calendar, used both ways: the city's (/calendar/) and a community's
+ * (/communities/<id>/encuentros/), narrowed to it. Month (with week and day),
+ * cards and list over the same encounters; «Yours» is what you signed up to.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { CALENDARIO_UI } from '../../i18n/calendario';
+import { CASA_CALENDAR_UI } from '../../i18n/casa-calendar';
+import { COMMUNITIES_UI } from '../../i18n/communities';
+import { COMMUNITY_CALENDAR_UI } from '../../i18n/community-calendar';
+import { discoverWords } from '../../i18n/discover';
+import { ENCUENTROS_UI } from '../../i18n/encuentros';
+import { LIST_HEAD_UI } from '../../i18n/list-head';
+import { SESSION_COOKIE } from '../../lib/auth/server';
+import { sessionWallet } from '../../lib/auth/session-wallet';
+import {
+  calendarMonths,
+  firstMonth,
+  monthsToCover,
+  pick,
+  ritualEndMs,
+  ritualStartMs,
+  upcoming,
+  whenShort,
+  type Community,
+  type Ritual,
+} from '../../lib/communities';
+import { communityOfAccount } from '../../lib/community-accounts';
+import { communityFeedHref } from '../../lib/community-calendar';
+import { rsvpsFrom } from '../../lib/rsvp-source';
+import { runtimeBinding } from '../../lib/runtime-env';
+import { communityOf } from '../communities/register';
+import Icon from '../chrome/Icon.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import Filas from '../piezas/Filas.astro';
+import type { ListItem } from '../piezas/tipos';
+import EncounterCalendar from './EncounterCalendar.astro';
+import { encounterCreate, encounterOrb, headSections } from './encounters-head';
+import { standingIn } from '../communities/home-door';
+import { isHouse } from '../../lib/house-data';
+import { houseDates } from './house-dates';
+import '../../styles/communities.css';
+
+interface Props {
+  locale: SupportedLocale;
+  communities: readonly Community[];
+  /** Every encounter to draw, past ones included. */
+  rituals: readonly Ritual[];
+  /** Set on a community's own calendar. */
+  community?: Community | undefined;
+  prepared?: boolean;
+  /** False when the live encounters could not be read. */
+  complete?: boolean;
+}
+
+const { locale, communities, rituals, community, prepared = false, complete = true } = Astro.props;
+const w = CALENDARIO_UI[locale];
+const t = ENCUENTROS_UI[locale];
+const ui = COMMUNITIES_UI[locale];
+const casa = CASA_CALENDAR_UI[locale];
+const h = LIST_HEAD_UI[locale];
+const dw = discoverWords(locale);
+const prefix = locale === 'en' ? '' : `/${locale}`;
+const now = new Date();
+const metric = community ? 'community-calendar' : 'encuentros';
+const path = community ? `/communities/${community.id}/encuentros/` : '/calendar/';
+
+// What you signed up to («Yours»): read only for a signed-in page.
+const wallet = await sessionWallet(Astro.cookies.get(SESSION_COOKIE)?.value);
+let mineIds = new Set<string>();
+let mineFailed = false;
+if (wallet !== null) {
+  const desk = rsvpsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE });
+  try {
+    const answer = desk === null ? null : ((await desk.myRsvps(wallet.toLowerCase())) as { ok?: unknown; ritualIds?: unknown });
+    if (answer?.ok === true && Array.isArray(answer.ritualIds)) {
+      mineIds = new Set(answer.ritualIds.filter((id): id is string => typeof id === 'string'));
+    } else mineFailed = true;
+  } catch {
+    mineFailed = true;
+  }
+}
+
+const home =
+  community && isHouse(community.id)
+    ? houseDates(community.id, (await standingIn(wallet, community)).member, locale, now)
+    : [];
+const homeKind = new Map(home.map((d) => [d.ritual.id, d]));
+const all = [...rituals, ...home.map((d) => d.ritual)].sort((a, b) => ritualStartMs(a) - ritualStartMs(b));
+const kindNames = { encounter: w.meetings, birthday: casa.birthday, care: casa.care, renewal: casa.renewal };
+
+/** The calendar an entry belongs to: in the city, its community; in a home, its kind of day. */
+const calendarOf = (ritual: Ritual): { id: string; label: string } => {
+  if (!community) return { id: `cal-${ritual.community}`, label: communityOf(ritual.community, communities).name };
+  const kind = homeKind.get(ritual.id)?.kind ?? 'encounter';
+  return { id: `cal-${kind}`, label: kindNames[kind] };
+};
+const hrefOf = (ritual: Ritual): string | undefined =>
+  homeKind.has(ritual.id) ? homeKind.get(ritual.id)?.href : `${prefix}/rituals/${ritual.id}/`;
+
+const columns = [
+  { key: 'name', label: h.encounter, alphabetical: true },
+  { key: 'date', label: h.date, numeric: true },
+  { key: 'community', label: community ? w.calendar : h.community },
+  { key: 'mode', label: h.mode },
+];
+
+const itemOf = (ritual: Ritual): ListItem => {
+  const start = ritualStartMs(ritual);
+  const over = ritualEndMs(ritual) <= now.getTime();
+  const mode = ritual.mode ? ui.modes[ritual.mode] : undefined;
+  const calendar = calendarOf(ritual);
+  const when = whenShort(ritual, locale);
+  const modes = ritual.mode === 'mixed' ? ['in-person', 'online'] : ritual.mode ? [ritual.mode] : [];
+  return {
+    id: ritual.id,
+    name: pick(ritual.title, locale),
+    href: hrefOf(ritual),
+    kind: w.kind,
+    icon: 'calendar-blank',
+    ...(ritual.image ? { image: { src: ritual.image.src } } : {}),
+    bottom: [
+      { icono: 'calendar-blank', etiqueta: h.date, valor: when },
+      { icono: ritual.mode === 'online' ? 'monitor' : 'map-pin', etiqueta: h.mode, valor: mode ?? '—' },
+    ],
+    mark: over ? w.pastMark : start <= now.getTime() ? w.running : w.soonMark,
+    cells: { date: { text: when, sort: start }, community: calendar.label, mode },
+    filters: [calendar.id, over ? 'past' : 'coming', ...modes],
+    mine: mineIds.has(ritual.id),
+  };
+};
+const items = all.map(itemOf);
+const coming = upcoming(rituals).filter((r) => ritualEndMs(r) > now.getTime());
+const next = items.filter((item) => item.filters?.includes('coming'));
+
+const calendars = [...new Map(all.map((r) => [calendarOf(r).id, calendarOf(r)])).values()];
+const groups = [
+  ...(calendars.length > 1 ? [{ label: w.calendars, options: calendars }] : []),
+  { label: w.when, options: [{ id: 'coming', label: w.coming }, { id: 'past', label: w.past }] },
+  { label: h.mode, options: (['in-person', 'online'] as const).map((id) => ({ id, label: ui.modes[id] })) },
+];
+
+// Months from the first entry (a year back at most) to the last one, three ahead at least.
+const today = { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 };
+const floor = Date.UTC(today.year - 1, today.month - 1, 1);
+const span = all.filter((r) => ritualStartMs(r) >= floor);
+const first = span[0] ? new Date(ritualStartMs(span[0])) : now;
+const from = first < now ? { year: first.getUTCFullYear(), month: first.getUTCMonth() + 1 } : firstMonth([], today);
+const behind = (today.year - from.year) * 12 + today.month - from.month;
+const months = calendarMonths(from, monthsToCover(from, span, behind + 3), span, locale);
+
+/** The organizations that may publish here: only who administers one sees «+». */
+const runs = Object.keys(await communityOfAccount(community ? [community] : communities));
+const feed = community ? communityFeedHref(community.id) : '/calendar-live.ics';
+const title = community ? `${w.title} · ${community.name}` : w.title;
+const hrefs = new Map(home.map((d) => [d.ritual.id, d.href]));
+---
+
+<BaseLayout locale={locale} title={`${title} — Numinia`} description={community ? w.phraseCommunity : t.lead}
+  {...(community ? { tab: 'encounters' as const, wide: true } : {})}>
+  <div class="columna cal-encuadre" data-community-calendar={community?.id}>
+    {prepared && community && (
+      <p class="preparada" role="status" data-prepared>
+        <Icon name="lock-key" size={16} />
+        <span>{COMMUNITY_CALENDAR_UI[locale].prepared}</span>
+      </p>
+    )}
+    <SectionHeader locale={locale} sections={headSections(locale)} current="encounters" title={w.title}
+      phrase={community ? w.phraseCommunity : t.headPhrase}
+      items={encounterOrb(coming.length ? coming : [...rituals].slice(-6), locale)}
+      orbLabel={dw.encounter} orbOpen={dw.openEncounter} metric={`${metric}-head`}>
+      <ListToolbar slot="toolbar" locale={locale} listId="encuentros" metric={metric} columns={columns} scope
+        views={['month', 'grid', 'list']} extraView={{ key: 'month', label: w.title }} groups={groups}
+        search={{ id: 'enc-q', label: t.searchLabel, placeholder: t.searchPlaceholder, selector: '[data-col]' }}
+        create={{ ...encounterCreate(locale, `${metric}-create`), allowed: true, runs }} />
+    </SectionHeader>
+    <script is:inline>
+      // «Coming» is on until the reader says otherwise; an address with a filter is left as it is.
+      (() => {
+        const url = new URL(location.href);
+        if (url.searchParams.has('filter')) return;
+        url.searchParams.append('filter', 'coming');
+        history.replaceState(history.state, '', url);
+      })();
+    </script>
+
+    {!complete && <p class="aviso" role="status">{w.liveFailed}</p>}
+    {mineFailed && <p class="aviso" role="status">{w.mineFailed}</p>}
+
+    <Filas listId="encuentros" locale={locale} metric={metric} columns={columns} items={items}
+      mineReturn={`${path}?tuyas=1`} mineEmpty={w.mineEmpty} />
+
+    <div data-list-panel="encuentros" data-view="month" hidden>
+      <EncounterCalendar months={months} locale={locale} prefix={prefix} ui={ui} embedded hours
+        agenda={false} hrefs={hrefs}
+        sources={new Map(all.map((r) => [r.id, calendarOf(r).label]))} />
+      {/* Under the grid: over it, choosing a filter pushed the whole month down. */}
+      <div class="vacio-mes" data-month-empty hidden>
+        <button type="button" class="btn btn-fantasma" data-month-after data-metric={`${metric}-next-month`}>{w.nextMonth}</button>
+      </div>
+      {next.length > 0 && (
+        <section class="proximos" data-proximos>
+          <h2>{w.next}</h2>
+          <Filas listId="proximos" locale={locale} metric={`${metric}-next`} columns={columns} items={next} cards={false} />
+        </section>
+      )}
+    </div>
+
+    {!prepared && (
+      <p class="suscribir">
+        <a class="btn btn-fantasma" href={feed} data-metric={community ? 'community-subscribe' : 'calendar-subscribe-live'}>
+          <Icon name="calendar-plus" size={16} />
+          {w.subscribe}
+        </a>
+      </p>
+    )}
+  </div>
+</BaseLayout>
+
+<script>
+  import { mountCalendar } from './calendario-cliente';
+  mountCalendar();
+</script>
+
+<style>
+  .cal-encuadre {
+    max-width: 85rem;
+    margin-inline: auto;
+    min-width: 0;
+  }
+  .aviso {
+    color: var(--texto-2);
+  }
+  .vacio-mes {
+    text-align: center;
+    margin-block: var(--s4);
+  }
+  .vacio-mes[hidden],
+  .proximos[hidden] {
+    display: none;
+  }
+  .proximos {
+    margin-top: var(--s5);
+  }
+  .proximos h2 {
+    font-size: 1.15rem;
+    margin: 0 0 var(--s3);
+  }
+  /* The grid keeps past days: with something on it, «no results» would contradict it. */
+  .cal-encuadre[data-shown='month'][data-grid] :global([data-list-state][data-when='results']),
+  .cal-encuadre:has(:global([data-list-toolbar][data-door])) [data-list-panel] {
+    display: none;
+  }
+  /* «Nothing yours» or «no results» already says it. */
+  .cal-encuadre:has(:global([data-list-state]:not([hidden]))) .vacio-mes,
+  [data-list-panel]:has([data-short-period]) .proximos,
+  [data-list-panel]:has([data-short-period]) .vacio-mes {
+    display: none;
+  }
+  .suscribir {
+    margin-block: var(--s5) var(--s8);
+  }
+  .suscribir .btn {
+    min-height: 44px;
+  }
+  .cal-encuadre[data-shown='month'] :global([data-sort-open]) {
+    display: none;
+  }
+</style>

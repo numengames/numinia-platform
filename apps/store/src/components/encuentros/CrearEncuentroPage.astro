@@ -359,7 +359,7 @@ const worldsJson = JSON.stringify(Object.fromEntries(mine.map((c) => [c.id, worl
         where: value('where'),
         note: value('note'),
       };
-      const read = draftFrom(fields, localInstant);
+      const read = draftFrom(fields, localInstant, new Date());
       if (!read.ok) {
         say(read.problem, words.problems[read.problem]);
         return;

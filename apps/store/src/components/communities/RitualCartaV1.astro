@@ -1,0 +1,116 @@
+---
+/**
+ * Carta V1 de un encuentro: reutiliza `CartaBaraja` (con `RibeteCarta`) sin tocarla y solo le pone datos reales
+ * (ritual-carta.ts). El nombre y todo el centro llevan al encuentro; el giro y las ayudas son de la baraja.
+ * Bajo la carta, la cuenta atrás de siempre (la rellena Countdown.astro en el navegador del lector) y, para
+ * quien no usa el puntero o no tiene JavaScript, el enlace real al encuentro.
+ * El ancho y el alto (63 × 88 mm) los fija CartaBaraja.
+ */
+import CartaBaraja from '../lap/admin/CartaBaraja.astro';
+import { cartaDeEncuentro, type RitualCartaInput } from './ritual-carta';
+
+interface Props extends RitualCartaInput {
+  inCarousel?: boolean;
+}
+const { inCarousel = false, ...input } = Astro.props;
+const { carta, href, meta, image, countdown, held } = cartaDeEncuentro(input);
+const style = image
+  ? JSON.stringify({ '--enc-img': `url('${image.replace(/['"\\\n()]/g, '')}')` })
+  : undefined;
+---
+
+<div
+  class={inCarousel ? 'enc-v1 enc-v1-carrusel' : 'enc-v1'}
+  data-enc-carta
+  data-enc-href={href}
+  data-held={held ? '' : undefined}
+  data-con-imagen={image ? '' : undefined}
+  data-style={style}
+  {...meta}
+>
+  <CartaBaraja carta={carta} inheritMetric coveredArt={image !== null} sharedMark />
+  <p class="enc-pie">
+    {countdown && <span class="falta" data-countdown={countdown.start} data-countdown-end={countdown.end} />}
+    <a class="enc-enlace" href={href}>{carta.nombre}</a>
+  </p>
+</div>
+
+<style is:global>
+  .enc-v1 {
+    /* Holds the hidden link: without it, the carousel's far links widened the whole page on a phone. */
+    position: relative;
+    width: 63mm;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+  .enc-v1-carrusel {
+    flex: 0 0 63mm;
+    scroll-snap-align: start;
+    margin-inline: 0;
+  }
+  /* The front page keeps the house's face: the deck's own two weigh about 330KB, over that page's budget. */
+  .enc-v1-carrusel .bj-cab,
+  .enc-v1-carrusel .bj-texto,
+  .enc-v1-carrusel .bj-frase {
+    font-family: inherit;
+  }
+  /* La imagen de la casa para este encuentro, en el dibujo del anverso; sin ella se queda el dibujo de la baraja. */
+  .enc-v1[data-con-imagen] .bj-anverso .bj-arte > .bj-dibujo {
+    visibility: hidden;
+  }
+  .enc-v1[data-con-imagen] .bj-anverso .bj-arte::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--enc-img) center / cover no-repeat;
+    pointer-events: none;
+  }
+  .enc-v1 .bj-anverso .bj-num {
+    z-index: 1;
+  }
+  .enc-v1 .enc-pie {
+    margin: var(--s2) 0 0;
+    text-align: center;
+    font-size: 0.8125rem;
+  }
+  .enc-v1 .enc-pie .falta:empty {
+    display: none;
+  }
+  .enc-v1 .enc-pie .falta:not(:empty) {
+    display: block;
+    color: var(--texto-suave, inherit);
+    font-weight: 600;
+  }
+  /* El enlace real: fuera de la vista hasta que el teclado lo alcanza. */
+  .enc-v1 .enc-enlace {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .enc-v1 .enc-enlace:focus-visible {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    clip-path: none;
+    overflow: visible;
+  }
+</style>
+
+<script>
+  /* El nombre de la carta es un botón de CartaBaraja (abre la ficha del catálogo): aquí abre el encuentro. */
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!(t instanceof Element) || t.closest('[data-bj-girar]')) return;
+    const dest = t.closest<HTMLElement>('[data-cat-abrir]');
+    const href = dest?.closest<HTMLElement>('[data-enc-carta]')?.dataset['encHref'];
+    if (!dest || !href || dest.closest('[data-catalogo-componentes]')) return;
+    e.preventDefault();
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) window.open(href, '_blank', 'noopener');
+    else window.location.assign(href);
+  });
+</script>

@@ -2,20 +2,53 @@
  * «Servidor», inside a world's administration card: what the house's server
  * room (LAP → Mundos) does, for this world alone — download its zip, stop or
  * start it, move it to the newer build of its engine. It asks the same
- * session-gated endpoint the room asks: anyone the room refuses sees nothing
- * here. Each act opens the room's own dialog, which the Oracle's wallet signs.
+ * session-gated endpoint the room asks, and only once the page's own session
+ * says the house is looking (the Oracle rank, the one `/api/auth/session`
+ * reports): anyone else never makes the request, so it never leaves a refusal
+ * in their console. Each act opens the room's own dialog, which the Oracle's
+ * wallet signs.
  */
 
 import { useCallback, useEffect, useState } from 'react';
 import type { WorldsRoomMessages } from '../../i18n/worlds';
+import { isHouseSession } from '../../lib/census-list';
+import { pageSessionClient } from '../../lib/island-session';
 import { fill, rowPlace, type MachineSummary, type WorldRow } from '../../lib/worlds';
 import { ActionDialog } from '../lap/admin/WorldDialogs';
 import type { WorldAction } from '../lap/admin/WorldViews';
 
-interface Fleet {
+export interface Fleet {
   readonly wallet: string | null;
   readonly machines: readonly MachineSummary[];
   readonly row: WorldRow;
+}
+
+/**
+ * This world as the house's server room sees it; null for anyone else, who never makes the
+ * request, and when the room does not have it.
+ */
+export async function houseFleet(worldId: string): Promise<Fleet | null> {
+  try {
+    const client = await pageSessionClient(window);
+    if (!isHouseSession(await client.current())) return null;
+    const response = await fetch('/api/admin/worlds', { headers: { accept: 'application/json' } });
+    if (!response.ok) return null;
+    const data = (await response.json()) as {
+      wallet?: unknown;
+      machines?: readonly MachineSummary[];
+      rows?: readonly WorldRow[];
+    };
+    const row = (data.rows ?? []).find((entry) => entry.id === worldId);
+    return row === undefined
+      ? null
+      : {
+          wallet: typeof data.wallet === 'string' ? data.wallet : null,
+          machines: data.machines ?? [],
+          row,
+        };
+  } catch {
+    return null;
+  }
 }
 
 export function WorldServer({
@@ -45,29 +78,7 @@ export function WorldServer({
   } | null>(null);
 
   const load = useCallback(async (): Promise<void> => {
-    try {
-      const response = await fetch('/api/admin/worlds', {
-        headers: { accept: 'application/json' },
-      });
-      if (!response.ok) return setFleet(null);
-      const data = (await response.json()) as {
-        wallet?: unknown;
-        machines?: readonly MachineSummary[];
-        rows?: readonly WorldRow[];
-      };
-      const row = (data.rows ?? []).find((entry) => entry.id === worldId);
-      setFleet(
-        row === undefined
-          ? null
-          : {
-              wallet: typeof data.wallet === 'string' ? data.wallet : null,
-              machines: data.machines ?? [],
-              row,
-            },
-      );
-    } catch {
-      setFleet(null);
-    }
+    setFleet(await houseFleet(worldId));
   }, [worldId]);
 
   useEffect(() => {

@@ -16,6 +16,7 @@
 import { z } from 'zod';
 import { NOT_IMPLEMENTED, type AccountDesk, type Asker } from './accounts';
 import { worldOrigin } from './local-worlds';
+import { HOUSE_ONLY, maySee, sightOf, type OwnerRules } from './world-owner';
 import { runtimeEnv } from './runtime-env';
 import { logEvent } from './telemetry';
 import { venueFace, type WorldCard } from './world-index';
@@ -26,6 +27,10 @@ export interface WorldHome {
   readonly accountId: string;
   readonly accountName: string;
   readonly placedAt: string;
+  /** Only its community's people enter it; absent when the world is public. */
+  readonly private?: boolean;
+  /** A person owns it. */
+  readonly person?: boolean;
 }
 
 /** What «Sedes» lists: a world of an organization. */
@@ -45,6 +50,8 @@ export const PLACEMENT_PROBLEMS = {
   account: 'accountId must be an organization id',
   noAccount: 'no such organization',
   notMember: 'only the organization’s members and the house see its worlds',
+  private: 'private must be true or false',
+  unplaced: 'the world belongs to no organization, so it cannot be private',
 } as const;
 
 /** A fleet order's id: lowercase letters and digits in groups split by single hyphens. */
@@ -173,7 +180,13 @@ export const forbidden = (): Response => answer({ error: 'forbidden' }, 403);
 export const notBound = (): Response => answer({ error: 'not-bound' }, 503);
 
 const refusal = z.object({ ok: z.literal(false), problems: z.array(z.string()) });
-const home = z.object({ accountId: z.string(), accountName: z.string(), placedAt: z.string() });
+const home = z.object({
+  accountId: z.string(),
+  accountName: z.string(),
+  placedAt: z.string(),
+  private: z.boolean().optional(),
+  person: z.boolean().optional(),
+});
 
 const SHAPES = {
   placements: z.union([
@@ -196,6 +209,10 @@ const SHAPES = {
   ]),
   homeOf: z.union([
     z.object({ ok: z.literal(true), home: home.nullable(), manage: z.boolean() }),
+    refusal,
+  ]),
+  privacy: z.union([
+    z.object({ ok: z.literal(true), worldId: z.string(), private: z.boolean() }),
     refusal,
   ]),
   rename: z.union([
@@ -271,6 +288,7 @@ export async function answerHomes(
   desk: AccountDesk | null,
   asker: Asker | null,
   log: Log = logEvent,
+  rules: OwnerRules = HOUSE_ONLY,
 ): Promise<Response> {
   if (asker === null || !asker.house) return forbidden();
   if (desk === null) return notBound();
@@ -286,7 +304,17 @@ export async function answerHomes(
   // the room's reload does not cost the admin-read rate limit a second
   // request every time it draws the fleet.
   const names = await namesQuietly(desk, asker, log);
-  return answer({ homes: asked.value.homes, names });
+  // A declared home nobody placed is its community's, not Numen Games' (lib/world-owner.ts).
+  const placed = new Set(asked.value.homes.map((entry) => entry.worldId));
+  const declared = [...rules.homes]
+    .filter(([worldId]) => !placed.has(worldId))
+    .map(([worldId, keeper]) => ({
+      worldId,
+      ...keeper,
+      placedAt: new Date(0).toISOString(),
+      private: false,
+    }));
+  return answer({ homes: [...asked.value.homes, ...declared], names });
 }
 
 /** Every renamed world, or an empty list when the till cannot say: never fails `answerHomes`. */
@@ -327,6 +355,9 @@ export async function bodyOf(
   }
 }
 
+/** Whether every one of these worlds exists: an invented id is a 404, never a phantom entry. */
+export type WorldExists = (worldIds: readonly string[]) => Promise<boolean>;
+
 /**
  * POST /api/admin/worlds/place, JSON `{ worldIds: [1 to 50], accountId }`:
  * the house places those worlds in that organization — `{ placed }` — and
@@ -338,6 +369,8 @@ export async function answerPlace(
   asker: Asker | null,
   request: Request,
   log: Log = logEvent,
+  rules: OwnerRules = HOUSE_ONLY,
+  exists: WorldExists = async () => true,
 ): Promise<Response> {
   if (asker === null || !asker.house) return forbidden();
   const body = await bodyOf(request);
@@ -347,16 +380,24 @@ export async function answerPlace(
     return answer({ error: `body: { worldIds: 1 to ${WORLD_IDS_MAX} world ids, accountId }` }, 400);
   }
   if (desk === null) return notBound();
-  const asked = await ask(
-    log,
-    'placeWorld',
-    () => desk.placeWorld(lowercase(asker), true, read.worldIds, read.accountId),
-    SHAPES.place,
-  );
-  if (!asked.ok) return asked.response;
-  return 'problems' in asked.value
-    ? refused(asked.value.problems)
-    : answer({ placed: asked.value.placed });
+  if (!(await exists(read.worldIds))) return answer({ error: 'not-found' }, 404);
+  // A first placement is private from that write, except a community's declared home: it is public already.
+  const isHome = (id: string): boolean => rules.homes.get(id)?.accountId === read.accountId;
+  let placed = 0;
+  for (const born of [true, false]) {
+    const ids = read.worldIds.filter((id) => isHome(id) !== born);
+    if (ids.length === 0) continue;
+    const asked = await ask(
+      log,
+      'placeWorld',
+      () => desk.placeWorld(lowercase(asker), true, ids, read.accountId, born),
+      SHAPES.place,
+    );
+    if (!asked.ok) return asked.response;
+    if ('problems' in asked.value) return refused(asked.value.problems);
+    placed += asked.value.placed;
+  }
+  return answer({ placed });
 }
 
 /**
@@ -404,25 +445,93 @@ export async function answerWorld(
   known: ReadonlySet<string>,
   log: Log = logEvent,
   hosts: ReadonlyMap<string, string> = new Map(),
+  rules: OwnerRules = HOUSE_ONLY,
 ): Promise<Response> {
+  const gone = (): Response => answer({ error: 'not-found' }, 404);
   const id = readWorldId(worldId);
-  if (id === undefined || !known.has(id)) return answer({ error: 'not-found' }, 404);
-  if (desk === null) return notBound();
-  const asked = await ask(
-    log,
-    'homeOf',
-    () => desk.homeOf(id, asker === null ? null : lowercase(asker), asker?.house ?? false),
-    SHAPES.homeOf,
-  );
+  if (id === undefined || !known.has(id)) return gone();
+  // Nothing readable is nothing shown; only the house is told why.
+  if (desk === null) return asker?.house === true ? notBound() : gone();
+  const sight = await sightOf(desk, id, asker, rules);
+  if (sight === null) {
+    log({ level: 'error', kind: 'worlds', action: 'homeOf' });
+    return asker?.house === true ? answer({ error: 'upstream' }, 502) : gone();
+  }
+  // A world the asker may not see does not exist for them.
+  if (!maySee(sight)) return gone();
+  return answer({
+    worldId: id,
+    // A person's account id goes only to whoever manages the world.
+    home:
+      sight.home.person === true && !sight.manage ? { ...sight.home, accountId: '' } : sight.home,
+    manage: sight.manage,
+    url: hosts.has(id) ? `${worldOrigin(hosts.get(id) as string, runtimeEnv())}/` : null,
+  });
+}
+
+/**
+ * POST /api/mundos/<worldId>/privacy, JSON `{ private: true | false }` (a
+ * private world, 2026-12-16): only its community's people enter it and the
+ * city's list does not show it. The till decides who may — the house, or
+ * whoever holds `manage-organization` in the world's organization — from the
+ * session's wallet: 403 for anyone else or no session, 409 for a world nobody
+ * placed (404 to anyone but the house), 400 for a body out of shape. `changed` runs after a change, so the
+ * kept index is read again.
+ */
+export async function answerPrivacy(
+  desk: AccountDesk | null,
+  asker: Asker | null,
+  worldId: string,
+  request: Request,
+  changed: () => void = () => {},
+  log: Log = logEvent,
+  rules: OwnerRules = HOUSE_ONLY,
+): Promise<Response> {
+  if (asker === null) return forbidden();
+  const id = readWorldId(worldId);
+  if (id === undefined) return answer({ error: 'not-found' }, 404);
+  const body = await bodyOf(request);
+  if (!body.ok) return body.response;
+  const json = body.json;
+  const wanted =
+    typeof json === 'object' &&
+    json !== null &&
+    'private' in json &&
+    typeof json.private === 'boolean'
+      ? json.private
+      : undefined;
+  if (wanted === undefined) return answer({ error: 'body: { private: true or false }' }, 400);
+  if (desk === null) return asker.house ? notBound() : answer({ error: 'not-found' }, 404);
+  // Whoever may not see the world is told it does not exist.
+  const sight = await sightOf(desk, id, asker, rules);
+  if (!asker.house && !maySee(sight)) return answer({ error: 'not-found' }, 404);
+  const set = () =>
+    ask(
+      log,
+      'setWorldPrivacy',
+      () => desk.setWorldPrivacy(lowercase(asker), asker.house, id, wanted),
+      SHAPES.privacy,
+    );
+  let asked = await set();
+  // The house publishing a world nobody placed: it goes to its owner first (born private).
+  if (asker.house && sight !== null && !sight.placed && asked.ok && 'problems' in asked.value) {
+    const placed = await ask(
+      log,
+      'placeWorld',
+      () => desk.placeWorld(lowercase(asker), true, [id], sight.home.accountId, true),
+      SHAPES.place,
+    );
+    if (placed.ok && !('problems' in placed.value)) asked = await set();
+  }
   if (!asked.ok) return asked.response;
-  return 'problems' in asked.value
-    ? refused(asked.value.problems)
-    : answer({
-        worldId: id,
-        home: asked.value.home,
-        manage: asked.value.manage,
-        url: hosts.has(id) ? `${worldOrigin(hosts.get(id) as string, runtimeEnv())}/` : null,
-      });
+  if ('problems' in asked.value) {
+    const unplaced = asked.value.problems.includes(PLACEMENT_PROBLEMS.unplaced);
+    // Only the house learns that nobody placed it: a hidden world and an invented id answer alike.
+    if (unplaced && !asker.house) return answer({ error: 'not-found' }, 404);
+    return answer({ error: 'refused', problems: asked.value.problems }, unplaced ? 409 : 403);
+  }
+  changed();
+  return answer({ worldId: asked.value.worldId, private: asked.value.private });
 }
 
 /**
@@ -436,6 +545,7 @@ export async function answerRename(
   asker: Asker | null,
   request: Request,
   log: Log = logEvent,
+  exists: WorldExists = async () => true,
 ): Promise<Response> {
   if (asker === null || !asker.house) return forbidden();
   const body = await bodyOf(request);
@@ -445,6 +555,7 @@ export async function answerRename(
     return answer({ error: `body: { worldId: a world id, name: 1 to 80 characters }` }, 400);
   }
   if (desk === null) return notBound();
+  if (!(await exists([read.worldId]))) return answer({ error: 'not-found' }, 404);
   const asked = await ask(
     log,
     'renameWorld',

@@ -1,0 +1,68 @@
+---
+/**
+ * The laboratory's «Missions» room: the list with its calendar of done ones, and one mission open
+ * (`?mision=`). Only an Oracle's session reads anything: the
+ * check is the server's, before the workshop is asked.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { LAB_UI } from '../../i18n/lab';
+import { LAB_MISSIONS_UI } from '../../i18n/lab-misiones';
+import { localeHref } from '../../lib/app-nav';
+import { SESSION_COOKIE, verifySession } from '../../lib/auth/server';
+import { labOrigin } from '../../lib/lab';
+import { readBook } from '../../lib/lab-missions';
+import { readToday } from '../../lib/lab-today';
+import { runtimeEnv } from '../../lib/runtime-env';
+import Vacio from '../piezas/Vacio.astro';
+import LabMarco from './LabMarco.astro';
+import MisionAbierta from './MisionAbierta.astro';
+import MisionesLista from './MisionesLista.astro';
+
+interface Props {
+  locale: SupportedLocale;
+}
+const { locale } = Astro.props;
+const w = LAB_MISSIONS_UI[locale];
+const token = Astro.cookies.get(SESSION_COOKIE)?.value;
+const session = token ? await verifySession(token) : undefined;
+const oracle = session?.valid === true && session.payload.rank === 'oracle';
+const origin = oracle ? labOrigin(runtimeEnv()['LAB_ORIGIN']) : null;
+
+const room = localeHref(locale, '/lap/admin/lab/misiones/');
+const id = Astro.url.searchParams.get('mision');
+const [book, today] =
+  origin === null
+    ? [null, null]
+    : await Promise.all([readBook(origin, fetch), id === null ? readToday(origin, fetch) : null]);
+---
+
+<LabMarco locale={locale} section="misiones">
+  {
+    origin === null ? null : book === null ? (
+      <Vacio
+        kind="unavailable"
+        locale={locale}
+        metric="lab-missions"
+        title={w.unread}
+        action={{ href: room, label: LAB_UI[locale].retry }}
+      />
+    ) : id !== null ? (
+      <MisionAbierta
+        locale={locale}
+        origin={origin}
+        room={room}
+        mission={book.find((entry) => entry.id === id) ?? null}
+        book={book}
+      />
+    ) : (
+      <MisionesLista
+        locale={locale}
+        room={room}
+        workshop={origin}
+        book={book}
+        changes={today?.changes ?? []}
+        validate={(today?.validate ?? []).map((entry) => entry.id)}
+      />
+    )
+  }
+</LabMarco>

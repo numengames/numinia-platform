@@ -1,0 +1,77 @@
+---
+/**
+ * The laboratory's «Test» room: the journal of tests, one test open, what «+» prepares, the comparison
+ * of two models, and what is being recorded or saved right now. Only an Oracle's session reads anything:
+ * the check is the server's, before the workshop is asked. Recording stays in the workshop: the buttons
+ * that start, mark or finish a session lead there.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { LAB_UI } from '../../i18n/lab';
+import { LAB_TEST_UI } from '../../i18n/lab-probar';
+import { SESSION_COOKIE, verifySession } from '../../lib/auth/server';
+import { labOrigin } from '../../lib/lab';
+import { readLive, readPair, readSession, readSessions } from '../../lib/lab-sessions';
+import { runtimeEnv } from '../../lib/runtime-env';
+import Vacio from '../piezas/Vacio.astro';
+import LabMarco from './LabMarco.astro';
+import { roomHref } from './probar-datos';
+import ProbarAhora from './ProbarAhora.astro';
+import ProbarComparar from './ProbarComparar.astro';
+import ProbarDiario from './ProbarDiario.astro';
+import ProbarElegir from './ProbarElegir.astro';
+import ProbarPrueba from './ProbarPrueba.astro';
+
+interface Props {
+  locale: SupportedLocale;
+}
+const { locale } = Astro.props;
+const w = LAB_TEST_UI[locale];
+const lab = LAB_UI[locale];
+const token = Astro.cookies.get(SESSION_COOKIE)?.value;
+const session = token ? await verifySession(token) : undefined;
+const oracle = session?.valid === true && session.payload.rank === 'oracle';
+const origin = oracle ? labOrigin(runtimeEnv()['LAB_ORIGIN']) : null;
+
+const params = Astro.url.searchParams;
+const key = params.get('prueba');
+const see = key === null ? params.get('ver') : 'prueba';
+const pairAt = /^\d$/.test(params.get('par') ?? '') ? Number(params.get('par')) : 0;
+
+const test = origin !== null && key !== null ? await readSession(origin, key, fetch) : null;
+const live = origin !== null && see === null ? await readLive(origin, fetch) : null;
+const pair = origin !== null && see === 'comparar' ? await readPair(origin, pairAt, fetch) : null;
+const diary =
+  origin !== null && live === null && (see === null || see === 'diario' || see === 'empezar')
+    ? await readSessions(origin, fetch)
+    : null;
+---
+
+<LabMarco locale={locale} section="probar">
+  {
+    !oracle ? null : origin === null ? (
+      <p>{lab.none}</p>
+    ) : see === 'prueba' ? (
+      <ProbarPrueba locale={locale} session={test} />
+    ) : see === 'comparar' ? (
+      <ProbarComparar locale={locale} pair={pair} at={pairAt} />
+    ) : live ? (
+      <ProbarAhora locale={locale} live={live} origin={origin} />
+    ) : diary === null ? (
+      <Vacio
+        kind="unavailable"
+        locale={locale}
+        metric="lab-test"
+        title={lab.downTitle}
+        text={lab.downPhrase}
+        action={{ href: roomHref(locale), label: lab.retry }}
+      />
+    ) : see === 'empezar' ? (
+      <ProbarElegir locale={locale} origin={origin} last={diary.sessions[0]} asked={params.get('que')} />
+    ) : (
+      <Fragment>
+        {!diary.complete && <p role="status">{w.partial}</p>}
+        <ProbarDiario locale={locale} origin={origin} sessions={diary.sessions} filters={params.getAll('filter')} />
+      </Fragment>
+    )
+  }
+</LabMarco>

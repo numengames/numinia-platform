@@ -95,20 +95,13 @@ for (const size of [
   test.describe(`Subscribing to Encuentros at ${size.name} px`, () => {
     test.use({ viewport: { width: size.width, height: size.height } });
 
-    test('one main button, the single feeds explained in a fold', async ({ page }) => {
+    test('one button takes every encounter to your calendar', async ({ page }) => {
       await page.goto(`${origin}/es/calendar/`);
       const main = page.locator('[data-metric="calendar-subscribe-live"]');
       await expect(main).toBeVisible();
-      await expect(main).toHaveText(/Suscribirte a todos los encuentros/);
+      await expect(main).toHaveText(/Suscribirme/);
       await expect(main).toHaveAttribute('href', '/calendar-live.ics');
-      const fold = page.locator('[data-subscribe-options]');
-      const old = fold.locator('[data-metric="calendar-subscribe"]');
-      await expect(old).toBeHidden();
-      await fold.locator('summary').click();
-      await expect(old).toBeVisible();
-      await expect(old).toHaveAttribute('href', '/calendar.ics');
-      await expect(fold).toContainText('una comunidad');
-      const box = await fold.boundingBox();
+      const box = await main.boundingBox();
       expect(box?.x ?? 0).toBeGreaterThanOrEqual(0);
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(size.width);
       const overflow = await page.evaluate(

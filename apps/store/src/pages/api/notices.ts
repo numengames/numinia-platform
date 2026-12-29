@@ -18,15 +18,14 @@
 
 import type { APIRoute } from 'astro';
 import { AGORA_PLAZA, isSupportedLocale, type SupportedLocale } from '@numinia/domain';
-import { REGISTER, rituals as ritualsAt } from '../../components/communities/register';
+import { cityEncounters, communityDesk, shownTo } from '../../components/communities/catalogue';
 import { NOTIFICATIONS_UI } from '../../i18n/notifications';
-import { accountsFrom } from '../../lib/accounts-source';
 import { SESSION_COOKIE } from '../../lib/auth/server';
 import { sessionAsker } from '../../lib/auth/session-wallet';
 import { communityOfAccount } from '../../lib/community-accounts';
 import { encounterNotices, fixtureNotices, sortNotices } from '../../lib/notices';
 import { gatherNotices, presentNotices, type NoticePorts } from '../../lib/notices-source';
-import { allRituals, isTillRitualId, tillRituals } from '../../lib/rituals-till';
+import { isTillRitualId } from '../../lib/rituals-till';
 import { rsvpsFrom } from '../../lib/rsvp-source';
 import { runtimeBinding } from '../../lib/runtime-env';
 import { logEvent } from '../../lib/telemetry';
@@ -55,16 +54,15 @@ export const GET: APIRoute = async ({ cookies, url }) => {
   const since = url.searchParams.get('since');
   const now = new Date();
   const binding = runtimeBinding('TILL_ACCOUNTS');
-  const desk = accountsFrom({ binding, dataSource: process.env.DATA_SOURCE });
+  const desk = communityDesk();
+  // Only the communities public now, naming only the worlds this person may see.
+  const read = await shownTo(cookies.get(SESSION_COOKIE)?.value, desk);
+  if (!read.ok) return read.response;
+  const { communities } = read;
   const rsvps = rsvpsFrom({ binding, dataSource: process.env.DATA_SOURCE });
   const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
   // The files and the till's rows, as every list shows them (cut M); the till not there leaves the files.
-  const rituals = allRituals(
-    ritualsAt(now),
-    await tillRituals(desk, null, true),
-    REGISTER,
-    now.getTime(),
-  );
+  const { events: rituals } = await cityEncounters(desk, communities, true, now.getTime());
   if (process.env.DATA_SOURCE === 'fixture') {
     const mine = rsvps === null ? null : await rsvps.myRsvps(asker.wallet.toLowerCase());
     const tillIds =
@@ -75,8 +73,8 @@ export const GET: APIRoute = async ({ cookies, url }) => {
         ? mine.ritualIds.filter((id): id is string => typeof id === 'string' && isTillRitualId(id))
         : [];
     const notices = sortNotices([
-      ...fixtureNotices(locale, now, words, REGISTER),
-      ...encounterNotices(tillIds, { rituals, communities: REGISTER, commons, locale, now, words }),
+      ...fixtureNotices(locale, now, words, communities),
+      ...encounterNotices(tillIds, { rituals, communities, commons, locale, now, words }),
     ]);
     return new Response(JSON.stringify(presentNotices(notices, since, now, locale)), {
       headers: HEADERS,
@@ -91,9 +89,9 @@ export const GET: APIRoute = async ({ cookies, url }) => {
     inside: () => fetch(new URL('/api/live', url.origin)).then((response) => response.json()),
   };
   const register = {
-    communities: REGISTER,
+    communities,
     rituals,
-    accountToCommunity: await communityOfAccount(REGISTER),
+    accountToCommunity: await communityOfAccount(communities),
     commons,
   };
   const notices = await gatherNotices(ports, asker, register, locale, words, now, logEvent);

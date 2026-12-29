@@ -6,10 +6,16 @@
  */
 import CommunityWorldsPage from '../../../components/communities/CommunityWorldsPage.astro';
 import { loadCommunityWorlds } from '../../../components/communities/community-worlds-load';
+import { SESSION_COOKIE } from '../../../lib/auth/server';
+import { sessionAsker } from '../../../lib/auth/session-wallet';
 
 export const prerender = false;
 
-const loaded = await loadCommunityWorlds(Astro.params.id, 'en');
+const loaded = await loadCommunityWorlds(
+  Astro.params.id,
+  'en',
+  await sessionAsker(Astro.cookies.get(SESSION_COOKIE)?.value),
+);
 if (loaded.status === 404) {
   return new Response(null, { status: 404 });
 }

@@ -157,9 +157,11 @@ export function boundAccounts(binding: unknown): AccountDesk | null {
         ? stub.citizens(wallet, house, query, cursor)
         : absent('citizens'),
     // «Mundos ↔ organizaciones»: optional too. Without them the world routes say 503.
-    placeWorld: (wallet, house, worldIds, accountId) =>
+    placeWorld: (wallet, house, worldIds, accountId, asPrivate) =>
       typeof desk.placeWorld === 'function'
-        ? stub.placeWorld(wallet, house, worldIds, accountId)
+        ? asPrivate === undefined
+          ? stub.placeWorld(wallet, house, worldIds, accountId)
+          : stub.placeWorld(wallet, house, worldIds, accountId, asPrivate)
         : absent('placeWorld'),
     placements: (wallet, house) =>
       typeof desk.placements === 'function' ? stub.placements(wallet, house) : absent('placements'),
@@ -169,6 +171,11 @@ export function boundAccounts(binding: unknown): AccountDesk | null {
         : absent('worldsOf'),
     homeOf: (worldId, wallet, house) =>
       typeof desk.homeOf === 'function' ? stub.homeOf(worldId, wallet, house) : absent('homeOf'),
+    // A private world (2026-12-16): optional; a till without it makes the route say 503.
+    setWorldPrivacy: (wallet, house, worldId, isPrivate) =>
+      typeof desk.setWorldPrivacy === 'function'
+        ? stub.setWorldPrivacy(wallet, house, worldId, isPrivate)
+        : absent('setWorldPrivacy'),
     // Card t_a856c570 (2026-10-18): optional too. Without them the rename routes say 503.
     renameWorld: (wallet, house, worldId, name) =>
       typeof desk.renameWorld === 'function'
@@ -176,6 +183,8 @@ export function boundAccounts(binding: unknown): AccountDesk | null {
         : absent('renameWorld'),
     worldNames: (wallet, house) =>
       typeof desk.worldNames === 'function' ? stub.worldNames(wallet, house) : absent('worldNames'),
+    givenNames: () =>
+      typeof desk.givenNames === 'function' ? stub.givenNames() : absent('givenNames'),
     // «Una comunidad ES una organización»: optional too. Without it the community route says 503.
     ensureCommunityTeam: (wallet, house, communityId, name) =>
       typeof desk.ensureCommunityTeam === 'function'

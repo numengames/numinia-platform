@@ -68,7 +68,7 @@ const ayuda = (d: Dato): string | undefined => (d.etiqueta ? nombreDato(d) : und
   <div class="bj-giro">
     <div class="bj-interior" data-bj-interior>
       <article class="bj-cara bj-anverso" data-bj-lado="anverso" aria-label={deckSay(say.front, { name: c.nombre })}>
-        <RibeteCarta uid={`${c.id}-a`} />
+        <RibeteCarta uid={c.id} />
         <header class="bj-cab">
           <button type="button" class="bj-nombre" data-cat-abrir={c.abre} aria-label={deckSay(say.open, { name: c.nombre })} data-metric={openMetric}><span lang={c.lengua}>{c.nombre}</span></button>
           <span class="bj-tipo" role="img" aria-label={deckSay(say.type, { kind: c.tipo })} data-bj-ayuda={deckSay(say.type, { kind: c.tipo })} tabindex="0"><Icon name={c.icono} size={18} /></span>
@@ -114,13 +114,13 @@ const ayuda = (d: Dato): string | undefined => (d.etiqueta ? nombreDato(d) : und
         </footer>
         {
           ESQUINAS.map((e) => (
-            <button type="button" class={`bj-rem bj-rem-${e}`} data-bj-girar data-metric={turnMetric} data-bj-esquina={e} aria-label={say.turn} title={say.turn} tabindex={e === 'sd' ? 0 : -1} aria-hidden={e === 'sd' ? undefined : 'true'} />
+            <button type="button" class={`bj-rem bj-rem-${e}`} data-bj-girar data-metric={turnMetric} data-bj-esquina={e} aria-label={e === 'sd' ? say.turn : undefined} title={say.turn} tabindex={e === 'sd' ? 0 : -1} aria-hidden={e === 'sd' ? undefined : 'true'} />
           ))
         }
       </article>
 
       <article class="bj-cara bj-reverso" data-bj-lado="reverso" aria-label={deckSay(say.back, { name: c.nombre })} inert>
-        <RibeteCarta uid={`${c.id}-r`} />
+        <RibeteCarta uid={c.id} drawn />
         <h3 class="bj-cab bj-cab-rev"><button type="button" class="bj-nombre" data-cat-abrir={c.abre} aria-label={deckSay(say.openFrom, { title: c.reverso.titulo, name: c.nombre })} data-metric={openMetric}><span>{c.reverso.titulo}</span></button></h3>
         <div class="bj-arte">
           <Fragment set:html={art(c.reverso.arte)} />
@@ -153,7 +153,7 @@ const ayuda = (d: Dato): string | undefined => (d.etiqueta ? nombreDato(d) : und
         </dl>
         {
           ESQUINAS.map((e) => (
-            <button type="button" class={`bj-rem bj-rem-${e}`} data-bj-girar data-metric={turnMetric} data-bj-esquina={e} aria-label={say.turnBack} title={say.turnBack} tabindex={e === 'sd' ? 0 : -1} aria-hidden={e === 'sd' ? undefined : 'true'} />
+            <button type="button" class={`bj-rem bj-rem-${e}`} data-bj-girar data-metric={turnMetric} data-bj-esquina={e} aria-label={e === 'sd' ? say.turnBack : undefined} title={say.turnBack} tabindex={e === 'sd' ? 0 : -1} aria-hidden={e === 'sd' ? undefined : 'true'} />
           ))
         }
       </article>

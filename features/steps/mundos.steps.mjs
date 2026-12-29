@@ -214,11 +214,50 @@ When('anyone opens the page of the world', async function () {
   this.api = this.reply;
 });
 
+/** The house's switch: only the community's people see a private world. */
+async function setPrivate(world, value) {
+  const worldId = await unplacedWorld(world);
+  await ask(world, 'Oracle', `/api/mundos/${worldId}/privacy`, post({ private: value }));
+  assert.equal(world.reply.status, 200, world.reply.text);
+  assert.equal(world.reply.json.private, value);
+}
+
+When('the house publishes the world', async function () {
+  await setPrivate(this, false);
+});
+
+When('the house makes the world private', async function () {
+  await setPrivate(this, true);
+});
+
+Then('the world does not exist for them', async function () {
+  const worldId = await unplacedWorld(this);
+  const invented = 'no-such-world-anywhere';
+  assert.equal(this.page.status, 404);
+  assert.equal(this.api.status, 404);
+  // The 404 page repeats the address it was asked for, so the two are compared without it.
+  const without = (text, id) => text.replaceAll(id, '');
+  await ask(this, null, `/es/mundos/${invented}/`);
+  assert.equal(this.reply.status, 404);
+  assert.equal(without(this.page.text, worldId), without(this.reply.text, invented));
+  await ask(this, null, `/api/mundos/${invented}`);
+  assert.equal(this.reply.status, 404);
+  assert.equal(this.api.text, this.reply.text);
+});
+
+Then('the world is not opened for them', function () {
+  assert.equal(this.entered.status, 404);
+  assert.equal(this.entered.json.url, undefined);
+});
+
 Then('the page names the world and says it belongs to {string}', async function (name) {
   const worldId = await unplacedWorld(this);
   assert.equal(this.page.status, 200);
-  assert.ok(this.page.text.includes('data-world-id'), 'the page has no world heading');
-  assert.ok(this.page.text.includes(worldId), 'the page does not name the world');
+  assert.match(this.page.text, /<h1\b[^>]*>\s*[^<\s]/, 'the page has no world heading');
+  assert.ok(
+    this.page.text.includes(`data-world-page="${worldId}"`),
+    'the page is not the record of the world',
+  );
   assert.equal(this.api.status, 200);
   assert.equal(this.api.json.home.accountName, name);
 });
@@ -347,9 +386,17 @@ const CUT_METRICS = [
   'panel-venue-open',
   'panel-venue-enter',
   'panel-venues-retry',
-  'world-enter',
-  'world-page-retry',
-  'world-page-home',
+  'worlds-assign-person-search',
+  'worlds-assign-person-pick',
+  'worlds-card-enter',
+  'world-power',
+  'world-edit-name',
+  'world-edit-access',
+  'world-edit-owner',
+  'world-edit-version',
+  'world-edit-more',
+  'world-edit-save',
+  'world-edit-cancel',
 ];
 
 Then('every control of the cut carries a registered data-metric', async function () {
@@ -364,6 +411,8 @@ Then('every control of the cut carries a registered data-metric', async function
       'components/lap/admin/WorldsPanel.tsx',
       'components/panel/PanelSedes.tsx',
       'components/mundos/WorldView.tsx',
+      'components/mundos/WorldPage.astro',
+      'components/mundos/WorldCartaV1.astro',
     ].map((file) => readFile(path.join(storeRoot, 'src', file), 'utf8')),
   );
   const code = sources.join('\n');
@@ -374,7 +423,7 @@ Then('every control of the cut carries a registered data-metric', async function
   }
   // And no control of these screens carries a metric that is not in the list above.
   for (const match of code.matchAll(
-    /data-metric="((?:worlds-(?:select|assign|page)|panel-venue|world-page)[a-z-]*)"/g,
+    /data-metric="((?:worlds-(?:select|assign|page)|panel-venue|world-page|world-edit)[a-z-]*)"/g,
   )) {
     assert.ok(CUT_METRICS.includes(match[1]), `${match[1]} is not in the cut's register`);
   }

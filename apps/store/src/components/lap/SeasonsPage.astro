@@ -1,403 +1,272 @@
 ---
 /**
- * The video game (the Oracle, 2026-12-04: «no parece un videojuego… tener los
- * ocho círculos… si los clicas te metes en el umbral»): a title screen on the
- * Veil's night — the season's name, one line, «Jugar» and what you carry —
- * and on it the eight doors as a map, eight circles on a winding road. Each
- * circle opens the door's own page, drawn like a world's
- * (./AdventurePage.astro). Below, the pass (Season I only).
+ * «Adventures», /lap/seasons/ in five locales: every adventure that exists in
+ * one list, the season being a filter. The page renders the newcomer's view;
+ * the script asks /api/seasons/progress what this wallet has crossed and
+ * redraws progress, «first this one» and the pass. The gated door's address is
+ * never in this HTML.
  *
- * Every season is a tab, Session Zero first (it is the entrance: four
- * thresholds, any order, no pass) and Season I second. Both panels are in the
- * HTML; the script shows the one the address names (?season=season-000 or
- * #season-000, so a tab can be linked) and, without a script, both are shown
- * one after the other. A threshold with no address yet says «In preparation»:
- * the address goes in SESSION_ZERO_WORLD_URLS (packages/domain).
- *
- * What a wallet has crossed is read from what it HOLDS (each door's free
- * reward, the pass token) by /api/seasons/progress; this page renders the
- * newcomer's view and the script redraws it for the signed-in wallet. The
- * gated door's address is never in this HTML: the API hands it to pass
- * holders only, on the door's own page.
- *
- * Price and payment link come from the archive record OPS-016 (STD-033
- * PAY-003). The pass is on sale only when its link can really take money:
- * while it is a processor TEST link the card shows one honest line and no
- * price, no button, no consent tick — nobody is offered a price they cannot
- * pay. Buying, when it is on sale, is one button on this page — no cart.
- * Before it, the separate withdrawal acknowledgement EU consumer law asks
- * for immediate digital content (CRD art. 16(m); CPC key principles on
- * in-game purchases).
+ * The pass sits under the list when the list is narrowed to Season I. Price
+ * and payment link come from the archive record OPS-016 (STD-033 PAY-003); it
+ * sells only when its link can really take money, after the withdrawal
+ * acknowledgement (CRD art. 16(m)). Otherwise its button is drawn off.
  */
-import type { SupportedLocale } from '@numinia/domain';
-import { SEASONS, seasonMinutes, type Adventure } from '@numinia/domain';
+import { SEASONS, rewardOn, type Adventure, type SupportedLocale } from '@numinia/domain';
+import { AVENTURAS_UI } from '../../i18n/aventuras';
 import { LAP_UI } from '../../i18n/lap';
+import BaseLayout from '../../layouts/BaseLayout.astro';
 import { localeHref } from '../../lib/app-nav';
 import { doorPath, doorsInOrder, isPreparing, playDoor, viewOfDoor } from '../../lib/adventure-page';
 import { formatEur, loadSeasonPass, onSale } from '../../lib/season-pass';
 import { doorStates, NOBODY } from '../../lib/season-progress';
-import { seasonTabHref } from '../../lib/season-tabs';
 import Icon from '../chrome/Icon.astro';
-import LapBoard from './LapBoard.astro';
-import LapShell from './LapShell.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import { headSections } from '../encuentros/encounters-head';
+import Filas from '../piezas/Filas.astro';
+import Proximamente from '../piezas/Proximamente.astro';
+import type { Column, ListItem } from '../piezas/tipos';
 
 interface Props {
   locale: SupportedLocale;
 }
 
 const { locale } = Astro.props;
-const t = LAP_UI[locale];
-const s = t.season;
-const b = t.board;
-const z = b.zero;
+const w = AVENTURAS_UI[locale];
+const s = LAP_UI[locale].season;
+const b = LAP_UI[locale].board;
 const pass = loadSeasonPass();
 const payable = onSale(pass);
-const intl = locale === 'pt-br' ? 'pt-BR' : locale;
-const price = formatEur(pass.priceEur, intl);
-// A door's card (and «play», which follows the door it opens) goes to its world's page when it has one.
+const price = formatEur(pass.priceEur, locale === 'pt-br' ? 'pt-BR' : locale);
 const cardHref = (door: Adventure): string => localeHref(locale, doorPath(door));
-const seasonsHref = localeHref(locale, '/lap/seasons/');
-const tabLabel = (id: string): string => (SEASONS[0]?.id === id ? z.tabZero : z.tabOne);
+const seasonName = (hasPass: boolean): string => (hasPass ? b.zero.tabOne : b.zero.tabZero);
+const statusWord = (view: string): string =>
+  view === 'preparing' ? b.zero.adventure.soon : view === 'locked' ? w.withPass : w.open;
 
-/* One panel per season. The road is N stops across, one high and one low, in
-   a 800 × 150 box the map stretches to its width (the circles sit on the
-   same points). */
-const STOP_Y = [42, 108];
-const panels = SEASONS.map((season, index) => {
-  const doors = doorsInOrder(season);
+const columns: Column[] = [
+  { key: 'name', label: w.one, alphabetical: true },
+  { key: 'season', label: w.season, numeric: true },
+  { key: 'minutes', label: w.duration, numeric: true },
+  { key: 'reward', label: w.reward },
+  { key: 'progress', label: w.progress },
+];
+
+const doors = SEASONS.flatMap((season, at) => {
   const states = doorStates(season, NOBODY);
-  const total = doors.length;
-  const entrance = !season.hasPass;
-  const first = playDoor(doors, states);
-  const stride = 800 / total;
-  const copy = {
-    tagline: entrance ? z.tagline : b.tagline,
-    units: entrance ? `${total} ${z.units}` : `${total} ${s.doors.toLowerCase()}`,
-    play: entrance ? z.play : b.play,
-    playFrom: entrance ? z.playFrom : b.playFrom,
-    mapLabel: entrance ? z.mapLabel : b.mapLabel,
-    mapHint: entrance ? z.mapHint : b.mapHint,
-    progress: entrance ? z.progress : s.progress,
-  };
+  return doorsInOrder(season).map((door, i) => ({ season, at, door, view: viewOfDoor(door, states[i] ?? 'current') }));
+});
+const items: ListItem[] = doors.map(({ season, at, door, view }) => {
+  // A season with a pass is won one object at a time; Session Zero gives its two seals.
+  const free = rewardOn(door, 'free')?.name[locale] ?? '—';
+  const reward = season.hasPass ? free : door.rewards.map((each) => each.name[locale]).join(', ');
+  const minutes = `${door.durationMinutes} min`;
+  const name = seasonName(season.hasPass);
   return {
-    season,
-    index,
-    entrance,
-    doors,
-    states,
-    total,
-    first,
-    copy,
-    stops: doors.map((_, i) => ({ x: (i + 0.5) * stride, y: STOP_Y[i % 2] as number })),
-    fromText: (order: number, name: string): string =>
-      copy.playFrom.replace('{i}', String(order)).replace('{name}', name),
+    id: door.id,
+    name: door.name[locale],
+    href: cardHref(door),
+    kind: w.one,
+    icon: 'compass',
+    text: door.description[locale],
+    top: [
+      { icono: 'hourglass', etiqueta: w.duration, valor: minutes },
+      { icono: 'package', etiqueta: w.reward, valor: season.hasPass ? free : String(door.rewards.length) },
+    ],
+    bottom: [
+      { icono: 'calendar-blank', etiqueta: w.season, valor: door.requiresPass ? `${name} · ${w.withPass}` : name },
+      { icono: 'check', etiqueta: w.progress, valor: statusWord(view) },
+    ],
+    cells: {
+      season: { text: name, sort: at * 100 + door.order },
+      minutes: { text: minutes, sort: door.durationMinutes },
+      reward,
+      progress: statusWord(view),
+    },
+    filters: [season.id, door.requiresPass ? 'pass-access' : 'open-access'],
   };
 });
-const [entrancePanel] = panels;
-const titleOf = entrancePanel ? entrancePanel.season.name[locale] : '';
-const descriptionOf = entrancePanel ? entrancePanel.season.description[locale] : '';
-const tabIds = JSON.stringify(panels.map((panel) => panel.season.id));
+
+const groups = [
+  { label: w.season, options: SEASONS.map((season) => ({ id: season.id, label: seasonName(season.hasPass) })) },
+  { label: w.access, options: [{ id: 'open-access', label: w.open }, { id: 'pass-access', label: w.withPass }] },
+  { label: w.yours, session: true, options: [{ id: 'todo', label: w.todo }, { id: 'done', label: w.done }, { id: 'blocked', label: w.blocked }] },
+];
+
+const entrance = SEASONS[0];
+const first = entrance ? playDoor(doorsInOrder(entrance), doorStates(entrance, NOBODY)) : null;
+const orb = first ? [{ id: 'play', name: `${w.start}: ${first.name[locale]}`, href: cardHref(first), seed: first.id }] : [];
+const sections = [
+  ...headSections(locale),
+  { id: 'videogame', name: w.title, href: localeHref(locale, '/lap/seasons/'), icon: 'planet' as const },
+];
+const playable = doors.map(({ season, door }) => ({
+  id: door.id,
+  season: season.id,
+  name: door.name[locale],
+  href: cardHref(door),
+  preparing: isPreparing(door),
+}));
+const words = { soon: b.zero.adventure.soon, open: w.open, withPass: w.withPass, todo: w.todo, done: w.done, before: w.before, resume: w.resume };
 ---
 
-<LapShell
-  locale={locale}
-  current="seasons"
-  title={`${titleOf} — LAP — Numinia`}
-  description={descriptionOf}
->
-  <noscript>
-    <style is:global>
-      [data-lap-seasons] .temporada {
-        display: block !important;
-      }
-    </style>
-  </noscript>
-  <article data-lap-seasons data-season-ids={tabIds}>
-    <nav class="pestanas" aria-label={z.tabsLabel} data-season-tabs>
-      {
-        panels.map((panel) => (
-          <a
-            class="pestana"
-            href={seasonTabHref(seasonsHref, panel.season.id)}
-            data-season-tab={panel.season.id}
-            data-metric="season-tab"
-            aria-current={panel.index === 0 ? 'true' : undefined}
-          >
-            {tabLabel(panel.season.id)}
-          </a>
-        ))
-      }
-    </nav>
+<BaseLayout locale={locale} title={`${w.title} — Numinia`} description={w.phrase}>
+  <article data-lap-seasons data-doors={JSON.stringify(playable)} data-words={JSON.stringify(words)}>
+    <SectionHeader locale={locale} sections={sections} current="videogame" title={w.title} phrase={w.phrase}
+      items={orb} orbLabel={w.start} orbOpen={w.start} metric="adventures-head">
+      {orb.length > 0 && <span slot="orb" data-orb-words aria-hidden="true">{w.start}</span>}
+      <ListToolbar slot="toolbar" listId="adventures" locale={locale} metric="adventures" columns={columns}
+        views={['grid', 'list']} groups={groups}
+        search={{ id: 'q', label: w.search, placeholder: w.search, selector: '[data-col]' }} />
+    </SectionHeader>
+    <Filas listId="adventures" locale={locale} metric="adventures" columns={columns} items={items}
+      empty={{ text: w.none, action: { href: localeHref(locale, '/mundos/'), label: w.seeWorlds } }} />
 
-    {
-      panels.map((panel) => (
-        <div
-          class="temporada"
-          id={panel.season.id}
-          data-season-panel={panel.season.id}
-          data-pass="false"
-          data-progress-template={panel.copy.progress}
-          data-total={panel.total}
-          data-label-pass={s.passActive}
-          data-label-nopass={s.noPass}
-          data-words={JSON.stringify({ from: panel.copy.playFrom })}
-        >
-          <section class="pantalla" aria-labelledby={`${panel.season.id}-titulo`}>
-            <div class="cielo" aria-hidden="true" />
-            <div class="titulo">
-              <p class="etiqueta mono">{b.eyebrow}</p>
-              {panel.index === 0 ? (
-                <h1 id={`${panel.season.id}-titulo`} data-game-title>
-                  {panel.season.name[locale]}
-                </h1>
-              ) : (
-                <h2 id={`${panel.season.id}-titulo`} data-game-title aria-level="2">
-                  {panel.season.name[locale]}
-                </h2>
-              )}
-              <p class="lema">{panel.copy.tagline}</p>
-              <p class="hud mono">
-                <span>{panel.copy.units}</span>
-                <span>{seasonMinutes(panel.season)} min</span>
-                {panel.entrance ? (
-                  panel.season.adventures.some((room) => room.worldUrl === null) ? (
-                    <span data-season-status>{z.status}</span>
-                  ) : null
-                ) : (
-                  <>
-                    <span data-progress>
-                      {s.progress.replace('{n}', '0').replace('{t}', String(panel.total))}
-                    </span>
-                    <span data-pass-label>{s.noPass}</span>
-                  </>
-                )}
-              </p>
-              {panel.first && (
-                <div class="arranque">
-                  <a
-                    class="btn btn-primario btn-grande jugar"
-                    href={cardHref(panel.first)}
-                    data-play
-                    data-metric="season-play"
-                  >
-                    <Icon name="play" size={20} />
-                    {panel.copy.play}
-                  </a>
-                  <p class="mono desde" data-play-from>
-                    {panel.fromText(panel.first.order, panel.first.name[locale])}
-                  </p>
-                </div>
-              )}
-            </div>
+    {/* Each door as the page draws it: read by the script and the pages' tests. */}
+    <ul hidden>
+      {doors.map(({ door, view }) => (
+        <li data-door={door.id} data-state={view} data-preparing={isPreparing(door) ? '' : undefined}></li>
+      ))}
+    </ul>
 
-            {/* The doors as a map: a circle per door on a winding road. */}
-            <nav class="pista" aria-label={panel.copy.mapLabel} data-season-map>
-              <div class:list={['mapa', panel.total <= 4 && 'ancho']} style={`--paradas: ${panel.total}`}>
-                <svg class="camino" viewBox="0 0 800 150" preserveAspectRatio="none" aria-hidden="true">
-                  {panel.stops.slice(1).map((stop, i) => (
-                    <line
-                      x1={panel.stops[i]?.x}
-                      y1={panel.stops[i]?.y}
-                      x2={stop.x}
-                      y2={stop.y}
-                      data-road={panel.doors[i]?.id}
-                      vector-effect="non-scaling-stroke"
-                    />
-                  ))}
-                </svg>
-                <ol class="paradas">
-                  {panel.doors.map((door, i) => (
-                    <li
-                      class:list={['parada', i % 2 === 0 ? 'alta' : 'baja']}
-                      data-door={door.id}
-                      data-state={viewOfDoor(door, panel.states[i] ?? 'current')}
-                      data-preparing={isPreparing(door) ? '' : undefined}
-                    >
-                      <a href={cardHref(door)} data-metric="season-door-open">
-                        <span class="medalla">
-                          <span class="n mono">{door.order}</span>
-                          <span class="hecho" aria-hidden="true">
-                            <Icon name="check" size={22} />
-                          </span>
-                          <span class="cerrado" aria-hidden="true">
-                            <Icon name="lock-key" size={20} />
-                          </span>
-                        </span>
-                        <span class="nombre claro">{door.name[locale]}</span>
-                        <span class="nombre velado">{s.fog}</span>
-                        <span class="meta mono">
-                          {door.durationMinutes} min
-                          <span class="pase"> · {s.locked}</span>
-                          <span class="pronto"> · {z.status}</span>
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </nav>
-            <p class="mono pie-mapa">
-              <span>{panel.copy.mapHint}</span>
-              {!panel.entrance && <span data-signin-hint>{s.signIn}</span>}
-            </p>
-          </section>
-
-          {panel.entrance ? (
-            <section class="cero" aria-labelledby="cero-titulo">
-              <p class="etiqueta">{b.zeroLabel}</p>
-              <h2 id="cero-titulo">{b.zeroTitle}</h2>
-              <p class="intro">{b.zeroText}</p>
-              <LapBoard locale={locale} />
-            </section>
+    <section class="pase tarjeta" data-season-pass data-on-sale={payable ? 'true' : 'false'} hidden aria-labelledby="pase-t">
+      <span class="sello" aria-hidden="true"><Icon name="lock-key" size={28} /></span>
+      <div>
+        <h2 id="pase-t">{s.passTitle}</h2>
+        <p class="precio">{payable ? price : '—'}{payable && <small> {s.vatIncluded}</small>}</p>
+        <p>{w.passText}</p>
+      </div>
+      <div class="pago">
+        <div data-buy>
+          {payable ? (
+            <>
+              <label class="desiste">
+                <input type="checkbox" data-withdrawal data-metric="season-pass-withdrawal" />
+                <span>{s.withdrawal}</span>
+              </label>
+              <a class="btn btn-primario" href={pass.link} target="_blank" rel="noopener noreferrer" aria-disabled="true" data-buy-link data-metric="season-pass-buy">
+                {s.buy} · {price}
+              </a>
+            </>
           ) : (
             <>
-              <p class="atras">
-                {z.back}{' '}
-                <a href={seasonTabHref(seasonsHref, SEASONS[0]?.id ?? '')} data-season-tab={SEASONS[0]?.id} data-metric="season-tab">
-                  {z.backLink}
-                </a>
-              </p>
-
-              <section class="compra tarjeta" data-season-pass data-on-sale={payable ? 'true' : 'false'}>
-                <div class="oferta">
-                  <p class="etiqueta">{s.passTitle}</p>
-                  {payable && (
-                    <>
-                      <p class="precio">{price}</p>
-                      <p class="letra">{s.vatIncluded}</p>
-                    </>
-                  )}
-                  <p class="desc">{s.passGives}</p>
-                </div>
-                <div class="pago">
-                  <div data-buy>
-                    {payable ? (
-                      <>
-                        <label class="desiste">
-                          <input type="checkbox" data-withdrawal />
-                          <span>{s.withdrawal}</span>
-                        </label>
-                        <a
-                          class="btn btn-primario"
-                          href={pass.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-disabled="true"
-                          data-buy-link
-                          data-metric="season-pass-buy"
-                        >
-                          {s.buy} · {price}
-                        </a>
-                      </>
-                    ) : (
-                      /* Not on sale: one honest line. No price nobody can pay, no
-                         button that leads to a test checkout, no consent to tick. */
-                      <p class="nota" role="note" data-not-for-sale>
-                        {s.notForSale}
-                      </p>
-                    )}
-                  </div>
-                  <p class="activo" data-pass-active hidden>
-                    ✓ {s.passActive}
-                  </p>
-                </div>
-              </section>
+              <p role="note" data-not-for-sale>{s.notForSale}</p>
+              <Proximamente locale={locale} metric="season-pass-get">{w.get}</Proximamente>
             </>
           )}
         </div>
-      ))
-    }
+        <p data-pass-active hidden>✓ {s.passActive}</p>
+      </div>
+    </section>
+    <template data-lock><Icon name="lock-key" size={14} /></template>
   </article>
-</LapShell>
+</BaseLayout>
 
 <script>
-  import { tecleo } from '../../scripts/tecleo';
-  import { activeSeasonId, seasonTabHref } from '../../lib/season-tabs';
+  import { refreshList } from '../piezas/lista-cliente';
 
   interface Progress {
     signedIn: boolean;
     hasPass: boolean;
-    held: string[];
     doors: { id: string; state: string }[];
-    gated: Record<string, string>;
+  }
+  interface Door {
+    id: string;
+    season: string;
+    name: string;
+    href: string;
+    preparing: boolean;
   }
 
-  const page = document.querySelector<HTMLElement>('[data-lap-seasons]');
-  const panels = [...document.querySelectorAll<HTMLElement>('[data-season-panel]')];
-  const tabs = [...document.querySelectorAll<HTMLAnchorElement>('[data-season-tab]')];
-  const ids = JSON.parse(page?.dataset.seasonIds ?? '[]') as string[];
+  const root = document.querySelector<HTMLElement>('[data-lap-seasons]');
+  const list = document.getElementById('adventures');
+  const doors = JSON.parse(root?.dataset['doors'] ?? '[]') as Door[];
+  const words = JSON.parse(root?.dataset['words'] ?? '{}') as Record<string, string>;
 
-  // Tabs: the address names the season; the others wait, hidden. Titles type themselves once, when first shown.
-  const typed = new Set<string>();
-  function show(id: string): void {
-    if (!page) return;
-    page.dataset.tabsReady = '';
-    for (const panel of panels) {
-      panel.hidden = panel.dataset.seasonPanel !== id;
-      // Only one title is the page's heading at a time: the one on screen.
-      panel.querySelector('[data-game-title]')?.setAttribute('aria-level', panel.hidden ? '2' : '1');
+  // Old links named the season with ?season= or a hash: they land on the filter.
+  const old = new URLSearchParams(location.search).get('season') ?? location.hash.slice(1);
+  if (doors.some((door) => door.season === old)) location.replace(`${location.pathname}?filter=${old}`);
+
+  // The pass shows when the list is narrowed to the season that has one.
+  const pass = document.querySelector<HTMLElement>('[data-season-pass]');
+  const ticked = (id: string): boolean =>
+    document.querySelector<HTMLInputElement>(`#adventures-filters input[value="${id}"]`)?.checked === true;
+  const showPass = (): void => {
+    if (pass) pass.hidden = !(ticked('season-001') && !ticked('season-000'));
+  };
+  list?.addEventListener('list:render', showPass);
+  window.addEventListener('load', showPass);
+
+  function say(id: string, text: string, locked: boolean): void {
+    const item = list?.querySelector<HTMLElement>(`:scope > [data-id="${id}"]`);
+    if (!item) return;
+    const cell = item.querySelector<HTMLElement>('[data-col="progress"]');
+    if (cell) cell.textContent = text;
+    item.setAttribute('data-sort-progress', text);
+    const fact = item.querySelectorAll<HTMLElement>('.bj-anverso .bj-pie > .bj-dato')[1];
+    if (fact) {
+      const value = fact.querySelector('b');
+      if (value) value.textContent = text;
+      fact.setAttribute('aria-label', text);
+      fact.dataset['bjAyuda'] = text;
     }
-    for (const tab of document.querySelectorAll<HTMLElement>('.pestana')) {
-      if (tab.dataset.seasonTab === id) tab.setAttribute('aria-current', 'true');
-      else tab.removeAttribute('aria-current');
+    const art = item.querySelector('.bj-anverso .bj-arte');
+    art?.querySelector('.pz-marca')?.remove();
+    const lock = document.querySelector<HTMLTemplateElement>('[data-lock]');
+    if (locked && art && lock) {
+      const mark = document.createElement('span');
+      mark.className = 'pz-marca';
+      mark.append(lock.content.cloneNode(true), ` ${text}`);
+      art.append(mark);
     }
-    if (typed.has(id)) return;
-    typed.add(id);
-    const title = panels.find((panel) => panel.dataset.seasonPanel === id)?.querySelector<HTMLElement>('[data-game-title]');
-    if (title) tecleo(title);
   }
-  show(activeSeasonId(location.search, location.hash, ids));
-  for (const tab of tabs) {
-    tab.addEventListener('click', (event) => {
-      const id = tab.dataset.seasonTab;
-      if (!id || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-      event.preventDefault();
-      history.pushState(null, '', seasonTabHref(location.pathname, id));
-      show(id);
+
+  function draw(all: Progress[]): void {
+    const signedIn = all.some((progress) => progress.signedIn);
+    const hasPass = all.some((progress) => progress.hasPass);
+    const states = new Map(all.flatMap((progress) => progress.doors.map((door) => [door.id, door.state] as const)));
+    let resume: Door | undefined;
+    let crossed = false;
+    doors.forEach((door, at) => {
+      const state = states.get(door.id);
+      if (!state) return;
+      const before = doors[at - 1];
+      let text = state === 'locked' ? words['withPass'] : door.preparing ? words['soon'] : signedIn ? words['todo'] : words['open'];
+      let extra = signedIn && !door.preparing && state === 'current' ? 'todo' : '';
+      if (state === 'done') {
+        crossed = true;
+        text = words['done'];
+        extra = 'done';
+      }
+      // «First this one» only comes from the wallet's own progress.
+      const blocked = state === 'fog' && before !== undefined && before.season === door.season;
+      if (blocked) {
+        text = (words['before'] ?? '').replace('{name}', before.name);
+        extra = 'blocked';
+      }
+      say(door.id, text ?? '', blocked);
+      if (!resume && state === 'current' && !door.preparing) resume = door;
+      const item = list?.querySelector<HTMLElement>(`:scope > [data-id="${door.id}"]`);
+      if (item) {
+        const kept = (item.dataset['filters'] ?? '').split(' ').filter((id) => !['todo', 'done', 'blocked'].includes(id));
+        item.dataset['filters'] = [...kept, extra].filter(Boolean).join(' ');
+      }
+      document.querySelector(`[data-door="${door.id}"]`)?.setAttribute('data-state', state);
     });
-  }
-  window.addEventListener('popstate', () => show(activeSeasonId(location.search, location.hash, ids)));
-
-  function draw(root: HTMLElement, p: Progress): void {
-    let crossed = 0;
-    let play: HTMLAnchorElement | null = null;
-    for (const { id, state } of p.doors) {
-      const stop = root.querySelector<HTMLElement>(`[data-door="${id}"]`);
-      if (!stop) continue;
-      // A room with no address yet stays «in preparation» while it would be open.
-      const shown = stop.hasAttribute('data-preparing') && state === 'current' ? 'preparing' : state;
-      stop.dataset.state = shown;
-      if (state === 'done') crossed += 1;
-      if (!play && shown === 'current') play = stop.querySelector('a');
-      root.querySelector(`[data-road="${id}"]`)?.toggleAttribute('data-lit', state === 'done');
+    refreshList('adventures');
+    const orb = root?.querySelector<HTMLAnchorElement>('[data-discover-item="play"]');
+    if (orb && crossed && resume) {
+      const name = `${words['resume']}: ${resume.name}`;
+      orb.href = resume.href;
+      orb.dataset['ayuda'] = name;
+      const shown = orb.querySelector('strong');
+      if (shown) shown.textContent = name;
+      const under = root?.querySelector('[data-orb-words]');
+      if (under) under.textContent = words['resume'] ?? '';
     }
-    // «Jugar» leads to the first open door still to cross.
-    const button = root.querySelector<HTMLAnchorElement>('[data-play]');
-    const from = root.querySelector<HTMLElement>('[data-play-from]');
-    if (button && play) {
-      button.href = play.href;
-      const stop = play.closest<HTMLElement>('[data-door]');
-      const words = JSON.parse(root.dataset.words ?? '{}') as { from?: string };
-      const order = stop?.querySelector('.n')?.textContent ?? '';
-      const name = stop?.querySelector('.nombre.claro')?.textContent ?? '';
-      if (from && words.from) from.textContent = words.from.replace('{i}', order).replace('{name}', name);
-    }
-    root.dataset.pass = p.hasPass ? 'true' : 'false';
-    const total = Number(root.dataset.total ?? '0');
-    const progress = root.querySelector('[data-progress]');
-    if (progress) {
-      progress.textContent = (root.dataset.progressTemplate ?? '')
-        .replace('{n}', String(crossed))
-        .replace('{t}', String(total));
-    }
-    const label = root.querySelector('[data-pass-label]');
-    if (label) label.textContent = (p.hasPass ? root.dataset.labelPass : root.dataset.labelNopass) ?? '';
-    const hint = root.querySelector<HTMLElement>('[data-signin-hint]');
-    if (hint) hint.hidden = p.signedIn;
-    const buy = root.querySelector<HTMLElement>('[data-buy]');
-    if (buy) buy.hidden = p.hasPass;
-    const active = root.querySelector<HTMLElement>('[data-pass-active]');
-    if (active) active.hidden = !p.hasPass;
+    const buy = document.querySelector<HTMLElement>('[data-buy]');
+    if (buy) buy.hidden = hasPass;
+    const active = document.querySelector<HTMLElement>('[data-pass-active]');
+    if (active) active.hidden = !hasPass;
   }
 
   // Buying: the link stays inert until the withdrawal acknowledgement is ticked.
@@ -415,452 +284,64 @@ const tabIds = JSON.stringify(panels.map((panel) => panel.season.id));
     sync();
   }
 
-  // What each season's wallet has crossed: one read per season, Session Zero's too.
-  for (const panel of panels) {
-    const id = panel.dataset.seasonPanel ?? '';
-    void fetch(`/api/seasons/progress?season=${encodeURIComponent(id)}`, { credentials: 'same-origin' })
-      .then((response) => (response.ok ? (response.json() as Promise<Progress>) : null))
-      .then((progress) => {
-        if (progress) draw(panel, progress);
-      })
-      .catch(() => {
-        /* No API (static preview) or offline: the newcomer's view stays. */
-      });
-  }
+  void Promise.all(
+    [...new Set(doors.map((door) => door.season))].map((season) =>
+      fetch(`/api/seasons/progress?season=${encodeURIComponent(season)}`, { credentials: 'same-origin' }).then(
+        (response) => (response.ok ? (response.json() as Promise<Progress>) : null),
+      ),
+    ),
+  )
+    .then((all) => draw(all.filter((progress): progress is Progress => progress !== null)))
+    .catch(() => {
+      /* No API (static preview) or offline: the newcomer's view stays. */
+    });
 </script>
 
 <style>
-  /* ── The tabs: one per season, Session Zero first ─────────────────── */
-  .pestanas {
-    display: inline-flex;
-    gap: var(--s1);
-    padding: var(--s1);
-    margin: 0 0 var(--s4);
-    border: 1px solid var(--linea);
-    border-radius: var(--radio-completo, 999px);
-    background: var(--superficie);
-    max-width: 100%;
-  }
-  .pestana {
-    display: inline-flex;
+  .pase {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    min-height: 44px;
-    padding: 0 var(--s4);
-    border-radius: var(--radio-completo, 999px);
-    color: var(--texto-2);
-    font-weight: 600;
-    text-decoration: none;
-    white-space: nowrap;
+    gap: var(--s4);
+    margin-top: var(--s5);
+    padding: var(--s4);
   }
-  .pestana:hover {
-    color: var(--texto);
-  }
-  .pestana[aria-current='true'] {
-    background: var(--texto);
-    color: var(--fondo);
-  }
-  .pestana:focus-visible {
-    outline: 2px solid var(--turquesa);
-    outline-offset: 2px;
-  }
-  /* Until the script has chosen a tab only the entrance shows, so the page does
-     not jump; without a script (noscript below) both seasons are shown in turn. */
-  [data-lap-seasons]:not([data-tabs-ready]) .temporada:not(:first-of-type) {
+  .pase[hidden] {
     display: none;
   }
-  .temporada[hidden] {
-    display: none;
-  }
-  .atras {
-    margin: var(--s5) 0 0;
-    color: var(--texto-2);
-  }
-
-  /* ── The title screen: the Veil's night, the season's name, «Jugar» ── */
-  .pantalla {
-    --noche: #14110f;
-    --crema: #f9ebdc;
-    --crema-2: #c4b5a6;
-    --brillo: #4e9c8c;
-    --oro: #d9a441;
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    color: var(--crema);
-    background: var(--noche);
-    border-radius: var(--radio-marco, 12px);
-    padding: var(--s6) var(--s5) var(--s4);
-  }
-  .cielo {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-      radial-gradient(1px 1px at 12% 18%, rgb(249 235 220 / 0.7), transparent 60%),
-      radial-gradient(1px 1px at 27% 62%, rgb(249 235 220 / 0.45), transparent 60%),
-      radial-gradient(1.5px 1.5px at 41% 12%, rgb(249 235 220 / 0.6), transparent 60%),
-      radial-gradient(1px 1px at 58% 38%, rgb(249 235 220 / 0.4), transparent 60%),
-      radial-gradient(1px 1px at 73% 9%, rgb(249 235 220 / 0.7), transparent 60%),
-      radial-gradient(1.5px 1.5px at 86% 46%, rgb(249 235 220 / 0.5), transparent 60%),
-      radial-gradient(1px 1px at 93% 22%, rgb(249 235 220 / 0.6), transparent 60%),
-      radial-gradient(1px 1px at 6% 78%, rgb(249 235 220 / 0.4), transparent 60%),
-      radial-gradient(ellipse 70% 55% at 50% 115%, rgb(78 156 140 / 0.35), transparent 70%),
-      radial-gradient(ellipse 50% 40% at 85% -10%, rgb(217 164 65 / 0.12), transparent 70%);
-  }
-  .titulo {
-    max-width: 46rem;
-  }
-  .titulo .etiqueta {
-    color: var(--brillo);
+  .pase h2 {
     margin: 0;
-  }
-  .titulo h1,
-  .titulo h2 {
-    font-size: clamp(2.074rem, 4.5vw, 3.583rem);
-    font-weight: 400;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
-    margin: var(--s2) 0 var(--s3);
-    min-height: 1.1em;
-    color: var(--crema);
-  }
-  .lema {
     font-size: 1.2rem;
-    line-height: 1.45;
-    max-width: 40ch;
-    margin: 0 0 var(--s4);
-    color: var(--crema-2);
+    font-weight: 500;
   }
-  /* What you carry, as a game's HUD: one line of small figures. */
-  .hud {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s1) var(--s3);
-    margin: 0 0 var(--s4);
-    font-size: 0.75rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--crema-2);
-  }
-  .hud span + span::before {
-    content: '·';
-    margin-right: var(--s3);
-    color: rgb(249 235 220 / 0.35);
-  }
-  .arranque {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s2) var(--s4);
-  }
-  .jugar {
-    min-width: 10rem;
-    font-size: 1.1rem;
-    box-shadow: 0 0 0 1px rgb(78 156 140 / 0.6), 0 0 28px rgb(78 156 140 / 0.45);
-  }
-  .desde {
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--crema-2);
-  }
-  :global(.cursor-tecleo) {
-    display: inline-block;
-    width: 0.55em;
-    height: 1em;
-    vertical-align: -0.12em;
-    margin-left: 1px;
-    background: currentColor;
-    opacity: 0.7;
-    animation: parpadeo 1s steps(2, start) infinite;
-  }
-  @keyframes parpadeo {
-    to {
-      visibility: hidden;
-    }
-  }
-
-  /* ── The map: eight circles on a winding road ─────────────────────── */
-  .pista {
-    margin: var(--s6) calc(-1 * var(--s5)) 0;
-    padding: 0 var(--s5);
-    overflow-x: auto;
-    scrollbar-width: thin;
-  }
-  .mapa {
-    position: relative;
-    /* Six rem a stop: eight stops make 48, Session Zero's four make 24. */
-    min-width: calc(var(--paradas, 8) * 5.75rem);
-    height: 15rem;
-  }
-  .camino {
-    position: absolute;
-    inset: 0 0 auto;
-    width: 100%;
-    height: 150px;
-    overflow: visible;
-  }
-  .camino line {
-    stroke: rgb(249 235 220 / 0.35);
-    stroke-width: 2;
-    stroke-dasharray: 2 7;
-    stroke-linecap: round;
-  }
-  .camino line[data-lit] {
-    stroke: var(--brillo);
-    stroke-dasharray: none;
-  }
-  .paradas {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(var(--paradas, 8), 1fr);
-    position: relative;
-  }
-  /* A circle's centre sits on its stop: 42 px high or 108 px low. */
-  .parada {
-    display: flex;
-    justify-content: center;
-  }
-  .parada.alta {
-    padding-top: 10px;
-  }
-  .parada.baja {
-    padding-top: 76px;
-  }
-  .parada a {
-    -webkit-tap-highlight-color: transparent;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--s1);
-    text-align: center;
-    color: inherit;
-    text-decoration: none;
-    max-width: 7rem;
-    border-radius: 12px;
-  }
-  .parada a:focus-visible {
-    outline: 2px solid var(--brillo);
-    outline-offset: 4px;
-  }
-  .medalla {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    border: 2px solid var(--crema);
-    background: var(--noche);
-    transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
-  }
-  .parada a:hover .medalla,
-  .parada a:focus-visible .medalla {
-    transform: scale(1.08);
-  }
-  .n {
-    font-size: 1.44rem;
-  }
-  .hecho,
-  .cerrado {
-    display: none;
-  }
-  .nombre {
-    font-size: 0.95rem;
-    font-weight: 600;
-    line-height: 1.2;
-  }
-  .meta {
-    font-size: 0.7rem;
-    color: var(--crema-2);
-  }
-  .pase,
-  .pronto,
-  .velado {
-    display: none;
-  }
-  /* Four stops have room for a whole name. */
-  .mapa.ancho .parada a {
-    max-width: 10.5rem;
-  }
-  /* A room with no address yet: a dashed teal ring and its honest label. */
-  [data-state='preparing'] .medalla {
-    border-style: dashed;
-    border-color: var(--brillo);
-  }
-  [data-state='preparing'] .pronto {
-    display: inline;
-    color: var(--brillo);
-  }
-  /* Open: lit ring, the one to play glows. */
-  [data-state='current'] .medalla {
-    border-color: var(--brillo);
-    box-shadow: 0 0 0 4px rgb(78 156 140 / 0.25), 0 0 24px rgb(78 156 140 / 0.55);
-  }
-  /* Crossed: filled, with a tick. */
-  [data-state='done'] .medalla {
-    background: var(--brillo);
-    border-color: var(--brillo);
-    color: var(--noche);
-  }
-  [data-state='done'] .n {
-    display: none;
-  }
-  [data-state='done'] .hecho {
-    display: block;
-  }
-  /* The pass's door: a golden ring and a padlock. */
-  [data-state='locked'] .medalla {
-    border-color: var(--oro);
-    color: var(--oro);
-  }
-  [data-state='locked'] .n {
-    display: none;
-  }
-  [data-state='locked'] .cerrado {
-    display: block;
-  }
-  [data-state='locked'] .pase {
-    display: inline;
-    color: var(--oro);
-  }
-  /* In the fog: a dashed ring, the number only. */
-  [data-state='fog'] .medalla {
-    border-style: dashed;
-    border-color: rgb(249 235 220 / 0.4);
-    color: var(--crema-2);
-  }
-  [data-state='fog'] .claro {
-    display: none;
-  }
-  [data-state='fog'] .velado {
-    display: block;
-    color: var(--crema-2);
-    font-weight: 400;
-  }
-  .pie-mapa {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--s1) var(--s4);
-    margin: var(--s2) 0 0;
-    font-size: 0.75rem;
-    color: var(--crema-2);
-  }
-  .pie-mapa [hidden] {
-    display: none;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .medalla {
-      transition: none;
-    }
-  }
-  @media (max-width: 40rem) {
-    .pantalla {
-      padding: var(--s5) var(--s4) var(--s3);
-    }
-    .pista {
-      margin-inline: calc(-1 * var(--s4));
-      padding-inline: var(--s4);
-    }
-  }
-
-  /* ── What comes next: Session Zero ───────────────────────────────── */
-  .cero {
-    margin-top: var(--s7);
-  }
-  .cero .etiqueta {
-    margin: 0;
-  }
-  .cero h2 {
-    font-size: 1.728rem;
-    font-weight: 400;
-    letter-spacing: -0.02em;
-    margin: var(--s1) 0 var(--s2);
-  }
-  .intro {
-    color: var(--texto-2);
-    max-width: 60ch;
-    line-height: 1.55;
-    margin: 0 0 var(--s4);
-  }
-
-  /* The pass, below the doors: one calm card, the offer on the left and
-     the payment on the right from 60rem; one column on a phone. */
-  .compra {
-    display: grid;
-    gap: var(--s4) var(--s6);
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    margin-top: var(--s6);
-  }
-  @media (min-width: 60rem) {
-    .compra {
-      grid-template-columns: minmax(0, 1fr) 20rem;
-    }
-  }
-  .compra .desc {
-    max-width: 60ch;
-  }
-  .compra .oferta > :last-child {
-    margin-bottom: 0;
-  }
-  .letra {
-    color: var(--texto-2);
-    font-size: 0.875rem;
-    margin: 0;
-  }
-  .compra .precio {
-    font-size: 2rem;
+  .pase p {
     margin: var(--s1) 0 0;
-    font-variant-numeric: tabular-nums;
   }
-  .compra .desc {
+  .precio {
+    font-size: 1.4rem;
+    font-weight: 600;
+  }
+  .precio small {
+    font-size: 0.75rem;
+    font-weight: 400;
     color: var(--texto-2);
-    line-height: 1.5;
-    margin: var(--s3) 0;
-    font-size: 0.9rem;
+  }
+  .sello {
+    color: var(--ambar);
+  }
+  .pago {
+    margin-left: auto;
+    max-width: 26rem;
   }
   .desiste {
     display: flex;
     gap: var(--s2);
     align-items: flex-start;
-    font-size: 0.8rem;
-    color: var(--texto-2);
-    margin: 0 0 var(--s3);
-    line-height: 1.4;
-  }
-  .desiste input {
-    margin-top: 2px;
-    min-width: 18px;
-    min-height: 18px;
-  }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--s2);
     min-height: 44px;
-    text-decoration: none;
+    margin-bottom: var(--s2);
+    font-size: 0.875rem;
   }
-  .compra .btn {
-    width: 100%;
+  [data-buy-link][aria-disabled='true'] {
+    opacity: 0.5;
   }
-  .btn[disabled],
-  .btn[aria-disabled='true'] {
-    cursor: not-allowed;
-  }
-  .nota {
-    margin: var(--s2) 0 0;
-    font-size: 0.8rem;
-    color: var(--texto-2);
-    line-height: 1.4;
-  }
-  .activo {
-    margin: 0;
-    color: var(--turquesa);
-    font-weight: 600;
-  }
-
 </style>

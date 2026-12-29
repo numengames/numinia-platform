@@ -191,7 +191,8 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   world's own page), `worlds-assign-org`, `worlds-assign-save`,
 //   `worlds-assign-cancel` (the dialog).
 // - The panel's «Sedes»: `panel-venue-open`, `panel-venue-enter`, `panel-venues-retry`.
-// - A world's page: `world-enter`, `world-page-retry`, `world-page-home`. (The community's
+// - A world's page had `world-enter`, `world-page-retry` and `world-page-home` until its record
+//   page (2026-12-29): the sphere is the door now and the page arrives drawn. (The community's
 //   shortcuts `world-page-venues`, `world-page-members`, `world-page-balance` went when the
 //   management mode took the page, 2026-12-09: the side rail already leads there.)
 // - A world's page as the wireframe draws it (cut K, 2026-10-17):
@@ -247,6 +248,14 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // title, for the people who run the world: `world-mode-ficha`, `world-mode-gestion`. The index of
 // its one screen: `world-gestion-entra`, `world-gestion-ia`, `world-gestion-funciones`,
 // `world-gestion-ficha`. (The sections' own controls keep `ai-*` and the functions' ids.)
+// ---- A world's record page (2026-12-29): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`. The pencil's form, for
+// whoever manages the world: `world-edit-name`, `world-edit-access`, `world-edit-owner`,
+// `world-edit-version`, `world-edit-more` (the fold with who enters, AIs, functions and
+// profile), `world-edit-save`, `world-edit-cancel`. The house's on and off: `world-power`. It
+// replaces `world-mode-ficha`, `world-mode-gestion` and the `world-gestion-*` index. In the
+// worlds room, a world given to a person: `worlds-assign-person-search`,
+// `worlds-assign-person-pick`.
 // ---- A door's world page (2026-12-09): its data-metric id ----
 // No new event and no new prop: it travels as `cta_click.metricId`. `adventure-world`: the link
 // «Ver el mundo» on a Session Zero door's own page (/lap/seasons/<door>/), to the world's page

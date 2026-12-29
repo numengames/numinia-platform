@@ -42,7 +42,10 @@ export interface CrearEncuentroMessages {
   readonly publishing: string;
   /** What went wrong, by field. */
   readonly problems: Readonly<
-    Record<'community' | 'title' | 'day' | 'end' | 'how' | 'world' | 'where' | 'note', string>
+    Record<
+      'community' | 'title' | 'day' | 'past' | 'end' | 'how' | 'world' | 'where' | 'note',
+      string
+    >
   >;
   readonly refused: string;
   readonly failed: string;
@@ -94,6 +97,7 @@ const ES: CrearEncuentroMessages = {
     community: 'Elige la comunidad.',
     title: 'Ponle nombre: hasta 120 caracteres.',
     day: 'Di el día, y la hora como HH:MM si la das.',
+    past: 'Ese día u hora ya han pasado.',
     end: 'El fin no puede ser antes del principio.',
     how: 'Di cómo se hace: en persona, en línea o en su mundo.',
     world: 'Elige el mundo.',
@@ -148,6 +152,7 @@ const EN: CrearEncuentroMessages = {
     community: 'Choose the community.',
     title: 'Give it a name: up to 120 characters.',
     day: 'Say the day, and the time as HH:MM if you give one.',
+    past: 'That day or time has already passed.',
     end: 'The end can’t come before the start.',
     how: 'Say how: in person, online or in its world.',
     world: 'Choose the world.',
@@ -201,6 +206,7 @@ const JA: CrearEncuentroMessages = {
     community: 'コミュニティを選んでください。',
     title: '名前をつけてください：120文字まで。',
     day: '日付を入れてください。時刻は HH:MM の形で。',
+    past: 'その日時はもう過ぎています。',
     end: '終了は開始より前にできません。',
     how: '形式を選んでください：対面、オンライン、そのワールド。',
     world: 'ワールドを選んでください。',
@@ -253,6 +259,7 @@ const KO: CrearEncuentroMessages = {
     community: '커뮤니티를 고르세요.',
     title: '이름을 지어 주세요: 120자까지.',
     day: '날짜를 입력하고, 시간은 HH:MM 형식으로.',
+    past: '이미 지난 날짜나 시간입니다.',
     end: '종료가 시작보다 앞설 수 없습니다.',
     how: '방식을 고르세요: 대면, 온라인, 그 월드에서.',
     world: '월드를 고르세요.',
@@ -307,6 +314,7 @@ const PT_BR: CrearEncuentroMessages = {
     community: 'Escolha a comunidade.',
     title: 'Dê um nome: até 120 caracteres.',
     day: 'Diga o dia, e a hora como HH:MM se houver.',
+    past: 'Esse dia ou horário já passou.',
     end: 'O fim não pode vir antes do começo.',
     how: 'Diga como: presencial, online ou no mundo dela.',
     world: 'Escolha o mundo.',

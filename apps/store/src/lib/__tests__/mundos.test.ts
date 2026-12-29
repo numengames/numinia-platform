@@ -4,6 +4,8 @@ import {
   HOMES_API,
   counted,
   enterWorld,
+  privacyApiUrl,
+  setWorldPrivacy,
   enterWorldInNewTab,
   enterWorldInTab,
   passApiUrl,
@@ -156,7 +158,7 @@ describe('the readers', () => {
       }),
     ).toEqual({
       worldId: 'w',
-      home: { accountId: 'a', accountName: 'A' },
+      home: { accountId: 'a', accountName: 'A', private: false },
       manage: true,
       url: null,
     });
@@ -514,5 +516,52 @@ describe('the status of a world’s page', () => {
       throw new Error('fleet unreachable');
     };
     expect(await worldPageStatus('agora-plaza', down)).toBe(200);
+  });
+});
+
+describe('a private world (2026-12-16)', () => {
+  it('asks the privacy endpoint and says what came of it', async () => {
+    const ask = vi.fn(async () => answer(200, { worldId: 'w', private: true }));
+    expect(privacyApiUrl('a/b')).toBe('/api/mundos/a%2Fb/privacy');
+    expect(await setWorldPrivacy(ask, 'w', true)).toEqual({ ok: true, private: true });
+    expect(ask).toHaveBeenCalledWith(
+      '/api/mundos/w/privacy',
+      expect.objectContaining({ method: 'POST', body: '{"private":true}' }),
+    );
+    expect(await setWorldPrivacy(async () => answer(403, {}), 'w', true)).toEqual({
+      ok: false,
+      why: 'forbidden',
+    });
+    expect(await setWorldPrivacy(async () => answer(409, {}), 'w', true)).toEqual({
+      ok: false,
+      why: 'unplaced',
+    });
+    expect(await setWorldPrivacy(async () => answer(200, { private: 'x' }), 'w', true)).toEqual({
+      ok: false,
+      why: 'failed',
+    });
+    expect(await setWorldPrivacy(async () => answer(500, 'oops'), 'w', true)).toEqual({
+      ok: false,
+      why: 'failed',
+    });
+    expect(
+      await setWorldPrivacy(
+        async () => {
+          throw new Error('offline');
+        },
+        'w',
+        false,
+      ),
+    ).toEqual({ ok: false, why: 'failed' });
+  });
+
+  it('reads a private home in a world’s page', () => {
+    expect(
+      readWorldPage({
+        worldId: 'w',
+        home: { accountId: 'a', accountName: 'A', private: true },
+        manage: true,
+      }),
+    ).toMatchObject({ home: { private: true } });
   });
 });

@@ -15,6 +15,7 @@
 <div class="tip" id="rail-tip" role="tooltip" hidden></div>
 
 <script>
-  // Not needed to draw the page: fetched apart from the page's own scripts.
-  void import('../../scripts/rail-tips');
+  import { onFirstSign } from '../../scripts/first-sign';
+  // Not needed to draw the page: fetched when a pointer or the keyboard first reaches it.
+  onFirstSign(() => import('../../scripts/rail-tips'));
 </script>

@@ -23,7 +23,7 @@ test('a community whose home is live in the register opens its world', async ({ 
   const world = page.locator('[data-world-card="trgcon"]');
   await expect(world).toHaveCount(1);
   await expect(page.locator('[data-world-card]')).toHaveCount(1);
-  await expect(world.locator('[data-metric="worlds-card-enter"]')).toBeEnabled();
+  await expect(world.locator('[data-metric="worlds-card-enter"]:visible')).toBeEnabled();
   await expect(page.locator('[data-community-world-none]')).toBeHidden();
 });
 
@@ -35,7 +35,7 @@ test('a world the fleet does not list is a card that enters at its own address',
   await expect(cards).toHaveCount(1);
   await expect(cards).toContainText('Arcasiles');
   // The register gives it an address of its own; «Entrar» uses that one and no address on this machine.
-  const enter = cards.locator('[data-metric="worlds-card-enter"]');
+  const enter = cards.locator('[data-metric="worlds-card-enter"]:visible');
   await expect(enter).toBeEnabled();
   await expect(enter).toHaveAttribute('data-world-url', 'https://arcasiles.numinia.com/');
   const hrefs = await cards

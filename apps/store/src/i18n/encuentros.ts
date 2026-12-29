@@ -11,6 +11,10 @@ import type { SupportedLocale } from '@numinia/domain';
 export interface EncuentrosMessages {
   readonly title: string;
   readonly lead: string;
+  /** The section head's phrase (at most 11 words): the city's list, your agenda's, a community's. */
+  readonly headPhrase: string;
+  readonly headPhraseMine: string;
+  readonly headPhraseCommunity: string;
   /** The group of the two view buttons, for screen readers. */
   readonly viewsLabel: string;
   readonly viewList: string;
@@ -38,6 +42,9 @@ export interface EncuentrosMessages {
 const ES: EncuentrosMessages = {
   title: 'Encuentros',
   lead: 'Todos los encuentros abiertos de la ciudad, en persona o en línea.',
+  headPhrase: 'Encuentros abiertos de la ciudad, en persona o en línea.',
+  headPhraseMine: 'Los encuentros a los que irás, los más próximos primero.',
+  headPhraseCommunity: 'Los encuentros públicos de esta comunidad, en persona o en línea.',
   viewsLabel: 'Cómo verlos',
   viewList: 'Lista',
   viewMonth: 'Mes',
@@ -62,6 +69,9 @@ const ES: EncuentrosMessages = {
 const EN: EncuentrosMessages = {
   title: 'Gatherings',
   lead: 'Every open gathering of the city, in person or online.',
+  headPhrase: 'Open gatherings of the city, in person or online.',
+  headPhraseMine: 'The gatherings you are going to, soonest first.',
+  headPhraseCommunity: 'The public gatherings of this community, in person or online.',
   viewsLabel: 'How to see them',
   viewList: 'List',
   viewMonth: 'Month',
@@ -85,6 +95,9 @@ const EN: EncuentrosMessages = {
 const JA: EncuentrosMessages = {
   title: '集まり',
   lead: '都市のすべての公開の集まり。対面でもオンラインでも。',
+  headPhrase: '都市の公開の集まり。対面でもオンラインでも。',
+  headPhraseMine: 'あなたが参加する集まり。近い順。',
+  headPhraseCommunity: 'このコミュニティの公開の集まり。対面でもオンラインでも。',
   viewsLabel: '表示方法',
   viewList: '一覧',
   viewMonth: '月',
@@ -108,6 +121,9 @@ const JA: EncuentrosMessages = {
 const KO: EncuentrosMessages = {
   title: '모임',
   lead: '도시의 모든 공개 모임, 대면이든 온라인이든.',
+  headPhrase: '도시의 공개 모임, 대면이든 온라인이든.',
+  headPhraseMine: '참석하기로 한 모임, 가까운 순.',
+  headPhraseCommunity: '이 커뮤니티의 공개 모임, 대면이든 온라인이든.',
   viewsLabel: '보는 방법',
   viewList: '목록',
   viewMonth: '월',
@@ -131,6 +147,9 @@ const KO: EncuentrosMessages = {
 const PT_BR: EncuentrosMessages = {
   title: 'Encontros',
   lead: 'Todos os encontros abertos da cidade, presenciais ou online.',
+  headPhrase: 'Encontros abertos da cidade, presenciais ou online.',
+  headPhraseMine: 'Os encontros a que você vai, os mais próximos primeiro.',
+  headPhraseCommunity: 'Os encontros públicos desta comunidade, presenciais ou online.',
   viewsLabel: 'Como vê-los',
   viewList: 'Lista',
   viewMonth: 'Mês',

@@ -1,0 +1,269 @@
+---
+/**
+ * The laboratory's «Today» room: one list with what waits for the Oracle, what is under way, where
+ * they left off and what is new. The search asks the five rooms, through the platform's own server.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { fill } from '../../i18n/communities';
+import { LAB_UI } from '../../i18n/lab';
+import { LAB_TODAY_UI } from '../../i18n/lab-hoy';
+import { localeHref } from '../../lib/app-nav';
+import { SESSION_COOKIE, verifySession } from '../../lib/auth/server';
+import { labOrigin } from '../../lib/lab';
+import { BOOK_PATH } from '../../lib/lab-missions';
+import { readToday, waitingOf } from '../../lib/lab-today';
+import { runtimeEnv } from '../../lib/runtime-env';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import Filas from '../piezas/Filas.astro';
+import type { IconoBaraja, ListItem } from '../piezas/tipos';
+import Consumo from './Consumo.astro';
+import LabMarco from './LabMarco.astro';
+
+interface Props {
+  locale: SupportedLocale;
+}
+const { locale } = Astro.props;
+const w = LAB_TODAY_UI[locale];
+const lab = LAB_UI[locale];
+const token = Astro.cookies.get(SESSION_COOKIE)?.value;
+const session = token ? await verifySession(token) : undefined;
+const oracle = session?.valid === true && session.payload.rank === 'oracle';
+const origin = oracle ? labOrigin(runtimeEnv()['LAB_ORIGIN']) : null;
+const today = origin === null ? null : await readToday(origin, fetch);
+
+const room = (path = '') => localeHref(locale, `/lap/admin/lab/${path}`);
+const missionHref = (id: string) => room(`misiones/?mision=${encodeURIComponent(id)}`);
+const days = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+const moment = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+const clock = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone: 'Europe/Madrid' });
+const now = Date.now();
+
+interface Told {
+  id: string;
+  name: string;
+  kind: string;
+  icon: IconoBaraja;
+  state: 'waiting' | 'running' | 'news';
+  text: string;
+  href: string;
+  act: string;
+  when?: { text: string; sort: number } | undefined;
+}
+const item = (told: Told): ListItem => ({
+  id: told.id,
+  name: told.name,
+  kind: told.kind,
+  icon: told.icon,
+  href: told.href,
+  text: told.text,
+  top: told.when ? [{ icono: 'calendar-blank', etiqueta: w.columns.when, valor: told.when.text }] : [],
+  bottom: [{ icono: told.icon, etiqueta: w.columns.what, valor: told.act }],
+  cells: { what: told.kind, state: w.filters[told.state], when: told.when },
+  filters: [told.state],
+});
+const agents = (n: number | null) =>
+  n === null ? '' : n === 1 ? w.agentOne : fill(w.agentMany, { n });
+
+const items: ListItem[] =
+  today === null || origin === null
+    ? []
+    : [
+        ...(today.decisions ?? []).map((entry) =>
+          item({
+            id: `decision:${entry.id}`,
+            name: entry.title,
+            kind: w.kinds.decision,
+            icon: 'scroll',
+            state: 'waiting',
+            text: w.decisionText,
+            href: `${origin}${BOOK_PATH}#mision/${encodeURIComponent(entry.id)}`,
+            act: w.acts.answer,
+            when:
+              entry.days === null
+                ? undefined
+                : { text: days.format(-entry.days, 'day'), sort: now - entry.days * 86_400_000 },
+          }),
+        ),
+        ...(today.changes ?? []).map((entry) =>
+          item({
+            id: `change:${entry.id}`,
+            name: entry.title,
+            kind: w.kinds.change,
+            icon: 'sparkle',
+            state: 'waiting',
+            text: w.changeText,
+            href: `${origin}/`,
+            act: w.acts.review,
+          }),
+        ),
+        ...(today.validate ?? []).map((entry) =>
+          item({
+            id: `validate:${entry.id}`,
+            name: entry.title,
+            kind: w.kinds.mission,
+            icon: 'check',
+            state: 'waiting',
+            text: w.validateText,
+            href: missionHref(entry.id),
+            act: w.acts.review,
+          }),
+        ),
+        ...(today.silent ?? []).map((entry) =>
+          item({
+            id: `fault:${entry.name}`,
+            name: entry.name,
+            kind: w.kinds.fault,
+            icon: 'wrench',
+            state: 'waiting',
+            text: [w.faultText, entry.port === null ? '' : fill(w.port, { n: entry.port })].filter(Boolean).join(' '),
+            href: room('infraestructura/'),
+            act: w.acts.see,
+          }),
+        ),
+        ...(today.running ?? []).map((entry) =>
+          item({
+            id: `running:${entry.id}`,
+            name: entry.title,
+            kind: w.kinds.mission,
+            icon: 'lightning',
+            state: 'running',
+            text: agents(entry.agents),
+            href: missionHref(entry.id),
+            act: w.acts.open,
+            when: entry.since === null
+              ? undefined
+              : { text: fill(w.since, { when: clock.format(new Date(entry.since)) }), sort: Date.parse(entry.since) },
+          }),
+        ),
+        ...(today.loose > 0
+          ? [
+              item({
+                id: 'running:loose',
+                name: w.looseName,
+                kind: w.kinds.mission,
+                icon: 'lightning',
+                state: 'running',
+                text: fill(w.looseText, { n: today.loose }),
+                href: room('misiones/?filter=running'),
+                act: w.acts.open,
+              }),
+            ]
+          : []),
+        ...(today.news ?? []).map((entry) =>
+          item({
+            id: `news:${entry.version ?? ''}:${entry.title}`,
+            name: entry.title,
+            kind: w.kinds.news,
+            icon: 'book-open',
+            state: 'news',
+            text: entry.version ?? '',
+            href: localeHref(locale, '/updates/'),
+            act: w.acts.read,
+            when: entry.when === null
+              ? undefined
+              : { text: moment.format(new Date(entry.when)), sort: Date.parse(entry.when) },
+          }),
+        ),
+      ];
+
+const waiting = today === null ? 0 : waitingOf(today);
+const phrase =
+  today === null
+    ? w.unread
+    : waiting === 0
+      ? w.waitNone
+      : waiting === 1
+        ? w.waitOne
+        : fill(w.waitMany, { n: w.numbers[waiting] ?? waiting });
+const first = items.find((entry) => entry.filters?.includes('waiting'));
+const orb = first?.href
+  ? { id: first.id, name: w.first, href: first.href }
+  : { id: 'start', name: w.start, href: room('probar/?ver=empezar') };
+const partial =
+  today !== null &&
+  [today.decisions, today.changes, today.validate, today.silent, today.running, today.news].includes(null);
+
+const columns = [
+  { key: 'name', label: w.columns.name, alphabetical: true },
+  { key: 'what', label: w.columns.what },
+  { key: 'state', label: w.columns.state },
+  { key: 'when', label: w.columns.when, numeric: true },
+];
+const words = {
+  mission: w.kinds.mission,
+  page: w.kinds.page,
+  what: w.columns.what,
+  searching: w.searching,
+  failed: w.searchFailed,
+  rooms: lab.sections,
+  missions: room('misiones/?mision='),
+  lab: room(),
+};
+---
+
+<LabMarco locale={locale} section="hoy">
+  <div class="hoy" data-lab-today data-words={JSON.stringify(words)}>
+    <SectionHeader
+      locale={locale}
+      sections={[{ id: 'house-lab', name: lab.title, href: room(), icon: 'planet' }]}
+      current="house-lab"
+      title={`${lab.title} · ${lab.sections.hoy}`}
+      phrase={phrase}
+      items={[orb]}
+      orbLabel={orb.name}
+      orbOpen={orb.name}
+      metric="lab-today-head"
+    >
+      {first?.href && <span slot="orb" aria-hidden="true">{w.first}</span>}
+      <ListToolbar
+        slot="toolbar"
+        locale={locale}
+        listId="lab-today"
+        metric="lab-today"
+        columns={columns}
+        groups={[
+          {
+            label: w.group,
+            options: (['waiting', 'running', 'news'] as const).map((id) => ({ id, label: w.filters[id] })),
+          },
+        ]}
+        search={{ id: 'lab-q', label: w.search, placeholder: w.search, selector: '[data-col]' }}
+      />
+    </SectionHeader>
+    {origin !== null && <Consumo locale={locale} />}
+    <p class="hoy-nota" role="status" data-lab-find></p>
+    {partial && <p class="hoy-nota">{w.partial}</p>}
+    <Filas
+      listId="lab-today"
+      locale={locale}
+      metric="lab-today"
+      columns={columns}
+      items={items}
+      empty={{ text: today === null ? w.unread : w.empty }}
+      late={{ kind: w.kinds.page, icon: 'file-text', icons: ['check', 'compass', 'scroll'] }}
+    />
+  </div>
+</LabMarco>
+
+<script>
+  import { mountToday } from './hoy-cliente';
+  mountToday();
+</script>
+
+<style>
+  .hoy {
+    max-width: 85rem;
+    margin-inline: auto;
+    min-width: 0;
+    /* The head pulls itself up over the page's own margin: here the row of rooms is above it. */
+    padding-top: var(--s5);
+  }
+  .hoy-nota {
+    margin: var(--s2) 0;
+    color: var(--texto-2);
+  }
+  .hoy-nota:empty {
+    display: none;
+  }
+</style>

@@ -1192,22 +1192,9 @@
   }
 }
 
-/* The room as a list of the house: short cards, a world's sheet beside them, one-line rows, charts. */
-[data-worlds-panel] .mundos-dos {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--s5);
-  align-items: start;
-}
-[data-worlds-panel] .mundos-dos[data-sheet-open] {
-  grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem);
-}
-[data-worlds-panel] .mundos-ficha {
-  position: sticky;
-  top: var(--s4);
-  max-height: calc(100vh - var(--s6));
-  overflow-y: auto;
-  border-radius: var(--radio-marco);
+/* The room as a list of the house: the city's cards, a world's sheet over them, one-line rows, charts. */
+[data-worlds-panel] .dialogo-ficha {
+  width: min(30rem, calc(100% - 2rem));
 }
 [data-worlds-panel] .mundo-ficha {
   border-color: var(--linea-f);
@@ -1227,38 +1214,59 @@
   right: var(--s2);
   background: var(--superficie);
 }
+/* The card is CartaBaraja.astro's (63 mm wide). The room keeps only the open card's ring and what it
+   lays over the picture. */
 [data-worlds-panel] .rejilla {
-  grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, 63mm);
+  justify-content: start;
 }
-/* A world's short card is the platform's one card (styles/card.css, chrome/Card.tsx).
-   The room keeps only its own: the open card's ring, the state's pill over the
-   picture and the count of who is inside. */
-[data-worlds-panel] .mundo-corto[data-open] {
-  border-color: var(--enlace);
-  box-shadow: 0 0 0 1px var(--enlace);
+[data-worlds-panel] .mundo-corto {
+  width: 63mm;
 }
-[data-worlds-panel] .mundo-corto[data-status='unreachable'] {
-  border-color: var(--coral);
+[data-worlds-panel] .mundo-corto[data-open] .bj-carta {
+  outline: 2px solid var(--enlace);
+  border-radius: 3mm;
 }
-[data-worlds-panel] .mundo-corto > .marcas .estado-mundo {
+[data-worlds-panel] .mundo-corto .bj-arte > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+[data-worlds-panel] .carta-encima {
+  position: absolute;
+  z-index: 3;
+  inset: var(--s2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--s1);
+  pointer-events: none;
+}
+[data-worlds-panel] .carta-encima > * {
+  pointer-events: auto;
   color: #d8cbbe;
   background: rgba(20, 17, 15, 0.8);
-  backdrop-filter: blur(6px);
 }
-[data-worlds-panel] .mundo-corto > .marcas .estado-mundo[data-status='running'] {
+[data-worlds-panel] .carta-encima > .btn {
+  align-self: end;
+  margin-left: auto;
+}
+[data-worlds-panel] .carta-encima > [data-status='running'] {
   color: #a6dad5;
 }
-[data-worlds-panel] .mundo-corto > .marcas .estado-mundo[data-status='unreachable'] {
+[data-worlds-panel] .carta-encima > [data-status='unreachable'] {
   color: #f35059;
 }
-[data-worlds-panel] .mundo-corto > .marcas .estado-mundo[data-status='changing'] {
+[data-worlds-panel] .carta-encima > [data-status='changing'] {
   color: #efa517;
 }
-[data-worlds-panel] .mundo-corto > .marcas .estado-mundo[data-status='unknown'] {
+[data-worlds-panel] .carta-encima > [data-status='unknown'] {
   color: #4fc6d4;
 }
-[data-worlds-panel] .mundo-dentro,
-[data-worlds-panel] .tarjeta.pieza .pie-vivo > .mundo-dentro {
+[data-worlds-panel] .mundo-dentro {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -1277,12 +1285,6 @@
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-}
-/* The whole card is the press: the button's own area stretched over it. */
-[data-worlds-panel] .mundo-corto .mundo-abrir::after {
-  content: '';
-  position: absolute;
-  inset: 0;
 }
 [data-worlds-panel] td .mundo-abrir,
 [data-worlds-panel] td.mono {
@@ -1516,21 +1518,6 @@
   align-items: center;
   gap: var(--s3);
 }
-@media (max-width: 64rem) {
-  /* No room for a sheet beside the list: it covers the page, over the phone's bar too. */
-  [data-worlds-panel] .mundos-dos[data-sheet-open] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  [data-worlds-panel] .mundos-ficha {
-    position: fixed;
-    z-index: 60;
-    inset: 0;
-    max-height: none;
-    padding: var(--s3);
-    border-radius: 0;
-    background: var(--fondo);
-  }
-}
 @media (max-width: 40rem) {
   [data-worlds-panel] .solo-ancho {
     display: none;
@@ -1539,11 +1526,7 @@
     max-width: 7rem;
   }
   [data-worlds-panel] .rejilla {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s3);
-  }
-  [data-worlds-panel] .mundo-corto .caratula {
-    height: 4rem;
+    justify-content: center;
   }
   [data-worlds-panel] .cifras {
     grid-template-columns: repeat(2, minmax(0, 1fr));

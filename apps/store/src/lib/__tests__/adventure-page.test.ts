@@ -27,10 +27,11 @@ describe('adventure-page', () => {
     expect(adventurePath('adv-001')).toBe('/lap/seasons/adv-001/');
   });
 
-  it('sends a door to its world page when it has one, and to its own page when not', () => {
+  it('sends every door to its own page, also the one whose world has a page', () => {
     expect(worldPath('threshold-of-thought')).toBe('/mundos/threshold-of-thought/');
     const thought = SEASON_ZERO.adventures.find((door) => door.id === 's0-thought');
-    expect(thought && doorPath(thought)).toBe('/mundos/threshold-of-thought/');
+    // Its world has a page, but a private one answers 404: the card never leads there.
+    expect(thought && doorPath(thought)).toBe('/lap/seasons/s0-thought/');
     // The other three thresholds and Season I's doors have no world page yet.
     expect(doorPath(doorsInOrder(SEASON_ZERO)[1] as (typeof SEASON_ZERO.adventures)[0])).toBe(
       '/lap/seasons/s0-transformation/',

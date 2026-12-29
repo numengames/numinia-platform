@@ -24,7 +24,9 @@ const NUMEN = 'acc_t_2e2dd18c880ba974da1512dc7cde2431';
 /** The account the till derives from the community id `trgcon` (sha256 of «numinia-till community trgcon»). */
 const TRGCON = 'acc_t_5e256854e4bd0fe5f8820971f9d8a888';
 const BAD_WALLET = 'wallet must be a lowercase 0x address';
-const seed = { ...deskSeed, homes: homesSeed.homes } as unknown as AccountsSeed;
+// The story these tests tell is the public placements; a person's private one has its own test.
+const told = homesSeed.homes.filter((home) => !('private' in home));
+const seed = { ...deskSeed, homes: told } as unknown as AccountsSeed;
 
 type Loose = {
   [K in keyof AccountDesk]: (...args: unknown[]) => ReturnType<AccountDesk[K]>;
@@ -63,6 +65,14 @@ describe('the seeded placements', () => {
         { worldId: 'old-plaza', accountId: RESET },
       ],
     });
+  });
+});
+
+describe('a person’s own world', () => {
+  it('is seeded private and in their name', async () => {
+    const all = desk({ ...seed, homes: homesSeed.homes } as unknown as AccountsSeed);
+    const closed = (await homes(all)).filter((home) => 'private' in home && home.private === true);
+    expect(closed).toEqual([expect.objectContaining({ worldId: 'test', person: true })]);
   });
 });
 
@@ -185,7 +195,12 @@ describe('the worlds of one organization', () => {
 describe('the home of one world', () => {
   it('is public, and says who may manage it', async () => {
     const on = desk();
-    const home = { accountId: RESET, accountName: 'Reset', placedAt: expect.any(String) };
+    const home = {
+      accountId: RESET,
+      accountName: 'Reset',
+      placedAt: expect.any(String),
+      private: false,
+    };
     expect(await on.homeOf('bosque')).toEqual({ ok: true, home, manage: false });
     expect(await on.homeOf('bosque', null, null)).toEqual({ ok: true, home, manage: false });
     expect(await on.homeOf('bosque', STRANGER, false)).toEqual({ ok: true, home, manage: false });
@@ -230,6 +245,11 @@ describe('renaming a world (or server), card t_a856c570', () => {
     const on = desk();
     await on.renameWorld(HOUSE, true, 'bosque', 'First');
     await on.renameWorld(HOUSE, true, 'bosque', 'Second');
+    // The names alone, with no wallet and no date: what a public card may say.
+    expect(await on.givenNames()).toEqual({
+      ok: true,
+      names: [{ worldId: 'bosque', name: 'Second' }],
+    });
     const out = await on.worldNames(HOUSE, true);
     expect(out).toEqual({
       ok: true,
@@ -280,5 +300,60 @@ describe('renaming a world (or server), card t_a856c570', () => {
       ok: false,
       problems: [BAD_WALLET, 'house must be true or false'],
     });
+  });
+});
+
+describe('a private world (2026-12-16)', () => {
+  it('lets the community’s administrators and the house switch it, and keeps it through a move', async () => {
+    const on = desk();
+    expect(await on.setWorldPrivacy(AE, false, 'bosque', true)).toEqual({
+      ok: true,
+      worldId: 'bosque',
+      private: true,
+    });
+    const home = await on.homeOf('bosque');
+    expect(home.ok && home.home?.private).toBe(true);
+    expect(await on.placeWorld(HOUSE, true, ['bosque'], NUMEN)).toMatchObject({ ok: true });
+    const moved = await on.homeOf('bosque');
+    expect(moved.ok && moved.home?.private).toBe(true);
+    expect(await on.setWorldPrivacy(HOUSE, true, 'bosque', false)).toMatchObject({
+      private: false,
+    });
+  });
+
+  it('refuses a stranger, a world nobody placed and bad arguments', async () => {
+    const on = desk();
+    expect(await on.setWorldPrivacy(STRANGER, false, 'bosque', true)).toMatchObject({ ok: false });
+    // A plain member of the community is not one of its administrators.
+    expect(
+      await on.setWorldPrivacy('0x00000000000000000000000000000000000000af', false, 'bosque', true),
+    ).toMatchObject({ ok: false });
+    expect(await on.setWorldPrivacy(HOUSE, true, 'forge', true)).toEqual({
+      ok: false,
+      problems: [PLACEMENT_PROBLEMS.unplaced],
+    });
+    expect(await on.setWorldPrivacy('nobody', 'x', 'Forge', 'yes')).toEqual({
+      ok: false,
+      problems: [
+        BAD_WALLET,
+        'house must be true or false',
+        PLACEMENT_PROBLEMS.world,
+        PLACEMENT_PROBLEMS.private,
+      ],
+    });
+    const home = await on.homeOf('bosque');
+    expect(home.ok && home.home?.private).toBe(false);
+  });
+
+  it('reads a private world from the seed', async () => {
+    const on = createAccountsFixtureDesk(
+      {
+        ...seed,
+        homes: [{ worldId: 'bosque', accountId: RESET, placedDaysAgo: 1, private: true }],
+      } as unknown as AccountsSeed,
+      () => NOW,
+    );
+    const home = await on.homeOf('bosque');
+    expect(home.ok && home.home?.private).toBe(true);
   });
 });

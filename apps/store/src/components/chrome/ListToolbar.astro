@@ -8,6 +8,7 @@
 import type { SupportedLocale } from '@numinia/domain';
 import { COMMUNITIES_UI } from '../../i18n/communities';
 import { LIST_TOOLBAR_UI } from '../../i18n/list-toolbar';
+import { PIECES_UI } from '../../i18n/lista-ficha';
 import Icon from './Icon.astro';
 import '../../styles/list-bar.css';
 import '../../styles/list-toolbar.css';
@@ -20,6 +21,7 @@ export interface ListScope {
   mine: string;
   current: 'all' | 'mine';
 }
+export type ListView = 'grid' | 'list' | 'chart' | 'month';
 interface Props {
   locale: SupportedLocale;
   listId: string;
@@ -30,15 +32,27 @@ interface Props {
   columns: readonly { key: string; label: string; numeric?: boolean; alphabetical?: boolean }[];
   own?: ListScope | undefined;
   /** The views the page offers, the one it opens on first. Without it: grid and list, plus `extraView`. */
-  views?: readonly ('grid' | 'list')[] | undefined;
+  views?: readonly ListView[] | undefined;
+  /** «All | Yours» on this same page: rows with `data-mine-only` show on the second side alone; `?tuyas=1` opens it. */
+  scope?: boolean | undefined;
+  /** What its two sides say when they are not «All» and «Yours». */
+  scopeLabels?: { readonly all: string; readonly mine: string } | undefined;
   /** What the page's own order is called, when it is not «Relevance». */
   original?: string | undefined;
-  create?: { href: string; label: string; allowed: boolean; rank?: 'oracle' };
+  create?: { href: string; label: string; allowed: boolean; rank?: 'oracle'; /** Organizations: shown only to whoever administers one. */ runs?: readonly string[] } | undefined;
 }
-const { locale, listId, search, metric, groups, columns, own, create, extraView, views: offered = ['grid', 'list'], original } = Astro.props;
+const { locale, listId, search, metric, groups, columns, own, create, extraView, views: chosen, scope, scopeLabels, original } = Astro.props;
 const t = LIST_TOOLBAR_UI[locale];
 const ownOrder = original ?? t.original;
 const views = COMMUNITIES_UI[locale];
+const p = PIECES_UI[locale];
+const offered: readonly ListView[] = chosen ?? ['grid', 'list'];
+/** The view that is neither cards nor rows: the page's own, or the one `views` names. */
+const ownKey = extraView?.key ?? offered.find((view) => view === 'month' || view === 'chart');
+const ownView = ownKey && {
+  key: ownKey,
+  label: extraView?.label ?? (ownKey === 'chart' ? p.viewChart : p.viewMonth),
+};
 const orders = columns.flatMap(({ key, label, numeric, alphabetical }) =>
   [false, true].map((down) => {
     const direction = down ? t.down : t.up;
@@ -62,6 +76,13 @@ const orders = columns.flatMap(({ key, label, numeric, alphabetical }) =>
             <a href={own[side]} aria-current={own.current === side ? 'page' : undefined} data-metric={`${metric}-own-${side}`}>{own.words[side]}</a>
           ))}
         </nav>
+      )}
+      {scope && (
+        <div class="vista propias" role="group" aria-label={p.scope} data-session-in hidden>
+          {(['all', 'mine'] as const).map(side => (
+            <button type="button" data-scope={side} aria-pressed={side === 'all' ? 'true' : 'false'} data-metric={`${metric}-own-${side}`}>{scopeLabels?.[side] ?? t[side]}</button>
+          ))}
+        </div>
       )}
       {groups.length > 0 && (
         <div class="lt-anchor">
@@ -109,25 +130,25 @@ const orders = columns.flatMap(({ key, label, numeric, alphabetical }) =>
           ))}
         </div>
       </div>
-      <div class="vista" role="group" aria-label={views.viewLabel} hidden={offered.length === 1 && !extraView}>
+      <div class="vista" role="group" aria-label={views.viewLabel} hidden={offered.length === 1 && !ownView}>
         {(['grid', 'list'] as const).filter(view => offered.includes(view)).map(view => {
           const label = view === 'grid' ? views.viewGrid : views.viewList;
           return (
             <button type="button" aria-pressed={view === offered[0] ? 'true' : 'false'} data-layout={view}
-              aria-label={label} data-rail-tip={label} data-metric={extraView?.key === 'month' ? `${metric}-view-${view}` : `${metric}-view`}>
+              aria-label={label} data-rail-tip={label} data-metric={ownView?.key === 'month' ? `${metric}-view-${view}` : `${metric}-view`}>
               <Icon name={view === 'grid' ? 'squares-four' : 'list'} />
             </button>
           );
         })}
-        {extraView && (
-          <button type="button" aria-pressed="false" data-layout={extraView.key}
-            aria-label={extraView.label} data-rail-tip={extraView.label} data-metric={extraView.key === 'month' ? `${metric}-view-month` : `${metric}-view`}>
-            <Icon name={extraView.key === 'month' ? 'calendar-blank' : 'chart-bar'} />
+        {ownView && (
+          <button type="button" aria-pressed={ownView.key === offered[0] ? 'true' : 'false'} data-layout={ownView.key}
+            aria-label={ownView.label} data-rail-tip={ownView.label} data-metric={ownView.key === 'month' ? `${metric}-view-month` : `${metric}-view`}>
+            <Icon name={ownView.key === 'month' ? 'calendar-blank' : 'chart-bar'} />
           </button>
         )}
       </div>
       {create?.allowed && create.href && (
-        <a href={create.href} class="lt-tool" data-session-ranks={create.rank} hidden={!!create.rank} aria-label={create.label} data-rail-tip={create.label} data-metric={`${metric}-create`}><Icon name="plus" /></a>
+        <a href={create.href} class="lt-tool" data-session-ranks={create.rank} hidden={!!create.rank} data-runs={create.runs?.join(' ')} aria-label={create.label} data-rail-tip={create.label} data-metric={`${metric}-create`}><Icon name="plus" /></a>
       )}
     </div>
   </div>
@@ -148,4 +169,6 @@ const orders = columns.flatMap(({ key, label, numeric, alphabetical }) =>
 <script>
   import { mountListToolbar } from '../../scripts/list-toolbar';
   for (const root of document.querySelectorAll<HTMLElement>('[data-list-toolbar][hidden]')) mountListToolbar(root);
+  if (document.querySelector('[data-runs]'))
+    void import('../../scripts/run-door').then(({ watchRunDoors }) => watchRunDoors());
 </script>

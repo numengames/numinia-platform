@@ -27,9 +27,10 @@ import {
   type WorldRow,
 } from '../../../lib/worlds';
 import { communityCover } from '../../../lib/world-index';
-import { Card, CardCover } from '../../chrome/Card';
+import { HOUSE_KEEPER } from '../../../lib/world-owner';
 import type { WorldHome } from '../../../lib/worlds-homes';
 import { LunaEspera } from '../../chrome/LunaEspera';
+import { AdminWorldCarta } from './AdminWorldCarta';
 import { WorldGlyph } from './WorldGlyph';
 import { WorldVersions, type VersionsView } from './WorldVersions';
 
@@ -670,7 +671,7 @@ function HomeLine({ row, placement }: { row: WorldRow; placement: PlacementView 
       </label>
       <p className="casa-nombre">
         <span className="etiqueta">{words.homeLabel}</span>
-        <span data-home-name>{home === null ? words.unplaced : home.accountName}</span>
+        <span data-home-name>{home?.accountName ?? HOUSE_KEEPER.accountName}</span>
       </p>
       <div className="casa-botones">
         <button
@@ -806,50 +807,87 @@ function PeopleInside({ count, list }: { count: number; list: ListHeadWords }) {
   );
 }
 
-/** A world's short card: its state, its name, whose it is, where it runs and who is inside. A press opens its sheet. */
+/** The way in, on a running world's card: the one door (lib/mundos.ts); without a pass, its sheet. */
+function CardDoor({
+  row,
+  room,
+  onDenied,
+}: {
+  row: WorldRow;
+  room: WorldsRoomMessages;
+  onDenied: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  if (row.status !== 'running') return null;
+  return (
+    <button
+      type="button"
+      className="btn btn-fantasma"
+      aria-label={`${room.actions.enter}: ${row.title}`}
+      aria-busy={asking}
+      onClick={async () => {
+        if (asking) return;
+        setAsking(true);
+        const address = await enterWorldInNewTab(fetch, row.id, null, (url, target) =>
+          window.open(url, target),
+        );
+        setAsking(false);
+        if (!address) onDenied();
+      }}
+      data-metric="worlds-card-enter"
+    >
+      {room.actions.enter}
+    </button>
+  );
+}
+
+/** A world as the city's card, with the room's own facts. A press on it opens its sheet. */
 function WorldCard({
   row,
   room,
   transfer,
   placement,
   brief,
+  release,
 }: {
   row: WorldRow;
   room: WorldsRoomMessages;
   transfer: TransferView | undefined;
   placement: ViewProps['placement'];
   brief: BriefProps;
+  release: ViewProps['release'];
 }) {
-  const place = rowPlace(row);
-  const inside = brief.inside.get(row.id) ?? null;
-  const home = placement?.homes?.get(row.id)?.accountName ?? placement?.words.unplaced ?? null;
+  const home =
+    placement?.homes?.get(row.id)?.accountName ??
+    (placement?.homes ? HOUSE_KEEPER.accountName : '—');
   return (
-    <Card
+    <article
       className="mundo-corto"
-      size="short"
       data-status={row.status}
       data-world={row.id}
       data-transfer={transfer?.state}
       data-open={brief.openId === row.id ? '' : undefined}
-      cover={<CardCover src={rowCover(row, placement)} name={row.title} />}
-      marks={<StatusPill row={row} room={room} transfer={transfer} />}
-      kind={home ?? ''}
-      name={
-        <button
-          type="button"
-          className="pieza-enlace mundo-abrir"
-          aria-label={fill(brief.list.openSheet, { w: row.title })}
-          aria-expanded={brief.openId === row.id}
-          onClick={() => brief.onOpen(row)}
-          data-metric="worlds-sheet-open"
-        >
-          {row.title}
-        </button>
-      }
-      factIcon={<WorldGlyph name="buildings" />}
-      fact={place?.server ?? '—'}
-      foot={inside !== null ? <PeopleInside count={inside} list={brief.list} /> : undefined}
-    />
+    >
+      <AdminWorldCarta
+        id={row.id}
+        name={row.title}
+        cover={rowCover(row, placement)}
+        openLabel={fill(brief.list.openSheet, { w: row.title })}
+        expanded={brief.openId === row.id}
+        owner={home}
+        server={rowPlace(row)?.server ?? '—'}
+        inside={String(brief.inside.get(row.id) ?? '—')}
+        address={rowPlace(row)?.domain ?? '—'}
+        facts={[
+          room.status[row.status],
+          row.order ? engineVersion(row.order.image, release ?? null) : '—',
+        ]}
+        onOpen={() => brief.onOpen(row)}
+      >
+        <StatusPill row={row} room={room} transfer={transfer} />
+        <CardDoor row={row} room={room} onDenied={() => brief.onOpen(row)} />
+      </AdminWorldCarta>
+    </article>
   );
 }
 
@@ -859,7 +897,10 @@ export function CardsView({
   transfers,
   placement,
   brief,
-}: Pick<ViewProps, 'rows' | 'room' | 'transfers' | 'placement'> & { readonly brief: BriefProps }) {
+  release,
+}: Pick<ViewProps, 'rows' | 'room' | 'transfers' | 'placement' | 'release'> & {
+  readonly brief: BriefProps;
+}) {
   return (
     <div className="rejilla" id="admin-worlds" data-view="grid">
       {rows.map((row) => (
@@ -870,6 +911,7 @@ export function CardsView({
           transfer={transfers?.get(row.id)}
           placement={placement}
           brief={brief}
+          release={release}
         />
       ))}
     </div>
@@ -958,7 +1000,7 @@ export function ListView({
                     data-home-of={can ? row.id : undefined}
                     data-placed={home === null ? 'no' : 'yes'}
                   >
-                    <span data-home-name>{home ?? placement.words.unplaced}</span>
+                    <span data-home-name>{home ?? HOUSE_KEEPER.accountName}</span>
                   </td>
                 )}
                 <td className="mono secundario solo-ancho">{place?.server ?? '—'}</td>

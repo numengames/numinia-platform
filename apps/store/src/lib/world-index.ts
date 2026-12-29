@@ -31,6 +31,10 @@ export interface FleetEntry {
 export interface WorldOwner {
   readonly accountId: string;
   readonly accountName: string;
+  /** Only its community's people enter it (2026-12-16); false when the till did not say. */
+  readonly private?: boolean;
+  /** A person owns it, not a community; `accountName` is their public name or ''. */
+  readonly person?: boolean;
 }
 
 /** A community of the register as the index matches it: the till accounts that are its own. */
@@ -61,10 +65,18 @@ export interface WorldCard {
   readonly community: { readonly id: string; readonly name: string };
   /** A world of the city: the founder's, kept for everyone. */
   readonly city: boolean;
+  /** Private (2026-12-16): only its community's people see it in the list and enter it; public when absent. */
+  readonly private?: boolean;
+  /** False when the world has no page of its own (/mundos/<id>/ is a 404); it has one when absent. */
+  readonly page?: boolean;
+  /** The house gave it its name: no other source replaces it. */
+  readonly renamed?: boolean;
+  /** A person's world: `community` then holds no id, only their public name or ''. */
+  readonly person?: boolean;
 }
 
 /** The index's filters, in the order the chips show them. */
-export type WorldFilter = 'all' | 'people' | 'city' | 'communities';
+export type WorldFilter = 'all' | 'people' | 'city' | 'communities' | 'public' | 'private';
 
 const WORKS: readonly DoorPhase[] = ['creating', 'importing', 'uploading', 'updating', 'switching'];
 
@@ -126,7 +138,11 @@ export function readOwner(raw: unknown): WorldOwner | null | undefined {
   if (!isRecord(raw.home) || !isText(raw.home.accountId) || !isText(raw.home.accountName)) {
     return undefined;
   }
-  return { accountId: raw.home.accountId, accountName: raw.home.accountName };
+  return {
+    accountId: raw.home.accountId,
+    accountName: raw.home.accountName,
+    private: raw.home.private === true,
+  };
 }
 
 /** A picture the world serves itself, or a title it states; anything else is dropped. */
@@ -212,6 +228,8 @@ export function worldCards(input: {
   readonly inside?: Readonly<Record<string, number | null>>;
   readonly ais?: Readonly<Record<string, number | null>>;
   readonly faces?: Readonly<Record<string, WorldFace>>;
+  /** World id → the name the house gave it: it goes before the world's own title. */
+  readonly given?: ReadonlyMap<string, string>;
   /** Where each world is served (a self-hosted install's own engine); absent: `https://<domain>`. */
   readonly originOf?: OriginOf;
 }): readonly WorldCard[] {
@@ -223,17 +241,20 @@ export function worldCards(input: {
     seen.add(entry.id);
     const owner = input.owners.get(entry.id);
     if (owner === null || owner === undefined) continue;
-    const community = input.communities.find((candidate) =>
-      candidate.accounts.includes(owner.accountId),
-    );
+    const community =
+      owner.person === true
+        ? { id: '', name: owner.accountName, founder: false, image: null }
+        : input.communities.find((candidate) => candidate.accounts.includes(owner.accountId));
     if (community === undefined) continue;
     const counted = input.inside?.[entry.id];
     const inside = typeof counted === 'number' ? counted : null;
     const aisCounted = input.ais?.[entry.id];
+    const given = input.given?.get(entry.id);
     const face = faceOf(input.faces?.[entry.id], entry.domain, originOf);
     cards.push({
       id: entry.id,
-      name: worldName(face.title, entry.id),
+      name: given ?? worldName(face.title, entry.id),
+      ...(given === undefined ? {} : { renamed: true }),
       state: worldState(entry.phase, inside),
       inside,
       ais: inside !== null && typeof aisCounted === 'number' ? aisCounted : null,
@@ -241,6 +262,8 @@ export function worldCards(input: {
       url: entry.domain === null ? null : `${originOf(entry.domain)}/`,
       community: { id: community.id, name: community.name },
       city: community.founder,
+      private: owner.private === true,
+      ...(owner.person === true ? { person: true } : {}),
     });
   }
   return cards.sort(
@@ -271,19 +294,32 @@ export function filtersOf(card: WorldCard): readonly WorldFilter[] {
   return [
     'all',
     ...((card.inside ?? 0) > 0 ? (['people'] as const) : []),
-    card.city ? ('city' as const) : ('communities' as const),
+    ...(card.city ? (['city'] as const) : card.person ? [] : (['communities'] as const)),
+    card.private === true ? ('private' as const) : ('public' as const),
   ];
 }
 
 /**
  * The index's chips with their counts: «all» always; each other only when
- * some card answers to it — a chip of nothing is never drawn.
+ * some card answers to it — a chip of nothing is never drawn. «Públicos» and
+ * «Privados» (2026-12-16) only when some world is private: otherwise
+ * «Públicos» would be «all» again.
  */
 export function worldFilters(
   cards: readonly WorldCard[],
 ): readonly { readonly id: WorldFilter; readonly count: number }[] {
-  const order: readonly WorldFilter[] = ['all', 'people', 'city', 'communities'];
+  const order: readonly WorldFilter[] = [
+    'all',
+    'people',
+    'city',
+    'communities',
+    'public',
+    'private',
+  ];
+  const someClosed = cards.some((card) => card.private === true);
   return order
     .map((id) => ({ id, count: cards.filter((card) => filtersOf(card).includes(id)).length }))
-    .filter((chip) => chip.id === 'all' || chip.count > 0);
+    .filter(
+      (chip) => chip.id === 'all' || (chip.count > 0 && (someClosed || chip.id !== 'public')),
+    );
 }

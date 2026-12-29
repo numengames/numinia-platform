@@ -9,6 +9,7 @@
  */
 import type { CommunitiesMessages } from '../../i18n/communities';
 import { dayAndMonth, pick, ritualEndMs, ritualStartMs } from '../../lib/communities';
+import type { Community } from '../../lib/communities';
 import type { MonthGroup } from '../../lib/encuentros';
 import Icon from '../chrome/Icon.astro';
 import ListHead from '../chrome/ListHead.astro';
@@ -20,6 +21,8 @@ import { encounterColumns } from './encounter-toolbar';
 interface Props {
   groups: readonly MonthGroup[];
   locale: SupportedLocale;
+  /** The communities of a page served on demand; none: the register's. */
+  communities?: readonly Community[] | undefined;
   /** The upcoming cards own the order. The past has an independent head. */
   listId?: string;
   prefix: string;
@@ -30,7 +33,8 @@ interface Props {
   /** Keeps two lists on a page apart (their headings' ids). */
   scope?: string;
 }
-const { groups, locale, prefix, ui, metric, ics, listId, scope = 'mes' } = Astro.props;
+const { groups, locale, prefix, ui, metric, ics, listId, communities, scope = 'mes' } =
+  Astro.props;
 const h = LIST_HEAD_UI[locale];
 ---
 
@@ -63,7 +67,7 @@ const h = LIST_HEAD_UI[locale];
               data-until={listId ? ritualEndMs(ritual) : undefined}
               data-sort-date={ritualStartMs(ritual)}
               data-sort-encounter={pick(ritual.title, locale)}
-              data-sort-community={ritual.city ? ui.ofTheCity : communityOf(ritual.community).name}
+              data-sort-community={ritual.city ? ui.ofTheCity : communityOf(ritual.community, communities).name}
               data-sort-mode={ritual.mode ? ui.modes[ritual.mode] : undefined}
             >
               <span class="fecha">
@@ -78,7 +82,7 @@ const h = LIST_HEAD_UI[locale];
                     </a>
                   </h3>
                   <p>
-                    {ritual.city ? ui.ofTheCity : communityOf(ritual.community).name} · {pick(ritual.where, locale)}
+                    {ritual.city ? ui.ofTheCity : communityOf(ritual.community, communities).name} · {pick(ritual.where, locale)}
                     <span class="falta" data-countdown={ritual.start} data-countdown-end={ritualEndMs(ritual)} />
                   </p>
                 </div>

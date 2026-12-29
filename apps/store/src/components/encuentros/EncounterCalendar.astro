@@ -5,74 +5,72 @@
  * so both lists wear the same three views. The `<template>` lets the city's
  * page hang the till's live encounters on their days (EncuentrosPage's
  * script); the agenda builds them all at render.
- *
- * The walker (2026-12-12): one month at a time, with previous, next and Today,
- * PageUp/PageDown/Home on the keyboard, and the month said aloud. Every month
- * is built; the script only hides the others, so a reader without JavaScript
- * still sees them all and the live encounters hang on any month, shown or not.
- *
- * The home's calendar (2026-12-12) wears the same piece: `standalone` shows it
- * without the views' switch and without the city's live template, `local` reads
- * today from the reader's own clock, and the cells carry `marks` (birthdays,
- * care, renewals) instead of rituals. The two never share data: each page hands
- * over its own months.
  */
 import type { SupportedLocale } from '@numinia/domain';
-import Icon from '../chrome/Icon.astro';
 import { fill, type CommunitiesMessages } from '../../i18n/communities';
 import { pick, type CalendarMonth } from '../../lib/communities';
+import CalendarControls from './CalendarControls.astro';
+import '../../styles/calendario.css';
 
 interface Props {
+  communities?: readonly import('../../lib/communities').Community[];
   months: readonly CalendarMonth[];
   locale: SupportedLocale;
   prefix: string;
   ui: CommunitiesMessages;
-  /** Shown from the start, outside the Encuentros views (the home's calendar). */
-  standalone?: boolean;
-  /** Today is the reader's own day, not UTC's. */
-  local?: boolean;
+  embedded?: boolean;
+  /** Week and day drawn by the hour. */
+  hours?: boolean;
+  agenda?: boolean;
+  /** Entries that are not encounters: where each leads, if anywhere. */
+  hrefs?: ReadonlyMap<string, string | undefined>;
+  /** The calendar of each entry, by id. */
+  sources?: ReadonlyMap<string, string>;
 }
 
-const { months, locale, prefix, ui, standalone = false, local = false } = Astro.props;
+const { months, locale, prefix, ui, embedded = false, hours = false, agenda = true, hrefs, sources } = Astro.props;
+const hrefOf = (id: string): string | undefined => (hrefs?.has(id) ? hrefs.get(id) : `${prefix}/rituals/${id}/`);
+const names = new Map((Astro.props.communities ?? []).map((c) => [c.id, c.name]));
+const emptyMonth = {
+  es: 'Sin encuentros este mes', en: 'No encounters this month',
+  ja: '今月の予定はありません', ko: '이번 달에는 모임이 없습니다',
+  'pt-br': 'Nenhum encontro neste mês',
+}[locale];
+const empty = {
+  es: 'Sin encuentros este día', en: 'No encounters this day',
+  ja: 'この日の予定はありません', ko: '이날은 모임이 없습니다',
+  'pt-br': 'Nenhum encontro neste dia',
+}[locale];
 ---
 
 <div
-  class="meses"
-  data-enc-panel="month"
+  class="meses cal-calino"
+  data-enc-panel={embedded ? undefined : 'month'}
+  data-empty-day={empty}
+  data-empty-month={emptyMonth}
   data-enc-grid
+  data-hours={hours ? '' : undefined}
   data-prefix={prefix}
   data-one={ui.ritualOne}
   data-many={ui.ritualMany}
-  data-local={local ? '' : undefined}
-  hidden={!standalone}
+  hidden={!embedded}
 >
-  {
-    !standalone && (
-      <template data-enc-live-ev>
-        <a class="ev" data-metric="calendar-ritual" data-enc-live-ev-link />
-      </template>
-    )
-  }
-  <div class="mes-paso" role="group" aria-label={ui.monthNav.label} data-cal-nav hidden>
-    <button type="button" class="paso" data-cal-prev aria-label={ui.monthNav.prev} data-metric="calendar-month-prev">
-      <Icon name="caret-left" size={16} />
-    </button>
-    <button type="button" class="hoy" data-cal-today data-metric="calendar-month-today">{ui.monthNav.today}</button>
-    <button type="button" class="paso siguiente" data-cal-next aria-label={ui.monthNav.next} data-metric="calendar-month-next">
-      <Icon name="caret-left" size={16} />
-    </button>
-  </div>
-  <p class="visually-hidden" role="status" aria-live="polite" data-cal-status></p>
+  <CalendarControls {locale} {months} {agenda} />
+  <p class="sr-solo" role="status" data-month-announce></p>
+  <template data-enc-live-ev>
+    <a class="ev" data-metric="calendar-ritual" data-enc-live-ev-link></a>
+  </template>
   {
     months.map((month) => (
-      <section class="tarjeta mes" data-cal-month={`${month.year}-${String(month.month).padStart(2, '0')}`}>
+      <section class="mes" data-month-page aria-label={month.label}>
         <h2>
-          {month.label}
+          <strong>{month.label}</strong>
           <span data-month-count={`${month.year}-${String(month.month).padStart(2, '0')}`} data-n={month.count}>
             {month.count === 1 ? ui.ritualOne : fill(ui.ritualMany, { n: month.count })}
           </span>
         </h2>
         <table class="cal">
+          <caption class="cal-solo-lector">{month.label}</caption>
           <thead>
             <tr>
               {ui.weekdays.map((day) => (
@@ -93,27 +91,23 @@ const { months, locale, prefix, ui, standalone = false, local = false } = Astro.
                     }
                   >
                     {cell.inMonth && <span class="n">{cell.day}</span>}
-                    {cell.rituals.map((ritual) => (
-                      <a
-                        class:list={['ev', ritual.city ? 'ciudad' : (ritual.mode ?? 'tba')]}
-                        href={`${prefix}/rituals/${ritual.id}/`}
-                        title={pick(ritual.title, locale)}
-                        data-enc-event={ritual.id}
-                        data-metric="calendar-ritual"
-                      >
-                        {pick(ritual.title, locale)}
-                      </a>
-                    ))}
-                    {(cell.marks ?? []).map((mark) => {
-                      const Tag = mark.href ? 'a' : 'span';
+                    {cell.rituals.map((ritual) => {
+                      const href = hrefOf(ritual.id);
+                      const Tag = href ? 'a' : 'span';
                       return (
                         <Tag
-                          class="ev marca"
-                          data-tipo={mark.tipo}
-                          href={mark.href}
-                          title={`${mark.titulo}${mark.linea ? ` — ${mark.linea}` : ''}`}
+                          class:list={['ev', ritual.city ? 'ciudad' : (ritual.mode ?? 'tba')]}
+                          href={href}
+                          data-source-name={sources?.get(ritual.id) ?? names.get(ritual.community)}
+                          data-start={ritual.allDay ? undefined : ritual.start}
+                          data-end={ritual.allDay ? undefined : ritual.end}
+                          data-file-id={href ? undefined : ritual.id}
+                          title={pick(ritual.title, locale)}
+                          data-enc-event={ritual.id}
+                          aria-label={href ? pick(ritual.title, locale) : undefined}
+                          data-metric="calendar-ritual"
                         >
-                          {mark.titulo}
+                          {pick(ritual.title, locale)}
                         </Tag>
                       );
                     })}
@@ -123,251 +117,70 @@ const { months, locale, prefix, ui, standalone = false, local = false } = Astro.
             ))}
           </tbody>
         </table>
-        <p class="vacio small texto-2" data-cal-empty hidden={month.count > 0}>
-          {ui.monthNav.empty}
-        </p>
       </section>
     ))
   }
+  <div class="cal-detail" aria-live="polite" aria-atomic="true">
+    <h3 data-day-title></h3>
+    <div data-day-list></div>
+  </div>
 </div>
 
 <script>
-  import { monthFromSearch, withChoice } from '../../lib/view-state';
-  /* The walker: which month shows, the three buttons, the keys, the voice. */
-  const panel = document.querySelector<HTMLElement>('[data-enc-grid]');
-  const nav = panel?.querySelector<HTMLElement>('[data-cal-nav]');
-  if (panel && nav) {
-    const sections = Array.from(panel.querySelectorAll<HTMLElement>('section[data-cal-month]'));
-    const status = panel.querySelector<HTMLElement>('[data-cal-status]');
-    const prev = nav.querySelector<HTMLElement>('[data-cal-prev]');
-    const next = nav.querySelector<HTMLElement>('[data-cal-next]');
-    const todayButton = nav.querySelector<HTMLElement>('[data-cal-today]');
-    const now = new Date();
-    // The city reads UTC; the home reads the reader's own day.
-    const day = (d: Date): string =>
-      panel.hasAttribute('data-local')
-        ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-        : d.toISOString().slice(0, 10);
-    const todayDay = day(now);
-    const todayKey = todayDay.slice(0, 7);
-    const keys = sections.map((section) => section.dataset['calMonth'] ?? '');
-    const todayIndex = keys.indexOf(todayKey);
-    let index = todayIndex >= 0 ? todayIndex : 0;
-
-    const disable = (button: HTMLElement | null, off: boolean): void => {
-      button?.setAttribute('aria-disabled', String(off));
-    };
-    const remember = (): void => {
-      // The month goes in the address (nothing personal): reload and back keep it.
-      const search = withChoice(location.search, { month: keys[index] }, todayKey);
-      history.replaceState(history.state, '', `${location.pathname}${search}${location.hash}`);
-    };
-    const show = (to: number, say: boolean): void => {
-      index = Math.min(Math.max(to, 0), sections.length - 1);
-      sections.forEach((section, i) => {
-        section.hidden = i !== index;
-      });
-      const here = sections[index];
-      // A live encounter may have filled an empty month since the build.
-      const count = here?.querySelector<HTMLElement>('[data-month-count]');
-      const empty = here?.querySelector<HTMLElement>('[data-cal-empty]');
-      if (empty) empty.hidden = Number(count?.dataset['n'] ?? '0') > 0;
-      disable(prev, index === 0);
-      disable(next, index === sections.length - 1);
-      disable(todayButton, index === todayIndex);
-      if (say) remember();
-      if (say && status) {
-        const title = here?.querySelector('h2')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-        status.textContent = title;
-      }
-    };
-    const step = (by: number): void => show(index + by, true);
-    const goToday = (): void => {
-      if (todayIndex >= 0) show(todayIndex, true);
-    };
-    const cell = panel.querySelector<HTMLElement>(`td[data-day="${todayDay}"]`);
-    cell?.setAttribute('aria-current', 'date');
-
-    nav.hidden = false;
-    prev?.addEventListener('click', () => step(-1));
-    next?.addEventListener('click', () => step(1));
-    todayButton?.addEventListener('click', goToday);
-    panel.addEventListener('keydown', (event) => {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (event.key === 'PageUp' || event.key === 'ArrowLeft') step(-1);
-      else if (event.key === 'PageDown' || event.key === 'ArrowRight') step(1);
-      else if (event.key === 'Home') goToday();
-      else return;
-      event.preventDefault();
-    });
-    // The live paint adds encounters later: keep the empty note honest.
-    document.addEventListener('numinia:rituals-live', () => setTimeout(() => show(index, false), 0));
-    const chosen = monthFromSearch(location.search, keys);
-    if (chosen !== undefined) index = keys.indexOf(chosen);
-    show(index, false);
-  }
+  import { bindCalendar } from './calendar-focus';
+  document.querySelectorAll<HTMLElement>('[data-enc-grid]').forEach(bindCalendar);
 </script>
 
 <style>
   .meses {
     display: grid;
     gap: var(--s4);
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    container-type: inline-size;
   }
-  .meses[hidden],
-  .ev[hidden] {
+  .meses[hidden] {
     display: none;
   }
-  .mes[hidden] {
-    display: none;
-  }
-  .mes-paso {
-    display: flex;
-    gap: var(--s2);
-    align-items: center;
-    justify-content: flex-end;
-  }
-  .mes-paso[hidden] {
-    display: none;
-  }
-  .mes-paso button {
-    min-height: 44px;
-    min-width: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 var(--s3);
-    border: 1px solid var(--linea);
-    border-radius: 999px;
-    background: var(--fondo);
-    color: var(--texto);
-    font: inherit;
-    cursor: pointer;
-  }
-  .mes-paso button[aria-disabled='true'] {
-    opacity: 0.45;
-    cursor: default;
-  }
-  .mes-paso .siguiente :global(svg) {
-    transform: scaleX(-1);
-  }
-  .vacio {
-    margin: var(--s3) 0 0;
-  }
-  .vacio[hidden] {
-    display: none;
-  }
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .mes {
-    padding: var(--s4);
+  .mes { min-width: 0; }
+  .ev[hidden], .mes[hidden], :global(.cal-nav[hidden]) ~ .cal-detail,
+  :global(.cal-nav:not([hidden])) ~ .mes h2 strong { display: none; }
+  .cal-detail { min-width: 0; overflow-wrap: anywhere; }
+  .cal-detail h3 { font-size: 1rem; margin: 0 0 var(--s2); }
+  .cal-detail h3::first-letter { text-transform: uppercase; }
+  .cal-detail div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--s2); font-size: .94rem; color: var(--texto-2); }
+  .cal-detail :global(a) { display: block; padding: var(--s3); background: var(--superficie); color: var(--texto); border-inline-start: 3px solid var(--enlace); border-radius: 6px; margin-block-end: var(--s2); text-decoration: none; }
+  .cal-detail :global(a:hover) { text-decoration: underline; }
+  .cal-detail :global(small) { display: block; margin-top: 6px; color: var(--texto-2); }
+  .meses .cal th { font: inherit; font-weight: 600; font-size: .85rem; background: var(--cal-hundido); color: var(--texto); }
+  .meses .cal :global(.ev) { min-block-size: 24px; font-size: .8rem; line-height: 1.5; transition: none; }
+  .mes:not([hidden]):has([data-month-count][data-n="0"]) ~ .cal-detail div { display: none; }
+  .meses .cal td { block-size: 78px; }
+  .meses .cal td :global(button.n) { font: inherit; font-size: .88rem; color: var(--texto); min-inline-size: 30px; block-size: 30px; }
+  .meses .cal td[data-hoy] :global(button.n) { background: var(--texto); color: var(--fondo); font-weight: 700; }
+  .meses .cal td[data-selected-day] { background: color-mix(in srgb, var(--enlace) 8%, var(--superficie)); }
+  .meses :global(:focus-visible) { outline: 2px solid var(--texto); outline-offset: 1px; }
+  .meses .cal :global(.ev:focus-visible) { outline-offset: -2px; }
+  .meses :global(.cal-period-list h3::first-letter) { text-transform: uppercase; }
+  .meses :global(.cal-period-list [data-focus-date]) { border-inline-start: 3px solid var(--enlace); padding: var(--s2); background: var(--superficie); color: var(--texto); }
+  @container (max-width: 620px) {
+    .meses .cal td { block-size: 56px; padding: 2px; text-align: center; }
+    .meses .cal td :global(.ev[data-tone]) {
+      margin: 0; padding: 0; border: 0; block-size: 24px; font-size: 0;
+      background: radial-gradient(circle, var(--calendar-tone) 4px, transparent 4.5px);
+    }
   }
   .mes h2 {
     margin: 0 0 var(--s3);
-    font-size: 1rem;
+    font-size: 1.15rem;
     font-weight: 600;
     display: flex;
     justify-content: space-between;
     align-items: baseline;
+    gap: var(--s3);
   }
   .mes h2 span {
-    font-family: var(--mono);
-    font-size: 0.7rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--texto-2);
-  }
-  .cal {
-    width: 100%;
-    table-layout: fixed;
-    border-collapse: separate;
-    border-spacing: 2px;
-  }
-  .cal th {
-    font-family: var(--mono);
-    font-size: 0.65rem;
+    font-size: .9rem;
     font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
     color: var(--texto-2);
-    text-align: center;
-    padding: 4px 0 6px;
-  }
-  .cal td {
-    vertical-align: top;
-    min-width: 0;
-    height: 62px;
-    border: 1px solid var(--linea);
-    border-radius: 4px;
-    padding: 3px 4px;
-    background: var(--fondo);
-  }
-  /* Days of the next or last month: an empty, quieter cell (no faded digits under AA). */
-  .cal td.fuera {
-    background: transparent;
-    border-style: dashed;
-  }
-  .cal .n {
-    display: block;
-    font-family: var(--mono);
-    font-size: 0.7rem;
-    color: var(--texto-2);
-    line-height: 1;
-    margin-bottom: 2px;
-  }
-  .ev {
-    display: block;
-    font-size: 0.68rem;
-    line-height: 1.2;
-    padding: 2px 4px;
-    margin-top: 2px;
-    border-radius: 3px;
-    text-decoration: none;
-    color: var(--texto);
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    border-left: 3px solid var(--texto-2);
-    background: color-mix(in srgb, var(--texto-2) 14%, transparent);
-  }
-  .ev.in-person {
-    border-left-color: var(--ambar);
-    background: color-mix(in srgb, var(--ambar) 16%, transparent);
-  }
-  .ev.online {
-    border-left-color: var(--turquesa);
-    background: color-mix(in srgb, var(--turquesa) 20%, transparent);
-  }
-  .ev.mixed {
-    border-left-color: var(--enlace);
-    background: color-mix(in srgb, var(--enlace) 16%, transparent);
-  }
-  .ev.marca[data-tipo='cumple'] {
-    border-left-color: var(--casa-terracota, var(--grana));
-    background: color-mix(in srgb, var(--casa-terracota, var(--grana)) 22%, transparent);
-  }
-  .ev.marca[data-tipo='encuentro'] {
-    border-left-color: var(--casa-salvia, var(--verdemar));
-    background: color-mix(in srgb, var(--casa-salvia, var(--verdemar)) 22%, transparent);
-  }
-  .ev.marca[data-tipo='cuidado'] {
-    border-left-color: var(--casa-ocre, #c9a66b);
-    background: color-mix(in srgb, var(--casa-ocre, #c9a66b) 30%, transparent);
-  }
-  .ev.marca[data-tipo='renovacion'] {
-    border-left-color: var(--casa-lavanda, #b08fb0);
-    background: color-mix(in srgb, var(--casa-lavanda, #b08fb0) 30%, transparent);
-  }
-  .ev.ciudad {
-    border-left-color: var(--ambar);
-    background: transparent;
-    border-top: 1px dashed color-mix(in srgb, var(--ambar) 50%, transparent);
-    border-bottom: 1px dashed color-mix(in srgb, var(--ambar) 50%, transparent);
   }
 </style>

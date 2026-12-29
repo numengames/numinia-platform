@@ -6,16 +6,18 @@
  * older than the store answers 503.
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DESK_METHODS,
   NOT_IMPLEMENTED,
   type AccountDesk,
   type Asker,
+  type DeskCommunityCard,
   type DeskRitual,
 } from '../accounts';
 import { boundAccounts } from '../accounts-source';
 import { icsFeed, type Community, type Ritual } from '../communities';
+import { communityAccountId } from '../community-teams';
 import {
   RITUAL_NOTE_MAX,
   RITUAL_PROBLEMS,
@@ -26,11 +28,14 @@ import {
   answerCreateRitual,
   answerRituals,
   isTillRitualId,
+  lookUpRitual,
+  mayCancelRitual,
   readRitualDraft,
   readRitualNote,
   readTillRitualId,
   ritualFromTill,
   tillRitual,
+  readTillRituals,
   tillRituals,
   tillStatus,
 } from '../rituals-till';
@@ -41,8 +46,9 @@ const ID = 'rit_0123456789abcdef';
 const NOW = Date.parse('2026-10-17T12:00:00.000Z');
 
 const register = [
-  { id: 'numen-games', name: 'Numen Games' },
-  { id: 'reset', name: 'Reset' },
+  { id: 'example-community', name: 'Example Community', visibility: 'public' },
+  { id: 'reset', name: 'Reset', visibility: 'public' },
+  { id: 'prepared', name: 'Prepared', visibility: 'house' },
 ] as unknown as readonly Community[];
 
 const quiet = vi.fn();
@@ -57,7 +63,7 @@ const url = (query = ''): URL => new URL(`https://numinia.test/api/rituals${quer
 
 const row: DeskRitual = {
   id: ID,
-  communityId: 'numen-games',
+  communityId: 'example-community',
   title: 'Taller de Hyperfy',
   start: '2026-11-03',
   end: '2026-11-04',
@@ -72,17 +78,43 @@ const row: DeskRitual = {
 };
 
 const DRAFT = {
-  communityId: 'numen-games',
+  communityId: 'example-community',
   title: ' Taller de Hyperfy ',
   start: '2026-11-03',
   mode: 'in-person',
   where: 'La Nave, Madrid',
 };
 
+/** Every desk answers for the community cards: none, unless the test files some. */
 const deskWith = (methods: Partial<Record<keyof AccountDesk, () => Promise<unknown>>>) =>
   Object.fromEntries(
-    Object.entries(methods).map(([name, answer]) => [name, vi.fn(answer)]),
+    Object.entries({
+      communityCards: async () => ({ ok: true, cards: [] }),
+      closures: async () => ({ ok: true, closures: [] }),
+      ...methods,
+    }).map(([name, answer]) => [name, vi.fn(answer)]),
   ) as unknown as AccountDesk;
+
+/** A community born on the site: a card in the till and no file in the register. */
+const born = (published: boolean): DeskCommunityCard => ({
+  communityId: 'born-club',
+  name: 'Born Club',
+  kind: { es: 'Club', en: 'Club' },
+  summary: { es: 'Resumen', en: 'Summary' },
+  places: ['online'],
+  links: [],
+  published,
+  editedBy: HOUSE.wallet,
+  editedAt: '2026-12-19T09:00:00.000Z',
+});
+
+/** The till's two card reads: every card to the house, the published ones to anyone else. */
+const cardsFiled =
+  (...cards: DeskCommunityCard[]) =>
+  async (house?: unknown) => ({
+    ok: true,
+    cards: cards.filter((card) => house === true || card.published),
+  });
 
 const older = (method: string): AccountDesk =>
   deskWith({
@@ -90,6 +122,14 @@ const older = (method: string): AccountDesk =>
       throw new TypeError(`The desk ${NOT_IMPLEMENTED} "${method}".`);
     },
   } as Partial<Record<keyof AccountDesk, () => Promise<unknown>>>);
+
+// DRAFT is for 2026-11-03: the clock stands before it.
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date('2026-10-17T09:30:00.000Z'), toFake: ['Date'] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('a till id', () => {
   it('is rit_ and 16 hex; a file id is a slug', () => {
@@ -104,10 +144,10 @@ describe('a till id', () => {
 
 describe('a till row as a Ritual', () => {
   it('fills every locale with the one text, keeps the dates, names the community as its source', () => {
-    const ritual = ritualFromTill(row, 'Numen Games', NOW);
+    const ritual = ritualFromTill(row, 'Example Community', NOW);
     expect(ritual).toEqual({
       id: ID,
-      community: 'numen-games',
+      community: 'example-community',
       title: {
         en: 'Taller de Hyperfy',
         es: 'Taller de Hyperfy',
@@ -136,10 +176,10 @@ describe('a till row as a Ritual', () => {
         ko: 'Trae portátil',
         'pt-br': 'Trae portátil',
       },
-      source: { name: 'Numen Games', date: '2026-10-17' },
+      source: { name: 'Example Community', date: '2026-10-17' },
       image: undefined,
     });
-    expect(ritualFromTill({ ...row, note: null }, 'Numen Games', NOW).note).toBeUndefined();
+    expect(ritualFromTill({ ...row, note: null }, 'Example Community', NOW).note).toBeUndefined();
   });
 
   it('is upcoming until it is over: the day after its last day, or its end instant', () => {
@@ -157,7 +197,7 @@ describe('a till row as a Ritual', () => {
   it('merges files and rows by start, dropping a row of a community the register lacks', () => {
     const file = {
       id: 'trg26',
-      community: 'numen-games',
+      community: 'example-community',
       start: '2026-10-22',
       end: '2026-10-24',
       allDay: true,
@@ -173,7 +213,7 @@ describe('a till row as a Ritual', () => {
   it('counts an encounter once when a file and a row share its id, keeping the file', () => {
     const file = {
       id: ID,
-      community: 'numen-games',
+      community: 'example-community',
       start: '2026-10-22',
       end: '2026-10-22',
       allDay: true,
@@ -188,7 +228,7 @@ describe('a till row as a Ritual', () => {
   it('feeds one complete calendar: files and city rows, each UID once, none when both are empty', () => {
     const file = {
       id: 'trg26',
-      community: 'numen-games',
+      community: 'example-community',
       title: { en: 'File', es: 'Archivo' },
       where: { en: 'Here', es: 'Aquí' },
       start: '2026-10-22',
@@ -223,7 +263,7 @@ describe('reading what a browser sends', () => {
 
   it('reads a draft whole: trimmed, the end optional, the world optional, nothing extra', () => {
     expect(readRitualDraft(DRAFT)).toEqual({
-      communityId: 'numen-games',
+      communityId: 'example-community',
       title: 'Taller de Hyperfy',
       start: '2026-11-03',
       end: null,
@@ -239,14 +279,14 @@ describe('reading what a browser sends', () => {
         end: '2026-11-03T20:00:00.000Z',
         mode: 'online',
         note: ' En la sede ',
-        worldId: 'sede-numen-games',
+        worldId: 'sede-example-community',
       }),
     ).toMatchObject({
       start: '2026-11-03T18:00:00.000Z',
       end: '2026-11-03T20:00:00.000Z',
       mode: 'online',
       note: 'En la sede',
-      worldId: 'sede-numen-games',
+      worldId: 'sede-example-community',
     });
     expect(readRitualDraft({ ...DRAFT, end: '2026-11-05', worldId: null })).toMatchObject({
       end: '2026-11-05',
@@ -276,11 +316,28 @@ describe('reading what a browser sends', () => {
       { ...DRAFT, worldId: 'Sede' },
       { ...DRAFT, worldId: 3 },
     ];
+    for (const day of ['2027-02-30', '2027-02-30T10:00:00.000Z'])
+      expect(readRitualDraft({ ...DRAFT, start: day, end: null }), day).toBeNull();
     for (const value of bad) expect(readRitualDraft(value), JSON.stringify(value)).toBeNull();
   });
 });
 
 describe('POST /api/ritual', () => {
+  it('refuses a date already over, the zone of its instant counted', async () => {
+    const desk = deskWith({ createRitual: async () => ({ ok: true, ritual: row }) });
+    const send = async (start: string, end: string | null = null) =>
+      answerCreateRitual(desk, HOUSE, register, post({ ...DRAFT, start, end }), quiet);
+    for (const start of ['2025-02-02', '2026-10-15', '2026-10-17T09:29:00.000Z']) {
+      const response = await send(start);
+      expect(response.status, start).toBe(400);
+      expect(await json(response)).toEqual({ error: 'past' });
+    }
+    expect(desk.createRitual).not.toHaveBeenCalled();
+    // Yesterday is still today west of UTC; a timed one still running is not over.
+    expect((await send('2026-10-16')).status).toBe(200);
+    expect((await send('2026-10-17T09:00:00.000Z', '2026-10-17T10:00:00.000Z')).status).toBe(200);
+  });
+
   it('asks for a session, a JSON body in shape, a community of the register, and a till', async () => {
     expect((await answerCreateRitual(null, null, register, post(DRAFT), quiet)).status).toBe(401);
     expect(
@@ -312,7 +369,7 @@ describe('POST /api/ritual', () => {
     expect(desk.createRitual).toHaveBeenCalledWith(
       HOUSE.wallet.toLowerCase(),
       {
-        communityId: 'numen-games',
+        communityId: 'example-community',
         title: 'Taller de Hyperfy',
         start: '2026-11-03',
         end: null,
@@ -327,7 +384,7 @@ describe('POST /api/ritual', () => {
       level: 'info',
       kind: 'ritual',
       action: 'created',
-      community: 'numen-games',
+      community: 'example-community',
     });
   });
 
@@ -351,6 +408,51 @@ describe('POST /api/ritual', () => {
     }
     const odd = deskWith({ createRitual: async () => ({ ok: true }) });
     expect((await answerCreateRitual(odd, PABLO, register, post(DRAFT), quiet)).status).toBe(502);
+  });
+});
+
+describe('a community born on the site', () => {
+  const draft = { ...DRAFT, communityId: 'born-club' };
+  const own = { ...row, id: 'rit_00000000000000dd', communityId: 'born-club' };
+  const tillWith = (card: DeskCommunityCard) =>
+    deskWith({
+      communityCards: cardsFiled(card),
+      createRitual: async () => ({ ok: true, ritual: own }),
+      ritualsOf: async () => ({ ok: true, rituals: [row, own] }),
+    });
+  const listed = async (desk: AccountDesk): Promise<string[]> => {
+    const response = await answerRituals(desk, register, url('?upcoming=1'), quiet);
+    const body = (await response.json()) as { rituals: { communityName: string }[] };
+    return body.rituals.map(({ communityName }) => communityName);
+  };
+
+  it('publishes an encounter and lists it once its card is published', async () => {
+    const desk = tillWith(born(true));
+    const response = await answerCreateRitual(desk, PABLO, register, post(draft), quiet);
+    expect(response.status).toBe(200);
+    expect(await json(response)).toEqual({ ok: true, ritual: own });
+    expect(await listed(desk)).toEqual(['Example Community', 'Born Club']);
+  });
+
+  it('while not published it gets no encounter and none of its rows is listed', async () => {
+    const desk = tillWith(born(false));
+    const response = await answerCreateRitual(desk, PABLO, register, post(draft), quiet);
+    expect(response.status).toBe(404);
+    expect(desk.createRitual).not.toHaveBeenCalled();
+    expect(await listed(desk)).toEqual(['Example Community']);
+  });
+
+  it('negative: cards that cannot be read publish nothing and list nothing', async () => {
+    const desk = deskWith({
+      communityCards: async () => {
+        throw new Error('down');
+      },
+      createRitual: async () => ({ ok: true, ritual: own }),
+      ritualsOf: async () => ({ ok: true, rituals: [row, own] }),
+    });
+    expect((await answerCreateRitual(desk, PABLO, register, post(draft), quiet)).status).toBe(502);
+    expect(desk.createRitual).not.toHaveBeenCalled();
+    expect((await answerRituals(desk, register, url(), quiet)).status).toBe(502);
   });
 });
 
@@ -381,7 +483,7 @@ describe('POST /api/ritual/cancel', () => {
       level: 'info',
       kind: 'ritual',
       action: 'cancelled',
-      community: 'numen-games',
+      community: 'example-community',
     });
     for (const [problem, status] of [
       [RITUAL_PROBLEMS.noSuchRitual, 404],
@@ -403,13 +505,33 @@ describe('GET /api/rituals', () => {
     const response = await answerRituals(desk, register, url('?upcoming=1'), quiet);
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('public, max-age=60');
+    const { createdBy: _by, ...shown } = row;
     expect(await json(response)).toEqual({
       ok: true,
-      rituals: [{ ...row, communityName: 'Numen Games' }],
+      rituals: [{ ...shown, communityName: 'Example Community' }],
     });
     expect(desk.ritualsOf).toHaveBeenCalledWith(null, true);
-    await answerRituals(desk, register, url('?comunidad=numen-games,reset'), quiet);
-    expect(desk.ritualsOf).toHaveBeenLastCalledWith(['numen-games', 'reset'], false);
+    await answerRituals(desk, register, url('?comunidad=example-community,reset'), quiet);
+    expect(desk.ritualsOf).toHaveBeenLastCalledWith(['example-community', 'reset'], false);
+  });
+
+  it('leaves out the encounters of a community that is not published, asked for by name or not', async () => {
+    const hidden = { ...row, id: 'rit_00000000000000cc', communityId: 'prepared' };
+    const desk = deskWith({ ritualsOf: async () => ({ ok: true, rituals: [row, hidden] }) });
+    for (const query of ['?upcoming=1', '?comunidad=prepared,example-community']) {
+      const body = (await json(await answerRituals(desk, register, url(query), quiet))) as {
+        rituals: { id: string }[];
+      };
+      expect(body.rituals.map(({ id }) => id)).toEqual([ID]);
+    }
+  });
+
+  it('never says which account wrote an encounter', async () => {
+    const desk = deskWith({ ritualsOf: async () => ({ ok: true, rituals: [row] }) });
+    const text = await (await answerRituals(desk, register, url(), quiet)).text();
+    expect(text).toContain(ID);
+    expect(text).not.toContain('createdBy');
+    expect(text).not.toContain(row.createdBy);
   });
 
   it('refuses malformed community ids, says 503 without a till, passes the till’s refusal on', async () => {
@@ -433,13 +555,43 @@ describe('the rows for a page rendered on demand', () => {
     expect(await tillRitual(older('ritual'), ID, quiet)).toBeNull();
   });
 
+  it('says an encounter is missing only when the till says so', async () => {
+    const desk = deskWith({ ritual: async () => ({ ok: true, ritual: row }) });
+    expect(await lookUpRitual(desk, ID, quiet)).toEqual({ state: 'found', ritual: row });
+    const none = deskWith({ ritual: async () => ({ ok: true, ritual: null }) });
+    expect(await lookUpRitual(none, ID, quiet)).toEqual({ state: 'missing' });
+    // No till id has this shape, so no till needs asking.
+    expect(await lookUpRitual(none, 'rit_nope', quiet)).toEqual({ state: 'missing' });
+    expect(await lookUpRitual(null, 'rit_nope', quiet)).toEqual({ state: 'missing' });
+  });
+
+  it('negative: a till that cannot be reached, fails or refuses is not «no such encounter»', async () => {
+    const failing = deskWith({
+      ritual: async () => {
+        throw new Error('down');
+      },
+    });
+    const refusing = deskWith({ ritual: async () => ({ ok: false, problems: ['x'] }) });
+    const odd = deskWith({ ritual: async () => 'odd' });
+    for (const desk of [null, failing, refusing, odd, older('ritual')]) {
+      expect(await lookUpRitual(desk, ID, quiet)).toEqual({ state: 'unreachable' });
+    }
+  });
+
   it('reads the list, or nothing when the till is not there or refuses', async () => {
-    expect(await tillRituals(null, null, true, quiet)).toEqual([]);
+    expect(await tillRituals(null, null, true, [], null, quiet)).toEqual([]);
     const desk = deskWith({ ritualsOf: async () => ({ ok: true, rituals: [row] }) });
-    expect(await tillRituals(desk, ['numen-games'], false, quiet)).toEqual([row]);
-    expect(desk.ritualsOf).toHaveBeenCalledWith(['numen-games'], false);
+    expect(await tillRituals(desk, ['example-community'], false, [], null, quiet)).toEqual([row]);
+    expect(desk.ritualsOf).toHaveBeenCalledWith(['example-community'], false);
     const refusing = deskWith({ ritualsOf: async () => ({ ok: false, problems: ['x'] }) });
-    expect(await tillRituals(refusing, null, true, quiet)).toEqual([]);
+    expect(await tillRituals(refusing, null, true, [], null, quiet)).toEqual([]);
+  });
+
+  it('an exact count tells no encounters from no reliable answer', async () => {
+    const none = deskWith({ ritualsOf: async () => ({ ok: true, rituals: [] }) });
+    expect(await readTillRituals(none, null, true, [], null, quiet)).toEqual([]);
+    const refusing = deskWith({ ritualsOf: async () => ({ ok: false, problems: ['x'] }) });
+    expect(await readTillRituals(refusing, null, true, [], null, quiet)).toBeNull();
   });
 });
 
@@ -470,9 +622,168 @@ describe('a till older than the store (boundAccounts)', () => {
     expect(createRitual).toHaveBeenCalledWith(PABLO.wallet, draft, false);
     await desk?.cancelRitual(PABLO.wallet, ID, true);
     expect(cancelRitual).toHaveBeenCalledWith(PABLO.wallet, ID, true);
-    await desk?.ritualsOf(['numen-games'], true);
-    expect(ritualsOf).toHaveBeenCalledWith(['numen-games'], true);
+    await desk?.ritualsOf(['example-community'], true);
+    expect(ritualsOf).toHaveBeenCalledWith(['example-community'], true);
     await desk?.ritual(ID);
     expect(ritual).toHaveBeenCalledWith(ID);
+  });
+});
+
+describe('mayCancelRitual: «cancel» is offered to exactly those the till accepts', () => {
+  const ADMIN: Asker = { wallet: `0x${'CD'.repeat(20)}`, house: false };
+  const MEMBER: Asker = { wallet: `0x${'ef'.repeat(20)}`, house: false };
+  const STRANGER: Asker = { wallet: `0x${'12'.repeat(20)}`, house: false };
+
+  /** The till's `access`: what each wallet holds; the house where the organization lets it in. */
+  const till = (houseLetIn = true) => {
+    const held: Readonly<Record<string, readonly string[]>> = {
+      [ADMIN.wallet.toLowerCase()]: ['administrator', 'view-balance'],
+      [PABLO.wallet.toLowerCase()]: ['view-balance'],
+      [MEMBER.wallet]: ['view-balance'],
+    };
+    const access = vi.fn(async (wallet: string, _account: string, house: boolean) => {
+      const permissions = house && houseLetIn ? ['administrator'] : held[wallet];
+      return permissions === undefined
+        ? { ok: false, problems: ['not a member of that organization'] }
+        : { ok: true, permissions };
+    });
+    return { desk: { access } as unknown as AccountDesk, access };
+  };
+
+  it('offers it to an administrator who did not create it, asking about the organization the till reads', async () => {
+    const { desk, access } = till();
+    await expect(mayCancelRitual(desk, ADMIN, row, quiet)).resolves.toBe(true);
+    expect(access).toHaveBeenCalledWith(
+      ADMIN.wallet.toLowerCase(),
+      await communityAccountId(row.communityId),
+      false,
+    );
+  });
+
+  it('does not offer it to its creator who is no longer an administrator', async () => {
+    await expect(mayCancelRitual(till().desk, PABLO, row, quiet)).resolves.toBe(false);
+  });
+
+  it('does not offer it to a plain member, nor to a stranger', async () => {
+    await expect(mayCancelRitual(till().desk, MEMBER, row, quiet)).resolves.toBe(false);
+    await expect(mayCancelRitual(till().desk, STRANGER, row, quiet)).resolves.toBe(false);
+  });
+
+  it('offers it to the house only where the organization lets the house in', async () => {
+    await expect(mayCancelRitual(till(true).desk, HOUSE, row, quiet)).resolves.toBe(true);
+    await expect(mayCancelRitual(till(false).desk, HOUSE, row, quiet)).resolves.toBe(false);
+  });
+
+  it('does not offer it without a session, and asks the till nothing', async () => {
+    const { desk, access } = till();
+    await expect(mayCancelRitual(desk, null, row, quiet)).resolves.toBe(false);
+    expect(access).not.toHaveBeenCalled();
+  });
+
+  it('asks nothing about an encounter cancelled already (a house read is logged by the till)', async () => {
+    const { desk, access } = till();
+    const gone = { ...row, cancelledAt: '2026-10-18T10:00:00.000Z' };
+    await expect(mayCancelRitual(desk, HOUSE, gone, quiet)).resolves.toBe(false);
+    expect(access).not.toHaveBeenCalled();
+  });
+
+  it('does not offer it when the till cannot say', async () => {
+    const down = deskWith({
+      access: async () => {
+        throw new Error('down');
+      },
+    });
+    const odd = deskWith({ access: async () => ({ ok: true }) });
+    for (const desk of [null, down, odd, older('access')]) {
+      await expect(mayCancelRitual(desk, ADMIN, row, quiet)).resolves.toBe(false);
+    }
+  });
+});
+
+describe('a retired or closed community of the file register', () => {
+  const card = (communityId: string, published: boolean): DeskCommunityCard => ({
+    ...born(published),
+    communityId,
+  });
+  const closures =
+    (communityId: string, state = 'trash') =>
+    async () => ({
+      ok: true,
+      closures: [
+        {
+          communityId,
+          accountId: null,
+          state,
+          requestedAt: '2026-12-19T09:00:00.000Z',
+          restoreUntil: '2027-01-19T09:00:00.000Z',
+          booksLockedUntil: null,
+          refunds: [],
+        },
+      ],
+    });
+  const tillOf = (methods: Partial<Record<keyof AccountDesk, () => Promise<unknown>>>) =>
+    deskWith({
+      createRitual: async () => ({ ok: true, ritual: row }),
+      ...methods,
+    });
+  const both = async (desk: AccountDesk, asker: Asker = PABLO): Promise<number[]> => [
+    (await answerCreateRitual(desk, asker, register, post(DRAFT), quiet)).status,
+  ];
+  const untouched = (desk: AccountDesk) => {
+    expect(desk.createRitual).not.toHaveBeenCalled();
+  };
+
+  it('gets no new encounter once its card withdraws it, whoever asks', async () => {
+    for (const asker of [PABLO, HOUSE]) {
+      const desk = tillOf({ communityCards: cardsFiled(card('example-community', false)) });
+      expect(await both(desk, asker)).toEqual([404]);
+      untouched(desk);
+    }
+  });
+
+  it('gets none once closed', async () => {
+    const desk = tillOf({ closures: closures('example-community') });
+    expect(await both(desk)).toEqual([404]);
+    untouched(desk);
+  });
+
+  it('writes again once restored', async () => {
+    const desk = tillOf({ closures: closures('example-community', 'restored') });
+    expect(await both(desk)).toEqual([200]);
+  });
+
+  it('keeps the owner’s rules for one still in preparation, but not once closed', async () => {
+    const prepared = { ...DRAFT, communityId: 'prepared' };
+    const open = tillOf({ communityCards: cardsFiled(card('prepared', false)) });
+    expect((await answerCreateRitual(open, PABLO, register, post(prepared), quiet)).status).toBe(
+      200,
+    );
+    const shut = tillOf({ closures: closures('prepared') });
+    expect((await answerCreateRitual(shut, PABLO, register, post(prepared), quiet)).status).toBe(
+      404,
+    );
+    untouched(shut);
+  });
+
+  it('keeps that rule with a till older than the cards', async () => {
+    const desk = tillOf({
+      communityCards: async () => {
+        throw new TypeError(`The desk ${NOT_IMPLEMENTED} "communityCards".`);
+      },
+    });
+    const prepared = { ...DRAFT, communityId: 'prepared' };
+    expect((await answerCreateRitual(desk, PABLO, register, post(prepared), quiet)).status).toBe(
+      200,
+    );
+  });
+
+  it('negative: nothing is written while the closures cannot be read', async () => {
+    const desk = tillOf({
+      closures: async () => {
+        throw new Error('down');
+      },
+    });
+    expect(await both(desk)).toEqual([502]);
+    untouched(desk);
   });
 });

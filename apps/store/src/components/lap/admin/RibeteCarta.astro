@@ -7,13 +7,18 @@
  */
 interface Props {
   uid: string;
+  /** The other face of the same card already drew this frame: point at it. */
+  drawn?: boolean;
 }
-const { uid } = Astro.props;
-const q = `bj-q-${uid.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+const { uid, drawn = false } = Astro.props;
+// Written several times per card: a short name keeps a page of cards light.
+let sum = 5381;
+for (const letter of uid) sum = (Math.imul(sum, 33) ^ (letter.codePointAt(0) ?? 0)) >>> 0;
+const q = `bj-q-${sum.toString(36)}`;
 ---
 
 <svg class="bj-frame" viewBox="0 0 252 352" fill="none" stroke="currentColor" aria-hidden="true" focusable="false">
-  <defs>
+  {!drawn && <defs>
     <g id={q}>
       <use href="#bj-rb"></use>
       <use class="bj-v-0" href="#bj-rb-0"></use>
@@ -21,10 +26,15 @@ const q = `bj-q-${uid.replace(/[^a-zA-Z0-9_-]/g, '')}`;
       <use class="bj-v-2" href="#bj-rb-2"></use>
       <use href="#bj-rb-3"></use>
     </g>
-  </defs>
-  <use href={`#${q}`}></use>
-  <use href={`#${q}`} transform="translate(252 0) scale(-1 1)"></use>
-  <use href={`#${q}`} transform="translate(0 352) scale(1 -1)"></use>
-  <use href={`#${q}`} transform="translate(252 352) scale(-1 -1)"></use>
-  <path d="M114 8l12-5 12 5-12 5ZM114 344l12-5 12 5-12 5Z" fill="var(--bj-paper)"></path>
+  </defs>}
+  {drawn ? <use href={`#${q}-f`}></use> : (
+    <g id={`${q}-f`}>
+      <g id={`${q}-h`}>
+        <use href={`#${q}`}></use>
+        <use href={`#${q}`} transform="translate(252 0) scale(-1 1)"></use>
+      </g>
+      <use href={`#${q}-h`} transform="translate(0 352) scale(1 -1)"></use>
+      <path d="M114 8l12-5 12 5-12 5ZM114 344l12-5 12 5-12 5Z" fill="var(--bj-paper)"></path>
+    </g>
+  )}
 </svg>

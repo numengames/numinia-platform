@@ -1,9 +1,8 @@
 /**
  * The view and the month a reader picked (2026-12-12) survive a reload, a
- * visit to a card and the back button, in «Encuentros», «Tu agenda» and the
- * home's calendar. The choice lives in the address (`?vista=mes&mes=2027-01`),
- * never in storage. A first visit, a stranger's value and a month that was
- * never built open the grid and today.
+ * visit to a card and the back button in «Encuentros» and «Tu agenda».
+ * The layout lives in the address, the day and period in the history entry.
+ * A first visit or an unknown layout opens the current month.
  */
 
 import { randomBytes } from 'node:crypto';
@@ -76,8 +75,9 @@ test.afterAll(async () => {
   await gone;
 });
 
-const grid = (page: Page) => page.locator('[data-enc-panel="month"]');
-const shown = (page: Page) => grid(page).locator('section[data-cal-month]:not([hidden])');
+const grid = (page: Page) => page.locator('[data-enc-grid]');
+const shown = (page: Page) => grid(page).locator('[data-month-page]:visible [data-month-count]');
+const selected = (page: Page) => grid(page).locator('[data-selected-day]');
 
 async function openMonth(page: Page, path: string): Promise<void> {
   await page.goto(`${origin}${path}`);
@@ -85,7 +85,7 @@ async function openMonth(page: Page, path: string): Promise<void> {
   await expect(grid(page)).toBeVisible();
 }
 
-const views = (page: Page) => page.locator('[data-list-toolbar] .vista[role="group"]');
+const views = (page: Page) => page.locator('[data-list-toolbar] .vista:has([data-layout])');
 
 for (const size of [
   { name: '390', width: 390, height: 844 },
@@ -96,43 +96,54 @@ for (const size of [
 
     test('Mes, another month, reload: the same view and month', async ({ page }) => {
       await page.clock.install({ time: new Date('2026-12-15T12:00:00Z') });
-      // First visit: the grid, a clean address.
+      // The first visit is the current month at a clean address.
       await page.goto(`${origin}/es/calendar/`);
-      await expect(page.locator('[data-enc-panel="grid"]').first()).toBeVisible();
-      expect(new URL(page.url()).search).toBe('');
+      await expect(grid(page)).toBeVisible();
+      await expect(selected(page)).toHaveAttribute('data-day', '2026-12-15');
+      expect(new URL(page.url()).search).toBe('?filter=coming');
 
-      await page.locator('[data-metric="encuentros-view-month"]').click();
-      await grid(page).locator('[data-cal-next]').click();
-      await expect(shown(page)).toHaveAttribute('data-cal-month', '2027-01');
-      expect(new URL(page.url()).search).toBe('?vista=mes&mes=2027-01');
+      await page.locator('[data-layout="grid"]').click();
+      await expect(page.locator('#encuentros')).toHaveAttribute('data-view', 'grid');
+      await page.locator('[data-layout="month"]').click();
+      await grid(page).locator('[data-month-next]').click();
+      await expect(shown(page)).toHaveAttribute('data-month-count', '2027-01');
+      const day = await selected(page).getAttribute('data-day');
+      expect(day).toMatch(/^2027-01-/);
+      expect(await page.evaluate(() => history.state.calendarDay)).toBe(day);
+      expect(new URL(page.url()).search).toBe('?filter=coming&vista=mes');
 
       await page.reload();
       await expect(grid(page)).toBeVisible();
-      await expect(shown(page)).toHaveAttribute('data-cal-month', '2027-01');
+      await expect(shown(page)).toHaveAttribute('data-month-count', '2027-01');
+      await expect(selected(page)).toHaveAttribute('data-day', day!);
       await expect(page.locator('[data-metric="encuentros-view-month"]')).toHaveAttribute(
         'aria-pressed',
         'true',
       );
 
-      // Today leaves the month out of the address; the grid leaves the view out.
-      await grid(page).locator('[data-cal-today]').click();
-      expect(new URL(page.url()).search).toBe('?vista=mes');
+      await grid(page).locator('[data-month-today]').click();
+      await expect(selected(page)).toHaveAttribute('data-day', '2026-12-15');
+      expect(new URL(page.url()).search).toBe('?filter=coming&vista=mes');
       await page.locator('[data-metric="encuentros-view-grid"]').click();
-      expect(new URL(page.url()).search).toBe('');
+      expect(new URL(page.url()).search).toBe('?filter=coming&view=grid');
       await page.reload();
       await expect(grid(page)).toBeHidden();
+      await expect(page.locator('#encuentros')).toHaveAttribute('data-view', 'grid');
     });
 
     test('back from a card lands on the same view and month', async ({ page }) => {
       await page.clock.install({ time: new Date('2026-12-15T12:00:00Z') });
       await page.goto(`${origin}/es/calendar/`);
       await page.locator('[data-metric="encuentros-view-month"]').click();
-      await grid(page).locator('[data-cal-next]').click();
-      await grid(page).locator('[data-cal-next]').click();
-      await expect(shown(page)).toHaveAttribute('data-cal-month', '2027-02');
+      await grid(page).locator('[data-month-next]').click();
+      await grid(page).locator('[data-month-next]').click();
+      await expect(shown(page)).toHaveAttribute('data-month-count', '2027-02');
+      const day = await selected(page).getAttribute('data-day');
+      expect(day).toMatch(/^2027-02-/);
       await page.goto(`${origin}/es/communities/`);
       await page.goBack();
-      await expect(shown(page)).toHaveAttribute('data-cal-month', '2027-02');
+      await expect(selected(page)).toHaveAttribute('data-day', day!);
+      await expect(shown(page)).toHaveAttribute('data-month-count', '2027-02');
       await expect(grid(page)).toBeVisible();
     });
 
@@ -140,14 +151,14 @@ for (const size of [
       await page.goto(`${origin}/es/calendar/`);
       await page.locator('[data-metric="encuentros-view-list"]').click();
       await page.reload();
-      await expect(page.locator('[data-enc-panel="list"]').first()).toBeVisible();
+      await expect(page.locator('#encuentros')).toHaveAttribute('data-view', 'list');
       await expect(page.locator('[data-metric="encuentros-view-list"]')).toHaveAttribute(
         'aria-pressed',
         'true',
       );
     });
 
-    test('a made-up address opens the grid and today', async ({ page }) => {
+    test('a made-up address opens the current month and today', async ({ page }) => {
       await page.clock.install({ time: new Date('2026-12-15T12:00:00Z') });
       for (const search of [
         '?vista=zzz&mes=nope',
@@ -157,16 +168,10 @@ for (const size of [
       ]) {
         await page.goto(`${origin}/es/calendar/${search}`);
         await expect(views(page)).toBeVisible();
-        await expect(page.locator('[data-metric="encuentros-view-grid"]')).toHaveAttribute(
-          'aria-pressed',
-          search.startsWith('?vista=mes') ? 'false' : 'true',
-        );
-        if (search.startsWith('?vista=mes')) {
-          await expect(grid(page)).toBeVisible();
-          await expect(shown(page)).toHaveAttribute('data-cal-month', '2026-12');
-        } else {
-          await expect(grid(page)).toBeHidden();
-        }
+        await expect(page.locator('[data-layout="month"]')).toHaveAttribute('aria-pressed', 'true');
+        await expect(grid(page)).toBeVisible();
+        await expect(shown(page)).toHaveAttribute('data-month-count', '2026-12');
+        await expect(selected(page)).toHaveAttribute('data-day', '2026-12-15');
       }
     });
   });
@@ -187,17 +192,24 @@ test('Tu agenda keeps its view and month on reload', async ({ page, context }) =
   );
   await context.addCookies([{ name: 'numinia_session', value, url: origin }]);
   const id = ahead[0]?.id ?? '';
-  await page.goto(`${origin}/es/rituals/${id}/`);
-  const going = page.locator('button[data-rsvp]');
-  await going.click();
-  await expect(going).toHaveAttribute('aria-pressed', 'true');
+  // The local detail offers a download; seed attendance through its fixture API.
+  const join = await page.request.post(`${origin}/api/rsvp`, { data: { ritualId: id, on: true } });
+  expect(join.ok()).toBe(true);
   await openMonth(page, '/es/agenda/');
-  await grid(page).locator('[data-cal-next]').click();
-  const month = await shown(page).getAttribute('data-cal-month');
-  expect(new URL(page.url()).search).toContain(`mes=${month}`);
+  const start = await shown(page).getAttribute('data-month-count');
+  await grid(page).locator('[data-month-next]').click();
+  await expect(shown(page)).not.toHaveAttribute('data-month-count', start!);
+  const month = await shown(page).getAttribute('data-month-count');
+  const day = await selected(page).getAttribute('data-day');
+  expect(day?.slice(0, 7)).toBe(month);
+  expect(await page.evaluate(() => history.state.calendarDay)).toBe(day);
+  expect(new URL(page.url()).searchParams.get('vista')).toBe('mes');
   await page.reload();
   await expect(grid(page)).toBeVisible();
-  await expect(shown(page)).toHaveAttribute('data-cal-month', month ?? '');
-  await page.goto(`${origin}/es/rituals/${id}/`);
-  await page.locator('button[data-rsvp]').click();
+  await expect(shown(page)).toHaveAttribute('data-month-count', month!);
+  await expect(selected(page)).toHaveAttribute('data-day', day!);
+  const leave = await page.request.post(`${origin}/api/rsvp`, {
+    data: { ritualId: id, on: false },
+  });
+  expect(leave.ok()).toBe(true);
 });

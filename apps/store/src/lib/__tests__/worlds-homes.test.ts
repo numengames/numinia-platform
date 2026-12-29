@@ -16,6 +16,7 @@ import {
   answerHomes,
   answerOrgWorlds,
   answerPlace,
+  answerPrivacy,
   answerRename,
   answerWorld,
   fleetWorldHosts,
@@ -72,6 +73,7 @@ function fakeDesk(overrides: Partial<Record<keyof AccountDesk, unknown>> = {}): 
       home: { accountId: RESET, accountName: 'Reset', placedAt: PLACED_AT },
       manage: true,
     }),
+    setWorldPrivacy: answering({ ok: true, worldId: 'bosque', private: true }),
     renameWorld: answering({ ok: true, worldId: 'bosque', name: 'La Reserva Nueva' }),
     worldNames: answering({
       ok: true,
@@ -153,6 +155,8 @@ describe('the words of the placement', () => {
       account: 'accountId must be an organization id',
       noAccount: 'no such organization',
       notMember: 'only the organization’s members and the house see its worlds',
+      private: 'private must be true or false',
+      unplaced: 'the world belongs to no organization, so it cannot be private',
     });
     expect(NAME_PROBLEMS).toEqual({
       notHouse: 'only the house renames a world',
@@ -371,6 +375,7 @@ describe('POST /api/admin/worlds/place: the house places worlds in one organizat
       true,
       ['bosque', 'old-plaza'],
       RESET,
+      true,
     );
   });
 
@@ -425,6 +430,23 @@ describe('POST /api/admin/worlds/place: the house places worlds in one organizat
     const out = await answerPlace(refusing('other'), HOUSE, post(body), quiet);
     expect(out.status).toBe(400);
     expect(await json(out)).toEqual({ error: 'refused', problems: ['other'] });
+  });
+});
+
+describe('an invented world id, asked by the house', () => {
+  it('is a 404 when placing and when renaming, and the till is never asked', async () => {
+    const desk = fakeDesk();
+    const none = async () => false;
+    const placing = post({ worldIds: ['nowhere'], accountId: RESET });
+    const placed = await answerPlace(desk, HOUSE, placing, quiet, undefined, none);
+    const renaming = post({ worldId: 'nowhere', name: 'X' });
+    const renamed = await answerRename(desk, HOUSE, renaming, quiet, none);
+    for (const out of [placed, renamed]) {
+      expect(out.status).toBe(404);
+      expect(await json(out)).toEqual({ error: 'not-found' });
+    }
+    expect(desk.placeWorld).not.toHaveBeenCalled();
+    expect(desk.renameWorld).not.toHaveBeenCalled();
   });
 });
 
@@ -533,7 +555,7 @@ describe('GET /api/mundos/<id>: one world, public, with a flag for who may manag
     expect(out.headers.get('cache-control')).toBe('private, no-store');
     expect(await json(out)).toEqual({
       worldId: 'bosque',
-      home: { accountId: RESET, accountName: 'Reset', placedAt: PLACED_AT },
+      home: { accountId: RESET, accountName: 'Reset', placedAt: PLACED_AT, private: false },
       manage: false,
       url: null,
     });
@@ -561,10 +583,21 @@ describe('GET /api/mundos/<id>: one world, public, with a flag for who may manag
     expect(desk.homeOf).toHaveBeenLastCalledWith('forge', HOUSE.wallet, true);
   });
 
-  it('answers a world no one has placed with a null home', async () => {
-    const desk = fakeDesk({ homeOf: answering({ ok: true, home: null, manage: false }) });
-    const out = await answerWorld(desk, null, 'forge', known, quiet);
-    expect(await json(out)).toEqual({ worldId: 'forge', home: null, manage: false, url: null });
+  it('answers for a world no one has placed as for none, but to the house (2026-12-22)', async () => {
+    const unplaced = {
+      homeOf: answering({ ok: true, home: null, manage: false }),
+      worldsOf: answering({ ok: false, problems: ['x'] }),
+    };
+    for (const asker of [null, ADMIN]) {
+      const out = await answerWorld(fakeDesk(unplaced), asker, 'forge', known, quiet);
+      expect(out.status).toBe(404);
+      expect(await json(out)).toEqual({ error: 'not-found' });
+    }
+    const house = await answerWorld(fakeDesk(unplaced), HOUSE, 'forge', known, quiet);
+    expect(await json(house)).toMatchObject({
+      home: { accountName: 'Numen Games', private: true },
+      manage: true,
+    });
   });
 
   it('answers 404 for an id the fleet does not have or one out of shape, without asking the till', async () => {
@@ -577,21 +610,20 @@ describe('GET /api/mundos/<id>: one world, public, with a flag for who may manag
     expect(desk.homeOf).not.toHaveBeenCalled();
   });
 
-  it('says 503 without a till or with one older, 502 when it fails', async () => {
-    expect((await answerWorld(null, null, 'forge', known, quiet)).status).toBe(503);
+  it('tells the house alone that the till cannot say; to anyone else the world is not there', async () => {
     const older = fakeDesk({ homeOf: notImplemented('homeOf') });
-    expect((await answerWorld(older, null, 'forge', known, quiet)).status).toBe(503);
     const broken = fakeDesk({ homeOf: vi.fn().mockRejectedValue(new Error('boom')) });
-    expect((await answerWorld(broken, null, 'forge', known, quiet)).status).toBe(502);
     const odd = fakeDesk({ homeOf: answering({ ok: true, home: 'x', manage: 1 }) });
-    expect((await answerWorld(odd, null, 'forge', known, quiet)).status).toBe(502);
-  });
-
-  it('answers 400 when the till refuses what the store sent', async () => {
-    const desk = fakeDesk({ homeOf: answering({ ok: false, problems: ['other'] }) });
-    const out = await answerWorld(desk, null, 'forge', known, quiet);
-    expect(out.status).toBe(400);
-    expect(await json(out)).toEqual({ error: 'refused', problems: ['other'] });
+    const refusing = fakeDesk({ homeOf: answering({ ok: false, problems: ['other'] }) });
+    expect((await answerWorld(null, HOUSE, 'forge', known, quiet)).status).toBe(503);
+    for (const desk of [older, broken, odd, refusing]) {
+      expect((await answerWorld(desk, HOUSE, 'forge', known, quiet)).status).toBe(502);
+    }
+    for (const desk of [null, older, broken, odd, refusing]) {
+      const out = await answerWorld(desk, null, 'forge', known, quiet);
+      expect(out.status).toBe(404);
+      expect(await json(out)).toEqual({ error: 'not-found' });
+    }
   });
 });
 
@@ -605,6 +637,8 @@ describe('a till older than the store (boundAccounts)', () => {
       homeOf: _d,
       renameWorld: _e,
       worldNames: _f,
+      setWorldPrivacy: _g,
+      givenNames: _h,
       ...rest
     } = fakeDesk() as unknown as Record<string, unknown>;
     return rest;
@@ -623,22 +657,162 @@ describe('a till older than the store (boundAccounts)', () => {
       /does not implement/,
     );
     await expect(desk?.worldNames(HOUSE.wallet, true)).rejects.toThrow(/does not implement/);
+    await expect(desk?.givenNames()).rejects.toThrow(/does not implement/);
+    await expect(desk?.setWorldPrivacy(HOUSE.wallet, true, 'a', true)).rejects.toThrow(
+      /does not implement/,
+    );
   });
 
   it('passes the six calls through to a till that has them, as methods of the stub', async () => {
-    const stub = fakeDesk();
+    const stub = fakeDesk({ givenNames: answering({ ok: true, names: [] }) });
     const desk = boundAccounts(stub);
+    expect(await desk?.givenNames()).toEqual({ ok: true, names: [] });
     await desk?.placeWorld(HOUSE.wallet, true, ['a'], RESET);
     await desk?.placements(HOUSE.wallet, true);
     await desk?.worldsOf(HOUSE.wallet, true, RESET);
     await desk?.homeOf('a', HOUSE.wallet, true);
     await desk?.renameWorld(HOUSE.wallet, true, 'a', 'x');
     await desk?.worldNames(HOUSE.wallet, true);
+    await desk?.setWorldPrivacy(HOUSE.wallet, true, 'a', true);
+    expect(stub.setWorldPrivacy).toHaveBeenCalledWith(HOUSE.wallet, true, 'a', true);
     expect(stub.placeWorld).toHaveBeenCalledWith(HOUSE.wallet, true, ['a'], RESET);
     expect(stub.placements).toHaveBeenCalledWith(HOUSE.wallet, true);
     expect(stub.worldsOf).toHaveBeenCalledWith(HOUSE.wallet, true, RESET);
     expect(stub.homeOf).toHaveBeenCalledWith('a', HOUSE.wallet, true);
     expect(stub.renameWorld).toHaveBeenCalledWith(HOUSE.wallet, true, 'a', 'x');
     expect(stub.worldNames).toHaveBeenCalledWith(HOUSE.wallet, true);
+  });
+});
+
+describe('POST /api/mundos/<id>/privacy: a private world (2026-12-16)', () => {
+  it('switches it for whoever the till lets, and forgets the kept index', async () => {
+    const desk = fakeDesk();
+    const changed = vi.fn();
+    const out = await answerPrivacy(desk, ADMIN, 'bosque', post({ private: true }), changed, quiet);
+    expect(out.status).toBe(200);
+    expect(await json(out)).toEqual({ worldId: 'bosque', private: true });
+    expect(desk.setWorldPrivacy).toHaveBeenCalledWith(
+      ADMIN.wallet.toLowerCase(),
+      false,
+      'bosque',
+      true,
+    );
+    expect(changed).toHaveBeenCalledTimes(1);
+    const house = await answerPrivacy(desk, HOUSE, 'bosque', post({ private: false }));
+    expect(house.status).toBe(200);
+    expect(desk.setWorldPrivacy).toHaveBeenLastCalledWith(HOUSE.wallet, true, 'bosque', false);
+  });
+
+  it('refuses no session, a bad id, a bad body, no till; says 403 or 409 as the till decides', async () => {
+    const desk = fakeDesk();
+    expect((await answerPrivacy(desk, null, 'bosque', post({ private: true }))).status).toBe(403);
+    expect((await answerPrivacy(desk, ADMIN, '../x', post({ private: true }))).status).toBe(404);
+    expect((await answerPrivacy(desk, ADMIN, 'bosque', post({ private: 'yes' }))).status).toBe(400);
+    expect((await answerPrivacy(desk, ADMIN, 'bosque', post('null'))).status).toBe(400);
+    expect(
+      (await answerPrivacy(desk, ADMIN, 'bosque', post('{', { 'content-type': 'text/plain' })))
+        .status,
+    ).toBe(415);
+    expect((await answerPrivacy(null, HOUSE, 'bosque', post({ private: true }))).status).toBe(503);
+    expect((await answerPrivacy(null, ADMIN, 'bosque', post({ private: true }))).status).toBe(404);
+    expect(desk.setWorldPrivacy).not.toHaveBeenCalled();
+    const member = fakeDesk({
+      setWorldPrivacy: answering({ ok: false, problems: ['needs manage-organization'] }),
+    });
+    expect(
+      (await answerPrivacy(member, ADMIN, 'bosque', post({ private: true }), undefined, quiet))
+        .status,
+    ).toBe(403);
+    const unplaced = fakeDesk({
+      setWorldPrivacy: answering({ ok: false, problems: [PLACEMENT_PROBLEMS.unplaced] }),
+    });
+    expect(
+      (await answerPrivacy(unplaced, HOUSE, 'bosque', post({ private: true }), undefined, quiet))
+        .status,
+    ).toBe(409);
+    const invented = await answerPrivacy(
+      unplaced,
+      ADMIN,
+      'bosque',
+      post({ private: true }),
+      undefined,
+      quiet,
+    );
+    expect(invented.status).toBe(404);
+    expect(await json(invented)).toEqual({ error: 'not-found' });
+    const odd = fakeDesk({ setWorldPrivacy: answering({ ok: true }) });
+    expect(
+      (await answerPrivacy(odd, ADMIN, 'bosque', post({ private: true }), undefined, quiet)).status,
+    ).toBe(502);
+  });
+});
+
+describe('GET /api/mundos/<id> of a private world (2026-12-16)', () => {
+  const known = new Set(['bosque']);
+  const closed = { accountId: RESET, accountName: 'Reset', placedAt: PLACED_AT, private: true };
+
+  it('does not exist for whoever is not of its community', async () => {
+    const desk = fakeDesk({ homeOf: answering({ ok: true, home: closed, manage: false }) });
+    expect((await answerWorld(desk, null, 'bosque', known, quiet)).status).toBe(404);
+  });
+
+  it('is there for its people', async () => {
+    const desk = fakeDesk({ homeOf: answering({ ok: true, home: closed, manage: true }) });
+    const out = await answerWorld(desk, ADMIN, 'bosque', known, quiet);
+    expect(await json(out)).toMatchObject({ home: { private: true }, manage: true });
+  });
+});
+
+describe('owners (2026-12-22): declared homes, first placements and publishing', () => {
+  const rules = {
+    house: { accountId: 'acc_house', accountName: 'Numen Games' },
+    homes: new Map([['forge', { accountId: RESET, accountName: 'Reset' }]]),
+  };
+
+  it('lists a declared home nobody placed under its community, public', async () => {
+    const desk = fakeDesk({ placements: answering({ ok: true, homes: [] }) });
+    const out = await answerHomes(desk, HOUSE, quiet, rules);
+    expect(await json(out)).toMatchObject({
+      homes: [{ worldId: 'forge', accountName: 'Reset', private: false }],
+    });
+  });
+
+  it('places a world private from that write, a declared home as public as it was', async () => {
+    const placeWorld = vi.fn(async () => ({ ok: true, placed: 1 }));
+    const desk = fakeDesk({ placeWorld });
+    const body = post({ worldIds: ['forge', 'bosque'], accountId: RESET });
+    const out = await answerPlace(desk, HOUSE, body, quiet, rules);
+    expect(await json(out)).toEqual({ placed: 2 });
+    expect(placeWorld.mock.calls).toEqual([
+      [HOUSE.wallet, true, ['bosque'], RESET, true],
+      [HOUSE.wallet, true, ['forge'], RESET, false],
+    ]);
+  });
+
+  it('publishes a world nobody placed by giving it its owner first, never public in between', async () => {
+    const setWorldPrivacy = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, problems: [PLACEMENT_PROBLEMS.unplaced] })
+      .mockResolvedValueOnce({ ok: true, worldId: 'bosque', private: false });
+    const placeWorld = vi.fn(async () => ({ ok: true, placed: 1 }));
+    const unplaced = answering({ ok: true, home: null, manage: false });
+    const desk = fakeDesk({ homeOf: unplaced, placeWorld, setWorldPrivacy });
+    const body = post({ private: false });
+    const out = await answerPrivacy(desk, HOUSE, 'bosque', body, () => {}, quiet, rules);
+    expect(await json(out)).toEqual({ worldId: 'bosque', private: false });
+    expect(placeWorld).toHaveBeenCalledWith(HOUSE.wallet, true, ['bosque'], 'acc_house', true);
+  });
+
+  it('tells whoever may not see a world that it is not there, and writes nothing', async () => {
+    const setWorldPrivacy = vi.fn();
+    const home = { accountId: RESET, accountName: 'Reset', private: true };
+    const desk = fakeDesk({
+      homeOf: answering({ ok: true, home, manage: false }),
+      setWorldPrivacy,
+    });
+    const out = await answerPrivacy(desk, ADMIN, 'bosque', post({ private: false }));
+    expect(out.status).toBe(404);
+    expect(await json(out)).toEqual({ error: 'not-found' });
+    expect(setWorldPrivacy).not.toHaveBeenCalled();
   });
 });

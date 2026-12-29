@@ -1,0 +1,359 @@
+---
+/**
+ * The missions of the workshop's book: open or closed. The open ones show how far each has got, what
+ * waits for the Oracle first; the closed ones, the newest in cards or rows and all of them by day. The book weighs
+ * megabytes, so the rest is asked for: the search and each month come from the platform's server.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { COMMUNITIES_UI, fill } from '../../i18n/communities';
+import { LAB_UI } from '../../i18n/lab';
+import { LAB_MISSIONS_UI } from '../../i18n/lab-misiones';
+import type { Mission, MissionState } from '../../lib/lab-missions';
+import type { TodayThing } from '../../lib/lab-today';
+import Icon from '../chrome/Icon.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import Filas from '../piezas/Filas.astro';
+import type { IconoBaraja, ListItem } from '../piezas/tipos';
+import { fitsHeader } from '../../i18n/section-header';
+import { capital, pathOf } from './camino';
+import '../../styles/calendario.css';
+
+interface Props {
+  locale: SupportedLocale;
+  room: string;
+  /** Where a change is reviewed: the workshop itself. */
+  workshop: string;
+  book: readonly Mission[];
+  changes: readonly TodayThing[];
+  /** Ids of the missions that wait for the Oracle's word, besides those the book says. */
+  validate: readonly string[];
+}
+const { locale, room, workshop, book, changes, validate } = Astro.props;
+const w = LAB_MISSIONS_UI[locale];
+const lab = LAB_UI[locale];
+const DONE_SHOWN = 60;
+const ICON: Readonly<Record<MissionState, IconoBaraja>> = {
+  waiting: 'sparkle',
+  running: 'lightning',
+  review: 'compass',
+  todo: 'scroll',
+  paused: 'hourglass',
+  done: 'check',
+  closed: 'file-text',
+};
+const moment = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'Europe/Madrid' });
+const shortDay = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' });
+const open = (id: string) => `${room}?mision=${encodeURIComponent(id)}`;
+const stateOf = (mission: Mission): MissionState => (validate.includes(mission.id) ? 'waiting' : mission.state);
+
+const live = book.filter((mission) => stateOf(mission) !== 'done' && stateOf(mission) !== 'closed');
+const done = book.filter((mission) => stateOf(mission) === 'done');
+const shownDone = done.slice(0, DONE_SHOWN);
+const coming = live.filter((mission) => stateOf(mission) === 'todo');
+
+function detailOf(mission: Mission, state: MissionState): string | undefined {
+  if (state === 'waiting') return mission.waits ? capital(mission.waits) : w.review;
+  if (state === 'todo') {
+    const at = coming.indexOf(mission);
+    return at === 0 ? w.next : fill(w.place, { n: at + 1 });
+  }
+  if (state === 'done') return mission.end === null ? undefined : moment.format(new Date(mission.end));
+  if (mission.agents !== null) return mission.agents === 1 ? w.agentOne : fill(w.agentMany, { n: mission.agents });
+  if (state === 'running' && mission.start) return fill(w.since, { when: shortDay.format(new Date(mission.start)) });
+  return mission.area === null ? undefined : (w.areas[mission.area] ?? mission.area);
+}
+function itemOf(mission: Mission): ListItem {
+  const state = stateOf(mission);
+  const detail = detailOf(mission, state);
+  const path = pathOf(state, w);
+  return {
+    id: mission.id,
+    name: mission.title,
+    kind: w.mission,
+    icon: ICON[state],
+    href: open(mission.id),
+    text: mission.text ?? undefined,
+    top: [{ icono: ICON[state], etiqueta: w.columns.state, valor: w.states[state] }],
+    bottom: detail
+      ? [{ icono: state === 'done' ? 'calendar-blank' : ICON[state], etiqueta: w.columns.detail, valor: detail }]
+      : [],
+    cells: {
+      path: path && { text: path.label, sort: path.stage },
+      state: w.states[state],
+      detail:
+        detail && state === 'done' && mission.end
+          ? { text: detail, sort: mission.end }
+          : detail,
+    },
+    filters: [state, ...(mission.area ? [mission.area] : [])],
+    path,
+    mineOnly: state === 'done',
+  };
+}
+const inReview = pathOf('waiting', w);
+const waiting = live.filter((mission) => stateOf(mission) === 'waiting');
+const items: ListItem[] = [
+  ...waiting.map(itemOf),
+  ...changes.map(
+    (change): ListItem => ({
+      id: `change:${change.id}`,
+      name: change.title,
+      kind: w.change,
+      icon: 'sparkle',
+      href: `${workshop}/`,
+      text: w.changeText,
+      top: [{ icono: 'sparkle', etiqueta: w.columns.state, valor: w.states.waiting }],
+      bottom: [{ icono: 'compass', etiqueta: w.columns.detail, valor: w.review }],
+      cells: { path: inReview && { text: inReview.label, sort: inReview.stage }, state: w.states.waiting, detail: w.review },
+      filters: ['waiting'],
+      path: inReview,
+    }),
+  ),
+  ...live.filter((mission) => !waiting.includes(mission)).map(itemOf),
+  ...shownDone.map(itemOf),
+];
+const opened = items.filter((item) => !item.mineOnly);
+const last = shownDone[0];
+const first = opened[0] ?? items[0];
+const lastOrb = last ? { name: last.title, href: open(last.id), word: w.lastOne } : null;
+const orb = opened.length === 0 ? w.lastOne : first?.filters?.includes('waiting') ? w.reviewFirst : (first?.name ?? '');
+const areas = [...new Set(book.map((mission) => mission.area))].filter((area) => area !== null).sort();
+const states = ['waiting', 'running', 'review', 'todo', 'paused'] as const;
+
+const columns = [
+  { key: 'name', label: w.columns.name, alphabetical: true },
+  { key: 'path', label: w.progress, numeric: true },
+  { key: 'state', label: w.columns.state },
+  { key: 'detail', label: w.columns.detail },
+];
+/** «2 are waiting for you, 1 under way and 16 stopped»: what does not fit in the head is left out from the end. */
+const parts = states.flatMap((state) => {
+  const n = opened.filter((item) => item.filters?.includes(state)).length;
+  return n === 0 ? [] : [fill(w.head[state][n === 1 ? 0 : 1], { n })];
+});
+const said = (some: readonly string[]): string => new Intl.ListFormat(locale).format(some) + w.headEnd;
+while (parts.length > 1 && !fitsHeader(locale, 'lab-missions-head', said(parts))) parts.pop();
+const phrase = parts.length === 0 ? w.none : said(parts);
+const allStates = ['waiting', 'running', 'review', 'todo', 'paused', 'done', 'closed'] as const;
+const words = {
+  room,
+  states: w.states,
+  areas: w.areas,
+  areaIds: areas,
+  state: w.columns.state,
+  paths: Object.fromEntries(allStates.map((state) => [state, pathOf(state, w)])),
+  openStates: states,
+  done: done.length,
+  closedHead: fill(w.closedHead, { n: new Intl.NumberFormat(locale, { useGrouping: true }).format(done.length) }),
+  lastOrb,
+  one: w.doneOne,
+  many: w.doneMany,
+  none: w.dayNone,
+  unread: w.unread,
+};
+---
+
+<div class="misiones" data-lab-missions data-lang={locale} data-words={JSON.stringify(words)}>
+  <SectionHeader
+    locale={locale}
+    sections={[{ id: 'house-lab', name: lab.title, href: room, icon: 'planet' }]}
+    current="house-lab"
+    title={`${lab.title} · ${lab.sections.misiones}`}
+    phrase={phrase}
+    items={first?.href ? [{ id: first.id, name: first.name, href: first.href }] : []}
+    orbLabel={orb}
+    orbOpen={orb}
+    metric="lab-missions-head"
+  >
+    <span slot="orb" aria-hidden="true" data-orb-word>{orb}</span>
+    <ListToolbar
+      slot="toolbar"
+      locale={locale}
+      listId="lab-missions"
+      metric="lab-missions"
+      columns={columns}
+      scope
+      scopeLabels={{ all: w.openNow, mine: w.closedOnes }}
+      groups={[
+        { label: w.stateGroup, options: states.map((id) => ({ id, label: w.states[id] })) },
+        { label: w.areaGroup, options: areas.map((id) => ({ id, label: w.areas[id] ?? id })) },
+      ]}
+      views={['grid', 'list', 'month']}
+      extraView={{ key: 'month', label: w.calendar }}
+      search={{ id: 'lab-q', label: w.search, placeholder: w.search, selector: '[data-col]' }}
+    />
+  </SectionHeader>
+  <p class="nota" role="status" data-missions-note></p>
+
+  <Filas
+    listId="lab-missions"
+    locale={locale}
+    metric="lab-missions"
+    columns={columns}
+    items={items}
+    empty={{ text: w.none }}
+    noResults={fill(w.noResults, { n: items.length })}
+    late={{ kind: w.mission, icon: 'file-text', icons: Object.values(ICON) }}
+  />
+  <div class="pz-vacio" data-list-state="lab-missions" data-when="mine" hidden>
+    <Icon name="archive" size={28} />
+    <p>{w.none}</p>
+    <button type="button" class="btn btn-fantasma" data-see-closed data-metric="lab-missions-empty-closed">{w.seeClosed}</button>
+  </div>
+  <p class="nota" data-missions-recent hidden>{fill(w.recent, { n: shownDone.length, total: book.length })}</p>
+
+  <div data-list-panel="lab-missions" data-view="month" hidden>
+    <div class="cal-calino mes" data-done-month>
+      <div class="mes-mando">
+        <button type="button" class="btn btn-fantasma" data-step="-1" aria-label={w.previous} data-metric="lab-missions-month-prev">
+          <Icon name="caret-left" size={16} />
+        </button>
+        <h2 data-month-name aria-live="polite"></h2>
+        <button type="button" class="btn btn-fantasma mes-sigue" data-step="1" aria-label={w.following} data-metric="lab-missions-month-next">
+          <Icon name="caret-left" size={16} />
+        </button>
+        <button type="button" class="btn btn-fantasma" data-step="0" data-metric="lab-missions-month-today">{w.today}</button>
+      </div>
+      <table class="cal">
+        <thead>
+          <tr>{COMMUNITIES_UI[locale].weekdays.map((day) => <th scope="col">{day}</th>)}</tr>
+        </thead>
+        <tbody data-month-days></tbody>
+      </table>
+      <section class="mes-dia" aria-live="polite">
+        <h3><span data-day-name></span> <small data-day-count></small></h3>
+        <ul data-day-missions></ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { mountMissions } from './misiones-cliente';
+  mountMissions();
+</script>
+
+<style>
+  .misiones {
+    max-width: 85rem;
+    margin-inline: auto;
+    min-width: 0;
+    /* The head pulls itself up over the page's own margin: here the row of rooms is above it. */
+    padding-top: var(--s5);
+  }
+  /* Each mission wears its state on the edge of its row: colour is never the only sign. */
+  .misiones :global(.pz-item) {
+    --estado: var(--linea);
+  }
+  .misiones :global(.pz-item[data-filters~='waiting']) {
+    --estado: var(--ambar);
+  }
+  .misiones :global(.pz-item:is([data-filters~='running'], [data-filters~='review'])) {
+    --estado: var(--enlace);
+  }
+  .misiones :global(.pz-fila) {
+    box-shadow: inset 4px 0 0 var(--estado);
+  }
+  .nota {
+    margin: var(--s3) 0;
+    color: var(--texto-2);
+  }
+  .nota:empty {
+    display: none;
+  }
+  /* The calendar is for the closed ones. */
+  .misiones:not([data-closed]) :global(.vista [data-layout='month']) {
+    display: none !important;
+  }
+  /* On the phone the views are one button, the next one: after the list come the cards again. */
+  .misiones:not([data-closed]) :global(.vista:has(> [data-layout='list'][aria-pressed='true']) > [data-layout='grid']) {
+    display: inline-flex !important;
+  }
+  @media (min-width: 60rem) {
+    .mes {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      align-items: start;
+      gap: 0 var(--s5);
+    }
+    .mes .mes-mando {
+      grid-column: 1 / -1;
+    }
+    .mes .mes-dia {
+      margin-top: 0;
+    }
+  }
+  .mes-mando {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+    margin-bottom: var(--s3);
+  }
+  .mes-mando .btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .mes-mando h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .mes-mando h2::first-letter,
+  .mes-dia h3::first-letter {
+    text-transform: uppercase;
+  }
+  .mes-sigue :global(svg) {
+    transform: scaleX(-1);
+  }
+  .mes :global(td) {
+    position: relative;
+  }
+  /* The whole cell is the button of its day. */
+  .mes :global(button.n::after) {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .mes :global(.cuenta) {
+    display: block;
+    padding-inline: 6px;
+    font-style: italic;
+    color: var(--texto);
+  }
+  .mes-dia {
+    margin-top: var(--s5);
+  }
+  .mes-dia h3 {
+    margin: 0 0 var(--s2);
+    font-size: 1.05rem;
+  }
+  .mes-dia small {
+    color: var(--texto-2);
+    font-weight: 400;
+  }
+  .mes-dia ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--linea);
+  }
+  .mes-dia :global(li a) {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s3);
+    min-height: 44px;
+    padding-block: var(--s2);
+    border-bottom: 1px solid var(--linea);
+    color: var(--texto);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .mes-dia :global(li a:hover b) {
+    text-decoration: underline;
+  }
+  .mes-dia :global(li small) {
+    color: var(--texto-2);
+  }
+</style>

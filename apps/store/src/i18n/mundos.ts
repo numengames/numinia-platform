@@ -23,7 +23,6 @@ export interface Counted {
 export interface PlacementMessages extends OrgChoiceMessages {
   /** A world's organization, as its label says it. */
   readonly homeLabel: string;
-  readonly unplaced: string;
   /** The link from a world to its own page. */
   readonly openPage: string;
   /** «Elegir {w}»: a row's checkbox, for screen readers. */
@@ -47,6 +46,15 @@ export interface PlacementMessages extends OrgChoiceMessages {
   /** The dialog's title for one world and for several. */
   readonly titleOne: string;
   readonly titleMany: string;
+  /** The other kind of owner (2026-12-22): a person, picked from the citizens. */
+  readonly toLabel: string;
+  /** The dialog's title when the owner is a person. */
+  readonly titlePerson: string;
+  readonly toCommunity: string;
+  readonly toPerson: string;
+  readonly personSearch: string;
+  readonly personNone: string;
+  readonly personNote: string;
   readonly orgLabel: string;
   readonly loading: string;
   readonly noOrgs: string;
@@ -210,8 +218,6 @@ export interface WorldPageMessages {
   readonly retry: string;
   readonly eyebrow: string;
   readonly homeLabel: string;
-  readonly unplaced: string;
-  readonly unplacedNote: string;
   readonly manage: {
     /** The world on its machine: what the house's server room does, for this world alone. */
     readonly server: string;
@@ -231,6 +237,17 @@ export interface WorldPageMessages {
     readonly more: string;
     readonly none: string;
   };
+  /** A private world (2026-12-16): only its community's people enter it and the city's list does not show it. */
+  readonly privacy: {
+    readonly title: string;
+    readonly public: string;
+    readonly publicNote: string;
+    readonly private: string;
+    readonly privateNote: string;
+    readonly personPrivateNote: string;
+    readonly forbidden: string;
+    readonly failed: string;
+  };
   readonly back: string;
   /** «Entrar», the page's primary button, and what it says while it works. */
   readonly enter: string;
@@ -239,6 +256,8 @@ export interface WorldPageMessages {
   readonly sphereEnter: string;
   /** The loading screen's word under the moon (the engine's own: «Cargando»). */
   readonly loadingWorld: string;
+  /** On the loading screen after 8 s: it is slow, and how to go back (tap or Esc). */
+  readonly loadingSlow: string;
   /** Under the button, for a member: «{org}» is the organization's name. */
   readonly enterMember: string;
   /** Under the button, for everyone else. */
@@ -283,10 +302,45 @@ interface WorldOwnMessages {
   };
 }
 
+/** Ficha-specific labels for the world page. */
+export interface WorldFichaMessages {
+  /** Type label shown in the ficha header chips. */
+  readonly typeLabel: string;
+  /** Summary phrase (7-14 words). */
+  readonly summary: string;
+  /** State label: on. */
+  readonly stateOn: string;
+  /** State label: off. */
+  readonly stateOff: string;
+  /** State label: works/maintenance. */
+  readonly stateWorks: string;
+  /** State label: unknown. */
+  readonly stateUnknown: string;
+  /** Off reason when world is not accessible. */
+  readonly offReason: string;
+  /** Works reason when world is under maintenance. */
+  readonly worksReason: string;
+  /** Unknown reason when state is unknown. */
+  readonly unknownReason: string;
+  /** City badge in ficha chips. */
+  readonly cityBadge: string;
+  /** Pragmatic: what you can do in this world. */
+  readonly whatYouCanDo: string;
+  /** Epistemic: what you learn from this world. */
+  readonly whatYouLearn: string;
+  /** Capacity label for server block. */
+  readonly capacity: string;
+  /** Server block title. */
+  readonly serverTitle: string;
+  /** Current occupancy label. */
+  readonly occupancy: string;
+}
+
 export interface MundosMessages {
   readonly placement: PlacementMessages;
   readonly venues: VenuesMessages;
   readonly page: WorldPageMessages;
+  readonly ficha: WorldFichaMessages;
 }
 
 export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
@@ -294,7 +348,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
     placement: {
       ...ORG_CHOICE_WORDS.es,
       homeLabel: 'Comunidad',
-      unplaced: 'Sin comunidad',
       openPage: 'Ver su página',
       select: 'Elegir {w}',
       assign: 'Dar a una comunidad',
@@ -309,6 +362,14 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       openedAll: { one: '{n} comunidad abierta', other: '{n} comunidades abiertas' },
       openAllFailed: 'No se han podido abrir las comunidades.',
       titleOne: 'Asignar «{w}» a una organización',
+      toLabel: 'Dueño',
+      titlePerson: 'Asignar «{w}» a una persona',
+      toCommunity: 'Comunidad',
+      toPerson: 'Persona',
+      personSearch: 'Busca por nombre o cartera',
+      personNone: 'Nadie coincide.',
+      personNote:
+        'El mundo pasa a ser privado: solo lo ven esa persona y los Oráculos, hasta que lo haga público.',
       titleMany: 'Asignar {n} mundos a una organización',
       orgLabel: 'Comunidad',
       loading: 'Leyendo las organizaciones…',
@@ -351,8 +412,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       retry: 'Reintentar',
       eyebrow: 'Mundo',
       homeLabel: 'Comunidad',
-      unplaced: 'Sin comunidad',
-      unplacedNote: 'La casa todavía no lo ha asignado a ninguna comunidad.',
       manage: {
         server: 'Servidor',
         serverNote:
@@ -369,11 +428,22 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         more: '… y {n} más',
         none: 'Nadie, de momento.',
       },
+      privacy: {
+        title: 'Visibilidad',
+        public: 'Pública',
+        publicNote: 'Sale en Mundos de la ciudad y cualquiera puede entrar.',
+        private: 'Privada',
+        privateNote: 'Solo la gente de la comunidad la ve y puede entrar.',
+        personPrivateNote: 'Solo la ven y entran su dueño y los Oráculos.',
+        forbidden: 'Solo los administradores de la comunidad pueden cambiarlo.',
+        failed: 'No se ha podido cambiar. Prueba otra vez.',
+      },
       back: 'Volver al inicio',
       enter: 'Entrar',
       entering: 'Entrando…',
       sphereEnter: 'Entrar en {x}',
       loadingWorld: 'Cargando',
+      loadingSlow: 'Está tardando más de lo normal. Toca la pantalla o pulsa Esc para volver.',
       enterMember: 'Entras con tu nombre y tus roles de {org}',
       enterGuest: 'Entras como invitado',
       enterFailed: 'No se pudo abrir el mundo. Inténtalo de nuevo.',
@@ -502,12 +572,28 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         },
       },
     },
+    ficha: {
+      typeLabel: 'Mundo',
+      summary: 'Un espacio virtual donde jugar, explorar y conectar',
+      stateOn: 'encendido',
+      stateOff: 'apagado',
+      stateWorks: 'en obras',
+      stateUnknown: 'desconocido',
+      offReason: 'Este mundo está apagado y no se puede entrar ahora mismo.',
+      worksReason: 'Este mundo está en obras y no se puede entrar de momento.',
+      unknownReason: 'No sabemos el estado de este mundo.',
+      cityBadge: 'De la ciudad',
+      whatYouCanDo: 'Explorar el mundo, interactuar con otros jugadores, participar en encuentros',
+      whatYouLearn: 'Mecánicas de juego, navegación 3D, el lore de Numinia',
+      capacity: 'Aforo',
+      serverTitle: 'Servidor y aforo',
+      occupancy: 'Ocupación actual',
+    },
   },
   en: {
     placement: {
       ...ORG_CHOICE_WORDS.en,
       homeLabel: 'Organization',
-      unplaced: 'No organization',
       openPage: 'See its page',
       select: 'Choose {w}',
       assign: 'Assign to an organization',
@@ -522,6 +608,14 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       openedAll: { one: '{n} community open', other: '{n} communities open' },
       openAllFailed: 'The communities could not be opened.',
       titleOne: 'Assign “{w}” to an organization',
+      toLabel: 'Owner',
+      titlePerson: 'Assign “{w}” to a person',
+      toCommunity: 'Community',
+      toPerson: 'Person',
+      personSearch: 'Search by name or wallet',
+      personNone: 'Nobody matches.',
+      personNote:
+        'The world becomes private: only that person and the Oracles see it, until they make it public.',
       titleMany: 'Assign {n} worlds to an organization',
       orgLabel: 'Organization',
       loading: 'Reading the organizations…',
@@ -564,8 +658,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       retry: 'Try again',
       eyebrow: 'World',
       homeLabel: 'Community',
-      unplaced: 'No community',
-      unplacedNote: 'The house has not assigned it to a community yet.',
       manage: {
         server: 'Server',
         serverNote:
@@ -582,11 +674,22 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         more: '… and {n} more',
         none: 'Nobody yet.',
       },
+      privacy: {
+        title: 'Visibility',
+        public: 'Public',
+        publicNote: "Shown in the city's Worlds; anyone may enter.",
+        private: 'Private',
+        privateNote: "Only the community's people see it and may enter.",
+        personPrivateNote: 'Only its owner and the Oracles see it and may enter.',
+        forbidden: "Only the community's administrators may change it.",
+        failed: 'It could not be changed. Try again.',
+      },
       back: 'Back to the start',
       enter: 'Enter',
       entering: 'Entering…',
       sphereEnter: 'Enter {x}',
       loadingWorld: 'Loading',
+      loadingSlow: 'This is taking longer than usual. Tap the screen or press Esc to go back.',
       enterMember: 'You go in with your name and your roles in {org}',
       enterGuest: 'You go in as a guest',
       enterFailed: 'Could not open the world. Try again.',
@@ -715,12 +818,28 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         },
       },
     },
+    ficha: {
+      typeLabel: 'World',
+      summary: 'A virtual space to play, explore and connect',
+      stateOn: 'online',
+      stateOff: 'offline',
+      stateWorks: 'maintenance',
+      stateUnknown: 'unknown',
+      offReason: 'This world is turned off and cannot be entered right now.',
+      worksReason: 'This world is under maintenance and cannot be entered at the moment.',
+      unknownReason: "We don't know the state of this world.",
+      cityBadge: 'City world',
+      whatYouCanDo: 'Explore the world, interact with other players, attend gatherings',
+      whatYouLearn: 'Game mechanics, 3D navigation, Numinia lore',
+      capacity: 'Capacity',
+      serverTitle: 'Server & capacity',
+      occupancy: 'Current occupancy',
+    },
   },
   ja: {
     placement: {
       ...ORG_CHOICE_WORDS.ja,
       homeLabel: '組織',
-      unplaced: '組織なし',
       openPage: 'ページを見る',
       select: '{w}を選ぶ',
       assign: '組織に割り当てる',
@@ -738,6 +857,14 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       },
       openAllFailed: 'コミュニティを開けませんでした。',
       titleOne: '「{w}」を組織に割り当てる',
+      toLabel: '所有者',
+      titlePerson: '「{w}」を個人に割り当てる',
+      toCommunity: 'コミュニティ',
+      toPerson: '個人',
+      personSearch: '名前またはウォレットで検索',
+      personNone: '該当する人はいません。',
+      personNote:
+        'ワールドは非公開になります。本人が公開するまで、本人とオラクルだけが見られます。',
       titleMany: '{n}件のワールドを組織に割り当てる',
       orgLabel: '組織',
       loading: '組織を読み込み中…',
@@ -780,8 +907,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       retry: '再試行',
       eyebrow: 'ワールド',
       homeLabel: 'コミュニティ',
-      unplaced: 'コミュニティなし',
-      unplacedNote: 'ハウスはまだこのワールドをコミュニティに割り当てていません。',
       manage: {
         server: 'サーバー',
         serverNote:
@@ -798,11 +923,22 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         more: '…ほか{n}人',
         none: 'まだ誰もいません。',
       },
+      privacy: {
+        title: '公開設定',
+        public: '公開',
+        publicNote: '街のワールド一覧に表示され、誰でも入れます。',
+        private: '非公開',
+        privateNote: 'コミュニティの人だけが見て入れます。',
+        personPrivateNote: '所有者とオラクルだけが見て入れます。',
+        forbidden: '変更できるのはコミュニティの管理者だけです。',
+        failed: '変更できませんでした。もう一度お試しください。',
+      },
       back: 'トップへ戻る',
       enter: '入る',
       entering: '入っています…',
       sphereEnter: '{x}に入る',
       loadingWorld: '読み込み中',
+      loadingSlow: 'いつもより時間がかかっています。画面をタップするか Esc で戻れます。',
       enterMember: '{org}での名前とロールで入ります',
       enterGuest: 'ゲストとして入ります',
       enterFailed: 'ワールドを開けませんでした。もう一度お試しください。',
@@ -927,12 +1063,28 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         },
       },
     },
+    ficha: {
+      typeLabel: 'ワールド',
+      summary: 'プレイ、探索、交流のためのバーチャル空間',
+      stateOn: 'オンライン',
+      stateOff: 'オフライン',
+      stateWorks: 'メンテナンス中',
+      stateUnknown: '不明',
+      offReason: 'このワールドはオフになっており、今は入れません。',
+      worksReason: 'このワールドはメンテナンス中で、今は入れません。',
+      unknownReason: 'このワールドの状態は不明です。',
+      cityBadge: '都市のワールド',
+      whatYouCanDo: 'ワールドを探索、他のプレイヤーと交流、集まりに参加',
+      whatYouLearn: 'ゲームの仕組み、3Dナビゲーション、Numiniaの伝承',
+      capacity: '収容人数',
+      serverTitle: 'サーバーと収容人数',
+      occupancy: '現在の人数',
+    },
   },
   ko: {
     placement: {
       ...ORG_CHOICE_WORDS.ko,
       homeLabel: '조직',
-      unplaced: '조직 없음',
       openPage: '페이지 보기',
       select: '{w} 선택',
       assign: '조직에 배정',
@@ -947,6 +1099,13 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       openedAll: { one: '커뮤니티 {n}개 열림', other: '커뮤니티 {n}개 열림' },
       openAllFailed: '커뮤니티를 열지 못했습니다.',
       titleOne: '“{w}”을(를) 조직에 배정',
+      toLabel: '소유자',
+      titlePerson: '“{w}”을(를) 개인에게 배정',
+      toCommunity: '커뮤니티',
+      toPerson: '개인',
+      personSearch: '이름 또는 지갑으로 검색',
+      personNone: '일치하는 사람이 없습니다.',
+      personNote: '월드는 비공개가 됩니다. 본인이 공개하기 전까지 본인과 오라클만 볼 수 있습니다.',
       titleMany: '월드 {n}개를 조직에 배정',
       orgLabel: '조직',
       loading: '조직을 읽는 중…',
@@ -989,8 +1148,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       retry: '다시 시도',
       eyebrow: '월드',
       homeLabel: '커뮤니티',
-      unplaced: '커뮤니티 없음',
-      unplacedNote: '하우스가 아직 이 월드를 커뮤니티에 배정하지 않았습니다.',
       manage: {
         server: '서버',
         serverNote: '도시의 서버를 관리하기 때문에 보입니다. 모든 작업은 지갑으로 서명합니다.',
@@ -1006,11 +1163,22 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         more: '… 외 {n}명',
         none: '아직 아무도 없습니다.',
       },
+      privacy: {
+        title: '공개 설정',
+        public: '공개',
+        publicNote: '도시의 월드 목록에 표시되며 누구나 입장할 수 있습니다.',
+        private: '비공개',
+        privateNote: '커뮤니티 사람만 보고 입장할 수 있습니다.',
+        personPrivateNote: '소유자와 오라클만 보고 입장할 수 있습니다.',
+        forbidden: '커뮤니티 관리자만 변경할 수 있습니다.',
+        failed: '변경하지 못했습니다. 다시 시도하세요.',
+      },
       back: '처음으로',
       enter: '입장',
       entering: '입장하는 중…',
       sphereEnter: '{x} 입장',
       loadingWorld: '불러오는 중',
+      loadingSlow: '평소보다 오래 걸리고 있습니다. 화면을 탭하거나 Esc를 눌러 돌아갈 수 있습니다.',
       enterMember: '{org}에서의 이름과 역할로 입장합니다',
       enterGuest: '게스트로 입장합니다',
       enterFailed: '월드를 열 수 없습니다. 다시 시도해 주세요.',
@@ -1132,12 +1300,28 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         },
       },
     },
+    ficha: {
+      typeLabel: '월드',
+      summary: '플레이, 탐험, 소통을 위한 가상 공간',
+      stateOn: '온라인',
+      stateOff: '오프라인',
+      stateWorks: '점검 중',
+      stateUnknown: '알 수 없음',
+      offReason: '이 월드는 꺼져 있어서 지금은 입장할 수 없습니다.',
+      worksReason: '이 월드는 점검 중이라 지금은 입장할 수 없습니다.',
+      unknownReason: '이 월드의 상태를 알 수 없습니다.',
+      cityBadge: '도시 월드',
+      whatYouCanDo: '월드 탐험, 다른 플레이어와 교류, 모임 참여',
+      whatYouLearn: '게임 메커니즘, 3D 탐색, Numinia의 이야기',
+      capacity: '수용 인원',
+      serverTitle: '서버 및 수용 인원',
+      occupancy: '현재 인원',
+    },
   },
   'pt-br': {
     placement: {
       ...ORG_CHOICE_WORDS['pt-br'],
       homeLabel: 'Organização',
-      unplaced: 'Sem organização',
       openPage: 'Ver a página',
       select: 'Escolher {w}',
       assign: 'Atribuir a uma organização',
@@ -1152,6 +1336,14 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       openedAll: { one: '{n} comunidade aberta', other: '{n} comunidades abertas' },
       openAllFailed: 'Não foi possível abrir as comunidades.',
       titleOne: 'Atribuir “{w}” a uma organização',
+      toLabel: 'Dono',
+      titlePerson: 'Atribuir “{w}” a uma pessoa',
+      toCommunity: 'Comunidade',
+      toPerson: 'Pessoa',
+      personSearch: 'Busque por nome ou carteira',
+      personNone: 'Ninguém corresponde.',
+      personNote:
+        'O mundo passa a ser privado: só essa pessoa e os Oráculos o veem, até que ela o torne público.',
       titleMany: 'Atribuir {n} mundos a uma organização',
       orgLabel: 'Organização',
       loading: 'Lendo as organizações…',
@@ -1194,8 +1386,6 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
       retry: 'Tentar de novo',
       eyebrow: 'Mundo',
       homeLabel: 'Comunidade',
-      unplaced: 'Sem comunidade',
-      unplacedNote: 'A casa ainda não o atribuiu a nenhuma comunidade.',
       manage: {
         server: 'Servidor',
         serverNote:
@@ -1212,11 +1402,22 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         more: '… e mais {n}',
         none: 'Ninguém, por enquanto.',
       },
+      privacy: {
+        title: 'Visibilidade',
+        public: 'Público',
+        publicNote: 'Aparece nos Mundos da cidade e qualquer pessoa pode entrar.',
+        private: 'Privado',
+        privateNote: 'Só as pessoas da comunidade o veem e podem entrar.',
+        personPrivateNote: 'Só o dono e os Oráculos o veem e podem entrar.',
+        forbidden: 'Só os administradores da comunidade podem mudar isso.',
+        failed: 'Não foi possível mudar. Tente outra vez.',
+      },
       back: 'Voltar ao início',
       enter: 'Entrar',
       entering: 'Entrando…',
       sphereEnter: 'Entrar em {x}',
       loadingWorld: 'Carregando',
+      loadingSlow: 'Está demorando mais que o normal. Toque na tela ou pressione Esc para voltar.',
       enterMember: 'Você entra com seu nome e seus papéis em {org}',
       enterGuest: 'Você entra como convidado',
       enterFailed: 'Não foi possível abrir o mundo. Tente de novo.',
@@ -1346,5 +1547,33 @@ export const MUNDOS_UI: Readonly<Record<SupportedLocale, MundosMessages>> = {
         },
       },
     },
+    ficha: {
+      typeLabel: 'Mundo',
+      summary: 'Um espaço virtual para jogar, explorar e conectar',
+      stateOn: 'online',
+      stateOff: 'offline',
+      stateWorks: 'em manutenção',
+      stateUnknown: 'desconhecido',
+      offReason: 'Este mundo está desligado e não dá para entrar agora.',
+      worksReason: 'Este mundo está em manutenção e não dá para entrar no momento.',
+      unknownReason: 'Não sabemos o estado deste mundo.',
+      cityBadge: 'Mundo da cidade',
+      whatYouCanDo: 'Explorar o mundo, interagir com outros jogadores, participar de encontros',
+      whatYouLearn: 'Mecânicas do jogo, navegação 3D, a história de Numinia',
+      capacity: 'Capacidade',
+      serverTitle: 'Servidor e capacidade',
+      occupancy: 'Ocupação atual',
+    },
   },
+};
+
+/**
+ * The phrase of the worlds' section head (chrome/SectionHeader.astro): at most 11 words, no frame.
+ */
+export const WORLDS_HEAD_PHRASE: Readonly<Record<SupportedLocale, string>> = {
+  es: 'Entra en los mundos de la ciudad y de sus comunidades.',
+  en: 'Step into the worlds of the city and its communities.',
+  'pt-br': 'Entre nos mundos da cidade e de suas comunidades.',
+  ja: '街とコミュニティのワールドへ出かけよう。',
+  ko: '도시와 커뮤니티의 월드로 들어가 보세요.',
 };

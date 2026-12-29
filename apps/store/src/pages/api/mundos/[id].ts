@@ -17,6 +17,7 @@ import { sessionAsker } from '../../../lib/auth/session-wallet';
 import { logEvent } from '../../../lib/telemetry';
 import { answerWorld, readWorldId } from '../../../lib/worlds-homes';
 import { desk, fleetWorlds } from './_fleet';
+import { worldRules } from '../../../components/mundos/world-index-data';
 
 export const prerender = false;
 
@@ -34,5 +35,6 @@ export const GET: APIRoute = async ({ cookies, params }) => {
     fleet.ids,
     logEvent,
     fleet.hosts,
+    await worldRules(),
   );
 };

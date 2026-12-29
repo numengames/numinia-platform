@@ -19,11 +19,12 @@
  * also says so, `acepto: { casa: "terms@…+privacy@…" }`; see lib/world-pass.ts for what a world does with it.
  */
 
+import { HOUSE_ONLY, maySee, sightOf, type OwnerRules } from './world-owner';
 import { z } from 'zod';
 import type { AccountDesk, Asker } from './accounts';
 import { worldOrigin } from './local-worlds';
 import { runtimeEnv } from './runtime-env';
-import { WorldPassError, buildPassPayload, signPass } from './world-pass';
+import { WorldPassError, WORLD_PASS_PERMISSIONS, buildPassPayload, signPass } from './world-pass';
 import { answer, ask, readWorldId } from './worlds-homes';
 import { logEvent } from './telemetry';
 
@@ -41,10 +42,12 @@ export interface PassContext {
   readonly requestOrigin: string | null;
   /** WORLD_PASS_PRIVATE_KEY. */
   readonly privateKey: string | undefined;
-  /** AUTH_SESSION_SECRET, the HMAC key of the person's opaque id. */
+  /** The HMAC key of the person's opaque id (AUTH_SESSION_SECRET). */
   readonly secret: string | undefined;
   /** Seconds since the epoch. */
   readonly now: number;
+  /** Whose an unplaced world is (lib/world-owner.ts); unset, Numen Games' and private. */
+  readonly rules?: OwnerRules;
   /**
    * condiciones/w5: the legal corpus the signed-in session accepted at sign-in, if it is the current one AND the Worker has
    * `WORLD_PASS_ACEPTO=si` (engines older than w5 refuse a pass with the field). The route works it out; none = no field.
@@ -77,7 +80,10 @@ const SHAPES = {
   homeOf: z.union([
     z.object({
       ok: z.literal(true),
-      home: z.object({ accountId: z.string() }).passthrough().nullable(),
+      home: z
+        .object({ accountId: z.string(), private: z.boolean().optional() })
+        .passthrough()
+        .nullable(),
       manage: z.boolean(),
     }),
     refusal,
@@ -123,20 +129,49 @@ export async function answerPass(
   const id = readWorldId(context.worldId);
   const host = id === undefined ? undefined : context.hosts.get(id);
   if (id === undefined || host === undefined) return answer({ error: 'not-found' }, 404);
-  if (asker === null || desk === null) return noPass(host);
-  const wallet = asker.wallet.toLowerCase();
+  // A world the asker may not see does not exist for them; nothing readable is nothing opened.
+  const gone = (): Response => answer({ error: 'not-found' }, 404);
+  const house = asker?.house === true;
+  if (desk === null) return house ? noPass(host) : gone();
+  if (!house && !maySee(await sightOf(desk, id, asker, context.rules ?? HOUSE_ONLY))) return gone();
+  const wallet = asker === null ? null : asker.wallet.toLowerCase();
 
-  const home = await ask(log, 'homeOf', () => desk.homeOf(id, wallet, asker.house), SHAPES.homeOf);
+  const home = await ask(
+    log,
+    'homeOf',
+    () => desk.homeOf(id, wallet, asker?.house ?? false),
+    SHAPES.homeOf,
+  );
   if (!home.ok) return home.response;
-  if ('problems' in home.value || home.value.home === null || !home.value.manage) {
+  if (
+    asker === null ||
+    wallet === null ||
+    'problems' in home.value ||
+    home.value.home === null ||
+    !home.value.manage
+  ) {
     return noPass(host);
   }
   const org = home.value.home.accountId;
 
-  const [access, roles] = await Promise.all([
-    ask(log, 'access', () => desk.access(wallet, org, asker.house), SHAPES.access),
-    ask(log, 'roles', () => desk.roles(wallet, org, asker.house), SHAPES.roles),
-  ]);
+  // A person's world has no roles to ask about: its owner runs it, and so does the house.
+  const [access, roles] =
+    home.value.home['person'] === true
+      ? [
+          {
+            ok: true as const,
+            value: {
+              ok: true as const,
+              as: asker.house ? ('house' as const) : ('owner' as const),
+              permissions: [...WORLD_PASS_PERMISSIONS],
+            },
+          },
+          { ok: true as const, value: { ok: true as const, roles: [], members: [] } },
+        ]
+      : await Promise.all([
+          ask(log, 'access', () => desk.access(wallet, org, asker.house), SHAPES.access),
+          ask(log, 'roles', () => desk.roles(wallet, org, asker.house), SHAPES.roles),
+        ]);
   if (!access.ok) return access.response;
   if (!roles.ok) return roles.response;
   if ('problems' in access.value || 'problems' in roles.value) return noPass(host);

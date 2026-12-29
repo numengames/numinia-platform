@@ -1,0 +1,60 @@
+/* A study of the laboratory inside the shared reading page: what its written-again HTML may hold. */
+.estudio-holo {
+  position: relative;
+  display: block;
+  width: 115px;
+  height: 115px;
+  margin-inline: auto;
+}
+.estudio {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.estudio :is(b, strong) + small,
+.estudio div > small {
+  display: block;
+  margin-bottom: var(--s2);
+}
+.estudio img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-block: var(--s4);
+  border-radius: var(--radio);
+}
+.estudio-tabla {
+  max-width: 100%;
+  margin-block: var(--s4);
+  overflow-x: auto;
+}
+.estudio-tabla table {
+  border-collapse: collapse;
+}
+.estudio-tabla :is(td, th) {
+  min-width: 7rem;
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--linea);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+.estudio-figura {
+  display: block;
+  margin-block: var(--s4);
+  padding: var(--s4);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  color: var(--texto-2);
+}
+.estudio summary {
+  min-height: 44px;
+  padding-block: var(--s3);
+  cursor: pointer;
+}
+.estudio pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.estudio-sigue h2 {
+  font-size: 1.05rem;
+}

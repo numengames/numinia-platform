@@ -1,35 +1,29 @@
 ---
 /**
- * «Mundos» (/mundos/ in five locales, v3 cut C): every public world the
- * site knows — the fleet's worlds the house has placed in a community —
- * with filters for presence and ownership. Rendered on demand like a world's own page (/mundos/<id>/):
- * the fleet is read now, not at build.
+ * «Mundos» (/mundos/ in five locales): every world the city shows, in one list with its filters.
+ * «Yours» (?tuyas=1) narrows this same list, and /mis-mundos/ (`mine`) draws only those.
+ * Rendered on demand like a world's own page: the fleet is read now, not at build. An Oracle also gets each world's server and the door to the
+ * worlds room, where the whole fleet is.
  *
- * One screen, all of them or only yours: the bar's scope switch leads
- * to this same component under your own menu (/mis-mundos/,
- * `mine`): the worlds of the communities you belong to, asked of the till
- * with the session's wallet, never cached. On the city's side the script
- * marks yours («Tuyo») and puts them first.
- *
- * Without JavaScript every card shows and the bar stays away; «Entrar»
- * then needs the world's own page («Su página»). The list itself (figures,
- * bar, rows) is WorldsList.astro, shared with a community's «Mundos».
+ * Without JavaScript every card shows and the bar stays inert. The list itself is WorldsList.astro,
+ * shared with a community's «Mundos».
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { AHORA_UI } from '../../i18n/ahora';
 import { MY_WORLDS_UI } from '../../i18n/my-worlds';
-import { YOU_UI } from '../../i18n/you';
+import { WORLD_LIST_UI } from '../../i18n/mundos-lista';
 import { MY_WORLDS_PATH, localeHref, signInHref } from '../../lib/app-nav';
 import { SESSION_COOKIE } from '../../lib/auth/server';
-import { sessionWallet } from '../../lib/auth/session-wallet';
-import { myWorlds } from '../../lib/my-worlds';
-import { desk } from '../../pages/api/mundos/_fleet';
-import Icon from '../chrome/Icon.astro';
+import { sessionAsker } from '../../lib/auth/session-wallet';
+import { desk, fleetMachines } from '../../pages/api/mundos/_fleet';
 import ListShell from '../chrome/ListShell.astro';
 import { discoverWords } from '../../i18n/discover';
 import { worldHref } from '../../lib/mundos';
-import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
-import { loadWorldIndex } from './world-index-data';
+import type { DiscoverItem } from '../chrome/Discover.astro';
+import { loadWorldIndex, loadWorldIndexFor } from './world-index-data';
+import { myPart } from './world-list-data';
+import { WORLDS_HEAD_PHRASE } from '../../i18n/mundos';
+import { FLEET_ROOM } from '../../lib/world-fleet-view';
 import WorldsList from './WorldsList.astro';
 import '../../styles/communities.css';
 
@@ -40,29 +34,39 @@ interface Props {
 }
 
 const { locale, mine = false } = Astro.props;
-const you = YOU_UI[locale].own;
-const my = MY_WORLDS_UI[locale];
 const a = AHORA_UI[locale];
-const index = await loadWorldIndex();
+// A private world (2026-12-16) shows only to its community's people and the house.
+const asker = await sessionAsker(Astro.cookies.get(SESSION_COOKIE)?.value);
+// The house sees what people see; the whole fleet is a door in the filter, to its room.
+const house = asker?.house === true && !mine;
+const index = house
+  ? { ...(await loadWorldIndex()), personal: true }
+  : await loadWorldIndexFor(asker);
+if (mine || index.personal || asker !== null) Astro.response.headers.set('cache-control', 'private, no-store');
 
-/** Your own side: signed out, the till not there, or the worlds of your communities. */
-let own: 'out' | 'unavailable' | 'ok' | null = null;
-let ownIds: ReadonlySet<string> = new Set();
-if (mine) {
-  Astro.response.headers.set('cache-control', 'private, no-store');
-  const wallet = await sessionWallet(Astro.cookies.get(SESSION_COOKIE)?.value);
-  own = wallet === null ? 'out' : 'unavailable';
-  const till = wallet === null ? null : desk();
-  const answer = till === null || wallet === null ? null : await myWorlds(till, wallet);
-  if (answer !== null && index.ok) {
-    ownIds = new Set(answer.communities.flatMap((community) => community.worldIds));
-    own = 'ok';
-  }
-}
-const all = index.ok ? index.cards : [];
-const cards = mine ? all.filter((card) => ownIds.has(card.id)) : all;
+const part = await myPart(asker === null ? null : desk(), asker);
+const shown = index.ok ? index.cards : [];
+// An Oracle's own private worlds are still theirs: added to the public ones.
+const theirs = house ? await loadWorldIndexFor(asker) : null;
+const all = [
+  ...shown,
+  ...(theirs?.ok
+    ? theirs.cards.filter((card) => part.roles.has(card.id) && !shown.some((c) => c.id === card.id))
+    : []),
+];
+const servers = house ? await fleetMachines().catch(() => new Map<string, string>()) : undefined;
+const cards = mine ? all.filter((card) => part.roles.has(card.id)) : all;
+const my = MY_WORLDS_UI[locale];
 const title = mine ? my.title : a.worldsTitle;
 const lead = mine ? my.lead : a.worldsLead;
+// What an empty list says: on your own side, the door, a till that does not answer or no world yet.
+const empty = !mine
+  ? { text: index.ok ? a.emptyAll : a.unreadable }
+  : asker === null
+    ? { text: my.signedOutLead, action: { href: signInHref(locale, MY_WORLDS_PATH), label: my.signIn } }
+    : !part.ok || !index.ok
+      ? { text: my.unavailable }
+      : { text: my.emptyTitle, action: { href: localeHref(locale, '/mundos/'), label: my.seeAll } };
 const dw = discoverWords(locale);
 // The «discover» corner: the same sphere as the other lists. The page is rendered on demand, so
 // the draw is made here: at most two dozen worlds, any of them, and the browser shows one.
@@ -79,61 +83,13 @@ const discover: DiscoverItem[] = drawn.map(({ card }) => ({
 }));
 ---
 
-<ListShell locale={locale} title={`${title} — Numinia`} description={lead} own={mine ? 'worlds' : undefined} wide>
-  {/* Both sides wear the same head, with the «discover» corner over the cards they list (2026-12-09). */}
-  <div class="lista-cab">
-    <div class="cabeza">
-      <h1 class="display-m">{title}</h1>
-      <p class="desc">{lead}</p>
-    </div>
-    <div class="lista-cab-lado">
-      <Discover label={dw.world} open={dw.openWorld} items={discover} metric="worlds-discover" family="world" />
-    </div>
-  </div>
-  {
-    own === 'out' && (
-      <div class="vacio puerta" data-my-worlds="out">
-        <Icon name="planet" size={24} />
-        <span>{my.signedOutLead}</span>
-        <a class="btn btn-primario btn-sm" href={signInHref(locale, MY_WORLDS_PATH)} data-metric="my-worlds-sign-in">
-          {my.signIn}
-        </a>
-      </div>
-    )
-  }
-
+<ListShell locale={locale} title={`${title} — Numinia`} description={lead} own={mine ? 'worlds' : undefined}>
   <WorldsList
-    locale={locale} cards={cards} title={title} metric="worlds"
-    bar={cards.length > 0 || own === 'ok'} marks={mine ? 'mine' : 'all'}
-    own={{
-      label: you.switchLabel,
-      words: { all: you.allWorlds, mine: you.mineWorlds },
-      all: localeHref(locale, '/mundos/'),
-      mine: localeHref(locale, MY_WORLDS_PATH),
-      current: mine ? 'mine' : 'all',
-    }}
-  >
-    {
-      own === 'out' ? null : own === 'unavailable' ? (
-        <p class="vacio" data-my-worlds="unavailable">
-          <Icon name="hourglass" size={24} />
-          <span>{my.unavailable}</span>
-        </p>
-      ) : own === 'ok' ? (
-        <p class="vacio" data-my-worlds="empty">
-          <Icon name="planet" size={24} />
-          <span>
-            {my.emptyTitle}.{' '}
-            <a href={localeHref(locale, '/mundos/')} data-metric="my-worlds-all">
-              {my.seeAll}
-            </a>
-          </span>
-        </p>
-      ) : (
-        <p class="vacio" data-world-index-empty>
-          {index.ok ? a.emptyAll : a.unreadable}
-        </p>
-      )
-    }
-  </WorldsList>
+    locale={locale} cards={cards} title={title} metric="worlds" phrase={WORLDS_HEAD_PHRASE[locale]} scope={!mine}
+    items={discover} orbLabel={dw.world} orbOpen={dw.openWorld}
+    signedIn={asker !== null} oracle={house} roles={part.roles} servers={servers}
+    createHref={localeHref(locale, FLEET_ROOM)}
+    empty={empty}
+    mineEmpty={part.ok ? WORLD_LIST_UI[locale].mineNone : my.unavailable}
+  />
 </ListShell>

@@ -30,7 +30,7 @@ import { accountsFrom } from '../../lib/accounts-source';
 import { agendaOf } from '../../lib/agenda';
 import { AGENDA_PATH, localeHref, signInHref } from '../../lib/app-nav';
 import { SESSION_COOKIE } from '../../lib/auth/server';
-import { sessionWallet } from '../../lib/auth/session-wallet';
+import { sessionAsker, sessionWallet } from '../../lib/auth/session-wallet';
 import { rsvpsFrom } from '../../lib/rsvp-source';
 import { allRituals, tillRituals } from '../../lib/rituals-till';
 import { runtimeBinding } from '../../lib/runtime-env';
@@ -92,6 +92,8 @@ const rows = await tillRituals(
   accountsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE }),
   null,
   false,
+  COMMUNITIES,
+  await sessionAsker(Astro.cookies.get(SESSION_COOKIE)?.value),
 );
 const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime()), now);
 const mine = agenda.upcoming;

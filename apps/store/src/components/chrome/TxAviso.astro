@@ -1,0 +1,110 @@
+---
+/**
+ * The notice that rises in the corner and leaves with a fade (transition card «Avisos», 2026-12).
+ * Publishes `window.numiniaAviso(text, tone, options?)` once per page. It is inline on purpose: the
+ * front page ships no external JavaScript, and the three places that say something (RSVP, follow,
+ * published ritual) are scripts that cannot import. One element is reused: a new notice while
+ * another is up changes its words and keeps it where it is.
+ *
+ * Timing (catalogue): enters in 220 ms rising 8 px, stays 4 s, leaves in 160 ms with a fade. Under
+ * reduced motion it enters and leaves with the short fade alone. `options.stay` changes the 4 s;
+ * `options.attrs` marks the element for the caller (cleared on the next notice).
+ * The look (.aviso, data-tono) is the kit's own: this file only moves it.
+ * Mounting it twice on a page is harmless: it renders once per request.
+ */
+const seen: WeakSet<Request> = ((globalThis as { __txSeen?: Record<string, WeakSet<Request>> }).__txSeen ??= {})['aviso'] ??= new WeakSet();
+const first = !seen.has(Astro.request);
+seen.add(Astro.request);
+---
+
+{
+  first && (
+<script is:inline>
+  (function () {
+    if (window.numiniaAviso) return;
+    var EASE = 'cubic-bezier(.2,0,0,1)';
+    var el = null;
+    var timer = 0;
+    var anim = null;
+    var marked = [];
+    function still() {
+      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+    // The times live in styles/tx-controles.css; the second value serves a page without it.
+    // A CSS minifier may write 220ms as .22s: both are read.
+    function time(name, fallback) {
+      var css = window.getComputedStyle
+        ? window.getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+        : '';
+      var n = parseFloat(css);
+      if (!(n >= 0)) return fallback;
+      return Math.round(/ms$/.test(css) ? n : n * 1000);
+    }
+    function quiet() {
+      return time('--tx-pantalla-quieta', 100);
+    }
+    function stop() {
+      if (anim) {
+        anim.onfinish = null;
+        anim.cancel();
+        anim = null;
+      }
+    }
+    function leave() {
+      var node = el;
+      if (!node || node.hidden) return;
+      var finish = function () {
+        anim = null;
+        node.hidden = true;
+      };
+      if (typeof node.animate !== 'function') return finish();
+      anim = node.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: still() ? quiet() : time('--tx-aviso-sale', 160),
+        easing: 'ease-in',
+        fill: 'forwards',
+      });
+      anim.onfinish = finish;
+    }
+    window.numiniaAviso = function (text, tone, options) {
+      var opts = options || {};
+      if (!el || !el.isConnected) {
+        el = document.createElement('p');
+        el.className = 'aviso';
+        el.setAttribute('role', 'status');
+        el.setAttribute('data-tx-aviso', '');
+        el.hidden = true;
+        document.body.appendChild(el);
+      }
+      stop();
+      var wasUp = !el.hidden;
+      while (marked.length) el.removeAttribute(marked.pop());
+      var attrs = opts.attrs || {};
+      for (var name in attrs) {
+        el.setAttribute(name, attrs[name]);
+        marked.push(name);
+      }
+      el.setAttribute('data-tono', tone || 'exito');
+      el.textContent = text;
+      el.hidden = false;
+      clearTimeout(timer);
+      if (!wasUp && typeof el.animate === 'function') {
+        var frames = still()
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [
+              { opacity: 0, transform: 'translateY(8px)' },
+              { opacity: 1, transform: 'none' },
+            ];
+        anim = el.animate(frames, { duration: still() ? quiet() : time('--tx-aviso-entra', 220), easing: EASE });
+      }
+      timer = setTimeout(leave, opts.stay || time('--tx-aviso-queda', 4000));
+      return el;
+    };
+    // The same door as an event: document.dispatchEvent(new CustomEvent('numinia:aviso', { detail: { text, tone, stay } })).
+    document.addEventListener('numinia:aviso', function (event) {
+      var d = event.detail || {};
+      if (d.text) window.numiniaAviso(String(d.text), d.tone, { stay: d.stay });
+    });
+  })();
+</script>
+  )
+}

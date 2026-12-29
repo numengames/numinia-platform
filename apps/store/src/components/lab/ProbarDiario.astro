@@ -1,0 +1,233 @@
+---
+/**
+ * The journal of tests by month, in cards or in rows. Asking for the findings (the filter «What it is»)
+ * lists them instead of the tests, with columns of their own: that choice is the address's, so the
+ * page is asked for again when it changes.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { COMMUNITIES_UI, fill } from '../../i18n/communities';
+import { LAB_UI } from '../../i18n/lab';
+import { LAB_TEST_UI } from '../../i18n/lab-probar';
+import type { LabSession } from '../../lib/lab-sessions';
+import Icon from '../chrome/Icon.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import SectionHeader, { type HeaderSection } from '../chrome/SectionHeader.astro';
+import Filas from '../piezas/Filas.astro';
+import type { ListItem } from '../piezas/tipos';
+import { findingColumns, findingItems, roomHref, testColumns, testItem } from './probar-datos';
+import '../../styles/calendario.css';
+
+interface Props {
+  locale: SupportedLocale;
+  origin: string;
+  sessions: readonly LabSession[];
+  /** The filters the address brings. */
+  filters: readonly string[];
+}
+const { locale, origin, sessions, filters } = Astro.props;
+const w = LAB_TEST_UI[locale];
+const lab = LAB_UI[locale];
+const findings = filters.includes('finding');
+const columns = findings ? findingColumns(w) : testColumns(w);
+const momentOf = (item: ListItem): number => {
+  const when = item.cells?.['when'];
+  return typeof when === 'object' ? Number(when.sort ?? 0) : 0;
+};
+const items: ListItem[] = findings
+  ? sessions
+      .flatMap((session) => findingItems(session, locale, w))
+      .sort((a, b) => momentOf(b) - momentOf(a))
+  : sessions.map((session) => testItem(session, locale, w));
+
+const section: HeaderSection = {
+  id: 'house-lab',
+  name: lab.title,
+  href: roomHref(locale),
+  icon: 'planet',
+};
+// «The same as last time»: what the newest test was. The workshop is where it starts.
+const last = sessions[0];
+const start = last
+  ? fill(w.startWith, {
+      what: w.kinds[last.kind],
+      where: last.device ? w.devices[last.device] : '—',
+    })
+  : w.start;
+const groups = [
+  {
+    label: w.groups.is,
+    options: [
+      { id: 'test', label: w.test },
+      { id: 'finding', label: w.finding },
+    ],
+  },
+  {
+    label: w.groups.tested,
+    options: (['platform', 'engine'] as const).map((id) => ({ id, label: w.kinds[id] })),
+  },
+  {
+    label: w.groups.who,
+    options: [
+      { id: 'person', label: w.person },
+      { id: 'agent', label: w.agent },
+    ],
+  },
+];
+---
+
+<div class="probar" data-lab-tests data-findings={findings ? '' : undefined} data-lang={locale}>
+  <SectionHeader
+    locale={locale}
+    sections={[section]}
+    current="house-lab"
+    title={lab.sections.probar}
+    phrase={w.phrase}
+    items={[{ id: 'start', name: start, href: `${origin}/probar.html` }]}
+    orbLabel={w.start}
+    orbOpen={w.startAt}
+    metric="lab-test-head"
+  >
+    <span slot="orb" data-orb-words aria-hidden="true">{w.start}</span>
+    <ListToolbar
+      slot="toolbar"
+      locale={locale}
+      listId="lab-tests"
+      metric="lab-tests"
+      columns={columns}
+      groups={groups}
+      views={findings ? ['list', 'grid', 'month'] : ['month', 'grid', 'list']}
+      extraView={{ key: 'month', label: w.month }}
+      search={{ id: 'lab-q', label: w.search, placeholder: w.search, selector: '[data-col]' }}
+      create={{ href: roomHref(locale, '?ver=empezar'), label: w.add, allowed: true }}
+    />
+  </SectionHeader>
+
+  <Filas listId="lab-tests" locale={locale} metric="lab-tests" columns={columns} items={items} empty={{ text: w.empty }} />
+
+  <div data-list-panel="lab-tests" data-view="month" hidden>
+    <div
+      class="cal-calino mes-pruebas"
+      data-test-month
+      data-one={w.tests.one}
+      data-many={w.tests.many}
+      data-none={w.dayNone}
+      data-open={w.open}
+    >
+      <div>
+        <div class="mes-mando">
+          <button type="button" class="btn btn-fantasma" data-step="-1" aria-label={w.previous} data-metric="lab-tests-month-prev">
+            <Icon name="caret-left" size={16} />
+          </button>
+          <h2 data-month-name aria-live="polite"></h2>
+          <button type="button" class="btn btn-fantasma mes-sigue" data-step="1" aria-label={w.next} data-metric="lab-tests-month-next">
+            <Icon name="caret-left" size={16} />
+          </button>
+          <button type="button" class="btn btn-fantasma" data-step="0" data-metric="lab-tests-month-today">{w.today}</button>
+        </div>
+        <table class="cal">
+          <thead>
+            <tr>{COMMUNITIES_UI[locale].weekdays.map((day) => <th scope="col">{day}</th>)}</tr>
+          </thead>
+          <tbody data-month-days></tbody>
+        </table>
+      </div>
+      <section class="mes-dia" aria-live="polite">
+        <h3><span data-day-name></span> <small data-day-count></small></h3>
+        <ul data-day-tests></ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { mountTests } from './probar-cliente';
+  mountTests();
+</script>
+
+<style>
+  .probar {
+    max-width: 85rem;
+    margin-inline: auto;
+    min-width: 0;
+    /* The head pulls itself up over the page's own margin: here the row of rooms is above it. */
+    padding-top: var(--s5);
+  }
+  .mes-pruebas {
+    display: grid;
+    gap: var(--s4);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 1100px) {
+    .mes-pruebas {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+  }
+  .mes-mando {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+    margin-bottom: var(--s3);
+  }
+  .mes-mando .btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .mes-mando h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .mes-mando h2::first-letter,
+  .mes-dia h3::first-letter {
+    text-transform: uppercase;
+  }
+  .mes-sigue :global(svg) {
+    transform: scaleX(-1);
+  }
+  .mes-pruebas :global(td) {
+    position: relative;
+  }
+  /* The whole cell is the button of its day. */
+  .mes-pruebas :global(button.n::after) {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .mes-pruebas :global(.cuenta) {
+    display: block;
+    padding-inline: 6px;
+    font-style: italic;
+    color: var(--texto);
+  }
+  .mes-dia h3 {
+    margin: 0 0 var(--s3);
+    font-size: 1.05rem;
+  }
+  .mes-dia small {
+    color: var(--texto-2);
+    font-weight: 400;
+  }
+  .mes-dia ul {
+    display: grid;
+    gap: var(--s3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-height: 36rem;
+    overflow-y: auto;
+  }
+  .mes-dia :global(li) {
+    display: grid;
+    gap: var(--s1);
+    justify-items: start;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .mes-dia :global(li span) {
+    color: var(--texto-2);
+    font-size: 0.9rem;
+  }
+  .mes-dia :global(li .btn) {
+    min-height: 44px;
+  }
+</style>

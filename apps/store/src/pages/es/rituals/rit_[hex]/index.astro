@@ -1,10 +1,14 @@
 ---
+import { loadTillRitual } from '../../../../components/communities/till-ritual-load';
 import TillRitualPage from '../../../../components/communities/TillRitualPage.astro';
 
 // An encounter of the till: read on demand, never a static file (a file's id is a slug, never rit_…).
 export const prerender = false;
 
-const { hex } = Astro.params;
+const load = await loadTillRitual(`rit_${Astro.params.hex}`, Astro.request);
+Astro.response.status = load.status;
+// The page varies with the session (who is offered «cancel»).
+Astro.response.headers.set('cache-control', 'private, no-store');
 ---
 
-<TillRitualPage locale="es" id={`rit_${hex}`} />
+<TillRitualPage locale="es" load={load} />

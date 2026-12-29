@@ -16,6 +16,8 @@ import { accountsFrom } from '../../../../lib/accounts-source';
 import { SESSION_COOKIE } from '../../../../lib/auth/server';
 import { sessionAsker } from '../../../../lib/auth/session-wallet';
 import { runtimeBinding } from '../../../../lib/runtime-env';
+import { worldRules } from '../../../../components/mundos/world-index-data';
+import { logEvent } from '../../../../lib/telemetry';
 import { answerHomes } from '../../../../lib/worlds-homes';
 
 export const prerender = false;
@@ -25,4 +27,9 @@ const desk = () =>
   accountsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE });
 
 export const GET: APIRoute = async ({ cookies }) =>
-  answerHomes(desk(), await sessionAsker(cookies.get(SESSION_COOKIE)?.value));
+  answerHomes(
+    desk(),
+    await sessionAsker(cookies.get(SESSION_COOKIE)?.value),
+    logEvent,
+    await worldRules(),
+  );

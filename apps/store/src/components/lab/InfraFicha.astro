@@ -1,0 +1,121 @@
+---
+/** One thing of the room opened: who spends the computer, or how long an AI's subscription lasts. */
+import type { SupportedLocale } from '@numinia/domain';
+import { fill } from '../../i18n/communities';
+import { LAB_UI } from '../../i18n/lab';
+import { LAB_MACHINES_UI } from '../../i18n/lab-infraestructura';
+import type { LabMachines } from '../../lib/lab-machines';
+import Ficha from '../piezas/Ficha.astro';
+import { clock, LOAD_ID, machinesHref, mindName, workedWords } from './infra-datos';
+import Medidas from './Medidas.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  all: LabMachines;
+  open: string;
+}
+const { locale, all, open } = Astro.props;
+const w = LAB_MACHINES_UI[locale];
+const back = { href: machinesHref(locale), label: LAB_UI[locale].sections.infraestructura };
+const mind = all.minds?.find((one) => one.id === open);
+const isLoad = open === LOAD_ID;
+const { load } = all;
+const old = isLoad ? load?.stale === true : mind?.state === 'old';
+const known = isLoad ? load !== null : mind !== undefined && mind.windows.length > 0;
+const readAt = isLoad ? load?.at : mind?.readAt;
+const one = (value: number): string => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
+const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+---
+
+{!isLoad && !mind ? (
+  <Ficha locale={locale} name="" metric="lab-infra" icon="monitor" available={false} unavailable={{ text: w.absent }} back={back} />
+) : (
+  <Ficha
+    locale={locale} metric="lab-infra" icon={isLoad ? 'monitor' : 'robot'} name={mind ? mindName(mind, w) : w.load} phrase={isLoad ? w.loadWhy : w.mindWhy}
+  >
+    <a slot="actions" class="btn btn-fantasma" href={back.href} data-metric="lab-infra-back">{back.label}</a>
+    <div class="infra-dentro">
+      {!known && !old && <p role="status">{w.unread}</p>}
+      {old && <p role="status">{w.stale}</p>}
+      {readAt && <p class="infra-nota">{fill(w.readAt, { time: `${day.format(readAt)}, ${clock(readAt)}` })}</p>}
+      {isLoad && load && (
+        <>
+          <Medidas
+            measures={[
+              { label: w.measures.cpu, value: load.cpu, cap: load.cpuCap },
+              { label: w.measures.memory, value: load.memory },
+              { label: w.measures.graphics, value: load.graphics, cap: load.graphicsCap },
+            ]}
+          />
+          {load.cpuCap !== null && <p class="infra-nota">{fill(w.cap, { n: load.cpuCap })}</p>}
+          {load.spenders.length > 0 && (
+            <>
+              <h2>{w.who}</h2>
+              <ul>
+                {load.spenders.map((sum) => (
+                  <li>
+                    <span>{w.spenders[sum.kind]}</span>
+                    <span>{fill(w.spends, { threads: one(sum.threads), gb: one(sum.memoryGb) })}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+      {mind && mind.windows.length > 0 && (
+        <>
+          <h2>{w.whatIsLeft}</h2>
+          <Medidas
+            measures={mind.windows.map((window) => ({
+              label: w.spans[window.span],
+              value: window.left,
+              note: window.renews === null ? undefined : fill(w.renews, { date: `${day.format(window.renews)}, ${clock(window.renews)}` }),
+            }))}
+          />
+          <ul>
+            {mind.windows.filter((window) => window.left !== null).map((window) => (
+              <li>
+                <span>{w.spans[window.span]}</span>
+                <span>
+                  {[
+                    fill(w.used, { n: 100 - (window.left ?? 0) }),
+                    window.expected == null ? '' : fill(w.expected, { n: window.expected }),
+                    window.perDay == null || window.span !== 'week' ? '' : fill(w.perDay, { n: one(window.perDay) }),
+                  ].filter(Boolean).join(' · ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {mind?.today && (
+        <>
+          <h2>{w.today}</h2>
+          <p>{mind.today.calls > 0 ? workedWords(mind.today, locale, w) : w.idle}</p>
+          {mind.today.models.length > 0 && (
+            <ul>
+              {mind.today.models.map((model) => (
+                <li>
+                  <span>{model.name}</span>
+                  <span>{workedWords(model, locale, w)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
+  </Ficha>
+)}
+
+<style>
+  .infra-dentro { display: grid; gap: var(--s4); max-width: 44rem; margin: 0 auto var(--s8); }
+  .infra-dentro p { margin: 0; }
+  .infra-dentro h2 { margin: var(--s3) 0 0; font-size: 1.1rem; }
+  .infra-dentro h2::first-letter, .infra-nota::first-letter { text-transform: uppercase; }
+  .infra-nota { color: var(--texto-2); }
+  .infra-dentro ul { display: grid; margin: 0; padding: 0; list-style: none; }
+  .infra-dentro li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--linea); }
+  .infra-dentro li span:last-child { color: var(--texto-2); font-variant-numeric: tabular-nums; }
+</style>

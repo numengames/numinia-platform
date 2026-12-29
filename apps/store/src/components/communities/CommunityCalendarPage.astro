@@ -1,0 +1,22 @@
+---
+/**
+ * A community's own calendar (/communities/<id>/encuentros/): the one calendar,
+ * narrowed to it. Rendered on demand (community-calendar-load.ts).
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import type { Community, Ritual } from '../../lib/communities';
+import Calendario from '../encuentros/Calendario.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  community: Community;
+  /** Its public encounters, past and coming (communityCalendar's ownRituals). */
+  rituals: readonly Ritual[];
+  /** Prepared, not published: the page says so to whoever runs it. */
+  prepared?: boolean;
+}
+
+const { locale, community, rituals, prepared = false } = Astro.props;
+---
+
+<Calendario locale={locale} communities={[community]} community={community} rituals={rituals} prepared={prepared} />

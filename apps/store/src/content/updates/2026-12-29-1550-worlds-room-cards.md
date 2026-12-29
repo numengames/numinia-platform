@@ -1,0 +1,2 @@
+- UPD — The worlds room of the Oracles draws each world with the city's card: its state, its community, its server and who is inside, with «Enter» on the card.
+- UPD — A world's sheet opens over the list, and Back closes it.

@@ -1,4 +1,5 @@
 import { narrowList } from '../../lib/list-toolbar';
+import { keepListReturn } from '../../scripts/list-return';
 
 interface Render {
   rows: readonly HTMLElement[];
@@ -56,30 +57,61 @@ function narrowExtra(rows: HTMLElement[], { query, filters }: Render): void {
   });
 }
 
-/** A multi-day encounter appears on every covered day but counts only where it starts. */
-function syncCalendar(calendar: HTMLElement, rows: readonly HTMLElement[]): void {
+/** The till's live rows are listed with the cards, so the toolbar counts them with the cards. */
+function recountWithLive(
+  listId: string,
+  rows: readonly HTMLElement[],
+  live: readonly HTMLElement[],
+): void {
+  const summary = document.querySelector<HTMLElement>(
+    `[data-list-toolbar="${CSS.escape(listId)}"] [data-recount]`,
+  );
+  if (!summary) return;
+  const all = [...rows, ...live];
+  summary.textContent = (summary.dataset.recount ?? '')
+    .replace('{n}', String(all.filter((row) => !row.hidden).length))
+    .replace('{total}', String(all.length));
+}
+
+/** Use the same matches in every view. The calendar counts distinct visible entries. */
+function syncCalendar(calendar: HTMLElement, rows: readonly HTMLElement[], move: boolean): void {
   const visible = new Set<string>();
-  const counts = new Map<string, number>();
   for (const row of rows) {
     const id = row.dataset.encRow ?? row.dataset.ritualsLiveRow;
-    if (!id || row.hidden || visible.has(id)) continue;
-    visible.add(id);
-    const start = Number(row.dataset.sortDate);
-    if (!Number.isFinite(start)) continue;
-    const month = new Date(start).toISOString().slice(0, 7);
-    counts.set(month, (counts.get(month) ?? 0) + 1);
+    if (id && !row.hidden) visible.add(id);
   }
   for (const link of calendar.querySelectorAll<HTMLElement>('[data-enc-event], [data-enc-live]')) {
     link.hidden = !visible.has(link.dataset.encEvent ?? link.dataset.encLive ?? '');
   }
-  for (const count of calendar.querySelectorAll<HTMLElement>('[data-month-count]')) {
-    const n = counts.get(count.dataset.monthCount ?? '') ?? 0;
-    count.dataset.n = String(n);
-    count.textContent =
-      n === 1
-        ? (calendar.dataset.one ?? '')
-        : (calendar.dataset.many ?? '').replace('{n}', String(n));
-  }
+  calendar.dispatchEvent(new CustomEvent('calendar:matches', { detail: move }));
+}
+
+/** The same encounter hangs in several views and days: an entry is its address and its turn. */
+const entriesTo = (href: string): NodeListOf<HTMLElement> =>
+  document.querySelectorAll<HTMLElement>(`a[href="${CSS.escape(href)}"]`);
+const cardName = (href: string): string =>
+  `[data-enc-carta][data-enc-href="${CSS.escape(href)}"] .bj-anverso .bj-nombre`;
+
+function keepEncounterReturn(): void {
+  keepListReturn(document, {
+    idOf: (target) => {
+      // A card's name is a button that opens the encounter (RitualCartaV1).
+      const name = target.closest('[data-enc-carta] [data-cat-abrir]');
+      const card = name?.closest<HTMLElement>('[data-enc-carta]');
+      if (card?.dataset.encHref) return `name ${card.dataset.encHref}`;
+      const link = target.closest('a[href*="/rituals/"]:not([href$=".ics"])');
+      const href = link?.getAttribute('href');
+      if (!link || !href) return null;
+      return `${[...entriesTo(href)].indexOf(link as HTMLElement)} ${href}`;
+    },
+    find: (id) => {
+      const [turn = '', href = ''] = id.split(' ');
+      return turn === 'name'
+        ? document.querySelector<HTMLElement>(cardName(href))
+        : entriesTo(href)[Number(turn)];
+    },
+    changes: ['numinia:rituals-live'],
+  });
 }
 
 export function mountEncounterPanels(cards: HTMLElement): void {
@@ -88,10 +120,16 @@ export function mountEncounterPanels(cards: HTMLElement): void {
   const body = document.querySelector<HTMLElement>('[data-list-rows="mes"]');
   const syncList = body && groupedList(body);
   const past = document.querySelector<HTMLElement>('[data-agenda="past"]');
+  const overlay = document.querySelector<HTMLElement>('[data-agenda="overlay"]');
   const live = document.querySelector<HTMLElement>('[data-rituals-live]');
   const empty = document.querySelector<HTMLElement>('[data-enc-empty]');
   const none = document.querySelector<HTMLElement>('[data-enc-none]');
 
+  let lastFilter: string | undefined;
+  // A day that came in the address is kept: only a later search or filter moves it.
+  const opened = performance.getEntriesByType('navigation')[0]?.name ?? location.href;
+  const dayAsked =
+    new URL(opened).searchParams.has('dia') || history.state?.calendarDay !== undefined;
   function render(state: Render): void {
     for (const panel of panels) {
       panel.hidden = !panel.dataset.encPanel?.split(' ').includes(state.view);
@@ -104,11 +142,32 @@ export function mountEncounterPanels(cards: HTMLElement): void {
     const extra = [...(live?.querySelectorAll<HTMLElement>('[data-rituals-live-row]') ?? [])];
     if (live && extra.length) {
       narrowExtra(extra, state);
+      recountWithLive(cards.id, state.rows, extra);
       live.hidden = extra.every((row) => row.hidden);
       if (empty) empty.hidden = true;
       if (none) none.hidden = !live.hidden || state.rows.some((row) => !row.hidden);
     }
-    if (calendar) syncCalendar(calendar, [...state.rows, ...extra]);
+    // A selected community's dates are not RSVPs. Keep their own group and
+    // count, but apply the same search and mode filter on the shared month.
+    if (overlay) {
+      const selected = [...overlay.querySelectorAll<HTMLElement>('[data-enc-row]')];
+      narrowExtra(selected, state);
+      hideEmptyMonths(overlay);
+      overlay.hidden = selected.every((row) => row.hidden);
+      if (none && !overlay.hidden) none.hidden = true;
+      extra.push(...selected);
+    }
+    if (calendar) {
+      const filter = JSON.stringify([state.query, state.filters]);
+      syncCalendar(
+        calendar,
+        [...state.rows, ...extra],
+        filter !== lastFilter &&
+          (lastFilter !== undefined || !dayAsked) &&
+          !!(state.query || state.filters.length),
+      );
+      lastFilter = filter;
+    }
   }
 
   let current: Render | undefined;
@@ -128,4 +187,5 @@ export function mountEncounterPanels(cards: HTMLElement): void {
     queueMicrotask(() => hideEmptyMonths(past));
   });
   cards.dispatchEvent(new Event('list:refresh'));
+  keepEncounterReturn();
 }

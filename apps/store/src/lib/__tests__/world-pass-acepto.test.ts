@@ -153,7 +153,11 @@ describe('POST /api/mundos/<id>/pass and acepto', () => {
   });
   const desk = (): AccountDesk =>
     ({
-      homeOf: vi.fn(async () => ({ ok: true, home: { accountId: ORG }, manage: true })),
+      homeOf: vi.fn(async () => ({
+        ok: true,
+        home: { accountId: ORG, accountName: 'Org' },
+        manage: true,
+      })),
       access: vi.fn(async () => ({ ok: true, accountId: ORG, ...access })),
       roles: vi.fn(async () => roles),
     }) as unknown as AccountDesk;
@@ -208,8 +212,8 @@ describe('sessionAcceptedTerms (real session tokens)', () => {
   const EPOCH = Math.floor(Date.now() / 1000);
   beforeEach(() => {
     vi.resetModules();
-    vi.stubEnv('THIRDWEB_SECRET_KEY', 'x'.repeat(40));
     vi.stubEnv('AUTH_SESSION_SECRET', SESSION_SECRET);
+    vi.stubEnv('THIRDWEB_SECRET_KEY', 'x'.repeat(40));
   });
   afterEach(() => {
     vi.unstubAllEnvs();

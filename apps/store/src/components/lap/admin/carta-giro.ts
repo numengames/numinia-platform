@@ -4,8 +4,9 @@
  * template: the card's own script is inert in there, and its cards would never turn.
  */
 import './carta-baraja-ayuda.css';
-// The help is for a pointer or the keyboard already there: it is fetched apart.
-void import('./baraja-ayuda');
+import { onFirstSign } from '../../../scripts/first-sign';
+
+onFirstSign(() => import('./baraja-ayuda'));
 /* Only cards without a fixed era need a random draw. */
 const ERAS = ['0', '1', '2'] as const;
 export const montar = (): void => {
