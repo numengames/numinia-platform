@@ -1,0 +1,1 @@
+- UPD — Your account now has its own number, apart from the wallet you sign in with.
