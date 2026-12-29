@@ -1,0 +1,106 @@
+---
+/**
+ * The one listen button of a screen, mounted by the frame (layouts/BaseLayout):
+ * top right, stays while the page scrolls, reads the whole of <main>. A page
+ * with a reader of its own turns it off (`listen={false}`). A list page has it
+ * in its toolbar's row instead.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { SPEECH_TAGS, screenListenStrings } from '../../lib/screen-listen';
+import SpeechPlayer from './SpeechPlayer.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  title: string;
+  /** What is read, when it is not the whole of <main>. */
+  selector?: string | undefined;
+  /** The language of what is read, when it is not the page's. */
+  textLocale?: SupportedLocale | undefined;
+}
+const { locale, title, selector = 'main', textLocale = locale } = Astro.props;
+---
+
+<div class="screen-listen">
+  <SpeechPlayer
+    textSelector={selector}
+    lang={SPEECH_TAGS[textLocale]}
+    htmlLang={locale}
+    title={title}
+    bar=".screen-listen"
+    toggleClass="screen-listen-btn"
+    t={screenListenStrings(locale)}
+    iconOnly
+  />
+</div>
+
+<style is:global>
+  /* As tall as the phone's header, over it and taking no room of its own. */
+  .screen-listen {
+    position: sticky;
+    top: 0;
+    z-index: 41;
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    align-items: center;
+    height: 56px;
+    margin-bottom: -56px;
+    padding-inline: var(--s2);
+    pointer-events: none;
+  }
+  .screen-listen .speech-player {
+    pointer-events: auto;
+  }
+  .screen-listen-btn.screen-listen-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 44px;
+    block-size: 44px;
+    min-inline-size: 44px;
+    padding: 0;
+    border: 1px solid var(--linea);
+    border-radius: 8px;
+    background: var(--fondo);
+    color: var(--texto);
+    cursor: pointer;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  .speech-player .sp-toggle[hidden],
+  .speech-player[data-icon-only] .sp-toggle :is(.lbl, .sp-est) {
+    display: none;
+  }
+  /* Lists get theirs in the toolbar's row; a reading page, beside its way back. */
+  .app-centro:has(:is(.list-toolbar, .lectura-barra) .speech-player) > .screen-listen {
+    display: none;
+  }
+  .app-centro:has(> .screen-listen):not(:has(.list-toolbar .speech-player, .lectura-barra .speech-player, .screen-listen-btn[hidden]))
+    > .borde-movil {
+    padding-right: calc(44px + var(--s4));
+  }
+  /* The reading bar's ink and paper on this site. */
+  :where(body:has(.screen-listen)) {
+    --sp-text: 249 235 220;
+    --sp-text-dim: 196 181 166;
+    --sp-accent: 166 218 213;
+    --sp-teal: 166 218 213;
+    --sp-bg-card: 30 26 23;
+    --sp-border: 58 51 45;
+    --sp-font-mono: var(--mono);
+    --sp-font-sans: var(--sans);
+  }
+  :where(html[data-modo='diurno'] body:has(.screen-listen)) {
+    --sp-text: 20 17 15;
+    --sp-text-dim: 74 66 59;
+    --sp-accent: 1 110 125;
+    --sp-teal: 1 110 125;
+    --sp-bg-card: 253 246 238;
+    --sp-border: 226 211 194;
+  }
+  @media (max-width: 767px) and (min-height: 541px) {
+    :where(body:has(.screen-listen)) {
+      --sp-bottom: calc(var(--barra-movil, 64px) + env(safe-area-inset-bottom, 0px));
+    }
+  }
+</style>

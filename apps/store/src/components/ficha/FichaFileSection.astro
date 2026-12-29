@@ -1,0 +1,49 @@
+---
+/**
+ * FichaFileSection.astro — file box with path, ref, and fingerprint.
+ */
+import type { FichaFile } from '@numinia/domain';
+import { formatFingerprint } from '../../lib/ficha';
+
+interface Props {
+  /** File metadata. */
+  readonly file: FichaFile;
+  /** Section title. */
+  readonly title: string;
+  /** Label for pinned version. */
+  readonly versionLabel: string;
+  /** Label for fingerprint. */
+  readonly fingerprintLabel: string;
+  /** Explanatory note. */
+  readonly note: string;
+}
+
+const { file, title, versionLabel, fingerprintLabel, note } = Astro.props;
+
+const fingerprint = formatFingerprint(file.sha256);
+---
+
+<section class="ficha-section ficha-file-section" aria-labelledby="ficha-file-title">
+  <h2 id="ficha-file-title" class="ficha-section-title">{title}</h2>
+
+  <div class="ficha-file">
+    <div class="ficha-file-path">
+      {file.path}
+    </div>
+
+    <div class="ficha-file-meta">
+      {file.ref && (
+        <span>
+          {versionLabel}: <code>{file.ref}</code>
+        </span>
+      )}
+      {fingerprint && (
+        <span>
+          {fingerprintLabel}: <code>{fingerprint}</code>
+        </span>
+      )}
+    </div>
+
+    <p class="ficha-file-note">{note}</p>
+  </div>
+</section>

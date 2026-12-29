@@ -1,0 +1,190 @@
+/*
+ * The change between screens (catalogue of the workshop tab «Transiciones»,
+ * card «Cambio de pantalla»): the browser's own cross-document view
+ * transition. CSS opts in; a few lines in BaseLayout's head only name the page
+ * while a transition runs. Nothing delays the navigation: the old screen stays
+ * usable until the new one is ready, then the page area leaves in 120 ms
+ * (ease-in) and the new one fades in for 200 ms on the house curve, in place:
+ * the heads of two screens sit at the same height, and a rise made them jump. The strip, the menus and the rails belong to the root layer, which
+ * switches at once, so they never move. A browser without the feature just
+ * changes the page, as before.
+ *
+ * Wait bar: a click on a link starts it; after 300 ms without an answer a thin
+ * bar runs along the top (scripts/transiciones-pantalla.ts sets the flag).
+ * Reduced motion: short fades only, no movement; the bar is a still fade.
+ */
+/* Both documents opt in to the cross-document transition. BaseLayout's head says the same in a
+   hashed inline <style>, so a late sheet does not lose the change; the animations stay here. */
+@view-transition {
+  navigation: auto;
+}
+
+/* The page area is named only while a transition runs (a name makes a
+   stacking context); BaseLayout's head script sets html[data-va]. */
+html[data-va] :where(.app-centro) > main,
+html[data-va] main.plano {
+  view-transition-name: pagina;
+}
+
+/* The root layer switches at once when the page area is named (menus, strip,
+   rails and the sky already show the new place); without that name (the
+   script did not run) the whole page does a short, plain fade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--tx-pantalla-sale, 120ms);
+  animation-timing-function: ease-in;
+}
+html[data-va]::view-transition-old(root) {
+  display: none;
+}
+html[data-va]::view-transition-new(root) {
+  animation: none;
+}
+
+/* The bars that float over the page area (the phone's top edge and bottom bar, the «Tú» head on a wide
+   screen, all sticky or fixed): a named page area is drawn above the root layer during the change, so
+   without a name of their own these bars vanish under the leaving and arriving page for the whole change
+   (measured: the phone's bottom bar gone ~300 ms on every page change). Named, they are drawn above the
+   page, in their own stacking order, and switch at once like the rest of the chrome. */
+html[data-va] .barra-movil {
+  view-transition-name: va-barra-movil;
+}
+html[data-va] .borde-movil {
+  view-transition-name: va-borde-movil;
+}
+html[data-va] .cabeza-tu {
+  view-transition-name: va-cabeza-tu;
+}
+::view-transition-group(va-barra-movil),
+::view-transition-group(va-borde-movil),
+::view-transition-group(va-cabeza-tu),
+::view-transition-new(va-barra-movil),
+::view-transition-new(va-borde-movil),
+::view-transition-new(va-cabeza-tu) {
+  animation: none;
+}
+::view-transition-old(va-barra-movil),
+::view-transition-old(va-borde-movil),
+::view-transition-old(va-cabeza-tu) {
+  display: none;
+}
+
+::view-transition-group(pagina) {
+  animation: none;
+}
+::view-transition-image-pair(pagina) {
+  isolation: auto;
+}
+::view-transition-old(pagina),
+::view-transition-new(pagina) {
+  mix-blend-mode: normal;
+}
+::view-transition-old(pagina) {
+  animation: va-sale var(--tx-pantalla-sale, 120ms) ease-in both;
+}
+::view-transition-new(pagina) {
+  animation: va-entra var(--tx-pantalla-entra, 200ms) cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes va-sale {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes va-entra {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Blend complementary layers instead of briefly exposing the sky between
+   two translucent snapshots. Keep the chrome outside this isolated pair. */
+html[data-va]::view-transition-image-pair(pagina) {
+  isolation: isolate;
+}
+html[data-va]::view-transition-old(pagina),
+html[data-va]::view-transition-new(pagina) {
+  mix-blend-mode: plus-lighter;
+  animation-duration: var(--tx-pantalla-funde, 200ms);
+  animation-timing-function: var(--ciclo, cubic-bezier(0.2, 0, 0, 1));
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-va]::view-transition-old(pagina),
+  html[data-va]::view-transition-new(pagina),
+  html[data-va]::view-transition-old(va-barra) {
+    animation-duration: var(--tx-pantalla-quieta, 100ms);
+    animation-timing-function: linear;
+  }
+}
+
+/* ---- The wait bar ------------------------------------------------------- */
+.va-barra {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 2147482000;
+  width: 100%;
+  height: 2px;
+  background: var(--enlace, #a6dad5);
+  transform-origin: left;
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  view-transition-name: va-barra;
+}
+html[data-va-espera] .va-barra {
+  /* 300 ms of nothing, then it runs to 70 % and creeps to 88 %, never to 100. */
+  animation: va-barra var(--tx-pantalla-repta, 12000ms) cubic-bezier(0.1, 0.6, 0.3, 1)
+    var(--tx-espera-umbral, 300ms) both;
+}
+@keyframes va-barra {
+  from {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(0.88);
+  }
+}
+::view-transition-group(va-barra) {
+  animation: none;
+}
+::view-transition-old(va-barra) {
+  animation: va-sale var(--tx-pantalla-remata, 200ms) linear both;
+}
+::view-transition-new(va-barra) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--tx-pantalla-quieta, 100ms);
+    animation-timing-function: linear;
+  }
+  ::view-transition-old(pagina) {
+    animation: va-sale var(--tx-pantalla-quieta, 100ms) linear both;
+  }
+  ::view-transition-new(pagina) {
+    animation: va-entra-quieta var(--tx-pantalla-asoma, 120ms) linear both;
+  }
+  html[data-va-espera] .va-barra {
+    /* No growth: the bar is simply there, whole, after the same 300 ms. */
+    animation: va-barra-quieta var(--tx-pantalla-aparece, 160ms) linear
+      var(--tx-espera-umbral, 300ms) both;
+  }
+}
+@keyframes va-entra-quieta {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes va-barra-quieta {
+  from {
+    opacity: 0;
+    transform: none;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

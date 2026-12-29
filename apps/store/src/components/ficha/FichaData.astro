@@ -1,0 +1,59 @@
+---
+/**
+ * FichaData.astro — data section with common and type-specific rows.
+ */
+import type { CommonDataRow } from '../../lib/ficha';
+
+interface Props {
+  /** Common data rows. */
+  readonly commonRows: readonly CommonDataRow[];
+  /** Type-specific data rows. */
+  readonly ownRows: readonly CommonDataRow[];
+  /** Section title. */
+  readonly title: string;
+  /** Label for common section. */
+  readonly commonLabel: string;
+  /** Label for type-specific section. */
+  readonly ownLabel: string;
+}
+
+const { commonRows, ownRows, title, commonLabel, ownLabel } = Astro.props;
+
+// Keep each role visible, but print a shared attribution only once.
+const roles = new Set(['holder', 'authorship', 'owner']);
+const seen = new Set<string>();
+const groups = [
+  { label: commonLabel, rows: commonRows },
+  { label: ownLabel, rows: ownRows },
+].map(({ label, rows }) => {
+  const entries: { labels: string[]; value: string; attribution: boolean }[] = [];
+  for (const row of rows) {
+    const value = row.value.trim();
+    const key = JSON.stringify([row.label.trim(), value]);
+    if (!value || seen.has(key)) continue;
+    seen.add(key);
+    const attribution = rows === commonRows && roles.has(row.key);
+    const shared = attribution && entries.find((entry) => entry.attribution && entry.value === value);
+    if (shared) shared.labels.push(row.label);
+    else entries.push({ labels: [row.label], value, attribution });
+  }
+  return { label, entries };
+});
+---
+
+<section class="ficha-section ficha-data-section" aria-labelledby="ficha-data-title">
+  <h2 id="ficha-data-title" class="ficha-section-title">{title}</h2>
+  {groups.map(({ label, entries }) => entries.length > 0 && (
+    <div class="ficha-data">
+      <h3>{label}</h3>
+      <dl>
+        {entries.map((entry) => (
+          <div>
+            <dt>{entry.labels.join(' · ')}</dt>
+            <dd>{entry.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  ))}
+</section>

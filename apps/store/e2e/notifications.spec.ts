@@ -127,14 +127,15 @@ test('your menu rings the bell for the notices, and nothing lists the updates', 
   await expect(bell).toHaveAttribute('href', '/es/notifications/');
   await expect(bell).toHaveAttribute('aria-label', 'Avisos');
   await expect(page.locator('[data-metric="footer-updates"]')).toHaveCount(0);
-  await expect(page.locator('[data-place-menu] [data-metric="footer-version"]')).toHaveAttribute(
-    'href',
-    '/es/updates/',
-  );
+  // The version opens its own small panel, and the panel leads to every change.
+  await page.locator('[data-place-menu] [data-metric="footer-version"]').click();
+  const log = page.locator('[data-place-menu] [data-metric="footer-version-log"]');
+  await expect(log).toBeVisible();
+  await expect(log).toHaveAttribute('href', '/es/updates/');
   const doors = await page
     .locator('a[href$="/updates/"]')
     .evaluateAll((links) => [...new Set(links.map((link) => link.getAttribute('data-metric')))]);
-  expect(doors).toEqual(['footer-version']);
+  expect([...doors].sort()).toEqual(['footer-version', 'footer-version-log']);
   await expect(page.locator('[data-notices-dot]:visible')).toHaveCount(0);
 });
 

@@ -1,0 +1,36 @@
+---
+/**
+ * The foot of every page. On a phone, where the rails hide theirs, it carries
+ * the search and the site's footer; on a desktop both are in the side menu and
+ * shell.css hides it.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { APP_SHELL_UI } from '../../i18n/app-shell';
+import { SEARCH_PATH, localeHref } from '../../lib/app-nav';
+import { placeWords } from '../../lib/place-menu';
+import Icon from './Icon.astro';
+import ShellFooter from './ShellFooter.astro';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+---
+
+<div class="pie-movil">
+  <div class="pie-atajos" role="search" aria-label={APP_SHELL_UI[locale].search}>
+    <a
+      href={`${localeHref(locale, SEARCH_PATH)}#q`}
+      aria-keyshortcuts="/"
+      aria-label={APP_SHELL_UI[locale].search}
+      data-search
+      data-search-open
+      data-metric="foot-search"
+    >
+      <Icon name="magnifying-glass" size={18} use />
+      <span>{placeWords(locale).search}</span>
+    </a>
+  </div>
+  <ShellFooter locale={locale} where="page" />
+</div>

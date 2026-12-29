@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { createSessionToken } from '@numinia/auth';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
+import { settled } from './support/settled';
 
 const HOUSE = `0x${'99'.repeat(20)}`;
 const PABLO = `0x${'ab'.repeat(20)}`;
@@ -311,10 +312,12 @@ test.describe('fit and finish', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+    await settled(page);
     let axe = await new AxeBuilder({ page }).include('[data-claim-strip]').analyze();
     expect(axe.violations).toEqual([]);
     await strip.locator('[data-claim-ask="claim"]').click();
     await expect(page.getByRole('dialog')).toBeVisible();
+    await settled(page);
     axe = await new AxeBuilder({ page }).include('[data-claim-dialog]').analyze();
     expect(axe.violations).toEqual([]);
   });

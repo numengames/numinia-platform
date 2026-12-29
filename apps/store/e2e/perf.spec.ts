@@ -37,8 +37,11 @@ const BUDGETS: readonly Budget[] = [
   // lib/search-core.ts, are fetched on the first opening only); measured 33KB on both.
   // 33→34 on 2026-12-29 (the shared list bar): the tooltips serve the bar's icons too and the
   // «Create» door says what it opens for an Oracle, ~0.4KB on every chromed page; measured 34KB.
-  { path: '/', totalKB: 720, jsKB: 34, imgKB: 450 },
-  { path: '/es/', totalKB: 720, jsKB: 34, imgKB: 450 },
+  // 34→39 on 2026-12-29 (the common pieces): the wait bar of the screen change, the phone sheet's
+  // keyboard and the Listen door ride on every chromed page, with ~24KB of shared styles and
+  // ~6KB of the reader's, before compression; measured 39KB of script and 683KB in all.
+  { path: '/', totalKB: 720, jsKB: 39, imgKB: 450 },
+  { path: '/es/', totalKB: 720, jsKB: 39, imgKB: 450 },
   // The Bazaar (v0.83.0) — the one door to the goods; the Archive's index
   // and the Gallery (zero-JS pages, 620/450KB) went out with it. It is the
   // Finder's island rethought: React and the island (~211KB, the 3D viewer
@@ -50,14 +53,16 @@ const BUDGETS: readonly Budget[] = [
   // 250→275 on 2026-11-08 (MIS-269): the chrome's scripts are external now;
   // measured 261KB.
   // 275→276 on 2026-12-09 (the search dialog's click door, see «/» above); measured 276KB.
-  { path: '/bazaar/', totalKB: 940, jsKB: 276, imgKB: 380 },
+  // Raised on 2026-12-29 (the common pieces, see «/» above): measured 278KB of script.
+  { path: '/bazaar/', totalKB: 940, jsKB: 278, imgKB: 380 },
   // «Cómo funciona» took the old /city/ line (v0.83.0): text, six templates
   // and one lazy illustration of the city's story. 0→25 KB of external JS
   // on 2026-11-08 (MIS-269, see «/» above); measured 19 KB.
   // Raised 25→27 on 2026-12-09 (sorting the strip, see «/» above); measured 26.2KB.
   // 27→28 on 2026-12-09 (the search dialog's click door, see «/» above); measured 28KB.
   // 28→29 on 2026-12-29 (the shared list bar, see «/» above); measured 29KB.
-  { path: '/how-it-works/', totalKB: 420, jsKB: 29, imgKB: 160 },
+  // Raised on 2026-12-29 (the common pieces, see «/» above): measured 32KB of script.
+  { path: '/how-it-works/', totalKB: 420, jsKB: 32, imgKB: 160 },
   // 260→270 on 2026-10-17 (v0.126.0, «Seguir»): the chrome's inline scripts
   // (counters, the bell's dot, follows) ride on every page; /lap/ measured 261KB.
   // 270→275 on 2026-12-09 (the opening screen): its head script (~2.4KB), its
@@ -78,7 +83,8 @@ const BUDGETS: readonly Budget[] = [
   // lib/belong-orgs.ts and lib/profile-name.ts, the register's vocabulary left out); measured 40KB.
   // Total 295→305 with it (the strip, the menu and the search dialog ride on every page too); measured 304KB.
   // JS 40→42 on 2026-12-29 (one tooltip for the menu, the strip and the list bar): measured 41KB.
-  { path: '/lap/', totalKB: 305, jsKB: 42, imgKB: 10 },
+  // Raised on 2026-12-29 (the common pieces, see «/» above): measured 44KB of script and 336KB in all.
+  { path: '/lap/', totalKB: 337, jsKB: 44, imgKB: 10 },
   // The book plane pays for its paper: four self-hosted Alegreya faces +
   // Geist + the grain put the cover at ~706KB (measured 2026-08-18), all
   // immutable-cached statics — while the reader itself stays at ~6KB JS.
@@ -93,9 +99,11 @@ const BUDGETS: readonly Budget[] = [
   // shared head, bar and cards, as /legal/ is (95KB of script there), with 53 cards in its HTML
   // (522KB before compression). A third of the script is the head's drawing, fetched after the
   // page has loaded. Measured 103KB and 1150KB. The reader keeps a line of its own below.
-  { path: '/lap/codex/', totalKB: 1160, jsKB: 104, imgKB: 12 },
+  // Raised on 2026-12-29 (the common pieces, see «/» above): measured 107KB of script.
+  { path: '/lap/codex/', totalKB: 1160, jsKB: 107, imgKB: 12 },
   // A chapter (2026-12-29): the four book faces and the same drawing; measured 72KB and 898KB.
-  { path: '/lap/codex/introduccion/', totalKB: 910, jsKB: 73, imgKB: 10 },
+  // Raised on 2026-12-29 (the common pieces, see «/» above): measured 917KB in all.
+  { path: '/lap/codex/introduccion/', totalKB: 918, jsKB: 73, imgKB: 10 },
   // Raised 280→290 on 2026-12-09 (the strip of places): its markup, its 4.3KB of
   // script and the shell's styles ride on every chromed page; measured 283KB.
   // Raised 290→296 on 2026-12-09 (sorting the strip): the folders' markup and styles and the
@@ -103,7 +111,8 @@ const BUDGETS: readonly Budget[] = [
   // Raised 296→302 on 2026-12-09 (the search dialog, local line): its markup, the icons of its
   // kinds and its rules ride on every chromed page; measured 302KB.
   // Raised 302→303 on 2026-12-29 (the shared list bar, see «/» above); measured 303KB.
-  { path: '/lap/portals/', totalKB: 303, jsKB: 30, imgKB: 10 },
+  // Raised on 2026-12-29 (the common pieces, see «/» above): measured 33KB of script and 324KB in all.
+  { path: '/lap/portals/', totalKB: 325, jsKB: 33, imgKB: 10 },
   // Raised 280→300 (2026-08-18, MIS-085 D): the v0.6.0 rules engine ships
   // with the island — enabling matrix, position mechanics (id-only facts,
   // ~4KB) and the gear control. Feature weight with a name, not creep.
@@ -122,7 +131,8 @@ const BUDGETS: readonly Budget[] = [
   // script and the shell's styles ride on every chromed page; measured 529KB.
   // Raised 535→542 on 2026-12-09 (sorting the strip, see /lap/portals/): measured 539.3KB.
   // Raised 542→550 on 2026-12-09 (the search dialog, see /lap/portals/): measured 550KB.
-  { path: '/lap/character/', totalKB: 550, jsKB: 300, imgKB: 10 },
+  // Raised on 2026-12-29 (the common pieces, see «/» above): measured 581KB in all.
+  { path: '/lap/character/', totalKB: 582, jsKB: 300, imgKB: 10 },
   // The login page carries the wallet vendor — the one sanctioned heavy page,
   // still under the 1MB line. It grows past it only with a written reason.
   // Written reason (2026-10-14): the app shell above, measured 1028KB; the
@@ -187,7 +197,7 @@ test.describe('on a density-2 screen', () => {
   test.use({ deviceScaleFactor: 2 });
   test('weight budget: /bazaar/ with the 480px cards', async ({ page }) => {
     const weight = await weigh(page, '/bazaar/');
-    expect(weight.js, `/bazaar/ ships ${weight.js}KB of JS`).toBeLessThanOrEqual(276);
+    expect(weight.js, `/bazaar/ ships ${weight.js}KB of JS`).toBeLessThanOrEqual(278);
     expect(weight.img, `/bazaar/ ships ${weight.img}KB of images`).toBeLessThanOrEqual(640);
     expect(weight.total, `/bazaar/ weighs ${weight.total}KB`).toBeLessThanOrEqual(1180);
   });

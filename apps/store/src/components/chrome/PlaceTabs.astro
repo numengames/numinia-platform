@@ -67,6 +67,8 @@ const { locale, view, label } = Astro.props;
   @media (max-width: 767px) and (min-height: 541px) {
     .sitio-tira {
       display: flex;
+      /* The height of one line from the first paint: links shown by rank arrive late. */
+      min-height: calc(44px + 2 * var(--s2) + 1px);
       gap: var(--s2);
       overflow-x: auto;
       padding: var(--s2) var(--s4);
@@ -77,7 +79,7 @@ const { locale, view, label } = Astro.props;
       flex: none;
       display: inline-flex;
       align-items: center;
-      min-height: 40px;
+      min-height: 44px;
       padding: 0 var(--s3);
       border: 1px solid var(--borde);
       border-radius: var(--radio-control, 6px);

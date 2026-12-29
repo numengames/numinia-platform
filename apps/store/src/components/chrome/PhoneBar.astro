@@ -212,22 +212,6 @@ const mine = isPersonal(basePath);
 </div>
 
 <script>
-  /* The «Tú» sheet: when it opens the focus goes to its first entry; when
-     it closes (Esc, the veil, «Tú» again, the ×) the focus comes back to
-     «Tú» if it was inside. The popover does the rest without JS. */
-  const sheet = document.getElementById('hoja-tu');
-  const you = document.querySelector<HTMLButtonElement>('[popovertarget="hoja-tu"].bm-tu');
-  sheet?.addEventListener('toggle', () => {
-    const open = sheet.matches(':popover-open');
-    you?.setAttribute('aria-expanded', String(open));
-    if (open) {
-      [...sheet.querySelectorAll<HTMLElement>('a, button')].find((el) => el.checkVisibility())?.focus();
-    } else if (
-      document.activeElement === null ||
-      document.activeElement === document.body ||
-      sheet.contains(document.activeElement)
-    ) {
-      you?.focus();
-    }
-  });
+  // Not needed to draw the page: fetched apart from the page's own scripts.
+  void import('../../scripts/phone-sheet');
 </script>

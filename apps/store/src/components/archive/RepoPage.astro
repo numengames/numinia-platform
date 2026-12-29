@@ -102,6 +102,7 @@ const homeCount = archive.total;
   description={description === '' ? undefined : description}
   wide
   crumb={page.kind === 'home' ? undefined : title}
+  listen={{ selector: page.kind === 'document' ? 'article' : '#suma-main', textLocale: 'en' }}
 >
   {styles.map((url) => <link slot="head" rel="stylesheet" href={url} />)}
   {/* The archive's content is written in English: lang says so, and the browser's translator reads it. */}

@@ -243,8 +243,9 @@ describe('the folded footer', () => {
   it('sits at the city rail’s foot, and once more at a phone’s page end', async () => {
     expect(await read(CITY)).toContain('<ShellFooter locale={locale} />');
     const layout = await read(LAYOUT);
-    expect(layout).toMatch(
-      /<\/main>[\s\S]*?<div class="pie-movil">\s*<ShellFooter locale=\{locale\} where="page" \/>/,
+    expect(layout).toMatch(/<\/main>[\s\S]*?<PageFoot locale=\{locale\} \/>/);
+    expect(await read(`${CHROME}/PageFoot.astro`)).toMatch(
+      /<div class="pie-movil">[\s\S]*<ShellFooter locale=\{locale\} where="page" \/>/,
     );
   });
 

@@ -48,7 +48,7 @@ const rest = JSON.stringify(items.slice(FIRST)).replace(/</g, '\\u003c');
 const [latest] = byDay(library?.studies ?? []);
 ---
 
-<LabMarco locale={locale} section="biblioteca">
+<LabMarco locale={locale} section="biblioteca" listen={!oracle || studyId === null}>
   {oracle && inside && (
     <div class="biblioteca-dentro">
       {studyId !== null && <BibliotecaEstudio locale={locale} origin={origin} library={library} id={studyId} />}

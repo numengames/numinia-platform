@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { createSessionToken } from '@numinia/auth';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
+import { settled } from './support/settled';
 
 const ORACLE = `0x${'ab'.repeat(20)}`;
 /** The fixture desk keeps each wallet's own copy for the life of the server: a wallet per test. */
@@ -283,6 +284,7 @@ test.describe('Normas de vuestros espacios', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+    await settled(page);
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });

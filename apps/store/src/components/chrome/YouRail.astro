@@ -29,16 +29,16 @@
  * takes you straight into an open world once someone is inside
  * (Featured.astro, «la puerta de entrada»); the top right of every page
  * carries the same direct door, so it never depends on scrolling to the
- * frame or on which slide it shows. Own read of `/api/live`
- * (lib/live-now.ts, the same shape CityRail reads): nothing shows while
- * nobody answers or nobody is inside — never an invented door.
+ * frame or on which slide it shows. The built page names no world: the doors
+ * come from `/api/live-doors` with the reader's own session, so a private
+ * world reaches only who may see it. Nothing shows while nobody answers or
+ * nobody is inside — never an invented door.
  */
-import { AGORA_PLAZA, RANK_DEFINITIONS, type SupportedLocale } from '@numinia/domain';
+import { RANK_DEFINITIONS, type SupportedLocale } from '@numinia/domain';
 import { CHROME_MESSAGES } from '../../i18n/messages';
 import { APP_SHELL_UI } from '../../i18n/app-shell';
 import { COMMUNITIES_UI } from '../../i18n/communities';
 import { HOW_IT_WORKS } from '../../i18n/how-it-works';
-import { sedeDomain, worldOf } from '../../lib/communities';
 import {
   CREATE_ITEMS,
   NOTIFICATIONS_PATH,
@@ -64,39 +64,22 @@ const ui = APP_SHELL_UI[locale];
 const words = COMMUNITIES_UI[locale];
 const communityDoor = HOW_IT_WORKS[locale];
 const ranks = RANK_DEFINITIONS.map((rank) => ({ id: rank.id, name: rank.name[locale] }));
-// The same homes CityRail's «Ahora en la ciudad» counts, so the same worlds
-// may open a direct door here too (lib/live-now.ts reads the live count).
-const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
-const homes = COMMUNITIES.flatMap((community) => {
-  const world = worldOf(community, commons, locale);
-  const counted = community.sede !== undefined && sedeDomain(community.sede.href) !== null;
-  return world && counted ? [{ id: community.id, world }] : [];
-});
 ---
 
 <div class="cabeza-tu rail-tu" data-rail="you" role="region" aria-label={ui.youRail}>
-  {
-    homes.length > 0 && (
-      <div class="tu-vivo" data-live-door hidden>
-        {homes.map(({ id, world }) => (
-          <a
-            href={world.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="rail-caja rail-entrar-vivo"
-            data-live-door-row={id}
-            data-world-door={world.worldId}
-            data-metric="you-live-world"
-            title={world.name}
-            hidden
-          >
-            <Icon name="play" size={18} use />
-            <span class="rail-t">{words.enterWorld}</span>
-          </a>
-        ))}
-      </div>
-    )
-  }
+  <div class="tu-vivo" data-live-door={`/api/live-doors?locale=${locale}`} hidden>
+    <template>
+      <a
+        target="_blank"
+        rel="noopener noreferrer"
+        class="rail-caja rail-entrar-vivo"
+        data-metric="you-live-world"
+      >
+        <Icon name="play" size={18} use />
+        <span class="rail-t">{words.enterWorld}</span>
+      </a>
+    </template>
+  </div>
   <button
     type="button"
     class="tu-icono"
@@ -224,7 +207,6 @@ const homes = COMMUNITIES.flatMap((community) => {
        data-rank-ladder > [data-rank]       every rank up to yours granted
      and `data-session` on <html> tells the stylesheet. */
   import { pageSession, rankLevel } from '../../lib/session-client';
-  import { formatBalance, loadFace, panelLink } from '../../lib/face-menu';
 
   const all = (selector: string): HTMLElement[] => [
     ...document.querySelectorAll<HTMLElement>(selector),
@@ -279,47 +261,16 @@ const homes = COMMUNITIES.flatMap((community) => {
      leaves the static menu as it is. */
   const menu = document.getElementById('menu-cara');
   let faceRead = false;
-  menu?.addEventListener('toggle', () => {
+  menu?.addEventListener('toggle', async () => {
     if (!menu.matches(':popover-open') || faceRead) return;
     faceRead = true;
-    void loadFace((input, init) => fetch(input, init)).then((face) => {
-      if (face.name) {
-        all('[data-face-name]').forEach((name) => {
-          // The published name replaces the short wallet (and the session reader stops repainting it).
-          name.removeAttribute('data-session-short');
-          name.classList.remove('mono');
-          name.textContent = face.name;
-        });
-      }
-      if (face.face) {
-        all('img[data-face-img]').forEach((img) => {
-          (img as HTMLImageElement).src = face.face ?? '';
-          img.hidden = false;
-        });
-      }
-      if (face.balanceCents !== null) {
-        all('[data-face-balance]').forEach((figure) => {
-          figure.textContent = formatBalance(face.balanceCents ?? 0, figure.dataset['locale'] ?? 'es');
-          figure.hidden = false;
-        });
-      }
-      const door = menu.querySelector<HTMLAnchorElement>('[data-face-panels-door]');
-      const row = menu.querySelector<HTMLTemplateElement>('template[data-face-panel]');
-      if (!door || !row || face.panels.length === 0) return;
-      const base = door.getAttribute('href') ?? '';
-      face.panels.forEach((panel) => {
-        const link = row.content.cloneNode(true) as DocumentFragment;
-        const anchor = link.querySelector('a');
-        const label = link.querySelector('span');
-        if (!anchor || !label) return;
-        anchor.href = panelLink(base, panel.id);
-        label.textContent = panel.name;
-        door.before(link);
-      });
-      const heading = menu.querySelector<HTMLElement>('[data-face-panels-label]');
-      if (heading) heading.hidden = false;
-      door.hidden = true;
-    });
+    try {
+      const { paintFace } = await import('./paint-face');
+      await paintFace(menu);
+    } catch {
+      // Keep the static links and retry on the next opening after a failed download.
+      faceRead = false;
+    }
   });
 </script>
 
@@ -369,49 +320,43 @@ const homes = COMMUNITIES.flatMap((community) => {
 </script>
 
 <script>
-  /* «Entrar al mundo» at the top right (t_7c4d3d1e): the same door
-     Featured.astro shows once a world answers someone inside, read
-     straight from /api/live (CityRail reads the same endpoint for its own
-     «Ahora en la ciudad» list) — nobody inside, no answer or no
-     JavaScript: nothing shows here either.
-
-     The parsing is inlined on purpose, not imported from lib/live-now: a
-     second entry point importing that module would force Vite to split it
-     into a shared chunk, pulling this script (and CityRail's) out of the
-     page — breaking the zero-JS promise Layer 0 pages make (e2e/perf.spec.ts).
-     lib/live-now.ts stays the one tested definition; its own unit test
-     pins the shape this copies. */
-  const doorIsOpen = (body: unknown, id: string): boolean => {
-    if (typeof body !== 'object' || body === null) return false;
-    const inside = (body as Record<string, unknown>)['inside'];
-    if (typeof inside !== 'object' || inside === null) return false;
-    const n = (inside as Record<string, unknown>)[id];
-    return typeof n === 'number' && Number.isInteger(n) && n > 0;
-  };
-
+  /* «Entrar al mundo» at the top right (t_7c4d3d1e): a door for each world
+     with someone inside, among those this session may see
+     (pages/api/live-doors.ts). Nobody inside, no answer or no JavaScript:
+     nothing shows. Self-contained on purpose: a shared import would pull this
+     script out of the page and break its zero-JS promise (e2e/perf.spec.ts). */
+  interface LiveDoor {
+    readonly world?: string;
+    readonly name: string;
+    readonly href: string;
+    readonly inside: number | null;
+  }
   const door = document.querySelector<HTMLElement>('[data-live-door]');
-  if (door) {
-    fetch('/api/live', { headers: { accept: 'application/json' } })
-      .then((response) => (response.ok ? (response.json() as Promise<unknown>) : null))
+  const mould = door?.querySelector('template')?.content.querySelector('a');
+  if (door && mould) {
+    fetch(door.dataset['liveDoor'] ?? '', { headers: { accept: 'application/json' } })
+      .then((response) => (response.ok ? (response.json() as Promise<{ doors?: LiveDoor[] }>) : null))
       .then((body) => {
-        let any = false;
-        door.querySelectorAll<HTMLAnchorElement>('[data-live-door-row]').forEach((row) => {
-          const open = doorIsOpen(body, row.dataset['liveDoorRow'] ?? '');
-          row.hidden = !open;
-          if (open) any = true;
-        });
-        door.hidden = !any;
+        for (const { world, name, href, inside } of body?.doors ?? []) {
+          if (!inside || !/^https?:/.test(href)) continue;
+          const row = mould.cloneNode(true) as HTMLAnchorElement;
+          row.href = href;
+          row.dataset['railTip'] = name;
+          if (world) row.dataset['worldDoor'] = world;
+          door.append(row);
+          door.hidden = false;
+        }
       })
       .catch(() => undefined);
   }
 </script>
 
-<style>
-  .tu-vivo[hidden],
-  .rail-entrar-vivo[hidden] {
+<style is:global>
+  .rail-tu .tu-vivo[hidden],
+  .rail-tu .rail-entrar-vivo[hidden] {
     display: none;
   }
-  .rail-entrar-vivo {
+  .rail-tu .rail-entrar-vivo {
     color: var(--enlace);
     border-color: var(--enlace);
   }

@@ -1,0 +1,93 @@
+/*
+ * Phone width (MIS-289): the public pages hold at 360–390 px. Everything
+ * here sits inside one media query, so nothing changes from 641 px up.
+ *
+ * Two causes, one rule each:
+ *   1. A table or a code block that scrolls sideways inside its own box
+ *      cuts a column from the first sight. Here it wraps instead, so every
+ *      column stays on the page (WCAG 1.4.10 reflow).
+ *   2. A link or a button under 24 × 24 px (WCAG 2.2 AA 2.5.8). The generic
+ *      rule has no specificity (`:where`), so any component that sizes its
+ *      own link keeps its size; it only gives the bare ones a floor.
+ *
+ * The sliding strips (the community's tabs, the rituals' timeline, the
+ * bazaar's classes) are drawn to slide: they are navigation, not data, and
+ * keep their scroll.
+ */
+@media (max-width: 40rem) {
+  /* 1a. The legal pages' tables (components/legal/LegalPage.astro) stack:
+     one card per row, each cell under the name of its column (data-label,
+     set by the page's script; the header row stays for readers only). */
+  article .corpus.corpus :is(table, tbody, tr, th, td) {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  article .corpus.corpus thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  article .corpus.corpus tr {
+    margin-block-end: var(--s3);
+    border: 1px solid var(--linea);
+  }
+  article .corpus.corpus :is(th, td) {
+    border: 0;
+    border-bottom: 1px solid var(--linea);
+    overflow-wrap: anywhere;
+  }
+  article .corpus.corpus td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--texto-2);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  /* 1b. The archive reader's documents wear numinia.org's own sheet, which
+     scrolls its tables and code blocks. */
+  .suma article.mission-md table {
+    display: table;
+    width: 100%;
+    overflow: visible;
+  }
+  .suma article.mission-md :is(th, td) {
+    overflow-wrap: anywhere;
+    padding: 0.3rem 0.4rem;
+  }
+  .suma article.mission-md pre {
+    overflow-x: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* 1c. The reading player that numinia.org's script moves to <body>, out
+     of the `.suma` its styles hang from: until it is on it is raw markup in
+     the page flow, with its buttons at 20 px. */
+  body > :is(.sp-dock, .sp-voices):not(.is-on) {
+    display: none;
+  }
+
+  /* 2. Links that are a line of their own (a list item, a definition, a
+     card's foot) get a 24 px floor. A link inside a sentence (`p`) is left
+     alone: the standard exempts it. */
+  :where(li, dd, dt, td, th, h2, h3, h4, nav, header, footer, section, article, aside, div)
+    > :where(a[href]) {
+    display: inline-block;
+    min-block-size: 24px;
+    min-inline-size: 24px;
+    align-content: center;
+  }
+  /* Paragraphs that are one link and nothing else. */
+  .fusion a,
+  .pieza-enlace,
+  .anexo-pie a,
+  .texto.ir a,
+  a[data-metric='adventure-validation-diagram'] {
+    display: inline-block;
+    min-block-size: 24px;
+  }
+}

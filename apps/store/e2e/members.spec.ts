@@ -15,6 +15,7 @@ import { takeAnAddress } from './support/own-address';
 import { createThirdwebClient } from 'thirdweb';
 import { verifyEOASignature } from 'thirdweb/auth';
 import { privateKeyToAccount } from 'thirdweb/wallets';
+import { settled } from './support/settled';
 
 const WALLET = '0x42e6000000000000000000000000000000ca26';
 const OTHER = '0x' + 'cd'.repeat(20);
@@ -336,6 +337,7 @@ test('both screens are accessible, on a phone too', async ({ page }) => {
       ).toBeVisible();
       const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(scroll, `${path} at ${width}`).toBeLessThanOrEqual(width);
+      await settled(page);
       const results = await new AxeBuilder({ page }).exclude('.binaria').analyze();
       expect(results.violations, `${path} at ${width}`).toEqual([]);
     }

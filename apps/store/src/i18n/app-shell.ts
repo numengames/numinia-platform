@@ -30,6 +30,9 @@ export interface AppShellMessages {
   /** Each rail's fold button: fold, unfold. */
   readonly foldCity: string;
   readonly unfoldCity: string;
+  /** The menu beside the page: fold, unfold. */
+  readonly foldMenu: string;
+  readonly unfoldMenu: string;
   readonly foldYou: string;
   readonly unfoldYou: string;
   readonly search: string;
@@ -146,6 +149,8 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     youNav: 'Lo tuyo',
     foldCity: 'Plegar la barra de la ciudad',
     unfoldCity: 'Desplegar la barra de la ciudad',
+    foldMenu: 'Plegar el menú lateral a solo iconos',
+    unfoldMenu: 'Desplegar el menú lateral',
     foldYou: 'Plegar tu barra',
     unfoldYou: 'Desplegar tu barra',
     search: 'Buscar en la ciudad',
@@ -271,6 +276,8 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     youNav: 'Yours',
     foldCity: "Fold the city's bar",
     unfoldCity: "Unfold the city's bar",
+    foldMenu: 'Fold the side menu to icons only',
+    unfoldMenu: 'Unfold the side menu',
     foldYou: 'Fold your bar',
     unfoldYou: 'Unfold your bar',
     search: 'Search the city',
@@ -397,6 +404,8 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     youNav: 'あなたのもの',
     foldCity: '街のバーを折りたたむ',
     unfoldCity: '街のバーを展開する',
+    foldMenu: 'サイドメニューをアイコンだけに折りたたむ',
+    unfoldMenu: 'サイドメニューを展開する',
     foldYou: 'あなたのバーを折りたたむ',
     unfoldYou: 'あなたのバーを展開する',
     search: '街を検索',
@@ -523,6 +532,8 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     youNav: '내 것',
     foldCity: '도시 바 접기',
     unfoldCity: '도시 바 펼치기',
+    foldMenu: '사이드 메뉴를 아이콘만 남기고 접기',
+    unfoldMenu: '사이드 메뉴 펼치기',
     foldYou: '내 바 접기',
     unfoldYou: '내 바 펼치기',
     search: '도시에서 검색',
@@ -643,6 +654,8 @@ export const APP_SHELL_UI: Readonly<Record<SupportedLocale, AppShellMessages>> =
     youNav: 'O seu',
     foldCity: 'Recolher a barra da cidade',
     unfoldCity: 'Expandir a barra da cidade',
+    foldMenu: 'Recolher o menu lateral só para ícones',
+    unfoldMenu: 'Expandir o menu lateral',
     foldYou: 'Recolher a sua barra',
     unfoldYou: 'Expandir a sua barra',
     search: 'Buscar na cidade',

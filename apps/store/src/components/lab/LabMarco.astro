@@ -25,9 +25,11 @@ import Puerta from '../piezas/Puerta.astro';
 interface Props {
   locale: SupportedLocale;
   section: 'hoy' | 'probar' | 'misiones' | 'biblioteca' | 'infraestructura';
+  /** Off when the room carries a reader of its own. */
+  listen?: boolean;
 }
 
-const { locale, section } = Astro.props;
+const { locale, section, listen = true } = Astro.props;
 const w = LAB_UI[locale];
 const t = LAB_TODAY_UI[locale];
 const token = Astro.cookies.get(SESSION_COOKIE)?.value;
@@ -45,7 +47,7 @@ const waiting = today === null ? 0 : waitingOf(today);
 const columns = [{ key: 'name', label: t.columns.name, alphabetical: true }];
 ---
 
-<BaseLayout locale={locale} title={`${w.sections[section]} — ${w.title} — Numinia`} description={w.intro}>
+<BaseLayout locale={locale} title={`${w.sections[section]} — ${w.title} — Numinia`} description={w.intro} listen={listen}>
   {
     oracle ? (
       <nav class="lab-secciones" aria-label={w.title}>

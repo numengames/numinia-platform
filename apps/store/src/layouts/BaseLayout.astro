@@ -10,6 +10,8 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type SupportedLocale } from '@numini
 // bottom bar and the «Tú» sheet instead (the rails' words, one list:
 // lib/app-nav.ts).
 import '../styles/shell.css';
+// The change between screens: the browser's cross-document view transition.
+import '../styles/transiciones-pantalla.css';
 import ChromeSprite from '../components/chrome/ChromeSprite.astro';
 import PlaceTabs from '../components/chrome/PlaceTabs.astro';
 import Trail from '../components/chrome/Trail.astro';
@@ -20,16 +22,19 @@ import { HOUSE_IDS, isHouse } from '../lib/house-data';
 import { homeRoomIds, isHomeRoom } from '../lib/menu-pieces';
 import { SOLO_COMMUNITY } from '../components/communities/register';
 import '../styles/paletas.css';
+// Phone width: one media query, nothing changes from 641 px up.
+import '../styles/telefono.css';
 import { REGISTER } from '../components/communities/register';
 import PlaceStrip from '../components/chrome/PlaceStrip.astro';
 import YouRail from '../components/chrome/YouRail.astro';
 import PhoneHeader from '../components/chrome/PhoneHeader.astro';
 import PhoneBar from '../components/chrome/PhoneBar.astro';
+import ScreenListen from '../components/speech/ScreenListen.astro';
 import RailScript from '../components/chrome/RailScript.astro';
 import SearchDialog from '../components/search/SearchDialog.astro';
 import RailTips from '../components/chrome/RailTips.astro';
 import YouCounts from '../components/chrome/YouCounts.astro';
-import ShellFooter from '../components/chrome/ShellFooter.astro';
+import PageFoot from '../components/chrome/PageFoot.astro';
 import CookieNotice from '../components/chrome/CookieNotice.astro';
 import OpeningScreen from '../components/chrome/OpeningScreen.astro';
 import Starfield from '../components/chrome/Starfield.astro';
@@ -66,6 +71,11 @@ interface Props {
   crumbTab?: TrailStep | undefined;
   /** Canonical and hreflang links. A page that is no address of its own (the «not found» page) passes false. */
   alternates?: boolean;
+  /**
+   * The frame's listen button. A page with a reader of its own passes false;
+   * one whose text is a part of <main>, or in another language, says which.
+   */
+  listen?: boolean | { selector: string; textLocale: SupportedLocale };
 }
 
 // Font preloads: same files the kit CSS declares — Vite dedupes to one
@@ -74,7 +84,7 @@ interface Props {
 import geistWoff from '../../../../packages/ui/src/assets/fonts/Geist-Variable.woff2?url';
 import geistMonoWoff from '../../../../packages/ui/src/assets/fonts/GeistMono-Variable.woff2?url';
 
-const { locale, title, description, chrome = true, wide = false, ogImage, within, tab, crumb, crumbTab, alternates = true } = Astro.props;
+const { locale, title, description, chrome = true, wide = false, ogImage, within, tab, crumb, crumbTab, alternates = true, listen = true } = Astro.props;
 const shell = APP_SHELL_UI[locale];
 
 /** OG locale codes (territory formats differ from our ids). */
@@ -125,6 +135,9 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* The screen change is opted in here, ahead of every script and sheet: read only from the sheet
+        (styles/transiciones-pantalla.css), a late answer lost the change. Its hash is in the CSP. */}
+    <style is:inline>@view-transition{navigation:auto}</style>
     <script is:inline>
       /* Sistema modes (§13.11): Diurno default, Nocturno by choice. Runs before
          first paint so a stored choice never flashes. localStorage is allowed
@@ -237,6 +250,52 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
           document.addEventListener('readystatechange', ready);
         }
       } catch {}
+      /* The change between screens (styles/transiciones-pantalla.css): the browser's own view
+         transition is opted in by CSS; this only names the page area while one runs.
+         html[data-va] is set on the page that leaves (pageswap) and, before the first paint, on
+         the page that arrives from this site; it goes when the transition ends, or at once when
+         there is none (a reload, a link from outside, a browser without the feature). Never
+         during the opening screen. */
+      try {
+        var va = document.documentElement;
+        var vaFuera = function () {
+          delete va.dataset.va;
+        };
+        addEventListener('pageswap', function (ev) {
+          if (ev.viewTransition) va.dataset.va = 'sale';
+        });
+        /* A page back from the cache (not the first show) never keeps the mark of its last leaving. */
+        addEventListener('pageshow', function (ev) {
+          if (ev.persisted) vaFuera();
+        });
+        /* Back or Forward to the front page keeps the referrer of its first visit, often none. */
+        var vaVuelve = location.pathname === '/' && nv && nv.type === 'back_forward';
+        if ((vaVuelve || (document.referrer && new URL(document.referrer).origin === location.origin)) && !va.dataset.apertura) {
+          va.dataset.va = 'entra';
+          /* The arriving page is shown, and the change captures it, at the first paint the browser
+             can make, which in a long page comes while the shell is still being read: the page
+             area and the phone's bottom bar (after the page in the document) are then missing from
+             the captured page and blink in once read. Held from painting until the end of the shell
+             (#va-listo, after the bars) is read, the leaving page and its shell stay on screen until
+             then. Only on a change within the site: a first visit paints as before. */
+          var vaEspera = document.createElement('link');
+          vaEspera.rel = 'expect';
+          vaEspera.href = '#va-listo';
+          vaEspera.setAttribute('blocking', 'render');
+          document.head.appendChild(vaEspera);
+        }
+        addEventListener('pagereveal', function (ev) {
+          var vt = ev.viewTransition;
+          if (!vt) return vaFuera();
+          if (va.dataset.apertura) vt.skipTransition();
+          /* A page brought back from the cache (back/forward) shows through a transition too, and
+             its shell had lost its names when it left: named again here, before the change
+             captures it, its bars and page area meet those of the page leaving instead of fading
+             in with the rest of the screen. */
+          else va.dataset.va = 'entra';
+          vt.finished.then(vaFuera, vaFuera);
+        });
+      } catch {}
     </script>
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
@@ -267,6 +326,8 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
   <body>
     {/* The opening screen: first in the body so it paints with the first bytes. */}
     <OpeningScreen locale={locale} />
+    {/* The wait bar of the screen change: still until a click on a link has waited 300 ms. */}
+    <div class="va-barra" aria-hidden="true"></div>
     {/* The first stop of the keyboard: straight past the sidebar to the page. */}
     {
       chrome && (
@@ -285,8 +346,9 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
           <PlaceStrip locale={locale} basePath={basePath} place={place} community={view.community} />
           <PlaceMenu locale={locale} basePath={basePath} view={view} />
           <div class="app-centro">
+            {listen && <ScreenListen locale={locale} title={title.split(' — ')[0] ?? title} {...(listen === true ? {} : listen)} />}
             <YouRail locale={locale} basePath={basePath} />
-            <PhoneHeader locale={locale} basePath={basePath} />
+            <PhoneHeader locale={locale} basePath={basePath} label={placeLabel} />
             {(view.kind === 'org' || view.kind === 'platform') && <PlaceTabs locale={locale} view={view} label={placeLabel} />}
             <main id="contenido" tabindex="-1" data-wide={wide ? '' : undefined}>
               {trail && <Trail trail={trail} label={shell.trail} />}
@@ -294,9 +356,7 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
             </main>
             {/* A phone upright has no rails: the folded footer closes the
                 page there (the legal links one scroll away). */}
-            <div class="pie-movil">
-              <ShellFooter locale={locale} where="page" />
-            </div>
+            <PageFoot locale={locale} />
           </div>
         </div>
       ) : (
@@ -306,6 +366,9 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
       )
     }
     {chrome && <PhoneBar locale={locale} basePath={basePath} />}
+    {/* The end of the shell: the page arriving from a screen change waits for this to be read before its
+        first paint (the head script above). */}
+    <div id="va-listo" hidden></div>
     {chrome && <RailScript />}
     {chrome && <SearchDialog locale={locale} />}
     {chrome && <RailTips />}
@@ -318,6 +381,7 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
       import '../scripts/cookie-notice';
       import '../scripts/metrics';
       import '../scripts/data-style';
+      void import('../scripts/transiciones-pantalla');
     </script>
     <script is:inline>
       /* M-022 error beacon: no identity, max 3 per page. */
