@@ -668,7 +668,7 @@ export interface UpdatesMessages {
 
 export const UPDATES_MESSAGES: Readonly<Record<SupportedLocale, UpdatesMessages>> = {
   es: {
-    updatesTitle: 'Updates',
+    updatesTitle: 'Novedades',
     updatesIntro: 'La línea temporal de la plataforma, de v0.1.0 al presente.',
     techNote: 'El registro técnico se mantiene en inglés.',
     typeLabels: { NEW: 'New', FIX: 'Fix', UPD: 'Improved' },

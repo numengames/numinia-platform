@@ -19,16 +19,8 @@
  * code) lives in the tab's own history entry.
  */
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type ReactNode,
-} from 'react';
-import { WorldGlyph } from './WorldGlyph';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { ListToolbar, useListToolbar } from '../../chrome/ListToolbar';
 import type { ListHeadWords } from '../../../i18n/list-head';
 import { LIST_FIGURES_UI } from '../../../i18n/list-figures';
 import type { SupportedLocale } from '@numinia/domain';
@@ -63,7 +55,7 @@ import { counted, homesByWorld, loadHomes, namesByWorld, worldHref } from '../..
 import {
   ENGINE_NAMES,
   fill,
-  filterRows,
+  engineVersion,
   rowsOnFirst,
   fleetHomes,
   fleetServers,
@@ -85,7 +77,6 @@ import {
   type EngineRelease,
   type HomeOption,
   type MachineSummary,
-  type StatusFilter,
   type WorldCardInfo,
   type WorldRow,
   type WorldStatus,
@@ -140,8 +131,6 @@ type Panel =
   | { readonly at: 'error'; readonly detail: string }
   | { readonly at: 'ready'; readonly fleet: Fleet };
 
-type View = 'cards' | 'list' | 'charts';
-
 /** A zip this tab is bringing back as a world: its slot, its file, and how far it got. */
 interface Transfer {
   readonly ticket: ImportTicket;
@@ -158,15 +147,10 @@ interface Transfer {
   readonly told: boolean;
 }
 
-const VIEWS: readonly View[] = ['cards', 'list', 'charts'];
 /** How many lines of the machines' history show at first, and how many more each «Ver más» adds. */
 const HISTORY_AT_FIRST = 5;
 const HISTORY_MORE = 20;
-const VIEW_GLYPH = {
-  cards: 'squares-four',
-  list: 'list',
-  charts: 'chart-bar',
-} as const;
+
 const STATUS_ORDER: readonly WorldStatus[] = [
   'running',
   'unreachable',
@@ -679,56 +663,6 @@ function Machines({ fleet, room }: { readonly fleet: Fleet; readonly room: World
   );
 }
 
-/**
- * The bar's filter as a fold: what it is set to, its groups inside; choosing one of them, or a
- * press elsewhere, closes it (as on every list of the city).
- */
-function Fold({
-  label,
-  chosen,
-  metric,
-  children,
-}: {
-  readonly label: string;
-  readonly chosen: string;
-  readonly metric: string;
-  readonly children: ReactNode;
-}) {
-  const fold = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const away = (event: MouseEvent): void => {
-      const here = fold.current;
-      if (here?.open && event.target instanceof Node && !here.contains(event.target)) {
-        here.open = false;
-      }
-    };
-    document.addEventListener('click', away);
-    return () => document.removeEventListener('click', away);
-  }, []);
-  return (
-    <details className="filtro-plegado" ref={fold}>
-      <summary data-metric={metric}>
-        <WorldGlyph name="funnel" />
-        <span className="visually-hidden">{label}:</span>
-        <span>{chosen}</span>
-        <WorldGlyph name="caret-down" />
-      </summary>
-      <div
-        className="filtro-opciones"
-        role="group"
-        aria-label={label}
-        onClick={(event) => {
-          if (event.target instanceof Element && event.target.closest('button') && fold.current) {
-            fold.current.open = false;
-          }
-        }}
-      >
-        {children}
-      </div>
-    </details>
-  );
-}
-
 export function WorldsPanel({
   labels,
   room,
@@ -757,16 +691,12 @@ export function WorldsPanel({
   covers?: Readonly<Record<string, string>>;
 }) {
   const [panel, setPanel] = useState<Panel>({ at: 'loading' });
-  const [view, setView] = useState<View>('cards');
+  const configure = useListToolbar();
   // The world whose sheet is open beside the list, and how much of the history shows.
   const [openId, setOpenId] = useState<string | null>(null);
   const [historyShown, setHistoryShown] = useState(HISTORY_AT_FIRST);
   const sheet = useRef<HTMLElement>(null);
-  const adder = useRef<HTMLDetailsElement>(null);
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<StatusFilter>('all');
-  const [server, setServer] = useState('');
-  const [home, setHome] = useState('');
+
   const [wizard, setWizard] = useState(false);
   const [change, setChange] = useState<{
     row: WorldRow;
@@ -891,10 +821,7 @@ export function WorldsPanel({
     () => importMachines(panel.at === 'ready' ? panel.fleet.machines : []),
     [panel],
   );
-  const visible = useMemo(
-    () => rowsOnFirst(filterRows(rows, { query, status, server, home }, homes)),
-    [rows, query, status, server, home, homes],
-  );
+  const ranked = useMemo(() => rowsOnFirst(rows), [rows]);
   const present = STATUS_ORDER.filter((candidate) => rows.some((row) => row.status === candidate));
   const homeOptions: readonly HomeOption[] = useMemo(() => fleetHomes(rows, homes), [rows, homes]);
 
@@ -1325,11 +1252,7 @@ export function WorldsPanel({
     made: versionJobs.made,
   };
   const onRename = (row: WorldRow): void => setRenaming({ id: row.id, title: row.title });
-  const viewName: Readonly<Record<View, string>> = {
-    cards: room.views.cards,
-    list: room.views.list,
-    charts: list.charts,
-  };
+
   // Before signing for a machine that is not obeying, say so: the request will wait in its queue.
   const notObeying = (alias: string): string | null => {
     const summary = fleet.machines.find((machine) => machine.alias === alias);
@@ -1360,7 +1283,7 @@ export function WorldsPanel({
     (transfer) => known.find((row) => row.id === transfer.ticket.world) ?? arrivingRow(transfer),
   );
   const pinnedIds = new Set(pinned.map((row) => row.id));
-  const shown = [...pinned, ...visible.filter((row) => !pinnedIds.has(row.id))];
+
   const transferViews = new Map<string, TransferView>(
     transfers.map((transfer) => [
       transfer.ticket.world,
@@ -1433,6 +1356,66 @@ export function WorldsPanel({
       card.worlds.map((world) => [world.id, world.status === 'running' ? world.people : null]),
     ),
   );
+  const model = configure({
+    items: ranked,
+    charts: true,
+    describe: (row) => {
+      const place = rowPlace(row);
+      const home = homes?.get(row.id);
+      return {
+        text: [row.id, row.title, row.order?.card, place?.domain, place?.server]
+          .filter(Boolean)
+          .join(' '),
+        filters: [row.status, `server:${place?.server}`, `home:${home?.accountId}`],
+      };
+    },
+    groups: [
+      { label: list.state, options: present.map((id) => ({ id, label: room.status[id] })) },
+      {
+        label: list.server,
+        options:
+          servers.length > 1 ? servers.map((name) => ({ id: `server:${name}`, label: name })) : [],
+      },
+      {
+        label: list.community,
+        options: homeOptions.map((home) => ({
+          id: `home:${home.accountId}`,
+          label: home.accountName,
+        })),
+      },
+    ],
+    columns: [
+      { key: 'world', label: room.fields.world, alphabetical: true, value: (row) => row.title },
+      { key: 'state', label: room.fields.state, value: (row) => row.status },
+      {
+        key: 'community',
+        label: list.community,
+        className: 'solo-ancho',
+        value: (row) => homes?.get(row.id)?.accountName ?? null,
+      },
+      {
+        key: 'server',
+        label: list.server,
+        className: 'solo-ancho',
+        value: (row) => rowPlace(row)?.server ?? null,
+      },
+      {
+        key: 'inside',
+        label: list.inside,
+        className: 'solo-ancho',
+        numeric: true,
+        value: (row) => inside.get(row.id) ?? null,
+      },
+      {
+        key: 'engine',
+        label: list.engine,
+        className: 'solo-ancho',
+        value: (row) => (row.order ? engineVersion(row.order.image, fleet.engine) : null),
+      },
+    ],
+  });
+  const { view } = model;
+  const shown = [...pinned, ...model.shown.filter((row) => !pinnedIds.has(row.id))];
   const openRow = openId === null ? undefined : rows.find((row) => row.id === openId);
   const brief: BriefProps = {
     inside,
@@ -1447,8 +1430,7 @@ export function WorldsPanel({
     },
   };
   const behind = rows.filter((row) => typeof row.update === 'string').length;
-  // How many of the filter's groups are narrowing the list.
-  const narrowed = [status !== 'all', server !== '', home !== ''].filter(Boolean).length;
+
   const lang = pageLang();
   const zipMax = Math.max(0, ...importers.map((importer) => importer.zipMaxBytes));
   const noticeRow =
@@ -1458,181 +1440,57 @@ export function WorldsPanel({
 
   return (
     <div data-worlds-panel>
-      {/* The figures of every list of the city (chrome/ListFigures.astro): pressing one filters. */}
-      {rows.length > 0 && (
-        <ul
-          className="cifras"
-          aria-label={LIST_FIGURES_UI[locale].label.replace(
+      <ListToolbar
+        model={model}
+        locale={locale}
+        listId="admin-worlds"
+        metric="worlds"
+        list={list}
+        shown={shown.length}
+        search={{ id: 'mundos-buscar', label: room.search, placeholder: list.search }}
+        figures={{
+          label: LIST_FIGURES_UI[locale].label.replace(
             '{list}',
             LIST_FIGURES_UI[locale].worlds.replace(/^./, (first) => first.toUpperCase()),
-          )}
-          data-list-figures
-        >
-          {(
-            [
-              ['all', stats.total, LIST_FIGURES_UI[locale].worlds],
-              ['running', stats.running, LIST_FIGURES_UI[locale].running],
-              ['stopped', stats.stopped, LIST_FIGURES_UI[locale].stopped],
-              ...(stats.problems > 0
-                ? ([['unreachable', stats.problems, LIST_FIGURES_UI[locale].unreachable]] as const)
-                : []),
-            ] as const
-          ).map(([key, n, label]) => (
-            <li key={key}>
-              <button
-                type="button"
-                aria-pressed={status === key}
-                onClick={() => setStatus(key === 'all' || status === key ? 'all' : key)}
-                data-metric="worlds-figure"
-              >
-                <b>{n}</b>
-                <span>{label}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="lista-barra" data-list-bar>
-        <form className="busca" role="search" onSubmit={(event) => event.preventDefault()}>
-          <WorldGlyph name="magnifying-glass" size={20} />
-          <input
-            type="search"
-            aria-label={room.search}
-            placeholder={list.search}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            data-metric="worlds-search"
-          />
-        </form>
-        {/* One filter, as on every list: what it narrows by is inside, a group each. */}
-        {rows.length > 0 && (
-          <Fold
-            label={list.filterLabel}
-            chosen={narrowed === 0 ? list.filterLabel : `${list.filterLabel} · ${narrowed}`}
-            metric="worlds-filter-open"
-          >
-            <p className="filtro-grupo">{list.state}</p>
-            <button
-              type="button"
-              aria-pressed={status === 'all'}
-              onClick={() => setStatus('all')}
-              data-metric="worlds-filter"
-            >
-              {room.allStates} ({rows.length})
-            </button>
-            {present.map((candidate) => (
-              <button
-                key={candidate}
-                type="button"
-                aria-pressed={status === candidate}
-                data-status={candidate}
-                onClick={() => setStatus(candidate)}
-                data-metric="worlds-filter"
-              >
-                {room.status[candidate]} ({rows.filter((row) => row.status === candidate).length})
-              </button>
-            ))}
-            {servers.length > 1 && (
-              <>
-                <p className="filtro-grupo">{list.server}</p>
-                {['', ...servers].map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    aria-pressed={server === name}
-                    data-server={name}
-                    onClick={() => setServer(name)}
-                    data-metric="worlds-server"
-                  >
-                    {name === '' ? room.allServers : name}
-                  </button>
-                ))}
-              </>
-            )}
-            {homeOptions.length > 0 && (
-              <>
-                <p className="filtro-grupo">{list.community}</p>
-                <button
-                  type="button"
-                  aria-pressed={home === ''}
-                  onClick={() => setHome('')}
-                  data-metric="worlds-home-filter"
-                >
-                  {room.allHomes}
-                </button>
-                {homeOptions.map((option) => (
-                  <button
-                    key={option.accountId}
-                    type="button"
-                    aria-pressed={home === option.accountId}
-                    data-home={option.accountId}
-                    onClick={() => setHome(option.accountId)}
-                    data-metric="worlds-home-filter"
-                  >
-                    {option.accountName}
-                  </button>
-                ))}
-              </>
-            )}
-          </Fold>
-        )}
-        <div className="vista" role="group" aria-label={room.views.label}>
-          {VIEWS.map((candidate) => (
-            <button
-              key={candidate}
-              type="button"
-              aria-pressed={view === candidate}
-              onClick={() => setView(candidate)}
-              data-view={candidate}
-              data-metric="worlds-view"
-            >
-              <WorldGlyph name={VIEW_GLYPH[candidate]} />
-              {viewName[candidate]}
-            </button>
-          ))}
-        </div>
-        <details className="filtro-plegado nuevo-plegado" ref={adder}>
-          <summary data-metric="worlds-new-open">
-            <WorldGlyph name="plus" />
-            <span>{room.actions.newWorld}</span>
-            <WorldGlyph name="caret-down" />
-          </summary>
-          <div className="filtro-opciones" role="group" aria-label={room.actions.newWorld}>
-            <button
-              type="button"
-              disabled={machines.length === 0}
-              onClick={() => {
-                if (adder.current) adder.current.open = false;
-                setWizard(true);
-              }}
-              data-metric="worlds-new"
-            >
-              {list.newEmpty}
-            </button>
-            <button
-              type="button"
-              disabled={importers.length === 0}
-              onClick={() => {
-                if (adder.current) adder.current.open = false;
+          ),
+          entries: [
+            ['', stats.total, LIST_FIGURES_UI[locale].worlds],
+            ['running', stats.running, LIST_FIGURES_UI[locale].running],
+            ['stopped', stats.stopped, LIST_FIGURES_UI[locale].stopped],
+            ['unreachable', stats.problems, LIST_FIGURES_UI[locale].unreachable],
+          ],
+        }}
+        create={{
+          label: room.actions.newWorld,
+          allowed: machines.length > 0 || canImport,
+          actions: [
+            {
+              label: list.newEmpty,
+              metric: 'worlds-new',
+              disabled: machines.length === 0,
+              run: () => setWizard(true),
+            },
+            {
+              label: room.actions.importZip,
+              metric: 'worlds-import',
+              disabled: !canImport,
+              run: () => {
                 pickFor.current = null;
                 pickVersion.current = null;
                 picker.current?.click();
-              }}
-              data-metric="worlds-import"
-            >
-              {room.actions.importZip}
-            </button>
-          </div>
-        </details>
-        <input
-          ref={picker}
-          type="file"
-          accept={ZIP_ACCEPT}
-          hidden
-          onChange={onPicked}
-          data-metric="worlds-import-file"
-        />
-      </div>
+              },
+            },
+          ],
+        }}
+      />
+      <input
+        ref={picker}
+        type="file"
+        accept={ZIP_ACCEPT}
+        hidden
+        onChange={onPicked}
+        data-metric="worlds-import-file"
+      />
       {machines.length === 0 && <p className="nota llave">{room.noMachine}</p>}
       {machines.length > 0 && importers.length === 0 && (
         <p className="nota llave" data-no-imports>
@@ -1640,32 +1498,26 @@ export function WorldsPanel({
         </p>
       )}
 
-      {/* One quiet line under the bar: how many are shown, then what is done with several at once. */}
-      <div className="casas-barra" data-place-bar>
-        <p className="lista-cuenta" aria-live="polite" data-shown-count>
-          {list.countOf.replace('{n}', String(shown.length)).replace('{m}', String(rows.length))}
-        </p>
-        {chosenRows.length > 0 && (
-          <>
-            <span className="nota" role="status" data-picked-count>
-              {fill(counted(mundos.chosen, chosenRows.length), { n: chosenRows.length })}
-            </span>
-            <button
-              type="button"
-              className="btn btn-primario"
-              onClick={() => {
-                setPlacedNote(null);
-                setPlacing({
-                  worlds: chosenRows.map((row) => ({ id: row.id, title: row.title })),
-                });
-              }}
-              data-metric="worlds-assign-chosen"
-            >
-              {fill(mundos.assignChosen, { n: chosenRows.length })}
-            </button>
-          </>
-        )}
-      </div>
+      {chosenRows.length > 0 && (
+        <div className="casas-barra" data-place-bar>
+          <span className="nota" role="status" data-picked-count>
+            {fill(counted(mundos.chosen, chosenRows.length), { n: chosenRows.length })}
+          </span>
+          <button
+            type="button"
+            className="btn btn-primario"
+            onClick={() => {
+              setPlacedNote(null);
+              setPlacing({
+                worlds: chosenRows.map((row) => ({ id: row.id, title: row.title })),
+              });
+            }}
+            data-metric="worlds-assign-chosen"
+          >
+            {fill(mundos.assignChosen, { n: chosenRows.length })}
+          </button>
+        </div>
+      )}
       {openedNote !== null && (
         <p
           className={openedNote.ok ? 'nota exito' : 'nota fallo'}
@@ -1691,12 +1543,12 @@ export function WorldsPanel({
         </p>
       )}
       {shown.length === 0 && rows.length === 0 && <p className="estado vacio">{room.empty}</p>}
-      {shown.length === 0 && rows.length > 0 && view !== 'charts' && (
+      {shown.length === 0 && rows.length > 0 && view !== 'chart' && (
         <p className="estado vacio">{room.noMatch}</p>
       )}
-      {view !== 'charts' && shown.length > 0 && (
+      {view !== 'chart' && shown.length > 0 && (
         <div className="mundos-dos" data-sheet-open={openRow === undefined ? undefined : ''}>
-          {view === 'cards' ? (
+          {view === 'grid' ? (
             <CardsView
               rows={shown}
               room={room}
@@ -1706,6 +1558,7 @@ export function WorldsPanel({
             />
           ) : (
             <ListView
+              model={model}
               rows={shown}
               room={room}
               transfers={transferViews}
@@ -1736,11 +1589,11 @@ export function WorldsPanel({
       )}
 
       {/* The charts: the fleet's figures, each server's share, its engine and its machines. */}
-      {view === 'charts' && (
-        <div data-worlds-charts>
+      {view === 'chart' && (
+        <div data-worlds-charts id="admin-worlds" data-view={view}>
           <WorldCharts
-            cards={cards}
-            figures={stats}
+            cards={serverCards(fleet.machines, model.shown)}
+            figures={fleetStats(model.shown)}
             list={list}
             room={room}
             servers={serverWords}
@@ -1763,7 +1616,7 @@ export function WorldsPanel({
         </div>
       )}
 
-      {view === 'charts' && (
+      {view === 'chart' && (
         <>
           <section className="historial" aria-label={room.history.title}>
             <h2>{room.history.title}</h2>

@@ -35,8 +35,10 @@ const BUDGETS: readonly Budget[] = [
   // Raised 32→33 on 2026-12-09 (the search dialog, local line): the dialog's click door rides on
   // every chromed page (its behaviour, scripts/search-dialog.ts, and the city's search,
   // lib/search-core.ts, are fetched on the first opening only); measured 33KB on both.
-  { path: '/', totalKB: 720, jsKB: 33, imgKB: 450 },
-  { path: '/es/', totalKB: 720, jsKB: 33, imgKB: 450 },
+  // 33→34 on 2026-12-29 (the shared list bar): the tooltips serve the bar's icons too and the
+  // «Create» door says what it opens for an Oracle, ~0.4KB on every chromed page; measured 34KB.
+  { path: '/', totalKB: 720, jsKB: 34, imgKB: 450 },
+  { path: '/es/', totalKB: 720, jsKB: 34, imgKB: 450 },
   // The Bazaar (v0.83.0) — the one door to the goods; the Archive's index
   // and the Gallery (zero-JS pages, 620/450KB) went out with it. It is the
   // Finder's island rethought: React and the island (~211KB, the 3D viewer
@@ -54,7 +56,8 @@ const BUDGETS: readonly Budget[] = [
   // on 2026-11-08 (MIS-269, see «/» above); measured 19 KB.
   // Raised 25→27 on 2026-12-09 (sorting the strip, see «/» above); measured 26.2KB.
   // 27→28 on 2026-12-09 (the search dialog's click door, see «/» above); measured 28KB.
-  { path: '/how-it-works/', totalKB: 420, jsKB: 28, imgKB: 160 },
+  // 28→29 on 2026-12-29 (the shared list bar, see «/» above); measured 29KB.
+  { path: '/how-it-works/', totalKB: 420, jsKB: 29, imgKB: 160 },
   // 260→270 on 2026-10-17 (v0.126.0, «Seguir»): the chrome's inline scripts
   // (counters, the bell's dot, follows) ride on every page; /lap/ measured 261KB.
   // 270→275 on 2026-12-09 (the opening screen): its head script (~2.4KB), its
@@ -90,7 +93,8 @@ const BUDGETS: readonly Budget[] = [
   // strip's lazy call ride on every chromed page (~4.7KB); measured 293.6KB.
   // Raised 296→302 on 2026-12-09 (the search dialog, local line): its markup, the icons of its
   // kinds and its rules ride on every chromed page; measured 302KB.
-  { path: '/lap/portals/', totalKB: 302, jsKB: 30, imgKB: 10 },
+  // Raised 302→303 on 2026-12-29 (the shared list bar, see «/» above); measured 303KB.
+  { path: '/lap/portals/', totalKB: 303, jsKB: 30, imgKB: 10 },
   // Raised 280→300 (2026-08-18, MIS-085 D): the v0.6.0 rules engine ships
   // with the island — enabling matrix, position mechanics (id-only facts,
   // ~4KB) and the gear control. Feature weight with a name, not creep.

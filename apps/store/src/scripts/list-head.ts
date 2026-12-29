@@ -5,7 +5,7 @@
  */
 import { inOrder, orderValue } from '../lib/list-order';
 
-const valueOf =
+export const valueOf =
   (key: string, numeric: boolean) =>
   (row: Element): ReturnType<typeof orderValue> => {
     const name = `data-sort-${key}`;
@@ -13,9 +13,19 @@ const valueOf =
     return orderValue(holder?.getAttribute(name), numeric);
   };
 
+export function paintHead(head: HTMLElement, key: string, down: boolean): void {
+  for (const other of head.querySelectorAll<HTMLElement>('[data-sort]')) {
+    const chosen = other.dataset.sort === key;
+    other.setAttribute('aria-pressed', String(chosen));
+    if (chosen) other.dataset.dir = down ? 'down' : 'up';
+    else delete other.dataset.dir;
+  }
+}
+
 function wire(head: HTMLElement): void {
   const body = document.querySelector<HTMLElement>(head.dataset.listHead ?? '');
-  if (!body) return;
+  // A toolbar supplies a single controller for its menu, URL and head.
+  if (!body || document.querySelector(`[data-list-toolbar="${CSS.escape(body.id)}"]`)) return;
   const groupsAt = head.dataset.listGroups;
   const groupKey = head.dataset.listGroupKey;
   // Rows kept in groups: where each one lives, and one group more for the orders that mix them.
@@ -44,11 +54,7 @@ function wire(head: HTMLElement): void {
     const key = button.dataset.sort ?? '';
     down = chosen === key && !down;
     chosen = key;
-    for (const other of head.querySelectorAll<HTMLElement>('[data-sort]')) {
-      other.setAttribute('aria-pressed', String(other === button));
-      if (other === button) other.dataset.dir = down ? 'down' : 'up';
-      else delete other.dataset.dir;
-    }
+    paintHead(head, key, down);
     const read = valueOf(key, button.hasAttribute('data-sort-numeric'));
     if (mixed === null || mixedList === null) {
       body.append(...inOrder([...body.children], read, down));
@@ -68,9 +74,6 @@ function wire(head: HTMLElement): void {
     // The page's own narrowing hides the groups left empty and shows the rest.
     for (const group of [...homes, mixed])
       group.hidden = (group.querySelector('ul') ?? group).children.length === 0;
-    document
-      .querySelector<HTMLInputElement>('[data-list-bar] input[type="search"]')
-      ?.dispatchEvent(new Event('input'));
   });
 }
 

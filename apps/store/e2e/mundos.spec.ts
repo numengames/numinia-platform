@@ -193,7 +193,7 @@ async function openSheet(page: Page, id?: string): Promise<Locator> {
 
 /** The charts view holds the fleet's machines (under «world by world»), the history and the tools. */
 async function openCharts(page: Page, machines = false): Promise<void> {
-  await page.locator('[data-worlds-panel] [data-view="charts"]').click();
+  await page.locator('[data-worlds-panel] [data-layout="chart"]').click();
   await expect(page.locator('[data-worlds-charts]')).toBeVisible();
   if (machines) {
     await page.locator('[data-metric="worlds-engine-detail"]').click();
@@ -245,7 +245,7 @@ test.describe('the house places worlds', () => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(room());
     // The rows of the list carry the choice boxes; the cards do not.
-    await page.locator('[data-worlds-panel] [data-view="list"]').click();
+    await page.locator('[data-worlds-panel] [data-layout="list"]').click();
     for (const id of [second, third]) {
       await page.locator(`tr[data-world="${id}"] input[type="checkbox"]`).check();
     }
@@ -273,8 +273,10 @@ test.describe('the house places worlds', () => {
     await page.goto(venues(NUMEN));
     const card = page.locator(`[data-venue="${world}"]`);
     await expect(card).toBeVisible();
-    // The list's count reads «N de M» under the common bar (4ac708a4).
-    await expect(page.locator('[data-venues-count]')).toHaveText(/^\d+ de \d+$/);
+    const count = await page.locator('[data-venue]').count();
+    await expect(page.locator('[data-list-toolbar="sedes"] [data-recount]')).toHaveText(
+      `${count} de ${count}`,
+    );
     // MIS-265: the card names the world (its card's name, else its id read as words), never the raw id.
     await expect(card.locator('[data-venue-name]')).toHaveText(asWords(world));
     await expect(card.locator('[data-venue-cover]')).toBeVisible();
@@ -1230,7 +1232,7 @@ test.describe('t_a856c570: the house renames an existing world, and it persists'
 });
 
 test.describe('the worlds room wears the bar and the head of every list', () => {
-  test('the box narrows, the fold filters, the views switch and the head orders', async ({
+  test('the box narrows, the filter narrows, the views switch and the head orders', async ({
     page,
     context,
   }) => {
@@ -1238,9 +1240,9 @@ test.describe('the worlds room wears the bar and the head of every list', () => 
     const state = await fleetState(page);
     await page.goto(room());
     const panel = page.locator('[data-worlds-panel]');
-    const bar = panel.locator('[data-list-bar]');
+    const bar = panel.locator('[data-list-toolbar="admin-worlds"]');
     await expect(bar).toBeVisible();
-    await expect(bar.locator('[data-view="cards"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(bar.locator('[data-layout="grid"]')).toHaveAttribute('aria-pressed', 'true');
     // The short cards (a world's sheet is an article too, and sits beside them).
     const cards = panel.locator('.mundo-corto');
     await expect(cards.first()).toBeVisible();
@@ -1255,27 +1257,24 @@ test.describe('the worlds room wears the bar and the head of every list', () => 
     await bar.getByRole('searchbox').fill('');
     await expect(cards).toHaveCount(all);
 
-    // The fold keeps the worlds in one state.
-    await bar.locator('summary[data-metric="worlds-filter-open"]').click();
-    const option = bar
-      .locator('.filtro-opciones [data-metric="worlds-filter"][data-status]')
-      .first();
-    const kept = (await option.getAttribute('data-status')) ?? '';
+    // The filter keeps the worlds in one state, and «clear» brings the rest back.
+    await bar.locator('[data-metric="worlds-filter-open"]').click();
+    const option = bar.locator('.lt-filters fieldset').first().locator('input:enabled').first();
+    const kept = await option.inputValue();
     expect(kept).not.toBe('');
-    await option.click();
-    await expect(bar.locator('.filtro-opciones:has([data-metric="worlds-filter"])')).toBeHidden();
+    await option.check();
     const statuses = await cards.evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute('data-status')),
     );
     expect(statuses.length).toBeGreaterThan(0);
     expect(statuses.every((status) => status === kept)).toBe(true);
-    await bar.locator('summary[data-metric="worlds-filter-open"]').click();
-    // «Todos» is the fold's first button (the state buttons carry data-status, it does not).
-    await bar.locator('.filtro-opciones [data-metric="worlds-filter"]').first().click();
+    await page.keyboard.press('Escape');
+    await expect(bar.locator('.lt-filters')).toBeHidden();
+    await bar.locator('[data-clear]').click();
     await expect(cards).toHaveCount(all);
 
     // The list: a head whose names put the rows in order, a second press turns them round.
-    await bar.locator('[data-view="list"]').click();
+    await bar.locator('[data-layout="list"]').click();
     const head = panel.locator('th .lista-orden', { hasText: 'Mundo' });
     await head.click();
     await expect(head.locator('xpath=..')).toHaveAttribute('aria-sort', 'ascending');

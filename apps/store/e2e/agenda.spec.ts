@@ -125,7 +125,7 @@ test.describe('signed out', () => {
     );
     await expect(page.locator('button[data-rsvp]')).toBeHidden();
     await expect(page.locator('[data-metric="ritual-add-calendar"]')).toHaveText(
-      /Añadir a mi calendario/,
+      /Solo este encuentro en mi calendario/,
     );
     await expect(page.locator('[data-rsvp-count]')).toBeHidden();
 
@@ -183,7 +183,9 @@ test.describe('signed in', () => {
       'href',
       '/es/calendar/',
     );
-    await expect(page.locator('[data-agenda="upcoming"] [data-enc-row]')).toHaveCount(1);
+    await expect(
+      page.locator('[data-agenda="upcoming"] [data-enc-panel="grid"] [data-enc-row]'),
+    ).toHaveCount(1);
     await expect(page.locator('[data-agenda="upcoming"] [data-metric="agenda-ics"]')).toHaveCount(
       1,
     );
@@ -249,7 +251,7 @@ test.describe('signed in', () => {
     await expect(featured).toBeVisible();
     await expect(featured).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('[data-metric="home-featured-calendar"]').first()).toHaveText(
-      /Añadir a mi calendario/,
+      /Solo este encuentro en mi calendario/,
     );
   });
 

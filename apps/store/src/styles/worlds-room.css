@@ -24,8 +24,8 @@
   white-space: nowrap;
 }
 
-/* Toggles (views, filters, card picker) — the actions use the house .btn */
-[data-worlds-panel] button:not(.btn) {
+/* Room controls only: the shared toolbar owns all of its button states. */
+[data-worlds-panel] button:not(.btn):where(:not(.list-toolbar *)) {
   display: inline-flex;
   align-items: center;
   gap: var(--s1);
@@ -43,7 +43,8 @@
     border-color 120ms var(--ciclo),
     color 120ms var(--ciclo);
 }
-[data-worlds-panel] button:not(.btn):not([aria-pressed='true']):hover:not(:disabled) {
+[data-worlds-panel]
+  button:not(.btn):where(:not(.list-toolbar *)):not([aria-pressed='true']):hover:not(:disabled) {
   background: var(--elevada);
 }
 [data-worlds-panel] a.btn {
@@ -66,65 +67,6 @@
   color: var(--coral);
 }
 
-/* The bar every list of the site wears: the box, the folds, the views, then what the room does. */
-[data-worlds-panel] .lista-barra .busca input {
-  padding: 10px 16px 10px 46px;
-  background: var(--superficie);
-}
-[data-worlds-panel] .lista-barra .vista button {
-  min-height: 36px;
-  padding: 6px 14px;
-  border: 0;
-  border-radius: 9999px;
-  color: var(--texto-2);
-  font-size: 0.85rem;
-}
-[data-worlds-panel] .lista-barra .vista button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--enlace) 14%, transparent);
-  color: var(--texto);
-}
-[data-worlds-panel] .filtro-opciones button {
-  justify-content: flex-start;
-  min-height: 40px;
-  border-color: transparent;
-  font-size: 0.95rem;
-  white-space: nowrap;
-}
-[data-worlds-panel] .filtro-opciones button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--enlace) 14%, transparent);
-}
-[data-worlds-panel] .filtro-grupo {
-  margin: var(--s2) var(--s3) 2px;
-  font-size: 0.75rem;
-  color: var(--texto-2);
-}
-[data-worlds-panel] .filtro-grupo:not(:first-child) {
-  padding-top: var(--s2);
-  border-top: 1px solid var(--linea);
-}
-/* A phone: the views keep their glyph and lose their word; the two actions share a row. */
-@media (max-width: 40rem) {
-  [data-worlds-panel] .lista-barra .vista {
-    margin-left: 0;
-  }
-  [data-worlds-panel] .lista-barra .vista button {
-    padding: 6px 12px;
-    font-size: 0;
-    gap: 0;
-  }
-  [data-worlds-panel] .lista-barra .vista button[aria-pressed='true'] {
-    font-size: 0.85rem;
-    gap: 6px;
-  }
-  [data-worlds-panel] .lista-barra > .btn {
-    flex: 1 1 auto;
-  }
-}
-[data-worlds-panel] .lista-cuenta {
-  margin: 0;
-  color: var(--texto-2);
-  font-size: 0.875rem;
-}
 [data-worlds-panel] .casas-barra .al-final {
   margin-left: auto;
 }
@@ -225,17 +167,7 @@
 }
 
 /* Controls */
-[data-worlds-panel] .controles {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s3);
-  margin-bottom: var(--s3);
-}
-[data-worlds-panel] .buscar {
-  flex: 1 1 16rem;
-}
-[data-worlds-panel] input[type='search'],
+[data-worlds-panel] input[type='search']:where(:not(.list-toolbar *)),
 [data-worlds-panel] select {
   width: 100%;
   min-height: 44px;
@@ -245,40 +177,6 @@
   background: var(--fondo);
   border: 1px solid var(--linea-f);
   border-radius: var(--radio-control);
-}
-[data-worlds-panel] .vistas {
-  display: inline-flex;
-  border: 1px solid var(--linea-f);
-  border-radius: var(--radio-control);
-  overflow: hidden;
-}
-[data-worlds-panel] .vistas button {
-  min-height: 42px;
-  border: none;
-  border-radius: 0;
-}
-[data-worlds-panel] .vistas button + button {
-  border-left: 1px solid var(--linea-f);
-}
-[data-worlds-panel] .vistas button[aria-pressed='true'],
-[data-worlds-panel] .filtros button[aria-pressed='true'] {
-  color: var(--fondo);
-  background: var(--texto);
-  border-color: var(--texto);
-}
-[data-worlds-panel] .filtros {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  margin-bottom: var(--s4);
-}
-[data-worlds-panel] .filtros button {
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
-  min-height: 32px;
-  padding: 4px var(--s3);
-  color: var(--texto-2);
 }
 [data-worlds-panel] .vacio {
   padding: var(--s5) 0;
@@ -1292,13 +1190,6 @@
   [data-worlds-panel] .trio {
     grid-template-columns: 1fr;
   }
-  [data-worlds-panel] .vistas {
-    width: 100%;
-  }
-  [data-worlds-panel] .vistas button {
-    flex: 1;
-    justify-content: center;
-  }
 }
 
 /* The room as a list of the house: short cards, a world's sheet beside them, one-line rows, charts. */
@@ -1436,36 +1327,7 @@
   min-height: 36px;
   padding: 0;
 }
-[data-worlds-panel] .nuevo-plegado {
-  margin-left: auto;
-}
-[data-worlds-panel] .nuevo-plegado summary {
-  border-color: var(--enlace);
-  background: var(--enlace);
-  color: var(--sobre-enlace, #fff);
-}
-[data-worlds-panel] .nuevo-plegado .filtro-opciones {
-  right: 0;
-  left: auto;
-}
-[data-worlds-panel] .nuevo-plegado .filtro-opciones button {
-  min-height: 40px;
-  padding: 0 var(--s3);
-  border: 0;
-  border-radius: var(--radio-control);
-  background: none;
-  color: var(--texto);
-  font: 400 0.95rem var(--sans);
-  text-align: left;
-  cursor: pointer;
-}
-[data-worlds-panel] .nuevo-plegado .filtro-opciones button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--enlace) 10%, transparent);
-}
-[data-worlds-panel] .nuevo-plegado .filtro-opciones button:disabled {
-  color: var(--texto-3);
-  cursor: default;
-}
+
 [data-worlds-panel] .historial h2,
 [data-worlds-panel] .herramientas h2,
 [data-worlds-panel] .graficas h2 {
@@ -1695,13 +1557,7 @@
   [data-worlds-panel] .columna {
     padding: 4px;
   }
-  [data-worlds-panel] .nuevo-plegado {
-    margin-left: 0;
-  }
-  [data-worlds-panel] .nuevo-plegado .filtro-opciones {
-    right: auto;
-    left: 0;
-  }
+
   [data-worlds-panel] .tabla-envoltura th,
   [data-worlds-panel] .tabla-envoltura td {
     padding-left: var(--s2);

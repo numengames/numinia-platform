@@ -1,0 +1,32 @@
+---
+/**
+ * The line under «Me apunto» and the calendar file (benchmark, 2026-12-12):
+ * the two look alike and do different things. Signed in it says the file
+ * only saves the date; signed out it says when the account comes in («Me
+ * apunto» opens the door and comes back to this very encounter) and that the
+ * file needs none. The chrome paints which of the two shows.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { AGENDA_UI } from '../../i18n/agenda';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const words = AGENDA_UI[Astro.props.locale];
+---
+
+<p class="nota-cita" data-rsvp-note>
+  <span data-session-in hidden>{words.calendarNoteIn}</span>
+  <span data-session-out>{words.calendarNoteOut}</span>
+</p>
+
+<style>
+  .nota-cita {
+    margin: 0;
+    color: var(--texto-2, inherit);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    max-inline-size: 60ch;
+  }
+</style>

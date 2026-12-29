@@ -13,11 +13,9 @@ import type { SupportedLocale } from '@numinia/domain';
 import { LAP_UI } from '../../../i18n/lap';
 import { HOUSE_COMMUNITIES_UI } from '../../../i18n/house-communities';
 import { localeHref } from '../../../lib/app-nav';
-import { COMMUNITIES_UI } from '../../../i18n/communities';
 import { LIST_HEAD_UI } from '../../../i18n/list-head';
-import FilterFold from '../../chrome/FilterFold.astro';
 import Icon from '../../chrome/Icon.astro';
-import ListBar from '../../chrome/ListBar.astro';
+import ListToolbar from '../../chrome/ListToolbar.astro';
 import ListFigures from '../../chrome/ListFigures.astro';
 import { LIST_FIGURES_UI } from '../../../i18n/list-figures';
 import ListHead from '../../chrome/ListHead.astro';
@@ -37,7 +35,12 @@ const { locale } = Astro.props;
 const t = LAP_UI[locale];
 const w = HOUSE_COMMUNITIES_UI[locale];
 const h = LIST_HEAD_UI[locale];
-const cu = COMMUNITIES_UI[locale];
+const columns = [
+  { key: 'name', label: h.name, alphabetical: true },
+  { key: 'kind', label: h.kind },
+  { key: 'place', label: h.place },
+  { key: 'visibility', label: h.visibility },
+];
 const local = import.meta.env.DEV;
 const api = JSON.stringify(
   local
@@ -62,51 +65,40 @@ const hrefs = JSON.stringify({
   <section class="comunidades" data-house-communities data-hrefs={hrefs} data-api={api} data-session-ranks="oracle" hidden>
     {/* The figures and the bar of every list of the site: the box, the filter, grid or list. */}
     <ListFigures
+      listId="hc-list"
       label={LIST_FIGURES_UI[locale].label.replace('{list}', w.title)}
       metric="house-communities-figure"
       figures={[
-        { n: '·', label: LIST_FIGURES_UI[locale].communities, key: 'all', press: '[data-hc-filter=""]' },
-        { n: '·', label: LIST_FIGURES_UI[locale].published, key: 'published', press: '[data-hc-filter="published"]', reset: '[data-hc-filter=""]' },
-        { n: '·', label: LIST_FIGURES_UI[locale].prepared, key: 'prepared', press: '[data-hc-filter="prepared"]', reset: '[data-hc-filter=""]' },
+        { n: '·', label: LIST_FIGURES_UI[locale].communities, key: 'all', filter: '' },
+        { n: '·', label: LIST_FIGURES_UI[locale].published, key: 'published', filter: 'published' },
+        { n: '·', label: LIST_FIGURES_UI[locale].prepared, key: 'prepared', filter: 'prepared' },
       ]}
     />
-    <ListBar id="hc-q" label={h.search} placeholder={h.search} metric="house-communities-search">
-      <FilterFold label={h.filterLabel} chosen={h.filterAll} metric="house-communities-filter-open">
-        <button type="button" class="chip" data-hc-filter="" data-label={h.filterAll} aria-pressed="true" data-metric="house-communities-filter">{h.filterAll}</button>
-        <button type="button" class="chip" data-hc-filter="published" data-label={w.published} aria-pressed="false" data-metric="house-communities-filter">{w.published}</button>
-        <button type="button" class="chip" data-hc-filter="prepared" data-label={w.prepared} aria-pressed="false" data-metric="house-communities-filter">{w.prepared}</button>
-      </FilterFold>
-      <div class="vista" role="group" aria-label={cu.viewLabel} data-hc-views>
-        <button type="button" aria-pressed="true" data-hc-view="grid" data-metric="house-communities-view">
-          <Icon name="squares-four" size={16} />
-          {cu.viewGrid}
-        </button>
-        <button type="button" aria-pressed="false" data-hc-view="list" data-metric="house-communities-view">
-          <Icon name="list" size={16} />
-          {cu.viewList}
-        </button>
-      </div>
-      <button type="button" class="nueva" data-hc-new data-metric="house-community-new">+ {w.add}</button>
-    </ListBar>
+    {/* The entire room, including the founding link, is only shown to Oracles. */}
+    <ListToolbar
+      listId="hc-list"
+      locale={locale}
+      metric="house-communities"
+      search={{ id: 'hc-q', label: h.search, placeholder: h.search, selector: '.nombre, .tipo, .dato' }}
+      groups={[{ label: h.visibility, options: [
+        { id: 'published', label: w.published },
+        { id: 'prepared', label: w.prepared },
+      ] }]}
+      columns={columns}
+      create={{ href: '#nueva', label: w.add, allowed: true }}
+    />
     <p class="small texto-2 estado" data-hc-state aria-live="polite">{t.admin.loading}</p>
-    <p class="small texto-2 cuenta" data-hc-count data-template={h.countOf} aria-live="polite"></p>
     <ListHead
-      rows="[data-hc-list]"
+      rows="#hc-list"
       label={h.label}
       sortBy={h.sortBy}
       metric="house-communities-sort"
       template="minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 1fr) 8rem 7rem"
-      columns={[
-        { key: 'name', label: h.name },
-        { key: 'kind', label: h.kind },
-        { key: 'place', label: h.place },
-        { key: 'visibility', label: h.visibility },
-        { key: null, label: '' },
-      ]}
+      columns={[...columns, { key: null, label: '' }]}
     />
-    <ul class="lista" data-hc-list data-view="grid"></ul>
+    <ul class="lista" id="hc-list" data-hc-list data-view="grid"></ul>
     <template data-card-icon="map-pin"><Icon name="map-pin" size={14} /></template>
-    <p class="small texto-2" data-hc-none hidden>{h.noneFound}</p>
+    <p class="small texto-2" data-hc-none data-list-empty="hc-list" hidden>{h.noneFound}</p>
   </section>
 
   <dialog class="ficha" data-hc-dialog>
@@ -332,8 +324,8 @@ const hrefs = JSON.stringify({
     li.dataset['sortKind'] = entry.kind.es;
     li.dataset['sortPlace'] = places;
     li.dataset['sortVisibility'] = visibility;
-    li.dataset['state'] = entry.published ? 'published' : 'prepared';
-    li.dataset['search'] = `${entry.id} ${entry.name} ${entry.kind.es} ${entry.kind.en} ${places}`.toLowerCase();
+    li.dataset['filters'] = entry.published ? 'published' : 'prepared';
+    li.dataset['searchText'] = `${entry.id} ${entry.name} ${entry.kind.es} ${entry.kind.en} ${places}`;
     const state = document.createElement('span');
     state.className = entry.published ? 'chip publicada' : 'chip preparada';
     state.textContent = visibility;
@@ -383,58 +375,20 @@ const hrefs = JSON.stringify({
     return li;
   }
 
-  // The bar: the box and one filter narrow the cards; the switch draws them as a grid or as rows.
-  const list = root?.querySelector<HTMLElement>('[data-hc-list]');
-  const box = document.querySelector<HTMLInputElement>('#hc-q');
-  let wantedState = '';
-  function narrow(): void {
-    const query = box?.value.trim().toLowerCase() ?? '';
-    const rows = [...(list?.children ?? [])] as HTMLElement[];
-    let shown = 0;
-    for (const item of rows) {
-      const ok =
-        (query === '' || (item.dataset['search'] ?? '').includes(query)) &&
-        (wantedState === '' || item.dataset['state'] === wantedState);
-      item.hidden = !ok;
-      if (ok) shown += 1;
-    }
-    const count = root?.querySelector<HTMLElement>('[data-hc-count]');
-    if (count) {
-      count.textContent = (count.dataset['template'] ?? '')
-        .replace('{n}', String(shown))
-        .replace('{m}', String(rows.length));
-    }
-    const none = root?.querySelector<HTMLElement>('[data-hc-none]');
-    if (none) none.hidden = shown > 0 || rows.length === 0;
-    // The figures count the whole register, as on the city's lists.
+  // Figures count the whole register; the toolbar recounts matches after each reload.
+  function draw(communities: Entry[]): void {
+    const list = root!.querySelector<HTMLElement>('[data-hc-list]')!;
+    list.replaceChildren(...communities.map(row));
+    list.dispatchEvent(new Event('list:refresh'));
     const figure = (key: string, n: number): void => {
       const node = root?.querySelector<HTMLElement>(`[data-figure="${key}"]`);
       if (node) node.textContent = String(n);
     };
-    figure('all', rows.length);
-    figure('published', rows.filter((item) => item.dataset['state'] === 'published').length);
-    figure('prepared', rows.filter((item) => item.dataset['state'] === 'prepared').length);
+    const published = communities.filter((entry) => entry.published).length;
+    figure('all', communities.length);
+    figure('published', published);
+    figure('prepared', communities.length - published);
   }
-  box?.addEventListener('input', narrow);
-  box?.form?.addEventListener('submit', (event) => event.preventDefault());
-  for (const chip of document.querySelectorAll<HTMLElement>('[data-hc-filter]')) {
-    chip.addEventListener('click', () => {
-      wantedState = chip.dataset['hcFilter'] ?? '';
-      for (const other of document.querySelectorAll('[data-hc-filter]')) {
-        other.setAttribute('aria-pressed', String(other === chip));
-      }
-      narrow();
-    });
-  }
-  const views = document.querySelector<HTMLElement>('[data-hc-views]');
-  views?.addEventListener('click', (event) => {
-    const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-hc-view]') : null;
-    if (!button || !list) return;
-    list.dataset['view'] = button.dataset['hcView'] ?? 'grid';
-    for (const other of views.querySelectorAll('[data-hc-view]')) {
-      other.setAttribute('aria-pressed', String(other === button));
-    }
-  });
 
   async function load(): Promise<void> {
     if (!root) return;
@@ -447,8 +401,7 @@ const hrefs = JSON.stringify({
     register = (await response.json()) as Register;
     state.textContent = '';
     state.hidden = true;
-    root.querySelector('[data-hc-list]')!.replaceChildren(...register.communities.map(row));
-    narrow();
+    draw(register.communities);
     const box = form?.querySelector('[data-hc-places]');
     box?.replaceChildren(
       ...register.places.map((place) => {
@@ -463,11 +416,8 @@ const hrefs = JSON.stringify({
       }),
     );
     const wanted = location.hash.slice(1);
-    if (wanted === 'nueva') open(null);
-    else {
-      const entry = register.communities.find((item) => `editar-${item.id}` === wanted);
-      if (entry) open(entry);
-    }
+    const entry = register.communities.find((item) => `editar-${item.id}` === wanted);
+    if (entry) open(entry);
   }
 
   const say = (template: string, values: Record<string, string>): string =>
@@ -1077,11 +1027,11 @@ const hrefs = JSON.stringify({
     document.getElementById(`c-${body.id}`)?.scrollIntoView({ block: 'center' });
   });
   document.querySelector('[data-hc-cancel]')?.addEventListener('click', () => dialog?.close());
-  document.querySelector('[data-hc-new]')?.addEventListener('click', () => open(null));
+
   // «Crear → Una comunidad» from this very page only changes the hash: open the form all the same.
   // The hash is dropped once used, so the same door opens the form again later.
   const openNew = (): void => {
-    if (location.hash !== '#nueva') return;
+    if (location.hash !== '#nueva' || !root || root.hidden || !register) return;
     history.replaceState(null, '', location.pathname + location.search);
     if (!linkDialog?.open) open(null);
   };
@@ -1091,15 +1041,15 @@ const hrefs = JSON.stringify({
   const opened = (): void => {
     if (!resumeFounding()) openNew();
   };
-  const signedIn = (): boolean => document.documentElement.dataset['session'] === 'in';
-  if (signedIn()) void load().then(opened);
-  else {
+  // The shell reveals the room only after checking the session rank.
+  if (root && !root.hidden) void load().then(opened);
+  else if (root) {
     const watcher = new MutationObserver(() => {
-      if (!signedIn()) return;
+      if (root.hidden) return;
       watcher.disconnect();
       void load().then(opened);
     });
-    watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-session'] });
+    watcher.observe(root, { attributes: true, attributeFilter: ['hidden'] });
   }
 </script>
 

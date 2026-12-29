@@ -29,7 +29,7 @@
   };
   const show = (element: HTMLElement): void => {
     // The strip of places sits at the far left: its tooltip floats to its right, as the city rail's.
-    const side = element.closest('[data-place-strip]')
+    const side = element.closest('[data-place-strip], [data-list-toolbar]')
       ? 'city'
       : element.closest<HTMLElement>('[data-rail]')?.dataset['rail'];
     if (!tip || (side !== 'city' && side !== 'you')) {
@@ -51,14 +51,14 @@
       element.getBoundingClientRect(),
       { width: tip.offsetWidth, height: tip.offsetHeight },
       { width: innerWidth, height: innerHeight },
-      element.hasAttribute('data-tip-below') ? 'below' : side,
+      element.closest('[data-list-toolbar]') ? 'toolbar' : element.hasAttribute('data-tip-below') ? 'below' : side,
     );
     tip.style.top = `${place.top}px`;
     tip.style.left = `${place.left}px`;
   };
   const tipped = (target: EventTarget | null): HTMLElement | null =>
     target instanceof Element
-      ? target.closest<HTMLElement>('[data-rail] [data-rail-tip], [data-place-strip] [data-rail-tip]')
+      ? target.closest<HTMLElement>('[data-rail] [data-rail-tip], [data-place-strip] [data-rail-tip], [data-list-toolbar] [data-rail-tip]')
       : null;
   document.addEventListener('pointerover', (event) => {
     if (event.pointerType === 'touch') return;

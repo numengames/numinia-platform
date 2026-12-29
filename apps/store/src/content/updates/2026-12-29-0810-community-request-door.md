@@ -1,0 +1,1 @@
+- FIX — Community doors now say whether they open a request by email or the Oracle’s new community form. The request explains what to send and how the team will reply, without promising a deadline.

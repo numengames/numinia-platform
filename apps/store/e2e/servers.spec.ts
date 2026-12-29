@@ -178,18 +178,18 @@ test.describe('the Oracle reads the fleet, a server first', () => {
     await page.goto(room());
     await expect(cards(page).first()).toBeVisible();
     const count = await cards(page).count();
-    const views = page.locator('[data-view-switch] button');
+    const views = page.locator('[data-list-toolbar] [data-layout]');
     await expect(views).toHaveCount(3);
     for (const view of ['list', 'chart', 'grid']) {
-      await page.locator(`[data-view-switch] [data-view="${view}"]`).click();
+      await page.locator(`[data-list-toolbar] [data-layout="${view}"]`).click();
       await expect(page.locator('#servers')).toHaveAttribute('data-view', view);
-      await expect(page.locator(`[data-view-switch] [data-view="${view}"]`)).toHaveAttribute(
+      await expect(page.locator(`[data-list-toolbar] [data-layout="${view}"]`)).toHaveAttribute(
         'aria-pressed',
         'true',
       );
       await expect(cards(page)).toHaveCount(count);
     }
-    await page.locator('[data-view-switch] [data-view="chart"]').click();
+    await page.locator('[data-list-toolbar] [data-layout="chart"]').click();
     await expect(page.locator('.srv-carga')).toBeVisible();
     // The charts view draws every measure as a bar or a figure, and its squares for each world.
     await expect(cards(page).first().locator('.srv-medida')).toHaveCount(6);
@@ -214,9 +214,12 @@ test.describe('the Oracle reads the fleet, a server first', () => {
       /Encendido|Apagado|En curso|No responde|Sin comprobar/,
     );
     // The charts belong to servers: inside one, the switch offers grid and list only.
-    await expect(page.locator('[data-view-switch] [data-view="chart"]')).toBeHidden();
-    // Read only: no button but the view switch, and no form.
-    await expect(page.locator('[data-servers-room] button:visible')).toHaveCount(2);
+    await expect(page.locator('[data-list-toolbar] [data-layout="chart"]')).toBeHidden();
+    // Read only: no button but the bar's own (the order and the two views), and no form.
+    await expect(page.locator('[data-servers-room] button:visible')).toHaveCount(3);
+    await expect(
+      page.locator('[data-servers-room] [data-list-toolbar] button:visible'),
+    ).toHaveCount(3);
     // The one form is the list bar's search box (a GET with no action on a machine).
     await expect(page.locator('[data-servers-room] form:not([role="search"])')).toHaveCount(0);
     // Every interactive element carries its metric.

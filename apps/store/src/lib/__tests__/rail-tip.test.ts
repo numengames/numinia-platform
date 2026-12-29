@@ -34,6 +34,15 @@ describe('placeTip', () => {
     expect(placeTip(edge, { width: 120, height: 30 }, viewport, 'below').left).toBe(1472);
   });
 
+  it('keeps toolbar hints off the trigger and adjacent buttons at the right edge', () => {
+    const edge = { top: 200, bottom: 244, left: 330, right: 374 };
+    const screen = { width: 390, height: 844 };
+    const hint = { width: 110, height: 30 };
+    expect(placeTip(edge, hint, screen, 'toolbar')).toEqual({ left: 272, top: 164 });
+    const high = { ...edge, top: 18, bottom: 62 };
+    expect(placeTip(high, hint, screen, 'toolbar').top).toBe(68);
+  });
+
   it('stays inside the window', () => {
     const top = { top: 0, bottom: 10, left: 1590, right: 1600 };
     expect(placeTip(top, { width: 120, height: 30 }, viewport, 'city')).toEqual({

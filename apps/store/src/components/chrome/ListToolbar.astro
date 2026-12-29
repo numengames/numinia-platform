@@ -1,0 +1,146 @@
+---
+/**
+ * One toolbar per list page. listId names the rows container. Its direct children
+ * carry space-separated data-filters and the ListHead data-sort-* attributes.
+ * Option ids are unique across groups; the original order is the page's ranking.
+ * See scripts/list-toolbar.ts for the element API.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { COMMUNITIES_UI } from '../../i18n/communities';
+import { LIST_TOOLBAR_UI } from '../../i18n/list-toolbar';
+import Icon from './Icon.astro';
+import '../../styles/list-bar.css';
+import '../../styles/list-toolbar.css';
+
+export interface ListScope {
+  label: string;
+  /** The two words agree in gender with what the page lists. */
+  words: Readonly<Record<'all' | 'mine', string>>;
+  all: string;
+  mine: string;
+  current: 'all' | 'mine';
+}
+interface Props {
+  locale: SupportedLocale;
+  listId: string;
+  metric: string;
+  search: { id: string; label: string; placeholder: string; selector: string; words?: boolean };
+  groups: readonly { label: string; session?: boolean; options: readonly { id: string; label: string }[] }[];
+  extraView?: { key: 'month' | 'chart'; label: string };
+  columns: readonly { key: string; label: string; numeric?: boolean; alphabetical?: boolean }[];
+  own?: ListScope | undefined;
+  create?: { href: string; label: string; allowed: boolean; rank?: 'oracle' };
+}
+const { locale, listId, search, metric, groups, columns, own, create, extraView } = Astro.props;
+const t = LIST_TOOLBAR_UI[locale];
+const views = COMMUNITIES_UI[locale];
+const orders = columns.flatMap(({ key, label, numeric, alphabetical }) =>
+  [false, true].map((down) => {
+    const direction = down ? t.down : t.up;
+    const suffix = alphabetical ? (down ? 'Z–A' : 'A–Z') : (down ? '↓' : '↑');
+    return { key: down ? `-${key}` : key, numeric, direction, label, suffix, short: alphabetical ? suffix : `${label} ${suffix}` };
+  }),
+);
+---
+
+<div class="list-toolbar" data-list-toolbar={listId} data-search-in={search.selector} data-words={search.words ? '' : undefined} hidden>
+  <div class="lista-barra">
+    <div class="lt-search" role="search">
+      <Icon name="magnifying-glass" />
+      <input id={search.id} type="search" name="q" placeholder={search.placeholder} aria-label={search.label}
+        autocomplete="off" data-metric={`${metric}-search`} />
+    </div>
+    <div class="lt-tools">
+      {own && (
+        <nav class="vista propias" aria-label={own.label} data-session-in data-own-switch hidden>
+          {(['all', 'mine'] as const).map(side => (
+            <a href={own[side]} aria-current={own.current === side ? 'page' : undefined} data-metric={`${metric}-own-${side}`}>{own.words[side]}</a>
+          ))}
+        </nav>
+      )}
+      {groups.length > 0 && (
+        <div class="lt-anchor">
+          <button type="button" class="lt-tool" data-filter-open data-label={t.filter} aria-haspopup="dialog"
+            aria-controls={`${listId}-filters`} aria-expanded="false" data-metric={`${metric}-filter-open`}>
+            <Icon name="funnel" /><span class="lt-word">{t.filter}</span><span data-active></span>
+          </button>
+          <dialog id={`${listId}-filters`} class="lt-filters" aria-label={t.filter}>
+            <div class="lt-title">
+              <strong>{t.filter}</strong>
+              <button type="button" aria-label={t.close} data-close data-metric={`${metric}-filter-close`}><Icon name="x" /></button>
+            </div>
+            <div class="lt-groups">
+              {groups.map(group => (
+                <fieldset data-session-in={group.session ? '' : undefined} hidden={group.session}>
+                  <legend>{group.label}</legend>
+                  {group.options.map(option => (
+                    <label>
+                      <input type="checkbox" value={option.id} data-metric={`${metric}-filter-${option.id}`} />
+                      {option.label}<span data-count></span>
+                    </label>
+                  ))}
+                </fieldset>
+              ))}
+            </div>
+            <footer>
+              <button type="button" class="btn btn-primario" data-apply data-one={t.one} data-many={t.many} data-metric={`${metric}-filter-apply`}></button>
+              <button type="button" class="lt-clear" data-reset data-metric={`${metric}-filter-clear`}>{t.clear}</button>
+            </footer>
+          </dialog>
+        </div>
+      )}
+      <div class="lt-anchor">
+        <button type="button" class="lt-tool" data-sort-open data-label={t.order} aria-expanded="false"
+          aria-controls={`${listId}-orders`} data-metric={`${metric}-order-open`}>
+          <Icon name="arrows-down-up" /><span class="lt-word">{t.original}</span>
+        </button>
+        <div id={`${listId}-orders`} class="lt-orders" role="group" aria-label={t.order} hidden>
+          <button type="button" data-order="" data-short={t.original} data-metric={`${metric}-order`}>{t.original}<Icon name="check" /></button>
+          {orders.map(order => (
+            <button type="button" data-order={order.key} data-short={order.short} data-numeric={order.numeric ? '' : undefined}
+              aria-label={`${order.label} ${order.suffix}: ${order.direction}`} data-metric={`${metric}-order`}>
+              {order.label} {order.suffix}<Icon name="check" />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div class="vista" role="group" aria-label={views.viewLabel}>
+        {(['grid', 'list'] as const).map(view => {
+          const label = view === 'grid' ? views.viewGrid : views.viewList;
+          return (
+            <button type="button" aria-pressed={view === 'grid' ? 'true' : 'false'} data-layout={view}
+              aria-label={label} data-rail-tip={label} data-metric={extraView?.key === 'month' ? `${metric}-view-${view}` : `${metric}-view`}>
+              <Icon name={view === 'grid' ? 'squares-four' : 'list'} />
+            </button>
+          );
+        })}
+        {extraView && (
+          <button type="button" aria-pressed="false" data-layout={extraView.key}
+            aria-label={extraView.label} data-rail-tip={extraView.label} data-metric={extraView.key === 'month' ? `${metric}-view-month` : `${metric}-view`}>
+            <Icon name={extraView.key === 'month' ? 'calendar-blank' : 'chart-bar'} />
+          </button>
+        )}
+      </div>
+      {create?.allowed && create.href && (
+        <a href={create.href} class="lt-tool" data-session-ranks={create.rank} hidden={!!create.rank} aria-label={create.label} data-rail-tip={create.label} data-metric={`${metric}-create`}><Icon name="plus" /></a>
+      )}
+    </div>
+  </div>
+  <div class="lt-summary">
+    <span role="status" data-recount={t.count}></span>
+    {groups.flatMap(group => group.options.map(option => {
+      const label = `${group.label}: ${option.label}`;
+      return (
+        <button type="button" data-remove={option.id} hidden aria-label={t.remove.replace('{label}', label)} data-metric={`${metric}-filter-remove`}>
+          {label}<Icon name="x" size={14} />
+        </button>
+      );
+    }))}
+    <button type="button" class="lt-clear" data-clear hidden data-metric={`${metric}-filter-clear`}>{t.clear}</button>
+  </div>
+</div>
+
+<script>
+  import { mountListToolbar } from '../../scripts/list-toolbar';
+  for (const root of document.querySelectorAll<HTMLElement>('[data-list-toolbar][hidden]')) mountListToolbar(root);
+</script>

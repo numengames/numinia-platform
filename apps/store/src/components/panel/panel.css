@@ -321,6 +321,15 @@
 .panel-titulo h1 {
   overflow-wrap: anywhere;
 }
+.panel-sujeto {
+  /* The phone shows the switcher right above the title: the line would say it twice. */
+  display: none;
+}
+@media (min-width: 50rem) {
+  .panel-sujeto {
+    display: block;
+  }
+}
 .panel-lead {
   color: var(--texto-2);
   font-size: 1.2rem;
@@ -554,36 +563,6 @@
   cursor: not-allowed;
 }
 
-/* The card: search, how many, «Añadir miembro»; then the table. */
-.gente-barra {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s3);
-}
-.gente-buscar {
-  position: relative;
-  flex: 1 1 16rem;
-  max-width: 24rem;
-}
-.gente-buscar > .icono {
-  position: absolute;
-  top: 50%;
-  left: var(--s3);
-  transform: translateY(-50%);
-  color: var(--texto-2);
-  pointer-events: none;
-}
-.gente .gente-buscar input {
-  width: 100%;
-  padding-left: calc(var(--s3) + 16px + var(--s2));
-}
-.gente-cuenta {
-  margin-left: auto;
-  color: var(--texto-2);
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
 .gente-anadir {
   display: flex;
   flex-direction: column;
@@ -3006,56 +2985,7 @@
   display: none;
 }
 
-/* «Gente»: the people of a community under the bar every list of the site wears — the
-   search box, one filter with its groups, the grid and the list — and a card a person. */
-.gente-lista .lista-barra .vista button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 6px 14px;
-  border: 0;
-  border-radius: 9999px;
-  background: none;
-  color: var(--texto-2);
-  font: 400 0.85rem var(--sans);
-  cursor: pointer;
-}
-.gente-lista .lista-barra .vista button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--enlace) 14%, transparent);
-  color: var(--texto);
-}
-.gente-lista .filtro-opciones button {
-  display: flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 var(--s3);
-  border: 1px solid transparent;
-  border-radius: var(--radio-control);
-  background: none;
-  color: var(--texto);
-  font: 400 0.95rem var(--sans);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.gente-lista .filtro-opciones button:hover,
-.gente-lista .filtro-opciones button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--enlace) 12%, transparent);
-}
-.gente-lista .filtro-grupo {
-  margin: var(--s2) var(--s3) 2px;
-  color: var(--texto-2);
-  font-size: 0.75rem;
-}
-.gente-lista .filtro-grupo:not(:first-child) {
-  padding-top: var(--s2);
-  border-top: 1px solid var(--linea);
-}
-.gente-lista .lista-cuenta {
-  margin: 0 0 var(--s3);
-  color: var(--texto-2);
-  font-size: 0.875rem;
-}
+/* Community members below the shared list toolbar. */
 .gente-lista .gente-anadir {
   margin-bottom: var(--s4);
 }
@@ -3129,14 +3059,6 @@
 .gente-lista .gente-tabla th .lista-orden:hover {
   color: var(--texto);
   text-decoration: underline;
-}
-@media (max-width: 40rem) {
-  .gente-lista .lista-barra .vista {
-    margin-left: 0;
-  }
-  .gente-lista .lista-barra > .btn {
-    flex: 1 1 100%;
-  }
 }
 
 /* «Ajustes»: its parts as tabs — one line under the title, scrolled sideways on a phone. */
@@ -3221,24 +3143,12 @@
 [data-face='summary'] .saldo-resumen {
   grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
 }
-/* The community's name is the crumb's and the switcher's: over the title only a reader hears it. */
-.panel-titulo [data-org-name] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* The lists of the management under the common bar: «Encuentros» and «Mundos» share «Gente»'s. */
 .encuentros.gente-lista,
 .sedes.gente-lista {
   gap: 0;
 }
-.gente-lista .lista-barra > a.btn {
-  text-decoration: none;
-}
+
 .encuentros-estado {
   align-self: flex-start;
   margin-top: var(--s1);

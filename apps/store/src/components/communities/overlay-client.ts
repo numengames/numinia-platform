@@ -18,12 +18,11 @@
  * The pure part (reading, which text goes where) is lib/community-overlay.ts.
  */
 
-import { PLACE_IDS, monogram } from '../../lib/communities';
+import { monogram } from '../../lib/communities';
 import { renameMenu } from './menu-name';
 import { paintLogo } from './sphere-logo';
 import {
   cardDoes,
-  cardPlaceShort,
   cardPlacesLine,
   cardSearchText,
   cardText,
@@ -118,54 +117,7 @@ function place(grid: HTMLElement, created: HTMLElement, name: string): void {
     (other) =>
       (other.querySelector('[data-card="name"]')?.textContent ?? '').localeCompare(name, 'es') > 0,
   );
-  grid.insertBefore(created, next ?? null);
-}
-
-/** The place chips follow the cards on the page: counts, new places, places no card has now. */
-function syncFilters(grid: HTMLElement, mount: Mount): void {
-  const filters = document.querySelector<HTMLElement>('[data-filters]');
-  if (filters === null) return;
-  const cards = Array.from(grid.querySelectorAll<HTMLElement>('[data-community]'));
-  const counts = new Map<string, number>();
-  for (const el of cards) {
-    for (const id of (el.dataset['places'] ?? '').split(' ')) {
-      if (id !== '') counts.set(id, (counts.get(id) ?? 0) + 1);
-    }
-  }
-  const chipOf = (id: string): HTMLButtonElement | null =>
-    filters.querySelector<HTMLButtonElement>(`[data-place="${id}"]`);
-  const label = (chip: HTMLElement, n: number): void => {
-    chip.textContent = `${chip.dataset['label'] ?? ''} · ${n}`;
-  };
-  const all = chipOf('');
-  if (all !== null) label(all, cards.length);
-  let removedPressed = false;
-  for (const id of PLACE_IDS) {
-    const n = counts.get(id) ?? 0;
-    let chip = chipOf(id);
-    if (n === 0) {
-      removedPressed ||= chip?.getAttribute('aria-pressed') === 'true';
-      chip?.remove();
-      continue;
-    }
-    if (chip === null) {
-      chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'chip';
-      chip.dataset['place'] = id;
-      chip.dataset['label'] = cardPlaceShort(id, mount.locale);
-      chip.dataset['metric'] = 'communities-filter';
-      chip.setAttribute('aria-pressed', 'false');
-      // In the order of the places: before the first chip of a later place.
-      const later = PLACE_IDS.slice(PLACE_IDS.indexOf(id) + 1)
-        .map(chipOf)
-        .find((other) => other !== null);
-      filters.insertBefore(chip, later ?? null);
-    }
-    label(chip, n);
-  }
-  // A filter whose chip went away would leave an empty list: back to «all».
-  if (removedPressed) all?.click();
+  grid.insertBefore(created, next?.closest('.celda-tuya') ?? next ?? null);
 }
 
 /** The index: each card over its community's, and a new card for each community only the till has. */
@@ -193,7 +145,16 @@ function overlayIndex(cards: readonly OverlayCard[], mount: Mount): void {
       }
     }
   }
-  syncFilters(grid, mount);
+  for (const el of grid.querySelectorAll<HTMLElement>('[data-community]')) {
+    for (const [field, key] of [
+      ['name', 'sortName'],
+      ['kind', 'sortKind'],
+      ['places', 'sortPlace'],
+    ] as const) {
+      const value = marked(el, field)[0]?.textContent;
+      if (value) el.dataset[key] = value;
+    }
+  }
   document.dispatchEvent(new CustomEvent('communities:changed'));
 }
 

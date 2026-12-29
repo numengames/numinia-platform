@@ -1,11 +1,8 @@
 ---
 /**
  * «Encuentros» (/calendar/, v3 lane 2): the upcoming encounters of the whole
- * city. The list is the default — one section per month, each row with its
- * day, its name, who holds it, where, how and the countdown; «Mes» swaps it
- * for the month grid. Both views are built; the switch only hides one, so a
- * reader without JavaScript gets the list and never a dead switch (the group
- * stays hidden until the script runs). The feed to subscribe to is the same
+ * city. Cards open first, including without JavaScript. The list by month
+ * and the calendar follow the same toolbar as the cards. The feed is the same
  * register as an .ics file. Days outside a month are empty cells: the faded
  * digits the old grid drew failed AA contrast.
  *
@@ -32,20 +29,16 @@ import { discoverWords } from '../../i18n/discover';
 import { byMonth } from '../../lib/encuentros';
 import { rituals } from '../communities/register';
 import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
-import FilterFold from '../chrome/FilterFold.astro';
 import Icon from '../chrome/Icon.astro';
-import ListBar from '../chrome/ListBar.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
 import ListFigures from '../chrome/ListFigures.astro';
 import { LIST_FIGURES_UI } from '../../i18n/list-figures';
 import Countdown from '../communities/Countdown.astro';
 import RitualsLive from './RitualsLive.astro';
 import EncounterMonths from './EncounterMonths.astro';
 import EncounterGrid from './EncounterGrid.astro';
-import EncounterViews from './EncounterViews.astro';
 import EncounterCalendar from './EncounterCalendar.astro';
-import OwnSwitch from '../chrome/OwnSwitch.astro';
-import { YOU_UI } from '../../i18n/you';
-import { AGENDA_PATH, localeHref } from '../../lib/app-nav';
+import { encounterControls } from './encounter-toolbar';
 
 /** Settled at render (register.ts): never at module scope. */
 const RITUALS = rituals();
@@ -73,8 +66,7 @@ const discover: DiscoverItem[] = (soon.length > 0 ? soon : coming.slice(0, 6)).m
   image: ritual.image ? { src: ritual.image.src, alt: pick(ritual.image.alt, locale) } : undefined,
   seed: ritual.mode ? `${ritual.id}:${ritual.mode}` : ritual.id,
 }));
-const MODES = ['in-person', 'online', 'mixed'] as const;
-const modes = MODES.filter((mode) => coming.some((ritual) => ritual.mode === mode));
+const { toolbar, figures } = encounterControls(locale, coming, 'all');
 const today = new Date();
 const from = firstMonth(coming, {
   year: today.getUTCFullYear(),
@@ -84,7 +76,7 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
 ---
 
 <BaseLayout locale={locale} title={`${t.title} — Numinia`} description={t.lead}>
-  <div class="lista-cab">
+  <div class="lista-cab cab-enc">
     <div class="cabeza">
       <h1 class="display-m">{t.title}</h1>
       <p class="desc">{t.lead}</p>
@@ -94,87 +86,58 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
     </div>
   </div>
 
-  <ListFigures
-    label={LIST_FIGURES_UI[locale].label.replace('{list}', t.title)}
-    metric="encuentros-figure"
-    figures={[
-      { n: coming.length, label: LIST_FIGURES_UI[locale].encounters, press: modes.length > 1 ? '[data-enc-mode=""]' : undefined },
-      ...(modes.length > 1
-        ? modes.map((mode) => ({
-            n: coming.filter((ritual) => ritual.mode === mode).length,
-            label: ui.modes[mode].toLowerCase(),
-            press: `[data-enc-mode="${mode}"]`,
-            reset: '[data-enc-mode=""]',
-          }))
-        : []),
-    ]}
-  />
-
-  <ListBar id="enc-q" label={t.searchLabel} placeholder={t.searchPlaceholder} metric="encuentros-search">
-    <OwnSwitch
-      label={YOU_UI[locale].own.switchLabel}
-      all={{ href: localeHref(locale, '/calendar/'), text: YOU_UI[locale].own.allWorlds }}
-      mine={{ href: localeHref(locale, AGENDA_PATH), text: YOU_UI[locale].own.mineWorlds }}
-      current="all"
-      metric="encuentros-own"
+  {coming.length > 0 && (
+    <ListFigures
+      listId={toolbar.listId}
+      label={LIST_FIGURES_UI[locale].label.replace('{list}', t.title)}
+      metric="encuentros-figure"
+      figures={figures}
     />
-    {
-      modes.length > 1 && (
-        <FilterFold label={t.filterLabel} chosen={t.filterAll} metric="encuentros-filter-open">
-          <button type="button" class="chip" data-enc-mode="" data-label={t.filterAll} aria-pressed="true" data-metric="encuentros-filter">
-            {t.filterAll}
-          </button>
-          {modes.map((mode) => (
-            <button type="button" class="chip" data-enc-mode={mode} data-label={ui.modes[mode]} aria-pressed="false" data-metric="encuentros-filter">
-              {ui.modes[mode]}
-            </button>
-          ))}
-        </FilterFold>
-      )
-    }
-    <EncounterViews label={t.viewsLabel} grid={ui.viewGrid} list={t.viewList} month={t.viewMonth} metric="encuentros" />
-  </ListBar>
+  )}
+  <ListToolbar {...toolbar} metric="encuentros" />
 
   <div class="barra-enc">
-    <span class="fila suscribir">
-      <a class="btn btn-fantasma btn-sm" href="/calendar.ics" data-metric="calendar-subscribe">
-        <Icon name="calendar-plus" size={16} />
-        {ui.subscribeCity}
-      </a>
-      <a
-        class="btn btn-fantasma btn-sm"
-        href="/calendar-live.ics"
-        data-metric="calendar-subscribe-live"
-        title={t.subscribeLiveTitle}
-      >
-        <Icon name="calendar-plus" size={16} />
-        {t.subscribeLive}
-      </a>
-    </span>
+    <a
+      class="btn btn-fantasma btn-sm"
+      href="/calendar-live.ics"
+      data-metric="calendar-subscribe-live"
+      title={t.subscribeAllTitle}
+    >
+      <Icon name="calendar-plus" size={16} />
+      {t.subscribeAll}
+    </a>
+    <details class="opciones-suscribir" data-subscribe-options>
+      <summary data-metric="calendar-subscribe-options">{t.subscribeOptions}</summary>
+      <p>
+        <a href="/calendar.ics" data-metric="calendar-subscribe">{t.subscribeRegister}</a>
+        — {t.subscribeRegisterNote}
+      </p>
+      <p>{t.subscribeCommunityNote}</p>
+    </details>
   </div>
 
   <div data-enc-panel="grid">
-    <EncounterGrid rituals={coming} locale={locale} prefix={prefix} ui={ui} />
+    <EncounterGrid listId={toolbar.listId} rituals={coming} locale={locale} prefix={prefix} ui={ui} />
   </div>
 
   <div data-enc-panel="list" hidden>
-    <EncounterMonths groups={groups} locale={locale} prefix={prefix} ui={ui} metric="encuentros-row" />
+    <EncounterMonths listId={toolbar.listId} groups={groups} locale={locale} prefix={prefix} ui={ui} metric="encuentros-row" />
   </div>
 
   <!-- Under the grid and under the list alike: nothing yet, nothing found, and the till's own. -->
   <div data-enc-panel="grid list">
     {
       groups.length === 0 && (
-        <p class="vacio">
+        <p class="vacio" data-enc-empty>
           <Icon name="hourglass" size={24} />
           <span>{t.empty}</span>
         </p>
       )
     }
-    <p class="vacio" data-enc-none hidden>{t.noneFound}</p>
     <RitualsLive locale={locale} metric="encuentros-row" heading={live} />
   </div>
 
+  <p class="vacio" data-enc-none data-list-empty={toolbar.listId} hidden>{t.noneFound}</p>
   <EncounterCalendar months={months} locale={locale} prefix={prefix} ui={ui} />
 
   <p class="small texto-2 nota">{t.note}</p>
@@ -185,8 +148,8 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
 <script>
   /* The grid learns the till's encounters from the live slot's one read
      (RitualsLive.astro announces its rows): one clone of the template per
-     day the encounter covers, hung on that day's cell, and the month's
-     count brought up to date. A day outside the four months built is
+     day the encounter covers, hung on that day's cell. The shared panel
+     script updates the counts. A day outside the months built is
      simply not there; nothing is written as HTML. */
   interface LiveRow {
     readonly id: string;
@@ -212,7 +175,6 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
     const template = grid?.querySelector<HTMLTemplateElement>('template[data-enc-live-ev]');
     if (!grid || !template) return;
     const prefix = grid.dataset['prefix'] ?? '';
-    const counted = new Set<string>();
     for (const row of rows) {
       for (const day of daysOf(row)) {
         const cell = grid.querySelector<HTMLElement>(`td[data-day="${day}"]`);
@@ -228,15 +190,6 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
         delete link.dataset['encLiveEvLink'];
         cell.append(clone);
       }
-      const startDay = daysOf(row)[0];
-      const monthKey = startDay?.slice(0, 7);
-      const count = grid.querySelector<HTMLElement>(`[data-month-count="${monthKey}"]`);
-      if (!count || counted.has(row.id)) continue;
-      counted.add(row.id);
-      const n = Number(count.dataset['n'] ?? '0') + 1;
-      count.dataset['n'] = String(n);
-      count.textContent =
-        n === 1 ? (grid.dataset['one'] ?? '') : (grid.dataset['many'] ?? '').replace('{n}', String(n));
     }
   }
   document.addEventListener('numinia:rituals-live', (event) => {
@@ -253,6 +206,67 @@ const months = calendarMonths(from, monthsToCover(from, coming, 4), coming, loca
     align-items: center;
     justify-content: flex-end;
     margin: 0 0 var(--s5);
+  }
+  .opciones-suscribir {
+    font-size: var(--t-s, 0.875rem);
+    max-width: 36rem;
+  }
+  .opciones-suscribir summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .opciones-suscribir p {
+    margin: var(--s2) 0 0;
+  }
+  /* On a phone the head gives the list its room (2026-12-12): the «discover» sphere
+     sits beside its name in one short row instead of a 200px disc of its own, so the
+     first card shows without scrolling. Search, filters and views stay where they are.
+     Encuentros only: the other lists keep the shared head. */
+  @media (max-width: 640px) {
+    .cab-enc {
+      gap: var(--s2);
+      margin-bottom: var(--s3);
+    }
+    .cab-enc :global(.lista-cab-lado) {
+      width: 100%;
+      justify-self: stretch;
+    }
+    .cab-enc :global(.descubre) {
+      --bola: 56px;
+      align-items: flex-start;
+    }
+    .cab-enc :global(.descubre-uno) {
+      flex-direction: row;
+      align-items: center;
+      gap: var(--s3);
+      min-height: 56px;
+    }
+    .cab-enc :global(.descubre-bola) {
+      flex: none;
+      margin-bottom: 0;
+    }
+    .cab-enc :global(.descubre-uno strong) {
+      text-align: left;
+      font-size: var(--t-s, 0.875rem);
+    }
+    .cab-enc :global(.cabeza) {
+      padding: var(--s2) 0 0;
+      gap: var(--s2);
+    }
+    .cab-enc :global(.cabeza h1) {
+      font-size: 2.25rem;
+      line-height: 1.1;
+    }
+    .cab-enc :global(.cabeza .desc) {
+      font-size: 1rem;
+    }
+    .barra-enc {
+      margin-bottom: var(--s3);
+      gap: 0 var(--s3);
+      justify-content: space-between;
+    }
   }
   .nota {
     margin: var(--s4) 0 var(--s8);

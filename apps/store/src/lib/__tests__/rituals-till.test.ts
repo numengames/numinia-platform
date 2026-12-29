@@ -15,7 +15,7 @@ import {
   type DeskRitual,
 } from '../accounts';
 import { boundAccounts } from '../accounts-source';
-import type { Community, Ritual } from '../communities';
+import { icsFeed, type Community, type Ritual } from '../communities';
 import {
   RITUAL_NOTE_MAX,
   RITUAL_PROBLEMS,
@@ -168,6 +168,44 @@ describe('a till row as a Ritual', () => {
     const merged = allRituals([file], [row, early, stray], register, NOW);
     expect(merged.map((ritual) => ritual.id)).toEqual([early.id, 'trg26', ID]);
     expect(allRituals([], [], register, NOW)).toEqual([]);
+  });
+
+  it('counts an encounter once when a file and a row share its id, keeping the file', () => {
+    const file = {
+      id: ID,
+      community: 'numen-games',
+      start: '2026-10-22',
+      end: '2026-10-22',
+      allDay: true,
+      status: 'upcoming',
+    } as unknown as Ritual;
+    const merged = allRituals([file, file], [row, row], register, NOW);
+    expect(merged).toEqual([file]);
+    expect(merged[0]).toBe(file);
+    expect(allRituals([file], [row], register, NOW)).toEqual([file]);
+  });
+
+  it('feeds one complete calendar: files and city rows, each UID once, none when both are empty', () => {
+    const file = {
+      id: 'trg26',
+      community: 'numen-games',
+      title: { en: 'File', es: 'Archivo' },
+      where: { en: 'Here', es: 'Aquí' },
+      start: '2026-10-22',
+      end: '2026-10-22',
+      allDay: true,
+      status: 'upcoming',
+    } as unknown as Ritual;
+    const options = { name: 'Numinia', site: 'https://numinia.com', locale: 'en', stamp: NOW };
+    const full = icsFeed(allRituals([file], [row, row], register, NOW), register, options);
+    const uids = full.split('\r\n').filter((line) => line.startsWith('UID:'));
+    expect(uids).toContain('UID:trg26@numinia.com');
+    expect(uids).toContain(`UID:${ID}@numinia.com`);
+    expect(uids.filter((uid) => uid === `UID:${ID}@numinia.com`)).toHaveLength(1);
+    const empty = icsFeed(allRituals([], [], register, NOW), register, options);
+    expect(empty).not.toContain('BEGIN:VEVENT');
+    expect(empty.startsWith('BEGIN:VCALENDAR')).toBe(true);
+    expect(empty.endsWith('END:VCALENDAR\r\n')).toBe(true);
   });
 });
 

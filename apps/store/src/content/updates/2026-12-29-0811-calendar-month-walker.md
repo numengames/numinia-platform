@@ -1,0 +1,1 @@
+- NEW — The month view of Encuentros and Your agenda now shows one month at a time, with previous, next and Today buttons, PageUp/PageDown/Home on the keyboard, and the month said aloud; an empty month says so.

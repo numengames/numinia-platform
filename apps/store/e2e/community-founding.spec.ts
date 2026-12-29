@@ -62,7 +62,7 @@ async function stage(page: Page, cardStatus = 200): Promise<Stand> {
 /** Open the form and give the community its name, up to «who runs it». */
 async function nameIt(page: Page): Promise<void> {
   await page.goto('/lap/admin/communities/');
-  await page.locator('[data-hc-new]').click();
+  await page.locator('[data-metric="house-communities-create"]').click();
   await page.locator('[data-hc-form] input[name="name"]').fill('The Quiet Lodge');
   await page.locator('[data-hc-submit]').click();
   await expect(page.locator('[data-hc-owner]')).toBeVisible();

@@ -175,8 +175,11 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `census-citizens-retry`, `census-citizens-more`, `census-citizen-copy`,
 //   `census-citizen-add` (opens the dialog), `census-citizen-add-org`,
 //   `census-citizen-add-save`, `census-citizen-add-cancel`, and the list's
-//   controls: `census-citizens-filter-open` (opens the filters), `census-citizens-filter`,
-//   `census-citizens-view`, `census-citizens-sort`.
+//   controls: `census-citizens-filter-open` (opens the filters), `census-citizens-filter-close`,
+//   `census-citizens-filter-with`, `census-citizens-filter-without`,
+//   `census-citizens-filter-apply`, `census-citizens-filter-clear`, `census-citizens-filter-remove`,
+//   `census-citizens-order-open`, `census-citizens-order`, `census-citizens-view`,
+//   `census-citizens-sort`.
 // - The panel's «Añadir miembro», for the house: `panel-member-add-suggestion`
 //   (a person picked from the suggestions).
 
@@ -226,6 +229,9 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `home-featured-later` (the next encounter under a world), `home-live-world`
 //   (a row of «Ahora mismo, dentro», the phone), `home-communities`.
 // - «Cómo funciona»: `how-faq` (a question, moved from the front page).
+// - Shared list toolbar (never the query): `<list>-search`, `-own-all`, `-own-mine`,
+//   `-filter-open`, `-filter-close`, `-filter-<id>`, `-filter-apply`, `-filter-clear`,
+//   `-filter-remove`, `-order-open`, `-order`, `-view` and `-create`.
 // - The index of worlds /mundos/: `worlds-filter-<all|people|city|communities>`,
 //   `worlds-card-enter` («Entrar»), `worlds-card-page` («Su página»),
 //   `worlds-card-title`, `worlds-card-community`, `worlds-crumb`; a world's
@@ -430,8 +436,8 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   and, once accepted, `invitation-go` (to the community).
 // - A community an Oracle holds for the time being: its strip also offers «¿Es tu comunidad?
 //   Escríbenos», which keeps `community-claim-open` (a claim that reaches the house).
-// - The communities list's head: `communities-create` («Crear»). It and every «Crear → Una
-//   comunidad» door lead an Oracle to the house's form (`#nueva`), everybody else to «Escríbenos».
+// - The communities toolbar's `communities-create` leads an Oracle to the house's form
+//   (`#nueva`); `communities-request` leads everyone else to the contact form.
 
 // ---- The house's rooms wear the city's list figures (2026-12-09): their data-metric ids ----
 // No new event and no new prop: each travels as `cta_click.metricId`.

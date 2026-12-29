@@ -15,6 +15,7 @@
  */
 import { RANK_DEFINITIONS, type SupportedLocale } from '@numinia/domain';
 import { APP_SHELL_UI } from '../../i18n/app-shell';
+import { HOW_IT_WORKS } from '../../i18n/how-it-works';
 import {
   CREATE_ITEMS,
   PHONE_ITEMS,
@@ -40,6 +41,7 @@ interface Props {
 
 const { locale, basePath } = Astro.props;
 const ui = APP_SHELL_UI[locale];
+const communityDoor = HOW_IT_WORKS[locale];
 const mine = isPersonal(basePath);
 ---
 
@@ -169,7 +171,9 @@ const mine = isPersonal(basePath);
           data-metric={`sheet-create-${item.id}`}
         >
           <Icon name={item.icon} size={22} use />
-          <span>{ui.createItems[item.id].tile}</span>
+          {item.id === 'community' ? (
+            <span data-oracle-copy={communityDoor.createCommunity}>{communityDoor.openTitle}</span>
+          ) : <span>{ui.createItems[item.id].tile}</span>}
         </a>
       ))
     }

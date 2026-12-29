@@ -152,17 +152,17 @@ test.describe('signed in', () => {
     await expect(page.locator('.lista-cuerpo')).toBeVisible();
     await expect(page.locator('.puerta[data-session-out]')).toBeHidden();
     // The same bar as the public list, with the switch on «Tuyas».
-    const bar = page.locator('[data-list-bar]');
+    const bar = page.locator('[data-list-toolbar]');
     await expect(bar.locator('input[type="search"]')).toBeVisible();
     await expect(bar.locator('[data-own-switch] a[aria-current="page"]')).toHaveText('Tuyas');
     await expect(bar.locator('[data-own-switch] a').first()).toHaveAttribute(
       'href',
       '/es/communities/',
     );
-    await expect(bar.locator('[data-view-switch]')).toBeVisible();
+    await expect(bar.locator('[data-layout="list"]')).toBeVisible();
     // Drawn as cards a community of yours keeps no strip (managing and following sit on its own
     // page); drawn as rows the strip closes the row. The strips are read in the rows.
-    await bar.locator('[data-view-switch] [data-view="list"]').click();
+    await bar.locator('[data-layout="list"]').click();
 
     // A community you lead: Numen Games, «La llevas», and the way to its panel.
     const leading = page.locator(cell('admin'));
@@ -212,7 +212,7 @@ test.describe('signed in', () => {
     await page.goto(belongPage());
     const followed = page.locator(cell('follow'));
     await expect(followed).toHaveCount(1);
-    await page.locator('[data-view-switch] [data-view="list"]').click();
+    await page.locator('[data-layout="list"]').click();
     await followed.locator('[data-metric="own-community-unfollow"]').click();
     await expect(followed).toHaveCount(0);
     const after = await page.request.get(`${origin}/api/follow`);
@@ -226,7 +226,7 @@ test.describe('signed in', () => {
     await signIn(context, DORA);
     await page.request.post(`${origin}/api/follow`, { data: { communityId: MERGE, on: true } });
     await page.goto(communitiesPage());
-    const toggle = page.locator('[data-list-bar] [data-own-switch]');
+    const toggle = page.locator('[data-list-toolbar] [data-own-switch]');
     await expect(toggle).toBeVisible();
     await expect(toggle.locator('a[aria-current="page"]')).toHaveText('Todas');
     // The house is not drawn on the city's side; a community you follow leads the list, marked.

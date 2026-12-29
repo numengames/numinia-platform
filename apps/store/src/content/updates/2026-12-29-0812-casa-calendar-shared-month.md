@@ -1,0 +1,1 @@
+- UPD — The home's calendar now draws its month with the same piece as Encuentros, with previous, next and Today, the keys and the month said aloud; birthdays, encounters, care and renewals keep their colours and the counters keep counting from the reader's own day.

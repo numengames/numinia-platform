@@ -1,9 +1,9 @@
 ---
 /**
  * The servers room: the fleet read as it is built — a server, and inside
- * it its worlds. The same bar as every list of the city (ListBar: the
- * search box and the grid-or-list switch). The page is static; everything
- * it shows comes from the session-gated endpoint the worlds room reads,
+ * it its worlds. Both use the shared toolbar; only the fleet also has
+ * charts. The page is static; everything it shows comes from the
+ * session-gated endpoint the worlds room reads,
  * which only an Oracle passes. It reads; what changes a world (stop it,
  * create it, bring it from a zip) stays in the worlds room, a link away.
  */
@@ -11,8 +11,9 @@ import type { SupportedLocale } from '@numinia/domain';
 import { CARD_UI } from '../../../i18n/card';
 import { SERVERS_UI } from '../../../i18n/servers';
 import Icon from '../../chrome/Icon.astro';
-import ListBar from '../../chrome/ListBar.astro';
+import ListToolbar from '../../chrome/ListToolbar.astro';
 import ListFigures from '../../chrome/ListFigures.astro';
+import { COMMUNITIES_UI } from '../../../i18n/communities';
 import { LIST_FIGURES_UI } from '../../../i18n/list-figures';
 import LapShell from '../LapShell.astro';
 import '../../../styles/communities.css';
@@ -24,7 +25,34 @@ interface Props {
 
 const { locale } = Astro.props;
 const w = SERVERS_UI[locale];
-const words = { ...w, kindServer: CARD_UI[locale].server, kindWorld: CARD_UI[locale].world };
+// The same static route serves the fleet and, with ?s=, one machine's worlds.
+// Each table head and its available menu orders share these columns.
+const state = { key: 'state', label: w.colState, numeric: true };
+const people = { key: 'people', label: w.people, numeric: true };
+const serverColumns = [
+  { key: 'id', label: w.colServer, alphabetical: true },
+  state,
+  { key: 'running', label: w.running, numeric: true },
+  people,
+  { key: 'disk', label: w.disk, numeric: true },
+  { key: 'provider', label: w.provider },
+  { key: 'model', label: w.model },
+  { key: 'cost', label: w.cost, numeric: true },
+];
+const worldColumns = [
+  { key: 'world', label: w.colWorld, alphabetical: true },
+  state,
+  people,
+  { key: 'address', label: w.colAddress },
+];
+const columns = [...new Map([...serverColumns, ...worldColumns].map((column) => [column.key, column])).values()];
+const words = {
+  ...w,
+  kindServer: CARD_UI[locale].server,
+  kindWorld: CARD_UI[locale].world,
+  serverColumns,
+  worldColumns,
+};
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 ---
@@ -53,27 +81,20 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
         ]}
       />
     </div>
-    <ListBar label={w.searchLabel} placeholder={w.searchPlaceholder} metric="servers-search">
-      <div class="vista" role="group" aria-label={w.viewLabel} data-view-switch>
-        <button type="button" aria-pressed="true" data-view="grid" data-metric="servers-view">
-          <Icon name="squares-four" size={16} />
-          {w.viewGrid}
-        </button>
-        <button type="button" aria-pressed="false" data-view="list" data-metric="servers-view">
-          <Icon name="list" size={16} />
-          {w.viewList}
-        </button>
-        <button type="button" aria-pressed="false" data-view="chart" data-metric="servers-view">
-          <Icon name="chart-bar" size={16} />
-          {w.viewChart}
-        </button>
-      </div>
-    </ListBar>
+    <ListToolbar
+      listId="servers"
+      locale={locale}
+      metric="servers"
+      search={{ id: 'q', label: COMMUNITIES_UI[locale].search, placeholder: w.searchPlaceholder, selector: '.nombre, .dato' }}
+      columns={columns}
+      groups={[]}
+      extraView={{ key: 'chart', label: w.viewChart }}
+    />
     <p class="small texto-2" data-servers-note aria-live="polite">{w.reading}</p>
     <div class="rejilla" id="servers" data-view="grid"></div>
     <div class="srv-tabla"><table data-servers-table></table></div>
     <p class="small texto-2 srv-carga">{w.loadNote}</p>
-    <p class="small texto-2" data-servers-none hidden>{w.none}</p>
+    <p class="small texto-2" data-servers-none data-list-empty="servers" hidden>{w.none}</p>
   </div>
   <script is:inline type="application/json" data-servers-words set:html={json(words)} />
   <template data-srv-icon="planet"><Icon name="planet" size={14} /></template>
@@ -92,7 +113,7 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
   }
   /* Until the room knows who is asking, and for whoever may not be here: the note alone. */
   [data-servers-room]:not([data-state='ready'])
-    :global(:is([data-list-bar], #servers, .srv-tabla, .srv-carga)) {
+    :global(:is([data-list-toolbar], #servers, .srv-tabla, .srv-carga)) {
     display: none;
   }
   .srv-volver {
@@ -206,6 +227,7 @@ const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
     display: none;
     overflow-x: auto;
   }
+  :global(#servers > [hidden]),
   :global(#servers[data-view='list']) {
     display: none;
   }

@@ -1,20 +1,21 @@
 ---
 /** «Crear» (local trial, Spanish only): the cover of the «+» place — three doors, each to a page that exists. */
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { HOW_IT_WORKS } from '../../../i18n/how-it-works';
 import { localeHref } from '../../../lib/app-nav';
 import { placeOf } from '../../../lib/place-menu';
 
 const doors = placeOf('es', '/crear/').items.slice(1);
+const communityDoor = HOW_IT_WORKS.es;
 const lines: Record<string, string> = {
-  community: 'Para tu asociación, tu grupo o tu empresa. Hoy la abre la casa contigo.',
   encounter: 'Qué, cuándo y dónde. Sale en el calendario de la ciudad.',
   world: 'Un espacio 3D nuevo a partir de una plantilla. Hoy solo la casa.',
 };
 ---
 
-<BaseLayout locale="es" title="Crear — Numinia" description="Abre una comunidad, convoca un encuentro o abre un mundo.">
+<BaseLayout locale="es" title="Crear — Numinia" description="Solicita una sede, convoca un encuentro o abre un mundo.">
   <h1 class="display-m">Crear</h1>
-  <p class="lead">Elige qué quieres crear.</p>
+  <p class="lead">¿Qué quieres hacer?</p>
   <ul class="puertas">
     {
       doors.map((door) => (
@@ -24,8 +25,17 @@ const lines: Record<string, string> = {
             data-oracle-href={door.oraclePath === undefined ? undefined : localeHref('es', door.oraclePath)}
             data-metric={`create-${door.id}`}
           >
-            <strong>{door.label}</strong>
-            <span>{lines[door.id]}</span>
+            {door.id === 'community' ? (
+              <>
+                <strong data-oracle-copy={communityDoor.createCommunity}>{communityDoor.openTitle}</strong>
+                <span data-oracle-copy={communityDoor.createCommunityHelp}>La solicitud se hace por correo. {communityDoor.requestNext}</span>
+              </>
+            ) : (
+              <>
+                <strong>{door.label}</strong>
+                <span>{lines[door.id]}</span>
+              </>
+            )}
           </a>
         </li>
       ))

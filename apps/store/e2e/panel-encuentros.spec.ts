@@ -50,32 +50,30 @@ async function signedIn(page: Page): Promise<void> {
 }
 
 /**
- * What the panel lists for a community, read from the page: the rows with the state each one
- * wears («Próximos» or «Ya celebrados»), in the order they are drawn, and the figure of the
- * list's count line («N de M»). The list is the city's own (a bar with a filter, a grid and a
- * table, redrawn on the local line 2026-12-03). Which encounter is upcoming and which held moves
- * with the clock (the build settles an upcoming one whose end passed), so the specs compare the
- * page with itself and with the community's own calendar, never with a hand-kept list of ids.
+ * Read each state facet's label and count independently of its card rows.
+ * Which encounter is upcoming and which held moves with the clock (the build
+ * settles an upcoming one whose end passed), so the specs compare the page
+ * with itself and with the community's own calendar, never with a hand-kept
+ * list of ids.
  */
-async function lists(
-  page: Page,
-  id: string,
-): Promise<{ upcoming: string[]; held: string[]; shown: number; of: number }> {
+interface Facet {
+  readonly heading: string;
+  readonly count: number;
+  readonly ids: readonly string[];
+}
+async function lists(page: Page, id: string): Promise<{ upcoming: Facet; held: Facet }> {
   return page.locator(`[data-gatherings="${id}"]`).evaluate((section) => {
-    const rows = Array.from(section.querySelectorAll('li[data-gathering]'));
-    const pick = (when: string): string[] =>
-      rows
-        .filter((row) => row.querySelector(`[data-gathering-when="${when}"]`) !== null)
-        .map((row) => row.getAttribute('data-gathering') ?? '');
-    const numbers = (section.querySelector('[data-gatherings-count]')?.textContent ?? '').match(
-      /\d+/g,
-    );
-    return {
-      upcoming: pick('upcoming'),
-      held: pick('held'),
-      shown: Number(numbers?.[0]),
-      of: Number(numbers?.[1]),
+    const facet = (state: string) => {
+      const label = section.querySelector(`label:has(input[value="${state}"])`)!;
+      const count = Number(label.querySelector('[data-count]')!.textContent);
+      const heading = label.textContent!.replace(/\d+$/, '').trim();
+      const ids = Array.from(
+        section.querySelectorAll(`[data-gathering]:has([data-gathering-when="${state}"])`),
+        (row) => row.getAttribute('data-gathering')!,
+      );
+      return { heading, count, ids };
     };
+    return { upcoming: facet('upcoming'), held: facet('held') };
   });
 }
 
@@ -149,33 +147,42 @@ test.describe('the panel’s «Encuentros»', () => {
       'href',
       '/communities/numen-games/calendar.ics',
     );
-    const { upcoming, held, shown, of } = await lists(page, 'numen-games');
-    // The count line is the rows drawn: «N de M», all of them with no filter.
-    expect(shown).toBe(upcoming.length + held.length);
-    expect(of).toBe(shown);
-    // Each encounter is in exactly one state; the anniversary is over for good.
-    expect(upcoming).not.toContain(ANNIVERSARY);
-    expect(held).toContain(ANNIVERSARY);
-    expect(new Set([...upcoming, ...held]).size).toBe(upcoming.length + held.length);
-    // The filter narrows to one state, and «Todas» brings the rest back.
+    const { upcoming, held } = await lists(page, 'numen-games');
+    expect(upcoming.heading).toBe('Próximos');
+    expect(held.heading).toBe('Ya celebrados');
+    expect(upcoming.count).toBe(upcoming.ids.length);
+    expect(held.count).toBe(held.ids.length);
+    // Each encounter is in exactly one list; the anniversary is over for good.
+    expect(upcoming.ids).not.toContain(ANNIVERSARY);
+    expect(held.ids).toContain(ANNIVERSARY);
+    expect(new Set([...upcoming.ids, ...held.ids]).size).toBe(
+      upcoming.ids.length + held.ids.length,
+    );
+    // The count line is the rows drawn, and the filter narrows them to one state.
+    const total = upcoming.count + held.count;
+    await expect(list.locator('[data-recount]')).toHaveText(`${total} de ${total}`);
     await list.locator('[data-metric="panel-gatherings-filter-open"]').click();
-    await list.locator('[data-when="held"]').click();
+    await list.locator('.lt-filters input[value="held"]').check();
     await expect(list.locator('[data-gathering-when="upcoming"]')).toHaveCount(0);
-    await expect(list.locator(`[data-gathering="${ANNIVERSARY}"]`)).toHaveCount(1);
-    await list.locator('[data-when=""]').click();
+    await expect(list.locator('[data-gathering-when="held"]')).toHaveCount(held.count);
+    await list.locator('.lt-filters input[value="held"]').uncheck();
+    await expect(list.locator('[data-gathering]')).toHaveCount(total);
+    await page.keyboard.press('Escape');
+    await expect(list.locator('.lt-filters')).toBeHidden();
     const anniversary = list.locator(`[data-gathering="${ANNIVERSARY}"]`);
     await expect(anniversary.locator('a')).toHaveAttribute('href', `/es/rituals/${ANNIVERSARY}/`);
     await expect(anniversary).toContainText('El Aniversario de Numinia');
     await expect(anniversary).toContainText('2026');
     // Upcoming nearest first, by the community's own calendar.
     const days = await starts(page, 'numen-games');
-    const dayList = upcoming.map((id) => days.get(id) ?? '');
+    const dayList = upcoming.ids.map((id) => days.get(id) ?? '');
     expect(dayList.every((day) => day !== '')).toBe(true);
     expect(dayList).toEqual([...dayList].sort());
     // An empty list says so, not an empty box.
-    await expect(list.locator('[data-gatherings-empty]')).toHaveCount(
-      upcoming.length + held.length === 0 ? 1 : 0,
-    );
+    await expect(list.locator('[data-gatherings-empty]')).toHaveCount(0);
+    await list.getByRole('searchbox').fill('zz-no-match');
+    await expect(list.locator('[data-gatherings-empty]')).toBeVisible();
+    await list.locator('[data-clear]').click();
     await shot(page, 'panel-encuentros-desktop');
   });
 
@@ -185,11 +192,11 @@ test.describe('the panel’s «Encuentros»', () => {
     await signedIn(page);
     await open(page, `/es/panel/encuentros/?org=${COMMIT.id}`);
     const list = page.locator('[data-gatherings="commit-conf"]');
-    // Two encounters, both held (the 2025 one the register keeps too); the list says «2 de 2», and
-    // none is upcoming.
-    await expect(list.locator('[data-gatherings-count]')).toHaveText('2 de 2');
-    await expect(list.locator('[data-gathering-when="upcoming"]')).toHaveCount(0);
-    await expect(list.locator('[data-gathering-when="held"]')).toHaveCount(2);
+    const { upcoming, held } = await lists(page, 'commit-conf');
+    expect(upcoming.count).toBe(0);
+    // Two encounters, both held (the 2025 one the register keeps too).
+    expect(held.count).toBe(2);
+    expect(held.ids).toHaveLength(2);
     await expect(list.locator('[data-gathering="commit-conf-2026"] a')).toHaveAttribute(
       'href',
       '/es/rituals/commit-conf-2026/',
@@ -207,20 +214,18 @@ test.describe('the panel’s «Encuentros»', () => {
 
   for (const [prefix, title, upcoming] of [
     ['', 'Gatherings', 'Coming'],
-    // The list's bar words are Spanish and English only (i18n/list-head.ts): the others read English.
-    ['/ja', '集まり', 'Coming'],
-    ['/ko', '모임', 'Coming'],
-    ['/pt-br', 'Encontros', 'Coming'],
+    ['/ja', '集まり', 'これから'],
+    ['/ko', '모임', '다가오는 모임'],
+    ['/pt-br', 'Encontros', 'Próximos'],
   ] as const) {
     test(`speaks ${prefix || '/en'}`, async ({ page }) => {
       await signedIn(page);
       await open(page, `${prefix}/panel/encuentros/?org=${GAMES.id}`);
       await expect(page.locator('h1')).toHaveText(title);
-      const { upcoming: coming, held, shown } = await lists(page, 'numen-games');
-      expect(shown).toBe(coming.length + held.length);
+      const { upcoming: coming } = await lists(page, 'numen-games');
       // The filter's «coming» option speaks the language.
-      await page.locator('[data-metric="panel-gatherings-filter-open"]').click();
-      await expect(page.locator('[data-when="upcoming"]')).toHaveText(upcoming);
+      expect(coming.heading).toBe(upcoming);
+      expect(coming.count).toBe(coming.ids.length);
       await expect(page.locator(`[data-gathering="${ANNIVERSARY}"] a`)).toHaveAttribute(
         'href',
         `${prefix}/rituals/${ANNIVERSARY}/`,

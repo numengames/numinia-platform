@@ -1,0 +1,1 @@
+- UPD — Community, encounter, agenda, house, administration and panel lists now share one search, filter, sort and view toolbar. Links retain your choices.

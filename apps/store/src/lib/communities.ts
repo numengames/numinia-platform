@@ -1026,10 +1026,20 @@ export function followEntries(
 // ---------------------------------------------------------------------------
 // The calendar: months in a grid, Monday first, each day with its rituals.
 
+/** Something other than a ritual hanging on a day (a home's birthday, care, renewal). */
+export interface CalendarMark {
+  readonly tipo: 'cumple' | 'encuentro' | 'cuidado' | 'renovacion';
+  readonly titulo: string;
+  readonly linea: string;
+  readonly href?: string;
+}
+
 export interface CalendarCell {
   readonly day: number;
   readonly inMonth: boolean;
   readonly rituals: readonly Ritual[];
+  /** The home's calendar hangs these; the city's rituals leave it out. */
+  readonly marks?: readonly CalendarMark[];
 }
 
 export interface CalendarMonth {

@@ -9,25 +9,18 @@
  * says so instead of drawing an empty list.
  */
 
-import { useState } from 'react';
 import type { SupportedLocale } from '@numinia/domain';
 import type { ListHeadWords } from '../../i18n/list-head';
-import { inOrder, type OrderValue } from '../../lib/list-order';
+
 import type { PanelGatheringsMessages } from '../../i18n/panel-gatherings';
 import type { PanelMessages } from '../../i18n/panel';
 import type { GatheringRow, Gatherings, GatheringsMap } from '../../lib/panel-encounters';
 import { PanelFrame } from './PanelFrame';
 import { PanelGlyph } from './PanelGlyph';
-import {
-  FilterOption,
-  PanelListBar,
-  SortHeads,
-  type ListLayout,
-  type ListSort,
-} from './PanelListBar';
+import { ListToolbar, SortHeads, useListToolbar } from '../chrome/ListToolbar';
 
 type When = 'upcoming' | 'held';
-type SortKey = 'encounter' | 'date' | 'place' | 'state';
+
 /** A row with what the list asks of it: whether it is to come, and its place in time (earliest 0). */
 interface Placed {
   readonly row: GatheringRow;
@@ -36,18 +29,17 @@ interface Placed {
 }
 
 function Lists({
+  locale,
   entry,
   ui,
   list,
 }: {
+  readonly locale: SupportedLocale;
   readonly entry: Gatherings | null;
   readonly ui: PanelGatheringsMessages;
   readonly list: ListHeadWords;
 }) {
-  const [query, setQuery] = useState('');
-  const [layout, setLayout] = useState<ListLayout>('grid');
-  const [only, setOnly] = useState<When | ''>('');
-  const [sort, setSort] = useState<ListSort<SortKey> | null>(null);
+  const configure = useListToolbar();
 
   if (entry === null) {
     return (
@@ -63,81 +55,45 @@ function Lists({
     ...entry.upcoming.map((row, i) => ({ row, when: 'upcoming' as const, at: held + i })),
     ...entry.held.map((row, i) => ({ row, when: 'held' as const, at: held - 1 - i })),
   ];
-  const wanted = query.trim().toLowerCase();
-  const kept = all.filter(
-    ({ row, when }) =>
-      (only === '' || when === only) &&
-      (wanted === '' || `${row.title} ${row.where}`.toLowerCase().includes(wanted)),
-  );
-  const valueOf = (placed: Placed, key: SortKey): OrderValue =>
-    key === 'encounter'
-      ? placed.row.title.toLowerCase()
-      : key === 'date'
-        ? placed.at
-        : key === 'place'
-          ? placed.row.where.toLowerCase()
-          : placed.when === 'upcoming'
-            ? 0
-            : 1;
-  const shown =
-    sort === null ? kept : inOrder(kept, (placed) => valueOf(placed, sort.key), sort.down);
-  const state = (when: When): string => (when === 'upcoming' ? list.upcoming : list.held);
+  const model = configure({
+    items: all,
+    describe: ({ row, when }) => ({ text: `${row.title} ${row.where}`, filters: [when] }),
+    groups: [
+      {
+        label: list.state,
+        options: [
+          { id: 'upcoming', label: ui.upcoming },
+          { id: 'held', label: ui.held },
+        ],
+      },
+    ],
+    columns: [
+      {
+        key: 'encounter',
+        label: list.encounter,
+        alphabetical: true,
+        value: ({ row }) => row.title,
+      },
+      { key: 'date', label: list.date, numeric: true, value: ({ at }) => at },
+      { key: 'place', label: list.place, value: ({ row }) => row.where },
+      { key: 'state', label: list.state, value: ({ when }) => (when === 'upcoming' ? 0 : 1) },
+    ],
+  });
+  const { shown, view: layout } = model;
+  const state = (when: When): string => (when === 'upcoming' ? ui.upcoming : ui.held);
   const metricOf = (when: When): string =>
     when === 'upcoming' ? 'panel-gatherings-upcoming' : 'panel-gatherings-held';
 
   return (
     <section className="encuentros gente-lista" data-gatherings={entry.community.id}>
-      <PanelListBar
-        id="encuentros"
+      <ListToolbar
+        model={model}
+        locale={locale}
+        listId="encuentros"
         list={list}
-        searchLabel={list.searchEncounters}
-        query={query}
-        onQuery={setQuery}
-        narrowed={only === '' ? 0 : 1}
-        layout={layout}
-        onLayout={setLayout}
+        search={{ id: 'encuentros-buscar', label: list.searchEncounters }}
         metric="panel-gatherings"
-        filter={
-          <>
-            <FilterOption
-              on={only === ''}
-              onPick={() => setOnly('')}
-              metric="panel-gatherings"
-              data-when=""
-            >
-              {list.filterAll}
-            </FilterOption>
-            <FilterOption
-              on={only === 'upcoming'}
-              onPick={() => setOnly('upcoming')}
-              metric="panel-gatherings"
-              data-when="upcoming"
-            >
-              {list.upcoming}
-            </FilterOption>
-            <FilterOption
-              on={only === 'held'}
-              onPick={() => setOnly('held')}
-              metric="panel-gatherings"
-              data-when="held"
-            >
-              {list.held}
-            </FilterOption>
-          </>
-        }
-        action={
-          <a
-            className="btn btn-fantasma"
-            href={entry.community.calendar}
-            data-metric="panel-gatherings-subscribe"
-          >
-            {ui.subscribe}
-          </a>
-        }
       />
-      <p className="lista-cuenta" data-gatherings-count aria-live="polite">
-        {list.countOf.replace('{n}', String(shown.length)).replace('{m}', String(all.length))}
-      </p>
       {all.length === 0 && (
         <p className="saldo-nota" data-gatherings-empty>
           {ui.noUpcoming}
@@ -149,7 +105,7 @@ function Lists({
         </p>
       )}
       {layout === 'grid' && shown.length > 0 && (
-        <ul className="encuentros-lista">
+        <ul className="encuentros-lista" id="encuentros" data-view={layout}>
           {shown.map(({ row, when }) => (
             <li key={row.id} className="tarjeta encuentros-fila" data-gathering={row.id}>
               <span className="sedes-icono" aria-hidden="true">
@@ -175,21 +131,10 @@ function Lists({
           <table>
             <thead>
               <tr>
-                <SortHeads
-                  columns={[
-                    ['encounter', list.encounter],
-                    ['date', list.date],
-                    ['place', list.place],
-                    ['state', list.state],
-                  ]}
-                  sort={sort}
-                  onSort={setSort}
-                  list={list}
-                  metric="panel-gatherings"
-                />
+                <SortHeads model={model} list={list} metric="panel-gatherings" />
               </tr>
             </thead>
-            <tbody>
+            <tbody id="encuentros" data-view={layout}>
               {shown.map(({ row, when }) => (
                 <tr key={row.id} data-gathering={row.id}>
                   <td>
@@ -213,6 +158,13 @@ function Lists({
         </div>
       )}
       <p className="saldo-nota">
+        <a
+          className="btn btn-fantasma"
+          href={entry.community.calendar}
+          data-metric="panel-gatherings-subscribe"
+        >
+          {ui.subscribe}
+        </a>{' '}
         {ui.publishNote}{' '}
         <a href={entry.community.href} data-metric="panel-gatherings-community">
           {ui.itsPage}
@@ -248,7 +200,15 @@ export function PanelEncuentros({
       signIn={signIn}
       saldoHref={saldoHref}
     >
-      {(team) => <Lists key={team.id} entry={gatherings[team.id] ?? null} ui={ui} list={list} />}
+      {(team) => (
+        <Lists
+          key={team.id}
+          locale={locale}
+          entry={gatherings[team.id] ?? null}
+          ui={ui}
+          list={list}
+        />
+      )}
     </PanelFrame>
   );
 }

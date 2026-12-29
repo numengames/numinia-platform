@@ -12,7 +12,7 @@ import type { ListHeadWords } from '../../i18n/list-head';
 import type { VenuesMessages } from '../../i18n/mundos';
 import type { PanelMessages } from '../../i18n/panel';
 import { fill, readRoles } from '../../lib/accounts';
-import { inOrder } from '../../lib/list-order';
+
 import {
   enterWorldInNewTab,
   loadOrgWorlds,
@@ -24,7 +24,7 @@ import { enterCount, enterersOf } from '../../lib/world-people';
 import { LunaEspera } from '../chrome/LunaEspera';
 import { PanelFrame } from './PanelFrame';
 import { PanelGlyph } from './PanelGlyph';
-import { PanelListBar, SortHeads, type ListLayout, type ListSort } from './PanelListBar';
+import { ListToolbar, SortHeads, useListToolbar } from '../chrome/ListToolbar';
 
 type Read = { readonly at: 'loading' } | Sheet<Venue>;
 
@@ -39,9 +39,7 @@ function Venues({
   readonly words: VenuesMessages;
   readonly list: ListHeadWords;
 }) {
-  const [query, setQuery] = useState('');
-  const [layout, setLayout] = useState<ListLayout>('grid');
-  const [sort, setSort] = useState<ListSort<'world'> | null>(null);
+  const configure = useListToolbar();
   const [read, setRead] = useState<Read>({ at: 'loading' });
   const [failed, setFailed] = useState(false);
   // How many people of the organization may enter: what its roles say, or nothing when the till does not.
@@ -81,14 +79,14 @@ function Venues({
     if (address === null) setFailed(true);
   }, []);
 
-  /** The worlds the search keeps, in the head's order. */
-  const shown = <T extends { readonly name: string }>(items: readonly T[]): readonly T[] => {
-    const wanted = query.trim().toLowerCase();
-    const kept = items.filter(
-      (world) => wanted === '' || world.name.toLowerCase().includes(wanted),
-    );
-    return sort === null ? kept : inOrder(kept, (world) => world.name.toLowerCase(), sort.down);
-  };
+  const model = configure({
+    items: read.at === 'ready' ? read.items : [],
+    describe: (world) => ({ text: world.name, filters: [] }),
+    columns: [
+      { key: 'world', label: list.world, alphabetical: true, value: (world) => world.name },
+    ],
+  });
+  const { shown, view: layout } = model;
 
   return (
     <section className="sedes gente-lista" data-venues data-state={read.at}>
@@ -125,46 +123,33 @@ function Venues({
       )}
       {read.at === 'ready' && read.items.length > 0 && (
         <>
-          <PanelListBar
-            id="sedes"
+          <ListToolbar
+            model={model}
+            locale={locale}
+            listId="sedes"
             list={list}
-            searchLabel={list.searchWorlds}
-            query={query}
-            onQuery={setQuery}
-            layout={layout}
-            onLayout={setLayout}
+            search={{ id: 'sedes-buscar', label: list.searchWorlds }}
             metric="panel-venues"
           />
-          <p className="lista-cuenta" data-venues-count aria-live="polite">
-            {list.countOf
-              .replace('{n}', String(shown(read.items).length))
-              .replace('{m}', String(read.items.length))}
-          </p>
-          {shown(read.items).length === 0 && (
+          {shown.length === 0 && (
             <p className="saldo-nota" data-venues-none>
               {list.noneFound}
             </p>
           )}
-          {layout === 'list' && shown(read.items).length > 0 && (
+          {layout === 'list' && shown.length > 0 && (
             <div className="gente-tabla" role="region" aria-label={list.label} tabIndex={0}>
               <table>
                 <thead>
                   <tr>
-                    <SortHeads
-                      columns={[['world', list.world]]}
-                      sort={sort}
-                      onSort={setSort}
-                      list={list}
-                      metric="panel-venues"
-                    />
+                    <SortHeads model={model} list={list} metric="panel-venues" />
                     <th scope="col">{list.mayEnter}</th>
                     <th scope="col">
                       <span className="sr-only">{words.enter}</span>
                     </th>
                   </tr>
                 </thead>
-                <tbody>
-                  {shown(read.items).map((world) => (
+                <tbody id="sedes" data-view={layout}>
+                  {shown.map((world) => (
                     <tr key={world.worldId} data-venue={world.worldId}>
                       <td>
                         <a
@@ -198,8 +183,8 @@ function Venues({
             </div>
           )}
           {layout === 'grid' && (
-            <ul className="sedes-lista">
-              {shown(read.items).map((world) => (
+            <ul className="sedes-lista" id="sedes" data-view={layout}>
+              {shown.map((world) => (
                 <li key={world.worldId} className="tarjeta sedes-ficha" data-venue={world.worldId}>
                   {/* Its picture, the one its card wears in /mundos/; the glyph when it has none (MIS-265). */}
                   <a

@@ -942,10 +942,10 @@ Then(
       );
       assert.ok(html.includes('data-metric="ritual-rsvp-sign-in"'), `${id} lacks the door`);
       assert.ok(
-        /class="btn btn-fantasma" href="\/rituals\/[^"]+\.ics" data-metric="ritual-add-calendar"[^<]*(<[^>]*>[^<]*)*?Añadir a mi calendario<\/a>/.test(
+        /class="btn btn-fantasma" href="\/rituals\/[^"]+\.ics" data-metric="ritual-add-calendar"[^<]*(<[^>]*>[^<]*)*?Solo este encuentro en mi calendario<\/a>/.test(
           html,
         ),
-        `${id} lacks «Añadir a mi calendario» as a ghost button`,
+        `${id} lacks «Solo este encuentro en mi calendario» as a ghost button`,
       );
       assert.ok(html.includes(`data-rsvp-count="${id}" hidden`), `${id} paints a count at build`);
       assert.ok(html.includes('data-metric="ritual-your-agenda"'), `${id} lacks «Tu agenda»`);

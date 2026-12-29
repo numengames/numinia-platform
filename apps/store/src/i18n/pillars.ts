@@ -29,7 +29,7 @@ export const LAP_MESSAGES: Readonly<Record<SupportedLocale, LapMessages>> = {
     statusTitle: 'Estado',
     statusBody:
       'La entrada al LAP requiere ciudadanía. La identidad soberana (Web2 → Web3) está en construcción: cuando se abra, empezarás como Nómada y cruzarás la Sesión Cero para hacerte Ciudadano.',
-    updatesNote: 'Mientras tanto, puedes seguir el progreso de la plataforma en Updates.',
+    updatesNote: 'Mientras tanto, puedes seguir el progreso de la plataforma en Novedades.',
   },
   en: {
     lapTitle: 'LAP',

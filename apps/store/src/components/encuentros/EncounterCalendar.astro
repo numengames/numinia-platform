@@ -5,8 +5,20 @@
  * so both lists wear the same three views. The `<template>` lets the city's
  * page hang the till's live encounters on their days (EncuentrosPage's
  * script); the agenda builds them all at render.
+ *
+ * The walker (2026-12-12): one month at a time, with previous, next and Today,
+ * PageUp/PageDown/Home on the keyboard, and the month said aloud. Every month
+ * is built; the script only hides the others, so a reader without JavaScript
+ * still sees them all and the live encounters hang on any month, shown or not.
+ *
+ * The home's calendar (2026-12-12) wears the same piece: `standalone` shows it
+ * without the views' switch and without the city's live template, `local` reads
+ * today from the reader's own clock, and the cells carry `marks` (birthdays,
+ * care, renewals) instead of rituals. The two never share data: each page hands
+ * over its own months.
  */
 import type { SupportedLocale } from '@numinia/domain';
+import Icon from '../chrome/Icon.astro';
 import { fill, type CommunitiesMessages } from '../../i18n/communities';
 import { pick, type CalendarMonth } from '../../lib/communities';
 
@@ -15,9 +27,13 @@ interface Props {
   locale: SupportedLocale;
   prefix: string;
   ui: CommunitiesMessages;
+  /** Shown from the start, outside the Encuentros views (the home's calendar). */
+  standalone?: boolean;
+  /** Today is the reader's own day, not UTC's. */
+  local?: boolean;
 }
 
-const { months, locale, prefix, ui } = Astro.props;
+const { months, locale, prefix, ui, standalone = false, local = false } = Astro.props;
 ---
 
 <div
@@ -27,14 +43,29 @@ const { months, locale, prefix, ui } = Astro.props;
   data-prefix={prefix}
   data-one={ui.ritualOne}
   data-many={ui.ritualMany}
-  hidden
+  data-local={local ? '' : undefined}
+  hidden={!standalone}
 >
-  <template data-enc-live-ev>
-    <a class="ev" data-metric="calendar-ritual" data-enc-live-ev-link></a>
-  </template>
+  {
+    !standalone && (
+      <template data-enc-live-ev>
+        <a class="ev" data-metric="calendar-ritual" data-enc-live-ev-link />
+      </template>
+    )
+  }
+  <div class="mes-paso" role="group" aria-label={ui.monthNav.label} data-cal-nav hidden>
+    <button type="button" class="paso" data-cal-prev aria-label={ui.monthNav.prev} data-metric="calendar-month-prev">
+      <Icon name="caret-left" size={16} />
+    </button>
+    <button type="button" class="hoy" data-cal-today data-metric="calendar-month-today">{ui.monthNav.today}</button>
+    <button type="button" class="paso siguiente" data-cal-next aria-label={ui.monthNav.next} data-metric="calendar-month-next">
+      <Icon name="caret-left" size={16} />
+    </button>
+  </div>
+  <p class="visually-hidden" role="status" aria-live="polite" data-cal-status></p>
   {
     months.map((month) => (
-      <section class="tarjeta mes">
+      <section class="tarjeta mes" data-cal-month={`${month.year}-${String(month.month).padStart(2, '0')}`}>
         <h2>
           {month.label}
           <span data-month-count={`${month.year}-${String(month.month).padStart(2, '0')}`} data-n={month.count}>
@@ -67,21 +98,115 @@ const { months, locale, prefix, ui } = Astro.props;
                         class:list={['ev', ritual.city ? 'ciudad' : (ritual.mode ?? 'tba')]}
                         href={`${prefix}/rituals/${ritual.id}/`}
                         title={pick(ritual.title, locale)}
+                        data-enc-event={ritual.id}
                         data-metric="calendar-ritual"
                       >
                         {pick(ritual.title, locale)}
                       </a>
                     ))}
+                    {(cell.marks ?? []).map((mark) => {
+                      const Tag = mark.href ? 'a' : 'span';
+                      return (
+                        <Tag
+                          class="ev marca"
+                          data-tipo={mark.tipo}
+                          href={mark.href}
+                          title={`${mark.titulo}${mark.linea ? ` — ${mark.linea}` : ''}`}
+                        >
+                          {mark.titulo}
+                        </Tag>
+                      );
+                    })}
                   </td>
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
+        <p class="vacio small texto-2" data-cal-empty hidden={month.count > 0}>
+          {ui.monthNav.empty}
+        </p>
       </section>
     ))
   }
 </div>
+
+<script>
+  import { monthFromSearch, withChoice } from '../../lib/view-state';
+  /* The walker: which month shows, the three buttons, the keys, the voice. */
+  const panel = document.querySelector<HTMLElement>('[data-enc-grid]');
+  const nav = panel?.querySelector<HTMLElement>('[data-cal-nav]');
+  if (panel && nav) {
+    const sections = Array.from(panel.querySelectorAll<HTMLElement>('section[data-cal-month]'));
+    const status = panel.querySelector<HTMLElement>('[data-cal-status]');
+    const prev = nav.querySelector<HTMLElement>('[data-cal-prev]');
+    const next = nav.querySelector<HTMLElement>('[data-cal-next]');
+    const todayButton = nav.querySelector<HTMLElement>('[data-cal-today]');
+    const now = new Date();
+    // The city reads UTC; the home reads the reader's own day.
+    const day = (d: Date): string =>
+      panel.hasAttribute('data-local')
+        ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+        : d.toISOString().slice(0, 10);
+    const todayDay = day(now);
+    const todayKey = todayDay.slice(0, 7);
+    const keys = sections.map((section) => section.dataset['calMonth'] ?? '');
+    const todayIndex = keys.indexOf(todayKey);
+    let index = todayIndex >= 0 ? todayIndex : 0;
+
+    const disable = (button: HTMLElement | null, off: boolean): void => {
+      button?.setAttribute('aria-disabled', String(off));
+    };
+    const remember = (): void => {
+      // The month goes in the address (nothing personal): reload and back keep it.
+      const search = withChoice(location.search, { month: keys[index] }, todayKey);
+      history.replaceState(history.state, '', `${location.pathname}${search}${location.hash}`);
+    };
+    const show = (to: number, say: boolean): void => {
+      index = Math.min(Math.max(to, 0), sections.length - 1);
+      sections.forEach((section, i) => {
+        section.hidden = i !== index;
+      });
+      const here = sections[index];
+      // A live encounter may have filled an empty month since the build.
+      const count = here?.querySelector<HTMLElement>('[data-month-count]');
+      const empty = here?.querySelector<HTMLElement>('[data-cal-empty]');
+      if (empty) empty.hidden = Number(count?.dataset['n'] ?? '0') > 0;
+      disable(prev, index === 0);
+      disable(next, index === sections.length - 1);
+      disable(todayButton, index === todayIndex);
+      if (say) remember();
+      if (say && status) {
+        const title = here?.querySelector('h2')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+        status.textContent = title;
+      }
+    };
+    const step = (by: number): void => show(index + by, true);
+    const goToday = (): void => {
+      if (todayIndex >= 0) show(todayIndex, true);
+    };
+    const cell = panel.querySelector<HTMLElement>(`td[data-day="${todayDay}"]`);
+    cell?.setAttribute('aria-current', 'date');
+
+    nav.hidden = false;
+    prev?.addEventListener('click', () => step(-1));
+    next?.addEventListener('click', () => step(1));
+    todayButton?.addEventListener('click', goToday);
+    panel.addEventListener('keydown', (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key === 'PageUp' || event.key === 'ArrowLeft') step(-1);
+      else if (event.key === 'PageDown' || event.key === 'ArrowRight') step(1);
+      else if (event.key === 'Home') goToday();
+      else return;
+      event.preventDefault();
+    });
+    // The live paint adds encounters later: keep the empty note honest.
+    document.addEventListener('numinia:rituals-live', () => setTimeout(() => show(index, false), 0));
+    const chosen = monthFromSearch(location.search, keys);
+    if (chosen !== undefined) index = keys.indexOf(chosen);
+    show(index, false);
+  }
+</script>
 
 <style>
   .meses {
@@ -89,13 +214,56 @@ const { months, locale, prefix, ui } = Astro.props;
     gap: var(--s4);
     grid-template-columns: 1fr;
   }
-  .meses[hidden] {
+  .meses[hidden],
+  .ev[hidden] {
     display: none;
   }
-  @media (min-width: 53.75rem) {
-    .meses {
-      grid-template-columns: 1fr 1fr;
-    }
+  .mes[hidden] {
+    display: none;
+  }
+  .mes-paso {
+    display: flex;
+    gap: var(--s2);
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .mes-paso[hidden] {
+    display: none;
+  }
+  .mes-paso button {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--s3);
+    border: 1px solid var(--linea);
+    border-radius: 999px;
+    background: var(--fondo);
+    color: var(--texto);
+    font: inherit;
+    cursor: pointer;
+  }
+  .mes-paso button[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .mes-paso .siguiente :global(svg) {
+    transform: scaleX(-1);
+  }
+  .vacio {
+    margin: var(--s3) 0 0;
+  }
+  .vacio[hidden] {
+    display: none;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .mes {
     padding: var(--s4);
@@ -179,6 +347,22 @@ const { months, locale, prefix, ui } = Astro.props;
   .ev.mixed {
     border-left-color: var(--enlace);
     background: color-mix(in srgb, var(--enlace) 16%, transparent);
+  }
+  .ev.marca[data-tipo='cumple'] {
+    border-left-color: var(--casa-terracota, var(--grana));
+    background: color-mix(in srgb, var(--casa-terracota, var(--grana)) 22%, transparent);
+  }
+  .ev.marca[data-tipo='encuentro'] {
+    border-left-color: var(--casa-salvia, var(--verdemar));
+    background: color-mix(in srgb, var(--casa-salvia, var(--verdemar)) 22%, transparent);
+  }
+  .ev.marca[data-tipo='cuidado'] {
+    border-left-color: var(--casa-ocre, #c9a66b);
+    background: color-mix(in srgb, var(--casa-ocre, #c9a66b) 30%, transparent);
+  }
+  .ev.marca[data-tipo='renovacion'] {
+    border-left-color: var(--casa-lavanda, #b08fb0);
+    background: color-mix(in srgb, var(--casa-lavanda, #b08fb0) 30%, transparent);
   }
   .ev.ciudad {
     border-left-color: var(--ambar);

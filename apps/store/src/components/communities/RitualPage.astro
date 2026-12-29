@@ -36,6 +36,7 @@ import CoverArt from './CoverArt.astro';
 import Countdown from './Countdown.astro';
 import InsideCount from './InsideCount.astro';
 import RsvpAction from './RsvpAction.astro';
+import RsvpNote from './RsvpNote.astro';
 import WorldDoors from '../mundos/WorldDoors.astro';
 import '../../styles/communities.css';
 
@@ -167,6 +168,7 @@ const sourceDate = ritual.source
         <a href={`${prefix}/communities/${community.id}/`} data-metric="ritual-community">{community.name}</a>.
         {ritual.note && <> {pick(ritual.note, locale)}</>}
       </p>
+      {ritual.status !== 'held' && !cancelled && <RsvpNote locale={locale} />}
     </div>
     <div class="acciones-rit">
       {ritual.status !== 'held' && !cancelled && (
@@ -180,7 +182,7 @@ const sourceDate = ritual.source
       )}
       <a class="btn btn-fantasma" href={icsHref} data-metric="ritual-add-calendar">
         <Icon name="calendar-plus" size={18} />
-        {agenda.addToCalendar}
+        {agenda.onlyThisInCalendar}
       </a>
       <button
         type="button"

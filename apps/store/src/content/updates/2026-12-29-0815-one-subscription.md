@@ -1,0 +1,1 @@
+- UPD — Encuentros now has one main button, «Suscribirte a todos los encuentros», that follows the register's encounters and the ones published from the city in a single calendar, each once; the register-only file and the per-community ones are explained in «Otras formas de suscribirte», and the old links still work.

@@ -3,22 +3,25 @@
  * The list of encounters, one section per month, each row with its day, its
  * name, who holds it, where, how and the countdown (2026-12-02: taken out of
  * EncuentrosPage so the city's encounters and your agenda are the same rows).
- * The bar's box and mode filter (ListBar, `data-enc-mode`) narrow the rows;
+ * The toolbar orders the cards; these rows mirror their order and visibility;
  * a month left with none hides. `ics` adds each row's way into your own
  * calendar (your agenda).
  */
 import type { CommunitiesMessages } from '../../i18n/communities';
-import { dayAndMonth, pick, ritualEndMs } from '../../lib/communities';
+import { dayAndMonth, pick, ritualEndMs, ritualStartMs } from '../../lib/communities';
 import type { MonthGroup } from '../../lib/encuentros';
 import Icon from '../chrome/Icon.astro';
 import ListHead from '../chrome/ListHead.astro';
 import { LIST_HEAD_UI } from '../../i18n/list-head';
 import type { SupportedLocale } from '@numinia/domain';
 import { communityOf } from '../communities/register';
+import { encounterColumns } from './encounter-toolbar';
 
 interface Props {
   groups: readonly MonthGroup[];
-  locale: string;
+  locale: SupportedLocale;
+  /** The upcoming cards own the order. The past has an independent head. */
+  listId?: string;
   prefix: string;
   ui: CommunitiesMessages;
   metric: string;
@@ -27,26 +30,21 @@ interface Props {
   /** Keeps two lists on a page apart (their headings' ids). */
   scope?: string;
 }
-const { groups, locale, prefix, ui, metric, ics, scope = 'mes' } = Astro.props;
-const h = LIST_HEAD_UI[locale as SupportedLocale] ?? LIST_HEAD_UI.en;
+const { groups, locale, prefix, ui, metric, ics, listId, scope = 'mes' } = Astro.props;
+const h = LIST_HEAD_UI[locale];
 ---
 
 {
   groups.length > 0 && (
     <ListHead
-      rows={`[data-list-rows="${scope}"]`}
+      rows={listId ? `#${listId}` : `[data-list-rows="${scope}"]`}
       groups=".mes-lista"
       groupKey="date"
       label={h.label}
       sortBy={h.sortBy}
       metric={`${metric}-sort`}
       template="64px auto minmax(0, 1fr) auto"
-      columns={[
-        { key: 'date', label: h.date, numeric: true },
-        { key: 'encounter', label: h.encounter },
-        { key: 'community', label: h.community },
-        { key: 'mode', label: h.mode },
-      ]}
+      columns={encounterColumns(locale)}
     />
   )
 }
@@ -62,8 +60,8 @@ const h = LIST_HEAD_UI[locale as SupportedLocale] ?? LIST_HEAD_UI.en;
             <li
               data-enc-row={ritual.id}
               data-enc-row-mode={ritual.mode ?? ''}
-              data-until={ritualEndMs(ritual)}
-              data-sort-date={Date.parse(ritual.start)}
+              data-until={listId ? ritualEndMs(ritual) : undefined}
+              data-sort-date={ritualStartMs(ritual)}
               data-sort-encounter={pick(ritual.title, locale)}
               data-sort-community={ritual.city ? ui.ofTheCity : communityOf(ritual.community).name}
               data-sort-mode={ritual.mode ? ui.modes[ritual.mode] : undefined}
@@ -102,55 +100,12 @@ const h = LIST_HEAD_UI[locale as SupportedLocale] ?? LIST_HEAD_UI.en;
     </section>
   ))
 }
+{listId && (
+  <section class="mes-lista" hidden>
+    <ul class="agenda-lista" data-enc-mixed></ul>
+  </section>
+)}
 </div>
-
-<script>
-  // The bar: the box and the mode filter narrow the list's rows; a month left with none hides.
-  const box = document.querySelector<HTMLInputElement>('[data-list-bar] input[type="search"]');
-  const none = document.querySelector<HTMLElement>('[data-enc-none]');
-  const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-enc-mode]'));
-  let mode = '';
-  const plain = (text: string): string =>
-    text
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase();
-  const narrow = (): void => {
-    const query = plain(box?.value.trim() ?? '');
-    let shown = 0;
-    for (const month of document.querySelectorAll<HTMLElement>('.mes-lista')) {
-      let inMonth = 0;
-      for (const row of month.querySelectorAll<HTMLElement>('[data-enc-row]')) {
-        const ok =
-          (query === '' || plain(row.textContent ?? '').includes(query)) &&
-          (mode === '' || row.dataset['encRowMode'] === mode);
-        row.hidden = !ok;
-        if (ok) inMonth += 1;
-      }
-      month.hidden = inMonth === 0;
-      shown += inMonth;
-    }
-    // The same encounters as cards (EncounterGrid): narrowed alike, counted once above.
-    for (const card of document.querySelectorAll<HTMLElement>('.enc-rejilla > [data-enc-row]')) {
-      card.hidden = !(
-        (query === '' || plain(card.textContent ?? '').includes(query)) &&
-        (mode === '' || card.dataset['encRowMode'] === mode)
-      );
-    }
-    if (none) none.hidden = shown > 0 || (query === '' && mode === '');
-  };
-  if (document.querySelector('[data-enc-row]')) {
-    box?.addEventListener('input', narrow);
-    box?.form?.addEventListener('submit', (event) => event.preventDefault());
-    for (const button of modeButtons) {
-      button.addEventListener('click', () => {
-        mode = button.dataset['encMode'] ?? '';
-        for (const other of modeButtons) other.setAttribute('aria-pressed', String(other === button));
-        narrow();
-      });
-    }
-  }
-</script>
 
 <style>
   .mes-lista[hidden],
