@@ -278,8 +278,9 @@
   width: calc(clamp(114px, 15vw, 214px) * 0.78);
   opacity: 0.45;
 }
-/* Large desktop: the figures' centres sit 404 px either side of the phrase's centre. */
-@media (min-width: 1200px) {
+/* Large desktop: the figures' centres sit 404 px either side of the phrase's centre.
+   That takes 973 px of page, which beside the two rails starts at 1376 px of window. */
+@media (min-width: 1376px) {
   .cab-seccion .cab-cima {
     grid-template-columns: minmax(0, 1fr) 619.84px minmax(0, 1fr); /* 2 × (404 − 164.16 / 2) − 2 × 12 px gap */
   }

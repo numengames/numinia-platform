@@ -1,0 +1,23 @@
+---
+import type { SupportedLocale } from '@numinia/domain';
+import { CODICE_UI } from '../../../i18n/codice';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Vacio from '../../piezas/Vacio.astro';
+
+interface Props {
+  locale: SupportedLocale;
+}
+const { locale } = Astro.props;
+const t = CODICE_UI[locale];
+const home = `${locale === 'en' ? '' : `/${locale}`}/lap/codex/`;
+---
+
+<BaseLayout locale={locale} title={`${t.notFound} — Numinia`} description={t.description}>
+  <Vacio
+    kind="unavailable"
+    locale={locale}
+    metric="codex-missing"
+    text={t.notFound}
+    action={{ href: home, label: t.seeCodex }}
+  />
+</BaseLayout>
