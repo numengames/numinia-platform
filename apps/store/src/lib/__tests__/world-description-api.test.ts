@@ -266,6 +266,27 @@ describe('POST: write it', () => {
     expect((await answerPutDescription(broken, post(body()))).status).toBeGreaterThanOrEqual(500);
   });
 
+  it('answers a private world the asker may not see exactly like an invented one', async () => {
+    const accountId = await communityAccountId('vic');
+    const put = async (manage: boolean, world: string) =>
+      answerPutDescription(
+        await door({
+          asker: STRANGER,
+          desk: await desk(undefined, {
+            homeOf: vi.fn(async () => ({ ok: true, home: { accountId, private: true }, manage })),
+          }),
+        }),
+        post(body({ world })),
+      );
+    const hidden = await put(false, 'vic-plaza');
+    const invented = await put(false, 'nobody-knows');
+    expect(hidden.status).toBe(404);
+    expect(invented.status).toBe(404);
+    expect(await json(hidden)).toEqual(await json(invented));
+    // A member who sees it but does not run the community is told why.
+    expect((await put(true, 'vic-plaza')).status).toBe(403);
+  });
+
   it('says honestly where it cannot write: no forge 503, production 501, no repository 404', async () => {
     const none: Pen = { kind: 'none' };
     const github: Pen = { kind: 'github' };

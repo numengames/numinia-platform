@@ -9,7 +9,12 @@ import { communityDesk, publicCommunities } from '../../components/communities/c
 import { rituals } from '../../components/communities/register';
 import { icsFeed, pick, type Community, type Ritual } from '../../lib/communities';
 import { siteOrigin } from '../../lib/env';
-import { isTillRitualId, ritualFromTill, tillRitual } from '../../lib/rituals-till';
+import {
+  withShownPlaces,
+  isTillRitualId,
+  ritualFromTill,
+  tillRitual,
+} from '../../lib/rituals-till';
 
 export const prerender = false;
 
@@ -36,8 +41,9 @@ async function ritualById(id: string): Promise<Lookup> {
   const now = await publicCommunities(desk);
   if (!now.ok) return UNKNOWN;
   const community = now.communities.find((entry) => entry.id === found.communityId);
-  return community
-    ? { ritual: ritualFromTill(found, community.name, Date.now()), communities: now.communities }
+  const [row] = await withShownPlaces(desk, [found], now.communities);
+  return community && row
+    ? { ritual: ritualFromTill(row, community.name, Date.now()), communities: now.communities }
     : ABSENT;
 }
 

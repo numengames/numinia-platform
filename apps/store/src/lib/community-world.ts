@@ -16,6 +16,7 @@
  */
 
 import { AGORA_PLAZA } from '@numinia/domain';
+import { worldPageStatus } from './mundos';
 import { readableWorldName, type WorldCard } from './world-index';
 
 /**
@@ -107,6 +108,26 @@ export function communityWorldCard(
     community: owner,
     city,
   };
+}
+
+/**
+ * Marks the cards whose world has no page of its own (`page: false`): the ones the
+ * index does not list and the fleet does not have, by the page's own rule
+ * (`worldPageStatus`). The fleet is read once, and only if the index leaves a card out.
+ */
+export async function markPagelessWorlds(
+  cards: readonly WorldCard[],
+  listed: readonly WorldCard[],
+  fleetIds: () => Promise<ReadonlySet<string>>,
+): Promise<readonly WorldCard[]> {
+  let read: Promise<ReadonlySet<string>> | undefined;
+  const once = () => (read ??= fleetIds());
+  return Promise.all(
+    cards.map(async (card) => {
+      if (listed.some((entry) => entry.id === card.id)) return card;
+      return (await worldPageStatus(card.id, once)) === 404 ? { ...card, page: false } : card;
+    }),
+  );
 }
 
 /**

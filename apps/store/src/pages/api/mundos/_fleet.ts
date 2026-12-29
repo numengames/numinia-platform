@@ -11,6 +11,7 @@ import fixtureFleet from '../../../../fixtures/worlds/fleet.json';
 import { accountsFrom } from '../../../lib/accounts-source';
 import { readMachine, type MachineView } from '../../../lib/fleet';
 import { COMMUNITIES } from '../../../components/communities/register';
+import { worldOwnerOf } from '../../../lib/community-world';
 import { registeredLocalWorlds } from '../../../lib/local-cover';
 import { localFleetBase } from '../../../lib/local-worlds';
 import { runtimeBinding, runtimeEnv } from '../../../lib/runtime-env';
@@ -63,6 +64,18 @@ export async function fleetWorlds(): Promise<{
 }> {
   const { views, legacy } = await fleet();
   return { ids: fleetWorldIds(views, legacy), hosts: fleetWorldHosts(views, legacy) };
+}
+
+/**
+ * Whether every one of these worlds exists: in the fleet, or named by a
+ * community. With a machine that does not answer nobody can tell, so none is
+ * called invented.
+ */
+export async function worldsExist(worldIds: readonly string[]): Promise<boolean> {
+  const { views, legacy } = await fleet();
+  if (views.some((view) => !view.open)) return true;
+  const known = fleetWorldIds(views, legacy);
+  return worldIds.every((id) => known.has(id) || worldOwnerOf(COMMUNITIES, id) !== null);
 }
 
 /**

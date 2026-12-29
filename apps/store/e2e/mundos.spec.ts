@@ -119,9 +119,12 @@ async function signIn(context: BrowserContext, wallet: string, rank: string): Pr
 }
 
 /** The fleet's world ids and the placements, as the house reads them (the server is the truth). */
-async function fleetState(
-  page: Page,
-): Promise<{ ids: string[]; placed: Map<string, string>; provisioned: Set<string> }> {
+async function fleetState(page: Page): Promise<{
+  ids: string[];
+  placed: Map<string, string>;
+  provisioned: Set<string>;
+  running: Set<string>;
+}> {
   const fleet = await page.request.get(`${origin}/api/admin/worlds`);
   expect(fleet.status()).toBe(200);
   const rows = ((await fleet.json()) as { rows: { id: string; order: unknown; status: string }[] })
@@ -131,6 +134,7 @@ async function fleetState(
   const list = ((await homes.json()) as { homes: { worldId: string; accountId: string }[] }).homes;
   return {
     ids: rows.map((row) => row.id),
+    running: new Set(rows.filter((row) => row.status === 'running').map((row) => row.id)),
     placed: new Map(list.map((home) => [home.worldId, home.accountId])),
     provisioned: new Set(
       rows.filter((row) => row.order !== null && row.status !== 'changing').map((row) => row.id),
@@ -141,6 +145,11 @@ async function fleetState(
 const room = (prefix = '/es') => `${origin}${prefix}/lap/admin/worlds/`;
 const venues = (org: string, prefix = '/es') => `${origin}${prefix}/panel/sedes/?org=${org}`;
 const worldPage = (id: string, prefix = '/es') => `${origin}${prefix}/mundos/${id}/`;
+
+/** The door of a world's page: the sphere of its head. */
+const sphere = (page: Page): Locator => page.locator('.cab-der a[data-discover-item]');
+const signInFrom = (id: string): string =>
+  `/es/lap/session/?vuelta=${encodeURIComponent(`/es/mundos/${id}/`)}`;
 
 /** A world's id as the screens read it: «agora-plaza» → «Agora Plaza». */
 const asWords = (id: string): string =>
@@ -218,13 +227,18 @@ test.describe('the house places worlds', () => {
     const state = await fleetState(page);
     const free = state.ids.filter((id) => !state.placed.has(id));
     expect(free.length).toBeGreaterThanOrEqual(3);
-    [world, second, third] = [free[0] ?? '', free[1] ?? '', free[2] ?? ''];
+    // The tests below enter this one: it has to be running.
+    world = free.find((id) => state.running.has(id)) ?? '';
+    expect(world).not.toBe('');
+    [second, third] = free.filter((id) => id !== world) as [string, string];
 
     await page.goto(room());
     await openSheet(page, world);
     const home = page.locator(`[data-home-of="${world}"]`);
     await expect(home).toBeVisible();
-    await expect(home).toContainText('Sin comunidad');
+    // Nobody claimed it: it is Numen Games' by the rule, though the till has not placed it.
+    await expect(home.locator('[data-home-name]')).toHaveText('Numen Games');
+    await expect(home).toHaveAttribute('data-placed', 'no');
     await home.locator('[data-metric="worlds-assign"]').click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
@@ -286,47 +300,63 @@ test.describe('the house places worlds', () => {
     await card.locator('[data-metric="panel-venue-open"]').click();
     await expect(page).toHaveURL(worldPage(world));
     // The heading names the world, never its raw id (lib/world-index.ts).
-    await expect(page.locator('[data-world-id]')).toHaveText(asWords(world));
+    await expect(page.locator('h1')).toHaveText(asWords(world));
     await expect(page.locator('[data-world-org]')).toHaveText('Numen Games');
-    await expect(page.locator('[data-world-enter] [data-metric="world-enter"]')).toBeVisible();
-    // The people of the community get the switch «Ficha | Gestión»; «Gestión» is one screen.
+    await expect(sphere(page)).toHaveAttribute('href', /.+/);
+    // The people of the community get the pencil: it opens the edit block over the same page.
     const manage = page.locator('[data-world-manage]');
     await expect(manage).toBeHidden();
-    await page.locator('[data-metric="world-mode-gestion"]').click();
+    await page.locator('[data-record-edit]').click();
     await expect(manage).toBeVisible();
-    await expect(page).toHaveURL(/#gestion\/entra$/);
-    await expect(page.locator('[data-world-body]')).toBeHidden();
+    // A world is private from its first placement until somebody publishes it (lib/worlds-homes.ts).
+    await expect(manage.locator('[data-metric="world-edit-access"]')).toHaveValue('private');
+    // Name, owner, server and version are the house's alone.
+    await expect(manage.locator('[data-metric="world-edit-name"]')).toHaveCount(0);
+    await expect(manage.locator('[data-metric="world-edit-owner"]')).toHaveCount(0);
+    await manage.locator('[data-metric="world-edit-more"]').click();
     // «Quién entra»: read from the organization's roles, with the people who may.
     const enters = page.locator('[data-world-enters]');
     await expect(enters.getByRole('heading', { name: 'Quién entra' })).toBeVisible();
     await expect(enters.getByRole('heading', { name: 'Gente que puede entrar' })).toBeVisible();
     expect(await enters.locator('[data-world-person]').count()).toBeGreaterThan(0);
-    // The index names four sections, each with its status line; the others are one click away.
-    await expect(manage.locator('[data-gestion-item]')).toHaveCount(4);
-    await manage.locator('[data-gestion-item="funciones"]').click();
-    await expect(page).toHaveURL(/#gestion\/funciones$/);
-    await expect(manage.locator('[data-gestion-panel="funciones"]')).toBeVisible();
-    await expect(manage.locator('[data-gestion-panel="entra"]')).toBeHidden();
+    // The other sections stand under it, and the server's is for the house.
+    await expect(manage.locator('[data-world-ai]')).toBeVisible();
+    await expect(manage.locator('[data-world-functions]')).toBeVisible();
+    await expect(manage.locator('[data-world-server]')).toHaveCount(0);
     // The community's shortcuts are gone: the side rail already leads there.
     await expect(manage.locator('a[data-metric="world-page-venues"]')).toHaveCount(0);
-    // The mode survives a reload.
+    // The old management addresses still open it.
+    await page.goto(`${worldPage(world)}#gestion/funciones`);
     await page.reload();
-    await expect(page.locator('[data-world-manage]')).toBeVisible();
-    await expect(page.locator('[data-gestion-item="funciones"]')).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
+    await expect(manage).toBeVisible();
+    await expect(manage.locator('[data-world-functions]')).toBeVisible();
   });
 
-  test('anyone opens the world page: its community, and no Administración', async ({ browser }) => {
+  test('a placed world is hidden until its community publishes it; then anyone opens its page', async ({
+    browser,
+  }) => {
     const stranger = await browser.newContext();
     const page = await stranger.newPage();
+    // Private from its first placement: for a stranger it does not exist, and they cannot publish it.
+    for (const prefix of ['', '/es', '/ja', '/ko', '/pt-br']) {
+      expect((await page.goto(worldPage(world, prefix)))?.status()).toBe(404);
+    }
+    const publish = { data: { private: false }, headers: { origin } };
+    const denied = await page.request.post(`${origin}/api/mundos/${world}/privacy`, publish);
+    expect(denied.status()).toBe(403);
+    expect((await page.goto(worldPage(world)))?.status()).toBe(404);
+    const keeper = await browser.newContext();
+    await signIn(keeper, ADMIN, 'nomad');
+    const published = await keeper.request.post(`${origin}/api/mundos/${world}/privacy`, publish);
+    expect(published.status()).toBe(200);
+    await keeper.close();
     await page.goto(worldPage(world));
     await expect(page.locator('[data-world-org]')).toHaveText('Numen Games');
     await expect(page.locator('[data-world-manage]')).toHaveCount(0);
     // Who may enter is for the people of the organization: a stranger is not shown the list.
-    // Signed out, «Entrar» is the door, which comes back here.
-    await expect(page.locator('[data-world-enter-door]')).toBeVisible();
+    // Signed out, the sphere is the door, which comes back here.
+    await expect(sphere(page)).toHaveAttribute('href', signInFrom(world));
+    await expect(page.locator('[data-record-edit]')).toHaveCount(0);
     await expect(page.locator('[data-world-enters]')).toHaveCount(0);
     // The same page in the other languages: on screen the community is named, never «organización».
     for (const prefix of ['', '/ja', '/ko', '/pt-br']) {
@@ -348,9 +378,19 @@ test.describe('the house places worlds', () => {
   test('someone from another organization sees the page without its Administración', async ({
     page,
     context,
+    browser,
   }) => {
-    // The admin of Numen Games is not in La Tarugo, where the second world is.
+    // The admin of Numen Games is not in La Tarugo, where the second world is: hidden, and not theirs to publish.
     await signIn(context, ADMIN, 'nomad');
+    const publish = { data: { private: false }, headers: { origin } };
+    expect((await page.goto(worldPage(second)))?.status()).toBe(404);
+    const denied = await page.request.post(`${origin}/api/mundos/${second}/privacy`, publish);
+    expect(denied.status()).toBe(404);
+    const house = await browser.newContext();
+    await signIn(house, HOUSE, 'oracle');
+    const published = await house.request.post(`${origin}/api/mundos/${second}/privacy`, publish);
+    expect(published.status()).toBe(200);
+    await house.close();
     await page.goto(worldPage(second));
     await expect(page.locator('[data-world-org]')).toHaveText('La Tarugo');
     await expect(page.locator('[data-world-manage]')).toHaveCount(0);
@@ -979,40 +1019,33 @@ test.describe('fit and finish', () => {
   });
 });
 
-test.describe('the world’s page as the wireframe draws it (cut K)', () => {
+test.describe('the world’s page is a record like every other', () => {
   test.beforeEach(async ({ page }) => quietServer(page));
 
-  test('a stranger: the hero with the door as «Entrar», the facts, no «Gestión», the machine, the community', async ({
+  test('a stranger: the head with the sphere as the door, the facts, no pencil, the machine, the community', async ({
     browser,
   }) => {
     const stranger = await browser.newContext();
     const page = await stranger.newPage();
     await page.goto(worldPage('agora-plaza'));
-    // The head's acts: «Entrar» signed out is the door that comes back here.
-    const hero = page.locator('[data-world-actions]');
-    await expect(hero).toBeVisible();
-    const door = hero.locator('[data-world-enter-door]');
+    await expect(page.locator('h1')).toHaveText('Agora Plaza');
+    // The door: signed out it goes to sign in and comes back here.
+    const door = sphere(page);
     await expect(door).toBeVisible();
-    await expect(door).toHaveText(/Entrar/);
-    await expect(door).toHaveAttribute(
-      'href',
-      `/es/lap/session/?vuelta=${encodeURIComponent('/es/mundos/agora-plaza/')}`,
-    );
-    // The fixture's worlds say nobody: no pill, no «Dentro ahora», no invented capacity.
+    await expect(door).toContainText('Entrar en Agora Plaza');
+    await expect(door).toHaveAttribute('href', signInFrom('agora-plaza'));
+    await expect(page.locator('[data-world-state="on"]')).toHaveText('Entrar');
+    // It is public, and says so by its name.
+    await expect(page.locator('.cab-ficha-estado')).toHaveAttribute('aria-label', 'Público');
+    // The fixture's worlds say nobody: no «Dentro ahora», no invented capacity.
     await expect(page.locator('[data-world-inside]')).toHaveCount(0);
-    await expect(page.locator('body')).not.toContainText(/\d+ de \d+/);
-    // The chips as the card paints them, the title, the lead with its community linked.
-    await expect(page.locator('[data-world-state="on"]')).toHaveText(/Encendido/);
-    await expect(page.locator('[data-world-chips] .chip.ambar')).toHaveText('De la ciudad');
-    await expect(page.locator('h1[data-world-id]')).toHaveText('Agora Plaza');
-    const lead = page.locator('[data-world-lead]');
-    await expect(lead).toContainText('Es de todos; lo cuida Numen Games.');
-    await expect(lead.locator('a')).toHaveAttribute('href', '/es/communities/numen-games/');
+    await expect(page.locator('[data-world-front]')).not.toContainText(/capacidad|aforo/i);
     // The facts: who goes in (the guest line for a stranger).
     await expect(page.locator('[data-world-fact="enters"] dd')).toHaveText('Entras como invitado');
-    // «Gestión» is for the community's people alone.
-    await expect(page.locator('[data-world-share]')).toBeVisible();
-    await expect(page.locator('[data-world-manage-act]')).toHaveCount(0);
+    // Sharing is for everybody; the pencil, the switch and the edit block for who manages it.
+    await expect(page.locator('[data-record-share]')).toBeVisible();
+    await expect(page.locator('[data-record-edit]')).toHaveCount(0);
+    await expect(page.locator('[data-metric="world-power"]')).toHaveCount(0);
     await expect(page.locator('[data-world-manage]')).toHaveCount(0);
     // «Su máquina»: the fleet names the machine and nothing else — one line, as words.
     await expect(page.locator('[data-world-machine-name]')).toHaveText('Corre en Open 1');
@@ -1025,19 +1058,13 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
     await stranger.close();
   });
 
-  test('«Encuentros aquí» with none says so and leads to the community’s calendar', async ({
-    browser,
-  }) => {
+  test('with nothing announced the list says so', async ({ browser }) => {
     const stranger = await browser.newContext();
     const page = await stranger.newPage();
     await page.goto(worldPage('agora-plaza'));
-    const none = page.locator('[data-world-encounters-none]');
-    await expect(none).toContainText('Ningún encuentro anunciado aquí todavía.');
-    await expect(none.locator('a')).toHaveAttribute(
-      'href',
-      '/es/communities/numen-games/#encuentros',
+    await expect(page.locator('[data-kind="none"]')).toContainText(
+      'Todavía no hay nada anunciado en este mundo.',
     );
-    await expect(page.locator('[data-world-encounter]')).toHaveCount(0);
     await stranger.close();
   });
 
@@ -1047,49 +1074,33 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
     });
     const page = await context.newPage();
     await page.goto(worldPage('agora-plaza'));
-    await page.locator('[data-world-share]').click();
-    await expect(page.locator('[data-world-toast]')).toHaveText('Enlace copiado');
+    await page.locator('[data-record-share]').click();
+    await expect(page.locator('[data-share-status]')).toHaveText('Enlace copiado');
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toMatch(/\/es\/mundos\/agora-plaza\/$/);
     await context.close();
   });
 
-  test('signed in: «Entrar» is the pass flow in the hero; one of the community: «Gestión» and «Quién entra»', async ({
+  test('one of the community: the pencil opens the edit block and Cancel closes it', async ({
     page,
     context,
   }) => {
     await signIn(context, ADMIN, 'nomad');
     await page.goto(worldPage('agora-plaza'));
-    const hero = page.locator('[data-world-actions]');
-    const enter = hero.locator('[data-world-enter-slot] [data-metric="world-enter"]');
-    await expect(enter).toBeVisible();
-    await expect(enter).toHaveText('Entrar');
-    await expect(hero.locator('[data-world-enter-door]')).toBeHidden();
-    // Only one primary button on the screen.
+    const pencil = page.locator('[data-record-edit]');
+    const manage = page.locator('[data-world-manage]');
+    await expect(manage).toBeHidden();
+    await pencil.click();
+    await expect(pencil).toHaveAttribute('aria-expanded', 'true');
+    await expect(manage).toBeVisible();
+    // Only one primary button on the screen: «Guardar».
     await expect(page.locator('main .btn-primario:visible')).toHaveCount(1);
-    // «Quién entra»: the organization's rule, read from the till, replaces the guest line.
-    await expect(page.locator('[data-world-fact="enters"] [data-world-enters-rule]')).toHaveText(
-      /Entra cualquier persona de la comunidad|Los superadministradores entran siempre|\S+/,
-    );
-    await expect(page.locator('[data-world-fact="enters"] dd')).not.toHaveText(
-      'Entras como invitado',
-    );
-    // «Gestión» swaps the page's body for the management screen.
-    const act = page.locator('[data-world-manage-act]');
-    await expect(act).toBeVisible();
-    await expect(act).toHaveText('Gestión');
-    await act.click();
-    await expect(page.locator('[data-world-manage]')).toBeVisible();
-    await expect(page.locator('[data-gestion-item="entra"]')).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
+    await manage.locator('[data-metric="world-edit-cancel"]').click();
+    await expect(manage).toBeHidden();
+    await expect(pencil).toBeFocused();
   });
 
-  test('signed in: «Entrar» goes in this same tab, busy while the pass is fetched', async ({
-    page,
-    context,
-  }) => {
+  test('signed in, the sphere opens into the world in this same tab', async ({ page, context }) => {
     await signIn(context, ADMIN, 'nomad');
     await page.route('**/api/mundos/agora-plaza/pass', async (route) => {
       await new Promise((done) => setTimeout(done, 400));
@@ -1101,41 +1112,12 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
     let opened = 0;
     context.on('page', () => (opened += 1));
     await page.goto(worldPage('agora-plaza'));
-    const enter = page.locator('[data-world-enter-slot] [data-metric="world-enter"]');
-    await enter.click();
-    await expect(enter).toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('html')).toHaveAttribute('data-session', 'in');
+    await sphere(page).click();
+    // The loading screen covers the wait for the pass.
+    await expect(page.getByRole('dialog', { name: 'Entrar en Agora Plaza' })).toBeVisible();
     await page.waitForURL('https://world.example/plaza#pass=stub');
     expect(opened).toBe(0);
-  });
-
-  test('the sphere is a door: signed out it goes to the head door, signed in it opens into the world', async ({
-    page,
-    context,
-    browser,
-  }) => {
-    const stranger = await browser.newContext();
-    const out = await stranger.newPage();
-    await out.goto(worldPage('agora-plaza'));
-    const sphere = out.locator('[data-world-sphere]');
-    await expect(sphere).toHaveAttribute('aria-label', /^Entrar en /);
-    await expect(sphere).toHaveAttribute('data-metric', 'world-sphere-enter');
-    await expect(sphere).toHaveAttribute(
-      'href',
-      (await out.locator('[data-world-enter-door]').getAttribute('href')) ?? '',
-    );
-    await stranger.close();
-
-    await signIn(context, ADMIN, 'nomad');
-    await page.route('**/api/mundos/agora-plaza/pass', (route) =>
-      route.fulfill({ json: { url: 'https://world.example/plaza#pass=stub' } }),
-    );
-    await page.route('https://world.example/**', (route) =>
-      route.fulfill({ contentType: 'text/html', body: '<title>world</title>' }),
-    );
-    await page.goto(worldPage('agora-plaza'));
-    await expect(page.locator('[data-world-enter-slot] [data-metric="world-enter"]')).toBeVisible();
-    await page.locator('[data-world-sphere]').click();
-    await page.waitForURL('https://world.example/plaza#pass=stub');
   });
 
   test('clean for axe, in night and day, and fits a 390 px phone', async ({ browser }) => {
@@ -1145,18 +1127,14 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
       await page.goto(worldPage('agora-plaza'));
       await expect(page.locator('[data-world-org]')).toBeVisible();
       await settle(page);
-      const axe = await new AxeBuilder({ page })
-        .include('.mundo-cabeza')
-        .include('[data-world-facts]')
-        .include('.mundo-dos')
-        .analyze();
+      const axe = await new AxeBuilder({ page }).include('[data-world-front]').analyze();
       expect(axe.violations).toEqual([]);
       await stranger.close();
     }
     const phone = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await phone.newPage();
     await page.goto(worldPage('agora-plaza'));
-    await expect(page.locator('[data-world-actions]')).toBeVisible();
+    await expect(sphere(page)).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await phone.close();
   });
@@ -1259,7 +1237,10 @@ test.describe('the worlds room wears the bar and the head of every list', () => 
 
     // The filter keeps the worlds in one state, and «clear» brings the rest back.
     await bar.locator('[data-metric="worlds-filter-open"]').click();
-    const option = bar.locator('.lt-filters fieldset').first().locator('input:enabled').first();
+    const option = bar
+      .locator('.lt-filters fieldset', { has: page.locator('legend', { hasText: /^Estado$/ }) })
+      .locator('input:enabled')
+      .first();
     const kept = await option.inputValue();
     expect(kept).not.toBe('');
     await option.check();

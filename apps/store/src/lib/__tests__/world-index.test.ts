@@ -100,7 +100,13 @@ describe('readOwner', () => {
   it('reads the till’s public answer: an owner, or nobody', () => {
     expect(
       readOwner({ ok: true, home: { accountId: 'a', accountName: 'A', placedAt: 'x' } }),
-    ).toEqual({ accountId: 'a', accountName: 'A' });
+    ).toEqual({ accountId: 'a', accountName: 'A', private: false });
+    expect(
+      readOwner({
+        ok: true,
+        home: { accountId: 'a', accountName: 'A', placedAt: 'x', private: true },
+      }),
+    ).toEqual({ accountId: 'a', accountName: 'A', private: true });
     expect(readOwner({ ok: true, home: null, manage: false })).toBeNull();
   });
 
@@ -174,6 +180,7 @@ describe('worldCards', () => {
       url: 'https://agora.numen.games/',
       community: { id: 'numen-games', name: 'Numen Games' },
       city: true,
+      private: false,
     });
     expect(tower).toMatchObject({ state: 'works', url: null, city: true });
     expect(bosque).toMatchObject({
@@ -303,9 +310,29 @@ describe('filters', () => {
   });
 
   it('says which filters a card answers to', () => {
-    expect(filtersOf(withPeople!)).toEqual(['all', 'people', 'communities']);
-    expect(filtersOf(city!)).toEqual(['all', 'city']);
-    expect(filtersOf(community!)).toEqual(['all', 'communities']);
+    expect(filtersOf(withPeople!)).toEqual(['all', 'people', 'communities', 'public']);
+    expect(filtersOf(city!)).toEqual(['all', 'city', 'public']);
+    expect(filtersOf(community!)).toEqual(['all', 'communities', 'public']);
+    expect(filtersOf({ ...community!, private: true })).toEqual(['all', 'communities', 'private']);
+  });
+
+  it('draws «public» and «private» only when some world is private', () => {
+    expect(worldFilters([city!, { ...community!, private: true }])).toEqual([
+      { id: 'all', count: 2 },
+      { id: 'city', count: 1 },
+      { id: 'communities', count: 1 },
+      { id: 'public', count: 1 },
+      { id: 'private', count: 1 },
+    ]);
+  });
+
+  it('reads a private home from the till as a private card', () => {
+    const [closed] = worldCards({
+      fleet: [{ id: 'quiet', phase: 'stopped', domain: 'quiet.numinia.com' }],
+      owners: new Map([['quiet', { ...owner('acc_t_reset'), private: true }]]),
+      communities: [HOUSE, RESET],
+    });
+    expect(closed?.private).toBe(true);
   });
 
   it('draws a chip only when some world answers to it, «all» always', () => {

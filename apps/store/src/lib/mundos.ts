@@ -89,6 +89,18 @@ export function worldCardHref(
     : worldHref(locale, card.id);
 }
 
+/**
+ * A world's own link: its page when it has one. A world with none (`page: false`,
+ * only the register names it) goes to its published address; with neither, no link.
+ */
+export function worldLink(
+  locale: SupportedLocale,
+  card: { readonly id: string; readonly url: string | null; readonly page?: boolean },
+): string | null {
+  if (card.page !== false) return worldHref(locale, card.id);
+  return card.url !== null && isWorldAddress(card.url) ? card.url : null;
+}
+
 /** The singular or the plural form of a count, in the language's own two. */
 export function counted(forms: Counted, n: number): string {
   return n === 1 ? forms.one : forms.other;
@@ -102,10 +114,11 @@ const isText = (value: unknown): value is string => typeof value === 'string' &&
 function readHome(value: unknown): WorldHome | null {
   if (!isRecord(value)) return null;
   const { worldId, accountId, accountName, placedAt } = value;
-  if (!isText(worldId) || !isText(accountId) || !isText(accountName) || !isText(placedAt)) {
-    return null;
-  }
-  return { worldId, accountId, accountName, placedAt };
+  const person = value['person'] === true;
+  if (!isText(worldId) || !isText(accountId) || !isText(placedAt)) return null;
+  if (typeof accountName !== 'string' || (accountName === '' && !person)) return null;
+  const home = { worldId, accountId, accountName, placedAt, ...(person ? { person } : {}) };
+  return value['private'] === true ? { ...home, private: true } : home;
 }
 
 /** The house's placements as the API answers them; null when the body is not that. */
@@ -159,7 +172,14 @@ export function readOrgWorlds(json: unknown): readonly Venue[] | null {
 /** What a world's page draws: whose it is, whether the visitor manages it, and where it is served. */
 export interface WorldPage {
   readonly worldId: string;
-  readonly home: { readonly accountId: string; readonly accountName: string } | null;
+  readonly home: {
+    readonly accountId: string;
+    readonly accountName: string;
+    /** Only its community's people enter it (2026-12-16). */
+    readonly private: boolean;
+    /** A person owns it, not an organization. */
+    readonly person?: boolean;
+  } | null;
   readonly manage: boolean;
   /** The world's own address, the guest link «Entrar» falls back to; null when unknown. */
   readonly url: string | null;
@@ -172,15 +192,57 @@ export function readWorldPage(json: unknown): WorldPage | null {
   if (!isRecord(json) || !isText(json.worldId) || typeof json.manage !== 'boolean') return null;
   const url = isHttps(json.url) ? json.url : null;
   if (json.home === null) return { worldId: json.worldId, home: null, manage: json.manage, url };
-  if (!isRecord(json.home) || !isText(json.home.accountId) || !isText(json.home.accountName)) {
-    return null;
-  }
+  if (!isRecord(json.home)) return null;
+  const person = json.home.person === true;
+  const { accountId, accountName } = json.home;
+  // A person with no public name sends '', and their account id only to whoever manages.
+  if (typeof accountId !== 'string' || typeof accountName !== 'string') return null;
+  if (!person && (accountId === '' || accountName === '')) return null;
   return {
     worldId: json.worldId,
-    home: { accountId: json.home.accountId, accountName: json.home.accountName },
+    home: {
+      accountId,
+      accountName,
+      private: json.home.private === true,
+      ...(person ? { person } : {}),
+    },
     manage: json.manage,
     url,
   };
+}
+
+/** A world's privacy endpoint (2026-12-16): POST `{ private }`, the session says who may. */
+export function privacyApiUrl(worldId: string): string {
+  return `/api/mundos/${encodeURIComponent(worldId)}/privacy`;
+}
+
+/** What switching a world's privacy came to: its new setting, or why not. */
+export type PrivacyChange =
+  | { readonly ok: true; readonly private: boolean }
+  | { readonly ok: false; readonly why: 'forbidden' | 'unplaced' | 'failed' };
+
+/** Makes a world private or public. Never throws. */
+export async function setWorldPrivacy(
+  fetcher: Fetch,
+  worldId: string,
+  isPrivate: boolean,
+): Promise<PrivacyChange> {
+  try {
+    const response = await fetcher(privacyApiUrl(worldId), {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ private: isPrivate }),
+    });
+    if (response.status === 403) return { ok: false, why: 'forbidden' };
+    if (response.status === 409) return { ok: false, why: 'unplaced' };
+    const json: unknown = await response.json().catch(() => null);
+    if (response.ok && isRecord(json) && typeof json.private === 'boolean') {
+      return { ok: true, private: json.private };
+    }
+    return { ok: false, why: 'failed' };
+  } catch {
+    return { ok: false, why: 'failed' };
+  }
 }
 
 /** A world's pass endpoint: POST, the session says who enters. */

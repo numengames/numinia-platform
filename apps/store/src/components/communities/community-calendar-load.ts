@@ -14,6 +14,7 @@ import { isHouse } from '../../lib/house-data';
 import { sessionAsker } from '../../lib/auth/session-wallet';
 import { readPreparedCommunity } from '../../lib/community-prepared';
 import { readTillRituals } from '../../lib/rituals-till';
+import type { Asker } from '../../lib/accounts';
 import { communityDesk, publicCommunities } from './catalogue';
 import { REGISTER, rituals } from './register';
 
@@ -44,9 +45,11 @@ export async function loadCommunityCalendar(
   // A home's page may hold its private days: never a shared copy.
   let cache = session !== undefined && isHouse(communityId) ? 'private, no-store' : PUBLIC_CACHE;
   let prepared = false;
+  // Who the places are read for: a public calendar is the same for everybody.
+  let asker: Asker | null = null;
   if (community === undefined) {
     // Not public now: only whoever runs a prepared one sees it, never from a cache.
-    const asker = session === undefined ? null : await sessionAsker(session);
+    asker = session === undefined ? null : await sessionAsker(session);
     const own =
       asker === null ? null : await readPreparedCommunity(desk, asker, REGISTER, communityId);
     if (own?.status !== 200) return { status: 404, cache: 'public, max-age=10' };
@@ -55,7 +58,8 @@ export async function loadCommunityCalendar(
     prepared = true;
   }
   // Every row of this community, not cancelled (past ones too): the till filters, ownRituals checks again.
-  const rows = desk === null ? [] : await readTillRituals(desk, [community.id], false);
+  const rows =
+    desk === null ? [] : await readTillRituals(desk, [community.id], false, [community], asker);
   if (rows === null) cache = 'no-store';
   const now = Date.now();
   return {

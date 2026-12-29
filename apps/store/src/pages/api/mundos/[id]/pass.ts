@@ -11,6 +11,7 @@ import { sessionAcceptedTerms, sessionAsker } from '../../../../lib/auth/session
 import { runtimeEnv } from '../../../../lib/runtime-env';
 import { answerPass, passSaysAccepted } from '../../../../lib/world-pass-answer';
 import { desk, fleetWorlds } from '../_fleet';
+import { worldRules } from '../../../../components/mundos/world-index-data';
 
 export const prerender = false;
 
@@ -29,5 +30,6 @@ export const POST: APIRoute = async ({ cookies, params, request, url }) => {
     secret: env['AUTH_SESSION_SECRET'],
     now: Math.floor(Date.now() / 1000),
     acceptedTerms,
+    rules: await worldRules(),
   });
 };

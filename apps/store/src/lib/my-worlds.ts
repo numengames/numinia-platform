@@ -27,6 +27,8 @@ export interface MyWorlds {
   readonly communities: readonly MyCommunityWorlds[];
   /** Every world, counted once. */
   readonly count: number;
+  /** The worlds that are yours as a person, not through a community; absent with none. */
+  readonly own?: readonly string[];
 }
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -49,6 +51,15 @@ export function readMyTeams(
     teams.push({ id: entry['id'], name: isText(entry['name']) ? entry['name'] : entry['id'] });
   }
   return teams;
+}
+
+/** The wallet's personal account in an `overview`, or null. */
+function readOwnAccount(overview: unknown): string | null {
+  if (!isRecord(overview) || !Array.isArray(overview['accounts'])) return null;
+  for (const entry of overview['accounts'] as unknown[]) {
+    if (isRecord(entry) && entry['kind'] === 'personal' && isText(entry['id'])) return entry['id'];
+  }
+  return null;
 }
 
 /** The till's `worldsOf`: the world ids, sorted and each once; null for a refusal or a wrong shape. */
@@ -77,8 +88,11 @@ export function orderCommunities(
 export async function myWorlds(desk: AccountDesk, wallet: string): Promise<MyWorlds | null> {
   const who = wallet.toLowerCase();
   let teams: ReturnType<typeof readMyTeams>;
+  let ownAccount: string | null;
   try {
-    teams = readMyTeams(await desk.overview(who));
+    const overview = await desk.overview(who);
+    teams = readMyTeams(overview);
+    ownAccount = readOwnAccount(overview);
   } catch {
     return null;
   }
@@ -94,8 +108,33 @@ export async function myWorlds(desk: AccountDesk, wallet: string): Promise<MyWor
     if (worldIds === null) return null;
     communities.push({ accountId: team.id, name: team.name, worldIds });
   }
-  const all = new Set(communities.flatMap((community) => community.worldIds));
-  return { communities: orderCommunities(communities), count: all.size };
+  let own: readonly string[] = [];
+  if (ownAccount !== null) {
+    try {
+      // A till that cannot answer for a person's own account (an older one) has no personal worlds.
+      own = readWorldIdsOf(await desk.worldsOf(who, false, ownAccount)) ?? [];
+    } catch {
+      return null;
+    }
+  }
+  const all = new Set([...communities.flatMap((community) => community.worldIds), ...own]);
+  return {
+    communities: orderCommunities(communities),
+    count: all.size,
+    ...(own.length > 0 ? { own } : {}),
+  };
+}
+
+/** Your worlds without the ones the list does not have (placed, but gone from the fleet). */
+export function onlyListed(mine: MyWorlds, listed: ReadonlySet<string>): MyWorlds {
+  const keep = (ids: readonly string[]) => ids.filter((id) => listed.has(id));
+  const communities = mine.communities.map((c) => ({ ...c, worldIds: keep(c.worldIds) }));
+  const own = keep(mine.own ?? []);
+  return {
+    communities: orderCommunities(communities),
+    count: new Set([...communities.flatMap((c) => c.worldIds), ...own]).size,
+    ...(own.length > 0 ? { own } : {}),
+  };
 }
 
 /**
@@ -106,10 +145,18 @@ export async function myWorlds(desk: AccountDesk, wallet: string): Promise<MyWor
 export async function answerMyWorlds(
   desk: AccountDesk | null,
   asker: Asker | null,
+  /** The worlds the list shows this person; null when it could not be read. */
+  listed: () => Promise<ReadonlySet<string> | null> = async () => null,
 ): Promise<Response> {
   if (asker === null) return answer({ error: 'signed-out' }, 401);
   if (desk === null) return notBound();
-  const mine = await myWorlds(desk, asker.wallet);
+  const [all, shown] = await Promise.all([myWorlds(desk, asker.wallet), listed()]);
+  const mine = all === null || shown === null ? all : onlyListed(all, shown);
   if (mine === null) return answer({ error: 'till-failed' }, 502);
-  return answer({ ok: true, count: mine.count, communities: mine.communities });
+  return answer({
+    ok: true,
+    count: mine.count,
+    communities: mine.communities,
+    ...(mine.own === undefined ? {} : { own: mine.own }),
+  });
 }

@@ -58,7 +58,8 @@ const BODY_MAX = 32_768;
 const home = z.union([
   z.object({
     ok: z.literal(true),
-    home: z.object({ accountId: z.string() }).nullable(),
+    home: z.object({ accountId: z.string(), private: z.boolean().optional() }).nullable(),
+    manage: z.boolean().optional(),
   }),
   z.object({ ok: z.literal(false), problems: z.array(z.string()) }),
 ]);
@@ -82,6 +83,8 @@ async function keeperOf(
   );
   if (!asked.ok) return { response: asked.response };
   if (!asked.value.ok || asked.value.home === null) return null;
+  // A private world the asker may not see answers exactly like one that does not exist.
+  if (asked.value.home.private === true && asked.value.manage !== true) return null;
   const account = asked.value.home.accountId;
   for (const community of door.register) {
     if ((await communityAccountId(community.id)) === account || community.team === account) {

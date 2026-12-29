@@ -94,14 +94,14 @@ const spots = (): readonly Spot[] => [
     name: 'world',
     kind: 'world',
     path: (p) => `${p}/mundos/agora-plaza/`,
-    neighbour: '[data-world-share]',
+    neighbour: '[data-record-share]',
     iconOnly: true,
   },
   {
     name: 'encounter',
     kind: 'encounter',
     path: (p) => `${p}/rituals/${ahead[0]?.id ?? ''}/`,
-    neighbour: '[data-share]',
+    neighbour: '[data-record-share]',
     iconOnly: true,
   },
   {
@@ -165,7 +165,7 @@ for (const size of [
         await expect(button).toContainText(ui.label);
         await button.scrollIntoViewIfNeeded();
 
-        // The box: same height, padding, font and minimum height as its neighbour (an icon-only one shares font and minimum height).
+        // The box: same height, padding, font and minimum height as its neighbour (an icon-only one shares the minimum height).
         const own = await box(page, '[data-copy-for-ai]');
         const next = await box(page, spot.neighbour);
         if (spot.iconOnly) {
@@ -175,7 +175,9 @@ for (const size of [
           expect(own.padding).toBe(next.padding);
         }
         expect(own.minHeight).toBe(next.minHeight);
-        expect(own.font).toBe(next.font);
+        // An icon has no text to match: the button is then held to the site's own button font.
+        if (spot.iconOnly) expect(own.font).toMatch(/^16px\/Geist, .+\/500$/);
+        else expect(own.font).toBe(next.font);
         expect(own.left).toBeGreaterThanOrEqual(0);
         expect(own.right).toBeLessThanOrEqual(size.width);
         if (process.env['SHOTS_DIR']) {

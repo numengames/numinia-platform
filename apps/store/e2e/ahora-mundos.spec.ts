@@ -127,9 +127,11 @@ test.describe('Mundos, the index of worlds', () => {
     await head.click();
     await expect(bar.locator('[data-sort-open]')).toHaveText('Z–A');
     await bar.locator('[data-remove="city"]').click();
-    await expect(page.locator('[data-world-card]:visible')).toHaveCount(
+    // As a list each world is a row, and its card is put away.
+    await expect(page.locator('.pz-fila:visible')).toHaveCount(
       await page.locator('[data-world-card]').count(),
     );
+    await expect(page.locator('[data-world-card]:visible')).toHaveCount(0);
   });
 
   test('the phone previews filters and the element API reports the applied state', async ({
@@ -160,14 +162,13 @@ test.describe('Mundos, the index of worlds', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 
-  test('a state explains itself on focus and closes with Esc', async ({ page }) => {
+  test('a state is a word in the list, and the card explains it', async ({ page }) => {
     await page.goto('/es/mundos/');
-    const chip = page.locator('[data-world-card="agora-plaza"] [data-tip] .chip');
-    const bubble = page.locator('[data-world-card="agora-plaza"] [role="tooltip"]');
-    await chip.focus();
-    await expect(bubble).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(bubble).toBeHidden();
+    await expect(page.locator('[data-world-card="agora-plaza"]')).toContainText('Encendido');
+    await page.getByRole('button', { name: 'Lista', exact: true }).click();
+    const row = page.locator('.pz-fila:visible', { hasText: 'Agora Plaza' });
+    await expect(row.locator('[data-col="state"]')).toHaveText('Encendido');
+    await expect(row.locator('[data-col="owner"]')).toHaveText('Numen Games');
   });
 
   for (const path of ['/mundos/', '/ja/mundos/', '/ko/mundos/', '/pt-br/mundos/']) {
@@ -182,8 +183,9 @@ test.describe('Mundos, the index of worlds', () => {
     page,
   }) => {
     await page.goto('/es/mundos/agora-plaza/');
-    await expect(page.locator('h1[data-world-id]')).toHaveText('Agora Plaza');
-    await expect(page.locator('[data-world-state="on"]')).toHaveText(/Encendido/);
+    await expect(page.locator('h1')).toHaveText('Agora Plaza');
+    // Running, its state is the door itself.
+    await expect(page.locator('[data-world-state="on"]')).toHaveText('Entrar');
     await expect(page.locator('[data-world-org]')).toHaveText('Numen Games');
     await expect(page.locator('[data-world-card]')).toHaveCount(0);
     await expect(page.locator('[data-metric="worlds-card-enter"]')).toHaveCount(0);

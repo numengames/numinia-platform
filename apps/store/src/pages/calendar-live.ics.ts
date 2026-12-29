@@ -13,11 +13,7 @@
  */
 
 import type { APIRoute } from 'astro';
-import {
-  cityEncounters,
-  communityDesk,
-  publicCommunities,
-} from '../components/communities/catalogue';
+import { cityEncounters, communityDesk, shownTo } from '../components/communities/catalogue';
 import { icsFeed, upcoming } from '../lib/communities';
 import { siteOrigin } from '../lib/env';
 
@@ -26,7 +22,7 @@ export const prerender = false;
 export const GET: APIRoute = async () => {
   const now = Date.now();
   const desk = communityDesk();
-  const read = await publicCommunities(desk);
+  const read = await shownTo(undefined, desk);
   if (!read.ok) return read.response;
   const { events, complete } = await cityEncounters(desk, read.communities, true, now);
   return new Response(

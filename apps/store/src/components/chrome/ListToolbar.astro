@@ -39,7 +39,7 @@ interface Props {
   scopeLabels?: { readonly all: string; readonly mine: string } | undefined;
   /** What the page's own order is called, when it is not «Relevance». */
   original?: string | undefined;
-  create?: { href: string; label: string; allowed: boolean; rank?: 'oracle'; /** Organizations: shown only to whoever administers one. */ runs?: readonly string[] };
+  create?: { href: string; label: string; allowed: boolean; rank?: 'oracle'; /** Organizations: shown only to whoever administers one. */ runs?: readonly string[] } | undefined;
 }
 const { locale, listId, search, metric, groups, columns, own, create, extraView, views: chosen, scope, scopeLabels, original } = Astro.props;
 const t = LIST_TOOLBAR_UI[locale];

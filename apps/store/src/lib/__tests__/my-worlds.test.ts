@@ -10,6 +10,7 @@ import type { AccountDesk } from '../accounts';
 import {
   answerMyWorlds,
   myWorlds,
+  onlyListed,
   orderCommunities,
   readMyTeams,
   readWorldIdsOf,
@@ -120,6 +121,8 @@ describe('myWorlds', () => {
       'overview:0xabc',
       'worldsOf:0xabc:false:acc_t_2e2dd18c880ba974da1512dc7cde2431',
       'worldsOf:0xabc:false:acc_team_reset',
+      // The person's own account, last: a world may be theirs.
+      `worldsOf:0xabc:false:${PERSONAL.id}`,
     ]);
     expect(mine).toEqual({
       count: 2,
@@ -204,6 +207,56 @@ describe('answerMyWorlds', () => {
           worldIds: ['a'],
         },
       ],
+      // The fake till answers the personal account with the same world: counted once.
+      own: ['a'],
     });
+  });
+});
+
+describe('onlyListed: placed, but gone from the fleet', () => {
+  const mine = {
+    communities: [
+      { accountId: 'a', name: 'Alfa', worldIds: ['gone'] },
+      { accountId: 'n', name: 'Numen Games', worldIds: ['agora-plaza', 'gone'] },
+    ],
+    count: 3,
+    own: ['agora-plaza', 'my-room'],
+  };
+  it('drops them, counts each world once and orders again', () => {
+    expect(onlyListed(mine, new Set(['agora-plaza', 'my-room']))).toEqual({
+      communities: [
+        { accountId: 'n', name: 'Numen Games', worldIds: ['agora-plaza'] },
+        { accountId: 'a', name: 'Alfa', worldIds: [] },
+      ],
+      count: 2,
+      own: ['agora-plaza', 'my-room'],
+    });
+  });
+  it('says nothing of worlds of one’s own when none is left, or there were none', () => {
+    expect(onlyListed(mine, new Set())).not.toHaveProperty('own');
+    expect(onlyListed({ communities: [], count: 0 }, new Set(['x']))).toEqual({
+      communities: [],
+      count: 0,
+    });
+  });
+  it('is what the route answers when the list could be read', async () => {
+    const response = await answerMyWorlds(
+      deskWith({ accounts: [GAMES] }, () => ({
+        ok: true,
+        worlds: [{ worldId: 'a' }, { worldId: 'gone' }],
+      })),
+      { wallet: '0xabc', house: false },
+      async () => new Set(['a']),
+    );
+    expect(await response.json()).toMatchObject({ count: 1, communities: [{ worldIds: ['a'] }] });
+  });
+  it('a till that fails for the person’s own account reads as unavailable', async () => {
+    const down = {
+      overview: async () => ({ accounts: [PERSONAL] }),
+      worldsOf: async () => {
+        throw new Error('down');
+      },
+    } as unknown as AccountDesk;
+    expect(await myWorlds(down, '0xabc')).toBeNull();
   });
 });

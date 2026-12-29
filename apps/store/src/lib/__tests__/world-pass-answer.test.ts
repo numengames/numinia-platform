@@ -109,30 +109,55 @@ describe('POST /api/mundos/<id>/pass', () => {
     expect(desk.access).toHaveBeenCalledWith(HOUSE.wallet, ORG, true);
   });
 
-  it('sends a guest to the world with no pass: signed out, no till, unplaced, not of the organization, or refused', async () => {
+  it('sends a guest to a public world with no pass: signed out, not of the organization, or refused', async () => {
     const guest = { url: 'https://bosque.numen.games/', pass: false };
-    const desk = fakeDesk();
+    const home = { accountId: ORG, accountName: 'Reset', private: false };
+    const open = { homeOf: answering({ ok: true, home, manage: false }) };
+    const desk = fakeDesk(open);
     expect(await json(await answerPass(desk, null, context(), quiet))).toEqual(guest);
-    expect(await json(await answerPass(null, MEMBER, context(), quiet))).toEqual(guest);
-    expect(desk.homeOf).not.toHaveBeenCalled();
-    const unplaced = fakeDesk({ homeOf: answering({ ok: true, home: null, manage: false }) });
-    expect(await json(await answerPass(unplaced, MEMBER, context(), quiet))).toEqual(guest);
-    const stranger = fakeDesk({
-      homeOf: answering({ ok: true, home: { accountId: ORG }, manage: false }),
-    });
+    expect(desk.homeOf).toHaveBeenCalledWith('bosque', null, false);
+    expect(desk.access).not.toHaveBeenCalled();
+    const stranger = fakeDesk(open);
     expect(await json(await answerPass(stranger, MEMBER, context(), quiet))).toEqual(guest);
     expect(stranger.access).not.toHaveBeenCalled();
-    const refused = fakeDesk({ homeOf: answering({ ok: false, problems: ['x'] }) });
-    expect(await json(await answerPass(refused, MEMBER, context(), quiet))).toEqual(guest);
     const noAccess = fakeDesk({ access: answering({ ok: false, problems: ['x'] }) });
     expect(await json(await answerPass(noAccess, MEMBER, context(), quiet))).toEqual(guest);
     const noRoles = fakeDesk({ roles: answering({ ok: false, problems: ['x'] }) });
     expect(await json(await answerPass(noRoles, MEMBER, context(), quiet))).toEqual(guest);
+    // With no till only the house is given an address (fail closed, 2026-12-22).
+    expect(await json(await answerPass(null, HOUSE, context(), quiet))).toEqual(guest);
+    expect((await answerPass(null, MEMBER, context(), quiet)).status).toBe(404);
+  });
+
+  it('answers for a hidden world as for one that does not exist (2026-12-22)', async () => {
+    const closed = {
+      ok: true,
+      home: { accountId: ORG, accountName: 'Reset', private: true },
+      manage: false,
+    };
+    const invented = await answerPass(fakeDesk(), MEMBER, context({ worldId: 'nope' }), quiet);
+    const body = await json(invented);
+    for (const homeOf of [
+      answering(closed),
+      answering({ ok: true, home: null, manage: false }),
+      answering({ ok: false, problems: ['x'] }),
+      vi.fn().mockRejectedValue(new Error('boom')),
+    ]) {
+      for (const asker of [null, MEMBER]) {
+        const desk = fakeDesk({ homeOf, worldsOf: answering({ ok: false, problems: ['x'] }) });
+        const out = await answerPass(desk, asker, context(), quiet);
+        expect(out.status).toBe(404);
+        expect(await json(out)).toEqual(body);
+        expect(desk.access).not.toHaveBeenCalled();
+      }
+    }
+    const member = fakeDesk({ homeOf: answering({ ...closed, manage: true }) });
+    expect((await answerPass(member, MEMBER, context(), quiet)).status).toBe(200);
   });
 
   it('answers 502 when the till fails or answers oddly', async () => {
     const broken = fakeDesk({ homeOf: vi.fn().mockRejectedValue(new Error('boom')) });
-    expect((await answerPass(broken, MEMBER, context(), quiet)).status).toBe(502);
+    expect((await answerPass(broken, HOUSE, context(), quiet)).status).toBe(502);
     const odd = fakeDesk({ access: answering({ ok: true }) });
     expect((await answerPass(odd, MEMBER, context(), quiet)).status).toBe(502);
     const oddRoles = fakeDesk({ roles: answering({ ok: true }) });

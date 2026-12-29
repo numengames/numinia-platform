@@ -105,6 +105,8 @@ import {
   type WorldAction,
 } from './WorldViews';
 import { hashZip } from './zip-hash';
+import { FLEET_VIEW_UI } from '../../../i18n/fleet-view';
+import { FLEET_FILTERS, fleetTokens } from '../../../lib/world-fleet-view';
 
 export interface WorldsLabels {
   readonly forbidden: string;
@@ -670,6 +672,7 @@ export function WorldsPanel({
   locale,
   sessionHref,
   covers,
+  communityAccountIds = [],
   list,
   servers: serverWords,
   serversHref,
@@ -689,6 +692,8 @@ export function WorldsPanel({
   sessionHref: string;
   /** Each community's picture by its till account: a world of it with no picture of its own wears it. */
   covers?: Readonly<Record<string, string>>;
+  /** The register's communities' till accounts: a world of one of them is published. */
+  communityAccountIds?: readonly string[];
 }) {
   const [panel, setPanel] = useState<Panel>({ at: 'loading' });
   const configure = useListToolbar();
@@ -759,6 +764,16 @@ export function WorldsPanel({
   useEffect(() => {
     if (fleetReady) void readHomes();
   }, [fleetReady, readHomes]);
+  // «Manage» in /mundos/: the address names the world whose sheet opens, once.
+  useEffect(() => {
+    if (!fleetReady) return;
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get('mundo');
+    if (id === null) return;
+    url.searchParams.delete('mundo');
+    window.history.replaceState(window.history.state, '', url);
+    setOpenId(id);
+  }, [fleetReady]);
 
   const load = useCallback(() => {
     let alive = true;
@@ -1366,10 +1381,34 @@ export function WorldsPanel({
         text: [row.id, row.title, row.order?.card, place?.domain, place?.server]
           .filter(Boolean)
           .join(' '),
-        filters: [row.status, `server:${place?.server}`, `home:${home?.accountId}`],
+        filters: [
+          row.status,
+          `server:${place?.server}`,
+          `home:${home?.accountId}`,
+          ...fleetTokens({
+            stopped: row.status === 'stopped',
+            home:
+              homes === null
+                ? undefined
+                : home === undefined
+                  ? null
+                  : {
+                      listed: communityAccountIds.includes(home.accountId),
+                      private: home.private === true,
+                    },
+          }),
+        ],
       };
     },
     groups: [
+      {
+        label: FLEET_VIEW_UI[locale].group,
+        options: FLEET_FILTERS.map((id) => ({
+          id,
+          label:
+            FLEET_VIEW_UI[locale][id.slice('fleet:'.length) as 'published' | 'off' | 'private'],
+        })),
+      },
       { label: list.state, options: present.map((id) => ({ id, label: room.status[id] })) },
       {
         label: list.server,

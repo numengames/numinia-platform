@@ -11,9 +11,16 @@ import type { APIRoute } from 'astro';
 import { SESSION_COOKIE } from '../../../lib/auth/server';
 import { sessionAsker } from '../../../lib/auth/session-wallet';
 import { answerMyWorlds } from '../../../lib/my-worlds';
+import { loadWorldIndexFor } from '../../../components/mundos/world-index-data';
 import { desk } from './_fleet';
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ cookies }) =>
-  answerMyWorlds(desk(), await sessionAsker(cookies.get(SESSION_COOKIE)?.value));
+export const GET: APIRoute = async ({ cookies }) => {
+  const asker = await sessionAsker(cookies.get(SESSION_COOKIE)?.value);
+  // The count is of the worlds «Yours» shows, from the same index.
+  return answerMyWorlds(desk(), asker, async () => {
+    const index = await loadWorldIndexFor(asker);
+    return index.ok ? new Set(index.cards.map(({ id }) => id)) : null;
+  });
+};

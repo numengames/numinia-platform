@@ -579,19 +579,19 @@ describe('the rows for a page rendered on demand', () => {
   });
 
   it('reads the list, or nothing when the till is not there or refuses', async () => {
-    expect(await tillRituals(null, null, true, quiet)).toEqual([]);
+    expect(await tillRituals(null, null, true, [], null, quiet)).toEqual([]);
     const desk = deskWith({ ritualsOf: async () => ({ ok: true, rituals: [row] }) });
-    expect(await tillRituals(desk, ['example-community'], false, quiet)).toEqual([row]);
+    expect(await tillRituals(desk, ['example-community'], false, [], null, quiet)).toEqual([row]);
     expect(desk.ritualsOf).toHaveBeenCalledWith(['example-community'], false);
     const refusing = deskWith({ ritualsOf: async () => ({ ok: false, problems: ['x'] }) });
-    expect(await tillRituals(refusing, null, true, quiet)).toEqual([]);
+    expect(await tillRituals(refusing, null, true, [], null, quiet)).toEqual([]);
   });
 
   it('an exact count tells no encounters from no reliable answer', async () => {
     const none = deskWith({ ritualsOf: async () => ({ ok: true, rituals: [] }) });
-    expect(await readTillRituals(none, null, true, quiet)).toEqual([]);
+    expect(await readTillRituals(none, null, true, [], null, quiet)).toEqual([]);
     const refusing = deskWith({ ritualsOf: async () => ({ ok: false, problems: ['x'] }) });
-    expect(await readTillRituals(refusing, null, true, quiet)).toBeNull();
+    expect(await readTillRituals(refusing, null, true, [], null, quiet)).toBeNull();
   });
 });
 

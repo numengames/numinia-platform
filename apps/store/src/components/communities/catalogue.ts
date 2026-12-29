@@ -14,6 +14,8 @@ import { readPreparedCommunity } from '../../lib/community-prepared';
 import { mergedCommunities, type MergedRead } from '../../lib/community-resolve';
 import { allRituals, readTillRituals } from '../../lib/rituals-till';
 import { runtimeBinding } from '../../lib/runtime-env';
+import { shownCommunities } from '../../lib/world-owner';
+import { loadWorldIndexFor } from '../mundos/world-index-data';
 import { COMMUNITIES, REGISTER, rituals, SOLO_COMMUNITY } from './register';
 
 export function communityDesk(): AccountDesk | null {
@@ -32,6 +34,18 @@ export async function publicCommunities(
   return { ok: true, communities: read.communities.filter(({ id }) => id === SOLO_COMMUNITY) };
 }
 
+/** The public communities naming only the worlds this session may see (lib/world-owner.ts). */
+export async function shownTo(
+  token?: string,
+  desk: AccountDesk | null = communityDesk(),
+): Promise<MergedRead> {
+  const read = await publicCommunities(desk);
+  if (!read.ok) return read;
+  const asker = token === undefined ? null : await sessionAsker(token);
+  const { hidden } = await loadWorldIndexFor(asker);
+  return { ...read, communities: shownCommunities(read.communities, hidden) };
+}
+
 export const sessionToken = (request: Request): string | undefined =>
   request.headers
     .get('cookie')
@@ -44,7 +58,7 @@ export const sessionToken = (request: Request): string | undefined =>
 const reads = new WeakMap<Request, Promise<MergedRead>>();
 
 export function requestCommunities(request: Request): Promise<MergedRead> {
-  const read = reads.get(request) ?? publicCommunities();
+  const read = reads.get(request) ?? shownTo(sessionToken(request));
   reads.set(request, read);
   return read;
 }
@@ -102,7 +116,7 @@ export async function cityEncounters(
   upcomingOnly: boolean,
   now: number = Date.now(),
 ): Promise<{ readonly events: readonly Ritual[]; readonly complete: boolean }> {
-  const rows = desk === null ? [] : await readTillRituals(desk, null, upcomingOnly);
+  const rows = desk === null ? [] : await readTillRituals(desk, null, upcomingOnly, communities);
   const files = rituals(new Date(now), communities);
   return {
     events: allRituals(files, rows ?? [], communities, now),

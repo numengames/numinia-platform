@@ -9,7 +9,7 @@
 
 import type { APIRoute } from 'astro';
 import { REGISTER } from '../../components/communities/register';
-import { loadWorldIndex } from '../../components/mundos/world-index-data';
+import { loadWorldIndexFor } from '../../components/mundos/world-index-data';
 import { worldDescription } from '../../components/mundos/world-descriptions';
 import { SESSION_COOKIE } from '../../lib/auth/server';
 import { sessionAsker } from '../../lib/auth/session-wallet';
@@ -21,11 +21,9 @@ import { desk, fleetWorlds } from './mundos/_fleet';
 export const prerender = false;
 
 async function door(cookie: string | undefined): Promise<DescriptionDoor> {
-  const [asker, fleet, index] = await Promise.all([
-    sessionAsker(cookie),
-    fleetWorlds(),
-    loadWorldIndex(),
-  ]);
+  const [asker, fleet] = await Promise.all([sessionAsker(cookie), fleetWorlds()]);
+  // A private world's name too, for whoever may see it.
+  const index = await loadWorldIndexFor(asker);
   const names = new Map(index.ok ? index.cards.map((card) => [card.id, card.name]) : []);
   return {
     desk: desk(),

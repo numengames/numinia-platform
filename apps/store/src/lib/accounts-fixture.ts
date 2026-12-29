@@ -78,6 +78,7 @@ import {
   type DeskHomeOfAnswer,
   type DeskPlaceAnswer,
   type DeskPlacementsAnswer,
+  type DeskPrivacyAnswer,
   type DeskWorldsOfAnswer,
   type DeskRenameAnswer,
   type DeskNamesAnswer,
@@ -271,8 +272,11 @@ interface SeedSignIn {
 /** A world placed already (cut «Mundos ↔ organizaciones»): its organization, and how many days ago. */
 interface SeedHome {
   readonly worldId: string;
+  /** The organization's account, or a person's wallet: that world is theirs. */
   readonly accountId: string;
   readonly placedDaysAgo: number;
+  /** Only its community's people enter it (2026-12-16); public when absent. */
+  readonly private?: boolean;
 }
 
 /** What the fixture desk starts with, for every wallet. */
@@ -841,8 +845,36 @@ export function createAccountsFixtureDesk(
    * «Mundos ↔ organizaciones»: which organization each world belongs to, as the
    * till's `world_placements` — one per world, shared by every wallet's copy.
    */
-  const homes = new Map<string, { accountId: string; accountName: string; placedAt: string }>(
-    (seed.homes ?? []).flatMap(({ worldId, accountId, placedDaysAgo }) => {
+  interface FixtureHome {
+    accountId: string;
+    accountName: string;
+    placedAt: string;
+    private: boolean;
+    /** A person's wallet: never answered to anyone. */
+    owner?: string;
+  }
+  const personHome = (owner: string, placedAt: string, closed: boolean): FixtureHome => ({
+    accountId: `acc_p_${owner.slice(2, 26)}`,
+    accountName: '',
+    placedAt,
+    private: closed,
+    owner,
+  });
+  /** A home as the till answers it: a person by their public name, never by their wallet. */
+  const answered = ({
+    owner,
+    ...home
+  }: FixtureHome): Omit<DeskHome, 'worldId'> & { private: boolean } =>
+    owner === undefined
+      ? home
+      : { ...home, accountName: profiles.get(owner)?.name ?? '', person: true };
+  const homes = new Map<string, FixtureHome>(
+    (seed.homes ?? []).flatMap(({ worldId, accountId, placedDaysAgo, private: closed }) => {
+      const owner = walletOf(accountId);
+      if (owner !== null) {
+        const at = daysBefore(now(), placedDaysAgo);
+        return [[worldId, personHome(owner, at, closed === true)] as const];
+      }
       const team = seed.teams.find((candidate) => candidate.id === accountId);
       // A seeded home whose organization the seed lacks is not kept.
       return team === undefined
@@ -850,7 +882,12 @@ export function createAccountsFixtureDesk(
         : [
             [
               worldId,
-              { accountId, accountName: team.name, placedAt: daysBefore(now(), placedDaysAgo) },
+              {
+                accountId,
+                accountName: team.name,
+                placedAt: daysBefore(now(), placedDaysAgo),
+                private: closed === true,
+              },
             ] as const,
           ];
     }),
@@ -1998,7 +2035,7 @@ export function createAccountsFixtureDesk(
 
     // ---- «Mundos ↔ organizaciones» (2026-10-16): the till's placements ----
 
-    placeWorld: async (wallet, house, worldIds, accountId): Promise<DeskPlaceAnswer> => {
+    placeWorld: async (wallet, house, worldIds, accountId, asPrivate): Promise<DeskPlaceAnswer> => {
       const asking = asker(wallet, house);
       const ids = readWorldIds(worldIds);
       const account = readAccountId(accountId);
@@ -2010,6 +2047,15 @@ export function createAccountsFixtureDesk(
         );
       }
       if (!asking.house) return refuse(PLACEMENT_PROBLEMS.notHouse);
+      const person = walletOf(account);
+      if (person !== null) {
+        if (!signIns.has(person)) return refuse(PLACEMENT_PROBLEMS.noAccount);
+        for (const worldId of ids) {
+          if (homes.get(worldId)?.owner === person) continue;
+          homes.set(worldId, personHome(person, now().toISOString(), true));
+        }
+        return { ok: true, placed: ids.length };
+      }
       const team = booksOf(asking.who).find((book) => book.kind === 'team' && book.id === account);
       if (team === undefined) return refuse(PLACEMENT_PROBLEMS.noAccount);
       for (const worldId of ids) {
@@ -2018,6 +2064,8 @@ export function createAccountsFixtureDesk(
             accountId: account,
             accountName: nameOf(team),
             placedAt: now().toISOString(),
+            // A world moved to another organization keeps its setting, as the till does.
+            private: homes.has(worldId) ? homes.get(worldId)!.private : asPrivate === true,
           });
         }
       }
@@ -2029,7 +2077,7 @@ export function createAccountsFixtureDesk(
       if ('ok' in asking) return asking;
       if (!asking.house) return refuse(PLACEMENT_PROBLEMS.notHouse);
       const list = [...homes.entries()]
-        .map(([worldId, home]): DeskHome => ({ worldId, ...home }))
+        .map(([worldId, home]): DeskHome => ({ worldId, ...answered(home) }))
         .sort((a, b) => a.worldId.localeCompare(b.worldId));
       return { ok: true, homes: list };
     },
@@ -2042,6 +2090,19 @@ export function createAccountsFixtureDesk(
           ...('ok' in asking ? asking.problems : []),
           ...(account === undefined ? [PLACEMENT_PROBLEMS.account] : []),
         );
+      }
+      // A person's own worlds, by their personal account: theirs and the house's to read.
+      const personal = booksOf(asking.who).some((b) => b.kind === 'personal' && b.id === account);
+      const ofPerson = [...homes.values()].find((home) => home.accountId === account)?.owner;
+      if (personal || ofPerson !== undefined) {
+        if (!asking.house && !personal && ofPerson !== asking.who) {
+          return refuse(PLACEMENT_PROBLEMS.notMember);
+        }
+        const worlds = [...homes.entries()]
+          .filter(([, home]) => (personal ? home.owner === asking.who : home.accountId === account))
+          .map(([worldId]) => ({ worldId, accountId: account }))
+          .sort((a, b) => a.worldId.localeCompare(b.worldId));
+        return { ok: true, worlds };
       }
       // A wallet's seeded books may carry the same account twice: the one it belongs to wins.
       const same = booksOf(asking.who).filter(
@@ -2077,8 +2138,29 @@ export function createAccountsFixtureDesk(
       const home = homes.get(id);
       if (home === undefined) return { ok: true, home: null, manage: flag };
       const book = who === null ? undefined : booksOf(who).find((c) => c.id === home.accountId);
-      const member = who !== null && book !== undefined && roleIn(book, who) !== null;
-      return { ok: true, home: { ...home }, manage: flag || member };
+      const member =
+        who !== null && (home.owner === who || (book !== undefined && roleIn(book, who) !== null));
+      return { ok: true, home: answered(home), manage: flag || member };
+    },
+
+    setWorldPrivacy: async (wallet, house, worldId, isPrivate): Promise<DeskPrivacyAnswer> => {
+      const asking = asker(wallet, house);
+      const id = readWorldId(worldId);
+      if ('ok' in asking || id === undefined || typeof isPrivate !== 'boolean') {
+        return refuse(
+          ...('ok' in asking ? asking.problems : []),
+          ...(id === undefined ? [PLACEMENT_PROBLEMS.world] : []),
+          ...(typeof isPrivate !== 'boolean' ? [PLACEMENT_PROBLEMS.private] : []),
+        );
+      }
+      const home = homes.get(id);
+      if (home === undefined) return refuse(PLACEMENT_PROBLEMS.unplaced);
+      if (!asking.house && home.owner !== asking.who) {
+        const found = managed(wallet, home.accountId, 'manage-organization', false);
+        if ('ok' in found) return found;
+      }
+      home.private = isPrivate;
+      return { ok: true, worldId: id, private: isPrivate };
     },
 
     // ---- A world's own name (card t_a856c570, 2026-10-18) ----
@@ -2108,6 +2190,11 @@ export function createAccountsFixtureDesk(
         .sort((a, b) => a.worldId.localeCompare(b.worldId));
       return { ok: true, names: list };
     },
+
+    givenNames: async () => ({
+      ok: true,
+      names: [...names].map(([worldId, { name }]) => ({ worldId, name })),
+    }),
 
     // ---- «Una comunidad ES una organización» (cut 6): the house opens a community's account ----
 

@@ -18,7 +18,7 @@ interface Props {
 
 const { locale, communities = BUILT } = Astro.props;
 const desk = communityDesk();
-const rows = desk === null ? [] : await readTillRituals(desk, null, false);
+const rows = desk === null ? [] : await readTillRituals(desk, null, false, communities);
 const now = new Date();
 const all = allRituals(
   rituals(now, communities),

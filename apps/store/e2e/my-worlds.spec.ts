@@ -111,8 +111,8 @@ test.describe('signed out', () => {
   }) => {
     await page.goto(myWorldsPage());
     await expect(page.locator('h1')).toHaveText('Tus mundos');
-    await expect(page.locator('[data-my-worlds="out"]')).toBeVisible();
-    await expect(page.locator('[data-metric="my-worlds-sign-in"]')).toHaveAttribute(
+    await expect(page.locator('[data-kind="none"]')).toContainText('Entra para verlos.');
+    await expect(page.locator('[data-metric="worlds-empty-action"]')).toHaveAttribute(
       'href',
       `/es/lap/session/?vuelta=${encodeURIComponent('/es/mis-mundos/')}`,
     );
@@ -135,7 +135,7 @@ test.describe('signed in', () => {
     // yours (not grouped by community any more: WorldsIndex.astro, 715695e5).
     const cards = page.locator('[data-world-card]');
     await expect(cards).toHaveCount(3);
-    await expect(cards.first().locator('[data-metric="worlds-card-enter"]')).toBeVisible();
+    await expect(cards.first().locator('[data-metric="worlds-card-enter"]:visible')).toBeVisible();
     await expect(cards.first().locator('[data-metric="worlds-card-title"]')).toHaveAttribute(
       'href',
       /\/es\/mundos\/[a-z-]+\/$/,
@@ -146,7 +146,7 @@ test.describe('signed in', () => {
       'Numen Games',
       'Numen Games',
     ]);
-    await expect(page.locator('[data-my-worlds="empty"]')).toHaveCount(0);
+    await expect(page.locator('[data-kind="none"]')).toBeHidden();
     // The counter reads the same figure from the real API; on the local line it sits in the
     // phone bar's «you» sheet (PhoneBar.astro), the desktop rail no longer lists the worlds.
     await expect(page.locator('[data-metric="sheet-worlds"] [data-you-count="worlds"]')).toHaveText(
@@ -185,11 +185,11 @@ test.describe('signed in', () => {
     });
     expect(left.status()).toBe(200);
     await page.goto(myWorldsPage());
-    await expect(page.locator('[data-my-worlds="empty"]')).toBeVisible();
-    await expect(page.locator('[data-my-worlds="empty"]')).toContainText(
+    await expect(page.locator('[data-kind="none"]')).toBeVisible();
+    await expect(page.locator('[data-kind="none"]')).toContainText(
       'Tus comunidades no tienen mundos todavía',
     );
-    await expect(page.locator('[data-metric="my-worlds-all"]')).toHaveAttribute(
+    await expect(page.locator('[data-metric="worlds-empty-action"]')).toHaveAttribute(
       'href',
       '/es/mundos/',
     );

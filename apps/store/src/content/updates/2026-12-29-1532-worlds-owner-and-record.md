@@ -1,0 +1,4 @@
+- NEW — A world's page is a record like the others: its picture, who can enter, the sphere that is its door and the list of its encounters, adventures and agents. Whoever runs it changes it with the pencil.
+- NEW — A world can belong to a person, who finds it among their worlds and chooses whether it is public or private.
+- UPD — Every world has an owner. One nobody claimed is Numen Games' and private until somebody publishes it; a community's declared home stays public.
+- FIX — A private world is not named or opened anywhere for whoever may not see it: its page answers as if it did not exist.

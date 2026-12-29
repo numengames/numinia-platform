@@ -33,6 +33,7 @@ import {
 import { mergedCommunities } from './community-resolve';
 import { communityAccountId, readCommunityId } from './community-teams';
 import { logEvent } from './telemetry';
+import { maySee, ownerRules, sightOf } from './world-owner';
 import { answer, ask, bodyOf, lowercase, notBound, type Log } from './worlds-homes';
 
 const RITUAL_MODES = ['in-person', 'online', 'mixed'] as const satisfies readonly DeskRitualMode[];
@@ -351,6 +352,35 @@ export async function answerCancelRitual(
   return answer({ ok: true, ritual: asked.value.ritual });
 }
 
+/**
+ * The rows as `asker` may read them. An encounter in a world keeps that world's id and, as its
+ * place, its name: where the asker may not be shown the world (lib/world-owner.ts), the row says
+ * whose encounter it is instead of where. A world the till says nothing about counts as private.
+ */
+export async function withShownPlaces(
+  desk: AccountDesk,
+  rows: readonly DeskRitual[],
+  communities: readonly Community[],
+  asker: Asker | null = null,
+): Promise<readonly DeskRitual[]> {
+  const worlds = [...new Set(rows.flatMap(({ worldId }) => worldId ?? []))];
+  if (worlds.length === 0) return rows;
+  const rules = await ownerRules(communities, communityAccountId);
+  const seen = await Promise.all(
+    worlds.map(async (id) => maySee(await sightOf(desk, id, asker, rules))),
+  );
+  const closed = new Set(worlds.filter((_, index) => seen[index] !== true));
+  return rows.map((row) =>
+    row.worldId === null || !closed.has(row.worldId)
+      ? row
+      : {
+          ...row,
+          worldId: null,
+          where: communities.find(({ id }) => id === row.communityId)?.name ?? '',
+        },
+  );
+}
+
 /** The public list is the same for everyone: a minute in any cache. */
 const PUBLIC_HEADERS = { 'cache-control': 'public, max-age=60' } as const;
 
@@ -365,7 +395,8 @@ interface PublicRitual extends Omit<DeskRitual, 'createdBy'> {
  * community's name. The till answers for every community and knows nothing of
  * which are published, so this is the only place that leaves the others out,
  * whatever register it is given: `mergedCommunities` says which are public now.
- * Public, cached a minute; 503 without a till or with one older than the
+ * Public, cached a minute (a signed-in asker's own answer is kept nowhere: it may name a private
+ * world of theirs); 503 without a till or with one older than the
  * method — the lists then show the files alone.
  */
 export async function answerRituals(
@@ -373,6 +404,7 @@ export async function answerRituals(
   communities: readonly Community[],
   url: URL,
   log: Log = logEvent,
+  asker: Asker | null = null,
 ): Promise<Response> {
   const upcoming = url.searchParams.get('upcoming') === '1';
   const asked = url.searchParams.get('comunidad');
@@ -391,11 +423,15 @@ export async function answerRituals(
   if ('problems' in listed.value) return refused(listed.value.problems);
   const now = await mergedCommunities(desk, communities, log);
   if (!now.ok) return now.response;
-  const rituals: PublicRitual[] = listed.value.rituals.flatMap(({ createdBy: _by, ...row }) => {
+  const rows = await withShownPlaces(desk, listed.value.rituals, now.communities, asker);
+  const rituals: PublicRitual[] = rows.flatMap(({ createdBy: _by, ...row }) => {
     const community = now.communities.find((entry) => entry.id === row.communityId);
     return community === undefined ? [] : [{ ...row, communityName: community.name }];
   });
-  return Response.json({ ok: true, rituals }, { headers: PUBLIC_HEADERS });
+  return Response.json(
+    { ok: true, rituals },
+    { headers: asker === null ? PUBLIC_HEADERS : { 'cache-control': 'private, no-store' } },
+  );
 }
 
 /** What the till says of one encounter. */
@@ -467,20 +503,24 @@ export async function tillRituals(
   desk: AccountDesk | null,
   communityIds: readonly string[] | null,
   upcoming: boolean,
+  communities: readonly Community[],
+  asker: Asker | null = null,
   log: Log = logEvent,
 ): Promise<readonly DeskRitual[]> {
   if (desk === null) return [];
-  return (await readTillRituals(desk, communityIds, upcoming, log)) ?? [];
+  return (await readTillRituals(desk, communityIds, upcoming, communities, asker, log)) ?? [];
 }
 
 /**
- * The till's rows, or null:
+ * The till's rows as `asker` may read them (`withShownPlaces`; a visitor unless said), or null:
  * an exact count must distinguish no encounters from no reliable answer.
  */
 export async function readTillRituals(
   desk: AccountDesk,
   communityIds: readonly string[] | null,
   upcoming: boolean,
+  communities: readonly Community[],
+  asker: Asker | null = null,
   log: Log = logEvent,
 ): Promise<readonly DeskRitual[] | null> {
   const asked = await ask(
@@ -490,5 +530,5 @@ export async function readTillRituals(
     SHAPES.list,
   );
   if (!asked.ok || 'problems' in asked.value) return null;
-  return asked.value.rituals;
+  return withShownPlaces(desk, asked.value.rituals, communities, asker);
 }

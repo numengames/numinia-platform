@@ -247,6 +247,14 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // title, for the people who run the world: `world-mode-ficha`, `world-mode-gestion`. The index of
 // its one screen: `world-gestion-entra`, `world-gestion-ia`, `world-gestion-funciones`,
 // `world-gestion-ficha`. (The sections' own controls keep `ai-*` and the functions' ids.)
+// ---- A world's record page (2026-12-29): its data-metric ids ----
+// No new event and no new prop: each travels as `cta_click.metricId`. The pencil's form, for
+// whoever manages the world: `world-edit-name`, `world-edit-access`, `world-edit-owner`,
+// `world-edit-version`, `world-edit-more` (the fold with who enters, AIs, functions and
+// profile), `world-edit-save`, `world-edit-cancel`. The house's on and off: `world-power`. It
+// replaces `world-mode-ficha`, `world-mode-gestion` and the `world-gestion-*` index. In the
+// worlds room, a world given to a person: `worlds-assign-person-search`,
+// `worlds-assign-person-pick`.
 // ---- A door's world page (2026-12-09): its data-metric id ----
 // No new event and no new prop: it travels as `cta_click.metricId`. `adventure-world`: the link
 // «Ver el mundo» on a Session Zero door's own page (/lap/seasons/<door>/), to the world's page

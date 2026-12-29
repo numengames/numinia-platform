@@ -27,6 +27,7 @@ import {
   type WorldRow,
 } from '../../../lib/worlds';
 import { communityCover } from '../../../lib/world-index';
+import { HOUSE_KEEPER } from '../../../lib/world-owner';
 import { Card, CardCover } from '../../chrome/Card';
 import type { WorldHome } from '../../../lib/worlds-homes';
 import { LunaEspera } from '../../chrome/LunaEspera';
@@ -670,7 +671,7 @@ function HomeLine({ row, placement }: { row: WorldRow; placement: PlacementView 
       </label>
       <p className="casa-nombre">
         <span className="etiqueta">{words.homeLabel}</span>
-        <span data-home-name>{home === null ? words.unplaced : home.accountName}</span>
+        <span data-home-name>{home?.accountName ?? HOUSE_KEEPER.accountName}</span>
       </p>
       <div className="casa-botones">
         <button
@@ -822,7 +823,9 @@ function WorldCard({
 }) {
   const place = rowPlace(row);
   const inside = brief.inside.get(row.id) ?? null;
-  const home = placement?.homes?.get(row.id)?.accountName ?? placement?.words.unplaced ?? null;
+  const home =
+    placement?.homes?.get(row.id)?.accountName ??
+    (placement?.homes ? HOUSE_KEEPER.accountName : null);
   return (
     <Card
       className="mundo-corto"
@@ -958,7 +961,7 @@ export function ListView({
                     data-home-of={can ? row.id : undefined}
                     data-placed={home === null ? 'no' : 'yes'}
                   >
-                    <span data-home-name>{home ?? placement.words.unplaced}</span>
+                    <span data-home-name>{home ?? HOUSE_KEEPER.accountName}</span>
                   </td>
                 )}
                 <td className="mono secundario solo-ancho">{place?.server ?? '—'}</td>

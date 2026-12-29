@@ -1,0 +1,404 @@
+---
+/**
+ * Only the front picture enters a world. The stretched title opens the sheet on either face.
+ * State, owner and entry controls outside the frame belong to the list view only.
+ * In the list view (`.mundos-rejilla[data-view='list']`) a row takes the card's place (state, world, owner,
+ * inside, entry) under ListHead's columns. CartaBaraja fixes the width and height (63 × 88 mm).
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { AHORA_UI } from '../../i18n/ahora';
+import { worldIdOf } from '../../lib/community-world';
+import type { WorldCard } from '../../lib/world-index';
+import { COMMUNITIES } from '../communities/register';
+import Icon from '../chrome/Icon.astro';
+import CoverArt from '../communities/CoverArt.astro';
+import CartaBaraja from '../lap/admin/CartaBaraja.astro';
+import { runtimeEnv } from '../../lib/runtime-env';
+import { worldLink } from '../../lib/mundos';
+import { canEnterWorld, cartaDeMundo } from './world-carta';
+
+interface Props {
+  card: WorldCard;
+  locale: SupportedLocale;
+  /** The index draws «Entrar»; the world's own page has its own. */
+  actions?: boolean;
+  heading?: 'h2' | 'h3';
+  /** A community's own list: the card says who may see the world, not whose it is. */
+  side?: 'city' | 'community';
+}
+
+const { card, locale, actions = true, heading = 'h3', side = 'city' } = Astro.props;
+const a = AHORA_UI[locale];
+const community = COMMUNITIES.find(({ id }) => id === card.community.id);
+const homeWorld = community ? worldIdOf(community) : null;
+// A world only the register names has no page: its published address, or no link at all.
+const href = worldLink(locale, card);
+const away = card.page === false;
+const enabled = actions && canEnterWorld(card, runtimeEnv()['DATA_SOURCE'] === 'fixture');
+const { carta, communityHref, ownerName, meta, state, owner, insideText } = cartaDeMundo({ card, locale, homeWorld, side });
+const Heading = heading;
+---
+
+<div class="mundo-v1" data-mundo-carta data-mundo-href={href ?? undefined} data-access-said={side === 'community' ? '' : undefined} {...meta}>
+  <CartaBaraja carta={carta} />
+  <span class="mt-portada" aria-hidden="true">
+    {
+      card.cover ? (
+        <img src={card.cover} alt="" loading="lazy" decoding="async" />
+      ) : (
+        <CoverArt id={card.id} family="world" />
+      )
+    }
+  </span>
+  {
+    state && (
+      <span class="mt-estado">
+        <span
+          class:list={['chip', { encendido: state.id === 'on', apagado: state.id === 'off', ambar: state.id === 'works' }]}
+          tabindex="0"
+          data-bj-ayuda={`${state.label}. ${state.note}`}
+          data-world-state-help
+        >
+          {state.id === 'on' && <span class="punto" />}
+          {state.label}
+        </span>
+      </span>
+    )
+  }
+  <Heading class="nombre">
+    <span role="img" data-privacy={card.private ? 'private' : 'public'}
+      aria-label={card.private ? a.filterPrivate : a.filterPublic} data-bj-ayuda={card.private ? a.filterPrivate : a.filterPublic}>
+      <Icon name={card.private ? 'lock-key' : 'globe'} size={16} />
+    </span>
+    {
+      href === null ? (
+        <span>{card.name}</span>
+      ) : (
+        <a class="pieza-enlace" href={href} target={away ? '_blank' : undefined}
+          rel={away ? 'noopener noreferrer' : undefined} data-metric="worlds-card-title">{card.name}</a>
+      )
+    }
+  </Heading>
+  <span class="dato">
+    <Icon name="users-three" size={14} />
+    <span>{owner[0]}{communityHref === null ? ownerName : <a href={communityHref} data-metric="worlds-card-community">{ownerName}</a>}{owner[1]}</span>
+  </span>
+  <span class="pie-vivo">
+    {
+      insideText !== null && (
+        <span class="mt-dentro-fila">
+          <Icon name="users" size={14} />
+          <span class="mt-dentro" data-count={card.inside} data-ais={card.ais}>{insideText}</span>
+        </span>
+      )
+    }
+  </span>
+  {
+    enabled && (
+      <button
+        type="button"
+        class="btn btn-fantasma btn-sm mt-entrar"
+        data-world-enter={card.id}
+        data-world-url={card.private ? undefined : card.url}
+        aria-label={`${a.enter}: ${card.name}`}
+        data-world-page={href ?? undefined}
+        data-metric="worlds-card-enter"
+      >
+        <span><Icon name="play" size={16} /> {a.enter}</span>
+      </button>
+    )
+  }
+</div>
+
+<style is:global>
+  .mundo-v1 {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s2);
+    width: 63mm;
+    max-width: 100%;
+    margin-inline: auto;
+    min-width: 0;
+  }
+  .mundo-v1[hidden] {
+    display: none;
+  }
+  /* The world's own picture (or the placeholder scene) goes into the drawing of the front (moved there by the
+     script below); without it the carta keeps its own drawing. The collection number is not a fact of a world. */
+  .mundo-v1 .mt-portada {
+    display: none;
+  }
+  .mundo-v1[data-portada] .bj-anverso .bj-arte > .mt-portada {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .mundo-v1[data-portada] .bj-anverso .bj-arte > .mt-portada > img,
+  .mundo-v1[data-portada] .bj-anverso .bj-arte > .mt-portada > .arte {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .mundo-v1[data-portada] .bj-anverso .bj-arte > .mt-portada ~ .bj-dibujo {
+    visibility: hidden;
+  }
+  .mundo-v1 .bj-anverso .bj-num {
+    display: none;
+  }
+  /* Owner, state and people in words, on one line each; an empty side of the foot takes no room. */
+  .mundo-v1 .bj-anverso :is(.bj-tira, .bj-pie) .bj-dato {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .mundo-v1 .bj-anverso :is(.bj-tira, .bj-pie) b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 600 8.5pt/1.4 'Geist', sans-serif;
+  }
+  .mundo-v1 .bj-anverso .bj-pie {
+    display: flex;
+    justify-content: space-evenly;
+    gap: 1mm;
+  }
+  .mundo-v1 .bj-anverso .bj-pie > :empty {
+    display: none;
+  }
+  /* Above the stretched title (1), below the four flip controls (3). */
+  .mundo-v1 .bj-arte > .mt-entrar {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    background: transparent;
+    color: var(--texto);
+    border: 0;
+    padding: var(--s2);
+    cursor: pointer;
+  }
+  .mundo-v1 .bj-arte > .mt-entrar > span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    padding: var(--s1) var(--s2);
+    color: var(--texto);
+    background: var(--fondo);
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .mundo-v1 .bj-arte > .mt-entrar:is(:hover, :focus-visible) {
+    outline: 3px solid var(--bj-rim);
+    outline-offset: -3px;
+  }
+  .mundo-v1 > .mt-estado,
+  .mundo-v1 > .mt-entrar,
+  .mundo-v1 > .pie-vivo,
+  .mundo-v1 > .dato {
+    display: none;
+  }
+  .mundo-v1 .chip .punto {
+    background: currentColor;
+  }
+  /* The state's explanation is the platform's one tooltip (baraja-ayuda.ts: the shell's `.tip`, in <body>, no animation). */
+  .mundo-v1 .mt-estado .chip {
+    background: var(--fondo);
+    min-height: 24px;
+    cursor: help;
+  }
+
+  /* The name in a list row is a direct sheet link. */
+  .mundo-v1 > .nombre {
+    display: none;
+    margin: 0;
+    font-size: 1rem;
+  }
+  .mundo-v1 > .nombre .pieza-enlace {
+    color: inherit;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .mundo-v1 > .nombre .pieza-enlace:hover {
+    text-decoration: underline;
+  }
+  .mundos-rejilla[data-view='list'] .mundo-v1 > .dato {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    max-width: 100%;
+    color: var(--texto-2);
+    font-size: 0.85rem;
+  }
+  .mundo-v1 > .pie-vivo {
+    align-items: center;
+    gap: var(--s2);
+  }
+  .mundo-v1 .mt-dentro-fila {
+    display: none;
+  }
+  .mundo-v1 .mt-entrar {
+    max-width: 100%;
+  }
+
+  /* List: one row per world under ListHead's columns (state, world, owner, inside, entry); the card hides. */
+  .mundos-rejilla[data-view='list'] .mundo-v1 {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1.2fr) minmax(0, 1.4fr) 4rem 13rem;
+    align-items: center;
+    gap: var(--s4);
+    width: auto;
+    max-width: none;
+    margin: 0;
+    min-height: 56px;
+    padding: var(--s2) var(--s3);
+    border-bottom: 1px solid var(--linea);
+  }
+  .mundos-rejilla[data-view='list'] .mundo-v1 .bj-carta,
+  .mundos-rejilla[data-view='list'] .mundo-v1 > .mt-portada {
+    display: none;
+  }
+  .mundos-rejilla[data-view='list'] .mundo-v1 .mt-estado {
+    display: inline-flex;
+    width: 7.5rem;
+    grid-column: 1;
+  }
+  .mundos-rejilla[data-view='list'] .mundo-v1 > .nombre {
+    display: block;
+    grid-column: 2;
+    min-width: 0;
+  }
+  .mundos-rejilla[data-view='list'] .mundo-v1 > .dato {
+    grid-column: 3;
+    min-width: 0;
+  }
+  .mundos-rejilla[data-view='list'] .mundo-v1 > .pie-vivo {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 4;
+    min-width: 0;
+  }
+  .mundos-rejilla[data-view='list'] .mundo-v1 .mt-dentro-fila {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+  }
+  .mundos-rejilla[data-view='list'] .mundo-v1 > .mt-entrar {
+    display: inline-flex;
+    min-height: 44px;
+    grid-column: 5;
+    justify-self: start;
+  }
+  @media (max-width: 40rem) {
+    .mundos-rejilla[data-view='list'] .mundo-v1 {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s2);
+      justify-items: start;
+    }
+    .mundos-rejilla[data-view='list'] .mundo-v1 > .nombre,
+    .mundos-rejilla[data-view='list'] .mundo-v1 > .dato,
+    .mundos-rejilla[data-view='list'] .mundo-v1 > .pie-vivo,
+    .mundos-rejilla[data-view='list'] .mundo-v1 > .mt-entrar,
+    .mundos-rejilla[data-view='list'] .mundo-v1 .mt-estado {
+      grid-column: 1;
+      width: auto;
+    }
+    .mundos-rejilla[data-view='list'] .mundo-v1 > .pie-vivo:empty {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  import { enterWorldInTab } from '../../lib/mundos';
+
+  function bindEntry(button: HTMLButtonElement): void {
+    button.addEventListener('click', async () => {
+      const { worldEnter, worldUrl, worldPage } = button.dataset;
+      if (!worldEnter || !worldPage || button.getAttribute('aria-busy') === 'true') return;
+      const tab = window.open('about:blank', '_blank');
+      if (!tab) {
+        window.location.assign(worldPage);
+        return;
+      }
+      tab.opener = null;
+      button.setAttribute('aria-busy', 'true');
+      try {
+        // Private cards have no guest fallback. A denied pass never opens the engine.
+        const address = await enterWorldInTab(fetch, worldEnter, worldUrl ?? null, tab);
+        if (!address) window.location.assign(worldPage);
+      } finally {
+        button.removeAttribute('aria-busy');
+      }
+    });
+  }
+  /* The world's picture goes into the drawing of the front face (it turns with the carta). */
+  const montar = (): void => {
+    for (const root of document.querySelectorAll<HTMLElement>('[data-mundo-carta]:not([data-portada])')) {
+      const arte = root.querySelector('.bj-anverso .bj-arte');
+      const portada = root.querySelector(':scope > .mt-portada');
+      if (!arte || !portada) continue;
+      const seal = root.querySelector('.bj-anverso .bj-pie .bj-sello:not([data-private])');
+      const access = root.querySelector('[data-privacy="public"]')?.cloneNode(true);
+      if (seal && !('accessSaid' in root.dataset) && access instanceof HTMLElement) {
+        seal.removeAttribute('aria-hidden');
+        access.tabIndex = 0;
+        seal.append(access);
+      }
+      arte.prepend(portada);
+      // A missing snapshot must not cover the built-in illustration with a broken image.
+      const image = portada.querySelector('img');
+      if (image) {
+        const fallback = (): void => portada.remove();
+        if (image.complete && !image.naturalWidth) fallback();
+        else image.addEventListener('error', fallback, { once: true });
+      }
+      const row = root.querySelector<HTMLButtonElement>(':scope > button[data-world-enter]:enabled');
+      if (row) {
+        const entry = row.cloneNode(true) as HTMLButtonElement;
+        entry.className = 'mt-entrar';
+        arte.append(entry);
+        bindEntry(entry);
+        bindEntry(row);
+      }
+      root.setAttribute('data-portada', '');
+    }
+  };
+  montar();
+  /* The name of the carta counts as the title link of the list row (same metric id): the id is set at the click,
+     so the page has one element with it per card, never two. */
+  document.addEventListener(
+    'click',
+    (e) => {
+      const t = e.target;
+      if (!(t instanceof Element) || t.closest('[data-bj-girar]')) return;
+      const dest = t.closest<HTMLElement>('[data-cat-abrir]');
+      if (!dest?.closest('[data-mundo-carta]') || dest.closest('[data-catalogo-componentes]')) return;
+      const own = dest.getAttribute('data-metric') ?? 'card-open';
+      dest.setAttribute('data-metric', 'worlds-card-title');
+      window.setTimeout(() => dest.setAttribute('data-metric', own), 0);
+    },
+    true,
+  );
+  /* The name of the carta is a button of CartaBaraja (it opens the catalog's sheet): here it opens the world. */
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!(t instanceof Element) || t.closest('[data-bj-girar]')) return;
+    const dest = t.closest<HTMLElement>('[data-cat-abrir]');
+    const href = dest?.closest<HTMLElement>('[data-mundo-carta]')?.dataset.mundoHref;
+    if (!dest || !href || dest.closest('[data-catalogo-componentes]')) return;
+    e.preventDefault();
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) window.open(href, '_blank', 'noopener');
+    else window.location.assign(href);
+  });
+</script>
