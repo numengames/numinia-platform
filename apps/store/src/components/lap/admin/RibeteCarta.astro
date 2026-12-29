@@ -7,8 +7,10 @@
  */
 interface Props {
   uid: string;
+  /** The other face of the same card already drew this corner: point at it. */
+  drawn?: boolean;
 }
-const { uid } = Astro.props;
+const { uid, drawn = false } = Astro.props;
 // Written ten times per card: a short name keeps a page of cards light.
 let sum = 5381;
 for (const letter of uid) sum = (Math.imul(sum, 33) ^ (letter.codePointAt(0) ?? 0)) >>> 0;
@@ -16,7 +18,7 @@ const q = `bj-q-${sum.toString(36)}`;
 ---
 
 <svg class="bj-frame" viewBox="0 0 252 352" fill="none" stroke="currentColor" aria-hidden="true" focusable="false">
-  <defs>
+  {!drawn && <defs>
     <g id={q}>
       <use href="#bj-rb"></use>
       <use class="bj-v-0" href="#bj-rb-0"></use>
@@ -24,7 +26,7 @@ const q = `bj-q-${sum.toString(36)}`;
       <use class="bj-v-2" href="#bj-rb-2"></use>
       <use href="#bj-rb-3"></use>
     </g>
-  </defs>
+  </defs>}
   <use href={`#${q}`}></use>
   <use href={`#${q}`} transform="translate(252 0) scale(-1 1)"></use>
   <use href={`#${q}`} transform="translate(0 352) scale(1 -1)"></use>

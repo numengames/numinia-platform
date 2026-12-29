@@ -103,6 +103,9 @@ export function mountListToolbar(root: HTMLElement): void {
     if (calendar) {
       url.searchParams.delete('view');
       url.search = withChoice(url.search, { view }, '');
+      // Where the month opens first, the cards are a choice like any other: a reload keeps them.
+      if (view === 'grid' && root.dataset.viewDefault !== 'grid')
+        url.searchParams.set('view', view);
     } else if (view === 'grid') url.searchParams.delete('view');
     else url.searchParams.set('view', view);
     try {

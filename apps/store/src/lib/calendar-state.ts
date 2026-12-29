@@ -16,7 +16,7 @@ const DAY = 'dia';
 const PERIOD = 'periodo';
 /** The parameters that narrow the list: with one on, today is written too. */
 const NARROWING = ['q', 'filter'];
-const CARRIED = [DAY, PERIOD, 'view', 'q', 'sort', 'filter'];
+const CARRIED = [DAY, PERIOD, 'view', 'vista', 'q', 'sort', 'filter'];
 const CALENDAR_PATH =
   /^(?:\/(?:es|ja|ko|pt-br))?\/(?:calendar|agenda|communities\/[^/]+\/(?:calendario|encuentros))\/$/;
 

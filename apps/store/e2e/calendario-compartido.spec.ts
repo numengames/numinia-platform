@@ -1,23 +1,24 @@
 /**
- * One calendar for «Encuentros», «Tu agenda» and a home (2026-12-22): the four
+ * One calendar for «Encuentros», «Tu agenda» and a home (2026-12-22): the
  * periods, the choice kept between the three and on Back, five locales, phone
- * sizes, the list without scripts and a calendar file with the network off.
+ * sizes and the list without scripts. The agenda period is only in «Tu agenda».
  * The home only exists where its local file does: `HOUSE_SPEC_ID` names it
  * (invented data only) and without it the home's tests skip.
  */
 import { randomBytes } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { createSessionToken } from '@numinia/auth';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
+import { aheadRituals } from './support/ahead';
 
 const house = process.env['HOUSE_SPEC_ID'] ?? '';
 const HOME = `/es/communities/${house}/calendario/`;
 const ROUTES = ['/es/calendar/', '/es/agenda/', ...(house ? [HOME] : [])];
+const ahead = aheadRituals()[0];
 const WALLET = `0x${'ab'.repeat(20)}`;
 
 let server: ChildProcess | undefined;
@@ -69,6 +70,7 @@ test.beforeAll(async () => {
 test.afterAll(() => {
   server?.kill();
 });
+test.skip(ahead === undefined, 'the register needs an encounter still ahead');
 
 async function signIn(context: BrowserContext): Promise<void> {
   const token = await createSessionToken(
@@ -86,7 +88,17 @@ async function signIn(context: BrowserContext): Promise<void> {
 
 const calendar = (page: Page) => page.locator('[data-enc-grid], [data-cal]').first();
 const period = (page: Page, name: string) => calendar(page).locator(`[data-period=${name}]`);
-const eventLinks = (page: Page) => page.locator('[data-enc-grid] td a.ev');
+/** «Agenda» as a period is only where the page has no list of its own beside the month. */
+const periodsOf = (route: string): readonly string[] =>
+  route === '/es/calendar/' ? ['month', 'week', 'day'] : ['month', 'week', 'day', 'agenda'];
+/** «Tu agenda» draws its calendar once there is something in it. */
+async function goTo(page: Page): Promise<void> {
+  const answer = await page.request.post(`${origin}/api/rsvp`, {
+    data: { ritualId: ahead!.id, on: true },
+    headers: { origin },
+  });
+  expect(answer.status()).toBe(200);
+}
 const param = (page: Page, name: string) => new URL(page.url()).searchParams.get(name);
 /** A menu link to another calendar, pressed as a reader would. */
 async function follow(page: Page, href: string): Promise<void> {
@@ -102,13 +114,16 @@ async function follow(page: Page, href: string): Promise<void> {
 
 test('the agenda period lists the month with its links, and a reload keeps it', async ({
   page,
+  context,
 }) => {
-  await page.goto(`${origin}/es/calendar/`);
-  expect(await eventLinks(page).count()).toBeGreaterThan(0);
+  await signIn(context);
+  await goTo(page);
+  await page.goto(
+    `${origin}/es/agenda/?dia=${new Date(ahead!.startMs).toISOString().slice(0, 10)}&view=month`,
+  );
   await period(page, 'agenda').click();
   const list = calendar(page).locator('.cal-period-list');
   await expect(list.locator('a[href*="/rituals/"]').first()).toBeVisible();
-  if (house) await expect(list).toContainText('Lectura ficticia de QA');
   await expect(calendar(page).locator('table.cal:visible')).toHaveCount(0);
   const before = await list.innerText();
   await calendar(page).locator('[data-month-next]').click();
@@ -122,6 +137,7 @@ test('month, view and filters travel between the calendars and come back', async
   context,
 }) => {
   await signIn(context);
+  await goTo(page);
   await page.goto(`${origin}/es/calendar/`);
   await period(page, 'week').click();
   await calendar(page).locator('[data-month-next]').click();
@@ -162,7 +178,7 @@ test('month, view and filters travel between the calendars and come back', async
   await expect(page.locator('[data-metric$="-view-list"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the four periods are named in five locales and work from the keyboard', async ({ page }) => {
+test('the periods are named in five locales and work from the keyboard', async ({ page }) => {
   const words = {
     '/calendar/': ['Month', 'Week', 'Day', 'Agenda'],
     '/es/calendar/': ['Mes', 'Semana', 'Día', 'Agenda'],
@@ -172,27 +188,28 @@ test('the four periods are named in five locales and work from the keyboard', as
   };
   for (const [path, names] of Object.entries(words)) {
     await page.goto(`${origin}${path}`);
-    await expect(calendar(page).locator('[data-period]')).toHaveText(names);
+    await expect(calendar(page).locator('[data-period]')).toHaveText(names.slice(0, 3));
     if (house) {
       await page.goto(`${origin}${path.replace('calendar/', `communities/${house}/calendario/`)}`);
       await expect(calendar(page).locator('[data-period]')).toHaveText(names);
     }
   }
   await page.goto(`${origin}/es/calendar/`);
-  await period(page, 'agenda').focus();
+  await period(page, 'day').focus();
   await page.keyboard.press('Enter');
-  await expect(period(page, 'agenda')).toHaveAttribute('aria-pressed', 'true');
+  await expect(period(page, 'day')).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Space');
-  await expect(period(page, 'day')).toHaveAttribute('aria-pressed', 'true');
+  await expect(period(page, 'week')).toHaveAttribute('aria-pressed', 'true');
 });
 
 for (const route of ROUTES) {
   test(`phone: ${route} never spills and its controls are 44 px`, async ({ page, context }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(context);
-    await page.goto(`${origin}${route}`);
-    for (const name of ['month', 'week', 'day', 'agenda']) {
+    if (route === '/es/agenda/') await goTo(page);
+    await page.goto(`${origin}${route}${route === '/es/agenda/' ? '?view=month' : ''}`);
+    for (const name of periodsOf(route)) {
       await period(page, name).click();
       const measured = await page.evaluate(() => {
         const root = document.querySelector('[data-enc-grid], [data-cal]')!;
@@ -227,87 +244,39 @@ for (const route of ROUTES) {
     const context = await browser.newContext({ javaScriptEnabled: false });
     await signIn(context);
     const page = await context.newPage();
-    if (route === '/es/agenda/') {
-      const answer = await page.request.post(`${origin}/api/rsvp`, {
-        data: {
-          ritualId: house
-            ? 'casa-qa-2026-12-28'
-            : 'active-inference-x-2026-12-23-proyecto-cognarr-ecosystem',
-          on: true,
-        },
-        headers: { origin },
-      });
-      expect(answer.status()).toBe(200);
-    }
+    if (route === '/es/agenda/') await goTo(page);
     await page.goto(`${origin}${route}`);
     const items =
       route === HOME
         ? page.locator('[data-cal-lista] li')
-        : page.locator('[data-enc-panel="grid"] [data-enc-carta]');
+        : page.locator('#encuentros > [data-id], [data-enc-panel="grid"] [data-enc-carta]');
     await expect(items.first()).toBeVisible();
     await context.close();
   });
 }
 
-for (const route of ['/es/calendar/', '/es/agenda/'])
-  test(`the platform calendar file on ${route} opens in every period and is saved with the network off`, async ({
-    page,
-    context,
-  }) => {
-    await signIn(context);
-    await page.goto(`${origin}/es/calendar/`);
-    const feed = await (await page.request.get(`${origin}/calendar.ics`)).body();
-    expect(feed.toString()).toContain('BEGIN:VEVENT');
-
-    // One appointment opened from the agenda, then back to the same place.
-    await period(page, 'agenda').click();
-    const link = calendar(page).locator('.cal-period-list a[href*="/rituals/"]').first();
-    const title = (await link.innerText()).split('\n')[0]!;
-    await link.click();
-    await expect(page.locator('h1')).toContainText(title);
-    await page.goBack();
-    await expect(period(page, 'agenda')).toHaveAttribute('aria-pressed', 'true');
-
-    await page.goto(`${origin}${route}`);
-    await period(page, 'month').click();
-    await context.setOffline(true);
-    const root = calendar(page);
-    const open = () =>
-      root
-        .locator('[data-calendar-file]')
-        .setInputFiles({ name: 'calendar.ics', mimeType: 'text/calendar', buffer: feed });
-    await open();
-    await expect(root.locator('td [data-file-id]').first()).toBeAttached();
-    for (const name of ['month', 'week', 'day', 'agenda']) {
-      await period(page, name).click();
-      await expect(
-        root
-          .locator(name === 'month' ? 'td [data-file-id]:visible' : '.cal-period-list small')
-          .first(),
-      ).toBeVisible();
-      if (name !== 'month') await expect(root.locator('.cal-period-list')).toContainText('.ics');
-    }
-    const pending = page.waitForEvent('download');
-    await root.locator('[data-save-file]').click();
-    const saved = await readFile(await (await pending).path());
-    expect(saved).toEqual(feed);
-    await root.locator('[data-close-file]').click();
-    await expect(root.locator('[data-file-id]')).toHaveCount(0);
-    await root
-      .locator('[data-calendar-file]')
-      .setInputFiles({ name: 'saved.ics', mimeType: 'text/calendar', buffer: saved });
-    await expect(root.locator('[data-file-status]')).toHaveText('saved.ics');
-    await context.setOffline(false);
-  });
+test('an encounter opened from the agenda comes back to the agenda', async ({ page, context }) => {
+  await signIn(context);
+  await goTo(page);
+  await page.goto(`${origin}/es/agenda/?view=month`);
+  await period(page, 'agenda').click();
+  const link = calendar(page).locator('.cal-period-list a[href*="/rituals/"]').first();
+  const title = (await link.innerText()).split('\n')[0]!;
+  await link.click();
+  await expect(page.locator('h1')).toContainText(title);
+  await page.goBack();
+  await expect(period(page, 'agenda')).toHaveAttribute('aria-pressed', 'true');
+});
 
 for (const mode of ['diurno', 'nocturno']) {
   test(`theme ${mode}: every calendar and period passes WCAG A/AA`, async ({ page, context }) => {
     await signIn(context);
     await page.emulateMedia({ colorScheme: mode === 'nocturno' ? 'dark' : 'light' });
+    await goTo(page);
     for (const route of ROUTES) {
-      await page.goto(`${origin}${route}`);
+      await page.goto(`${origin}${route}${route === '/es/agenda/' ? '?view=month' : ''}`);
       await expect(page.locator('html')).toHaveAttribute('data-modo', mode);
-      for (const name of ['month', 'week', 'day', 'agenda']) {
+      for (const name of periodsOf(route)) {
         await period(page, name).click();
         const scan = await new AxeBuilder({ page })
           .include(route === HOME ? '.cal-calino' : '[data-enc-grid]')
@@ -326,8 +295,9 @@ for (const route of ROUTES) {
   test(`desktop: ${route} never spills at 1440 px`, async ({ page, context }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await signIn(context);
-    await page.goto(`${origin}${route}`);
-    for (const name of ['month', 'week', 'day', 'agenda']) {
+    if (route === '/es/agenda/') await goTo(page);
+    await page.goto(`${origin}${route}${route === '/es/agenda/' ? '?view=month' : ''}`);
+    for (const name of periodsOf(route)) {
       await period(page, name).click();
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

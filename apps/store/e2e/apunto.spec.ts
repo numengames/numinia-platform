@@ -214,14 +214,14 @@ test('the month grid of /calendar/ hangs it on its day; both feeds carry it', as
   const cell = page.locator(`td[data-day="${day}"]`);
   await expect(cell).toHaveCount(1);
   await turnToItsMonth(page);
-  const ev = cell.locator(`a[data-enc-live="${published}"]`);
+  const ev = cell.locator(`a[data-enc-event="${published}"]`);
   await expect(ev).toBeVisible();
   await expect(ev).toHaveText(TITLE);
   await expect(ev).toHaveAttribute('href', `/es/rituals/${published}/`);
   await expect(ev).toHaveAttribute('data-metric', 'calendar-ritual');
   await expect(ev).toHaveClass(/in-person/);
-  // Only once however many slots or events paint.
-  await expect(page.locator(`a[data-enc-live="${published}"]`)).toHaveCount(1);
+  // Once in the month, however many sources carry it.
+  await expect(page.locator(`a[data-enc-event="${published}"]`)).toHaveCount(1);
   const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(scan.violations).toEqual([]);
 
@@ -250,7 +250,7 @@ test('a phone of 390 shows the grid with it', async ({ page }) => {
   await page.goto(`${origin}/es/calendar/`);
   await page.locator('[data-layout="month"]').click();
   await turnToItsMonth(page);
-  const ev = page.locator(`td[data-day="${day}"] a[data-enc-live="${published}"]`);
+  const ev = page.locator(`td[data-day="${day}"] a[data-enc-event="${published}"]`);
   await expect(ev).toBeVisible();
   const width = await page
     .locator('[data-enc-grid]')
@@ -265,16 +265,13 @@ test('cancelled, it leaves the grid and the live feed, and «Me apunto» goes fr
   await signIn(context, PABLO);
   await page.goto(`${origin}/es/rituals/${published}/`);
   await page.locator('[data-ritual-cancel]').click();
-  await page.locator('[data-ritual-cancel-dialog] [data-ritual-cancel-confirm]').click();
-  await expect(page.locator('[data-ritual-cancelled]')).toHaveText('Cancelado');
+  await page.locator('#ritual-cancel [data-confirm-yes]').click();
+  await expect(page.locator('[data-ritual-cancelled]')).toContainText('Cancelado');
   await expect(page.locator('button[data-rsvp]')).toHaveCount(0);
 
-  // The live slot fetches once the page is in; once it has, no cell carries the cancelled one.
-  const fetched = page.waitForResponse((response) => response.url().includes('/api/rituals'));
   await page.goto(`${origin}/es/calendar/`);
-  await fetched;
   await page.locator('[data-layout="month"]').click();
-  await expect(page.locator(`a[data-enc-live="${published}"]`)).toHaveCount(0);
+  await expect(page.locator(`a[data-enc-event="${published}"]`)).toHaveCount(0);
   const live = await page.request.get(`${origin}/calendar-live.ics`, {
     headers: { 'cache-control': 'no-cache' },
   });

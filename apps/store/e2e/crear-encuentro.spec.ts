@@ -179,15 +179,20 @@ test('an administrator fills the form, publishes, and lands on the page with the
   await expect(page.locator('[data-ritual-cancelled]')).toHaveCount(0);
 });
 
-test('the encounter appears in the calendar list and on «Ahora» through the live slot', async ({
+test('the encounter appears in the calendar at once, and on «Ahora» through the live slot', async ({
   page,
 }) => {
   await page.goto(`${origin}/es/calendar/`);
-  const row = page.locator(`[data-rituals-live-row="${published}"]`);
+  await page.locator('[data-layout="list"]').click();
+  const row = page.locator(`#encuentros > [data-id="${published}"]`);
+  await expect(row).toHaveCount(1);
   await expect(row).toBeVisible();
-  await expect(row).toContainText('Taller de Hyperfy');
-  await expect(row).toContainText('Numen Games · La Nave, Madrid');
-  await expect(row.locator('a')).toHaveAttribute('href', `/es/rituals/${published}/`);
+  await expect(row.locator('.pz-fila')).toContainText('Taller de Hyperfy');
+  await expect(row.locator('.pz-fila')).toContainText('Numen Games');
+  await expect(row.locator('.pz-fila [data-pz-name]')).toHaveAttribute(
+    'href',
+    `/es/rituals/${published}/`,
+  );
   await page.goto(`${origin}/es/`);
   await expect(page.locator(`[data-rituals-live-row="${published}"]`)).toBeVisible();
   await page.goto(`${origin}/es/communities/numen-games/`);
@@ -204,19 +209,19 @@ test('its creator cancels it through the dialog; the page says so and the lists 
   await signIn(context, PABLO);
   await page.goto(`${origin}/es/rituals/${published}/`);
   await page.locator('[data-ritual-cancel]').click();
-  const dialog = page.locator('[data-ritual-cancel-dialog]');
+  const dialog = page.locator('#ritual-cancel');
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('heading')).toHaveText('¿Cancelar este encuentro?');
-  await dialog.locator('[data-ritual-cancel-keep]').click();
+  await dialog.locator('[data-confirm-back]').click();
   await expect(dialog).toBeHidden();
   await page.locator('[data-ritual-cancel]').click();
-  await dialog.locator('[data-ritual-cancel-confirm]').click();
-  await expect(page.locator('[data-ritual-cancelled]')).toHaveText('Cancelado');
+  await dialog.locator('[data-confirm-yes]').click();
+  await expect(page.locator('[data-ritual-cancelled]')).toContainText('Cancelado');
   await expect(page.locator('[data-ritual-cancelled-lead]')).toBeVisible();
   await expect(page.locator('[data-ritual-cancel]')).toHaveCount(0);
   await page.goto(`${origin}/es/calendar/`);
-  await expect(page.locator('[data-rituals-live]')).toBeHidden();
-  await expect(page.locator(`[data-rituals-live-row="${published}"]`)).toHaveCount(0);
+  await expect(page.locator('#encuentros > [data-id]').first()).toBeAttached();
+  await expect(page.locator(`#encuentros > [data-id="${published}"]`)).toHaveCount(0);
 });
 
 test('the form fits a phone of 390 and is clean for axe, as is the published page', async ({

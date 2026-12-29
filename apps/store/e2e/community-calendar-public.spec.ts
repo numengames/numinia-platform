@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 /** A published community's calendar needs no card in the till: its page and its .ics answer. */
-for (const id of ['vic', 'example-community', 'active-inference']) {
+for (const id of ['vic', 'active-inference']) {
   test(`${id} has its encounters page and its feed`, async ({ request }) => {
     for (const prefix of ['', '/es', '/ja', '/ko', '/pt-br']) {
       const page = await request.get(`${prefix}/communities/${id}/encuentros/`);

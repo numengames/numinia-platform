@@ -28,7 +28,7 @@ const style = image
   data-style={style}
   {...meta}
 >
-  <CartaBaraja carta={carta} inheritMetric coveredArt={image !== null} />
+  <CartaBaraja carta={carta} inheritMetric coveredArt={image !== null} sharedMark />
   <p class="enc-pie">
     {countdown && <span class="falta" data-countdown={countdown.start} data-countdown-end={countdown.end} />}
     <a class="enc-enlace" href={href}>{carta.nombre}</a>

@@ -124,7 +124,7 @@ test.describe('signed out', () => {
       `/es/lap/session/?vuelta=${encodeURIComponent(`/es/rituals/${TRG}/`)}`,
     );
     await expect(page.locator('button[data-rsvp]')).toBeHidden();
-    await expect(page.locator('[data-metric="ritual-add-calendar"]')).toHaveText(
+    await expect(page.locator('[data-metric="ritual-add-calendar"]')).toHaveAccessibleName(
       /Añadir a mi calendario/,
     );
     await expect(page.locator('[data-rsvp-count]')).toBeHidden();
@@ -241,7 +241,7 @@ test.describe('signed in', () => {
     await expect(featured).toBeVisible();
     await expect(featured).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('[data-metric="home-featured-calendar"]').first()).toHaveText(
-      /Añadir a mi calendario/,
+      /Solo este encuentro en mi calendario/,
     );
   });
 

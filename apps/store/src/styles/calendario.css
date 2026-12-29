@@ -51,6 +51,10 @@
   .cal-calino .cal-horas :is(thead td, tbody th) {
     inline-size: 2.75rem;
   }
+  /* Seven columns on a phone: the whole cell is the link's 44 px. */
+  .cal-calino .cal-horas[data-days='7'] td {
+    padding-inline: 0;
+  }
 }
 .cal-calino .cal-period-list {
   min-width: 0;

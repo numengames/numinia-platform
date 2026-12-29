@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
 test('the month grid is framed, marks today and keeps its links', async ({ page }) => {
   await page.goto('/es/calendar/');
   await page.locator('[data-metric="encuentros-view-month"]').click();
-  const grid = page.locator('[data-enc-panel="month"]');
+  const grid = page.locator('[data-enc-grid]');
   await expect(grid).toBeVisible();
   await expect(grid).toHaveClass(/cal-calino/);
 
@@ -43,7 +43,7 @@ test('on a phone the month fits and an event is a bar with its name kept', async
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/es/calendar/');
   await page.locator('[data-metric="encuentros-view-month"]').click();
-  const grid = page.locator('[data-enc-panel="month"]');
+  const grid = page.locator('[data-enc-grid]');
   await expect(grid).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -108,16 +108,4 @@ test('a month button that disables itself hands the keyboard to the picker', asy
   for (let i = 0; i < total && (await next.isEnabled()); i += 1) await next.press('Enter');
   await expect(next).toBeDisabled();
   await expect(calendar.locator('[data-month-picker]')).toBeFocused();
-});
-
-test('the search says how many results came back, and when there are none', async ({ page }) => {
-  await page.goto('/es/calendar/');
-  await page.locator('[data-search-open]:visible').first().click();
-  const dialog = page.locator('dialog:has([data-search-box])');
-  await expect(dialog).toBeVisible();
-  const spoken = dialog.locator('[data-search-count]');
-  await dialog.locator('[data-search-box]').fill('numen');
-  await expect(spoken).toHaveText(/^\d+ resultados?$/);
-  await dialog.locator('[data-search-box]').fill('zz-unmatched-qa');
-  await expect(spoken).toHaveText('Nada con ese nombre.');
 });

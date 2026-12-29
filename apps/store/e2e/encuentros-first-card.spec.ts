@@ -80,10 +80,12 @@ test.describe('Encuentros, the first card', () => {
     await page.goto(`${origin}/es/calendar/`);
     await page.waitForSelector('html[data-js="on"]');
     await page.locator('[data-layout="grid"]').click();
-    // The real link is visually clipped until focused; measure the card itself.
-    const first = page.locator('[data-enc-panel="grid"] [data-enc-carta]').first();
+    const first = page.locator('#encuentros > [data-id]:visible').first();
     await expect(first).toBeVisible();
-    await expect(first.locator('.enc-enlace')).toHaveAttribute('href', /\/rituals\/.+\//);
+    await expect(first.locator('a[href*="/rituals/"]').first()).toHaveAttribute(
+      'href',
+      /\/rituals\/.+\//,
+    );
     const top = await first.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
     // Before: 801. The bottom bar takes ~65 px: the card must show well over 150 px of itself above it.
     expect(top).toBeLessThanOrEqual(640);

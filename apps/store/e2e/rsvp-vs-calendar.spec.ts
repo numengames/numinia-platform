@@ -112,7 +112,7 @@ for (const size of [
       await page.goto(`${origin}/es/rituals/${id}/`);
       const file = page.locator('[data-metric="ritual-add-calendar"]');
       await expect(file).toBeVisible();
-      await expect(file).toHaveText('Añadir a mi calendario');
+      await expect(file).toHaveAccessibleName('Añadir a mi calendario');
       await expect(file).toHaveAttribute('href', `/rituals/${id}.ics`);
       await expect(file).toHaveAttribute('download', `${id}.ics`);
       await singleEvent(page, id);
@@ -126,9 +126,9 @@ for (const size of [
       await page.goto(`${origin}/es/`);
       const card = page.locator('[data-metric="home-featured-calendar"]').first();
       await expect(card).toBeVisible();
-      await expect(card).toHaveText('Añadir a mi calendario');
+      await expect(card).toHaveText('Solo este encuentro en mi calendario');
       const article = card.locator('xpath=ancestor::article[1]');
-      const id = (await article.getAttribute('data-focus-id')) ?? '';
+      const id = (await article.locator('button[data-rsvp]').getAttribute('data-rsvp')) ?? '';
       expect(id).not.toBe('');
       await expect(card).toHaveAttribute('href', `/rituals/${id}.ics`);
       await singleEvent(page, id);
@@ -152,7 +152,7 @@ for (const size of [
       await page.goto(`${origin}/es/rituals/${id}/`);
       await expect(page.locator('a[data-metric="ritual-rsvp-sign-in"]')).toBeHidden();
       const file = page.locator('[data-metric="ritual-add-calendar"]');
-      await expect(file).toHaveText('Añadir a mi calendario');
+      await expect(file).toHaveAccessibleName('Añadir a mi calendario');
       const download = page.waitForEvent('download');
       await file.click();
       expect((await download).suggestedFilename()).toBe(`${id}.ics`);
