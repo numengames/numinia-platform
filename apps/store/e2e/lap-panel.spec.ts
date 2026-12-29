@@ -39,57 +39,51 @@ test('what does not work yet says so: the rail mark and the page banner', async 
   await expect(page.locator('[data-lap-building]')).toContainText('Fase 5');
 });
 
-test('Temporadas: Session Zero is the entrance, with its four rooms open', async ({ page }) => {
+test('Adventures: every one of them in a single list, the season being a filter', async ({
+  page,
+}) => {
   await page.goto('/es/lap/seasons/');
-  await expect(page.locator('[data-game-title]:visible')).toContainText('Sesión Cero');
-  await expect(page.locator('[data-season-tab="season-000"].pestana')).toHaveAttribute(
-    'aria-current',
-    'true',
-  );
-  // Four rooms, each open on its address, and no pass on this tab.
-  await expect(page.locator('[data-season-panel="season-000"] [data-door]')).toHaveCount(4);
+  const cards = page.locator('#adventures > [data-id]');
+  await expect(cards).toHaveCount(12);
   await expect(page.locator('[data-door="s0-thought"]')).toHaveAttribute('data-state', 'current');
   // The first room has its world in the city: its card leads there (83c39a87); the room's own
   // page stays reachable at /es/lap/seasons/s0-thought/ (checked below).
-  await expect(page.locator('[data-door="s0-thought"] a')).toHaveAttribute(
-    'href',
-    '/es/mundos/threshold-of-thought/',
-  );
+  await expect(
+    page
+      .locator('#adventures > [data-id="s0-thought"] a[href="/es/mundos/threshold-of-thought/"]')
+      .first(),
+  ).toBeAttached();
   await expect(page.locator('[data-season-pass]')).toBeHidden();
-  // The other season is one tab away, linkable, and the address says which is shown.
-  await page.locator('.pestana[data-season-tab="season-001"]').click();
-  await expect(page).toHaveURL(/\?season=season-001$/);
-  await expect(page.locator('[data-game-title]:visible')).toContainText('El Despertar del Velo');
+  // A link from before, with the season in the address, lands on its filter.
+  await page.goto('/es/lap/seasons/?season=season-000');
+  await expect(page).toHaveURL(/filter=season-000/);
+  await expect(page.locator('#adventures > [data-id]:visible')).toHaveCount(4);
+  await expect(page.locator('[data-season-pass]')).toBeHidden();
 });
 
-test('Temporadas: the doors come first, the pass below them', async ({ page }) => {
+test('Adventures: narrowed to Season I, the pass sits below the doors', async ({ page }) => {
   await page.goto('/es/lap/seasons/?season=season-001');
+  await expect(page.locator('#adventures > [data-id]:visible')).toHaveCount(8);
+  // The pass is behind a processor test link: no price, no buy button, no
+  // test card in front of a stranger — one honest line instead.
+  const card = page.locator('[data-season-pass]');
+  await expect(card).toBeVisible();
   const top = async (selector: string): Promise<number> =>
     page
       .locator(selector)
       .first()
       .evaluate((el) => el.getBoundingClientRect().top);
-  const panel = '[data-season-panel="season-001"]';
-  const progress = await top(`${panel} [data-progress]`);
-  const doors = await top(`${panel} .pista`);
-  const pass = await top(`${panel} [data-season-pass]`);
-  expect(progress).toBeLessThan(doors);
-  expect(doors).toBeLessThan(pass);
-  await expect(page.locator('[data-progress]')).toHaveText('0 de 8 puertas cruzadas');
-  // The pass is behind a processor test link: no price, no buy button, no
-  // test card in front of a stranger — one honest line instead.
-  const card = page.locator('[data-season-pass]');
+  expect(await top('#adventures')).toBeLessThan(await top('[data-season-pass]'));
   await expect(card).toHaveAttribute('data-on-sale', 'false');
   await expect(card).toContainText('El pase todavía no está en venta');
   await expect(card).not.toContainText('9,99');
   await expect(card).not.toContainText('4242');
   await expect(page.locator('[data-buy-link]')).toHaveCount(0);
   await expect(page.locator('[data-withdrawal]')).toHaveCount(0);
-  // Each circle of the map opens its door's own page.
-  await expect(page.locator('[data-door="adv-001"] a')).toHaveAttribute(
-    'href',
-    '/es/lap/seasons/adv-001/',
-  );
+  // Each card opens its door's own page.
+  await expect(
+    page.locator('#adventures > [data-id="adv-001"] a[href="/es/lap/seasons/adv-001/"]').first(),
+  ).toBeAttached();
 });
 
 test('A door of the season has its own page, drawn like a world', async ({ page }) => {
