@@ -191,7 +191,8 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   world's own page), `worlds-assign-org`, `worlds-assign-save`,
 //   `worlds-assign-cancel` (the dialog).
 // - The panel's «Sedes»: `panel-venue-open`, `panel-venue-enter`, `panel-venues-retry`.
-// - A world's page: `world-enter`, `world-page-retry`, `world-page-home`. (The community's
+// - A world's page had `world-enter`, `world-page-retry` and `world-page-home` until its record
+//   page (2026-12-29): the sphere is the door now and the page arrives drawn. (The community's
 //   shortcuts `world-page-venues`, `world-page-members`, `world-page-balance` went when the
 //   management mode took the page, 2026-12-09: the side rail already leads there.)
 // - A world's page as the wireframe draws it (cut K, 2026-10-17):

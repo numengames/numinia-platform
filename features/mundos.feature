@@ -30,6 +30,10 @@ Feature: Mundos ↔ organizaciones — every world belongs to one organization, 
   Scenario: Anyone opens the world page, and only the organization's people get the administration
     Given the built store is running with the house's wallet on the Oracle list
     When the Oracle assigns the unplaced world to "Numen Games"
+    And the house makes the world private
+    And anyone opens the page of the world
+    Then the world does not exist for them
+    When the house publishes the world
     And anyone opens the page of the world
     Then the page names the world and says it belongs to "Numen Games"
     And the page offers no administration
@@ -39,6 +43,10 @@ Feature: Mundos ↔ organizaciones — every world belongs to one organization, 
   Scenario: Entrar sends a guest to the world as a guest and a member with a signed pass
     Given the built store is running with the house's wallet on the Oracle list
     When the Oracle assigns the unplaced world to "Numen Games"
+    And the house makes the world private
+    And anyone presses Entrar on the world
+    Then the world is not opened for them
+    When the house publishes the world
     And anyone presses Entrar on the world
     Then they are sent to the world's plain address, with no pass
     When a member of "Numen Games" presses Entrar on the world
