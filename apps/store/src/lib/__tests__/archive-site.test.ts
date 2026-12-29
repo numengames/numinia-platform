@@ -241,6 +241,19 @@ describe('linkOf', () => {
 describe('rewritePage', () => {
   const page = (html: string): string => rewritePage(SITE, html);
 
+  it('moves a style attribute to data-style (the policy refuses the attribute), in text and in svg', () => {
+    const out = page(
+      '<p><i class="sw" style="background:#6c8cff">x</i><svg><rect style="fill:red"/></svg></p>' +
+        '<script>const a = \'<b style="x:y">\';</script><style>.a{color:red}</style>',
+    );
+    expect(out.split('<script>')[0]).not.toMatch(/<[a-z][^>]*\sstyle=/i);
+    expect(out).toContain('data-style="{&quot;background&quot;:&quot;#6c8cff&quot;}"');
+    expect(out).toContain('<rect data-style="{&quot;fill&quot;:&quot;red&quot;}"/>');
+    // Scripts and style blocks are text, not markup: untouched.
+    expect(out).toContain('<script>const a = \'<b style="x:y">\';</script>');
+    expect(out).toContain('<style>.a{color:red}</style>');
+  });
+
   it("turns the archive's <main> into a div of its own", () => {
     expect(page('<main id="main"><p>a</p></main>')).toBe(
       '<div id="suma-main" class="suma-main"><p>a</p></div>',

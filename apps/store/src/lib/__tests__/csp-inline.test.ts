@@ -7,15 +7,23 @@
  */
 
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   HASHES_PATH,
   SCRIPT_HASH_TOKEN,
+  STYLE_HASH_TOKEN,
   HEADERS_LINE_LIMIT,
+  applyHashes,
   applyScriptHashes,
   inlineScriptBodies,
+  inlineStyleAttributes,
+  inlineStyleBodies,
+  loadInlineHashes,
   loadScriptHashes,
   parseHashList,
+  parseStyleList,
+  styleHashSources,
   scriptHashSource,
   scriptHashSources,
   sealHeaders,
@@ -170,7 +178,7 @@ describe('loadScriptHashes', () => {
 });
 
 describe('sealHeaders', () => {
-  const template = `/*\n  Content-Security-Policy: script-src 'self' ${SCRIPT_HASH_TOKEN}; style-src 'self'\n`;
+  const template = `/*\n  Content-Security-Policy: script-src 'self' ${SCRIPT_HASH_TOKEN}; style-src 'self' ${STYLE_HASH_TOKEN}\n`;
 
   it('seals the template with the hashes of the built pages and returns the list', async () => {
     const { headers, sources } = await sealHeaders(template, ['<script>a()</script>']);
@@ -190,6 +198,23 @@ describe('sealHeaders', () => {
     expect(sources).toHaveLength(2);
   });
 
+  it('keeps the scripts of on-demand pages out of _headers and in the list of the Worker', async () => {
+    const many = Array.from({ length: 40 }, (_, i) => `<script>s${i}()</script>`);
+    const { headers, sources } = await sealHeaders(template, ['<script>a()</script>'], [], many);
+    expect(sources).toHaveLength(41);
+    expect(sources).toContain(await scriptHashSource('s0()'));
+    expect(headers).toContain(await scriptHashSource('a()'));
+    expect(headers).not.toContain(await scriptHashSource('s0()'));
+  });
+
+  it('lists the styles of on-demand pages too, and keeps them out of _headers', async () => {
+    const page = '<style>.b{}</style>';
+    const sealed = await sealHeaders(template, ['<script>a()</script>'], [], [page]);
+    const hash = await scriptHashSource('.b{}');
+    expect(sealed.styles).toEqual([hash]);
+    expect(sealed.headers).not.toContain(hash);
+  });
+
   it('refuses a template without the placeholder', async () => {
     await expect(sealHeaders('/*\n  X: y\n', ['<script>a()</script>'])).rejects.toThrow(
       /has no \{\{INLINE_SCRIPT_HASHES\}\}/,
@@ -205,5 +230,180 @@ describe('sealHeaders', () => {
     await expect(sealHeaders(template, many)).rejects.toThrow(
       new RegExp(`past|limit is ${HEADERS_LINE_LIMIT}`),
     );
+  });
+});
+
+const STYLE_PAGE = '<script>a()</script><style>.a{color:red}</style>';
+
+describe('inlineStyleBodies', () => {
+  it('finds the bodies of inline <style> blocks, bytes exact', () => {
+    expect(
+      inlineStyleBodies('<style>.a{}</style><p/><style media="print">\n.b{}\n</style>'),
+    ).toEqual(['.a{}', '\n.b{}\n']);
+  });
+
+  it('is not fooled by a > inside a quoted attribute', () => {
+    expect(inlineStyleBodies('<style data-x="a>b">.c{}</style>')).toEqual(['.c{}']);
+  });
+
+  it('in an .astro source takes only is:inline blocks, whatever the attribute braces hold', () => {
+    const source =
+      '<style>.bundled{}</style><style is:inline>.shipped{}</style><style is:global>.g{}</style>';
+    expect(inlineStyleBodies(source, true)).toEqual(['.shipped{}']);
+    expect(inlineStyleBodies(source)).toHaveLength(3);
+  });
+
+  it('reads an empty block as an empty body', () => {
+    expect(inlineStyleBodies('<style></style>')).toEqual(['']);
+  });
+});
+
+describe('inlineStyleAttributes', () => {
+  it('returns the start tags that carry a style attribute', () => {
+    expect(
+      inlineStyleAttributes('<p class="a" style="color:red">x</p><b STYLE=\'x\'>y</b>'),
+    ).toEqual(['<p class="a" style="color:red">', "<b STYLE='x'>"]);
+  });
+
+  it('ignores data-style, aria text, scripts, style blocks and comments', () => {
+    const page =
+      '<p data-style="{}" title="style=x">a</p><script>el.innerHTML = \'<i style="x">\'</script>' +
+      '<style>.a::after{content:"style=x"}</style><!-- <b style="x"> --><p>style="x"</p>';
+    expect(inlineStyleAttributes(page)).toEqual([]);
+  });
+
+  it('is not fooled by a > inside a quoted attribute value', () => {
+    expect(inlineStyleAttributes('<a title="a>b" style="x">t</a>')).toEqual([
+      '<a title="a>b" style="x">',
+    ]);
+  });
+});
+
+describe('styleHashSources', () => {
+  it('lists each distinct style hash once, sorted, from pages and .astro sources', async () => {
+    const sources = await styleHashSources(
+      [STYLE_PAGE, '<style>.a{color:red}</style><style>.b{}</style>'],
+      ['<style is:inline>.c{}</style>', '<style>.not-shipped{}</style>'],
+    );
+    expect(sources).toHaveLength(3);
+    expect(sources).toEqual([...sources].sort());
+    expect(sources).toContain(await scriptHashSource('.a{color:red}'));
+  });
+
+  it('has no sources to add by default', async () => {
+    expect(await styleHashSources(['<p>none</p>'])).toEqual([]);
+  });
+});
+
+describe('parseStyleList', () => {
+  it('accepts a list of sha256 sources, empty included', () => {
+    expect(parseStyleList({ styles: [GOOD] })).toEqual([GOOD]);
+    expect(parseStyleList({ styles: [] })).toEqual([]);
+  });
+
+  it.each([
+    ['null', null],
+    ['a string', 'x'],
+    ['no styles key', { scripts: [GOOD] }],
+    ['styles not an array', { styles: 'x' }],
+    ['a non-string entry', { styles: [GOOD, 3] }],
+    ['an unsafe-inline entry', { styles: ["'unsafe-inline'"] }],
+  ])('refuses %s', (_name, raw) => {
+    expect(parseStyleList(raw)).toBeNull();
+  });
+});
+
+describe('applyHashes', () => {
+  const policy = `script-src 'self' ${SCRIPT_HASH_TOKEN}; style-src 'self' ${STYLE_HASH_TOKEN}; img-src 'self'`;
+
+  it('fills both placeholders', () => {
+    expect(applyHashes(policy, [GOOD], ["'sha256-s'"])).toBe(
+      `script-src 'self' ${GOOD}; style-src 'self' 'sha256-s'; img-src 'self'`,
+    );
+  });
+
+  it('leaves style-src bare when the build has no inline style at all', () => {
+    expect(applyHashes(policy, [GOOD], [])).toBe(
+      `script-src 'self' ${GOOD}; style-src 'self'; img-src 'self'`,
+    );
+  });
+
+  it("falls back to 'unsafe-inline' for a list that could not be read", () => {
+    expect(applyHashes(policy, null, null)).toBe(
+      "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self'",
+    );
+  });
+});
+
+describe('loadInlineHashes', () => {
+  const answer = (body: unknown, status = 200) => ({
+    fetch: (): Promise<Response> => Promise.resolve(new Response(JSON.stringify(body), { status })),
+  });
+
+  it('reads both lists through the assets binding', async () => {
+    expect(
+      await loadInlineHashes(answer({ scripts: [GOOD], styles: [GOOD] }), 'https://numinia.com'),
+    ).toEqual({ scripts: [GOOD], styles: [GOOD] });
+  });
+
+  it('answers a null style list for a file that predates it', async () => {
+    expect(await loadInlineHashes(answer({ scripts: [GOOD] }), 'https://numinia.com')).toEqual({
+      scripts: [GOOD],
+      styles: null,
+    });
+  });
+
+  it('answers null without a binding, on a missing or damaged file, and on a failed fetch', async () => {
+    expect(await loadInlineHashes(undefined, 'https://numinia.com')).toBeNull();
+    expect(await loadInlineHashes(answer({}, 404), 'https://numinia.com')).toBeNull();
+    expect(await loadInlineHashes(answer({ scripts: ['x'] }), 'https://numinia.com')).toBeNull();
+    expect(
+      await loadInlineHashes(
+        { fetch: () => Promise.reject(new Error('boom')) },
+        'https://numinia.com',
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('sealHeaders and inline styles', () => {
+  const template = `/*\n  Content-Security-Policy: script-src 'self' ${SCRIPT_HASH_TOKEN}; style-src 'self' ${STYLE_HASH_TOKEN}\n`;
+
+  it('seals style-src with the hashes of the inline style blocks and returns the list', async () => {
+    const sealed = await sealHeaders(template, [STYLE_PAGE]);
+    expect(sealed.styles).toEqual([await scriptHashSource('.a{color:red}')]);
+    expect(sealed.headers).toContain(`style-src 'self' ${sealed.styles[0]}`);
+    expect(sealed.headers).not.toContain(STYLE_HASH_TOKEN);
+    expect(sealed.headers).not.toContain('unsafe-inline');
+  });
+
+  it('allows the screen-change opt-in the layout writes before any script or stylesheet', async () => {
+    const layout = readFileSync(new URL('../../layouts/BaseLayout.astro', import.meta.url), 'utf8');
+    const start = layout.split('<head>')[1]?.split(/<script|<link|<\/head>/)[0] ?? '';
+    const rule = '@view-transition{navigation:auto}';
+    expect(inlineStyleBodies(start, true)).toEqual([rule]);
+    const sealed = await sealHeaders(template, ['<script>a()</script>'], [layout]);
+    const hash = `'sha256-${createHash('sha256').update(rule).digest('base64')}'`;
+    expect(sealed.styles).toContain(hash);
+    expect(sealed.headers).toContain(hash);
+    expect(sealed.headers).not.toContain('unsafe-inline');
+  });
+
+  it('refuses a template without the style placeholder', async () => {
+    const old = `/*\n  Content-Security-Policy: script-src 'self' ${SCRIPT_HASH_TOKEN}; style-src 'self' 'unsafe-inline'\n`;
+    await expect(sealHeaders(old, ['<script>a()</script>'])).rejects.toThrow(
+      /has no \{\{INLINE_STYLE_HASHES\}\}/,
+    );
+  });
+
+  it('fails the build when a built page still carries a style attribute', async () => {
+    await expect(
+      sealHeaders(template, ['<script>a()</script><div style="left:4px">x</div>']),
+    ).rejects.toThrow(/style attribute.*<div style="left:4px">/);
+  });
+
+  it('names at most three offenders and counts them all', async () => {
+    const page = `<script>a()</script>${'<i style="a:b"></i>'.repeat(5)}`;
+    await expect(sealHeaders(template, [page])).rejects.toThrow(/5 .*style attribute/);
   });
 });

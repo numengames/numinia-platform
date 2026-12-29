@@ -35,16 +35,18 @@ Feature: The security walls of numinia.com
     Given the source of the security walls
     Then script-src is 'self' and the hash placeholder, in _headers and in the middleware, and nowhere 'unsafe-inline', a scheme, a host or a wildcard
 
-  Scenario: Styles keep the one allowance they have and gain no other
+  Scenario: Styles are allowed by hash, but on the pages whose styles other code writes
     Given the source of the security walls
-    Then style-src is exactly 'self' and 'unsafe-inline', in _headers and in the middleware
+    Then style-src is 'self' and the hash placeholder everywhere but on the session and archive pages, which keep inline styles
 
-  Scenario: The built static layer allows exactly the inline scripts the pages ship
+  Scenario: The built static layer allows exactly the inline scripts and styles the pages ship
     Given the built static layer
     Then no placeholder is left in the built _headers
     And every inline script of every built page is allowed by the script-src of the built policy
+    And every inline style block of every built page is allowed by the style-src of the built policy
+    And no built page carries a style attribute
     And the list the Worker reads is the list the built policy carries
 
-  Scenario: SECURITY.md names the inline allowance for as long as the policy has it
+  Scenario: SECURITY.md names the inline allowance for as long as a policy has it
     Given the source of the security walls
-    Then SECURITY.md has a residual-risk note for each of script-src and style-src that the strict policy still allows inline, and for no other
+    Then SECURITY.md has a residual-risk note for each of script-src and style-src that some policy still allows inline, and for no other

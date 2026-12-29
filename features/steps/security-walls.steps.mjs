@@ -16,6 +16,9 @@ const MIDDLEWARE = 'apps/store/src/middleware.ts';
 const POLICY = 'Content-Security-Policy:';
 const DETACH = '! Content-Security-Policy';
 const TOKEN = '{{INLINE_SCRIPT_HASHES}}';
+const STYLE_TOKEN = '{{INLINE_STYLE_HASHES}}';
+const SEALED_STYLE = `style-src 'self' ${STYLE_TOKEN}`;
+const LOOSE_STYLE = "style-src 'self' 'unsafe-inline'";
 const BUILT = 'apps/store/dist/client';
 
 /** Locale prefixes of the site, as the middleware's regular expression writes them. */
@@ -28,13 +31,8 @@ const SESSION_SCREENS = [
   'panel/miembros',
   'panel/roles',
 ];
-/**
- * A rule that stays in _headers for a page that no longer exists (src/pages has
- * no spike/auth; the middleware says it was retired with MIS-078). It opens
- * connect-src for nobody. Listed so the guard names it instead of failing on it;
- * remove the rule and this line together.
- */
-const DEAD_RULES = ['/spike/auth'];
+/** The archive's pages: the archive's own scripts write inline styles there. */
+const ARCHIVE_RULES = PREFIXES.map((prefix) => `${prefix}/communities/:id/archivo/*`);
 
 /** The directives of a policy, by name: `connect-src 'self' blob:` -> { 'connect-src': ["'self'", 'blob:'] }. */
 function directives(policy) {
@@ -160,7 +158,7 @@ Then(
       const open = connect.some(
         (s) => s === 'https:' || s === 'wss:' || s === 'http:' || s === '*',
       );
-      if (!open || DEAD_RULES.includes(route)) continue;
+      if (!open) continue;
       assert.ok(
         route.endsWith('/*'),
         `${HEADERS}: ${route} opens connect-src but is not a path rule`,
@@ -200,7 +198,7 @@ Then(
   function () {
     // CSP_SESSION is built by replacing text in CSP_STRICT; a replace that finds nothing is silent.
     const replaced = this.middlewareText.includes(
-      'CSP_STRICT.replace("connect-src \'self\' blob:", "connect-src \'self\' blob: https: wss:")',
+      'CSP_ARCHIVE.replace("connect-src \'self\' blob:", "connect-src \'self\' blob: https: wss:")',
     );
     assert.ok(
       replaced,
@@ -223,8 +221,9 @@ Then(
     // The static copies of the session policy must say the same.
     for (const [route, lines] of this.rules) {
       const policy = policyOf(lines);
-      if (policy === null || route === '/*' || DEAD_RULES.includes(route)) continue;
-      const expected = `${this.strictPolicy.replace("connect-src 'self' blob:", "connect-src 'self' blob: https: wss:")}; frame-src https:`;
+      if (policy === null || route === '/*' || ARCHIVE_RULES.includes(route)) continue;
+      const loose = this.strictPolicy.replace(SEALED_STYLE, LOOSE_STYLE);
+      const expected = `${loose.replace("connect-src 'self' blob:", "connect-src 'self' blob: https: wss:")}; frame-src https:`;
       assert.equal(
         policy,
         expected,
@@ -256,7 +255,7 @@ Then(
 );
 
 Then(
-  "style-src is exactly 'self' and 'unsafe-inline', in _headers and in the middleware",
+  "style-src is 'self' and the hash placeholder everywhere but on the session and archive pages, which keep inline styles",
   function () {
     for (const [where, policy] of [
       [`${HEADERS} (/*)`, this.globalPolicy],
@@ -264,10 +263,27 @@ Then(
     ]) {
       assert.deepEqual(
         directives(policy)['style-src'],
-        ["'self'", "'unsafe-inline'"],
-        `${where}: style-src changed; it holds the one allowance that SECURITY.md names as a residual risk, and may only lose it (a new source needs a decision)`,
+        ["'self'", STYLE_TOKEN],
+        `${where}: style-src must be 'self' ${STYLE_TOKEN} (the build replaces the placeholder with the hash of each inline <style> block)`,
       );
     }
+    // The archive's rule is the strict policy with inline styles, and nothing else.
+    for (const route of ARCHIVE_RULES) {
+      const lines = this.rules.get(route);
+      assert.ok(lines, `${HEADERS}: no rule for ${route}`);
+      assert.ok(lines.includes(DETACH), `${HEADERS}: ${route} must detach the global policy`);
+      assert.equal(
+        policyOf(lines),
+        this.strictPolicy.replace(SEALED_STYLE, LOOSE_STYLE),
+        `${HEADERS}: ${route} is not the strict policy with inline styles`,
+      );
+    }
+    assert.ok(
+      this.middlewareText.includes(
+        `CSP_STRICT.replace(\n  "${SEALED_STYLE}",\n  "${LOOSE_STYLE}",\n)`,
+      ),
+      `${MIDDLEWARE}: CSP_ARCHIVE is no longer the strict policy with inline styles`,
+    );
   },
 );
 
@@ -312,6 +328,10 @@ Given('the built static layer', async function () {
 
 Then('no placeholder is left in the built _headers', function () {
   assert.ok(
+    !this.builtHeaders.includes(STYLE_TOKEN),
+    `${BUILT}/_headers still holds ${STYLE_TOKEN}: the build step (scripts/csp-script-hashes.mjs) did not seal it`,
+  );
+  assert.ok(
     !this.builtHeaders.includes(TOKEN),
     `${BUILT}/_headers still holds ${TOKEN}: the build step (scripts/csp-script-hashes.mjs) did not seal it, and the browser would read a source that matches nothing`,
   );
@@ -354,6 +374,68 @@ Then(
   },
 );
 
+/** The inline `<style>` blocks of a page, bodies exact; scripts and comments skipped. */
+function inlineStyles(html) {
+  const text = html.replace(/<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script\b[^>]*>/gi, '');
+  return [...text.matchAll(/<style\b(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/style\b[^>]*>/gi)].map(
+    (match) => match[1],
+  );
+}
+
+/** The start tags of a page that carry a style attribute (scripts, style blocks and comments skipped). */
+function styleAttributes(html) {
+  const text = html.replace(
+    /<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script\b[^>]*>|<style\b[\s\S]*?<\/style\b[^>]*>/gi,
+    '',
+  );
+  return [...text.matchAll(/<[a-zA-Z][\w:-]*\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g)]
+    .filter((match) => /\sstyle\s*=/i.test(` ${match[1]}`))
+    .map((match) => match[0]);
+}
+
+Then(
+  'every inline style block of every built page is allowed by the style-src of the built policy',
+  async function () {
+    const needed = new Map();
+    for (const page of await filesEnding(path.join(repoRoot, BUILT), '.html')) {
+      for (const body of inlineStyles(await readFile(page, 'utf8'))) {
+        needed.set(sha256Source(body), path.relative(repoRoot, page));
+      }
+    }
+    const allowed = new Set(directives(policyOf(this.builtRules.get('/*')))['style-src']);
+    assert.ok(
+      !allowed.has("'unsafe-inline'"),
+      `${BUILT}/_headers (/*): style-src allows 'unsafe-inline'`,
+    );
+    for (const [source, page] of needed) {
+      assert.ok(
+        allowed.has(source),
+        `${BUILT}/_headers (/*): style-src does not allow an inline style of ${page} (${source}); the browser would block it`,
+      );
+    }
+    this.neededStyles = [...needed.keys()];
+  },
+);
+
+Then('no built page carries a style attribute', async function () {
+  const pages = await filesEnding(path.join(repoRoot, BUILT), '.html');
+  assert.ok(
+    pages.length > 100,
+    `${BUILT}: only ${pages.length} pages; the scan would prove nothing`,
+  );
+  const offenders = [];
+  for (const page of pages) {
+    for (const tag of styleAttributes(await readFile(page, 'utf8'))) {
+      offenders.push(`${path.relative(repoRoot, page)}: ${tag.slice(0, 120)}`);
+    }
+  }
+  assert.deepEqual(
+    offenders.slice(0, 5),
+    [],
+    `${offenders.length} start tag(s) carry a style attribute, and a hash cannot allow one: move the value to a class or to data-style`,
+  );
+});
+
 Then('the list the Worker reads is the list the built policy carries', async function () {
   const list = JSON.parse(
     await readFile(path.join(repoRoot, BUILT, 'csp-script-hashes.json'), 'utf8'),
@@ -369,14 +451,30 @@ Then('the list the Worker reads is the list the built policy carries', async fun
   for (const source of this.neededScripts) {
     assert.ok(list.scripts.includes(source), `csp-script-hashes.json lacks ${source}`);
   }
+  const carriedStyles = directives(policyOf(this.builtRules.get('/*')))['style-src'].filter(
+    (s) => s !== "'self'",
+  );
+  assert.deepEqual(
+    [...list.styles].sort(),
+    [...carriedStyles].sort(),
+    'csp-script-hashes.json (styles) and the built _headers disagree',
+  );
+  for (const source of this.neededStyles) {
+    assert.ok(list.styles.includes(source), `csp-script-hashes.json lacks the style ${source}`);
+  }
 });
 
 Then(
-  'SECURITY.md has a residual-risk note for each of script-src and style-src that the strict policy still allows inline, and for no other',
+  'SECURITY.md has a residual-risk note for each of script-src and style-src that some policy still allows inline, and for no other',
   function () {
     const strict = directives(this.strictPolicy);
+    const policies = [this.strictPolicy, ...[...this.rules.values()].map(policyOf)].filter(
+      (policy) => policy !== null,
+    );
     for (const name of ['script-src', 'style-src']) {
-      const allowsInline = (strict[name] ?? []).includes("'unsafe-inline'");
+      const allowsInline = policies.some((policy) =>
+        (directives(policy)[name] ?? []).includes("'unsafe-inline'"),
+      );
       const noted = this.securityText.includes(`\`${name} 'unsafe-inline'\``);
       if (allowsInline) {
         assert.ok(

@@ -236,6 +236,7 @@ describe('the doorman rules', () => {
       ['POST', '/api/telemetry', 'telemetry'],
       ['GET', '/api/media', 'media'],
       ['GET', '/api/live', 'live'],
+      ['GET', '/api/live-doors', 'live'],
       // Unmetered: the session GET, pages, other methods.
       ['GET', '/api/auth/session', undefined],
       ['GET', '/', undefined],

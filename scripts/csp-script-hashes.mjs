@@ -1,7 +1,9 @@
 // Astro integration (MIS-269): turns the placeholder in `_headers` into the
 // SHA-256 list of every inline script the built pages really contain (plus the
 // `is:inline` ones written in the sources, for pages the Worker renders), and
-// leaves the same list in `csp-script-hashes.json` for the Worker.
+// leaves the same list in `csp-script-hashes.json` for the Worker. It does the same
+// for inline `<style>` blocks (`styles`), and fails the build when a built page still
+// carries a `style=""` attribute, which no hash can cover.
 //
 // It runs on the FINAL output (dist/client/**/*.html), after the bundler and
 // the adapter have done their work, so it hashes the bytes that ship. It
@@ -38,7 +40,7 @@ export function cspScriptHashes() {
         const astroSources = [...filesEnding(srcDir, '.astro')].map((file) =>
           readFileSync(file, 'utf8'),
         );
-        const { headers, sources } = await sealHeaders(
+        const { headers, sources, styles } = await sealHeaders(
           readFileSync(headersPath, 'utf8'),
           pages,
           astroSources,
@@ -46,10 +48,10 @@ export function cspScriptHashes() {
         writeFileSync(headersPath, headers);
         writeFileSync(
           join(out, HASHES_PATH.slice(1)),
-          `${JSON.stringify({ scripts: sources }, null, 2)}\n`,
+          `${JSON.stringify({ scripts: sources, styles }, null, 2)}\n`,
         );
         console.log(
-          `[csp-script-hashes] ${sources.length} inline-script hashes from ${pages.length} pages + ${astroSources.length} .astro sources → _headers + ${HASHES_PATH}`,
+          `[csp-script-hashes] ${sources.length} inline-script and ${styles.length} inline-style hashes from ${pages.length} pages + ${astroSources.length} .astro sources → _headers + ${HASHES_PATH}`,
         );
       },
     },
