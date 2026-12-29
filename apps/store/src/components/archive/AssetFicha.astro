@@ -1,0 +1,198 @@
+---
+/**
+ * The page of one public file of the archive: what it is, told by the shared object page.
+ * Editing and removing happen where they do today (the data repository), for the Oracle only.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { PIECES_UI } from '../../i18n/lista-ficha';
+import { ARCHIVE_MESSAGES, BAZAAR_MESSAGES } from '../../i18n/messages';
+import { OBJETO_UI } from '../../i18n/objeto';
+import { VIEWER_MESSAGES } from '../../i18n/viewer';
+import { downloadUrl, loadArchive } from '../../lib/archive';
+import { buildFormDisplays, extractHolder } from '../../lib/archive-ficha';
+import { editAssetHref, isEditableCategory } from '../../lib/asset-edit';
+import { cardPicture, goodTitle, lineOf } from '../../lib/bazaar';
+import { bazaarHref, objectHref } from '../../lib/bazaar-view';
+import type { CatalogedAsset } from '../../lib/data';
+import { sizeText } from '../../lib/format-size';
+import { findCard, loadSumma, depotDownloadUrl, SUMMA_SITE } from '../../lib/summa';
+import Icon from '../chrome/Icon.astro';
+import type { Fact } from '../objeto/datos';
+import ObjetoFicha from '../objeto/ObjetoFicha.astro';
+import { ObjetoVisor } from '../objeto/ObjetoVisor';
+import Proximamente from '../piezas/Proximamente.astro';
+import type { PieceIcon } from '../piezas/tipos';
+import ListenButton from '../speech/ListenButton.astro';
+
+interface Props {
+  entry: CatalogedAsset;
+  locale: SupportedLocale;
+}
+
+const { entry, locale } = Astro.props;
+const { asset, category } = entry;
+const a = ARCHIVE_MESSAGES[locale];
+const t = OBJETO_UI[locale];
+const bazaar = BAZAAR_MESSAGES[locale];
+
+const url = downloadUrl(asset);
+const title = goodTitle(asset.name) ?? bazaar.kinds[category];
+const line = lineOf(asset.description);
+const format = asset.format.toUpperCase();
+const size = asset.sizeBytes === null ? undefined : sizeText(asset.sizeBytes, locale);
+const download = `${t.download} — ${size ?? 'MB'}`;
+const picture = cardPicture(asset.id, asset.format, asset.thumbnailUrl, url) ?? undefined;
+
+const card = findCard(await loadSumma(), asset.id);
+const holder = extractHolder(card) || undefined;
+const permission = card ? t.verified : t.declared;
+const forms = buildFormDisplays(card);
+const copies = card ? card.forms.flatMap((form) => form.copies) : [];
+const depot = card ? depotDownloadUrl(card) : null;
+const cardUrl = card ? `${SUMMA_SITE}/corpus/${card.path.replace(/\.md$/, '')}` : null;
+const known = new Set(card?.related.length ? (await loadArchive()).map((other) => other.asset.id) : []);
+const stored = ([['r2Url', 'R2'], ['ipfsCid', 'IPFS'], ['arweaveTx', 'Arweave'], ['githubRawUrl', 'GitHub']] as const)
+  .filter(([key]) => asset.storage[key])
+  .map(([, where]) => where)
+  .join(', ');
+const editUrl = isEditableCategory(category) ? editAssetHref(category) : null;
+
+const icons: Readonly<Record<CatalogedAsset['category'], PieceIcon>> = {
+  models: 'cube', avatars: 'user', worlds: 'planet', audio: 'music-notes', video: 'monitor', images: 'file-text',
+};
+const licence = asset.license ? `${asset.license} · ${permission}` : undefined;
+const facts: Fact[] = [
+  { id: 'what', label: t.what, value: bazaar.kinds[category], group: 'file', icon: icons[category] },
+  { id: 'format', label: t.format, value: format, group: 'file', icon: 'package' },
+  { id: 'weight', label: t.weight, value: size, group: 'file', icon: 'download-simple' },
+  { id: 'license', label: t.license, value: licence, group: 'rights', icon: 'scroll' },
+  { id: 'maker', label: t.maker, value: holder, group: 'rights', icon: 'users' },
+  { id: 'permission', label: t.permission, value: permission, group: 'rights', icon: 'check' },
+  { id: 'version', label: t.version, value: card?.version ?? asset.version ?? undefined, group: 'file', icon: 'file-text' },
+  { id: 'collection', label: t.collection, value: asset.projectId || undefined, group: 'use', icon: 'archive' },
+  { id: 'used', label: t.usedIn, value: undefined, group: 'use', icon: 'planet' },
+  { id: 'identifier', label: t.identifier, value: asset.id, group: 'file', icon: 'file-text' },
+];
+const isImage = asset.format === 'png' || asset.format === 'jpg';
+const isModel = asset.format === 'glb' || asset.format === 'vrm';
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${title} — Numinia`}
+  description={line ?? `${format} · CC0 · Numinia`}
+  ogImage={asset.thumbnailUrl ?? undefined}
+  crumb={title}
+  crumbTab={{ label: bazaar.title, href: bazaarHref(locale) }}
+>
+  <ObjetoFicha
+    locale={locale}
+    name={title}
+    phrase={[bazaar.kinds[category], asset.license, line].filter(Boolean).join(' · ')}
+    icon={icons[category]}
+    image={picture}
+    access="public"
+    facts={facts}
+    orb={url ? { name: download, href: url, image: picture } : undefined}
+  >
+    <Fragment slot="actions">
+      {asset.format === 'mp3' && url && (
+        <ListenButton src={url} title={title} locale={locale} metric="archive-listen" class="btn btn-primario" />
+      )}
+      {url ? (
+        <a href={url} download target="_blank" rel="noopener noreferrer" class:list={['btn', asset.format === 'mp3' ? 'btn-fantasma' : 'btn-primario']} data-metric="archive-download">
+          <Icon name="download-simple" size={16} />
+          {download}
+        </a>
+      ) : (
+        <p data-download-unavailable>{a.downloadUnavailable}</p>
+      )}
+      {depot && (
+        <a href={depot} download target="_blank" rel="noopener noreferrer" class="btn btn-fantasma" data-metric="summa-download">
+          <Icon name="download-simple" size={16} />
+          {t.downloadArchive}
+        </a>
+      )}
+    </Fragment>
+
+    <Fragment slot="icons">
+      {editUrl && (
+        <button type="button" data-session-ranks="oracle" hidden data-record-edit aria-expanded="false" aria-controls="objeto-edit" aria-label={PIECES_UI[locale].edit} data-ayuda={PIECES_UI[locale].edit} data-metric="objeto-edit">
+          <Icon name="pencil-simple" size={20} />
+        </button>
+      )}
+    </Fragment>
+
+    <Fragment slot="edit">
+      {editUrl && (
+        <section class="pz-edicion objeto-editar" id="objeto-edit" data-pz-edicion tabindex="-1" hidden>
+          <label>{t.editName}<input value={title} readonly /></label>
+          <label>{t.editPhrase}<input value={line ?? ''} readonly /></label>
+          <label>{t.license}<input value={asset.license} readonly /></label>
+          <div class="objeto-pie">
+            <Proximamente locale={locale} metric="objeto-image">{t.image}</Proximamente>
+            <Proximamente locale={locale} metric="objeto-upload">{t.upload}</Proximamente>
+          </div>
+          <p>{t.whoSees}: {t.everyone}</p>
+          <div class="objeto-pie">
+            <Proximamente locale={locale} metric="objeto-save">{t.save}</Proximamente>
+            <a class="btn btn-fantasma" href={editUrl} target="_blank" rel="noopener noreferrer" data-metric="admin-asset-edit">{t.editRepo}</a>
+            <Proximamente locale={locale} metric="objeto-retire">{t.retire}</Proximamente>
+          </div>
+        </section>
+      )}
+    </Fragment>
+
+    {(isImage || isModel || asset.format === 'mp4' || asset.format === 'hyp') && (
+      <div class="objeto-vista">
+        {isModel ? (
+          <ObjetoVisor client:visible url={url} kind={asset.format === 'vrm' ? 'vrm' : 'glb'} labels={VIEWER_MESSAGES[locale]} bytes={asset.sizeBytes} ask={t.view3d} />
+        ) : asset.format === 'hyp' ? (
+          <p>{a.worldFileNote}</p>
+        ) : !url ? (
+          <p>{a.downloadUnavailable}</p>
+        ) : isImage ? (
+          <img src={url} alt={title} loading="lazy" decoding="async" />
+        ) : (
+          <video controls preload="none" src={url}></video>
+        )}
+      </div>
+    )}
+
+    <Fragment slot="after">
+      {card && (
+        <details class="objeto-bloque">
+          <summary data-metric="objeto-forms">{t.forms}</summary>
+          <p>{a.summaIntro}</p>
+          <ul>
+            {forms.map((form) => (
+              <li>
+                {form.role} · {form.format} · {form.license} · {a.summaRightsHolder}: {form.holder}
+                {form.embeddedLicense && ` · ${a.summaEmbedded}: ${form.embeddedLicense}`}
+              </li>
+            ))}
+          </ul>
+          <p>{a.summaCopiesCount.replace('{n}', String(copies.length))}</p>
+          {card.related.length > 0 && (
+            <p>
+              {t.related}:{' '}
+              {card.related.map((id) => (known.has(id) ? <a href={objectHref(locale, id)} data-metric="objeto-related">{id} </a> : <span>{id} </span>))}
+            </p>
+          )}
+          {cardUrl && <a href={cardUrl} target="_blank" rel="noopener noreferrer" data-metric="summa-card-link">{a.summaReadCard} ↗</a>}
+        </details>
+      )}
+      <section class="objeto-bloque" data-session-ranks="oracle" hidden>
+        <h2>{t.technical}</h2>
+        <dl>
+          <dt>{t.identifier}</dt><dd>{asset.id}</dd>
+          <dt>{t.stored}</dt><dd>{stored || '—'}</dd>
+          <dt>{t.seen}</dt><dd>{t.everyone}</dd>
+          {copies.map((copy) => (<><dt>SHA-256</dt><dd>{copy.sha256}</dd></>))}
+        </dl>
+      </section>
+      <p><a class="btn btn-fantasma" href={bazaarHref(locale)} data-metric="objeto-back">{t.back}</a></p>
+    </Fragment>
+  </ObjetoFicha>
+</BaseLayout>

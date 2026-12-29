@@ -107,6 +107,17 @@ for (const missing of MISSING) {
   });
 }
 
+test('an object that is not there says so and leads back to the Bazaar', async ({ page }) => {
+  const response = await page.goto(`${origin}/archive/no-such-object/`);
+  expect(response?.status()).toBe(404);
+  await expect(page.locator('h1')).toHaveText('This object is not available.');
+  await expect(page.locator('main')).toHaveCount(1);
+  await expect(page.locator('[data-metric="not-found-bazaar"]')).toHaveAttribute(
+    'href',
+    '/bazaar/',
+  );
+});
+
 for (const { lang, prefix, heading } of LANGUAGES) {
   test.describe(`${lang}: the built page`, () => {
     // English has no built address of its own to open: any missing one is its page.

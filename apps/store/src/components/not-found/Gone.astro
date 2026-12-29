@@ -1,0 +1,78 @@
+---
+/**
+ * «This is not here»: a short line, the way home and three doors that always
+ * open. Shared by the 404 and by an invitation that no longer holds.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { GONE_UI } from '../../i18n/gone';
+import { NOT_FOUND } from '../../i18n/not-found';
+import { localeHref } from '../../lib/app-nav';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import PuertaCarta from '../piezas/PuertaCarta.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  heading: string;
+  lead: string;
+}
+
+const { locale, heading, lead } = Astro.props;
+const t = GONE_UI[locale];
+const n = NOT_FOUND[locale];
+const doors = [
+  { metric: 'not-found-home', path: '/', icon: 'house', name: t.now, line: t.nowLine, verb: t.enter },
+  { metric: 'not-found-communities', path: '/communities/', icon: 'users-three', name: n.communities, line: t.communitiesLine, verb: t.explore },
+  { metric: 'not-found-encounters', path: '/calendar/', icon: 'calendar-blank', name: t.calendar, line: t.calendarLine, verb: t.see },
+] as const;
+---
+
+<section class="gone">
+  <SectionHeader
+    locale={locale}
+    sections={[]}
+    current=""
+    title={heading}
+    phrase={lead}
+    record={{ icon: 'compass' }}
+    items={[{ id: 'home', name: n.home, href: localeHref(locale, '/') }]}
+    orbLabel={n.home}
+    orbOpen={n.home}
+    metric="not-found-back"
+  >
+    <Fragment slot="actions"><slot /></Fragment>
+    <span slot="orb" data-orb-words aria-hidden="true">{n.home}</span>
+  </SectionHeader>
+  <nav class="not-found-doors pz-lista" aria-label={heading}>
+    {
+      doors.map((door) => (
+        <div class="pz-item">
+          <PuertaCarta
+            locale={locale}
+            metric={door.metric}
+            item={{
+              id: door.metric,
+              name: door.name,
+              kind: t.city,
+              icon: door.icon,
+              href: localeHref(locale, door.path),
+              text: door.line,
+              bottom: [{ icono: 'compass', valor: door.verb, etiqueta: door.verb }],
+            }}
+          />
+        </div>
+      ))
+    }
+  </nav>
+</section>
+
+<style>
+  .gone {
+    max-width: 85rem;
+    margin: 0 auto;
+    padding-bottom: var(--s6);
+  }
+  .not-found-doors {
+    max-width: 52rem;
+    margin: var(--s5) auto 0;
+  }
+</style>

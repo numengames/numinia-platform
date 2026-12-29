@@ -1,0 +1,54 @@
+---
+/**
+ * The page of one thing: the city's head with its picture, name and one line, the same toolbar,
+ * and under them the cards or rows of what it holds. It goes inside the page's own layout.
+ * Slots: `actions` (main buttons, under the line), `icons` (more icons by the name), `orb` (words under
+ * the sphere), `toolbar` (a ListToolbar), `edit` (opened by the pencil), `confirm` (Confirmar), default.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import type { DiscoverItem } from '../chrome/Discover.astro';
+import SectionHeader, { type HeaderRecord } from '../chrome/SectionHeader.astro';
+import Vacio from './Vacio.astro';
+import '../../styles/piezas.css';
+
+interface Props extends HeaderRecord {
+  locale: SupportedLocale;
+  name: string;
+  phrase?: string | undefined;
+  metric: string;
+  /**
+   * The sphere: where it leads. None: no sphere. `item.door` (a world's id) enters with a pass, and the
+   * page includes mundos/WorldDoors.astro; `item.off` draws it dimmed, with nowhere to go.
+   */
+  orb?: { readonly item: DiscoverItem; readonly label: string; readonly open: string } | undefined;
+  /** false: the page cannot be shown; only that is said, with the way back. */
+  available?: boolean;
+  /** With `available={false}`: its own words, «Este encuentro no está disponible.» */
+  unavailable?: { readonly title?: string | undefined; readonly text?: string | undefined } | undefined;
+  back?: { readonly href: string; readonly label: string } | undefined;
+}
+const { locale, name, phrase = '', metric, orb, available = true, unavailable, back, ...record } = Astro.props;
+---
+
+{available ? (
+  <article class="pz-ficha" data-pz-ficha>
+    <SectionHeader
+      locale={locale} sections={[]} current="" title={name} phrase={phrase} metric={metric} record={record}
+      items={orb ? [orb.item] : []} orbLabel={orb?.label ?? ''} orbOpen={orb?.open ?? ''}
+    >
+      <Fragment slot="icons"><slot name="icons" /></Fragment>
+      <Fragment slot="actions"><slot name="actions" /></Fragment>
+      <Fragment slot="orb"><slot name="orb" /></Fragment>
+      <Fragment slot="toolbar"><slot name="toolbar" /></Fragment>
+    </SectionHeader>
+    <slot name="confirm" />
+    {Astro.slots.has('edit') && <section class="pz-edicion" id="pz-edit" data-pz-edicion tabindex="-1" hidden><slot name="edit" /></section>}
+    <slot />
+  </article>
+) : (
+  <Vacio kind="unavailable" locale={locale} metric={metric} title={unavailable?.title} text={unavailable?.text} action={back} />
+)}
+
+<script>
+  import './ficha-cliente';
+</script>

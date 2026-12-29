@@ -1,0 +1,38 @@
+---
+/** An object that is not there: one line and the way back to the Bazaar. */
+import type { SupportedLocale } from '@numinia/domain';
+import { OBJECT_NOT_FOUND } from '../../i18n/not-found';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { bazaarHref } from '../../lib/bazaar-view';
+
+interface Props {
+  locale: SupportedLocale;
+}
+const { locale } = Astro.props;
+const t = OBJECT_NOT_FOUND[locale];
+---
+
+<BaseLayout locale={locale} title={t.heading} description={t.heading} alternates={false}>
+  <section class="object-gone" data-not-found={locale}>
+    <h1>{t.heading}</h1>
+    <a class="btn btn-primario" href={bazaarHref(locale)} data-metric="not-found-bazaar">{t.back}</a>
+  </section>
+</BaseLayout>
+
+<style>
+  .object-gone {
+    display: grid;
+    justify-items: center;
+    gap: var(--s4);
+    padding: var(--s6) var(--s4);
+    text-align: center;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.728rem;
+    font-weight: 400;
+  }
+  .btn {
+    min-height: 44px;
+  }
+</style>

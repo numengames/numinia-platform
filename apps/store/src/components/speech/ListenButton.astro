@@ -1,0 +1,33 @@
+---
+/** The audio-file button on Astro pages: it opens the common listening bar. */
+interface Props {
+  src: string;
+  title: string;
+  locale: string;
+  metric: string;
+  class?: string | undefined;
+  iconOnly?: boolean | undefined;
+}
+const { src, title, locale, metric, class: classes = 'btn btn-fantasma', iconOnly } = Astro.props;
+---
+
+<button
+  type="button"
+  class={classes}
+  data-listen-src={src}
+  data-listen-title={title}
+  data-listen-locale={locale}
+  data-listen-icon={iconOnly ? '' : undefined}
+  data-metric={metric}></button>
+
+<script>
+  import { bindListenButton } from '../../scripts/listen-button';
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-listen-src]'))
+    bindListenButton(button, {
+      src: button.dataset['listenSrc'] ?? '',
+      title: button.dataset['listenTitle'] ?? '',
+      locale: button.dataset['listenLocale'] ?? 'en',
+      iconOnly: button.dataset['listenIcon'] !== undefined,
+    });
+</script>

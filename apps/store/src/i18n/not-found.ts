@@ -70,3 +70,15 @@ export const NOT_FOUND: Record<SupportedLocale, NotFoundMessages> = {
     encounters: '만남',
   },
 };
+
+/** An object's address (/archive/<id>/) with no object behind it: one line and the way back. */
+export const OBJECT_NOT_FOUND: Record<
+  SupportedLocale,
+  { readonly heading: string; readonly back: string }
+> = {
+  en: { heading: 'This object is not available.', back: 'Back to the Bazaar' },
+  es: { heading: 'Este objeto no está disponible.', back: 'Volver al Bazar' },
+  'pt-br': { heading: 'Este objeto não está disponível.', back: 'Voltar ao Bazar' },
+  ja: { heading: 'このオブジェクトは利用できません。', back: 'バザールに戻る' },
+  ko: { heading: '이 오브젝트는 이용할 수 없습니다.', back: '바자르로 돌아가기' },
+};

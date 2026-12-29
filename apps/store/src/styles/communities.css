@@ -302,11 +302,6 @@ a.tarjeta:focus-visible {
 .btn {
   text-decoration: none;
 }
-.btn-sm {
-  min-height: 32px;
-  padding: 4px var(--s4);
-  font-size: 0.875rem;
-}
 
 /* ---- A strip's arrows (the home's featured card and its rituals) -------- */
 .flechas {
@@ -326,8 +321,8 @@ a.tarjeta:focus-visible {
   justify-content: center;
   padding: 0;
   transition:
-    color 120ms var(--ciclo),
-    border-color 120ms var(--ciclo);
+    color var(--tx-micro-color, 120ms) var(--ciclo),
+    border-color var(--tx-micro-color, 120ms) var(--ciclo);
 }
 .flecha:hover,
 .flecha:focus-visible {

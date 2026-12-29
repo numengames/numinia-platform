@@ -74,7 +74,7 @@ const etiqueta = (id: string) => (id === '*' ? 'Cualquiera' : id);
           .filter((s) => s.cable !== '—')
           .map((s) => (
             <span>
-              <i class="l-cable" style={`--c:${s.hex}`} /> {s.cable}: {s.id}
+              <i class="l-cable" data-style={JSON.stringify({ '--c': s.hex })} /> {s.cable}: {s.id}
             </span>
           ))
       }
@@ -116,7 +116,7 @@ const etiqueta = (id: string) => (id === '*' ? 'Cualquiera' : id);
         {
           arriba.map((s) => (
             <g class="nodo">
-              <rect x={top.x} y={top.y} width={top.w} height={top.h} rx="12" style={`--c:${s.hex}`} />
+              <rect x={top.x} y={top.y} width={top.w} height={top.h} rx="12" data-style={JSON.stringify({ '--c': s.hex })} />
               <text x={top.x + top.w / 2} y={top.y + 30} class="n">
                 {s.id} · {s.n}
               </text>
@@ -137,7 +137,7 @@ const etiqueta = (id: string) => (id === '*' ? 'Cualquiera' : id);
                 class="enlace"
                 data-dashed=""
               />
-              <rect x={20} y={top.y} width={190} height={top.h} rx="12" style={`--c:${s.hex}`} />
+              <rect x={20} y={top.y} width={190} height={top.h} rx="12" data-style={JSON.stringify({ '--c': s.hex })} />
               <text x={115} y={top.y + 30} class="n">
                 {s.id} · {corto(s.n, 18)}
               </text>
@@ -156,7 +156,7 @@ const etiqueta = (id: string) => (id === '*' ? 'Cualquiera' : id);
                 x2={anchoAbajo / 2}
                 y2={core.y}
                 class="enlace grueso"
-                style={`--c:${arriba[0]?.hex ?? 'currentColor'}`}
+                data-style={JSON.stringify({ '--c': arriba[0]?.hex ?? 'currentColor' })}
               />
               <rect x={core.x} y={core.y} width={core.w} height={core.h} rx="10" />
               <text x={anchoAbajo / 2} y={core.y + 26} class="n">
@@ -184,17 +184,17 @@ const etiqueta = (id: string) => (id === '*' ? 'Cualquiera' : id);
                   x2={cx}
                   y2={filaY}
                   class="enlace grueso"
-                  style={`--c:${s.hex}`}
+                  data-style={JSON.stringify({ '--c': s.hex })}
                 />
                 <text
                   x={centro ? cx + 8 : (anchoAbajo / 2 + cx) / 2 + (izquierda ? -10 : 10)}
                   y={(core.y + core.h + filaY) / 2 + 4}
                   class={`paso ${izquierda ? 'izq' : 'der'}`}
-                  style={`fill:${tonoColor[p.tono] ?? 'currentColor'}`}
+                  data-style={JSON.stringify({ fill: tonoColor[p.tono] ?? 'currentColor' })}
                 >
                   {arriba[0]?.id ?? 'WAN'}: {p.label.toLowerCase()}
                 </text>
-                <rect x={x} y={filaY} width={caja.w} height={caja.h} rx="12" style={`--c:${s.hex}`} />
+                <rect x={x} y={filaY} width={caja.w} height={caja.h} rx="12" data-style={JSON.stringify({ '--c': s.hex })} />
                 <text x={cx} y={filaY + 28} class="n">
                   {s.id} · {corto(s.n, 20)}
                 </text>
@@ -217,7 +217,7 @@ const etiqueta = (id: string) => (id === '*' ? 'Cualquiera' : id);
             const y = filaY + caja.h;
             const dip = 40 + k * 46;
             return (
-              <g class="flujo" style={`color:${tonoColor[PASO[f.paso].tono] ?? 'currentColor'}`}>
+              <g class="flujo" data-style={JSON.stringify({ color: tonoColor[PASO[f.paso].tono] ?? 'currentColor' })}>
                 <path
                   d={`M${x1},${y} C${x1},${y + dip} ${x2},${y + dip} ${x2},${y + 4}`}
                   marker-end="url(#pl-flecha)"
@@ -239,7 +239,7 @@ const etiqueta = (id: string) => (id === '*' ? 'Cualquiera' : id);
               </text>
               {aparte.map((s) => (
                 <g class="nodo" data-seg={s.id}>
-                  <rect x={apar.x} y={apar.y} width={apar.w} height={apar.h} rx="12" style={`--c:${s.hex}`} class="doble" />
+                  <rect x={apar.x} y={apar.y} width={apar.w} height={apar.h} rx="12" data-style={JSON.stringify({ '--c': s.hex })} class="doble" />
                   <text x={apar.x + apar.w / 2} y={apar.y + 32} class="n">
                     {s.id} · {corto(s.n.split(' ')[0] ?? s.n, 18)}
                   </text>
@@ -255,7 +255,7 @@ const etiqueta = (id: string) => (id === '*' ? 'Cualquiera' : id);
                 </g>
               ))}
               {medio && (
-                <g class="flujo" style={`color:${tonoColor['turquesa']}`}>
+                <g class="flujo" data-style={JSON.stringify({ color: tonoColor['turquesa'] })}>
                   <rect x={apar.x + 40} y={70} width={apar.w - 80} height={56} rx="10" class="medio" />
                   <text x={apar.x + apar.w / 2} y={96} class="n">
                     {medio.de}
@@ -283,7 +283,7 @@ const etiqueta = (id: string) => (id === '*' ? 'Cualquiera' : id);
         segs.map((s) => (
           <article
             class="tarjeta planos-seg"
-            style={`--c:${s.hex}`}
+            data-style={JSON.stringify({ '--c': s.hex })}
             data-dashed={dashed(s) ? '' : undefined}
             data-seg={s.id}
           >

@@ -12,14 +12,12 @@ interface Props {
 
 const { locale } = Astro.props;
 const ui = APP_SHELL_UI[locale];
-// The first line of the place's menu is this cover itself.
-const doors = placeOf(locale, '/crear/').items.slice(1);
 const lines = ui.createItems;
+const doors = placeOf(locale, '/crear/').items.filter((door) => door.id in lines);
 ---
 
 <BaseLayout locale={locale} title={`${ui.create} — Numinia`} description={ui.create}>
   <h1 class="display-m">{ui.create}</h1>
-  
   <ul class="puertas">
     {
       doors.map((door) => (
