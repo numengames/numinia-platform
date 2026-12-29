@@ -37,6 +37,7 @@ export function fixture() {
       INSERT INTO team_agents(account_id,agent_id,name,auth_kind,responsible_wallet,created_by,created_at,updated_at,connected_via) VALUES ('team-${key}','test-${key}','bot','token','${wallet}','${wallet}','${at}','${at}','mcp:test.invalid');
       INSERT INTO community_invitations(id,community_id,community_name,token_hash,email,created_by,created_at,expires_at) VALUES ('inv_${key.repeat(32)}','test-${key}','test','${key.repeat(64)}','contact-${key}@test.invalid','${wallet}','${at}','${next}');
       INSERT INTO community_cards(community_id,name,kind_es,kind_en,summary_es,summary_en,places,links,published,edited_by,edited_at) VALUES ('test-${key}','test','test','test','test','test','[{}]','[]',1,'${wallet}','${at}');
+      INSERT INTO community_fields VALUES ('test-${key}','test',NULL,'${wallet}','${at}');
       INSERT INTO community_logos VALUES ('test-${key}','${key.repeat(32)}','image/png',3,'AAAA','${wallet}','${at}');
       INSERT INTO community_terms VALUES ('team-${key}',1,'v1','["test"]','${wallet}','${at}');
       INSERT INTO community_closures(id,community_id,requested_by,requested_at,restore_until) VALUES ('clo_${key.repeat(32)}','test-${key}','${wallet}','${at}','${next}');

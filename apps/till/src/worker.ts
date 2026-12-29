@@ -144,6 +144,11 @@ import {
   type WorldNamesAnswer,
   type GivenNamesAnswer,
 } from './db/world-names';
+import {
+  communityFields,
+  editCommunityFields,
+  type CommunityFieldsAnswer,
+} from './db/community-fields';
 import { headcount, type HeadcountAnswer } from './db/headcount';
 import {
   communityTerms,
@@ -1570,6 +1575,21 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
   /** The name each renamed world shows: ids and names only. */
   async givenNames(): Promise<GivenNamesAnswer> {
     return givenNames(this.env.TILL_DB);
+  }
+
+  /** The house writes a community's name, its summary or both, while it has no titular. */
+  async editCommunityFields(
+    wallet: unknown,
+    house: unknown,
+    community: unknown,
+    fields: unknown,
+  ): Promise<CommunityFieldsAnswer> {
+    return editCommunityFields(this.env.TILL_DB, wallet, house, community, fields, new Date());
+  }
+
+  /** Public: what the house wrote over a community's name and summary, or null. */
+  async communityFields(community: unknown): Promise<CommunityFieldsAnswer> {
+    return communityFields(this.env.TILL_DB, community);
   }
 }
 

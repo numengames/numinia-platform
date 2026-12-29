@@ -25,6 +25,7 @@ const columns: readonly (readonly [table: string, column: string])[] = [
   ['community_invitations', 'created_by'],
   ['community_invitations', 'accepted_by'],
   ['community_cards', 'edited_by'],
+  ['community_fields', 'edited_by'],
   ['community_logos', 'uploaded_by'],
   ['community_terms', 'published_by'],
   ['community_closures', 'requested_by'],
@@ -96,7 +97,7 @@ describe('the columns that hold a person number', () => {
     expect(() => write('fleet_releases', 'signer', per)).toThrow('CHECK constraint failed');
   });
 
-  it('are all of them: 29, besides the number itself', () => {
+  it('are all of them: 30, besides the number itself', () => {
     const taking = sqlite
       .prepare("SELECT name, sql FROM sqlite_schema WHERE type = 'table'")
       .all()
@@ -108,6 +109,6 @@ describe('the columns that hold a person number', () => {
     expect(taking.sort()).toEqual(
       [...columns.map((pair) => pair.join('.')), 'persons.number'].sort(),
     );
-    expect(columns).toHaveLength(29);
+    expect(columns).toHaveLength(30);
   });
 });

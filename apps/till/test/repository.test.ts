@@ -157,6 +157,7 @@ describe('the migration', () => {
       '0046_person_community.sql',
       '0047_person_worlds.sql',
       '0048_person_erasure.sql',
+      '0049_community_fields.sql',
     ]);
     const { db, sqlite } = migratedTill();
     const tables = rows(
@@ -175,6 +176,7 @@ describe('the migration', () => {
         'closure_refunds',
         'community_cards',
         'community_closures',
+        'community_fields',
         'community_follows',
         'community_invitations',
         'community_logos',

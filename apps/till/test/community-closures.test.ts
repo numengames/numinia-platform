@@ -87,6 +87,7 @@ function furnish(s: Shim, account: string): void {
       VALUES ('${COMMUNITY}', 'Madrid Game', 'k', 'k', 's', 's', '["madrid"]', '[]', 1, '${PABLO}', '2026-11-03T00:00:00.000Z', '${hex32}');
     INSERT INTO community_logos (community_id, key, content_type, size_bytes, data, uploaded_by, uploaded_at)
       VALUES ('${COMMUNITY}', '${hex32}', 'image/png', 4, 'AAAA', '${PABLO}', '2026-11-03T00:00:00.000Z');
+    INSERT INTO community_fields VALUES ('${COMMUNITY}', 'Madrid', NULL, '${HOUSE}', '2026-11-03T00:00:00.000Z');
     INSERT INTO wallet_strip_layouts (wallet, layout, updated_at) VALUES
       ('${PABLO}', '["${account}",{"folder":"f-1","name":"Mine","items":["acc_other"]},"acc_last"]', '2026-11-04T00:00:00.000Z'),
       ('${MARIA}', '["acc_other",{"folder":"f-2","name":"","items":["${account}","acc_x"]}]', '2026-11-04T00:00:00.000Z'),
@@ -407,6 +408,7 @@ describe('the purge: the page, the people and the content go; the books stay', (
       'rituals',
       'community_cards',
       'community_logos',
+      'community_fields',
     ]) {
       expect(count(s.sqlite, table, 'community_id = ?', COMMUNITY), table).toBe(0);
     }

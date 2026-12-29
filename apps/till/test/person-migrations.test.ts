@@ -107,7 +107,11 @@ const SINGLE = `
 `;
 
 /** Rows for the tables a migration after 0043 makes, so that the ones after it must keep them. */
-const BORN: Readonly<Record<string, string>> = {};
+const BORN: Readonly<Record<string, string>> = {
+  '0049_community_fields.sql': `
+    INSERT INTO community_fields VALUES ('ca', 'n', NULL, '0x${'a'.repeat(40)}', '${at}'),
+      ('cb', NULL, 's', 'per_${'b'.repeat(32)}', '${at}');`,
+};
 
 type Rows = Record<string, unknown>;
 const all = (sqlite: DatabaseSync, sql: string): Rows[] => sqlite.prepare(sql).all() as Rows[];

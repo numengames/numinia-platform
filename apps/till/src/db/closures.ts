@@ -28,7 +28,9 @@
  *                                                 wallets of who invited and
  *                                                 who accepted)
  *   rituals and their ritual_rsvps                encounters and who was going
- *   community_cards, community_logos              the page: card, face, logo
+ *   community_cards, community_logos,
+ *   community_fields                              the page: card, face, logo and
+ *                                                 what the house wrote over it
  *   wallet_strip_layouts                          only the square of the
  *                                                 account, out of every strip
  *                                                 (the strips themselves stay:
@@ -210,6 +212,7 @@ const ERASED_PAGE = [
   `DELETE FROM rituals WHERE community_id = ?2 AND ${PURGED}`,
   `DELETE FROM community_logos WHERE community_id = ?2 AND ${PURGED}`,
   `DELETE FROM community_cards WHERE community_id = ?2 AND ${PURGED}`,
+  `DELETE FROM community_fields WHERE community_id = ?2 AND ${PURGED}`,
 ] as const;
 
 function nullableInstant(row: Row, name: string): string | null {

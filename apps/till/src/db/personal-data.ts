@@ -83,6 +83,7 @@ const projections: Record<string, string> = {
   rituals: 'id,community_id,created_at FROM rituals WHERE created_by=?1',
   community_cards: 'community_id,edited_at FROM community_cards WHERE edited_by=?1',
   community_logos: 'community_id,uploaded_at FROM community_logos WHERE uploaded_by=?1',
+  community_fields: 'community_id,edited_at FROM community_fields WHERE edited_by=?1',
   community_terms: 'account_id,seq,version,published_at FROM community_terms WHERE published_by=?1',
   community_closures:
     'id,community_id,requested_by=?1 AS requested,restored_by=?1 AS restored FROM community_closures WHERE requested_by=?1 OR restored_by=?1',

@@ -305,6 +305,15 @@ export const PERSONAL: Readonly<Record<string, PersonalTable>> = {
     erasure: 'anonymised',
     kept: 'community',
   },
+  community_fields: {
+    exported: same('community_id', 'edited_at'),
+    withheld: {
+      ...because('every exported row is one the person edited', 'edited_by'),
+      ...because(COMMON, 'name', 'summary'),
+    },
+    erasure: 'anonymised',
+    kept: 'community',
+  },
   community_logos: {
     exported: same('community_id', 'uploaded_at'),
     withheld: {

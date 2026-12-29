@@ -45,6 +45,7 @@ const attributions = [
   ['rituals', 'created_by', 'created_at'],
   ['community_cards', 'edited_by', 'edited_at'],
   ['community_logos', 'uploaded_by', 'uploaded_at'],
+  ['community_fields', 'edited_by', 'edited_at'],
   ['community_terms', 'published_by', 'published_at'],
   ['community_closures', 'requested_by', 'requested_at'],
   ['community_closures', 'restored_by', 'restored_at'],
