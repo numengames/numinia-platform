@@ -300,3 +300,22 @@ window.addEventListener(
   { passive: true },
 );
 window.addEventListener('resize', ocultar);
+
+/** Answers the event that asked for this file, which happened before anyone here was listening. */
+export const answer = (e: Event): void => {
+  const el = disparador(e);
+  if (!el || actual) return;
+  if (e.type === 'focusin') {
+    if (el.matches(':focus-visible')) mostrar(el);
+    return;
+  }
+  if (!(e instanceof PointerEvent)) return;
+  if (e.pointerType === 'mouse') {
+    if (e.type !== 'pointerover' || !el.matches(':hover')) return;
+    mostrar(el);
+    aparta(el);
+  } else if (e.type === 'click' && el.dataset.bjAyuda !== undefined) {
+    mostrar(el);
+    temporizador = window.setTimeout(ocultar, 4000);
+  }
+};

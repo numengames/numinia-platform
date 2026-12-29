@@ -9,7 +9,10 @@ interface Props {
   uid: string;
 }
 const { uid } = Astro.props;
-const q = `bj-q-${uid.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+// Written ten times per card: a short name keeps a page of cards light.
+let sum = 5381;
+for (const letter of uid) sum = (Math.imul(sum, 33) ^ (letter.codePointAt(0) ?? 0)) >>> 0;
+const q = `bj-q-${sum.toString(36)}`;
 ---
 
 <svg class="bj-frame" viewBox="0 0 252 352" fill="none" stroke="currentColor" aria-hidden="true" focusable="false">

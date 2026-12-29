@@ -28,7 +28,7 @@ const style = image
   data-style={style}
   {...meta}
 >
-  <CartaBaraja carta={carta} inheritMetric />
+  <CartaBaraja carta={carta} inheritMetric coveredArt={image !== null} />
   <p class="enc-pie">
     {countdown && <span class="falta" data-countdown={countdown.start} data-countdown-end={countdown.end} />}
     <a class="enc-enlace" href={href}>{carta.nombre}</a>
@@ -37,6 +37,8 @@ const style = image
 
 <style is:global>
   .enc-v1 {
+    /* Holds the hidden link: without it, the carousel's far links widened the whole page on a phone. */
+    position: relative;
     width: 63mm;
     max-width: 100%;
     margin-inline: auto;
@@ -45,6 +47,12 @@ const style = image
     flex: 0 0 63mm;
     scroll-snap-align: start;
     margin-inline: 0;
+  }
+  /* The front page keeps the house's face: the deck's own two weigh about 330KB, over that page's budget. */
+  .enc-v1-carrusel .bj-cab,
+  .enc-v1-carrusel .bj-texto,
+  .enc-v1-carrusel .bj-frase {
+    font-family: inherit;
   }
   /* La imagen de la casa para este encuentro, en el dibujo del anverso; sin ella se queda el dibujo de la baraja. */
   .enc-v1[data-con-imagen] .bj-anverso .bj-arte > .bj-dibujo {

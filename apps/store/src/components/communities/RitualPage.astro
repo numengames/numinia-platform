@@ -196,7 +196,6 @@ const sourceDate = ritual.source
       icon="calendar-blank"
       image={ritual.image && { src: ritual.image.src }}
       share
-      edit={manages || undefined}
       orb={world && !cancelled
         ? {
             item: { id: community.id, name: homeName, href: world.href, door: world.worldId },
@@ -211,6 +210,12 @@ const sourceDate = ritual.source
             data-ayuda={agenda.addToCalendar} data-metric="ritual-add-calendar">
             <Icon name="calendar-plus" size={20} />
           </a>
+        )}
+        {manages && (
+          <button type="button" data-confirm-open="ritual-cancel" data-ritual-cancel aria-label={crear.cancel}
+            data-ayuda={crear.cancel} data-metric="ritual-cancel">
+            <Icon name="x" size={20} />
+          </button>
         )}
         {till === undefined && (
           <a href={editHref('ritual', ritual.id)} target="_blank" rel="noopener noreferrer" aria-label={ui.editRitual}
