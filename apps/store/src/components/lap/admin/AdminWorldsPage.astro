@@ -9,13 +9,18 @@ import { LAP_UI } from '../../../i18n/lap';
 import { MUNDOS_UI } from '../../../i18n/mundos';
 import { WORLDS_UI } from '../../../i18n/worlds';
 import { signInHref } from '../../../lib/app-nav';
+import { WORDS } from '../../mundos/world-carta';
 import { communityAccounts } from '../../mundos/world-index-data';
 import { SERVERS_UI } from '../../../i18n/servers';
 import { LIST_HEAD_UI } from '../../../i18n/list-head';
+import { CARD_UI } from '../../../i18n/card';
+import { DECK_UI } from '../../../i18n/deck';
 import LapShell from '../LapShell.astro';
 import '../../../styles/list-bar.css';
 import '../../../styles/list-figures.css';
 import '../../../styles/worlds-room.css';
+import type { Carta } from './baraja-datos';
+import CartaBaraja from './CartaBaraja.astro';
 import { WorldsPanel } from './WorldsPanel';
 
 interface Props {
@@ -31,6 +36,37 @@ const labels = {
 };
 // Where a wallet that the room cannot find is connected again — and back here.
 const sessionHref = signInHref(locale, '/lap/admin/worlds/');
+// The city's card with nothing in it: the room copies it for each world it is allowed to read.
+const { fields } = WORLDS_UI[locale];
+const blank: Carta = {
+  id: 'admin-world',
+  abre: 'admin-world',
+  familia: 'mundo',
+  tipo: CARD_UI[locale].world,
+  numero: '',
+  nombre: '—',
+  icono: 'planet',
+  arte: 'islas',
+  tira: {
+    tipo: 'iconos',
+    items: [{ icono: 'users-three', valor: '—', etiqueta: DECK_UI[locale].community }],
+  },
+  texto: '',
+  pie: [
+    { icono: 'monitor', valor: '—', etiqueta: fields.server },
+    { icono: 'users', valor: '—', etiqueta: WORDS[locale].inside },
+  ],
+  reverso: {
+    titulo: CARD_UI[locale].world,
+    arte: 'diario',
+    frase: ['—'],
+    datos: [
+      [fields.state, '—'],
+      [fields.build, '—'],
+    ],
+  },
+  ficha: { resumen: '', secciones: [] },
+};
 // A world with no picture of its own wears its community's (by the till account the community opens).
 const communities = await communityAccounts();
 const covers = Object.fromEntries(
@@ -50,6 +86,7 @@ const covers = Object.fromEntries(
     <h1>{t.worlds.title}</h1>
     <p class="intro">{t.worlds.intro}</p>
   </header>
+  <template data-admin-carta><CartaBaraja carta={blank} inheritMetric /></template>
   <WorldsPanel
     client:load
     labels={labels}

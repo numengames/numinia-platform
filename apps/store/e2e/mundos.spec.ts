@@ -240,7 +240,7 @@ test.describe('the house places worlds', () => {
     await expect(home.locator('[data-home-name]')).toHaveText('Numen Games');
     await expect(home).toHaveAttribute('data-placed', 'no');
     await home.locator('[data-metric="worlds-assign"]').click();
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: /Asignar/ });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('heading')).toContainText('Asignar');
     await dialog.getByRole('combobox').selectOption('c:numen-games');
@@ -812,7 +812,7 @@ test.describe('a community is an organization', () => {
     await openSheet(page, world);
     const row = page.locator(`[data-home-of="${world}"]`);
     await row.locator('[data-metric="worlds-assign"]').click();
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: /Asignar/ });
     await dialog.getByRole('combobox').selectOption('c:merge');
     await expect(dialog.locator('[data-opens-home]')).toHaveText(
       'Se abre la sede de la comunidad al asignar.',
@@ -828,11 +828,20 @@ test.describe('a community is an organization', () => {
     );
 
     // The house has used it: the next time there is nothing left to open.
+    await page.goBack();
     await openSheet(page, other);
     await page.locator(`[data-home-of="${other}"] [data-metric="worlds-assign"]`).click();
-    await page.getByRole('dialog').getByRole('combobox').selectOption('c:merge');
-    await expect(page.getByRole('dialog').locator('[data-opens-home]')).toHaveCount(0);
-    await page.getByRole('dialog').locator('[data-metric="worlds-assign-save"]').click();
+    await page
+      .getByRole('dialog', { name: /Asignar/ })
+      .getByRole('combobox')
+      .selectOption('c:merge');
+    await expect(
+      page.getByRole('dialog', { name: /Asignar/ }).locator('[data-opens-home]'),
+    ).toHaveCount(0);
+    await page
+      .getByRole('dialog', { name: /Asignar/ })
+      .locator('[data-metric="worlds-assign-save"]')
+      .click();
     await expect(page.locator('[data-placed-note]')).toContainText('MERGE');
     await expect(page.locator(`[data-home-of="${other}"] [data-home-name]`)).toHaveText('MERGE');
   });
@@ -1164,21 +1173,27 @@ test.describe('t_a856c570: the house renames an existing world, and it persists'
     const renameButton = page.locator(`[data-rename-for="${world}"]`);
     await expect(renameButton).toBeVisible();
     await renameButton.click();
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: /nombre/ });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('heading')).toContainText('nombre');
     await dialog.locator('#mundos-rename').fill('La Reserva Nueva');
     await dialog.locator('[data-metric="worlds-rename-save"]').click();
     await expect(page.locator('[data-renamed-note]')).toHaveText('Nombre guardado.');
-    await expect(page.locator(`[data-world="${world}"] h3`)).toHaveText('La Reserva Nueva');
+    await expect(page.locator(`[data-world="${world}"] .bj-anverso .bj-nombre`)).toHaveText(
+      'La Reserva Nueva',
+    );
   });
 
   test('the new name survives a reload', async ({ page, context }) => {
     await signIn(context, HOUSE, 'oracle');
     await page.goto(room());
-    await expect(page.locator(`[data-world="${world}"] h3`)).toHaveText('La Reserva Nueva');
+    await expect(page.locator(`[data-world="${world}"] .bj-anverso .bj-nombre`)).toHaveText(
+      'La Reserva Nueva',
+    );
     await page.reload();
-    await expect(page.locator(`[data-world="${world}"] h3`)).toHaveText('La Reserva Nueva');
+    await expect(page.locator(`[data-world="${world}"] .bj-anverso .bj-nombre`)).toHaveText(
+      'La Reserva Nueva',
+    );
     // The till itself, not just the screen: what the room reads on a fresh load.
     const homesAfterReload = await page.request.get(`${origin}/api/admin/worlds/homes`);
     expect(homesAfterReload.status()).toBe(200);
@@ -1205,7 +1220,9 @@ test.describe('t_a856c570: the house renames an existing world, and it persists'
     expect(bad.status()).toBe(400);
     // Still the renamed name: the refused attempt wrote nothing.
     await page.goto(room());
-    await expect(page.locator(`[data-world="${world}"] h3`)).toHaveText('La Reserva Nueva');
+    await expect(page.locator(`[data-world="${world}"] .bj-anverso .bj-nombre`)).toHaveText(
+      'La Reserva Nueva',
+    );
   });
 });
 
@@ -1221,11 +1238,25 @@ test.describe('the worlds room wears the bar and the head of every list', () => 
     const bar = panel.locator('[data-list-toolbar="admin-worlds"]');
     await expect(bar).toBeVisible();
     await expect(bar.locator('[data-layout="grid"]')).toHaveAttribute('aria-pressed', 'true');
-    // The short cards (a world's sheet is an article too, and sits beside them).
+    // The city's cards (a world's sheet is an article too, and opens over them).
     const cards = panel.locator('.mundo-corto');
     await expect(cards.first()).toBeVisible();
     const all = await cards.count();
     expect(all).toBeGreaterThan(2);
+
+    // Each card says its own world, and the page as it is served names none of them.
+    const served = await (await page.request.get(room())).text();
+    for (const id of state.ids.filter((id) => id !== 'agora-plaza').slice(0, 3)) {
+      const card = panel.locator(`.mundo-corto[data-world="${id}"]`);
+      await expect(card.locator('.bj-anverso .bj-nombre')).not.toHaveText('—');
+      expect(served).not.toContain(id);
+    }
+    // A press opens the sheet over the list; Back closes it and stays in the room.
+    const sheet = await openSheet(page, state.ids[0] ?? '');
+    await expect(sheet.locator('[data-sheet-title]')).toBeFocused();
+    await page.goBack();
+    await expect(sheet).toHaveCount(0);
+    await expect(bar).toBeVisible();
 
     // The box narrows by what is typed.
     const wanted = state.ids[0] ?? '';

@@ -71,6 +71,21 @@ export type PowerBalance =
   | { readonly at: 'ready'; readonly cents: number; readonly accountId: string }
   | { readonly at: 'failed' };
 
+/**
+ * Whether a click fell outside the dialog's box: a native modal ignores clicks on its backdrop, and
+ * one that lands on the dialog element itself, outside its box, is one.
+ */
+function onBackdrop(event: MouseEvent<HTMLDialogElement>): boolean {
+  if (event.target !== event.currentTarget) return false;
+  const box = event.currentTarget.getBoundingClientRect();
+  return (
+    event.clientX < box.left ||
+    event.clientX > box.right ||
+    event.clientY < box.top ||
+    event.clientY > box.bottom
+  );
+}
+
 export function Modal({
   open,
   label,
@@ -107,19 +122,6 @@ export function Modal({
       if (state?.worldsDialog === true) window.history.back();
     };
   }, [open]);
-  // A native modal ignores clicks on its backdrop; a click that lands on the
-  // dialog element itself, outside its box, is one.
-  const onBackdrop = (event: MouseEvent<HTMLDialogElement>): void => {
-    const dialog = ref.current;
-    if (!dismissable || !dialog || event.target !== dialog) return;
-    const box = dialog.getBoundingClientRect();
-    const inside =
-      event.clientX >= box.left &&
-      event.clientX <= box.right &&
-      event.clientY >= box.top &&
-      event.clientY <= box.bottom;
-    if (!inside) onClose();
-  };
   return (
     <dialog
       ref={ref}
@@ -130,9 +132,54 @@ export function Modal({
         // Esc does nothing while the wallet or the machine is being asked.
         if (!dismissable) event.preventDefault();
       }}
-      onClick={onBackdrop}
+      onClick={(event) => {
+        if (dismissable && onBackdrop(event)) onClose();
+      }}
     >
       {open && children}
+    </dialog>
+  );
+}
+
+/**
+ * A world's sheet, over the list. The room keeps which world is open in the history entry itself
+ * (`adminWorld`), so Back closes it, and a dialog opened from the sheet returns to it.
+ */
+export function SheetDialog({
+  label,
+  onClose,
+  children,
+}: {
+  /** The world's name; undefined while no sheet is open. */
+  readonly label: string | undefined;
+  readonly onClose: () => void;
+  readonly children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const open = label !== undefined;
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog === null) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector<HTMLElement>('[data-sheet-title]')?.focus();
+    }
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      className="dialogo dialogo-ficha"
+      aria-label={label}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (onBackdrop(event)) onClose();
+      }}
+    >
+      {children}
     </dialog>
   );
 }
