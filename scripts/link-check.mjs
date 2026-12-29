@@ -72,15 +72,24 @@ const invalid =
   /\b(?:404|500|error|not found|not here|no encontrada|não encontrada)\b|見つかりません|찾을 수 없/i;
 const missing =
   /\b(?:page not found|internal server error|página (?:no|não) encontrada|404 not found)\b|ページが見つかりません|페이지를 찾을 수 없/i;
+/** The words of a piece of HTML: tags go until none is left, so none can be rebuilt. */
+function textOf(html, gap = '') {
+  let text = html;
+  let before;
+  do {
+    before = text;
+    text = text.replace(/<[^>]+>/g, gap);
+  } while (text !== before);
+  return text;
+}
+
 function documentMatches(html, { pathname, searchParams }) {
   const base = pathname.replace(/^\/(es|ja|ko|pt-br)\//, '/');
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/i)?.[1];
   const title = html.match(/<title>(.*?)<\/title>/is)?.[1]?.trim();
   const main = html.match(/<main\b[^>]*>(.*?)<\/main>/is)?.[1];
-  const heading = main
-    ?.match(/<h1\b[^>]*>(.*?)<\/h1>/is)?.[1]
-    ?.replace(/<[^>]+>/g, '')
-    .trim();
+  const h1 = main?.match(/<h1\b[^>]*>(.*?)<\/h1>/is)?.[1];
+  const heading = h1 === undefined ? undefined : textOf(h1).trim();
   // Open chapters and gated teasers use a lower-level heading matching the document title.
   const chapter = main?.match(/<h[23]\b[^>]*>(.*?)<\/h[23]>/is)?.[1]?.trim();
   // A change of the record is headed by its own words («Error pages (404, 500)…»), so they say
@@ -99,7 +108,7 @@ function documentMatches(html, { pathname, searchParams }) {
     (heading || (chapter && title.startsWith(`${chapter} — `))) &&
     !invalid.test(title) &&
     (quoted || !invalid.test(heading ?? chapter)) &&
-    (quoted || list || !missing.test(main.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '))) &&
+    (quoted || list || !missing.test(textOf(main, ' ').replace(/\s+/g, ' '))) &&
     !/>\s*(?:404|500|not found|error)\s*</i.test(main)
   );
 }

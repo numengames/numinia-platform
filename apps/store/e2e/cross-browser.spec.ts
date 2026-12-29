@@ -287,6 +287,10 @@ test('Listen reads the chapter aloud: the dock, the speed, pause and stop', asyn
   await expect(listen).toBeVisible();
   // An icon alone: its name is the accessible one.
   await expect(listen).toHaveAttribute('aria-label', 'Escuchar');
+  // A mouse rests on the button before pressing it, which already fetches the player: the
+  // press that follows must still play, not play and pause.
+  await listen.hover();
+  await page.waitForLoadState('networkidle');
   await listen.click();
   await expect(listen).toHaveAttribute('aria-pressed', 'true');
   // The dock surfaces, names the chapter and keeps the clock.

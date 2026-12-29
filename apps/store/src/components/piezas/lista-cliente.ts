@@ -7,6 +7,7 @@ import { clonarCarta } from '../communities/community-carta-client';
 import { notaBreve, resumenBreve } from '../communities/community-carta-frase';
 import { ICONOS } from '../lap/admin/baraja-iconos';
 import { typeCard } from '../../lib/deck-words';
+import { safeHref } from '../../lib/safe-href';
 import { drawIcon } from '../../lib/svg-sprite';
 import './lista-gestos';
 import { cellOf, engineData, NO_DATA, type Column, type Dato, type ListItem } from './tipos';
@@ -83,11 +84,12 @@ function dress(root: HTMLElement, item: LateItem, mould: HTMLTemplateElement): v
   const box = root.querySelector('.pz-acciones');
   if (!box) return;
   for (const action of item.actions ?? []) {
-    const made = document.createElement(action.href && !action.soon ? 'a' : 'button');
+    const href = action.soon ? null : safeHref(action.href, location.href);
+    const made = document.createElement(href ? 'a' : 'button');
     made.className = 'btn btn-fantasma btn-sm';
     made.textContent = action.label;
     made.dataset.metric = `${mould.dataset.metricBase ?? 'list'}-${action.id}`;
-    if (made instanceof HTMLAnchorElement) made.href = action.href ?? '';
+    if (made instanceof HTMLAnchorElement) made.href = href ?? '';
     else {
       made.type = 'button';
       made.dataset.actionId = action.id;
@@ -128,15 +130,16 @@ function paint(
   (item.bottom ?? []).slice(0, 2).forEach((datum, at) => sides[at]?.replaceWith(fact(datum)));
   const pick = root.querySelector<HTMLInputElement>('input[data-pick]');
   if (pick) pick.value = item.id;
+  const href = safeHref(item.href, location.href);
   const card = root.querySelector<HTMLElement>('[data-pz-carta]');
   if (card) {
-    if (item.href) card.dataset.href = item.href;
+    if (href) card.dataset.href = href;
     else delete card.dataset.href;
   }
   const name = root.querySelector('[data-pz-name]');
   if (name) {
     name.textContent = item.name;
-    if (item.href) name.setAttribute('href', item.href);
+    if (href) name.setAttribute('href', href);
     else name.removeAttribute('href');
   }
   if (item.image)

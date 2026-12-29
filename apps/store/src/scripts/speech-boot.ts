@@ -3,7 +3,11 @@
  * Listen button loads it at once; an icon button (the frame's, on every page
  * with text) loads it at the first press, so first load carries only this.
  */
-const load = (): Promise<unknown> => import('./speech-player');
+let ready = false;
+const load = (): Promise<void> =>
+  import('./speech-player').then(() => {
+    ready = true;
+  });
 
 interface SynthWindow {
   __speechSynth?: SpeechSynthesis;
@@ -26,6 +30,8 @@ function waitForPress(root: HTMLElement): void {
   toggle.addEventListener(
     'click',
     () => {
+      // Already here (the mouse or the focus fetched it): its own listener takes this press.
+      if (ready) return;
       // Some engines only speak from a press: claim it before the download.
       if (!fake) window.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
       void load().then(() => toggle.click());
