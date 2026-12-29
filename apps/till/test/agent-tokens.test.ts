@@ -162,7 +162,8 @@ describe('migration 0021', () => {
     expect(shim.sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     // The migrations after it, then the agent still works through the new code.
     for (const name of names.slice(at + 1)) {
-      shim.sqlite.exec(readFileSync(join(MIGRATIONS, name), 'utf8'));
+      // In a transaction, as both appliers run it: foreign keys wait for the commit.
+      shim.sqlite.exec(`BEGIN;\n${readFileSync(join(MIGRATIONS, name), 'utf8')}\nCOMMIT;`);
     }
     const view = await desk.agents(PABLO, id);
     expect(view.ok && view.agents[0]).toMatchObject({

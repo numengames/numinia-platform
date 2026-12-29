@@ -152,6 +152,12 @@ describe('the migration', () => {
       '0041_community_card_joined.sql',
       '0042_erasure_rest.sql',
       '0043_world_person_owner.sql',
+      '0044_persons.sql',
+      '0045_person_accounts.sql',
+      '0046_person_community.sql',
+      '0047_person_worlds.sql',
+      '0048_person_erasure.sql',
+      '0049_community_fields.sql',
     ]);
     const { db, sqlite } = migratedTill();
     const tables = rows(
@@ -170,6 +176,7 @@ describe('the migration', () => {
         'closure_refunds',
         'community_cards',
         'community_closures',
+        'community_fields',
         'community_follows',
         'community_invitations',
         'community_logos',
@@ -184,7 +191,9 @@ describe('the migration', () => {
         'organization_ai_brain',
         'organization_repositories',
         'organization_settings',
+        'person_keys',
         'personal_erasure_requests',
+        'persons',
         'ritual_rsvps',
         'rituals',
         'stripe_cursor',

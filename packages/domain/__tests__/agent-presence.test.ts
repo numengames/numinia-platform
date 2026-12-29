@@ -214,6 +214,14 @@ describe('where the AI lives', () => {
 });
 
 describe('the block of the world pass', () => {
+  it('takes a person number as the wallet of who answers, and no malformed one', () => {
+    const person = `per_${'0f'.repeat(16)}`;
+    expect(parseAgentResponds({ comunidad: 'a', cartera: person }).ok).toBe(true);
+    for (const cartera of [`per_${'0'.repeat(31)}`, `per_${'AB'.repeat(16)}`, 'per_nope']) {
+      expect(parseAgentResponds({ comunidad: 'a', cartera }).ok, cartera).toBe(false);
+    }
+  });
+
   it('reads who answers: community and a name or a wallet', () => {
     expect(parseAgentResponds({ comunidad: ' La Torre ', nombre: 'Ana' })).toEqual({
       ok: true,

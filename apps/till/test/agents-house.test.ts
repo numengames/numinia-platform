@@ -371,7 +371,8 @@ describe('migration 0025', () => {
       shim.sqlite.prepare('UPDATE team_agents SET responsible_house = 2').run(),
     ).toThrow();
     for (const name of names.slice(at + 1)) {
-      shim.sqlite.exec(readFileSync(join(MIGRATIONS, name), 'utf8'));
+      // In a transaction, as both appliers run it: foreign keys wait for the commit.
+      shim.sqlite.exec(`BEGIN;\n${readFileSync(join(MIGRATIONS, name), 'utf8')}\nCOMMIT;`);
     }
   });
 });

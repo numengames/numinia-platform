@@ -47,6 +47,7 @@ export * from './constants/organization-roles.js';
 export * from './constants/ficha.js';
 
 export * from './validators/env.js';
+export * from './validators/person.js';
 export * from './validators/asset.js';
 export * from './validators/community-terms.js';
 export * from './validators/agent-presence.js';

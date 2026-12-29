@@ -88,6 +88,7 @@ export async function ensureCommunityTeam(
   sentCommunity: unknown,
   sentName: unknown,
   now: Date,
+  houseCommunity?: string,
 ): Promise<EnsureAnswer> {
   const wallet = readWallet(sentWallet);
   const house = readHouse(sentHouse);
@@ -109,7 +110,7 @@ export async function ensureCommunityTeam(
   if (!house) return refuse(COMMUNITY_PROBLEMS.notHouse);
   const id = await communityAccountId(community);
   const at = now.toISOString();
-  const roles = communityRoles(community, DEFAULT_LOCALE, roleId);
+  const roles = communityRoles(community, DEFAULT_LOCALE, roleId, houseCommunity);
   const results = await db.batch<Row>([
     db.prepare(INSERT_ACCOUNT).bind(id, at),
     db.prepare(INSERT_PROFILE).bind(id, name, wallet, at),
@@ -182,6 +183,7 @@ export async function openAllCommunities(
   sentHouse: unknown,
   sentCommunities: unknown,
   now: Date,
+  houseCommunity?: string,
 ): Promise<OpenAllAnswer> {
   const wallet = readWallet(sentWallet);
   const house = readHouse(sentHouse);
@@ -196,7 +198,15 @@ export async function openAllCommunities(
   if (!house) return refuse(COMMUNITY_PROBLEMS.notHouse);
   const accounts: CommunityAccount[] = [];
   for (const community of communities) {
-    const answer = await ensureCommunityTeam(db, wallet, true, community.id, community.name, now);
+    const answer = await ensureCommunityTeam(
+      db,
+      wallet,
+      true,
+      community.id,
+      community.name,
+      now,
+      houseCommunity,
+    );
     if (!answer.ok) return answer;
     accounts.push(answer.account);
   }

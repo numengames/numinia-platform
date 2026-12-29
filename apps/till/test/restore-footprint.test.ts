@@ -150,6 +150,7 @@ it.each([
     `INSERT INTO community_logos VALUES ('group','${'a'.repeat(32)}','image/png',3,'AAAA','${a}','${later}');`,
   ],
   ['terms', `INSERT INTO community_terms VALUES ('group',1,'v1','["test"]','${a}','${later}');`],
+  ['fields', `INSERT INTO community_fields VALUES ('group','Name',NULL,'${a}','${later}');`],
   [
     'closure',
     `${closureRow} VALUES ('${closureId}','group','${a}','${later}','${end}',NULL,NULL);`,

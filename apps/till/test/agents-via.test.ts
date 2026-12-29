@@ -152,7 +152,8 @@ describe('migration 0022', () => {
     ).toHaveLength(1);
     // The later migrations (0023 adds hears) run over it, as in production.
     for (const name of names.slice(at + 1)) {
-      shim.sqlite.exec(readFileSync(join(MIGRATIONS, name), 'utf8'));
+      // In a transaction, as both appliers run it: foreign keys wait for the commit.
+      shim.sqlite.exec(`BEGIN;\n${readFileSync(join(MIGRATIONS, name), 'utf8')}\nCOMMIT;`);
     }
 
     expect(shim.sqlite.prepare('SELECT * FROM team_agents').all()).toEqual(

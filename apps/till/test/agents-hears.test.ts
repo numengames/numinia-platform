@@ -141,7 +141,8 @@ describe('migration 0023', () => {
     expect(() => shim.sqlite.prepare('UPDATE team_agents SET hears = 2').run()).toThrow();
     // The later migrations (0024 adds the community terms) run over it, as in production.
     for (const name of names.slice(at + 1)) {
-      shim.sqlite.exec(readFileSync(join(MIGRATIONS, name), 'utf8'));
+      // In a transaction, as both appliers run it: foreign keys wait for the commit.
+      shim.sqlite.exec(`BEGIN;\n${readFileSync(join(MIGRATIONS, name), 'utf8')}\nCOMMIT;`);
     }
   });
 });

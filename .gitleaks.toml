@@ -25,3 +25,18 @@ description = "Asset file names (letters, digits, _ and -, ending in an image or
 targetRules = ["generic-api-key"]
 regexTarget = "secret"
 regexes = ['''^[A-Za-z0-9_-]+\.(png|gif|jpg|jpeg|webp|glb|vrm)$''']
+
+[[allowlists]]
+# The CHECKs on the invitation token_hash and the upload key read
+# trim(column, '0123456789abcdef'): the sixteen hexadecimal digits, there to
+# prove the stored value holds nothing else. The generic rule took the alphabet
+# for a key. Both must match: one of these files and exactly this value.
+description = "The hexadecimal alphabet in migration CHECKs: never a key"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''^apps/till/migrations/0032_community_invitations\.sql$''',
+  '''^apps/till/migrations/0046_person_community\.sql$''',
+]
+regexTarget = "secret"
+regexes = ['''^0123456789abcdef$''']

@@ -29,6 +29,7 @@ import {
   type AgentResponds,
   type AgentWorlds,
 } from '../types/agent-presence.js';
+import { STORED_PERSON_ID } from './person.js';
 
 /** A new AI’s presence, and the one an AI with nothing stored has: the house's robot, a 4 m sphere seen when near, named, `/name` and button on, from inside only, no phrase, leaves after 10 min, hears only who calls it. */
 export const DEFAULT_AGENT_PRESENCE: AgentPresence = {
@@ -41,7 +42,6 @@ export const DEFAULT_AGENT_PRESENCE: AgentPresence = {
 
 // eslint-disable-next-line no-control-regex -- a phrase and a name never hold a control character
 const CONTROL = /[\u0000-\u001f\u007f]/;
-const WALLET = /^0x[0-9a-f]{40}$/;
 const WORLD_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** The longest a world id is (the till's CHECK). */
 const WORLD_ID_MAX = 63;
@@ -107,7 +107,10 @@ const changeSchema = z
 const respondsSchema = z.strictObject({
   comunidad: text(AGENT_RESPONDS_TEXT_MAX),
   nombre: text(AGENT_RESPONDS_TEXT_MAX).optional(),
-  cartera: z.string().regex(WALLET, 'must be 0x and 40 lower case hexadecimal digits').optional(),
+  cartera: z
+    .string()
+    .regex(STORED_PERSON_ID, 'must be 0x and 40 or per_ and 32 lower case hexadecimal digits')
+    .optional(),
 });
 
 const passIaSchema = z.strictObject({

@@ -33,13 +33,28 @@ export type LatestAnswer = {
   readonly publishedAt: string | null;
 };
 
+/**
+ * The signer ?7 is a wallet of the person ?8: one of their live keys, or their
+ * own number while no key was ever recorded for that address (a session older
+ * than the person tables).
+ */
+const SIGNS_FOR = `(
+  EXISTS (SELECT 1 FROM person_keys
+           WHERE method = 'wallet' AND key_id = ?7 AND person = ?8 AND revoked_at IS NULL)
+  OR (?7 = ?8 AND NOT EXISTS
+        (SELECT 1 FROM person_keys WHERE method = 'wallet' AND key_id = ?7)))`;
+
+const SELECT_SIGNS_FOR = `SELECT 1 WHERE ${SIGNS_FOR.replaceAll('?7', '?1').replaceAll('?8', '?2')}`;
+
 // One statement, so two publications at once cannot both pass: the row goes in
-// only when no stored `seq` of this engine is as high as the new one.
+// only when no stored `seq` of this engine is as high as the new one, and the
+// signer is still the publisher's.
 const INSERT_RELEASE = `
   INSERT INTO fleet_releases
     (engine, seq, image, commit_sha, issued_at, signature, signer, published_by, published_at)
   SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
-   WHERE NOT EXISTS (SELECT 1 FROM fleet_releases WHERE engine = ?1 AND seq >= ?2)`;
+   WHERE NOT EXISTS (SELECT 1 FROM fleet_releases WHERE engine = ?1 AND seq >= ?2)
+     AND ${SIGNS_FOR}`;
 
 const SELECT_LATEST = `
   SELECT engine, seq, image, commit_sha, issued_at, signature, published_at
@@ -47,7 +62,7 @@ const SELECT_LATEST = `
 
 /**
  * `FleetDesk.publish`: the house stores a record its Oracle signed. The
- * signature must be the publishing wallet's, and `seq` greater than the
+ * signature must be of a wallet of the publishing person, and `seq` greater than the
  * latest stored (volver atrás is a new record with a greater `seq`).
  */
 export async function publishRelease(
@@ -69,7 +84,9 @@ export async function publishRelease(
   }
   if (!house) return refuse(RELEASE_PROBLEMS.notHouse);
   const signer = await releaseSigner(record);
-  if (signer !== wallet) return refuse(RELEASE_PROBLEMS.signer);
+  if (signer === undefined) return refuse(RELEASE_PROBLEMS.signer);
+  const own = await db.prepare(SELECT_SIGNS_FOR).bind(signer, wallet).all<Row>();
+  if (own.results.length === 0) return refuse(RELEASE_PROBLEMS.signer);
   const { message, signature } = record;
   const { meta } = await db
     .prepare(INSERT_RELEASE)

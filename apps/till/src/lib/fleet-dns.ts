@@ -25,8 +25,9 @@
  * a failure, never a refusal — naming the call and the status, never the
  * token.
  */
+import { readPerson } from './accounts';
 
-/** The zones a world's address hangs from: the room's WORLD_ZONES and the machine's HOUSE_ZONES. */
+/** The house's zones: the store's HOUSE_ZONES (lib/zone.ts) and the machine's. */
 export const DNS_ZONES = ['numinia.com', 'numen.games'] as const;
 
 /** Names the desk never writes, even when nothing answers for them yet. */
@@ -53,7 +54,6 @@ const DOH = 'https://cloudflare-dns.com/dns-query';
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const ALIAS = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const HOST = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
-const WALLET = /^0x[0-9a-f]{40}$/;
 const IPV4 =
   /^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])$/;
 
@@ -106,10 +106,11 @@ export interface DnsDone {
 /** The address as a zone and one label under it; null when it is not one. */
 export function placeOf(
   domain: unknown,
+  zones: readonly string[] = DNS_ZONES,
 ): { readonly zone: string; readonly label: string; readonly domain: string } | null {
   if (typeof domain !== 'string') return null;
   const name = domain.trim().toLowerCase();
-  for (const zone of DNS_ZONES) {
+  for (const zone of zones) {
     const suffix = `.${zone}`;
     if (!name.endsWith(suffix)) continue;
     const label = name.slice(0, -suffix.length);
@@ -278,6 +279,7 @@ export class FleetDns {
   constructor(
     private readonly cloudflare: CloudflareDns | null,
     private readonly fetcher: Fetcher,
+    private readonly zones: readonly string[] = DNS_ZONES,
   ) {}
 
   /**
@@ -287,7 +289,7 @@ export class FleetDns {
    */
   async look(domain: unknown, host?: unknown): Promise<DnsLook | DnsRefusal> {
     if (this.cloudflare === null) return refuse('not-configured');
-    const place = placeOf(domain);
+    const place = placeOf(domain, this.zones);
     if (place === null) return refuse('domain');
     if (host !== undefined && (typeof host !== 'string' || !HOST.test(host))) {
       return refuse('host');
@@ -303,7 +305,7 @@ export class FleetDns {
    * Points the address at the machine: creates the fleet's record, moves the
    * fleet's record to the machine, or finds it already right. `host` is the
    * machine's public host name as numinia.com's own list holds it; `by` the
-   * Oracle's wallet, as numinia.com's session verified it.
+   * Oracle's person number, as numinia.com's session holds it.
    */
   async point(
     domain: unknown,
@@ -312,18 +314,18 @@ export class FleetDns {
     by: unknown,
   ): Promise<DnsDone | DnsRefusal> {
     if (this.cloudflare === null) return refuse('not-configured');
-    const place = placeOf(domain);
+    const place = placeOf(domain, this.zones);
     if (place === null) return refuse('domain');
     if (RESERVED_LABELS.includes(place.label)) return refuse('reserved');
     if (typeof machine !== 'string' || !ALIAS.test(machine)) return refuse('machine');
     if (typeof host !== 'string' || !HOST.test(host)) return refuse('host');
-    if (typeof by !== 'string' || !WALLET.test(by)) return refuse('wallet');
+    if (readPerson(by) === undefined) return refuse('wallet');
     const ip = await machineIp(this.fetcher, host);
     if (ip === null) return refuse('host');
 
     const records = await this.cloudflare.records(place.zone, place.domain);
     const look = lookOf(place.domain, records);
-    const comment = fleetComment(machine, by);
+    const comment = fleetComment(machine, by as string);
     const answer = (done: DnsDone['done']): DnsDone => ({
       ok: true,
       domain: place.domain,
@@ -357,7 +359,7 @@ export class FleetDns {
    */
   async release(domain: unknown, machine: unknown): Promise<DnsDone | DnsRefusal> {
     if (this.cloudflare === null) return refuse('not-configured');
-    const place = placeOf(domain);
+    const place = placeOf(domain, this.zones);
     if (place === null) return refuse('domain');
     if (typeof machine !== 'string' || !ALIAS.test(machine)) return refuse('machine');
     const records = await this.cloudflare.records(place.zone, place.domain);

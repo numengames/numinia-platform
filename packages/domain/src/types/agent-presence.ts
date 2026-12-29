@@ -102,7 +102,7 @@ export interface AgentResponds {
   readonly comunidad: string;
   /** The person's published name; absent when they have none. */
   readonly nombre?: string;
-  /** Their wallet, `0x` and 40 hex digits, when they have no name; the world shows it abbreviated (`0x12…ab`, D-084). */
+  /** Their person number (a wallet address, or `per_…`) when they have no name; the world shows it abbreviated (`0x12…ab`, D-084). */
   readonly cartera?: string;
 }
 

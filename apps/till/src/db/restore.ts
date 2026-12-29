@@ -8,7 +8,7 @@
  * closure, so replaying twice changes nothing, and what somebody made after the
  * closure (a renewed token, a returning member, a new account) is left alone.
  */
-import { readWallet } from '../lib/accounts';
+import { readPerson, readWallet } from '../lib/accounts';
 import { sha256Hex, type Closure, type ClosureLog } from '../lib/restore';
 import { refuse, type Refusal } from './accounts';
 import type { Row, TillDatabase } from './repository';
@@ -45,6 +45,7 @@ const attributions = [
   ['rituals', 'created_by', 'created_at'],
   ['community_cards', 'edited_by', 'edited_at'],
   ['community_logos', 'uploaded_by', 'uploaded_at'],
+  ['community_fields', 'edited_by', 'edited_at'],
   ['community_terms', 'published_by', 'published_at'],
   ['community_closures', 'requested_by', 'requested_at'],
   ['community_closures', 'restored_by', 'restored_at'],
@@ -117,6 +118,9 @@ const LATER_BOOK = `EXISTS (
     (started_at>?1 OR starts_on>date(?1) OR ends_on>date(?1))
 )`;
 
+// The wallets a person signs releases with, when their number is not one.
+const LINKED_WALLETS = `SELECT key_id FROM person_keys WHERE person=?2 AND method='wallet'`;
+
 // 0035 redacts the entire wallet, even when only a pending request or an
 // old log entry activated it. Check the timestamp of the field being changed,
 // not an unrelated event on that row (e.g. restoration after a closure).
@@ -124,6 +128,8 @@ const LATER_REFERENCE = `(${LATER_TEAM} OR ${LATER_BOOK} OR EXISTS (
   SELECT 1 FROM team_log WHERE at>?1 AND ${LOG_REFERENCE}
   UNION ALL ${LATER_ATTRIBUTIONS}
   UNION ALL SELECT 1 FROM fleet_releases WHERE issued_at>unixepoch(?1) AND signer=?2
+  UNION ALL SELECT 1 FROM fleet_releases WHERE (published_at>?1 OR issued_at>unixepoch(?1))
+    AND signer IN (${LINKED_WALLETS})
   UNION ALL SELECT 1 FROM community_requests WHERE decided_at>?1 AND wallet=?2
   UNION ALL SELECT 1 FROM community_invitations WHERE revoked_at>?1 AND created_by=?2
   UNION ALL SELECT 1 FROM community_invitations WHERE accepted_by IS NOT NULL
@@ -152,6 +158,10 @@ const PERSONAL_WALLETS = [
   'SELECT wallet FROM personal_erasure_requests WHERE requested_at<=?1',
   'SELECT wallet FROM wallet_sign_ins WHERE first_seen_at<=?1',
   ...oldRows.map(([table, predicate]) => `SELECT wallet FROM ${table} WHERE ${predicate}`),
+  // A person stays only while a key made after the cutoff holds them.
+  'SELECT person FROM person_keys WHERE created_at<=?1',
+  `SELECT number FROM persons p WHERE created_at<=?1
+    AND NOT EXISTS (SELECT 1 FROM person_keys WHERE person=p.number)`,
 ].join(' UNION ');
 
 // Only send candidate addresses to the hash comparison, not audit details.
@@ -163,17 +173,19 @@ const CANDIDATES = `WITH RECURSIVE fields(body) AS (
   UNION ALL SELECT lower(detail) FROM team_log WHERE at<=?1
   UNION ALL SELECT lower("by") FROM ledger_lines WHERE kind='adjustment' AND at<=?1
   UNION ALL SELECT lower(reason) FROM ledger_lines WHERE kind='adjustment' AND at<=?1
-), mentions(rest) AS (
-  SELECT CAST(body AS BLOB) FROM fields WHERE instr(body,'0x')>0
-  UNION ALL SELECT substr(rest,instr(rest,CAST('0x' AS BLOB))+2) FROM mentions
-    WHERE instr(rest,CAST('0x' AS BLOB))>0
-), literals(candidate) AS (
-  SELECT CAST(substr(rest,instr(rest,CAST('0x' AS BLOB)),42) AS TEXT) FROM mentions
-    WHERE instr(rest,CAST('0x' AS BLOB))>0
+), shapes(mark,size) AS (
+  SELECT CAST('0x' AS BLOB),42 UNION ALL SELECT CAST('per_' AS BLOB),36
+), mentions(rest,mark,size) AS (
+  SELECT CAST(body AS BLOB),mark,size FROM fields,shapes WHERE instr(CAST(body AS BLOB),mark)>0
+  UNION ALL SELECT substr(rest,instr(rest,mark)+length(mark)),mark,size FROM mentions
+    WHERE instr(rest,mark)>0
+), literals(candidate,size) AS (
+  SELECT CAST(substr(rest,instr(rest,mark),size) AS TEXT),size FROM mentions
+    WHERE instr(rest,mark)>0
 )
 ${PERSONAL_WALLETS}
 UNION SELECT actor FROM team_log WHERE at<=?1
-UNION SELECT candidate FROM literals WHERE length(candidate)=42`;
+UNION SELECT candidate FROM literals WHERE length(candidate)=size`;
 
 function erasureSteps(db: TillDatabase, wallet: string, cutoff: string) {
   // Candidate selection is not authorization. Recheck every boundary in one
@@ -194,6 +206,10 @@ function erasureSteps(db: TillDatabase, wallet: string, cutoff: string) {
     ),
     statement(`UPDATE wallet_sign_ins SET first_seen_at=last_seen_at
       WHERE wallet=?2 AND first_seen_at<=?1 AND last_seen_at>?1`),
+    // Without a book there is no request to consume, so no trigger does this.
+    statement(`DELETE FROM person_keys WHERE person=?2 AND created_at<=?1`),
+    statement(`DELETE FROM persons WHERE number=?2 AND created_at<=?1
+      AND NOT EXISTS (SELECT 1 FROM person_keys WHERE person=?2)`),
     // A SELECT checked after batch() returns is too late to roll back a
     // skipped redaction. Assert the postcondition inside the transaction:
     // 0034 forbids a NULL wallet, so a residual row aborts the whole batch.
@@ -216,7 +232,7 @@ async function replayErasures(db: TillDatabase, latest: ReadonlyMap<string, stri
   if (!candidates.success) throw new Error('incomplete erasure candidates');
   const plans: ReturnType<typeof erasureSteps>[] = [];
   for (const row of candidates.results) {
-    const wallet = readWallet(row['wallet']);
+    const wallet = readPerson(row['wallet']);
     if (!wallet) continue;
     const cutoff = latest.get(await sha256Hex(wallet));
     if (!cutoff) continue;
@@ -272,11 +288,11 @@ const CLOSE_INVITATION = `
   UPDATE community_invitations SET revoked_at = ?2
    WHERE id = ?1 AND accepted_at IS NULL AND revoked_at IS NULL`;
 
-/** The wallet among `candidates` whose SHA-256 is `walletHash`, if any. */
+/** The person among `candidates` whose SHA-256 is `walletHash`, if any. */
 async function walletOf(candidates: readonly Row[], walletHash: string): Promise<string[]> {
   const found: string[] = [];
   for (const row of candidates) {
-    const wallet = readWallet(row['wallet']);
+    const wallet = readPerson(row['wallet']);
     if (wallet !== undefined && (await sha256Hex(wallet)) === walletHash) found.push(wallet);
   }
   return found;

@@ -28,6 +28,16 @@ const OTHERS = 'names or may name another person';
 const INTERNAL = 'internal marker';
 
 export const PERSONAL: Readonly<Record<string, PersonalTable>> = {
+  persons: {
+    exported: same('created_at'),
+    withheld: because(IDENTITY, 'number'),
+    erasure: 'deleted',
+  },
+  person_keys: {
+    exported: same('id', 'method', 'alg', 'key_id', 'created_at', 'revoked_at'),
+    withheld: { ...because(IDENTITY, 'person'), ...because(CREDENTIAL, 'data') },
+    erasure: 'deleted',
+  },
   wallet_profiles: {
     exported: same('name', 'avatar', 'updated_at'),
     withheld: because(IDENTITY, 'wallet'),
@@ -291,6 +301,15 @@ export const PERSONAL: Readonly<Record<string, PersonalTable>> = {
         'account_id',
         'created_at',
       ),
+    },
+    erasure: 'anonymised',
+    kept: 'community',
+  },
+  community_fields: {
+    exported: same('community_id', 'edited_at'),
+    withheld: {
+      ...because('every exported row is one the person edited', 'edited_by'),
+      ...because(COMMON, 'name', 'summary'),
     },
     erasure: 'anonymised',
     kept: 'community',

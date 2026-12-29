@@ -303,6 +303,7 @@ export async function decideCommunityRequest(
   sentAccept: unknown,
   sentName: unknown,
   now: Date,
+  houseCommunity?: string,
 ): Promise<RequestAnswer> {
   const wallet = readWallet(sentWallet);
   const house = readHouse(sentHouse);
@@ -324,7 +325,15 @@ export async function decideCommunityRequest(
   if (!decider.ok) return decider;
   if (accept && decider.org === null) {
     // A claim (or a join) accepted by the house before the organization is open: open it now.
-    const opened = await ensureCommunityTeam(db, wallet, true, request.communityId, sentName, now);
+    const opened = await ensureCommunityTeam(
+      db,
+      wallet,
+      true,
+      request.communityId,
+      sentName,
+      now,
+      houseCommunity,
+    );
     if (!opened.ok) {
       return refuse(REQUEST_PROBLEMS.noOrganization, ...opened.problems);
     }

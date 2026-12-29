@@ -432,6 +432,19 @@ describe('the DNS desk', () => {
     });
   });
 
+  it('takes a person number as who points it', async () => {
+    const fake = new FakeCloudflare();
+    const dns = fleetDnsFor({ CLOUDFLARE_DNS_TOKEN: TOKEN }, fake.fetch);
+    const person = `per_${'ab'.repeat(16)}`;
+    expect(await dns.point('a.numinia.com', 'open-1', OPEN1.host, person)).toMatchObject({
+      done: 'created',
+    });
+    expect(await dns.point('b.numinia.com', 'open-1', OPEN1.host, 'per_short')).toEqual({
+      ok: false,
+      problem: 'wallet',
+    });
+  });
+
   it('is an RPC entrypoint whose methods answer without a token', async () => {
     const entry = new DnsDesk({} as ExecutionContext, {} as never);
     expect(await entry.look('a.numinia.com')).toEqual({ ok: false, problem: 'not-configured' });
@@ -439,5 +452,16 @@ describe('the DNS desk', () => {
       ok: false,
     });
     expect(await entry.release('a.numinia.com', 'open-1')).toMatchObject({ ok: false });
+  });
+});
+
+describe('a house with a zone of its own', () => {
+  it('writes under that zone and never under the house zones', async () => {
+    const dns = fleetDnsFor(
+      { CLOUDFLARE_DNS_TOKEN: TOKEN, FLEET_ZONE: ' Example.org ' },
+      new FakeCloudflare().fetch,
+    );
+    expect(await dns.look('torre.numinia.com')).toEqual({ ok: false, problem: 'domain' });
+    expect(placeOf('torre.example.org', ['example.org'])?.zone).toBe('example.org');
   });
 });

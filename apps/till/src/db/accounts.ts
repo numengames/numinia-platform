@@ -102,6 +102,7 @@ import {
   type LogAct,
   type Organization,
 } from './organizations';
+import { memberNumber } from './persons';
 import {
   SELECT_VERSIONS,
   cents,
@@ -1070,7 +1071,7 @@ export async function setMember(
 ): Promise<MembersAnswer> {
   const wallet = readWallet(sent);
   const accountId = readAccountId(sentAccount);
-  const member = readMemberWallet(sentMember);
+  const member = await memberNumber(db, accountId, sentMember);
   const role = readRole(sentRole);
   const house = readHouse(sentHouse);
   if (
@@ -1092,6 +1093,10 @@ export async function setMember(
   if ('problems' in entered) return entered;
   const { org, acting } = entered;
   const existing = memberIn(org, member);
+  // Somebody new is added by their wallet; a number only names who is listed.
+  if (existing === undefined && readMemberWallet(sentMember) === undefined) {
+    return refuse(PROBLEMS.memberWallet);
+  }
   if (member === wallet) {
     // Nobody changes their own roles — except that the house, acting as the
     // house, may join an organization it is not in yet, as its administrator.
@@ -1201,7 +1206,7 @@ export async function removeMember(
 ): Promise<MembersAnswer> {
   const wallet = readWallet(sent);
   const accountId = readAccountId(sentAccount);
-  const member = readMemberWallet(sentMember);
+  const member = await memberNumber(db, accountId, sentMember);
   const house = readHouse(sentHouse);
   if (
     wallet === undefined ||
