@@ -1,0 +1,1 @@
+- NEW — Founding a community now asks what shape it has: a group, an event or conference, a company, an institution or a home. The founder picks it (nothing guesses it from the website); it becomes the card's kind and a `form` field of its own.

@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { WorldAiMessages } from '../../i18n/mundos';
 import { fill } from '../../lib/accounts';
+import type { Summary } from '../../lib/world-gestion';
 import {
   NAME_MAX,
   abilityOf,
@@ -373,11 +374,14 @@ export function AiSection({
   door,
   words,
   retryLabel,
+  onSummary,
 }: {
   /** The world's door, shared with the other blocks of the page (./use-world-door.ts). */
   readonly door: Door;
   readonly words: WorldAiMessages;
   readonly retryLabel: string;
+  /** Tells the management index how many AIs the world holds. */
+  readonly onSummary?: (summary: Summary<number>) => void;
 }) {
   const [agents, setAgents] = useState<readonly DoorAgent[] | null>(null);
   const [failure, setFailure] = useState<DoorFailure | null>(null);
@@ -403,6 +407,16 @@ export function AiSection({
       setFailure(result.failure);
     }
   }, [door]);
+
+  useEffect(() => {
+    onSummary?.(
+      agents !== null
+        ? { at: 'ready', value: agents.length }
+        : failure !== null
+          ? { at: 'failed' }
+          : { at: 'loading' },
+    );
+  }, [agents, failure, onSummary]);
 
   const stopped = failure === 'expired' || failure === 'disabled' || failure === 'no-pass';
 

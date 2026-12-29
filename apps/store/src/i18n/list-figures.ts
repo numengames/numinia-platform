@@ -21,6 +21,10 @@ export interface ListFiguresWords {
   readonly servers: string;
   readonly answering: string;
   readonly worldsRunning: string;
+  /** LAP «Censo»: who has come in. */
+  readonly people: string;
+  readonly withCommunity: string;
+  readonly withoutCommunity: string;
 }
 
 const ES: ListFiguresWords = {
@@ -38,6 +42,9 @@ const ES: ListFiguresWords = {
   servers: 'servidores',
   answering: 'responden',
   worldsRunning: 'mundos encendidos',
+  people: 'personas',
+  withCommunity: 'con comunidad',
+  withoutCommunity: 'sin comunidad',
 };
 
 const EN: ListFiguresWords = {
@@ -55,6 +62,9 @@ const EN: ListFiguresWords = {
   servers: 'servers',
   answering: 'answering',
   worldsRunning: 'worlds running',
+  people: 'people',
+  withCommunity: 'in a community',
+  withoutCommunity: 'in no community',
 };
 
 export const LIST_FIGURES_UI: Readonly<Record<SupportedLocale, ListFiguresWords>> = {

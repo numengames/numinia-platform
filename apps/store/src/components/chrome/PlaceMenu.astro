@@ -15,6 +15,8 @@ import { HOW_PATH, NOTIFICATIONS_PATH, SEARCH_PATH, localeHref, signInHref, sign
 import { communityAccountId } from '../../lib/communities';
 import { communityOfAccount } from '../../lib/community-accounts';
 import { HOUSE_ID, placeName, placeWords, type MenuItem, type PlaceView } from '../../lib/place-menu';
+import { homeRoomIds, isHomeRoom } from '../../lib/menu-pieces';
+import { HOUSE_IDS } from '../../lib/house-data';
 import { REGISTER } from '../communities/register';
 import Icon from './Icon.astro';
 import { symbolId } from '../../lib/svg-sprite';
@@ -47,6 +49,8 @@ const sub =
 // the panel's address names an account, the menu names the community.
 const accounts = JSON.stringify(await communityOfAccount(REGISTER));
 const names = JSON.stringify(Object.fromEntries(REGISTER.map((entry) => [entry.id, entry.name])));
+// The communities that have a home's rooms; the panel shows them only for these.
+const homes = JSON.stringify(homeRoomIds(REGISTER, HOUSE_IDS));
 const ownAccount = view.community === null ? '' : await communityAccountId(view.community);
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.filter((entry) => entry.group === group);
@@ -62,6 +66,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
   data-own-account={ownAccount}
   data-accounts={accounts}
   data-names={names}
+  data-homes={homes}
   data-prefix={prefix}
   data-house={HOUSE_ID}
 >
@@ -146,7 +151,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
             )}
             <ul>
               {list.map((entry) => (
-                <li data-session-ranks={entry.ranks} hidden={entry.ranks !== undefined}>
+                <li data-session-ranks={entry.ranks} hidden={entry.ranks !== undefined || (view.managing && isHomeRoom(entry.id))}>
                   <a
                     href={localeHref(locale, entry.path)}
                     class="rail-item"
@@ -230,6 +235,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
   const data = menu?.dataset ?? {};
   const accounts = JSON.parse(data['accounts'] ?? '{}') as Record<string, string>;
   const names = JSON.parse(data['names'] ?? '{}') as Record<string, string>;
+  const homes = JSON.parse(data['homes'] ?? '[]') as string[];
   const prefix = data['prefix'] ?? '';
   const managing = menu?.hasAttribute('data-managing') ?? false;
   const asked = orgFromSearch(location.search);
@@ -261,8 +267,9 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
    * once: the settings say it as they are read and each time they are saved
    * (`numinia:community-pieces`), so nothing waits for the page to load again.
    */
+  let homeRooms = false;
   const applyPieces = (off: readonly string[]): void => {
-    const gone = linesOff(off);
+    const gone = linesOff(off, homeRooms);
     for (const line of SWITCHED_LINES) {
       document
         .querySelectorAll<HTMLElement>(`[data-metric="menu-org-${line}"], [data-metric="tabs-org-${line}"]`)
@@ -270,6 +277,8 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
     }
   };
   const readPieces = (org: string): void => {
+    const community = data['community'] || accounts[org];
+    homeRooms = community !== undefined && homes.includes(community);
     void fetch(`/api/saldo/settings?cuenta=${encodeURIComponent(org)}`, { headers: { accept: 'application/json' } })
       // The body is read to its end, answered or refused: an unread one keeps its request open.
       .then(async (response) => {
@@ -278,7 +287,8 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
       })
       .then((json: unknown) => {
         const settings = (json as { settings?: { off?: unknown } } | null)?.settings;
-        if (Array.isArray(settings?.off)) applyPieces(settings.off.filter((piece) => typeof piece === 'string'));
+        const off = Array.isArray(settings?.off) ? settings.off.filter((piece) => typeof piece === 'string') : [];
+        applyPieces(off);
       })
       .catch(() => undefined);
   };

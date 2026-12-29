@@ -142,6 +142,27 @@ describe('the register on disk', () => {
     expect(published(REGISTER)).toHaveLength(11);
   });
 
+  it('sorts the register into the five forms (2026-12-11): every file but the house test carries one', () => {
+    const forms = (form: string): string[] =>
+      REGISTER.filter((entry) => entry.form === form)
+        .map((entry) => entry.id)
+        .sort();
+    expect(forms('group')).toEqual(['adigital', 'arcasiles', 'cps', 'mad-tech-campus']);
+    expect(forms('event')).toEqual(['commit-conf', 'merge', 'trgcon']);
+    expect(forms('company')).toEqual(['backfund', 'numen-games', 'reset']);
+    expect(forms('institution')).toEqual([
+      'active-inference',
+      'city-of-mesa',
+      'fundacion-veron',
+      'tetuan-valley',
+      'vic',
+    ]);
+    expect(forms('home')).toEqual([]);
+    expect(REGISTER.filter((entry) => entry.form === undefined).map((entry) => entry.id)).toEqual([
+      'p1',
+    ]);
+  });
+
   it('gives every community its world: the ported ones by name, the rest a world of its own id', () => {
     const housed = REGISTER.filter((entry) => entry.sede !== undefined);
     expect(housed.map((entry) => [entry.id, entry.sede?.href, entry.sede?.world])).toEqual([
@@ -327,6 +348,9 @@ describe('parseCommunity', () => {
       'image.alt: expected a mapping',
     );
     expect(() => community({ operator: '' })).toThrow('"operator" must be a non-empty string');
+    expect(community().form).toBeUndefined();
+    expect(community({ form: 'home' }).form).toBe('home');
+    expect(() => community({ form: 'club' })).toThrow('"form" must be one of group, event');
     for (const model of [
       '',
       3,

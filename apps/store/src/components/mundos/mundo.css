@@ -199,17 +199,23 @@
   opacity: 0;
 }
 
-/* ---- Three facts in a row ---- */
+/* ---- The data strip: up to four facts in a row between two hairlines (no card) ---- */
 .mundo-datos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
-  gap: var(--s4);
-  margin: 0 0 var(--s4);
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  margin: 0 0 var(--s5);
+  border-block: 1px solid var(--linea);
 }
 .mundo-datos .dato {
   display: grid;
-  gap: var(--s1);
+  align-content: start;
+  gap: var(--s2);
   min-width: 0;
+  padding: var(--s4) var(--s4) var(--s4) 0;
+}
+.mundo-datos .dato + .dato {
+  padding-inline-start: var(--s4);
+  border-inline-start: 1px solid var(--linea);
 }
 .mundo-datos dt {
   display: inline-flex;
@@ -222,6 +228,27 @@
   margin: 0;
   font-size: 1.05rem;
   overflow-wrap: anywhere;
+}
+/* «propuesta»: the difficulty is an editorial hypothesis; the word says so, its tooltip says why. */
+.mundo-prop {
+  margin-inline-start: var(--s2);
+  font: 0.75rem var(--mono);
+  color: var(--texto-2);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+@media (max-width: 40rem) {
+  .mundo-datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mundo-datos .dato:nth-child(odd) {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .mundo-datos .dato:nth-child(n + 3) {
+    border-top: 1px solid var(--linea);
+  }
 }
 
 /* ---- What the community wrote of the world (its archive's description.md) ---- */
@@ -691,38 +718,13 @@
   border-top: 1px solid var(--linea);
 }
 
-/* ---- One administration card: its parts one under the other, a hairline between them ---- */
-.mundo-gestion {
-  max-width: none;
-  gap: 0;
-  padding: 0;
-  overflow: hidden;
-}
-.mundo-gestion-cab {
-  display: grid;
-  gap: var(--s1);
-  padding: var(--s5);
-  background: color-mix(in srgb, var(--ambar) 7%, var(--superficie));
-  border-bottom: 1px solid var(--linea);
-}
-.mundo-gestion-cab h2 {
-  margin: 0;
-  font-size: 1.35rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-.mundo-gestion-cab p {
-  margin: 0;
-}
+/* ---- The management mode: the parts of its one card ---- */
 .mundo-gestion-parte {
   display: grid;
   gap: var(--s3);
   min-width: 0;
   padding: var(--s5);
   border-top: 1px solid var(--linea);
-}
-.mundo-gestion-cab + .mundo-gestion-parte {
-  border-top: 0;
 }
 .mundo-gestion-parte > h3 {
   margin: 0;
@@ -735,12 +737,6 @@
 .mundo-servidor-donde {
   color: var(--texto-2);
   font-size: 0.85rem;
-}
-@media (max-width: 40rem) {
-  .mundo-gestion-cab,
-  .mundo-gestion-parte {
-    padding: var(--s4);
-  }
 }
 
 /* ---- A world's profile («ficha de mundo»): subtitle, motto, summary, tabs, panels ----
@@ -760,22 +756,6 @@
   font-style: italic;
   color: var(--texto-2);
   overflow-wrap: anywhere;
-}
-.mundo-marca {
-  margin-inline-start: 2px;
-  font-size: 0.7em;
-}
-.mundo-nota {
-  margin: calc(-1 * var(--s2)) 0 var(--s4);
-  font-size: 0.8125rem;
-  color: var(--texto-2);
-}
-.mundo-propuesta {
-  color: var(--texto-2);
-  font-size: 0.875rem;
-}
-.mundo-resumen {
-  margin-bottom: var(--s4);
 }
 .mundo-reto-texto {
   margin: 0 0 var(--s3);
@@ -812,8 +792,8 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--ambar) 55%, transparent);
-  color: var(--ambar);
+  border: 1px solid var(--linea-f);
+  color: var(--enlace);
 }
 .mundo-sello-texto {
   display: flex;
@@ -826,28 +806,8 @@
   font-weight: 500;
   overflow-wrap: anywhere;
 }
-.mundo-sello-nota {
-  flex-basis: 100%;
-  font-size: 0.875rem;
-  color: var(--texto-2);
-}
 
-/* «Tu huella»: the block is drawn hidden and shown once the progress answer is in; each state
-   shows only its own words. */
-.mundo-huella[hidden] {
-  display: none;
-}
-.mundo-huella-puerta {
-  margin: 0 0 var(--s3);
-}
-.mundo-huella h3 {
-  margin: 0 0 var(--s2);
-}
-.mundo-huella [data-state='unknown'] [data-when],
-.mundo-huella [data-state='yes'] [data-when='no'],
-.mundo-huella [data-state='no'] [data-when='yes'] {
-  display: none;
-}
+/* «Tu huella»: see the summary card below. */
 
 /* The tabs: a strip that scrolls sideways on a phone; with no script it stays hidden and every
    panel shows, stacked. */
@@ -934,46 +894,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.mundo-perfil {
-  display: grid;
-  gap: var(--s2);
-  margin-top: var(--s4);
-}
-.mundo-perfil h3 {
-  margin: 0;
-}
-.mundo-barras {
-  display: grid;
-  gap: var(--s2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mundo-barras li {
-  display: grid;
-  grid-template-columns: minmax(8rem, 14rem) auto;
-  gap: var(--s4);
-  align-items: center;
-}
-.mundo-barra {
-  display: inline-flex;
-  gap: 4px;
-}
-.mundo-barra i {
-  width: 28px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--linea-f);
-}
-.mundo-barra i[data-on] {
-  background: var(--enlace);
-}
-@media (max-width: 40rem) {
-  .mundo-barras li {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--s3);
-  }
-}
 
 .mundo-cnx-puerta {
   margin: 0 0 var(--s3);
@@ -1009,4 +929,361 @@
   gap: var(--s1);
   margin: 0;
   padding-inline-start: var(--s5);
+}
+
+/* ---- The head, the player's way (2026-12-09) ---- */
+/* «Sesión Cero · puerta 1 de 4 · Exégetas»: plain mono words after the state chips, not a chip. */
+.mundo-coleccion {
+  font: 500 0.72rem/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--enlace);
+}
+.mundo-actos {
+  align-items: center;
+}
+.mundo-actos .mundo-icono {
+  padding: 0;
+  width: 44px;
+  justify-content: center;
+}
+/* The Ficha | Gestión switch sits at the right end of the acts' row. */
+.mundo-modo-hueco {
+  display: contents;
+}
+.mundo-modo {
+  display: inline-flex;
+  margin-inline-start: auto;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--linea-f);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+}
+.mundo-modo button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 var(--s4);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--texto-2);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.mundo-modo button[aria-pressed='true'] {
+  color: var(--texto);
+  background: var(--fondo);
+  box-shadow: 0 0 0 1px var(--linea-f);
+}
+.mundo-modo button:focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: 2px;
+}
+@media (max-width: 40rem) {
+  .mundo-actos .btn-primario {
+    flex: 1;
+    justify-content: center;
+  }
+  .mundo-modo {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+  .mundo-modo button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* ---- The one card of the player's view: the challenge and what you take away ---- */
+.mundo-cuerpo {
+  min-width: 0;
+}
+.mundo-resumen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  gap: var(--s6);
+  margin-bottom: var(--s5);
+}
+.mundo-reto {
+  min-width: 0;
+}
+.mundo-reto h2 {
+  margin: 0 0 var(--s2);
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+.mundo-reto-texto {
+  color: var(--texto-2);
+  line-height: 1.6;
+}
+.mundo-mecanicas {
+  margin-top: var(--s4);
+}
+.mundo-premios {
+  min-width: 0;
+  padding-inline-start: var(--s6);
+  border-inline-start: 1px solid var(--linea);
+}
+.mundo-premios h2 {
+  margin: 0 0 var(--s3);
+}
+.mundo-sellos li {
+  align-items: center;
+}
+.mundo-sello-texto {
+  display: grid;
+  gap: 2px;
+}
+.mundo-sello-texto small {
+  font-size: 0.82rem;
+  color: var(--texto-2);
+}
+/* Principal / Opcional: small mono labels, not chips. */
+.mundo-clase {
+  font: 500 0.66rem var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--enlace);
+}
+.mundo-clase.mundo-opcional {
+  color: var(--texto-2);
+}
+@media (max-width: 56.25rem) {
+  .mundo-resumen {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s5);
+  }
+  .mundo-premios {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    padding-top: var(--s5);
+    border-top: 1px solid var(--linea);
+  }
+}
+@media (max-width: 40rem) {
+  .mundo-resumen {
+    padding: var(--s4);
+    gap: var(--s4);
+  }
+}
+
+/* ---- The description with «Quién lo cuida» beside it ---- */
+.mundo-desc-con-lado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: var(--s5);
+  align-items: start;
+  margin-bottom: var(--s4);
+}
+.mundo-desc-con-lado .mundo-descripcion {
+  margin-bottom: 0;
+}
+.mundo-cuida {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s4);
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-marco);
+}
+.mundo-cuida:hover {
+  border-color: var(--linea-f);
+}
+.mundo-cuida:focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: 2px;
+}
+.mundo-cuida-marca {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 6px;
+  object-fit: contain;
+  background: #14110f;
+  border-radius: var(--radio-control);
+}
+.mundo-cuida-mono {
+  display: grid;
+  place-items: center;
+  font: 500 0.8rem var(--mono);
+  color: #f6ede0;
+}
+.mundo-cuida-texto {
+  display: grid;
+  min-width: 0;
+}
+.mundo-cuida-texto small {
+  font-size: 0.78rem;
+  color: var(--texto-2);
+}
+.mundo-cuida-texto b {
+  font-weight: 500;
+  color: var(--enlace);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 56.25rem) {
+  .mundo-desc-con-lado {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- The management mode: an index of four sections and ONE card ---- */
+.mundo-gestion-vista {
+  display: grid;
+  grid-template-columns: 16.25rem minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+  margin-bottom: var(--s5);
+}
+.mundo-gestion-vista[hidden] {
+  display: none;
+}
+.mundo-gindice {
+  display: grid;
+  gap: 4px;
+  position: sticky;
+  top: var(--s4);
+}
+.mundo-gindice button {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3);
+  font: inherit;
+  text-align: start;
+  color: var(--texto-2);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radio-marco);
+  cursor: pointer;
+}
+.mundo-gindice button:hover {
+  background: var(--superficie);
+}
+.mundo-gindice button[aria-current='true'] {
+  background: var(--superficie);
+  border-color: var(--linea);
+  box-shadow: inset 2px 0 0 var(--enlace);
+}
+.mundo-gindice button:focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: 2px;
+}
+.mundo-gindice span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.mundo-gindice b {
+  font-weight: 500;
+  color: var(--texto);
+}
+.mundo-gindice small {
+  font-size: 0.8rem;
+  color: var(--texto-2);
+  overflow-wrap: anywhere;
+}
+.mundo-gindice small[data-ok] {
+  color: var(--enlace);
+}
+.mundo-gpanel {
+  min-width: 0;
+  min-height: 18rem;
+  padding: var(--s5) var(--s6);
+}
+.mundo-gpanel [hidden] {
+  display: none;
+}
+.mundo-gpanel .mundo-gestion-parte {
+  padding: 0;
+  border-top: 0;
+}
+.mundo-gpanel .mundo-gestion-parte > h3 {
+  font-size: 1.15rem;
+}
+.mundo-gpanel .mundo-fun {
+  padding: 0;
+  border-top: 0;
+}
+/* The server's part, under the functions: a hairline between the two. */
+.mundo-gpanel [data-gestion-panel='funciones'] > * + * {
+  margin-top: var(--s5);
+  padding-top: var(--s5);
+  border-top: 1px solid var(--linea);
+}
+@media (max-width: 56.25rem) {
+  .mundo-gestion-vista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* A phone: the index becomes a grid of buttons above the card. */
+  .mundo-gindice {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mundo-gindice button {
+    border-color: var(--linea);
+  }
+}
+@media (max-width: 40rem) {
+  .mundo-gpanel {
+    padding: var(--s4);
+  }
+}
+/* «No le falta nada para publicarse»: a calm tick in the link colour. */
+.mundo-ficha-lista {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--enlace);
+}
+
+/* «Tu huella»: the line sits under the seals, inside the card, drawn hidden and shown once the
+   progress answer is in; each state shows only its own words, and each seal wears its own. */
+.mundo-huella {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  margin: var(--s4) 0 0;
+  padding-top: var(--s3);
+  border-top: 1px dashed var(--linea-f);
+  font-size: 0.875rem;
+  color: var(--texto-2);
+}
+.mundo-huella[hidden] {
+  display: none;
+}
+.mundo-huella > .icono {
+  flex: none;
+  margin-top: 2px;
+}
+.mundo-huella [data-state='unknown'] [data-when],
+.mundo-huella [data-state='yes'] [data-when='no'],
+.mundo-huella [data-state='no'] [data-when='yes'] {
+  display: none;
+}
+.mundo-tiene {
+  display: none;
+}
+.mundo-sellos [data-state='yes'] .mundo-tiene {
+  display: inline;
+  color: var(--enlace);
+}
+.mundo-sellos [data-state='yes'] .mundo-sello {
+  background: color-mix(in srgb, var(--enlace) 14%, transparent);
+}
+/* Who may go in: small pills. */
+.mundo-gpanel .mundo-gente {
+  gap: var(--s2);
+}
+.mundo-gpanel .mundo-gente li:not(.saldo-nota) {
+  padding: 4px var(--s3);
+  font-size: 0.9rem;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
 }

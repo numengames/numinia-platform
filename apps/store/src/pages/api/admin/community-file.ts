@@ -30,6 +30,7 @@
 
 import type { APIRoute } from 'astro';
 import { OrgRepoError } from '@numinia/org-repo';
+import { readForm, type CommunityForm } from '../../../lib/community-form';
 import { accountsFrom, expireFixtureClosure } from '../../../lib/accounts-source';
 import { ArchiveForgeConfigError } from '../../../lib/archive-forge';
 import { SESSION_COOKIE } from '../../../lib/auth/server';
@@ -66,6 +67,8 @@ interface Card {
   readonly summary: { readonly es: string; readonly en: string };
   readonly links: readonly { readonly label: string; readonly href: string }[];
   readonly published: boolean;
+  /** The form picked at founding (lib/community-form.ts), written beside `kind`. */
+  readonly form: CommunityForm | null;
 }
 
 const text = (value: unknown, max: number): string | null =>
@@ -109,6 +112,7 @@ function readCard(body: unknown): Card | string {
     summary: { es: sumEs, en: sumEn },
     links,
     published: raw['published'] !== false,
+    form: readForm(raw['form']),
   };
 }
 
@@ -317,6 +321,7 @@ export const POST: APIRoute = async ({ cookies, request }) => {
     const fresh = {
       name: card.name,
       kind: { en: card.kind.en, es: card.kind.es },
+      ...(card.form === null ? {} : { form: card.form }),
       places: [...card.places],
       summary: { en: card.summary.en, es: card.summary.es },
       ...(card.links.length > 0 ? { links: card.links.map((link) => ({ ...link })) } : {}),

@@ -3,8 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { SEASON_ZERO, SEASON_ONE, type Season } from '@numinia/domain';
 import {
   DOMAIN,
+  GESTION_HASH,
+  GESTION_SECTIONS,
   LIMITS,
   PROFILE_FILE,
+  gestionFromHash,
+  gestionHash,
   parseWorldProfile,
   pickProfile,
   TAB_HASH,
@@ -240,12 +244,11 @@ describe('profileView: Threshold of Thought, as the page draws it', () => {
   });
 
   it('draws the tabs that have data, in order, and not the empty ones', () => {
-    expect(es.tabs).toEqual(['description', 'experience', 'rewards', 'community', 'connections']);
+    // The experience and the rewards repeat the summary above the tabs: no tab of their own.
+    expect(es.tabs).toEqual(['description', 'community', 'connections']);
     expect(es.knowledge).toBeNull();
     expect(profileView(FIRST, TAXONOMIES, DOMAIN, 'es', { community: false }).tabs).toEqual([
       'description',
-      'experience',
-      'rewards',
       'connections',
     ]);
     expect(profileView(FIRST, TAXONOMIES, DOMAIN, 'es', { community: true }).tabs).toContain(
@@ -316,9 +319,9 @@ describe('profileView: what it leaves out', () => {
       difficultyProfile: { made_up: 3 },
     });
     expect(v.facts).toEqual([]);
-    expect(v.experience).toBeNull();
+    expect(v.tabs).toEqual(['description', 'community']);
     expect(v.mechanics).toEqual([]);
-    expect(v.tabs).not.toContain('experience');
+    expect(v.experience).toBeNull();
   });
 
   it('draws no difficulty when the taxonomy has no label for the grade', () => {
@@ -451,7 +454,7 @@ describe('profileView: the other parts a profile can hold', () => {
       { id: 'logic', label: 'Logic', level: 1 },
     ]);
     expect(v.facts).toEqual([]);
-    expect(v.tabs).toContain('experience');
+    expect(v.tabs).toEqual(['description', 'community']);
   });
 
   it('shows the knowledge tab only with something in it, in the locale', () => {
@@ -544,7 +547,7 @@ function n(text: string) {
 describe('the description tab', () => {
   it('is left out when the archive has no description text', () => {
     const v = profileView(FIRST, TAXONOMIES, DOMAIN, 'es', { description: false });
-    expect(v.tabs).toEqual(['experience', 'rewards', 'community', 'connections']);
+    expect(v.tabs).toEqual(['community', 'connections']);
     expect(profileView(FIRST, TAXONOMIES, DOMAIN, 'es', { description: true }).tabs[0]).toBe(
       'description',
     );
@@ -640,5 +643,28 @@ describe('the tabs’ hash and keys', () => {
     expect(tabAfterKey(tabs, 'experience', 'ArrowDown')).toBeNull();
     expect(tabAfterKey(tabs, 'nope', 'ArrowRight')).toBeNull();
     expect(tabAfterKey([], 'x', 'Home')).toBeNull();
+  });
+});
+
+describe('the management mode’s hash', () => {
+  it('keeps a section in the hash', () => {
+    expect(GESTION_HASH).toBe('#gestion');
+    expect(GESTION_SECTIONS).toEqual(['entra', 'ia', 'funciones', 'ficha']);
+    expect(gestionHash('funciones')).toBe('#gestion/funciones');
+    for (const section of GESTION_SECTIONS) {
+      expect(gestionFromHash(gestionHash(section))).toBe(section);
+    }
+  });
+
+  it('opens on the first section for the bare hash, an unknown section and the old anchor', () => {
+    expect(gestionFromHash('#gestion')).toBe('entra');
+    expect(gestionFromHash('#gestion/nope')).toBe('entra');
+    expect(gestionFromHash('#mundo-admin')).toBe('entra');
+  });
+
+  it('leaves the player view alone for any other hash', () => {
+    expect(gestionFromHash('')).toBeNull();
+    expect(gestionFromHash('#tab-community')).toBeNull();
+    expect(gestionFromHash('#gestionar')).toBeNull();
   });
 });

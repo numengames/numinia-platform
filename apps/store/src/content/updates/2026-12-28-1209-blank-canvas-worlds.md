@@ -1,0 +1,1 @@
+- UPD — A community with no world yet shows «Un lienzo en blanco» on its Mundos page instead of «Por abrir»: its world is born as a blank canvas, empty and asleep, and appears there once it is open.

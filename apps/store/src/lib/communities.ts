@@ -11,6 +11,7 @@
  * IO, no dates read from the clock unless they are passed in.
  */
 
+import { COMMUNITY_FORMS, type CommunityForm } from './community-form';
 import { localHref } from './local-worlds';
 import { WORLD_ID_SHAPE } from './mundos';
 import { runtimeEnv } from './runtime-env';
@@ -145,6 +146,8 @@ export interface Community {
   readonly id: string;
   readonly name: string;
   readonly kind: Localized;
+  /** The form it said it had when it was founded (`lib/community-form.ts`); older files carry none. */
+  readonly form?: CommunityForm | undefined;
   readonly places: readonly PlaceId[];
   readonly summary: Localized;
   /**
@@ -472,6 +475,8 @@ export function parseCommunity(id: string, frontmatter: unknown): Community {
     id,
     name: str(raw, 'name', where),
     kind: localized(raw['kind'], `${where}.kind`),
+    form:
+      raw['form'] === undefined ? undefined : oneOf(raw, 'form', COMMUNITY_FORMS, undefined, where),
     places,
     summary: localized(raw['summary'], `${where}.summary`),
     does: optLocalized(raw, 'does', where),

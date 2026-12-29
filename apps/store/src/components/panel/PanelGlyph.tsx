@@ -48,6 +48,8 @@ import lockKey from '../../../../../packages/ui/src/icons/lock-key.svg?raw';
 import shareNetwork from '../../../../../packages/ui/src/icons/share-network.svg?raw';
 import pawPrint from '../../../../../packages/ui/src/icons/paw-print.svg?raw';
 import car from '../../../../../packages/ui/src/icons/car.svg?raw';
+import checkCircle from '../../../../../packages/ui/src/icons/check-circle.svg?raw';
+import fileText from '../../../../../packages/ui/src/icons/file-text.svg?raw';
 import prohibit from '../../../../../packages/ui/src/icons/prohibit.svg?raw';
 import question from '../../../../../packages/ui/src/icons/question.svg?raw';
 import terminalWindow from '../../../../../packages/ui/src/icons/terminal-window.svg?raw';
@@ -69,6 +71,8 @@ const GLYPHS: Readonly<
     | 'share-network'
     | 'paw-print'
     | 'car'
+    | 'check-circle'
+    | 'file-text'
     | 'prohibit'
     | 'question'
     | 'terminal-window'
@@ -133,6 +137,8 @@ const GLYPHS: Readonly<
   'share-network': shareNetwork,
   'paw-print': pawPrint,
   car,
+  'check-circle': checkCircle,
+  'file-text': fileText,
   prohibit: prohibit,
   question: question,
   'terminal-window': terminalWindow,

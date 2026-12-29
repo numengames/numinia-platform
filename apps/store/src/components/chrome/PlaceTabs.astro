@@ -7,6 +7,7 @@
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { localeHref } from '../../lib/app-nav';
+import { isHomeRoom } from '../../lib/menu-pieces';
 import type { PlaceView } from '../../lib/place-menu';
 
 interface Props {
@@ -29,7 +30,11 @@ const { locale, view, label } = Astro.props;
         data-run-path={entry.runPath === undefined ? undefined : localeHref(locale, entry.runPath)}
         data-menu-runs={entry.runs ? '' : undefined}
         data-session-ranks={entry.ranks}
-        hidden={(entry.runs === true && !view.managing) || entry.ranks !== undefined}
+        hidden={
+          (entry.runs === true && !view.managing) ||
+          entry.ranks !== undefined ||
+          (view.managing && isHomeRoom(entry.id))
+        }
         data-metric={`tabs-${view.kind}-${entry.id}`}
       >
         {entry.label}

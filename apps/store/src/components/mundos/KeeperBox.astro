@@ -1,0 +1,33 @@
+---
+/**
+ * «Quién lo cuida», the small box beside a world's description: the community that keeps the
+ * world, its mark and the words for how it keeps it («Lo cuida para la ciudad»). The same link the
+ * community's card is, without the cover band.
+ */
+import { monogram } from '../../lib/communities';
+
+interface Props {
+  href: string;
+  name: string;
+  image?: { readonly src: string; readonly alt: string } | undefined;
+  note: string;
+}
+
+const { href, name, image, note } = Astro.props;
+---
+
+<a class="mundo-cuida" href={href} data-world-community data-metric="world-community-card">
+  {
+    image ? (
+      <img class="mundo-cuida-marca" src={image.src} alt={image.alt} loading="lazy" decoding="async" />
+    ) : (
+      <span class="mundo-cuida-marca mundo-cuida-mono" aria-hidden="true">
+        {monogram(name)}
+      </span>
+    )
+  }
+  <span class="mundo-cuida-texto">
+    <small>{note}</small>
+    <b data-world-org>{name}</b>
+  </span>
+</a>

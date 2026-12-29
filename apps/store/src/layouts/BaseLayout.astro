@@ -16,7 +16,8 @@ import Trail from '../components/chrome/Trail.astro';
 import { trailOf, type TrailStep } from '../lib/trail';
 import PlaceMenu from '../components/chrome/PlaceMenu.astro';
 import { placeName, placeOf } from '../lib/place-menu';
-import { isHouse } from '../lib/house-data';
+import { HOUSE_IDS, isHouse } from '../lib/house-data';
+import { homeRoomIds, isHomeRoom } from '../lib/menu-pieces';
 import { SOLO_COMMUNITY } from '../components/communities/register';
 import '../styles/paletas.css';
 import { REGISTER } from '../components/communities/register';
@@ -98,7 +99,13 @@ const urlFor = (target: SupportedLocale): string =>
 // the line that says where you are (place › screen).
 const lit = placeOf(locale, within === undefined ? basePath : `/communities/${within}/mundos/`);
 // A page of a community's that sits under another line than «Mundos» names it (`tab`).
-const view = tab === undefined ? lit : { ...lit, current: tab };
+const current = tab === undefined ? lit : { ...lit, current: tab };
+// A home's rooms (its software, inventory, keys, plans, animals and vehicles) are on the menu of a
+// home only; the panel does not know its community until the browser does, so it hides them there.
+const view =
+  current.community !== null && !current.managing && !homeRoomIds(REGISTER, HOUSE_IDS).includes(current.community)
+    ? { ...current, items: current.items.filter((entry) => !isHomeRoom(entry.id)) }
+    : current;
 // A home brings its own colours (local trial «Tessera»): the city's shape, the home's skin.
 // A platform downloaded for one home wears the home's colours everywhere (its panel and settings too).
 const paleta =

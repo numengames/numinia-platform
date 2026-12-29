@@ -286,18 +286,33 @@ test.describe('the house places worlds', () => {
     // The heading names the world, never its raw id (lib/world-index.ts).
     await expect(page.locator('[data-world-id]')).toHaveText(asWords(world));
     await expect(page.locator('[data-world-org]')).toHaveText('Numen Games');
+    await expect(page.locator('[data-world-enter] [data-metric="world-enter"]')).toBeVisible();
+    // The people of the community get the switch «Ficha | Gestión»; «Gestión» is one screen.
+    const manage = page.locator('[data-world-manage]');
+    await expect(manage).toBeHidden();
+    await page.locator('[data-metric="world-mode-gestion"]').click();
+    await expect(manage).toBeVisible();
+    await expect(page).toHaveURL(/#gestion\/entra$/);
+    await expect(page.locator('[data-world-body]')).toBeHidden();
     // «Quién entra»: read from the organization's roles, with the people who may.
     const enters = page.locator('[data-world-enters]');
     await expect(enters.getByRole('heading', { name: 'Quién entra' })).toBeVisible();
     await expect(enters.getByRole('heading', { name: 'Gente que puede entrar' })).toBeVisible();
     expect(await enters.locator('[data-world-person]').count()).toBeGreaterThan(0);
-    await expect(page.locator('[data-world-enter] [data-metric="world-enter"]')).toBeVisible();
-    const manage = page.locator('[data-world-manage]');
-    await expect(manage).toBeVisible();
-    await expect(manage.locator('#mundo-admin-t')).toHaveText('Administración');
-    await expect(manage.locator('a[data-metric="world-page-venues"]')).toHaveAttribute(
-      'href',
-      `/es/panel/sedes/?org=${NUMEN}`,
+    // The index names four sections, each with its status line; the others are one click away.
+    await expect(manage.locator('[data-gestion-item]')).toHaveCount(4);
+    await manage.locator('[data-gestion-item="funciones"]').click();
+    await expect(page).toHaveURL(/#gestion\/funciones$/);
+    await expect(manage.locator('[data-gestion-panel="funciones"]')).toBeVisible();
+    await expect(manage.locator('[data-gestion-panel="entra"]')).toBeHidden();
+    // The community's shortcuts are gone: the side rail already leads there.
+    await expect(manage.locator('a[data-metric="world-page-venues"]')).toHaveCount(0);
+    // The mode survives a reload.
+    await page.reload();
+    await expect(page.locator('[data-world-manage]')).toBeVisible();
+    await expect(page.locator('[data-gestion-item="funciones"]')).toHaveAttribute(
+      'aria-current',
+      'true',
     );
   });
 
@@ -312,14 +327,11 @@ test.describe('the house places worlds', () => {
     await expect(page.locator('[data-world-enter-door]')).toBeVisible();
     await expect(page.locator('[data-world-enters]')).toHaveCount(0);
     // The same page in the other languages: on screen the community is named, never «organización».
-    for (const [prefix, label] of [
-      ['', 'Who keeps it'],
-      ['/ja', '管理者'],
-      ['/ko', '관리하는 곳'],
-      ['/pt-br', 'Quem cuida'],
-    ] as const) {
+    for (const prefix of ['', '/ja', '/ko', '/pt-br']) {
       await page.goto(worldPage(world, prefix));
-      await expect(page.locator('[data-world-fact="keeper"] .etiqueta')).toHaveText(label);
+      await expect(page.locator('[data-world-community] [data-world-org]').first()).toHaveText(
+        'Numen Games',
+      );
     }
     // A world the fleet does not have is a 404 in every language, not a page with a message.
     for (const prefix of ['', '/es', '/ja', '/ko', '/pt-br']) {
@@ -360,7 +372,7 @@ test.describe('the «IA» section of a world’s page', () => {
     context,
   }) => {
     await signIn(context, ADMIN, 'nomad');
-    await page.goto(worldPage('agora-plaza'));
+    await page.goto(`${worldPage('agora-plaza')}#gestion/ia`);
     const section = page.locator('[data-world-ai]');
     await expect(section.getByRole('heading', { name: 'IA' })).toBeVisible();
     await expect(section.locator('[data-world-ai-empty]')).toContainText(
@@ -446,7 +458,7 @@ test.describe('the «IA» section of a world’s page', () => {
       ['/ko', 'AI', 'AI 추가하기', '여기에서 마음을 주기'],
       ['/pt-br', 'IA', 'Adicionar uma IA', 'Dar a ela uma mente aqui'],
     ] as const) {
-      await page.goto(worldPage('agora-plaza', prefix));
+      await page.goto(`${worldPage('agora-plaza', prefix)}#gestion/ia`);
       const section = page.locator('[data-world-ai]');
       await expect(section.getByRole('heading', { name: title, exact: true })).toBeVisible();
       await section.getByRole('button', { name: invite }).click();
@@ -514,7 +526,7 @@ test.describe('the «Funciones de este mundo» block of a world’s page', () =>
     context,
   }) => {
     await signIn(context, ADMIN, 'nomad');
-    await page.goto(worldPage('agora-plaza'));
+    await page.goto(`${worldPage('agora-plaza')}#gestion/funciones`);
     const section = page.locator('[data-world-functions]');
     await expect(section.getByRole('heading', { name: 'Funciones de este mundo' })).toBeVisible();
     const rows = section.locator('[data-world-function]');
@@ -563,7 +575,7 @@ test.describe('the «Funciones de este mundo» block of a world’s page', () =>
     context,
   }) => {
     await signIn(context, ADMIN, 'nomad');
-    await page.goto(`${worldPage('agora-plaza')}?motor=viejo`);
+    await page.goto(`${worldPage('agora-plaza')}?motor=viejo#gestion/funciones`);
     const section = page.locator('[data-world-functions]');
     await expect(section).toHaveAttribute('data-world-functions', 'unsupported');
     await expect(section).toContainText(
@@ -585,7 +597,7 @@ test.describe('the «Funciones de este mundo» block of a world’s page', () =>
       ['/ko', '이 월드의 기능', '입장 규칙'],
       ['/pt-br', 'Funções deste mundo', 'Normas de entrada'],
     ] as const) {
-      await page.goto(worldPage('agora-plaza', prefix));
+      await page.goto(`${worldPage('agora-plaza', prefix)}#gestion/funciones`);
       const section = page.locator('[data-world-functions]');
       await expect(section.getByRole('heading', { name: title })).toBeVisible();
       await expect(section.getByRole('switch', { name: entry })).toBeVisible();
@@ -968,7 +980,7 @@ test.describe('fit and finish', () => {
 test.describe('the world’s page as the wireframe draws it (cut K)', () => {
   test.beforeEach(async ({ page }) => quietServer(page));
 
-  test('a stranger: the hero with the door as «Entrar», the facts, no «Gestionarlo», the machine, the community', async ({
+  test('a stranger: the hero with the door as «Entrar», the facts, no «Gestión», the machine, the community', async ({
     browser,
   }) => {
     const stranger = await browser.newContext();
@@ -986,7 +998,6 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
     );
     // The fixture's worlds say nobody: no pill, no «Dentro ahora», no invented capacity.
     await expect(page.locator('[data-world-inside]')).toHaveCount(0);
-    await expect(page.locator('[data-world-fact="inside"]')).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText(/\d+ de \d+/);
     // The chips as the card paints them, the title, the lead with its community linked.
     await expect(page.locator('[data-world-state="on"]')).toHaveText(/Encendido/);
@@ -995,12 +1006,9 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
     const lead = page.locator('[data-world-lead]');
     await expect(lead).toContainText('Es de todos; lo cuida Numen Games.');
     await expect(lead.locator('a')).toHaveAttribute('href', '/es/communities/numen-games/');
-    // The facts: who keeps it (linked), who goes in (the guest line for a stranger).
-    await expect(page.locator('[data-world-fact="keeper"] [data-world-org]')).toHaveText(
-      'Numen Games',
-    );
+    // The facts: who goes in (the guest line for a stranger).
     await expect(page.locator('[data-world-fact="enters"] dd')).toHaveText('Entras como invitado');
-    // «Gestionarlo» is for the community's people alone.
+    // «Gestión» is for the community's people alone.
     await expect(page.locator('[data-world-share]')).toBeVisible();
     await expect(page.locator('[data-world-manage-act]')).toHaveCount(0);
     await expect(page.locator('[data-world-manage]')).toHaveCount(0);
@@ -1044,7 +1052,7 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
     await context.close();
   });
 
-  test('signed in: «Entrar» is the pass flow in the hero; one of the community: «Gestionarlo» and «Quién entra»', async ({
+  test('signed in: «Entrar» is the pass flow in the hero; one of the community: «Gestión» and «Quién entra»', async ({
     page,
     context,
   }) => {
@@ -1064,13 +1072,16 @@ test.describe('the world’s page as the wireframe draws it (cut K)', () => {
     await expect(page.locator('[data-world-fact="enters"] dd')).not.toHaveText(
       'Entras como invitado',
     );
-    // «Gestionarlo» reveals the «Administración» block.
+    // «Gestión» swaps the page's body for the management screen.
     const act = page.locator('[data-world-manage-act]');
     await expect(act).toBeVisible();
-    await expect(act).toHaveText('Gestionarlo');
+    await expect(act).toHaveText('Gestión');
     await act.click();
-    await expect(page.locator('[data-world-manage]')).toBeInViewport();
-    await expect(page.locator('#mundo-admin-t')).toHaveText('Administración');
+    await expect(page.locator('[data-world-manage]')).toBeVisible();
+    await expect(page.locator('[data-gestion-item="entra"]')).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
   });
 
   test('signed in: «Entrar» goes in this same tab, busy while the pass is fetched', async ({

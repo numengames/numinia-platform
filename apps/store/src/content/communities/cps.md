@@ -3,6 +3,7 @@ name: 'Comunidad #CPS'
 kind:
   en: Community · complex problem solving
   es: Comunidad · problemas complejos
+form: group
 logo: /images/communities/cps-logo.webp
 logoGround: light
 places: [madrid]

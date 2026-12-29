@@ -3,6 +3,7 @@ name: Tetuan Valley
 kind:
   en: Startup pre-accelerator
   es: Preaceleradora de startups
+form: institution
 does:
   en: It helps entrepreneurs take their first steps, with no equity and no fees.
   es: Ayuda a emprendedores a dar sus primeros pasos, sin equity ni comisiones.

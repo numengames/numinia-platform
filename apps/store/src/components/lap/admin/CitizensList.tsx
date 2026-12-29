@@ -28,6 +28,7 @@ import {
   seenAt,
   type CitizensSheet,
 } from '../../../lib/census-list';
+import { LIST_FIGURES_UI } from '../../../i18n/list-figures';
 import type { ListHeadWords } from '../../../i18n/list-head';
 import { inOrder, type OrderValue } from '../../../lib/list-order';
 import { pageSessionClient } from '../../../lib/island-session';
@@ -305,6 +306,42 @@ export function CitizensList({
 
   return (
     <div className="censo-lista" data-citizens-list>
+      {/* The figures of every list of the city (chrome/ListFigures.astro): pressing one filters. */}
+      {sheet.at === 'ready' && sheet.people.length > 0 && (
+        <ul
+          className="cifras"
+          aria-label={LIST_FIGURES_UI[locale].label.replace('{list}', words.title)}
+          data-list-figures
+        >
+          {(
+            [
+              ['all', sheet.people.length, LIST_FIGURES_UI[locale].people],
+              [
+                'with',
+                sheet.people.filter((person) => person.organizations > 0).length,
+                LIST_FIGURES_UI[locale].withCommunity,
+              ],
+              [
+                'without',
+                sheet.people.filter((person) => person.organizations === 0).length,
+                LIST_FIGURES_UI[locale].withoutCommunity,
+              ],
+            ] as const
+          ).map(([key, n, label]) => (
+            <li key={key}>
+              <button
+                type="button"
+                aria-pressed={belongs === key}
+                onClick={() => setBelongs(key === 'all' || belongs === key ? 'all' : key)}
+                data-metric="census-citizens-figure"
+              >
+                <b>{n}</b>
+                <span>{label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="lista-barra" data-list-bar>
         <form className="busca" role="search" onSubmit={(event) => event.preventDefault()}>
           <WorldGlyph name="magnifying-glass" size={20} />

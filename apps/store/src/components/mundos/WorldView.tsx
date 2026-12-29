@@ -5,25 +5,44 @@
  * and says whose the world is. It draws into the page's slots: «Entrar»
  * (the pass flow) in the hero for a signed-in person, «Gestionarlo» and
  * «Quién entra» for the people of the world's organization (and the
- * house), who also get the «Administración» card below: the organization
- * that pays for a world is the one that administers it. One card, its parts
- * one under the other (2026-12-04): the server (only for whoever the house's
- * server room lets in), who enters, the IAs, the functions, the community's
- * shortcuts. Nothing is stored.
+ * house), who also get the management mode: a switch «Ficha | Gestión» in
+ * the head's actions row (the organization that pays for a world is the one
+ * that administers it). «Gestión» replaces the page's body with an index of
+ * four sections, each with its status line (who enters, the IAs, the
+ * functions, the profile), and ONE card that shows the chosen one; the
+ * server (only for whoever the house's server room lets in) sits with the
+ * functions. The mode and the section live in the URL hash
+ * (`#gestion/funciones`). Every section stays mounted, hidden when it is
+ * not the chosen one, so each can say its status in the index. Nothing is
+ * stored.
  */
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { SupportedLocale } from '@numinia/domain';
 import type { WorldPageMessages } from '../../i18n/mundos';
 import type { WorldProfileWords } from '../../i18n/world-profile';
 import type { WorldsRoomMessages } from '../../i18n/worlds';
-import type { ProfileGap } from '../../lib/world-profile';
+import {
+  GESTION_SECTIONS,
+  gestionFromHash,
+  gestionHash,
+  type GestionSection,
+  type ProfileGap,
+} from '../../lib/world-profile';
 import { fill, readRoles, type DeskRoles } from '../../lib/accounts';
 import { enterersOf, personLabel, shownPeople } from '../../lib/world-people';
 import { enterWorld, loadWorldPage, type PageSheet } from '../../lib/mundos';
-import { PIECES, pieceHref } from '../../lib/panel';
+import {
+  aiStatus,
+  entersStatus,
+  functionsStatus,
+  profileStatus,
+  type EntersFigures,
+  type FunctionsFigures,
+  type Summary,
+} from '../../lib/world-gestion';
 import { LunaEspera } from '../chrome/LunaEspera';
+import { PanelGlyph } from '../panel/PanelGlyph';
 import { AiSection } from './AiSection';
 import { FunctionsSection } from './FunctionsSection';
 import { useWorldDoor } from './use-world-door';
@@ -68,7 +87,10 @@ function ProfileSection({ card }: { readonly card: ProfileCard }) {
         </p>
       )}
       {card.gaps.length === 0 ? (
-        <p data-world-profile-complete>{words.complete}</p>
+        <p className="mundo-ficha-lista" data-world-profile-complete>
+          <PanelGlyph name="check-circle" size={16} />
+          {words.complete}
+        </p>
       ) : (
         <>
           <p className="saldo-nota">{words.missing}</p>
@@ -86,8 +108,13 @@ function ProfileSection({ card }: { readonly card: ProfileCard }) {
   );
 }
 
-/** The panel's pieces the administration block leads to, in the order it draws them. */
-const MANAGE_PIECES = ['venues', 'members', 'balance'] as const;
+/** The section of the index → the glyph beside it. */
+const SECTION_GLYPH = {
+  entra: 'users',
+  ia: 'robot',
+  funciones: 'lightning',
+  ficha: 'file-text',
+} as const;
 
 /** The page's slots this island draws into (WorldPage.astro). */
 const SLOTS = {
@@ -116,10 +143,23 @@ function Into({ selector, children }: { readonly selector: string; readonly chil
 /**
  * «Quién entra», read from the organization's roles — what the till already says to people in
  * it and to the house: nothing is asked twice and nothing is made up. Where the till does not
- * answer, the block is not drawn; the fact in the page keeps the guest line.
+ * answer, the section says so and the fact in the page keeps the guest line. It reports its
+ * figures to the management index.
  */
-function Enters({ org, words }: { readonly org: string; readonly words: WorldPageMessages }) {
+function Enters({
+  org,
+  words,
+  unavailable,
+  onSummary,
+}: {
+  readonly org: string;
+  readonly words: WorldPageMessages;
+  /** What the section says while the till has not answered, or cannot. */
+  readonly unavailable: string;
+  readonly onSummary: (summary: Summary<EntersFigures>) => void;
+}) {
   const [view, setView] = useState<DeskRoles | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -128,16 +168,49 @@ function Enters({ org, words }: { readonly org: string; readonly words: WorldPag
     })
       .then((response) => (response.ok ? response.json() : null))
       .then((json: unknown) => {
-        if (current) setView(readRoles(json)?.roles ?? null);
+        if (!current) return;
+        const roles = readRoles(json)?.roles ?? null;
+        setView(roles);
+        setFailed(roles === null);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (current) setFailed(true);
+      });
     return () => {
       current = false;
     };
   }, [org]);
 
-  if (view === null) return null;
-  const found = enterersOf(view);
+  const found = useMemo(() => (view === null ? null : enterersOf(view)), [view]);
+  useEffect(() => {
+    onSummary(
+      found !== null
+        ? {
+            at: 'ready',
+            value: {
+              everyone: found.everyone,
+              roles: found.roles.length,
+              people: found.people.length,
+            },
+          }
+        : failed
+          ? { at: 'failed' }
+          : { at: 'loading' },
+    );
+  }, [found, failed, onSummary]);
+
+  if (found === null) {
+    return (
+      <section
+        className="mundo-gestion-parte mundo-entran"
+        aria-labelledby="mundo-entran-t"
+        data-world-enters-pending
+      >
+        <h3 id="mundo-entran-t">{words.enters.title}</h3>
+        {failed && <p className="saldo-nota">{unavailable}</p>}
+      </section>
+    );
+  }
   const { list, rest } = shownPeople(found.people);
   const rule = found.everyone
     ? words.enters.everyone
@@ -192,7 +265,6 @@ function Enters({ org, words }: { readonly org: string; readonly words: WorldPag
 
 export function WorldView({
   worldId,
-  locale,
   words,
   homeHref,
   fixture,
@@ -201,9 +273,9 @@ export function WorldView({
   roomHref,
   sessionHref,
   profile,
+  gestion,
 }: {
   readonly worldId: string;
-  readonly locale: SupportedLocale;
   readonly words: WorldPageMessages;
   /** The site's start, where «Volver» leads. */
   readonly homeHref: string;
@@ -219,6 +291,8 @@ export function WorldView({
   readonly sessionHref: string;
   /** «Ficha del mundo»: drawn for the people who run the world. */
   readonly profile: ProfileCard;
+  /** The management mode's words: the switch, the index and its status lines. */
+  readonly gestion: WorldProfileWords['gestion'];
 }) {
   const [read, setRead] = useState<Read>({ at: 'loading' });
   const [entering, setEntering] = useState(false);
@@ -276,6 +350,47 @@ export function WorldView({
   const manages = page !== null && page.manage && home !== null;
   // One door for the blocks that manage the world: one pass asked for, one pass renewed.
   const door = useWorldDoor(worldId, page?.url ?? null, fixture);
+
+  // The management mode: which view, which section. Both live in the URL hash, so a reload keeps them.
+  const [mode, setMode] = useState<'ficha' | 'gestion'>('ficha');
+  const [section, setSection] = useState<GestionSection>('entra');
+  const [entersSummary, setEntersSummary] = useState<Summary<EntersFigures>>({ at: 'loading' });
+  const [aiSummary, setAiSummary] = useState<Summary<number>>({ at: 'loading' });
+  const [functionsSummary, setFunctionsSummary] = useState<Summary<FunctionsFigures>>({
+    at: 'loading',
+  });
+
+  useEffect(() => {
+    if (!manages) return;
+    const read = (): void => {
+      const named = gestionFromHash(location.hash);
+      setMode(named === null ? 'ficha' : 'gestion');
+      if (named !== null) setSection(named);
+    };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, [manages]);
+
+  // The player view's body (drawn by the page) gives way to the management view.
+  useEffect(() => {
+    const body = document.querySelector<HTMLElement>('[data-world-body]');
+    if (body !== null) body.hidden = manages && mode === 'gestion';
+  }, [manages, mode]);
+
+  /** Chooses the view (and the section), and keeps it in the hash: the tab's own hash for the player view. */
+  const show = (next: 'ficha' | 'gestion', chosen: GestionSection = section): void => {
+    setMode(next);
+    setSection(chosen);
+    const tab = document.querySelector<HTMLElement>('[data-world-tabs] [aria-selected="true"]');
+    history.replaceState(
+      null,
+      '',
+      next === 'gestion'
+        ? gestionHash(chosen)
+        : (tab?.dataset['hash'] ?? `${location.pathname}${location.search}`),
+    );
+  };
 
   /**
    * «Entrar» goes in this same tab (Pablo, 2026-12-04): works out the
@@ -355,14 +470,32 @@ export function WorldView({
       )}
       {manages && (
         <Into selector={SLOTS.manage}>
-          <a
-            className="btn btn-fantasma"
-            href="#mundo-admin"
-            data-world-manage-act
-            data-metric="world-manage-act"
+          <div
+            className="mundo-modo"
+            role="group"
+            aria-label={gestion.switchLabel}
+            data-world-mode-switch
           >
-            {words.own.manageAct}
-          </a>
+            <button
+              type="button"
+              aria-pressed={mode === 'ficha'}
+              onClick={() => show('ficha')}
+              data-metric="world-mode-ficha"
+            >
+              <PanelGlyph name="planet" size={16} />
+              {gestion.ficha}
+            </button>
+            <button
+              type="button"
+              aria-pressed={mode === 'gestion'}
+              onClick={() => show('gestion')}
+              data-metric="world-mode-gestion"
+              data-world-manage-act
+            >
+              <PanelGlyph name="gear" size={16} />
+              {gestion.manage}
+            </button>
+          </div>
         </Into>
       )}
       {page !== null && !placed && (
@@ -382,55 +515,92 @@ export function WorldView({
         </section>
       )}
       {manages && (
-        <section
-          className="saldo-marco mundo-admin mundo-gestion"
+        <div
+          className="mundo-gestion-vista"
           id="mundo-admin"
-          aria-labelledby="mundo-admin-t"
-          tabIndex={-1}
+          hidden={mode !== 'gestion'}
           data-world-manage
+          data-section={section}
         >
-          <header className="mundo-gestion-cab">
-            <h2 id="mundo-admin-t">{words.manage.title}</h2>
-            <p className="saldo-nota">{words.manage.note}</p>
-          </header>
-          <WorldServer
-            worldId={worldId}
-            room={room}
-            title={words.manage.server}
-            note={words.manage.serverNote}
-            runs={words.manage.serverRuns}
-            roomLabel={words.manage.serverRoom}
-            roomHref={roomHref}
-            sessionHref={sessionHref}
-          />
-          <Enters org={home.accountId} words={words} />
-          <AiSection door={door} words={words.ai} retryLabel={words.retry} />
-          <FunctionsSection
-            door={door}
-            words={words.functions}
-            aiFailures={words.ai.failures}
-            retryLabel={words.retry}
-          />
-          <ProfileSection card={profile} />
-          <section className="mundo-gestion-parte" aria-labelledby="mundo-atajos-t">
-            <h3 id="mundo-atajos-t">{words.manage.shortcuts}</h3>
-            <ul className="mundo-enlaces">
-              {MANAGE_PIECES.map((id) => {
-                const piece = PIECES.find((entry) => entry.id === id);
-                const href = piece === undefined ? null : pieceHref(locale, piece, home.accountId);
-                return (
-                  href !== null && (
-                    <li key={id}>
-                      <a className="btn btn-fantasma" href={href} data-metric={`world-page-${id}`}>
-                        {words.manage[id]}
-                      </a>
-                    </li>
-                  )
-                );
-              })}
-            </ul>
-          </section>
-        </section>
+          <nav className="mundo-gindice" aria-label={gestion.indexLabel}>
+            {GESTION_SECTIONS.map((id) => {
+              const status =
+                id === 'entra'
+                  ? entersStatus(entersSummary, gestion.status)
+                  : id === 'ia'
+                    ? aiStatus(aiSummary, gestion.status)
+                    : id === 'funciones'
+                      ? functionsStatus(functionsSummary, gestion.status)
+                      : profileStatus(profile.gaps.length, gestion.status);
+              const label =
+                id === 'entra'
+                  ? gestion.sections.enters
+                  : id === 'ia'
+                    ? gestion.sections.ai
+                    : id === 'funciones'
+                      ? gestion.sections.functions
+                      : gestion.sections.profile;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-current={section === id ? 'true' : undefined}
+                  onClick={() => show('gestion', id)}
+                  data-metric={`world-gestion-${id}`}
+                  data-gestion-item={id}
+                >
+                  <PanelGlyph name={SECTION_GLYPH[id]} size={20} />
+                  <span>
+                    <b>{label}</b>
+                    <small data-ok={id === 'ficha' && profile.gaps.length === 0 ? '' : undefined}>
+                      {status}
+                    </small>
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+          <div className="tarjeta mundo-gpanel">
+            <div hidden={section !== 'entra'} data-gestion-panel="entra">
+              <Enters
+                org={home.accountId}
+                words={words}
+                unavailable={gestion.status.unavailable}
+                onSummary={setEntersSummary}
+              />
+            </div>
+            <div hidden={section !== 'ia'} data-gestion-panel="ia">
+              <AiSection
+                door={door}
+                words={words.ai}
+                retryLabel={words.retry}
+                onSummary={setAiSummary}
+              />
+            </div>
+            <div hidden={section !== 'funciones'} data-gestion-panel="funciones">
+              <FunctionsSection
+                door={door}
+                words={words.functions}
+                aiFailures={words.ai.failures}
+                retryLabel={words.retry}
+                onSummary={setFunctionsSummary}
+              />
+              <WorldServer
+                worldId={worldId}
+                room={room}
+                title={words.manage.server}
+                note={words.manage.serverNote}
+                runs={words.manage.serverRuns}
+                roomLabel={words.manage.serverRoom}
+                roomHref={roomHref}
+                sessionHref={sessionHref}
+              />
+            </div>
+            <div hidden={section !== 'ficha'} data-gestion-panel="ficha">
+              <ProfileSection card={profile} />
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

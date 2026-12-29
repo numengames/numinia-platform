@@ -19,6 +19,7 @@ import { APP_SHELL_UI } from '../../i18n/app-shell';
 import { NOTIFICATIONS_UI, type NoticeFilter } from '../../i18n/notifications';
 import { NOTIFICATIONS_PATH, signInHref } from '../../lib/app-nav';
 import Icon from '../chrome/Icon.astro';
+import '../../styles/communities.css';
 
 interface Props {
   locale: SupportedLocale;
@@ -66,6 +67,7 @@ const prefix = locale === 'en' ? '' : `/${locale}`;
           CHIPS.map((chip) => (
             <button
               type="button"
+              class="chip"
               aria-pressed={chip === 'all' ? 'true' : 'false'}
               data-chip={chip}
               data-metric={`notifications-chip-${chip}`}
@@ -280,7 +282,7 @@ const prefix = locale === 'en' ? '' : `/${locale}`;
     max-width: 780px;
     padding: var(--s4);
   }
-  /* The chips: small buttons on a hairline, the pressed one in ink. */
+  /* The chips: the city's list chips (styles/communities.css), on a hairline. */
   .chips-avisos {
     display: flex;
     flex-wrap: wrap;
@@ -288,22 +290,11 @@ const prefix = locale === 'en' ? '' : `/${locale}`;
     padding-bottom: var(--s3);
     border-bottom: 1px solid var(--linea);
   }
-  .chips-avisos button {
+  .chips-avisos .chip {
     min-height: 32px;
-    padding: 4px 10px;
-    border: 1px solid transparent;
-    border-radius: var(--radio-control);
-    background: none;
-    color: var(--texto-2);
-    font: 500 0.8rem var(--sans);
     cursor: pointer;
   }
-  .chips-avisos button:hover {
-    color: var(--texto);
-  }
-  .chips-avisos button[aria-pressed='true'] {
-    border-color: var(--linea-f);
-    background: var(--elevada);
+  .chips-avisos .chip:hover {
     color: var(--texto);
   }
   .aviso-estado {

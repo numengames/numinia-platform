@@ -1,0 +1,1 @@
+- UPD — The register now says what form each community has: group, event, company or institution (Arcasiles, Adigital, CPS and Mad Tech Campus are groups; TRGCON, Commit Conf and MERGE, events; Numen Games, Reset and Backfund, companies; Active Inference, Tetuan Valley, City of Mesa, VIC and Fundación Verón, institutions).
