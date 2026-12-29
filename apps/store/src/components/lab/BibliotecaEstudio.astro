@@ -1,0 +1,52 @@
+---
+/** One study of the workshop, read and listened to in the platform. Its HTML arrives already taken apart and written again by lib/lab-library.ts. */
+import type { SupportedLocale } from '@numinia/domain';
+import { fill } from '../../i18n/communities';
+import { LAB_LIBRARY_UI } from '../../i18n/lab-biblioteca';
+import { readStudy, type LabLibrary } from '../../lib/lab-library';
+import Carta from '../piezas/Carta.astro';
+import Ficha from '../piezas/Ficha.astro';
+import Lectura from '../piezas/Lectura.astro';
+import HoloComunidad from '../chrome/HoloComunidad.astro';
+import { byDay, dayWords, libraryHref, photoHref, studyItem } from './biblioteca-datos';
+import '../../styles/lab-estudio.css';
+
+interface Props {
+  locale: SupportedLocale;
+  origin: string | null;
+  library: LabLibrary | null;
+  id: string;
+}
+const { locale, origin, library, id } = Astro.props;
+const w = LAB_LIBRARY_UI[locale];
+const open =
+  origin === null || library === null
+    ? null
+    : await readStudy(origin, library, id, { study: (other) => libraryHref(locale, 'estudio', other), photo: photoHref }, fetch, Date.now());
+const all = byDay(library?.studies ?? []);
+const at = all.findIndex((study) => study.id === id);
+const next = open === null || all.length < 2 ? undefined : all[(at + 1) % all.length];
+const reason = library === null ? w.silent : at < 0 ? w.absent : w.unread;
+const data = open
+  ? [
+      w.kind.study,
+      ...(open.study.day ? [fill(w.measured, { date: dayWords(locale, open.study.day, 'long') })] : []),
+      ...(open.study.minutes === null ? [] : [fill(w.minutes, { n: open.study.minutes })]),
+    ]
+  : [];
+---
+
+{open === null ? (
+  <Ficha locale={locale} name="" metric="lab-library" icon="book-open" available={false} unavailable={{ text: reason }} back={{ href: libraryHref(locale), label: w.back }} />
+) : (
+  <Lectura locale={locale} title={open.study.name} data={data} back={libraryHref(locale)} toc={open.toc.length > 1 ? open.toc : undefined} textLocale="es" share={false}>
+    <span class="estudio-holo" slot="emblema" aria-hidden="true"><HoloComunidad seccion="house-lab" /></span>
+    <div class="estudio" set:html={open.html} />
+    {next && (
+      <section class="estudio-sigue" slot="despues">
+        <h2>{w.keepReading}</h2>
+        <Carta locale={locale} item={studyItem(next, locale, w)} metric="lab-library-next" />
+      </section>
+    )}
+  </Lectura>
+)}

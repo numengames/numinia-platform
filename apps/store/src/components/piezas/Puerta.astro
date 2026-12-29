@@ -1,0 +1,70 @@
+---
+/**
+ * The door of a page the visitor cannot see: without a session («sign in to
+ * see this», coming back to this same address) or with one that lacks a
+ * permission. It only draws; the page decides who sees it, on the server.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { PIEZAS_UI } from '../../i18n/piezas';
+import { signInHref } from '../../lib/app-nav';
+
+interface Props {
+  locale: SupportedLocale;
+  title: string;
+  phrase: string;
+  reason: 'session' | 'permission';
+  /** The public list to offer instead: an href already localised. */
+  list: { href: string; label: string };
+}
+const { locale, title, phrase, reason, list } = Astro.props;
+const basePath = Astro.url.pathname.replace(/^\/(es|ja|ko|pt-br)(?=\/)/, '') + Astro.url.search;
+---
+
+<section class="puerta" data-puerta={reason}>
+  <h1>{title}</h1>
+  <p>{phrase}</p>
+  <div class="puerta-acciones">
+    {
+      reason === 'session' && (
+        <a class="btn btn-primario" href={signInHref(locale, basePath)} data-metric="door-sign-in">
+          {PIEZAS_UI[locale].signIn}
+        </a>
+      )
+    }
+    <a class="btn btn-fantasma" href={list.href} data-metric="door-list">{list.label}</a>
+    <slot />
+  </div>
+</section>
+
+<style>
+  .puerta {
+    display: grid;
+    justify-items: center;
+    gap: var(--s4);
+    max-width: 38rem;
+    margin: 0 auto;
+    padding: var(--s8) var(--s4);
+    text-align: center;
+  }
+  h1,
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  p {
+    color: var(--texto-2);
+  }
+  .puerta-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s3);
+    margin-top: var(--s3);
+  }
+  .puerta-acciones .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+  }
+</style>

@@ -1,0 +1,7 @@
+---
+import MisionesPage from "../../../../../../components/lab/MisionesPage.astro";
+export const prerender = false;
+Astro.response.headers.set('cache-control', 'no-store');
+---
+
+<MisionesPage locale="es" />

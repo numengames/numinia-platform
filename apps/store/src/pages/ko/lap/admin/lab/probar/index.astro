@@ -1,0 +1,7 @@
+---
+import ProbarPage from "../../../../../../components/lab/ProbarPage.astro";
+export const prerender = false;
+Astro.response.headers.set('cache-control', 'no-store');
+---
+
+<ProbarPage locale="ko" />

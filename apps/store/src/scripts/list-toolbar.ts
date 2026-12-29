@@ -74,7 +74,18 @@ export function mountListToolbar(root: HTMLElement): void {
   const keys = orders
     .map((button) => button.dataset.order as string)
     .filter((key) => key && !key.startsWith('-'));
-  const state = readList(new URLSearchParams(location.search), groups, keys);
+  const params = new URLSearchParams(location.search);
+  const state = readList(params, groups, keys);
+  // «All | Yours» on the page itself, and the views drawn apart from the rows (a calendar, charts).
+  const scopes = buttons('[data-scope]');
+  let mine = scopes.length > 0 && params.get('tuyas') === '1';
+  const inScope = (row: HTMLElement): boolean =>
+    scopes.length === 0 || row.hasAttribute(mine ? 'data-mine' : 'data-mine-only') === mine;
+  const listFor = (name: string): HTMLElement[] => [
+    ...document.querySelectorAll<HTMLElement>(`[data-list-${name}="${CSS.escape(listId)}"]`),
+  ];
+  const panels = listFor('panel');
+  const states = scopes.length > 0 ? listFor('state') : [];
   box.value = state.query;
   const phone = matchMedia('(max-width: 767px)');
   const placeholder = box.placeholder;
@@ -87,6 +98,8 @@ export function mountListToolbar(root: HTMLElement): void {
   function save(): void {
     const url = new URL(location.href);
     writeList(url.searchParams, state);
+    if (mine) url.searchParams.set('tuyas', '1');
+    else if (scopes.length > 0) url.searchParams.delete('tuyas');
     if (calendar) {
       url.searchParams.delete('view');
       url.search = withChoice(url.search, { view }, '');
@@ -101,7 +114,15 @@ export function mountListToolbar(root: HTMLElement): void {
   }
 
   function render(filters: readonly string[], preview = false): void {
-    const result = narrowList(items, groups, state.query, filters, root.hasAttribute('data-words'));
+    const pool = rows.flatMap((row, at) => (inScope(row) ? [at] : []));
+    const result = narrowList(
+      pool.map((at) => items[at]!),
+      groups,
+      state.query,
+      filters,
+      root.hasAttribute('data-words'),
+    );
+    const shown = new Set(pool.filter((_, at) => result.matches[at]));
     for (const input of options) {
       const count = result.counts.get(input.value);
       input.checked = filters.includes(input.value);
@@ -118,12 +139,16 @@ export function mountListToolbar(root: HTMLElement): void {
     if (preview) return;
     state.filters = filters;
     rows.forEach((row, index) => {
-      row.hidden = !result.matches[index];
+      row.hidden = !shown.has(index);
     });
     if (empty) empty.hidden = rows.length === 0 || result.shown > 0;
+    for (const button of scopes)
+      button.setAttribute('aria-pressed', String((button.dataset.scope === 'mine') === mine));
+    const when = result.shown > 0 ? '' : pool.length === 0 ? 'mine' : 'results';
+    for (const state of states) state.hidden = state.dataset.when !== when;
     summary.textContent = (summary.dataset.recount as string)
       .replace('{n}', String(result.shown))
-      .replace('{total}', String(rows.length));
+      .replace('{total}', String(pool.length));
     if (filter) {
       const suffix = result.active ? ` · ${result.active}` : '';
       find('[data-active]').textContent = suffix;
@@ -167,6 +192,12 @@ export function mountListToolbar(root: HTMLElement): void {
     applyFilters([]);
     box.focus();
   });
+  for (const button of scopes)
+    button.addEventListener('click', () => {
+      mine = button.dataset.scope === 'mine';
+      render(state.filters);
+      save();
+    });
   for (const chip of chips)
     chip.addEventListener('click', () => {
       applyFilters(state.filters.filter((id) => id !== chip.dataset.remove));
@@ -240,9 +271,15 @@ export function mountListToolbar(root: HTMLElement): void {
         )
       : undefined) ?? new URLSearchParams(location.search).get('view');
   let view =
-    layouts.find((button) => button.dataset.layout === requested)?.dataset.layout ?? 'grid';
+    layouts.find((button) => button.dataset.layout === requested)?.dataset.layout ??
+    (panels.length > 0 ? root.dataset.viewDefault : undefined) ??
+    'grid';
   function layout(): void {
     if (body) body.dataset.view = view;
+    const own = panels.some((panel) => panel.dataset.view === view);
+    for (const panel of panels) panel.hidden = panel.dataset.view !== view;
+    if (body && panels.length > 0) body.hidden = own;
+    if (head && panels.length > 0) head.hidden = own;
     for (const button of layouts)
       button.setAttribute('aria-pressed', String(button.dataset.layout === view));
   }

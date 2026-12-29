@@ -1,0 +1,115 @@
+---
+/**
+ * The laboratory's «Infrastructure» room: what answers, how this computer is doing, what is left of each AI
+ * and the devices. It only looks. Everything is read by the server, and only for an Oracle's session.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { fill } from '../../i18n/communities';
+import { LAB_UI } from '../../i18n/lab';
+import { LAB_MACHINES_UI } from '../../i18n/lab-infraestructura';
+import { SESSION_COOKIE, verifySession } from '../../lib/auth/server';
+import { labOrigin } from '../../lib/lab';
+import { leftOf, readMachines } from '../../lib/lab-machines';
+import { runtimeEnv } from '../../lib/runtime-env';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import Filas from '../piezas/Filas.astro';
+import { LOAD_ID, machineColumns, machineItems, machinesHref, mindName, NOTICE_ID, noticeOf } from './infra-datos';
+import InfraFicha from './InfraFicha.astro';
+import LabMarco from './LabMarco.astro';
+import Medidas from './Medidas.astro';
+
+interface Props {
+  locale: SupportedLocale;
+}
+const { locale } = Astro.props;
+const w = LAB_MACHINES_UI[locale];
+const lab = LAB_UI[locale];
+const token = Astro.cookies.get(SESSION_COOKIE)?.value;
+const session = token ? await verifySession(token) : undefined;
+const oracle = session?.valid === true && session.payload.rank === 'oracle';
+const origin = oracle ? labOrigin(runtimeEnv()['LAB_ORIGIN']) : null;
+const now = Date.now();
+const all = origin === null ? null : await readMachines(origin, fetch, now);
+const open = Astro.url.searchParams.get('ver');
+
+const down = all?.services.filter((service) => !service.up).length ?? 0;
+const phrase = down === 0 ? w.allUp : down === 1 ? w.oneDown : fill(w.manyDown, { n: down });
+const orb = down === 0 ? { name: w.again, href: machinesHref(locale) } : { name: w.copy, href: `#${NOTICE_ID}` };
+const columns = machineColumns(w);
+const items = all && origin !== null ? machineItems(all, origin, locale, w) : [];
+const load = all?.load && !all.load.stale ? all.load : null;
+---
+
+<LabMarco locale={locale} section="infraestructura">
+  {oracle && all === null && <p>{lab.none}</p>}
+  {all && open !== null && <div class="infra-dentro"><InfraFicha locale={locale} all={all} open={open} /></div>}
+  {all && open === null && (
+    <div class="infra" data-infra>
+      <SectionHeader
+        locale={locale} sections={[{ id: 'house-lab', name: lab.title, href: machinesHref(locale), icon: 'broadcast' }]} current="house-lab"
+        title={lab.sections.infraestructura} phrase={phrase} items={[{ id: 'look', ...orb }]} orbLabel={orb.name} orbOpen={orb.name} metric="lab-infra-head"
+      >
+        <span slot="orb" aria-hidden="true">{orb.name}</span>
+        <ListToolbar
+          slot="toolbar" locale={locale} listId="lab-infra" metric="lab-infra" columns={columns} views={['grid', 'list', 'chart']}
+          groups={[
+            { label: w.columns.is, options: (['service', 'computer', 'mind', 'device'] as const).map((id) => ({ id, label: w.kinds[id] })) },
+            { label: w.columns.state, options: [{ id: 'down', label: w.down }, { id: 'up', label: w.up }] },
+          ]}
+          search={{ id: 'infra-q', label: w.search, placeholder: w.search, selector: '[data-col]' }}
+        />
+      </SectionHeader>
+
+      {down > 0 && (
+        <div class="infra-aviso" id={NOTICE_ID} tabindex="-1" data-notice data-copied={w.copied} data-by-hand={w.byHand}>
+          <strong role="status" data-notice-said></strong>
+          <p data-notice-text>{noticeOf(all, w, now)}</p>
+        </div>
+      )}
+
+      <Filas listId="lab-infra" locale={locale} metric="lab-infra" columns={columns} items={items} noResults={w.noMatch} />
+
+      <div class="infra-graficas" data-list-panel="lab-infra" data-view="chart" hidden>
+        <section data-of={LOAD_ID}>
+          <h2>{w.kinds.computer} {load?.cpuCap != null && <small>{fill(w.cap, { n: load.cpuCap })}</small>}</h2>
+          <Medidas
+            measures={[
+              { label: w.measures.cpu, value: load?.cpu ?? null, cap: load?.cpuCap ?? null },
+              { label: w.measures.memory, value: load?.memory ?? null },
+              { label: w.measures.graphics, value: load?.graphics ?? null, cap: load?.graphicsCap ?? null },
+            ]}
+          />
+          {all.load?.stale && <p>{w.stale}</p>}
+        </section>
+        <section data-of={(all.minds ?? []).map((mind) => mind.id).join(' ')}>
+          <h2>{w.kinds.mind} <small>{w.whatIsLeft}</small></h2>
+          {all.minds?.length ? (
+            <Medidas measures={all.minds.map((mind) => ({ label: mindName(mind, w), value: leftOf(mind) }))} />
+          ) : (
+            <p>{w.unread}</p>
+          )}
+        </section>
+      </div>
+    </div>
+  )}
+</LabMarco>
+
+<script>
+  import { mountMachines } from './infra-cliente';
+  mountMachines();
+</script>
+
+<style>
+  /* The head of an open thing pulls itself up over what is before it: the row of rooms needs that space. */
+  .infra-dentro { min-width: 0; padding-top: var(--s5); }
+  .infra { max-width: 85rem; min-width: 0; margin-inline: auto; padding-top: var(--s5); }
+  .infra-aviso { display: none; margin-bottom: var(--s4); padding: var(--s4); border: 1px solid var(--linea); border-radius: var(--radio); overflow-wrap: anywhere; scroll-margin-top: 40vh; }
+  .infra-aviso:target, .infra-aviso[data-shown] { display: block; }
+  .infra-aviso p { margin: 0; user-select: all; }
+  .infra-graficas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: var(--s4); margin-bottom: var(--s8); }
+  .infra-graficas[hidden], .infra-graficas section[hidden] { display: none; }
+  .infra-graficas section { padding: var(--s4); border: 1px solid var(--linea); border-radius: var(--radio); }
+  .infra-graficas h2 { margin: 0 0 var(--s4); font-size: 1.05rem; }
+  .infra-graficas small { color: var(--texto-2); font-weight: 400; }
+</style>

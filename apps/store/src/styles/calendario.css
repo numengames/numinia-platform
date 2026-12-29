@@ -1,0 +1,438 @@
+/*
+ * The month view, one look for «Encuentros», «Tu agenda» and a home's calendar
+ * (Calino's month, redrawn with the platform's tokens, 2026-12-12). A framed
+ * grid with hairline lines, day numbers top-left, today as a filled disc, the
+ * days of the neighbouring months sunk, and events as tinted chips with a
+ * coloured edge. Two markups wear it: the encounters' table (`.cal`) and the
+ * home's script-drawn grid (`.cal-celdas`); both sit under `.cal-calino`.
+ */
+[data-short-period].cal-calino > .mes,
+[data-short-period].cal-calino > .cal-detail,
+[data-short-period] .cal-rejilla,
+[data-short-period] .cal-titulo,
+[data-short-period] .cal-leyenda,
+[data-short-period] [data-cal-dia],
+.cal-calino .cal-period-list[hidden] {
+  display: none;
+}
+.cal-calino .cal-horas {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.cal-calino .cal-horas :is(th, td) {
+  border: 1px solid var(--linea);
+  padding: 2px;
+  vertical-align: top;
+  block-size: 56px;
+}
+.cal-calino .cal-horas thead :is(th, td) {
+  block-size: 32px;
+  background: var(--cal-hundido);
+  color: var(--texto);
+}
+.cal-calino .cal-horas :is(thead td, tbody th) {
+  inline-size: 3.5rem;
+  font-weight: 400;
+}
+.cal-calino .cal-horas :is(a, span) {
+  padding: 4px 6px;
+  margin-block: 2px;
+  min-block-size: 44px;
+}
+@container (max-width: 620px) {
+  .cal-calino .cal-horas[data-days='7'] :is(a, span) {
+    padding: 0;
+    border: 0;
+    font-size: 0;
+    background: radial-gradient(circle, var(--texto) 4px, transparent 4.5px);
+  }
+  .cal-calino .cal-horas :is(thead td, tbody th) {
+    inline-size: 2.75rem;
+  }
+}
+.cal-calino .cal-period-list {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--texto-2);
+}
+.cal-calino .cal-period-list h3 {
+  font-size: 1rem;
+  margin: var(--s3) 0 var(--s2);
+  color: var(--texto);
+  border-block-start: 1px solid var(--linea);
+  padding-top: var(--s3);
+}
+.cal-calino .cal-period-list [data-focus-date] {
+  color: var(--enlace);
+}
+.cal-calino .cal-period-list :is(a, span),
+.cal-calino .cal-detail span[data-tone] {
+  display: block;
+  padding: var(--s3);
+  margin-block: 4px;
+  background: var(--superficie);
+  color: var(--texto);
+  border-inline-start: 3px solid var(--cal-color, var(--enlace));
+  border-radius: 6px;
+}
+.cal-calino .cal-period-list small {
+  display: block;
+  color: var(--texto-2);
+}
+.cal-calino {
+  --cal-linea: var(--linea);
+  --cal-papel: var(--superficie);
+  --cal-hundido: color-mix(in srgb, var(--fondo) 60%, var(--superficie));
+  --cal-hoy: var(--enlace);
+  --cal-radio: 10px;
+  --cal-chip: 4px;
+}
+.cal-calino .cal-solo-lector {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── The framed month ─────────────────────────────────────────────── */
+.cal-calino .cal {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border: 1px solid var(--cal-linea);
+  border-radius: var(--cal-radio);
+  background: var(--cal-papel);
+  /* The frame rounds the corners of the cells it holds. */
+  overflow: hidden;
+}
+.cal-calino .cal th {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--texto-2);
+  text-align: center;
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--cal-linea);
+}
+.cal-calino .cal td {
+  vertical-align: top;
+  min-inline-size: 0;
+  block-size: 92px;
+  padding: 4px;
+  border: 1px solid var(--cal-linea);
+  border-block-start: 0;
+  border-inline-start: 0;
+  background: var(--cal-papel);
+  overflow: hidden;
+}
+.cal-calino .cal tr > :last-child {
+  border-inline-end: 0;
+}
+.cal-calino .cal tbody tr:last-child td {
+  border-block-end: 0;
+}
+/* Days of the next or last month: a sunk, empty cell. */
+.cal-calino .cal td.fuera {
+  background: var(--cal-hundido);
+}
+.cal-calino .cal .n {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin-bottom: 2px;
+  padding-inline: 4px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  line-height: 1;
+  color: var(--texto-2);
+}
+/* Today: the number on a filled disc, as in Calino. Set by the script. */
+.cal-calino button.n,
+.cal-calino button.cal-num {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+.cal-calino .cal button.n,
+.cal-calino button.cal-num {
+  min-inline-size: 26px;
+  min-block-size: 26px;
+}
+.cal-calino [data-selected-day] {
+  box-shadow: inset 0 0 0 2px var(--enlace);
+}
+.cal-calino button.n:hover,
+.cal-calino button.cal-num:hover {
+  background: var(--cal-hundido);
+}
+.cal-calino .ev[hidden] {
+  display: none;
+}
+.cal-calino .cal td[data-hoy] .n {
+  background: var(--cal-hoy);
+  color: var(--fondo);
+  font-weight: 600;
+}
+.cal-calino .cal td[data-hoy] {
+  background: color-mix(in srgb, var(--cal-hoy) 7%, var(--cal-papel));
+}
+
+/* ── Events: a tinted chip with a coloured edge ───────────────────── */
+.cal-calino .ev {
+  display: block;
+  font-size: 0.68rem;
+  /* 20 px of line + 2 + 2 of padding: a 24 px target (WCAG 2.2, 2.5.8); the phone rule below has its own bar. */
+  line-height: 20px;
+  padding: 2px 5px;
+  margin-top: 2px;
+  border-radius: var(--cal-chip);
+  text-decoration: none;
+  color: var(--texto);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-inline-start: 3px solid var(--texto-2);
+  background: color-mix(in srgb, var(--texto-2) 14%, transparent);
+  -webkit-tap-highlight-color: transparent;
+}
+.cal-calino .ev:hover {
+  background: color-mix(in srgb, var(--texto-2) 24%, transparent);
+}
+.cal-calino .ev.in-person {
+  border-inline-start-color: var(--ambar);
+  background: color-mix(in srgb, var(--ambar) 16%, transparent);
+}
+.cal-calino .ev.online {
+  border-inline-start-color: var(--turquesa);
+  background: color-mix(in srgb, var(--turquesa) 20%, transparent);
+}
+.cal-calino .ev.mixed {
+  border-inline-start-color: var(--enlace);
+  background: color-mix(in srgb, var(--enlace) 16%, transparent);
+}
+.cal-calino .ev.ciudad {
+  border-inline-start-color: var(--ambar);
+  background: transparent;
+  border-block: 1px dashed color-mix(in srgb, var(--ambar) 50%, transparent);
+}
+.cal-calino .ev:focus-visible,
+.cal-calino .cal-marca:focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: 1px;
+}
+
+/* ── The home's grid: the same frame, drawn by its script ─────────── */
+.cal-calino .cal-rejilla {
+  border: 1px solid var(--cal-linea);
+  border-radius: var(--cal-radio);
+  background: var(--cal-papel);
+  overflow: hidden;
+  margin-block-start: var(--s3);
+}
+.cal-calino .cal-dias,
+.cal-calino .cal-semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0;
+}
+.cal-calino .cal-dias span {
+  padding-block: var(--s2);
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--texto-2);
+  border-block-end: 1px solid var(--cal-linea);
+}
+.cal-calino .cal-celda {
+  min-block-size: 92px;
+  min-inline-size: 0;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 0;
+  border-inline-end: 1px solid var(--cal-linea);
+  border-block-end: 1px solid var(--cal-linea);
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--cal-papel);
+}
+.cal-calino .cal-celda:nth-child(7n) {
+  border-inline-end: 0;
+}
+.cal-calino .cal-vacia {
+  background: var(--cal-hundido);
+}
+.cal-calino .cal-celda[data-hoy] {
+  border-color: var(--cal-linea);
+  background: color-mix(in srgb, var(--cal-hoy) 7%, var(--cal-papel));
+}
+.cal-calino .cal-num {
+  display: inline-grid;
+  place-items: center;
+  align-self: flex-start;
+  min-inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding-inline: 4px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  line-height: 1;
+  color: var(--texto-2);
+}
+.cal-calino .cal-celda[data-hoy] .cal-num {
+  background: var(--cal-hoy);
+  color: var(--fondo);
+  font-weight: 600;
+}
+.cal-calino .cal-marca {
+  display: block;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  padding: 2px 5px;
+  border-radius: var(--cal-chip);
+  border-inline-start: 3px solid var(--casa-salvia, var(--verdemar));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--texto);
+  text-decoration: none;
+  background: color-mix(in srgb, var(--casa-salvia, var(--verdemar)) 22%, transparent);
+  -webkit-tap-highlight-color: transparent;
+}
+.cal-calino .cal-marca[data-tipo='cumple'] {
+  border-inline-start-color: var(--casa-terracota, var(--grana));
+  background: color-mix(in srgb, var(--casa-terracota, var(--grana)) 24%, transparent);
+}
+.cal-calino .cal-marca[data-tipo='cuidado'] {
+  border-inline-start-color: var(--casa-ocre, #c9a66b);
+  background: color-mix(in srgb, var(--casa-ocre, #c9a66b) 30%, transparent);
+}
+.cal-calino .cal-marca[data-tipo='renovacion'] {
+  border-inline-start-color: var(--casa-lavanda, #b08fb0);
+  background: color-mix(in srgb, var(--casa-lavanda, #b08fb0) 30%, transparent);
+}
+
+/* ── Phone: the number and a bar per event; the text stays for readers ─ */
+@media (max-width: 560px) {
+  .cal-calino .cal td {
+    block-size: 56px;
+    padding: 2px;
+  }
+  .cal-calino .cal-celda {
+    min-block-size: 56px;
+    padding: 2px;
+  }
+  /* A finger picks the day, anywhere in its cell; the day's list holds the links. */
+  .cal-calino .cal td,
+  .cal-calino .cal-celda {
+    position: relative;
+  }
+  .cal-calino button.n::after,
+  .cal-calino button.cal-num::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .cal-calino .cal .ev,
+  .cal-calino .cal-marca {
+    pointer-events: none;
+  }
+  .cal-calino .cal-detail a,
+  .cal-calino .cal-period-list :is(a, span) {
+    min-block-size: 44px;
+  }
+  .cal-calino .cal .n,
+  .cal-calino .cal-num {
+    min-inline-size: 1.25rem;
+    block-size: 1.25rem;
+    font-size: 0.65rem;
+  }
+  .cal-calino .ev,
+  .cal-calino .cal-marca {
+    font-size: 0;
+    padding: 0;
+    block-size: 20px;
+    margin-top: 2px;
+    border-inline-start-width: 0;
+    border-block-start: 6px solid var(--texto-2);
+    box-sizing: content-box;
+  }
+  .cal-calino .ev.in-person {
+    border-block-start-color: var(--ambar);
+  }
+  .cal-calino .ev.online {
+    border-block-start-color: var(--turquesa);
+  }
+  .cal-calino .ev.mixed {
+    border-block-start-color: var(--enlace);
+  }
+  .cal-calino .ev.ciudad {
+    border-block-start-color: var(--ambar);
+  }
+}
+.cal-calino [data-tone='0'] {
+  --calendar-tone: var(--turquesa);
+}
+.cal-calino [data-tone='1'] {
+  --calendar-tone: var(--ambar);
+}
+.cal-calino [data-tone='2'] {
+  --calendar-tone: var(--enlace);
+}
+.cal-calino [data-tone='3'] {
+  --calendar-tone: var(--grana);
+}
+.cal-calino [data-tone='4'] {
+  --calendar-tone: var(--verdemar);
+}
+.cal-calino .cal-detail [data-tone],
+.cal-calino .cal .ev[data-tone] {
+  border-inline-start-color: var(--calendar-tone);
+  background-color: color-mix(in srgb, var(--calendar-tone) 15%, var(--superficie));
+}
+.cal-calino .cal .ev[data-tone]:hover {
+  background-color: color-mix(in srgb, var(--calendar-tone) 30%, var(--superficie));
+}
+.cal-calino .cal .ev[data-continues] {
+  margin-inline-end: -4px;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.cal-calino .cal .ev[data-resumes] {
+  margin-inline-start: -4px;
+  border-inline-start: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  text-indent: -200%;
+  text-overflow: clip;
+  color: transparent;
+}
+@media (max-width: 560px) {
+  .cal-calino .cal .ev[data-tone] {
+    border-block-start-color: var(--calendar-tone);
+  }
+  .cal-calino .cal .ev[data-resumes] {
+    margin-inline-start: -2px;
+  }
+  .cal-calino .cal .ev[data-continues] {
+    margin-inline-end: -2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cal-calino .ev {
+    transition: background-color 0.15s;
+  }
+}

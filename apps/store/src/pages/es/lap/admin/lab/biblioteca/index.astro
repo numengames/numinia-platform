@@ -1,0 +1,7 @@
+---
+import BibliotecaPage from "../../../../../../components/lab/BibliotecaPage.astro";
+export const prerender = false;
+Astro.response.headers.set('cache-control', 'no-store');
+---
+
+<BibliotecaPage locale="es" />

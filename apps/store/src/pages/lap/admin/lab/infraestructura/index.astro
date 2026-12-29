@@ -1,0 +1,7 @@
+---
+import InfraPage from "../../../../../components/lab/InfraPage.astro";
+export const prerender = false;
+Astro.response.headers.set('cache-control', 'no-store');
+---
+
+<InfraPage locale="en" />

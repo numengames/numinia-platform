@@ -1,0 +1,245 @@
+---
+/** One mission, open: its steps, when it counts as done, what was found, who works on it and what goes before. */
+import type { SupportedLocale } from '@numinia/domain';
+import { LAB_MISSIONS_UI } from '../../i18n/lab-misiones';
+import { PIEZAS_UI } from '../../i18n/piezas';
+import { BOOK_PATH, type Mission } from '../../lib/lab-missions';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import Ficha from '../piezas/Ficha.astro';
+import Filas from '../piezas/Filas.astro';
+import type { ListItem } from '../piezas/tipos';
+import { capital, pathOf, STAGES } from './camino';
+
+interface Props {
+  locale: SupportedLocale;
+  origin: string;
+  room: string;
+  /** null: it is not in the book. */
+  mission: Mission | null;
+  book: readonly Mission[];
+}
+const { locale, origin, room, mission, book } = Astro.props;
+const w = LAB_MISSIONS_UI[locale];
+const back = { href: room, label: w.back };
+const moment = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'Europe/Madrid' });
+const dated = (at: string | null) => (at === null ? undefined : { text: moment.format(new Date(at)), sort: at });
+
+const inBook = mission ? `${origin}${BOOK_PATH}#mision/${encodeURIComponent(mission.id)}` : '';
+const path = mission ? pathOf(mission.state, w) : undefined;
+
+/** A step tried several times is one step: how it stands is its last try. */
+const steps = [...new Map((mission?.steps ?? []).map((step) => [step.title, step])).values()];
+
+const items: ListItem[] =
+  mission === null
+    ? []
+    : [
+        ...(mission.waits
+          ? [
+              {
+                id: 'turn',
+                name: capital(mission.waits),
+                kind: w.yourTurn,
+                icon: 'sparkle',
+                href: inBook,
+                bottom: [{ icono: 'compass', etiqueta: w.columns.detail, valor: w.review }],
+                cells: { what: w.yourTurn, state: w.states.waiting },
+                filters: ['turn'],
+              } satisfies ListItem,
+            ]
+          : []),
+        ...(mission.closes
+          ? [
+              {
+                id: 'closes',
+                name: w.closesWhen,
+                kind: w.kinds.check,
+                icon: 'check',
+                text: mission.closes,
+                bottom: [{ icono: 'check', etiqueta: w.columns.state, valor: mission.state === 'done' ? w.checkDone : w.checkOpen }],
+                cells: { what: mission.closes, state: mission.state === 'done' ? w.checkDone : w.checkOpen },
+                filters: ['check'],
+              } satisfies ListItem,
+            ]
+          : []),
+        ...steps.map((step, at): ListItem => {
+          const when = dated(step.when);
+          return {
+            id: `step:${at}`,
+            name: step.title,
+            kind: w.kinds.step,
+            icon: 'compass',
+            top: when ? [{ icono: 'calendar-blank', etiqueta: w.when, valor: when.text }] : [],
+            bottom: step.state ? [{ icono: 'compass', etiqueta: w.columns.state, valor: step.state }] : [],
+            text: step.agent ?? undefined,
+            cells: { what: w.kinds.step, state: step.state ?? undefined, when },
+            filters: ['step'],
+          };
+        }),
+        ...mission.checks.map(
+          (check, at): ListItem => ({
+            id: `check:${at}`,
+            name: check.text,
+            kind: w.kinds.check,
+            icon: 'check',
+            bottom: [{ icono: 'check', etiqueta: w.columns.state, valor: check.done ? w.checkDone : w.checkOpen }],
+            cells: { what: w.kinds.check, state: check.done ? w.checkDone : w.checkOpen },
+            filters: ['check'],
+          }),
+        ),
+        ...mission.findings.map(
+          (finding, at): ListItem => ({
+            id: `finding:${at}`,
+            name: finding,
+            kind: w.kinds.finding,
+            icon: 'sparkle',
+            cells: { what: w.kinds.finding },
+            filters: ['finding'],
+          }),
+        ),
+        ...mission.people.map(
+          (person): ListItem => ({
+            id: `agent:${person}`,
+            name: person,
+            kind: w.kinds.agent,
+            icon: 'user',
+            bottom: [{ icono: 'user', etiqueta: w.columns.state, valor: w.works }],
+            cells: { what: w.kinds.agent, state: w.works },
+            filters: ['agent'],
+          }),
+        ),
+        ...mission.depends.map((id): ListItem => {
+          const other = book.find((entry) => entry.id === id);
+          return {
+            id: `depends:${id}`,
+            name: other?.title ?? id,
+            kind: w.kinds.depends,
+            icon: 'scroll',
+            href: other ? `${room}?mision=${encodeURIComponent(id)}` : undefined,
+            text: other?.text ?? undefined,
+            top: other ? [{ icono: 'scroll', etiqueta: w.columns.state, valor: w.states[other.state] }] : [],
+            bottom: [{ icono: 'compass', etiqueta: w.columns.detail, valor: w.before }],
+            cells: { what: w.before, state: other ? w.states[other.state] : undefined, when: dated(other?.end ?? null) },
+            filters: ['depends'],
+          };
+        }),
+      ];
+const kindName = { ...w.kinds, turn: w.yourTurn };
+const kinds = (['turn', 'step', 'check', 'finding', 'agent', 'depends'] as const).filter((id) =>
+  items.some((item) => item.filters?.includes(id)),
+);
+const columns = [
+  { key: 'name', label: w.columns.name, alphabetical: true },
+  { key: 'what', label: w.kindGroup },
+  { key: 'state', label: w.columns.state },
+  { key: 'when', label: w.when },
+];
+const ended = mission?.state === 'done' || mission?.state === 'closed';
+const line = mission
+  ? [w.states[mission.state], mission.area && (w.areas[mission.area] ?? mission.area)].filter(Boolean).join(' · ')
+  : '';
+---
+
+<div class="mision">
+  {
+    mission ? (
+      <Ficha
+        locale={locale}
+        name={mission.title}
+        phrase={line}
+        metric="lab-mission"
+        icon="flask"
+        orb={
+          ended
+            ? undefined
+            : mission.waits
+              ? { item: { id: 'review', name: w.review, href: inBook }, label: w.review, open: w.review }
+            : { item: { id: 'first', name: w.makeFirst, href: room, off: true }, label: w.makeFirst, open: PIEZAS_UI[locale].soon }
+        }
+      >
+        <a slot="actions" class="btn btn-fantasma" href={back.href} data-metric="lab-mission-back">{back.label}</a>
+        <a
+          slot="actions"
+          class="btn btn-fantasma"
+          href={inBook}
+          data-metric="lab-mission-book"
+        >
+          {w.inBook}
+        </a>
+        {!ended && mission.waits && <span slot="orb" aria-hidden="true">{w.review}</span>}
+        {!ended && !mission.waits && (
+          <span slot="orb">
+            {w.makeFirst} <small>{PIEZAS_UI[locale].soon}</small>
+          </span>
+        )}
+        {path && (
+          <div slot="actions" class="recorrido">
+            <span class="pz-camino" role="img" aria-label={path.label} set:html={path.svg} />
+            <ol aria-hidden="true">
+              {STAGES.map((stage, at) => <li data-here={at + 1 === path.stage ? '' : undefined}>{w.states[stage]}</li>)}
+            </ol>
+          </div>
+        )}
+        <ListToolbar
+          slot="toolbar"
+          locale={locale}
+          listId="lab-mission-inside"
+          metric="lab-mission-inside"
+          columns={columns}
+          views={['grid', 'list']}
+          groups={[{ label: w.kindGroup, options: kinds.map((id) => ({ id, label: kindName[id] })) }]}
+          search={{ id: 'lab-mission-q', label: w.searchIn, placeholder: w.searchIn, selector: '[data-col]' }}
+        />
+        {mission.text && <p class="para">{mission.text}</p>}
+        <Filas
+          listId="lab-mission-inside"
+          locale={locale}
+          metric="lab-mission-inside"
+          columns={columns}
+          items={items}
+          empty={{ text: w.emptyMission }}
+        />
+      </Ficha>
+    ) : (
+      <Ficha locale={locale} name="" metric="lab-mission" icon="flask" available={false} unavailable={{ title: w.missing }} back={back} />
+    )
+  }
+</div>
+
+<style>
+  .mision {
+    max-width: 85rem;
+    margin-inline: auto;
+    min-width: 0;
+    /* The head pulls itself up over the page's own margin: here the row of rooms is above it. */
+    padding-top: var(--s5);
+  }
+  .recorrido {
+    flex: 0 0 100%;
+    max-width: 34rem;
+    margin: var(--s3) auto 0;
+  }
+  .recorrido .pz-camino {
+    max-width: none;
+  }
+  .recorrido ol {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: var(--s1) 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--texto-2);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+  .recorrido [data-here] {
+    color: var(--texto);
+    font-weight: 700;
+  }
+  .para {
+    max-width: 46rem;
+    margin: var(--s3) 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+</style>

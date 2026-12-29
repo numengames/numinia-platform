@@ -1,5 +1,7 @@
 ---
-import AdminLabPage from "../../../../../components/lap/admin/AdminLabPage.astro";
+import HoyPage from "../../../../../components/lab/HoyPage.astro";
+export const prerender = false;
+Astro.response.headers.set('cache-control', 'no-store');
 ---
 
-<AdminLabPage locale="ja" />
+<HoyPage locale="ja" />

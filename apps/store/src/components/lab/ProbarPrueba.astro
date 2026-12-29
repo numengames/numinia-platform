@@ -1,0 +1,160 @@
+---
+/** One test, open: its findings, the screens it went through, what was said and the recording. */
+import type { SupportedLocale } from '@numinia/domain';
+import { fill } from '../../i18n/communities';
+import { LAB_TEST_UI } from '../../i18n/lab-probar';
+import type { LabSession } from '../../lib/lab-sessions';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import Ficha from '../piezas/Ficha.astro';
+import Filas from '../piezas/Filas.astro';
+import {
+  foundOf, insideColumns, insideItems, KIND_ICON, lengthOf, mediaHref, minuteOf, roomHref,
+} from './probar-datos';
+
+interface Props {
+  locale: SupportedLocale;
+  /** null: it is not in the journal. */
+  session: LabSession | null;
+}
+const { locale, session } = Astro.props;
+const w = LAB_TEST_UI[locale];
+const back = { href: roomHref(locale), label: w.diary };
+const columns = insideColumns(w);
+const unsolved = session?.findings.filter((one) => one.state === 'open' || one.state === 'check').length ?? 0;
+const day =
+  session?.start == null
+    ? undefined
+    : new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(session.start);
+const phrase = session
+  ? [
+      [day, lengthOf(session.seconds, w)].filter(Boolean).join(' · '),
+      [foundOf(session.findings.length, w), ...(unsolved ? [fill(w.unsolved, { n: unsolved })] : [])].join(', '),
+    ].filter(Boolean).join('. ')
+  : '';
+---
+
+<div class="prueba">
+{
+  session ? (
+    <Ficha
+      locale={locale}
+      name={w.kinds[session.kind]}
+      phrase={phrase}
+      metric="lab-test"
+      icon={KIND_ICON[session.kind]}
+      orb={session.voice ? { item: { id: 'voice', name: w.hear, href: '#recording' }, label: w.voice, open: w.hear } : undefined}
+    >
+      <a slot="actions" class="btn btn-fantasma" href={back.href} data-metric="lab-test-back">{w.diary}</a>
+      {session.voice && <span slot="orb">{w.hear}</span>}
+      <ListToolbar
+        slot="toolbar"
+        locale={locale}
+        listId="lab-test-inside"
+        metric="lab-test-inside"
+        columns={columns}
+        views={['grid', 'list']}
+        groups={[
+          {
+            label: w.groups.is,
+            options: [
+              { id: 'finding', label: w.finding },
+              { id: 'screen', label: w.screen },
+              { id: 'voice', label: w.voice },
+            ],
+          },
+        ]}
+        search={{ id: 'lab-test-q', label: w.searchOne, placeholder: w.searchOne, selector: '[data-col]' }}
+      />
+      <section id="recording" class="grabacion" tabindex="-1">
+        {session.voice ? (
+          <audio controls preload="none" src={mediaHref(session.key)} aria-label={w.hear} data-metric="lab-test-audio" />
+        ) : (
+          <p>{w.noVoice}</p>
+        )}
+      </section>
+      <Filas
+        listId="lab-test-inside"
+        locale={locale}
+        metric="lab-test-inside"
+        columns={columns}
+        items={insideItems(session, w)}
+        empty={{ text: w.saidNone }}
+      />
+      {session.said.length > 0 && (
+        <details id="said" class="dicho">
+          <summary data-metric="lab-test-said">{w.said}</summary>
+          <ol>
+            {session.said.map((line) => (
+              <li>
+                <small>{minuteOf(line.at) ?? '—'}{line.who && ` · ${line.who}`}</small>
+                <p>{line.text}</p>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </Ficha>
+  ) : (
+    <Ficha locale={locale} name="" metric="lab-test" icon="planet" available={false} unavailable={{ title: w.gone }} back={back} />
+  )
+}
+</div>
+
+<script>
+  // The sphere plays the recording; «Read» opens what was said.
+  const voice = document.querySelector<HTMLAudioElement>('#recording audio');
+  const said = document.querySelector<HTMLDetailsElement>('#said');
+  const openSaid = (): void => {
+    if (location.hash === '#said' && said) said.open = true;
+  };
+  document.addEventListener('click', (event) => {
+    const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+    const to = link?.getAttribute('href');
+    if (to === '#recording') void voice?.play().catch(() => undefined);
+    if (to === '#said' && said) said.open = true;
+  });
+  window.addEventListener('hashchange', openSaid);
+  openSaid();
+</script>
+
+<style>
+  .prueba {
+    max-width: 85rem;
+    margin-inline: auto;
+    /* The head pulls itself up over the page's own margin: here the row of rooms is above it. */
+    padding-top: var(--s5);
+  }
+  .grabacion {
+    margin-block: var(--s3);
+  }
+  .grabacion audio {
+    width: 100%;
+    max-width: 40rem;
+  }
+  .dicho {
+    margin-block: var(--s5);
+    max-width: 46rem;
+  }
+  .dicho summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .dicho ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .dicho li {
+    margin-bottom: var(--s3);
+  }
+  .dicho p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .dicho small {
+    color: var(--texto-2);
+  }
+</style>

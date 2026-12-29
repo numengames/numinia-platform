@@ -1,0 +1,88 @@
+---
+/**
+ * Two saved answers to the same request, without saying whose each is. Nothing here runs a model:
+ * choosing one and running a new comparison are not open yet.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { LAB_TEST_UI } from '../../i18n/lab-probar';
+import { PAIR_COUNT, type AnswerPair } from '../../lib/lab-sessions';
+import Proximamente from '../piezas/Proximamente.astro';
+import Vacio from '../piezas/Vacio.astro';
+import { roomHref } from './probar-datos';
+import '../../styles/titulo-lectura.css';
+
+interface Props {
+  locale: SupportedLocale;
+  pair: AnswerPair | null;
+  at: number;
+}
+const { locale, pair, at } = Astro.props;
+const w = LAB_TEST_UI[locale];
+const letter = (index: number): string => `${w.answer} ${'AB'.charAt(index)}`;
+---
+
+<section class="comparar">
+  <a class="volver" href={roomHref(locale)} data-metric="lab-compare-back">‹ {w.back}</a>
+  <h1>{w.compare}</h1>
+  {pair ? (
+    <Fragment>
+      <p>{w.compareLine}</p>
+      {pair.asked && <p><b>{w.asked}:</b> <q>{pair.asked}</q></p>}
+      {pair.answers.map((answer, index) => (
+        <article>
+          <h2>{letter(index)}</h2>
+          {answer.lines.length === 0 ? <p>—</p> : answer.lines.map((line) => <p>{line}</p>)}
+          <Proximamente locale={locale} metric="lab-compare-prefer">{w.prefer}</Proximamente>
+        </article>
+      ))}
+      <details>
+        <summary data-metric="lab-compare-models">{w.whichModels}</summary>
+        {pair.answers.map((answer, index) => <p>{letter(index)}: {answer.model}</p>)}
+      </details>
+      <a class="btn btn-fantasma" href={roomHref(locale, `?ver=comparar&par=${(at + 1) % PAIR_COUNT}`)} data-metric="lab-compare-another">{w.another}</a>
+    </Fragment>
+  ) : (
+    <Vacio kind="none" hidden={false} locale={locale} metric="lab-compare" text={w.noAnswers} />
+  )}
+  <Proximamente locale={locale} metric="lab-compare-new">{w.compareNew}</Proximamente>
+</section>
+
+<style>
+  .comparar {
+    display: grid;
+    gap: var(--s4);
+    max-width: 46rem;
+    margin-inline: auto;
+  }
+  .comparar > :is(p, h1) {
+    margin: 0;
+    text-align: center;
+  }
+  .volver,
+  summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  summary {
+    cursor: pointer;
+  }
+  .btn {
+    min-height: 44px;
+    justify-self: center;
+  }
+  .comparar > :global(.proximamente) {
+    justify-self: center;
+  }
+  article {
+    padding: var(--s4);
+    border: 1px solid var(--linea);
+    border-radius: 14px;
+    background: var(--superficie);
+    overflow-wrap: anywhere;
+  }
+  h2 {
+    margin: 0 0 var(--s2);
+    font-size: 1.05rem;
+  }
+</style>

@@ -1,0 +1,141 @@
+---
+/**
+ * A test being recorded, being saved, or saved with one step missing. It is read here and handled in the
+ * workshop, which is what records: pointing out, finishing and trying again lead there.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { fill } from '../../i18n/communities';
+import { LAB_TEST_UI } from '../../i18n/lab-probar';
+import { qaClock } from '../../lib/lab';
+import type { LiveSession } from '../../lib/lab-sessions';
+import { minuteOf, roomHref } from './probar-datos';
+
+interface Props {
+  locale: SupportedLocale;
+  live: LiveSession;
+  origin: string;
+}
+const { locale, live, origin } = Astro.props;
+const w = LAB_TEST_UI[locale];
+const workshop = { href: `${origin}/probar.html`, target: '_blank', rel: 'noopener' };
+const done = live.tests.filter((test) => test.verdict !== null).length;
+const verdictOf = (verdict: string | null): string =>
+  verdict === 'pasa' || verdict === 'en_parte' || verdict === 'no_pasa' ? w.verdicts[verdict] : w.untested;
+---
+
+<section class="ahora" data-live={live.phase}>
+  {live.phase === 'failed' ? (
+    <Fragment>
+      <h1>{w.safe}</h1>
+      <div class="caja" role="alert">
+        <b>{w.missing}</b>
+        <p>{w.missingLine}</p>
+        <a class="btn btn-primario" {...workshop} data-metric="lab-live-retry">{w.retry}<span class="sr-solo"> ({w.newTab})</span></a>
+      </div>
+    </Fragment>
+  ) : live.phase === 'saving' ? (
+    <h1 role="status">{w.saving}</h1>
+  ) : (
+    <Fragment>
+      <div class="barra">
+        <h1>{w.recording} · <span data-live-clock={live.since}>{qaClock(live.since, Date.now())}</span></h1>
+        <span>{w.kinds[live.kind]}</span>
+        <a class="btn btn-fantasma" {...workshop} data-metric="lab-live-mark">{w.mark}<span class="sr-solo"> ({w.newTab})</span></a>
+        <a class="btn btn-primario" {...workshop} data-metric="lab-live-stop">{w.stop}<span class="sr-solo"> ({w.newTab})</span></a>
+      </div>
+      {live.tests.length > 0 && (
+        <section>
+          <h2>{w.kindLines[live.kind]} <small>{fill(w.done, { n: done, total: live.tests.length })}</small></h2>
+          <ul>{live.tests.map((test) => <li><b>{test.name}</b> <span>{verdictOf(test.verdict)}</span></li>)}</ul>
+        </section>
+      )}
+      <section>
+        <h2>{w.said}</h2>
+        {live.said.length === 0 && <p>{w.saidNone}</p>}
+        <ul>
+          {[...live.said].reverse().map((line) => (
+            <li><q>{line.text}</q> <span>{minuteOf(line.at) ?? '—'}</span></li>
+          ))}
+        </ul>
+      </section>
+    </Fragment>
+  )}
+  <a class="diario" href={roomHref(locale, '?ver=diario')} data-metric="lab-live-diary">{w.diary}</a>
+</section>
+
+<script>
+  import { qaClock } from '../../lib/lab';
+  const clock = document.querySelector<HTMLElement>('[data-live-clock]');
+  if (clock)
+    setInterval(() => {
+      clock.textContent = qaClock(clock.dataset['liveClock'] ?? null, Date.now());
+    }, 1000);
+  // What was marked and said meanwhile; a page nobody looks at does not ask.
+  if (document.querySelector('[data-live]:not([data-live="failed"])'))
+    setInterval(() => {
+      if (!document.hidden) location.reload();
+    }, 15_000);
+</script>
+
+<style>
+  .ahora {
+    display: grid;
+    gap: var(--s4);
+    max-width: 60rem;
+    margin-inline: auto;
+  }
+  .barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s3);
+  }
+  .barra h1 {
+    margin: 0;
+    margin-inline-end: auto;
+    font-size: 1.3rem;
+  }
+  [data-live='failed'] {
+    text-align: center;
+  }
+  .caja {
+    display: grid;
+    gap: var(--s3);
+    justify-items: center;
+  }
+  .caja p,
+  h2 {
+    margin: 0;
+  }
+  h2 {
+    font-size: 1.05rem;
+  }
+  h2 small,
+  li span {
+    color: var(--texto-2);
+    font-weight: 400;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s2);
+    padding-block: var(--s2);
+    border-bottom: 1px solid var(--linea);
+    overflow-wrap: anywhere;
+  }
+  .btn,
+  .diario {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .diario {
+    justify-self: center;
+  }
+</style>

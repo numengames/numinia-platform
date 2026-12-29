@@ -1,0 +1,33 @@
+---
+/** Percentages as bars, each with the line of its ceiling when it has one. Without a figure: a dash and an empty bar. */
+import { percent } from './infra-datos';
+
+interface Props {
+  measures: readonly { readonly label: string; readonly value: number | null; readonly cap?: number | null; readonly note?: string | undefined }[];
+}
+const { measures } = Astro.props;
+---
+
+<dl class="infra-medidas">
+  {measures.map(({ label, value, cap, note }) => (
+    <div>
+      <dt>{label}{note && <small>{note}</small>}</dt>
+      <dd>{percent(value)}</dd>
+      <span class="infra-barra" aria-hidden="true" data-over={value !== null && cap && value >= cap ? '' : undefined}>
+        <i style={`width:${String(value ?? 0)}%`} />
+        {cap && <u style={`left:${String(cap)}%`} />}
+      </span>
+    </div>
+  ))}
+</dl>
+
+<style>
+  .infra-medidas { display: grid; gap: var(--s4); margin: 0; }
+  .infra-medidas > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s3); }
+  dt small { display: block; color: var(--texto-2); }
+  dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .infra-barra { position: relative; grid-column: 1 / -1; height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--texto) 12%, transparent); }
+  .infra-barra i { display: block; height: 100%; border-radius: inherit; background: var(--enlace); }
+  .infra-barra[data-over] i { background: var(--numinia-color-danger); }
+  .infra-barra u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--texto); }
+</style>

@@ -1,0 +1,103 @@
+---
+/**
+ * The laboratory's «Library» room: what has been studied and the pieces of the house, in one list. One study
+ * is read and listened to inside the platform; one screen or template opens with its drawing. Everything is read by the server, and only for an Oracle's session.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { LAB_UI } from '../../i18n/lab';
+import { LAB_LIBRARY_UI } from '../../i18n/lab-biblioteca';
+import { localeHref } from '../../lib/app-nav';
+import { SESSION_COOKIE, verifySession } from '../../lib/auth/server';
+import { labOrigin } from '../../lib/lab';
+import { readLibrary } from '../../lib/lab-library';
+import { runtimeEnv } from '../../lib/runtime-env';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import Ficha from '../piezas/Ficha.astro';
+import Filas from '../piezas/Filas.astro';
+import BibliotecaEstudio from './BibliotecaEstudio.astro';
+import BibliotecaPieza from './BibliotecaPieza.astro';
+import { byDay, KIND_ICON, KINDS, libraryColumns, libraryHref, libraryItems, STATES } from './biblioteca-datos';
+import LabMarco from './LabMarco.astro';
+
+interface Props {
+  locale: SupportedLocale;
+}
+/** What comes drawn; the rest is added in the browser, a batch at a time. */
+const FIRST = 24;
+
+const { locale } = Astro.props;
+const w = LAB_LIBRARY_UI[locale];
+const lab = LAB_UI[locale];
+const token = Astro.cookies.get(SESSION_COOKIE)?.value;
+const session = token ? await verifySession(token) : undefined;
+const oracle = session?.valid === true && session.payload.rank === 'oracle';
+const origin = oracle ? labOrigin(runtimeEnv()['LAB_ORIGIN']) : null;
+const library = origin === null ? null : await readLibrary(origin, fetch, Date.now());
+
+const asked = Astro.url.searchParams;
+const studyId = asked.get('estudio');
+const pieceId = asked.get('pieza');
+const piece = library?.pieces.find((one) => one.id === pieceId);
+const inside = studyId !== null || pieceId !== null;
+const back = { href: libraryHref(locale), label: w.back };
+
+const columns = libraryColumns(w);
+const items = oracle && !inside ? libraryItems(library, locale, w) : [];
+const rest = JSON.stringify(items.slice(FIRST)).replace(/</g, '\\u003c');
+const [latest] = byDay(library?.studies ?? []);
+---
+
+<LabMarco locale={locale} section="biblioteca">
+  {oracle && inside && (
+    <div class="biblioteca-dentro">
+      {studyId !== null && <BibliotecaEstudio locale={locale} origin={origin} library={library} id={studyId} />}
+      {studyId === null && piece && origin !== null && <BibliotecaPieza locale={locale} piece={piece} origin={origin} />}
+      {studyId === null && !piece && (
+        <Ficha locale={locale} name="" metric="lab-library" icon="cube" available={false} unavailable={{ text: library === null ? w.silent : w.absent }} back={back} />
+      )}
+    </div>
+  )}
+  {oracle && !inside && (
+    <div class="biblioteca">
+      <SectionHeader
+        locale={locale} sections={[{ id: 'house-lab', name: lab.title, href: libraryHref(locale), icon: 'broadcast' }]} current="house-lab"
+        title={lab.sections.biblioteca} phrase={w.phrase} metric="lab-library-head" orbLabel={w.keepReading} orbOpen={w.keepReading}
+        items={latest ? [{ id: latest.id, name: latest.name, href: libraryHref(locale, 'estudio', latest.id) }] : []}
+      >
+        {latest && <span slot="orb" aria-hidden="true">{w.keepReading}</span>}
+        <ListToolbar
+          slot="toolbar" locale={locale} listId="lab-library" metric="lab-library" columns={columns} views={['grid', 'list']}
+          groups={[
+            { label: w.what, options: KINDS.map((id) => ({ id, label: w.kind[id] })) },
+            { label: w.col.where, options: (['platform', 'engine'] as const).map((id) => ({ id, label: w.where[id] })) },
+            { label: w.col.state, options: STATES.map((id) => ({ id, label: w.state[id] })) },
+          ]}
+          search={{ id: 'library-q', label: w.search, placeholder: w.search, selector: '[data-col]' }}
+        />
+      </SectionHeader>
+      {library === null && <p class="biblioteca-aviso" role="status">{w.silent}</p>}
+      <Filas
+        listId="lab-library" locale={locale} metric="lab-library" columns={columns} items={items.slice(0, FIRST)} noResults={w.noMatch}
+        late={{ kind: w.kind.component, icon: KIND_ICON.component, icons: Object.values(KIND_ICON) }}
+      />
+      <p class="biblioteca-bazar"><a class="btn btn-fantasma" href={localeHref(locale, '/bazaar/')} data-metric="lab-library-bazaar">{w.bazaar}</a></p>
+      <script is:inline type="application/json" data-library-rest set:html={rest} />
+    </div>
+  )}
+</LabMarco>
+
+<script>
+  import { mountLibrary } from './biblioteca-cliente';
+  mountLibrary();
+</script>
+
+<style>
+  /* The head of an open thing pulls itself up over what is before it: the row of rooms needs that space. */
+  .biblioteca-dentro { min-width: 0; padding-top: var(--s5); }
+  .biblioteca { max-width: 85rem; min-width: 0; margin-inline: auto; padding-top: var(--s5); }
+  .biblioteca-aviso { margin: 0 0 var(--s4); color: var(--texto-2); }
+  /* The shared «nothing matches» has one way on, «Clear all»; this is the second one, only beside it. */
+  .biblioteca-bazar { display: none; margin: 0 0 var(--s8); text-align: center; }
+  .biblioteca:has(:global([data-list-state='lab-library'][data-when='results']:not([hidden]))) .biblioteca-bazar { display: block; }
+</style>

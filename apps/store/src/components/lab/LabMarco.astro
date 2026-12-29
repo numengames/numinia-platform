@@ -1,0 +1,197 @@
+---
+/**
+ * The frame of the laboratory's five rooms: the row of sections and, under it,
+ * the room itself. Only an Oracle's session gets the room; the check is the
+ * server's, from our own signed cookie, and anyone else gets the door and none
+ * of it. The frame also says, for the five rooms alike, when this platform has
+ * no laboratory (the cloud) and when the workshop of this computer is off:
+ * then the room is not drawn, and the page comes back by itself once it answers.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { fill } from '../../i18n/communities';
+import { LAB_UI } from '../../i18n/lab';
+import { LAB_TODAY_UI } from '../../i18n/lab-hoy';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { localeHref } from '../../lib/app-nav';
+import { SESSION_COOKIE, verifySession } from '../../lib/auth/server';
+import { labOrigin } from '../../lib/lab';
+import { labAwake, readToday, waitingOf } from '../../lib/lab-today';
+import { runtimeEnv } from '../../lib/runtime-env';
+import Icon from '../chrome/Icon.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import Puerta from '../piezas/Puerta.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  section: 'hoy' | 'probar' | 'misiones' | 'biblioteca' | 'infraestructura';
+}
+
+const { locale, section } = Astro.props;
+const w = LAB_UI[locale];
+const t = LAB_TODAY_UI[locale];
+const token = Astro.cookies.get(SESSION_COOKIE)?.value;
+const session = token ? await verifySession(token) : undefined;
+const signedIn = session?.valid === true;
+const oracle = session?.valid === true && session.payload.rank === 'oracle';
+const sections = ['hoy', 'probar', 'misiones', 'biblioteca', 'infraestructura'] as const;
+const at = (key: string) => localeHref(locale, `/lap/admin/lab/${key === 'hoy' ? '' : `${key}/`}`);
+const home = { href: localeHref(locale, '/'), label: t.home };
+
+const origin = oracle ? labOrigin(runtimeEnv()['LAB_ORIGIN']) : null;
+const today = origin === null ? null : await readToday(origin, fetch);
+const up = origin !== null && (today !== null || (await labAwake(origin, fetch)));
+const waiting = today === null ? 0 : waitingOf(today);
+const columns = [{ key: 'name', label: t.columns.name, alphabetical: true }];
+---
+
+<BaseLayout locale={locale} title={`${w.sections[section]} — ${w.title} — Numinia`} description={w.intro}>
+  {
+    oracle ? (
+      <nav class="lab-secciones" aria-label={w.title}>
+        {sections.map((key) => (
+          <a href={at(key)} aria-current={key === section ? 'page' : undefined} data-metric={`lab-section-${key}`}>
+            {w.sections[key]}
+            {key === 'hoy' && waiting > 0 && (
+              <b role="img" aria-label={fill(t.waitingCount, { n: waiting })}>{waiting}</b>
+            )}
+          </a>
+        ))}
+      </nav>
+    ) : (
+      <Puerta
+        locale={locale}
+        title={w.title}
+        phrase={signedIn ? t.doorRank : t.doorSession}
+        reason={signedIn ? 'permission' : 'session'}
+        list={home}
+      />
+    )
+  }
+  {
+    oracle && origin === null && (
+      <section class="lab-estado" data-lab-state="none">
+        <Icon name="flask" size={32} />
+        <h1>{t.cloud}</h1>
+        <a class="btn btn-primario" href={home.href} data-metric="lab-none-home">{home.label}</a>
+      </section>
+    )
+  }
+  {
+    oracle && origin !== null && !up && (
+      <div class="lab-apagado" data-lab-state="down">
+        <SectionHeader
+          locale={locale}
+          sections={[{ id: 'house-lab', name: w.title, href: at('hoy'), icon: 'planet' }]}
+          current="house-lab"
+          title={w.sections[section]}
+          phrase={t.off}
+          items={[{ id: 'again', name: t.again, href: at(section) }]}
+          orbLabel={t.again}
+          orbOpen={t.again}
+          metric="lab-down-head"
+        >
+          <ListToolbar
+            slot="toolbar"
+            locale={locale}
+            listId="lab-down"
+            metric="lab-down"
+            columns={columns}
+            groups={[]}
+            search={{ id: 'lab-q', label: t.search, placeholder: t.search, selector: '[data-col]' }}
+          />
+        </SectionHeader>
+        <div id="lab-down" hidden />
+        <section class="lab-estado" role="status">
+          <Icon name="flask" size={32} />
+          <p>{t.offText}</p>
+          <a class="btn btn-primario" href={at(section)} data-metric="lab-down-again">{t.again}</a>
+        </section>
+      </div>
+    )
+  }
+  {up && <div class="lab-sala" data-lab-section={section}><slot /></div>}
+</BaseLayout>
+
+<script>
+  import { waitForWorkshop } from './marco-cliente';
+  waitForWorkshop();
+  // A place an earlier version kept in this browser; nothing reads it any more.
+  localStorage.removeItem('numinia-lab-last');
+</script>
+
+<style>
+  .lab-secciones {
+    display: flex;
+    max-width: 85rem;
+    margin-inline: auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .lab-secciones a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--s2);
+    min-height: 44px;
+    padding: 0 var(--s4);
+    border: 1px solid var(--linea);
+    color: var(--texto);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .lab-secciones a + a {
+    border-inline-start: 0;
+  }
+  .lab-secciones a:first-child {
+    border-start-start-radius: var(--r2, 6px);
+    border-end-start-radius: var(--r2, 6px);
+  }
+  .lab-secciones a:last-child {
+    border-start-end-radius: var(--r2, 6px);
+    border-end-end-radius: var(--r2, 6px);
+  }
+  .lab-secciones a[aria-current] {
+    box-shadow: inset 0 -3px 0 var(--texto);
+  }
+  .lab-secciones a:focus-visible {
+    outline-offset: -3px;
+  }
+  .lab-sala {
+    min-width: 0;
+  }
+  .lab-apagado {
+    max-width: 85rem;
+    margin-inline: auto;
+    padding-top: var(--s5);
+  }
+  .lab-estado {
+    display: grid;
+    justify-items: center;
+    gap: var(--s4);
+    max-width: 38rem;
+    margin-inline: auto;
+    padding: var(--s8) var(--s4);
+    text-align: center;
+  }
+  .lab-estado :is(h1, p) {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .lab-estado .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  @media (max-width: 767px) {
+    .lab-secciones {
+      margin-inline: calc(-1 * var(--s4));
+      border-bottom: 1px solid var(--linea);
+    }
+    .lab-secciones a,
+    .lab-secciones a + a {
+      border: 0;
+      border-radius: 0;
+    }
+  }
+</style>

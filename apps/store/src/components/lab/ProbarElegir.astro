@@ -1,0 +1,120 @@
+---
+/**
+ * What «+» prepares: one of four kinds of test. The two that record start in the workshop, which asks
+ * there where and who; comparing two models has a page of its own here.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { LAB_TEST_UI, type TestKind } from '../../i18n/lab-probar';
+import type { LabSession } from '../../lib/lab-sessions';
+import Carta from '../piezas/Carta.astro';
+import { KIND_ICON, roomHref } from './probar-datos';
+import '../../styles/titulo-lectura.css';
+
+interface Props {
+  locale: SupportedLocale;
+  origin: string;
+  /** The newest test: what is chosen until another is. */
+  last: LabSession | undefined;
+  asked: string | null;
+}
+const { locale, origin, last, asked } = Astro.props;
+const w = LAB_TEST_UI[locale];
+const KINDS: readonly TestKind[] = ['platform', 'engine', 'archive', 'ai'];
+const chosen = KINDS.find((kind) => kind === asked) ?? last?.kind ?? 'platform';
+const start =
+  chosen === 'ai'
+    ? roomHref(locale, '?ver=comparar')
+    : `${origin}/${chosen === 'archive' ? 'qa-archivistica.html' : 'probar.html'}`;
+---
+
+<section class="elegir">
+  <a class="volver" href={roomHref(locale)} data-metric="lab-start-back">‹ {w.back}</a>
+  <h1>{w.which}</h1>
+  <ul>
+    {KINDS.map((kind) => (
+      <li data-chosen={kind === chosen ? '' : undefined}>
+        <Carta
+          locale={locale}
+          metric="lab-start"
+          item={{
+            id: kind,
+            name: w.kinds[kind],
+            href: roomHref(locale, `?ver=empezar&que=${kind}`),
+            kind: w.test,
+            icon: KIND_ICON[kind],
+            text: w.kindLines[kind],
+            bottom: [{ icono: kind === chosen ? 'check' : 'compass', etiqueta: w.which, valor: kind === chosen ? w.chosen : w.choose }],
+          }}
+        />
+      </li>
+    ))}
+  </ul>
+  {chosen !== 'ai' && (
+    <dl>
+      <dt>{w.where} · {w.who}</dt>
+      <dd>{w.inWorkshop}</dd>
+    </dl>
+  )}
+  <a
+    class="btn btn-primario"
+    href={start}
+    target={chosen === 'ai' ? undefined : '_blank'}
+    rel={chosen === 'ai' ? undefined : 'noopener'}
+    data-metric="lab-start-go"
+  >
+    {w.start}: {w.kinds[chosen]}
+    {chosen !== 'ai' && <span class="sr-solo"> ({w.newTab})</span>}
+  </a>
+</section>
+
+<style>
+  .elegir {
+    display: grid;
+    gap: var(--s4);
+    justify-items: center;
+    max-width: 68rem;
+    margin-inline: auto;
+    text-align: center;
+  }
+  .volver {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  h1 {
+    margin: 0;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--s4);
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    justify-self: center;
+    width: fit-content;
+    min-width: 0;
+    border-radius: 14px;
+  }
+  li[data-chosen] {
+    outline: 3px solid var(--enlace);
+    outline-offset: 4px;
+  }
+  dl {
+    margin: 0;
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd {
+    margin: 0;
+    color: var(--texto-2);
+  }
+  .btn {
+    min-height: 44px;
+  }
+</style>
