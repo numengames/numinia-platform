@@ -5,9 +5,8 @@
  */
 import type { Community } from '../../lib/communities';
 import type { HouseData } from '../../lib/house-data';
-import Card from '../chrome/Card.astro';
+import CasaCartaV1 from './CasaCartaV1.astro';
 import Icon from '../chrome/Icon.astro';
-import Cover from '../communities/Cover.astro';
 import CasaPage from './CasaPage.astro';
 
 interface Props {
@@ -30,6 +29,7 @@ const estantes = [
 ---
 
 <CasaPage
+  section="archive"
   community={community}
   eyebrow="Archivo"
   title="El archivo de la casa"
@@ -38,9 +38,12 @@ const estantes = [
   <div class="rejilla">
     {
       estantes.map((e) => (
-        <Card href={e.href} kind="Archivo" name={e.t} factIcon={e.icon} fact={e.f} text={e.d}>
-          <Cover slot="cover" id={`archivo-${e.t}`} name={e.t} />
-        </Card>
+        <CasaCartaV1
+          item={{ id: e.t, href: e.href, kind: 'Archivo', name: e.t, icon: e.icon, fact: e.f, text: e.d, chips: [], f: {} }}
+          lista="archivo"
+          dato="Qué hay"
+          cosas="estantes"
+        />
       ))
     }
   </div>

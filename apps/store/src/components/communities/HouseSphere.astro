@@ -318,8 +318,8 @@ const short = (name: string): string => name.split(' · ')[0] ?? name;
       0 0 0 3px color-mix(in srgb, var(--verdemar) 22%, transparent),
       0 0 12px color-mix(in srgb, var(--verdemar) 55%, transparent);
     transition:
-      transform 120ms var(--ciclo),
-      opacity 120ms var(--ciclo);
+      transform var(--tx-micro-color, 120ms) var(--ciclo),
+      opacity var(--tx-micro-color, 120ms) var(--ciclo);
   }
   .punto-com a:hover .bola,
   .punto-com a:focus-visible .bola {

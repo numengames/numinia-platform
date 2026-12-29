@@ -57,6 +57,22 @@
   letter-spacing: 0.02em;
   color: #eef2f6;
 }
+/* After 8 s: the way back, at the foot of the screen (out of the column, so nothing moves). */
+.mundo-carga .mc-aviso {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  margin: 0;
+  padding: 0 24px;
+  text-align: center;
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+  color: #eef2f6;
+  opacity: 0.9;
+  pointer-events: none;
+}
 /* The three running dots: a steps animation; under reduced motion they stand still as «…». */
 .mundo-carga .mc-puntos::after {
   content: '…';

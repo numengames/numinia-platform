@@ -53,6 +53,11 @@ export type MenuIcon =
   | 'paw-print'
   | 'car';
 
+/** The city's pages other screens link to. */
+export const CODEX_PATH = '/lap/codex/';
+export const ADVENTURE_PATH = '/lap/seasons/';
+export const HOW_IT_WORKS_PATH = '/how-it-works/';
+
 /** The house's community: the team behind the city, and the Oracle's rooms. */
 export const HOUSE_ID = 'numen-games';
 

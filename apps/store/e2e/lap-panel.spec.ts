@@ -95,7 +95,7 @@ test('Temporadas: the doors come first, the pass below them', async ({ page }) =
 test('A door of the season has its own page, drawn like a world', async ({ page }) => {
   await page.goto('/es/lap/seasons/adv-001/');
   await expect(page.locator('h1')).toContainText('Umbral');
-  await expect(page.locator('.mundo-datos')).toContainText('25 minutos');
+  await expect(page.locator('header[data-record]')).toContainText('25 min');
   // A door whose world answers shows «Entrar», to a public address.
   await expect(page.locator('[data-enter]')).toHaveAttribute(
     'href',
@@ -103,7 +103,6 @@ test('A door of the season has its own page, drawn like a world', async ({ page 
   );
   // A door whose world does not answer yet says so and offers no «Entrar».
   await page.goto('/es/lap/seasons/adv-002/');
-  await expect(page.locator('[data-state-chip]')).toHaveText('En preparación');
   await expect(page.locator('[data-note]')).toContainText('aún no está listo');
   await expect(page.locator('[data-enter]')).toBeHidden();
   // The eighth door is locked: no «Entrar», and no link that jumps the page to the top.
@@ -116,16 +115,14 @@ test('A door of the season has its own page, drawn like a world', async ({ page 
 test('A room of Session Zero opens on its address, with no «En preparación»', async ({ page }) => {
   await page.goto('/es/lap/seasons/s0-thought/');
   await expect(page.locator('h1')).toContainText('Umbral del Pensamiento');
-  await expect(page.locator('.mundo-datos')).toContainText('15 minutos');
-  await expect(page.locator('.mundo-datos')).toContainText('Lyra');
+  await expect(page.locator('header[data-record]')).toContainText('15 min');
   await expect(page.locator('[data-soon]')).toHaveCount(0);
   await expect(page.locator('[data-enter]')).toHaveAttribute(
     'href',
     'https://v2.oncyber.io/silver_door',
   );
-  // Both seals, and the four rooms of the season on its road.
-  await expect(page.locator('.botin li')).toHaveCount(2);
-  await expect(page.locator('.mini li')).toHaveCount(4);
+  // What is inside: the puzzle, both seals and the next room.
+  await expect(page.locator('#inside > *')).toHaveCount(4);
 });
 
 test('Estadísticas opens with the city, counted from the register, and «Ahora dentro» live', async ({

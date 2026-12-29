@@ -6,10 +6,9 @@
  */
 import type { Community } from '../../lib/communities';
 import { txt, type HouseData } from '../../lib/house-data';
-import Card from '../chrome/Card.astro';
+import CasaCartaV1 from './CasaCartaV1.astro';
 import { piezasDe } from './casa-hardware';
 import Icon from '../chrome/Icon.astro';
-import Cover from '../communities/Cover.astro';
 import '../../styles/casa.css';
 
 interface Props {
@@ -65,9 +64,12 @@ const salas = [
   <div class="rejilla">
     {
       salas.map((s) => (
-        <Card href={s.href} kind="Sala de la casa" name={s.t} factIcon={s.icon} fact={s.f} text={s.d}>
-          <Cover slot="cover" id={`sala-${s.t}`} name={s.t} />
-        </Card>
+        <CasaCartaV1
+          item={{ id: s.t, href: s.href, kind: 'Sala de la casa', name: s.t, icon: s.icon, fact: s.f, text: s.d, chips: [], f: {} }}
+          lista="salas"
+          dato="Qué hay"
+          cosas="salas"
+        />
       ))
     }
   </div>

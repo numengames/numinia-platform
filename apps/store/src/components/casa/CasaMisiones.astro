@@ -29,9 +29,10 @@ const ocre: Tono = 'ocre';
 const items: CasaItem[] = misiones.map((m) => {
   const estado = ESTADO_MISION[txt(m, 'est')] ?? { label: txt(m, 'est'), tono: 'pino' as const };
   const hecha = m['est'] === 'done';
+  const id = txt(m, 'id');
   return {
-    id: txt(m, 'id'),
-    kind: `${txt(m, 'id')} · ${txt(m, 'area')}`,
+    id,
+    kind: `${id} · ${txt(m, 'area')}`,
     name: `${txt(m, 'tipo')} ${txt(m, 't')}`.trim(),
     icon: 'clipboard-text' as const,
     fact: [txt(m, 'gremio'), txt(m, 'esf')].filter(Boolean).join(' · '),
@@ -70,6 +71,8 @@ const grupos = [
 ---
 
 <CasaPage
+  section="archive"
+  phrase="Consulta lo que la casa se ha propuesto hacer."
   community={community}
   eyebrow="Archivo · Misiones"
   title="Misiones"

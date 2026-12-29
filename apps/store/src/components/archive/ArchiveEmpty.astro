@@ -6,7 +6,9 @@
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { COMMUNITY_ARCHIVE_UI } from '../../i18n/community-archive';
+import { communityRoom } from '../../lib/community-room';
 import type { Community } from '../../lib/communities';
+import CommunitySectionHeader from '../communities/CommunitySectionHeader.astro';
 import '../../styles/communities.css';
 import '../../styles/casa.css';
 import '../../styles/archive.css';
@@ -16,19 +18,21 @@ interface Props {
 }
 
 const { community } = Astro.props;
-const ui = COMMUNITY_ARCHIVE_UI.es.room;
+const { locale, home } = communityRoom(Astro.url.pathname, community.id);
+const ui = COMMUNITY_ARCHIVE_UI[locale].room;
 ---
 
-<BaseLayout locale="es" title={`${ui.emptyTitle} · ${community.name} — Numinia`} description={ui.emptyText}>
+<BaseLayout locale={locale} title={`${ui.emptyTitle} · ${community.name} — Numinia`} description={ui.emptyText}>
+  <CommunitySectionHeader locale={locale} community={community} current="archive" title={ui.emptyTitle} />
   <div class="columna casa">
     <div class="casa-cabeza">
-      <h1 class="display-m">{ui.emptyTitle}</h1>
+      <h2 class="display-m">{ui.emptyTitle}</h2>
       <p class="desc">{ui.emptyText}</p>
     </div>
     <p class="casa-volver">
       <a
         class="btn btn-fantasma"
-        href={`/es/communities/${community.id}/`}
+        href={home}
         data-metric="archive-empty-back">{ui.backToCover}</a>
     </p>
   </div>

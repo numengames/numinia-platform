@@ -1,0 +1,67 @@
+---
+/**
+ * The head of a community's rooms: the shared SectionHeader dressed with the community's own menu
+ * (`placeOf`: the same lines, links and order as the left menu), one phrase per section
+ * (i18n/community-section-header.ts) and the community's own sphere, whose press goes to its cover.
+ * No bar: the page's own list keeps its search. The page's name is the head's screen-reader h1.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { COMMUNITY_SECTION_HEADER_UI, isCommunitySectionId } from '../../i18n/community-section-header';
+import { localeHref } from '../../lib/app-nav';
+import { placeOf } from '../../lib/place-menu';
+import SectionHeader, { type HeaderSection } from '../chrome/SectionHeader.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  community: {
+    readonly id: string;
+    readonly name: string;
+    readonly image?: { readonly src: string } | undefined;
+  };
+  /** The exact `section.id` of the community's menu this page is. */
+  current: string;
+  /** The page's name, for the screen reader (an h1 only they read). */
+  title: string;
+  /** Another phrase than the section's own (at most 11 words). */
+  phrase?: string | undefined;
+}
+
+const { locale, community, current, title, phrase } = Astro.props;
+const words = COMMUNITY_SECTION_HEADER_UI[locale];
+const cover = `/communities/${community.id}/`;
+// What anyone sees of the menu: the lines of whoever runs the community stay out.
+const sections: HeaderSection[] = placeOf(locale, cover)
+  .items.filter((item) => item.group === 'main' && item.runs !== true && isCommunitySectionId(item.id))
+  .map((item) => ({
+    id: item.id,
+    name: item.label,
+    href: localeHref(locale, item.path),
+    icon: item.icon as HeaderSection['icon'],
+  }));
+if (!sections.some((section) => section.id === current)) {
+  throw new Error(`CommunitySectionHeader: «${current}» is not a section of the community's menu`);
+}
+const text = phrase ?? (isCommunitySectionId(current) ? words.phrases[current] : '');
+---
+
+<SectionHeader
+  locale={locale}
+  sections={sections}
+  current={current}
+  title={title}
+  phrase={text}
+  items={[
+    {
+      id: community.id,
+      name: community.name,
+      href: localeHref(locale, cover),
+      // A flat logo goes black on the ball: its picture, else the scene drawn from its id.
+      image: community.image ? { src: community.image.src, alt: '' } : undefined,
+      seed: community.id,
+    },
+  ]}
+  orbLabel={words.orbLabel}
+  orbOpen={words.orbOpen}
+  metric={`community-${current}`}
+  uid={`com-${current}`}
+/>

@@ -9,6 +9,7 @@ import type { Community } from '../../lib/communities';
 import { txt, writableHome, type HouseData, type HouseRow } from '../../lib/house-data';
 import { familia, familiaDe } from '../../lib/inventario';
 import { relacionDe, type Pieza } from './casa-hardware';
+import { inventoryVisual } from './inventario-visual';
 import { llaveDeFila, llavesDe } from './casa-llaves';
 import { elementoDeFila, elementosDe } from './casa-software';
 import CasaCuidados from './CasaCuidados.astro';
@@ -22,6 +23,7 @@ interface Props {
 }
 
 const { community, house, pieza } = Astro.props;
+const { image, summary, type } = inventoryVisual(pieza);
 const r = pieza.row;
 const base = `/es/communities/${community.id}`;
 const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
@@ -64,6 +66,7 @@ const ficha: readonly Linea[] = (
     : pieza.clase === 'aparato'
       ? [
           ['Familia', fam.label],
+          ['Tipo', type],
           ['Zona', txt(r, 'zona')],
           ['Marca y modelo', txt(r, 'modelo')],
           ['Para qué sirve', txt(r, 'papel')],
@@ -78,7 +81,8 @@ const ficha: readonly Linea[] = (
 ) as Linea[];
 const estado = txt(r, 'estado') || txt(pieza.inventario ?? {}, 'estado');
 
-const papel = pieza.clase === 'maquina' ? txt(r, 'rol') : pieza.clase === 'aparato' ? txt(r, 'modelo') : txt(r, 'para');
+const papel = pieza.clase === 'maquina' ? txt(r, 'rol') : pieza.clase === 'aparato'
+  ? [txt(r, 'modelo'), txt(r, 'papel') || summary].filter(Boolean).join(' · ') : txt(r, 'para');
 const panel = txt(r, 'url');
 const color = txt(r, 'color');
 const kind = { maquina: `${fam.label} · máquina con nombre`, aparato: fam.label, compra: 'Por comprar' }[pieza.clase];
@@ -167,6 +171,8 @@ const grupos: DetalleGrupo[] = [
   grupos={grupos}
   solo={pieza.clase === 'aparato' ? '' : 'Nada más de la comunidad la nombra todavía: ni servicios, ni misiones, ni llaves.'}
 >
+  <img slot="portrait" class="inventory-image" src={image.src} alt={image.alt} width="392" height="206" />
+  {pieza.clase !== 'compra' && <a class="btn btn-primario" data-metric="inventory-care" href="#cuidados">Ver cuidados</a>}
   {
     pieza.clase !== 'compra' && (
       <CasaCuidados
@@ -180,3 +186,29 @@ const grupos: DetalleGrupo[] = [
     )
   }
 </CasaDetalle>
+
+<style>
+  .inventory-image { display: block; max-width: 100%; height: auto; border-radius: 8px; }
+  :global(.ficha:has(.inventory-image) #cuidados) { scroll-margin-block-start: 5rem; }
+</style>
+
+<script>
+  const sheet = document.querySelector('.inventory-image')?.closest('.ficha');
+  const care = sheet?.querySelector<HTMLAnchorElement>('[data-metric="inventory-care"]');
+  if (care) {
+    sheet?.querySelector('.ficha-actions')?.prepend(care);
+    const section = document.getElementById('cuidados');
+    if (section) {
+      section.tabIndex = -1;
+      care.addEventListener('click', () => section.focus({ preventScroll: true }));
+    }
+  }
+  const back = sheet?.querySelector<HTMLAnchorElement>('.ficha-crumbs a[href]');
+  if (back && document.referrer) {
+    const source = new URL(document.referrer);
+    if (source.origin === location.origin && source.pathname === back.pathname) {
+      back.search = source.search;
+      back.hash = `pieza-${location.pathname.split('/').at(-2)}`;
+    }
+  }
+</script>
