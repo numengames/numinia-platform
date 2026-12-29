@@ -25,6 +25,7 @@ import {
   renameWorld,
   WORLD_DOOR_ATTRIBUTE,
   worldApiUrl,
+  worldCardHref,
   worldDoorClick,
   worldHref,
   worldPageStatus,
@@ -52,6 +53,18 @@ describe('addresses', () => {
     for (const locale of ['en', 'es', 'ja', 'ko', 'pt-br'] as const) {
       expect(worldHref(locale, 'agora-plaza')).toBe(localeHref(locale, '/mundos/agora-plaza/'));
     }
+  });
+
+  it('sends a card the fleet does not know to where the register says it is served', () => {
+    const url = 'https://threshold-of-thought.numinia.com/';
+    expect(worldCardHref('es', { id: 'threshold-of-thought', state: null, url })).toBe(url);
+    expect(worldCardHref('es', { id: 'threshold-of-thought', state: 'on', url })).toBe(
+      '/es/mundos/threshold-of-thought/',
+    );
+    expect(worldCardHref('en', { id: 'x', state: null, url: null })).toBe('/mundos/x/');
+    expect(worldCardHref('en', { id: 'x', state: null, url: 'javascript:alert(1)' })).toBe(
+      '/mundos/x/',
+    );
   });
 
   it('accepts the fleet’s ids and nothing that could climb out of the path', () => {

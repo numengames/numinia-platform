@@ -402,7 +402,7 @@ const shelves = communityShelves(COMMUNITIES, items.length);
     color: var(--texto-2);
   }
   [data-bazaar] .busca:focus-within {
-    outline: 2px solid #018ea1;
+    outline: 2px solid var(--turquesa);
     outline-offset: 2px;
   }
   [data-bazaar] .busca input {
@@ -746,6 +746,9 @@ const shelves = communityShelves(COMMUNITIES, items.length);
      sheet's close and actions, the queue's remove and its zip. */
   @media (max-width: 40rem) {
     [data-bazaar] .clases .filtro,
+    [data-bazaar] .filtro,
+    [data-bazaar] .filtro.sub,
+    .estante,
     [data-bazaar] button.chip,
     [data-bazaar] .orden select,
     [data-bazaar] .acciones .btn,

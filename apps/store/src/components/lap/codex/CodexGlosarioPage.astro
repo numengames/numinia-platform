@@ -34,7 +34,7 @@ const entries = parseGlossary(loadCodexDoc('glosario', lang));
   capActual={t.name}
 >
   <section class="hoja" aria-label={t.name}>
-    <p class="etq">{t.heading}</p>
+    <h1 class="etq">{t.heading}</h1>
     <dl class="glosario">
       {
         entries.map((entry) => (

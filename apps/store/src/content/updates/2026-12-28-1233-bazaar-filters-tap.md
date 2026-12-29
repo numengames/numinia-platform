@@ -1,0 +1,1 @@
+- FIX — Bazaar filter rows and shelf links are 44px tall on phones, easier to tap.

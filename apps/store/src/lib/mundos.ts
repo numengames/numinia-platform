@@ -75,6 +75,20 @@ export function worldHref(locale: SupportedLocale, worldId: string): string {
   return locale === 'en' ? path : `/${locale}${path}`;
 }
 
+/**
+ * Where a world's card leads. A world the fleet lists has a page of its own; one the
+ * register only names (no state: the fleet does not know it) has none, so its card goes
+ * to where the register says the world is served rather than to a page that is a 404.
+ */
+export function worldCardHref(
+  locale: SupportedLocale,
+  card: { readonly id: string; readonly state: unknown; readonly url: string | null },
+): string {
+  return card.state === null && card.url !== null && isWorldAddress(card.url)
+    ? card.url
+    : worldHref(locale, card.id);
+}
+
 /** The singular or the plural form of a count, in the language's own two. */
 export function counted(forms: Counted, n: number): string {
   return n === 1 ? forms.one : forms.other;

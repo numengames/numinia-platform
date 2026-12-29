@@ -447,6 +447,11 @@
   color: var(--estructura);
   margin-bottom: 24px;
 }
+/* The glossary's label is its page title (the one h1): keep the label look. */
+.codex h1.etq {
+  margin-top: 1rem;
+  font-weight: 400;
+}
 
 /* Índice */
 .codex .toc {
@@ -569,6 +574,7 @@
   color: var(--estructura);
   text-transform: uppercase;
 }
+.codex .cap-abre h1,
 .codex .cap-abre h2 {
   font-family: var(--sc);
   font-weight: 500;

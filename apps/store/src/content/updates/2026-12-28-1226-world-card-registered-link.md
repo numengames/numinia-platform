@@ -1,0 +1,1 @@
+- FIX — A world card for a world the fleet does not list now opens where the register says it is served, not a missing page.

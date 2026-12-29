@@ -726,7 +726,7 @@ export const ARCHIVE_MESSAGES: Readonly<Record<SupportedLocale, ArchiveMessages>
     category: 'Categoría',
     format: 'Formato',
     license: 'Licencia',
-    worldFileNote: 'Archivo de mundo para Hyperfy. Descárgalo para usarlo en tu espacio.',
+    worldFileNote: 'Archivo de mundo para Hyperfy. Descárgalo para usarlo en tu espacio 3D.',
     summaTitle: 'Ficha en el Summa',
     summaIntro:
       'Este bien tiene una ficha en el archivo de Numinia: qué es, su historia, cada forma con su licencia y su titular, y dónde están sus bytes con su huella.',

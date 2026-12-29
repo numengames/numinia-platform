@@ -87,6 +87,11 @@ const { locale, basePath, label } = Astro.props;
     font-size: 0.875rem;
     text-decoration: none;
   }
+  @media (pointer: coarse) {
+    li a {
+      min-height: 44px;
+    }
+  }
   li a:hover,
   li a:focus-visible {
     color: var(--enlace);

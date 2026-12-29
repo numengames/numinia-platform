@@ -1,0 +1,1 @@
+- FIX — The Bazaar search box focus ring now follows the theme colour, so it keeps its contrast on the light theme.

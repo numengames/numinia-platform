@@ -1,0 +1,1 @@
+- FIX — The Seasons page now has a single main heading for screen readers (the season on screen); nothing changes visually.
