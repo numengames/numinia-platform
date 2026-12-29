@@ -10,8 +10,9 @@
  *     the very first pass (the real contrast gate);
  *  2. with motion, once the entrance is over (1.1 s) axe finds zero too, in
  *     both modes and at phone and desktop width;
- *  3. whatever axe reports during the entrance sits only on elements that
- *     still carry a running `entrada` animation.
+ *  3. whatever axe reports during the entrance sits only on elements that an
+ *     animation brought in. The starts are written down as they happen: on a
+ *     slow machine an entrance can end between axe's measure and our question.
  */
 
 import AxeBuilder from '@axe-core/playwright';
@@ -44,12 +45,22 @@ for (const mode of MODES) {
           page,
         }) => {
           await page.emulateMedia({ reducedMotion: 'no-preference' });
+          await page.addInitScript(() => {
+            document.addEventListener(
+              'animationstart',
+              ({ target }) => {
+                if (target instanceof Element) target.setAttribute('data-e2e-entered', '');
+              },
+              true,
+            );
+          });
           await page.goto(path, { waitUntil: 'domcontentloaded' });
           const early = await contrast(page);
           for (const target of early) {
             const animating = await page.evaluate((sel) => {
               const el = document.querySelector(sel);
               if (!el) return true; // already gone from the DOM: nothing to blame
+              if (el.closest('[data-e2e-entered]')) return true;
               return document
                 .getAnimations()
                 .some(
@@ -60,7 +71,7 @@ for (const mode of MODES) {
                     a.effect.target.contains(el),
                 );
             }, target);
-            expect(animating, `${target} fails contrast without an entrance running`).toBe(true);
+            expect(animating, `${target} fails contrast with no entrance to blame`).toBe(true);
           }
           await page.waitForTimeout(1100);
           expect(await contrast(page)).toEqual([]);
