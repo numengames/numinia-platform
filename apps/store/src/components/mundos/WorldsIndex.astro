@@ -2,13 +2,11 @@
 /**
  * «Mundos» (/mundos/ in five locales, v3 cut C): every public world the
  * site knows — the fleet's worlds the house has placed in a community —
- * with the one world card (WorldCard.astro), a search box and one filter: Todos,
- * Con gente ahora, De la ciudad, De comunidades — each only when some world
- * answers to it. Rendered on demand like a world's own page (/mundos/<id>/):
+ * with filters for presence and ownership. Rendered on demand like a world's own page (/mundos/<id>/):
  * the fleet is read now, not at build.
  *
- * One screen, all of them or only yours (2026-12-02): the bar's «Todos |
- * Tuyos» leads to this same component under your own menu (/mis-mundos/,
+ * One screen, all of them or only yours: the bar's scope switch leads
+ * to this same component under your own menu (/mis-mundos/,
  * `mine`): the worlds of the communities you belong to, asked of the till
  * with the session's wallet, never cached. On the city's side the script
  * marks yours («Tuyo») and puts them first.
@@ -28,7 +26,6 @@ import { myWorlds } from '../../lib/my-worlds';
 import { desk } from '../../pages/api/mundos/_fleet';
 import Icon from '../chrome/Icon.astro';
 import ListShell from '../chrome/ListShell.astro';
-import OwnSwitch from '../chrome/OwnSwitch.astro';
 import { discoverWords } from '../../i18n/discover';
 import { worldHref } from '../../lib/mundos';
 import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
@@ -46,7 +43,6 @@ const { locale, mine = false } = Astro.props;
 const you = YOU_UI[locale].own;
 const my = MY_WORLDS_UI[locale];
 const a = AHORA_UI[locale];
-const prefix = locale === 'en' ? '' : `/${locale}`;
 const index = await loadWorldIndex();
 
 /** Your own side: signed out, the till not there, or the worlds of your communities. */
@@ -106,16 +102,17 @@ const discover: DiscoverItem[] = drawn.map(({ card }) => ({
     )
   }
 
-  <WorldsList locale={locale} cards={cards} title={title} metric="worlds" bar={cards.length > 0 || own === 'ok'} marks={mine ? 'mine' : 'all'}>
-    <OwnSwitch
-      slot="own"
-      label={you.switchLabel}
-      all={{ href: localeHref(locale, '/mundos/'), text: you.allWorlds }}
-      mine={{ href: localeHref(locale, MY_WORLDS_PATH), text: you.mineWorlds }}
-      current={mine ? 'mine' : 'all'}
-      metric="worlds-own"
-      always={mine}
-    />
+  <WorldsList
+    locale={locale} cards={cards} title={title} metric="worlds"
+    bar={cards.length > 0 || own === 'ok'} marks={mine ? 'mine' : 'all'}
+    own={{
+      label: you.switchLabel,
+      words: { all: you.allWorlds, mine: you.mineWorlds },
+      all: localeHref(locale, '/mundos/'),
+      mine: localeHref(locale, MY_WORLDS_PATH),
+      current: mine ? 'mine' : 'all',
+    }}
+  >
     {
       own === 'out' ? null : own === 'unavailable' ? (
         <p class="vacio" data-my-worlds="unavailable">

@@ -32,6 +32,7 @@ import {
 import Icon from '../chrome/Icon.astro';
 import Cover from './Cover.astro';
 import RsvpAction from './RsvpAction.astro';
+import RsvpNote from './RsvpNote.astro';
 import { AGENDA_UI } from '../../i18n/agenda';
 import { signInHref } from '../../lib/app-nav';
 
@@ -186,7 +187,7 @@ const laterParts = a.laterInCity.split('{x}');
                       data-metric="home-featured-calendar"
                     >
                       <Icon name="calendar-plus" size={18} />
-                      {agenda.addToCalendar}
+                      {agenda.onlyThisInCalendar}
                     </a>
                     <a
                       class="btn btn-fantasma"
@@ -206,6 +207,7 @@ const laterParts = a.laterInCity.split('{x}');
                   </a>
                 )}
               </div>
+              {ritual && <RsvpNote locale={locale} />}
             </div>
           </article>
         ))}

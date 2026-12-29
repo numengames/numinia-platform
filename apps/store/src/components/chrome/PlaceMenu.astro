@@ -11,6 +11,7 @@
 import type { SupportedLocale } from '@numinia/domain';
 import { APP_SHELL_UI } from '../../i18n/app-shell';
 import { CHROME_MESSAGES } from '../../i18n/messages';
+import { HOW_IT_WORKS } from '../../i18n/how-it-works';
 import { HOW_PATH, NOTIFICATIONS_PATH, SEARCH_PATH, localeHref, signInHref, signOutHref } from '../../lib/app-nav';
 import { communityAccountId } from '../../lib/communities';
 import { communityOfAccount } from '../../lib/community-accounts';
@@ -33,6 +34,7 @@ const { locale, basePath, view } = Astro.props;
 const ui = APP_SHELL_UI[locale];
 const t = CHROME_MESSAGES[locale];
 const w = placeWords(locale);
+const communityDoor = HOW_IT_WORKS[locale];
 const community = REGISTER.find((entry) => entry.id === view.community) ?? null;
 const name = placeName(locale, view, community?.name ?? null);
 const sub =
@@ -163,7 +165,9 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
                     data-metric={`menu-${view.kind}-${entry.id}`}
                   >
                     <Icon name={entry.icon} size={20} />
-                    <span class="rail-t">{entry.label}</span>
+                    {view.kind === 'create' && entry.id === 'community' ? (
+                      <span class="rail-t" data-oracle-copy={communityDoor.createCommunity}>{communityDoor.openTitle}</span>
+                    ) : <span class="rail-t">{entry.label}</span>}
                   </a>
                 </li>
               ))}

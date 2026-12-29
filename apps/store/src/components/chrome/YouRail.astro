@@ -37,6 +37,7 @@ import { AGORA_PLAZA, RANK_DEFINITIONS, type SupportedLocale } from '@numinia/do
 import { CHROME_MESSAGES } from '../../i18n/messages';
 import { APP_SHELL_UI } from '../../i18n/app-shell';
 import { COMMUNITIES_UI } from '../../i18n/communities';
+import { HOW_IT_WORKS } from '../../i18n/how-it-works';
 import { sedeDomain, worldOf } from '../../lib/communities';
 import {
   CREATE_ITEMS,
@@ -61,6 +62,7 @@ const { locale, basePath } = Astro.props;
 const t = CHROME_MESSAGES[locale];
 const ui = APP_SHELL_UI[locale];
 const words = COMMUNITIES_UI[locale];
+const communityDoor = HOW_IT_WORKS[locale];
 const ranks = RANK_DEFINITIONS.map((rank) => ({ id: rank.id, name: rank.name[locale] }));
 // The same homes CityRail's «Ahora en la ciudad» counts, so the same worlds
 // may open a direct door here too (lib/live-now.ts reads the live count).
@@ -119,7 +121,9 @@ const homes = COMMUNITIES.flatMap((community) => {
           data-metric={`you-create-${item.id}`}
         >
           <Icon name={item.icon} size={20} use />
-          {ui.createItems[item.id].title}
+          {item.id === 'community' ? (
+            <span data-oracle-copy={communityDoor.createCommunity}>{communityDoor.openTitle}</span>
+          ) : ui.createItems[item.id].title}
         </a>
       ))
     }
@@ -235,11 +239,16 @@ const homes = COMMUNITIES.flatMap((community) => {
     all('[data-session-ranks]').forEach((element) => {
       element.hidden = !(element.dataset['sessionRanks'] ?? '').split(' ').includes(rank);
     });
-    // A door that leads an Oracle elsewhere (Crear → Una comunidad opens the house's form, not «Escríbenos»).
+    // Keep what each door says in step with where it leads.
     all('a[data-oracle-href]').forEach((link) => {
       const anchor = link as HTMLAnchorElement;
       anchor.dataset['baseHref'] ??= anchor.getAttribute('href') ?? '';
-      anchor.href = rank === 'oracle' ? (anchor.dataset['oracleHref'] ?? '') : anchor.dataset['baseHref'];
+      const oracle = rank === 'oracle';
+      anchor.href = oracle ? (anchor.dataset['oracleHref'] ?? '') : anchor.dataset['baseHref'];
+      anchor.querySelectorAll<HTMLElement>('[data-oracle-copy]').forEach((copy) => {
+        copy.dataset['baseCopy'] ??= copy.textContent;
+        copy.textContent = oracle ? (copy.dataset['oracleCopy'] ?? '') : copy.dataset['baseCopy'];
+      });
     });
     all('[data-rank-name]').forEach((element) => {
       element.hidden = element.dataset['rankName'] !== rank;

@@ -1,0 +1,1 @@
+- UPD — In Spanish, «Updates» is now «Novedades» in the page title, the tab and the three-pillars note, and «Live» is «Ahora», the word the menu already used. Routes and the other languages are untouched.

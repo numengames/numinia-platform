@@ -25,9 +25,14 @@ export interface EncuentrosMessages {
   readonly empty: string;
   /** Under the list: each community has its own feed. */
   readonly note: string;
-  /** The on-demand feed beside the static one: files and the encounters published from the city. */
-  readonly subscribeLive: string;
-  readonly subscribeLiveTitle: string;
+  /** The main way in: the live feed, the register's gatherings and the city's, each once. */
+  readonly subscribeAll: string;
+  readonly subscribeAllTitle: string;
+  /** The fold that explains the single feeds. */
+  readonly subscribeOptions: string;
+  readonly subscribeRegister: string;
+  readonly subscribeRegisterNote: string;
+  readonly subscribeCommunityNote: string;
 }
 
 const ES: EncuentrosMessages = {
@@ -43,9 +48,15 @@ const ES: EncuentrosMessages = {
   noneFound: 'Ningún encuentro con esa búsqueda.',
   empty: 'No hay encuentros anunciados por ahora.',
   note: 'Los encuentros con hora se guardan en UTC. Los de día entero se ven igual en todo el mundo. Cada comunidad tiene también el suyo, para suscribirse desde su página.',
-  subscribeLive: 'Con los publicados desde la ciudad',
-  subscribeLiveTitle:
-    'Calendario en vivo: los encuentros del registro y los publicados desde la ciudad.',
+  subscribeAll: 'Suscribirte a todos los encuentros',
+  subscribeAllTitle:
+    'Un solo calendario con todos los encuentros abiertos: los del registro y los publicados desde la ciudad, cada uno una vez.',
+  subscribeOptions: 'Otras formas de suscribirte',
+  subscribeRegister: 'Calendario del registro',
+  subscribeRegisterNote:
+    'Solo los del registro, escrito al construir la web: no trae los publicados desde la ciudad después. Es el enlace de siempre y sigue funcionando.',
+  subscribeCommunityNote:
+    'Si solo quieres seguir una comunidad, cada una tiene el suyo en su página.',
 };
 
 const EN: EncuentrosMessages = {
@@ -61,9 +72,14 @@ const EN: EncuentrosMessages = {
   noneFound: 'No encounter matches that search.',
   empty: 'No gatherings announced for now.',
   note: 'Timed gatherings are kept in UTC. Whole-day ones look the same everywhere. Each community also has its own, to subscribe to from its page.',
-  subscribeLive: 'With the ones published from the city',
-  subscribeLiveTitle:
-    "Live calendar: the register's gatherings and the ones published from the city.",
+  subscribeAll: 'Subscribe to all encounters',
+  subscribeAllTitle:
+    "One calendar with every open encounter: the register's and the ones published from the city, each once.",
+  subscribeOptions: 'Other ways to subscribe',
+  subscribeRegister: 'Register calendar',
+  subscribeRegisterNote:
+    "Only the register's, written when the site is built: it misses the ones published from the city afterwards. It is the usual link and still works.",
+  subscribeCommunityNote: 'To follow just one community, each has its own on its page.',
 };
 
 const JA: EncuentrosMessages = {
@@ -79,8 +95,14 @@ const JA: EncuentrosMessages = {
   noneFound: '該当する集まりはありません。',
   empty: '今のところ告知された集まりはありません。',
   note: '時刻のある集まりは UTC で保存されます。終日の集まりはどこでも同じ日に見えます。各コミュニティにも独自のカレンダーがあり、そのページから購読できます。',
-  subscribeLive: '都市から公開された集まりも含めて',
-  subscribeLiveTitle: 'ライブカレンダー: 登録簿の集まりと、都市から公開された集まり。',
+  subscribeAll: 'すべての集まりを購読',
+  subscribeAllTitle:
+    '開かれたすべての集まりを1つのカレンダーに: 登録簿のものと都市から公開されたもの、重複なし。',
+  subscribeOptions: 'ほかの購読方法',
+  subscribeRegister: '登録簿のカレンダー',
+  subscribeRegisterNote:
+    '登録簿の集まりのみ。サイトのビルド時に書き出されるため、その後に都市から公開された集まりは含まれません。従来のリンクで、そのまま使えます。',
+  subscribeCommunityNote: '1つのコミュニティだけ追うなら、各ページに専用のカレンダーがあります。',
 };
 
 const KO: EncuentrosMessages = {
@@ -96,8 +118,14 @@ const KO: EncuentrosMessages = {
   noneFound: '해당하는 모임이 없습니다.',
   empty: '지금은 공지된 모임이 없습니다.',
   note: '시간이 있는 모임은 UTC로 저장됩니다. 종일 모임은 어디서나 같은 날로 보입니다. 각 커뮤니티에도 자체 달력이 있어 그 페이지에서 구독할 수 있습니다.',
-  subscribeLive: '도시에서 공개한 모임 포함',
-  subscribeLiveTitle: '실시간 달력: 등록부의 모임과 도시에서 공개한 모임.',
+  subscribeAll: '모든 모임 구독',
+  subscribeAllTitle:
+    '열린 모든 모임을 하나의 달력으로: 등록부의 모임과 도시에서 공개한 모임을 중복 없이.',
+  subscribeOptions: '다른 구독 방법',
+  subscribeRegister: '등록부 달력',
+  subscribeRegisterNote:
+    '등록부의 모임만 담으며 사이트를 빌드할 때 작성됩니다. 이후 도시에서 공개한 모임은 빠집니다. 기존 링크이며 계속 작동합니다.',
+  subscribeCommunityNote: '한 커뮤니티만 따르려면 각 페이지에 자체 달력이 있습니다.',
 };
 
 const PT_BR: EncuentrosMessages = {
@@ -113,8 +141,14 @@ const PT_BR: EncuentrosMessages = {
   noneFound: 'Nenhum encontro com essa busca.',
   empty: 'Nenhum encontro anunciado por enquanto.',
   note: 'Encontros com horário são guardados em UTC. Os de dia inteiro aparecem iguais no mundo todo. Cada comunidade também tem o seu, para assinar na página dela.',
-  subscribeLive: 'Com os publicados pela cidade',
-  subscribeLiveTitle: 'Calendário ao vivo: os encontros do registro e os publicados pela cidade.',
+  subscribeAll: 'Assinar todos os encontros',
+  subscribeAllTitle:
+    'Um só calendário com todos os encontros abertos: os do registro e os publicados pela cidade, cada um uma vez.',
+  subscribeOptions: 'Outras formas de assinar',
+  subscribeRegister: 'Calendário do registro',
+  subscribeRegisterNote:
+    'Só os do registro, escrito quando o site é construído: não traz os publicados pela cidade depois. É o link de sempre e continua funcionando.',
+  subscribeCommunityNote: 'Para seguir só uma comunidade, cada uma tem o seu na página dela.',
 };
 
 export const ENCUENTROS_UI: Readonly<Record<SupportedLocale, EncuentrosMessages>> = {

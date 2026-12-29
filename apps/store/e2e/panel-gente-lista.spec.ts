@@ -129,20 +129,18 @@ async function signedIn(
 
 const people = (page: Page) => page.locator('[data-person]');
 const card = (page: Page, wallet: string) => page.locator(`[data-person="${wallet}"]`);
-const bar = (page: Page) => page.locator('[data-list-bar]');
+const bar = (page: Page) => page.locator('[data-list-toolbar="gente"]');
 
 async function open(page: Page, path = '/es/panel/gente/'): Promise<void> {
   await page.goto(`${path}?org=${GAMES.id}`);
   await expect(page.locator('[data-org-panel]')).toHaveAttribute('data-state', 'ready');
 }
 
-async function narrowTo(page: Page, filter: string): Promise<void> {
-  // The folded filter stays open after a pick (a press outside closes it): open it only if shut.
-  const fold = bar(page).locator('details.filtro-plegado');
-  if (!(await fold.evaluate((details: HTMLDetailsElement) => details.open))) {
-    await bar(page).locator('summary').click();
-  }
-  await bar(page).locator(filter).click();
+/** Tick or untick one option of the filter, which stays open between presses. */
+async function narrowTo(page: Page, option: string): Promise<void> {
+  const open = bar(page).locator('[data-filter-open]');
+  if ((await open.getAttribute('aria-expanded')) !== 'true') await open.click();
+  await bar(page).locator(`.lt-filters input[value="${option}"]`).click();
 }
 
 test.beforeEach(async ({ context }, testInfo) => {
@@ -157,14 +155,16 @@ test.describe('Miembros (the line «gente»)', () => {
     await open(page);
     await expect(page.locator('h1')).toHaveText('Miembros');
     await expect(bar(page).getByRole('search')).toBeVisible();
-    await expect(bar(page).locator('summary')).toBeVisible();
-    await expect(bar(page).locator('[data-view]')).toHaveText(['Cuadrícula', 'Lista']);
+    await expect(bar(page).locator('[data-filter-open]')).toBeVisible();
+    await expect(bar(page).locator('[data-layout]')).toHaveCount(2);
+    await expect(bar(page).getByRole('button', { name: 'Cuadrícula' })).toBeVisible();
+    await expect(bar(page).getByRole('button', { name: 'Lista', exact: true })).toBeVisible();
     // It opens as a grid.
-    await expect(bar(page).locator('[data-view="grid"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(bar(page).locator('[data-layout="grid"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-people-grid]')).toBeVisible();
     await expect(page.locator('[data-people-members] table')).toHaveCount(0);
     await expect(people(page)).toHaveCount(5);
-    await expect(page.locator('[data-people-count]')).toHaveText('5 de 5');
+    await expect(page.locator('[data-recount]')).toHaveText('5 de 5');
     await expect(page.locator('[data-gente-group]')).toHaveCount(0);
   });
 
@@ -198,24 +198,24 @@ test.describe('Miembros (the line «gente»)', () => {
     await open(page);
     await bar(page).getByRole('searchbox').fill('luc');
     await expect(people(page)).toHaveCount(1);
-    await expect(page.locator('[data-people-count]')).toHaveText('1 de 5');
+    await expect(page.locator('[data-recount]')).toHaveText('1 de 5');
     await bar(page).getByRole('searchbox').fill('');
 
-    await narrowTo(page, '[data-by-role="role_money"]');
+    await narrowTo(page, 'role:role_money');
     await expect(people(page)).toHaveCount(2);
-    await expect(bar(page).locator('summary')).toContainText('Filtro · 1');
-    await narrowTo(page, '[data-by-role=""]');
-    await narrowTo(page, '[data-by-role="none"]');
+    await expect(bar(page).locator('[data-filter-open]')).toContainText('Filtro · 1');
+    await narrowTo(page, 'role:role_money');
+    await narrowTo(page, 'none');
     await expect(people(page)).toHaveCount(2);
     await expect(card(page, INES)).toBeVisible();
-    await narrowTo(page, '[data-by-role=""]');
+    await narrowTo(page, 'none');
 
-    await narrowTo(page, '[data-by-rank="citizen"]');
+    await narrowTo(page, 'rank:citizen');
     await expect(people(page)).toHaveCount(1);
     await expect(card(page, LUCIA)).toBeVisible();
-    await narrowTo(page, '[data-by-rank=""]');
+    await narrowTo(page, 'rank:citizen');
 
-    await narrowTo(page, '[data-owners-only]');
+    await narrowTo(page, 'owner');
     await expect(people(page)).toHaveCount(1);
     await expect(card(page, ME)).toBeVisible();
   });
@@ -223,7 +223,7 @@ test.describe('Miembros (the line «gente»)', () => {
   test('the list view is the table, ordered from its head', async ({ page }) => {
     await signedIn(page);
     await open(page);
-    await bar(page).locator('[data-view="list"]').click();
+    await bar(page).locator('[data-layout="list"]').click();
     await expect(page.locator('[data-people-grid]')).toHaveCount(0);
     const table = page.locator('[data-people-members] table');
     await expect(table.locator('thead th')).toHaveText([
@@ -313,7 +313,7 @@ test.describe('Miembros (the line «gente»)', () => {
         await page.setViewportSize(size);
         await signedIn(page);
         await open(page);
-        await bar(page).locator(`[data-view="${view}"]`).click();
+        await bar(page).locator(`[data-layout="${view}"]`).click();
         await expect(people(page).first()).toBeVisible();
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),

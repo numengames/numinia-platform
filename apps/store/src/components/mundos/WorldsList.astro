@@ -1,7 +1,7 @@
 ---
 /**
  * The one list of worlds (2026-12-09): the figures, the bar (search box, an optional
- * «Todos | Tuyos» switch in the `own` slot, the filter and Cuadrícula/Lista), the column
+ * scope switch, the filter and Cuadrícula/Lista), the column
  * head of the rows and the grid of world cards (WorldCard.astro). The city's «Mundos»,
  * your «Tus mundos» and a community's «Mundos» all wear it, each with its own head above
  * (title, lead and the «discover» corner) and its own empty answer (the default slot,
@@ -12,14 +12,12 @@
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { AHORA_UI } from '../../i18n/ahora';
-import { COMMUNITIES_UI } from '../../i18n/communities';
+import { LIST_TOOLBAR_UI } from '../../i18n/list-toolbar';
 import { YOU_UI } from '../../i18n/you';
 import { LIST_FIGURES_UI } from '../../i18n/list-figures';
 import { LIST_HEAD_UI } from '../../i18n/list-head';
 import { worldFilters, type WorldCard as WorldCardData } from '../../lib/world-index';
-import FilterFold from '../chrome/FilterFold.astro';
-import Icon from '../chrome/Icon.astro';
-import ListBar from '../chrome/ListBar.astro';
+import ListToolbar, { type ListScope } from '../chrome/ListToolbar.astro';
 import ListFigures from '../chrome/ListFigures.astro';
 import ListHead from '../chrome/ListHead.astro';
 import WorldCard from './WorldCard.astro';
@@ -32,19 +30,24 @@ interface Props {
   title: string;
   /** The prefix of every data-metric id here (`worlds`, `community-worlds`). */
   metric: string;
-  /** Show the bar even with no cards (your own side keeps its «Todos | Tuyos»). */
+  /** Show the bar even with no cards (your own side keeps the scope switch). */
   bar?: boolean;
+  own?: ListScope;
   /** `all`: mark yours and put them first; `mine`: already only yours; `none`: ask nothing. */
   marks?: 'all' | 'mine' | 'none';
 }
 
-const { locale, cards, title, metric, bar = cards.length > 0, marks = 'none' } = Astro.props;
+const { locale, cards, title, metric, own, bar = cards.length > 0, marks = 'none' } = Astro.props;
 const a = AHORA_UI[locale];
-const cu = COMMUNITIES_UI[locale];
+const t = LIST_TOOLBAR_UI[locale];
 const you = YOU_UI[locale].own;
 const chips = worldFilters(cards);
-// A filter that offers what the visitor already has is not drawn: some chip must leave a world out.
-const narrows = chips.some((chip) => chip.id !== 'all' && chip.count < cards.length);
+const columns = [
+  { key: 'state', label: t.state, numeric: true },
+  { key: 'world', label: t.world, alphabetical: true },
+  { key: 'owner', label: t.owner },
+  { key: 'inside', label: t.inside, numeric: true },
+];
 const chipName = {
   all: a.filterAll,
   people: a.filterPeople,
@@ -56,50 +59,27 @@ const chipName = {
 {
   cards.length > 0 && (
     <ListFigures
+      listId="mundos"
       label={LIST_FIGURES_UI[locale].label.replace('{list}', title)}
       metric={`${metric}-figure`}
       figures={chips.map((chip) => ({
         n: chip.count,
         label: chip.id === 'all' ? LIST_FIGURES_UI[locale].worlds : chipName[chip.id].toLowerCase(),
-        press: `[data-world-filter="${chip.id}"]`,
-        reset: chip.id === 'all' ? undefined : '[data-world-filter="all"]',
+        filter: chip.id === 'all' ? '' : chip.id,
       }))}
     />
   )
 }
 {
   bar && (
-    <ListBar id="world-q" label={a.worldsSearchLabel} placeholder={a.worldsSearchPlaceholder} metric={`${metric}-search`}>
-      <slot name="own" />
-      {narrows && (
-        <FilterFold label={a.filterLabel} chosen={a.filterAll} metric={`${metric}-filter-open`}>
-          {chips.map((chip) => (
-            <button
-              type="button"
-              class="chip"
-              aria-pressed={chip.id === 'all' ? 'true' : 'false'}
-              data-world-filter={chip.id}
-              data-label={chipName[chip.id]}
-              data-metric={`${metric}-filter-${chip.id}`}
-            >
-              {chipName[chip.id]} · {chip.count}
-            </button>
-          ))}
-        </FilterFold>
-      )}
-      {cards.length > 0 && (
-        <div class="vista" role="group" aria-label={cu.viewLabel} data-world-views>
-          <button type="button" aria-pressed="true" data-world-view="grid" data-metric={`${metric}-view`}>
-            <Icon name="squares-four" size={16} />
-            {cu.viewGrid}
-          </button>
-          <button type="button" aria-pressed="false" data-world-view="list" data-metric={`${metric}-view`}>
-            <Icon name="list" size={16} />
-            {cu.viewList}
-          </button>
-        </div>
-      )}
-    </ListBar>
+    <ListToolbar
+      listId="mundos" locale={locale} metric={metric} own={own} columns={columns}
+      search={{ id: 'world-q', label: a.worldsSearchLabel, placeholder: a.worldsSearchPlaceholder, selector: '.nombre, .dato' }}
+      groups={[
+        { label: t.inside, options: [{ id: 'people', label: chipName.people }] },
+        { label: t.owner, options: [{ id: 'city', label: chipName.city }, { id: 'communities', label: chipName.communities }] },
+      ]}
+    />
   )
 }
 
@@ -111,12 +91,7 @@ const chipName = {
       sortBy={LIST_HEAD_UI[locale].sortBy}
       metric={`${metric}-sort`}
       template="7.5rem minmax(0, 1.2fr) minmax(0, 1.4fr) 4rem 13rem"
-      columns={[
-        { key: 'state', label: LIST_HEAD_UI[locale].state, numeric: true },
-        { key: 'world', label: LIST_HEAD_UI[locale].world },
-        { key: 'owner', label: LIST_HEAD_UI[locale].owner },
-        { key: 'inside', label: LIST_HEAD_UI[locale].inside, numeric: true },
-      ]}
+      columns={columns}
     />
     <div class="mundos-rejilla" id="mundos" data-world-grid data-own={marks} data-yours={you.yoursMark}>
       {cards.map((card) => (
@@ -127,55 +102,13 @@ const chipName = {
     <slot />
   )
 }
-<p class="vacio" data-world-filter-empty hidden>{a.emptyFilter}</p>
+<p class="vacio" data-world-filter-empty data-list-empty="mundos" hidden>{a.emptyFilter}</p>
 {cards.some((card) => card.inside !== null) && <p class="nota small">{a.countNote}</p>}
 
 <script>
   import { enterWorldInTab } from '../../lib/mundos';
 
-  // The bar: the box and one filter at a time («all» by default) narrow the cards.
   const grid = document.querySelector<HTMLElement>('[data-world-grid]');
-  const empty = document.querySelector<HTMLElement>('[data-world-filter-empty]');
-  const box = document.querySelector<HTMLInputElement>('#world-q');
-  const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-world-filter]')];
-  let wanted = 'all';
-  const plain = (text: string): string =>
-    text
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase();
-  const narrow = (): void => {
-    const query = plain(box?.value.trim() ?? '');
-    let shown = 0;
-    for (const card of grid?.querySelectorAll<HTMLElement>('[data-world-card]') ?? []) {
-      const words = plain(`${card.querySelector('.nombre')?.textContent ?? ''} ${card.querySelector('.dato')?.textContent ?? ''}`);
-      const match = (card.dataset.filters ?? '').split(' ').includes(wanted) && (query === '' || words.includes(query));
-      card.hidden = !match;
-      if (match) shown += 1;
-    }
-    if (empty) empty.hidden = shown > 0;
-  };
-  box?.addEventListener('input', narrow);
-  box?.form?.addEventListener('submit', (event) => event.preventDefault());
-  for (const chip of chips) {
-    chip.addEventListener('click', () => {
-      wanted = chip.dataset.worldFilter ?? 'all';
-      for (const other of chips) other.setAttribute('aria-pressed', String(other === chip));
-      narrow();
-    });
-  }
-
-  // Grid or list: the same cards, drawn as rows.
-  const views = document.querySelector<HTMLElement>('[data-world-views]');
-  views?.addEventListener('click', (event) => {
-    const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-world-view]');
-    if (!button || !grid) return;
-    grid.dataset.view = button.dataset.worldView ?? 'grid';
-    for (const other of views.querySelectorAll('[data-world-view]')) {
-      other.setAttribute('aria-pressed', String(other === button));
-    }
-  });
-
   // On the city's side, yours are marked and go first (the till says which, with the session).
   if (grid?.dataset.own === 'all') {
     const mark = async (): Promise<void> => {
@@ -199,7 +132,7 @@ const chipName = {
         tag.textContent = grid.dataset.yours ?? '';
         card.querySelector('.pie-vivo')?.prepend(tag);
       }
-      grid.prepend(...yours);
+      grid.dispatchEvent(new Event('list:rank'));
     };
     const signedIn = (): boolean => document.documentElement.getAttribute('data-session') === 'in';
     if (signedIn()) void mark();

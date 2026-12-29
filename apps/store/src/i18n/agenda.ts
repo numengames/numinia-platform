@@ -21,6 +21,12 @@ export interface AgendaMessages {
   readonly failed: string;
   /** The `.ics` file, now the second action. */
   readonly addToCalendar: string;
+  /** The `.ics` beside «Me apunto» on a card and a page: it saves the date only. */
+  readonly onlyThisInCalendar: string;
+  /** Under the two actions, signed in: the calendar file does not sign you up. */
+  readonly calendarNoteIn: string;
+  /** Under the two actions, signed out: when the account comes in, and that the calendar file needs none. */
+  readonly calendarNoteOut: string;
   /** Under the title, only when someone is going: `{n}` ≥ 2, or one. */
   readonly peopleGoing: string;
   readonly personGoing: string;
@@ -48,6 +54,11 @@ const ES: AgendaMessages = {
   signedUp: 'Apuntado. Está en tu agenda.',
   failed: 'No se ha podido guardar. Prueba otra vez.',
   addToCalendar: 'Añadir a mi calendario',
+  onlyThisInCalendar: 'Solo este encuentro en mi calendario',
+  calendarNoteIn:
+    '«Me apunto» te apunta: sale en Tu agenda y te avisamos. Guardarlo en el calendario solo anota la cita y no te apunta.',
+  calendarNoteOut:
+    '«Me apunto» pide entrar en tu cuenta y, al entrar, vuelves a este encuentro. Guardarlo en el calendario no pide cuenta y no te apunta.',
   peopleGoing: '{n} personas van',
   personGoing: '1 persona va',
   yourAgenda: 'Tu agenda',
@@ -68,6 +79,11 @@ const EN: AgendaMessages = {
   signedUp: 'Counted in. It is in your agenda.',
   failed: 'Could not be saved. Try again.',
   addToCalendar: 'Add to my calendar',
+  onlyThisInCalendar: 'Just this encounter in my calendar',
+  calendarNoteIn:
+    '«Count me in» signs you up: it shows in Your agenda and we send a notice. Saving it to the calendar only notes the date and does not sign you up.',
+  calendarNoteOut:
+    '«Count me in» asks you to sign in, and afterwards you come back to this encounter. Saving it to the calendar needs no account and does not sign you up.',
   peopleGoing: '{n} people are going',
   personGoing: '1 person is going',
   yourAgenda: 'Your agenda',
@@ -88,6 +104,11 @@ const JA: AgendaMessages = {
   signedUp: '参加登録しました。アジェンダに入っています。',
   failed: '保存できませんでした。もう一度お試しください。',
   addToCalendar: 'カレンダーに追加',
+  onlyThisInCalendar: 'この集まりだけカレンダーに入れる',
+  calendarNoteIn:
+    '「参加する」で参加登録され、あなたのアジェンダに載り、お知らせが届きます。カレンダーへの保存は日時を控えるだけで、参加登録にはなりません。',
+  calendarNoteOut:
+    '「参加する」ではサインインが必要で、サインイン後にこの集まりへ戻ります。カレンダーへの保存はアカウント不要で、参加登録にはなりません。',
   peopleGoing: '{n}人が参加予定',
   personGoing: '1人が参加予定',
   yourAgenda: 'あなたのアジェンダ',
@@ -108,6 +129,11 @@ const KO: AgendaMessages = {
   signedUp: '참여 등록됨. 내 일정에 있습니다.',
   failed: '저장하지 못했습니다. 다시 시도해 주세요.',
   addToCalendar: '내 달력에 추가',
+  onlyThisInCalendar: '이 모임만 내 달력에 저장',
+  calendarNoteIn:
+    "'참여할게요'를 누르면 참여가 등록되어 내 일정에 나오고 알림이 갑니다. 달력에 저장은 날짜만 적어 두며 참여로 등록되지 않습니다.",
+  calendarNoteOut:
+    "'참여할게요'는 로그인이 필요하며, 로그인하면 이 모임으로 돌아옵니다. 달력에 저장은 계정이 필요 없고 참여로 등록되지 않습니다.",
   peopleGoing: '{n}명이 참여 예정',
   personGoing: '1명이 참여 예정',
   yourAgenda: '내 일정',
@@ -128,6 +154,11 @@ const PT_BR: AgendaMessages = {
   signedUp: 'Anotado. Está na sua agenda.',
   failed: 'Não foi possível salvar. Tente de novo.',
   addToCalendar: 'Adicionar ao meu calendário',
+  onlyThisInCalendar: 'Só este encontro no meu calendário',
+  calendarNoteIn:
+    '«Eu vou» inscreve você: aparece em Sua agenda e avisamos. Guardar no calendário só anota a data e não inscreve.',
+  calendarNoteOut:
+    '«Eu vou» pede que você entre na conta e, depois de entrar, volta a este encontro. Guardar no calendário não pede conta e não inscreve.',
   peopleGoing: '{n} pessoas vão',
   personGoing: '1 pessoa vai',
   yourAgenda: 'Sua agenda',

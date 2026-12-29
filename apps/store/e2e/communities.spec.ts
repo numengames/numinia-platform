@@ -34,7 +34,7 @@ test('the communities list has the shared bar: search, filter and the grid-or-li
   page,
 }) => {
   await page.goto('/es/communities/');
-  const bar = page.locator('[data-list-bar]');
+  const bar = page.locator('[data-list-toolbar]');
   await expect(bar.locator('input[type="search"]')).toBeVisible();
   const cards = page.locator('#communities [data-search]');
   const all = await cards.count();
@@ -51,23 +51,29 @@ test('the communities list has the shared bar: search, filter and the grid-or-li
   await bar.locator('input[type="search"]').fill('');
   await expect(page.locator('#communities [data-search]:visible')).toHaveCount(all);
 
-  // A filter appears only when a place leaves some community out; when it does, choosing one narrows and says so.
-  const fold = bar.locator('[data-filter-fold]');
-  if ((await fold.count()) > 0) {
-    await fold.locator('summary').click();
-    const chip = fold.locator('[data-place]:not([data-place=""])').first();
-    await chip.click();
-    await expect(fold).not.toHaveAttribute('open', '');
-    await expect(fold.locator('[data-filter-chosen]')).not.toHaveText('Todas');
-    expect(await page.locator('#communities [data-search]:visible').count()).toBeLessThan(all);
+  // One place narrows the list to the number its option announces, and «clear» brings the rest back.
+  await bar.locator('[data-filter-open]').click();
+  const options = bar.locator('.lt-groups label:has(input:enabled):visible');
+  const counts = await options.locator('[data-count]').allInnerTexts();
+  const narrower = counts.findIndex((n) => Number(n) > 0 && Number(n) < all);
+  if (narrower >= 0) {
+    await options.nth(narrower).locator('input').check();
+    await expect(page.locator('#communities [data-search]:visible')).toHaveCount(
+      Number(counts[narrower]),
+    );
+    await expect(bar.locator('[data-filter-open]')).toContainText('· 1');
+    await bar.locator('[data-reset]').click();
+    await expect(page.locator('#communities [data-search]:visible')).toHaveCount(all);
   }
+  await page.keyboard.press('Escape');
+  await expect(bar.locator('.lt-filters')).toBeHidden();
 
   // The switch draws the same cards as rows.
   const grid = page.locator('#communities');
-  await bar.locator('[data-view="list"]').click();
+  await bar.locator('[data-layout="list"]').click();
   await expect(grid).toHaveAttribute('data-view', 'list');
-  await expect(bar.locator('[data-view="list"]')).toHaveAttribute('aria-pressed', 'true');
-  await bar.locator('[data-view="grid"]').click();
+  await expect(bar.locator('[data-layout="list"]')).toHaveAttribute('aria-pressed', 'true');
+  await bar.locator('[data-layout="grid"]').click();
   await expect(grid).toHaveAttribute('data-view', 'grid');
 });
 
@@ -78,7 +84,7 @@ test('the communities rows are put in order from their head, and a second press 
   const head = page.locator('.lista-cabecera');
   // The head stands only over the rows.
   await expect(head).toBeHidden();
-  await page.locator('[data-view="list"]').click();
+  await page.locator('[data-layout="list"]').click();
   await expect(head).toBeVisible();
   const names = async (): Promise<string[]> =>
     (await page.locator('#communities [data-search]:visible h3').allInnerTexts()).map((n) =>
@@ -95,9 +101,9 @@ test('the communities rows are put in order from their head, and a second press 
   await expect(head.locator('[data-sort="name"]')).toHaveAttribute('data-dir', 'down');
 
   // The search still narrows what is ordered.
-  await page.locator('[data-list-bar] input[type="search"]').fill('zzzz-nothing-called-this');
+  await page.locator('[data-list-toolbar] input[type="search"]').fill('zzzz-nothing-called-this');
   await expect(page.locator('#communities [data-search]:visible')).toHaveCount(0);
-  await page.locator('[data-list-bar] input[type="search"]').fill('');
+  await page.locator('[data-list-toolbar] input[type="search"]').fill('');
   await expect(page.locator('#communities [data-search]:visible')).toHaveCount(up.length);
 });
 

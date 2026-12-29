@@ -120,12 +120,12 @@ export interface CreateItem {
 }
 
 /**
- * «Crear → Una comunidad» for everybody but an Oracle: «Escríbenos», since only
- * an Oracle opens a community (2026-12-09).
+ * «Solicitar una sede»: the request instructions for everyone who cannot
+ * open a community directly.
  */
 export const CREATE_COMMUNITY_PATH = '/how-it-works/#open';
 
-/** «Crear → Una comunidad» for an Oracle: the house room's form, opened at once. */
+/** «Crear comunidad» for an Oracle: the house room's form, opened at once. */
 export const CREATE_COMMUNITY_ORACLE_PATH = '/lap/admin/communities/#nueva';
 
 /** «Crear → Un encuentro» (cut M): the form that publishes an encounter of a community you run. */

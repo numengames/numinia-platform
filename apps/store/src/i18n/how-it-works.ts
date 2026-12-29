@@ -33,6 +33,9 @@ export interface HowItWorksMessages {
   readonly openEyebrow: string;
   readonly openTitle: string;
   readonly openHelp: string;
+  readonly requestNext: string;
+  readonly createCommunity: string;
+  readonly createCommunityHelp: string;
   readonly templates: readonly [
     HowTemplate,
     HowTemplate,
@@ -110,9 +113,12 @@ const ES: HowItWorksMessages = {
     },
   ],
   openEyebrow: 'Para comunidades',
-  openTitle: 'Abre la sede de la tuya',
+  openTitle: 'Solicitar una sede',
   openHelp:
-    'Elige la plantilla que más se parece a lo que hacéis y escríbenos: te abrimos la sede y la hacéis vuestra. Si ya hemos hecho algo juntos, tu página ya está en la ciudad.',
+    'Cuéntanos qué hace tu comunidad y qué tipo de sede necesita. Puedes elegir una de las plantillas de abajo.',
+  requestNext: 'Te responderemos por correo para hablar de los siguientes pasos.',
+  createCommunity: 'Crear comunidad',
+  createCommunityHelp: 'Abre el formulario de alta de la comunidad.',
   templates: [
     { name: 'Aula', text: 'Gradas, pizarra y salas de grupo.' },
     { name: 'Auditorio', text: 'Escenario, butacas y un vestíbulo.' },
@@ -121,7 +127,7 @@ const ES: HowItWorksMessages = {
     { name: 'Galería', text: 'Paredes para colgar y una inauguración.' },
     { name: 'Festival', text: 'Un escenario y sitio para la gente.' },
   ],
-  write: 'Escríbenos',
+  write: 'Abrir correo',
   whyEyebrow: 'La ciudad',
   whyTitle: 'Por qué una ciudad',
   story: STORY_ES,
@@ -159,9 +165,12 @@ const EN: HowItWorksMessages = {
     },
   ],
   openEyebrow: 'For communities',
-  openTitle: 'Open the home of yours',
+  openTitle: 'Request a community home',
   openHelp:
-    'Pick the template closest to what you do and write to us: we open the home and you make it yours. If we have already done something together, your page is already in the city.',
+    'Tell us what your community does and what kind of home it needs. You can choose a template below.',
+  requestNext: 'We’ll reply by email to discuss the next steps.',
+  createCommunity: 'Create a community',
+  createCommunityHelp: 'Open the new community form.',
   templates: [
     { name: 'Classroom', text: 'Tiers, a board and breakout rooms.' },
     { name: 'Auditorium', text: 'A stage, seats and a lobby.' },
@@ -170,7 +179,7 @@ const EN: HowItWorksMessages = {
     { name: 'Gallery', text: 'Walls to hang on and an opening.' },
     { name: 'Festival', text: 'A stage and room for the crowd.' },
   ],
-  write: 'Write to us',
+  write: 'Open email',
   whyEyebrow: 'The city',
   whyTitle: 'Why a city',
   story: STORY_EN,
@@ -208,9 +217,12 @@ const JA: HowItWorksMessages = {
     },
   ],
   openEyebrow: 'コミュニティのために',
-  openTitle: 'あなたのコミュニティの拠点を開く',
+  openTitle: 'コミュニティの拠点を申し込む',
   openHelp:
-    '活動にいちばん近いテンプレートを選んで、ご連絡ください。拠点を開き、あなたたちのものにしていただきます。すでに一緒に何かをしたことがあれば、ページはもう都市にあります。',
+    'コミュニティの活動と、必要な拠点について教えてください。下のテンプレートから選ぶこともできます。',
+  requestNext: '次の手順についてはメールでご案内します。',
+  createCommunity: 'コミュニティを作成',
+  createCommunityHelp: '新しいコミュニティの登録フォームを開きます。',
   templates: [
     { name: '教室', text: '階段席、黒板、グループ用の部屋。' },
     { name: '講堂', text: 'ステージ、客席、ロビー。' },
@@ -219,7 +231,7 @@ const JA: HowItWorksMessages = {
     { name: 'ギャラリー', text: '作品を掛ける壁とオープニング。' },
     { name: 'フェスティバル', text: 'ステージと、人が集まる場所。' },
   ],
-  write: 'お問い合わせ',
+  write: 'メールを開く',
   whyEyebrow: '都市',
   whyTitle: 'なぜ都市なのか',
   story: STORY_JA,
@@ -257,9 +269,12 @@ const KO: HowItWorksMessages = {
     },
   ],
   openEyebrow: '커뮤니티를 위해',
-  openTitle: '당신의 커뮤니티의 거점 열기',
+  openTitle: '커뮤니티 거점 신청',
   openHelp:
-    '여러분의 활동에 가장 가까운 템플릿을 고르고 연락해 주세요. 거점을 열어 드리면 여러분의 것으로 만들면 됩니다. 이미 함께 무언가를 했다면 페이지는 벌써 도시에 있습니다.',
+    '커뮤니티의 활동과 어떤 거점이 필요한지 알려 주세요. 아래 템플릿 중에서 선택할 수 있습니다.',
+  requestNext: '다음 단계는 이메일로 안내해 드립니다.',
+  createCommunity: '커뮤니티 만들기',
+  createCommunityHelp: '새 커뮤니티 등록 양식을 엽니다.',
   templates: [
     { name: '교실', text: '계단식 좌석, 칠판, 그룹 방.' },
     { name: '강당', text: '무대, 객석, 로비.' },
@@ -268,7 +283,7 @@ const KO: HowItWorksMessages = {
     { name: '갤러리', text: '작품을 거는 벽과 오프닝.' },
     { name: '페스티벌', text: '무대와 사람들을 위한 자리.' },
   ],
-  write: '연락하기',
+  write: '이메일 열기',
   whyEyebrow: '도시',
   whyTitle: '왜 도시인가',
   story: STORY_KO,
@@ -306,9 +321,12 @@ const PT_BR: HowItWorksMessages = {
     },
   ],
   openEyebrow: 'Para comunidades',
-  openTitle: 'Abra a sede da sua',
+  openTitle: 'Solicitar uma sede',
   openHelp:
-    'Escolha o modelo mais parecido com o que vocês fazem e escreva para nós: abrimos a sede e vocês a fazem sua. Se já fizemos algo juntos, a sua página já está na cidade.',
+    'Conte o que a sua comunidade faz e de que tipo de sede precisa. Você pode escolher um dos modelos abaixo.',
+  requestNext: 'Responderemos por e-mail para conversar sobre os próximos passos.',
+  createCommunity: 'Criar comunidade',
+  createCommunityHelp: 'Abra o formulário de cadastro da comunidade.',
   templates: [
     { name: 'Sala de aula', text: 'Arquibancadas, quadro e salas de grupo.' },
     { name: 'Auditório', text: 'Palco, poltronas e um saguão.' },
@@ -317,7 +335,7 @@ const PT_BR: HowItWorksMessages = {
     { name: 'Galeria', text: 'Paredes para pendurar e uma inauguração.' },
     { name: 'Festival', text: 'Um palco e lugar para o público.' },
   ],
-  write: 'Escreva para nós',
+  write: 'Abrir e-mail',
   whyEyebrow: 'A cidade',
   whyTitle: 'Por que uma cidade',
   story: STORY_PT,

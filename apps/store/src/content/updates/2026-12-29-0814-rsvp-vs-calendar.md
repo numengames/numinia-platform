@@ -1,0 +1,1 @@
+- UPD — On the front page and on an encounter's page, «Me apunto» and the calendar file now say what each does: the file is «Solo este encuentro en mi calendario» and only saves the date, and a line below tells you when the account comes in (signed out, «Me apunto» asks you to sign in and brings you back to that same encounter).

@@ -17,10 +17,19 @@ export function placeTip(
   anchor: Rect,
   tip: Size,
   viewport: Size,
-  side: RailSide | 'below',
+  side: RailSide | 'below' | 'toolbar',
   gap = 6,
   margin = 8,
 ): Point {
+  // Horizontal controls need the hint outside their row. A clamped side
+  // placement can otherwise cover its own trigger at the viewport edge.
+  if (side === 'toolbar') {
+    const above = anchor.top - tip.height - gap;
+    return {
+      left: clamp(anchor.right + gap, margin, viewport.width - tip.width - margin),
+      top: above >= margin ? above : anchor.bottom + gap,
+    };
+  }
   const below = side === 'below';
   const left = below
     ? (anchor.left + anchor.right) / 2 - tip.width / 2

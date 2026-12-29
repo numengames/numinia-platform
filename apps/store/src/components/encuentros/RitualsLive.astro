@@ -93,7 +93,12 @@ const query = `upcoming=1${community ? `&comunidad=${encodeURIComponent(communit
           link.setAttribute('href', `${prefix}/rituals/${row.id}/`);
           link.dataset['metric'] = metricRow;
           link.textContent = row.title;
-          list.children[index]?.querySelector('h3')?.append(link);
+          const item = list.children[index];
+          if (item instanceof HTMLElement) {
+            item.dataset.encRowMode = row.mode;
+            item.dataset.sortDate = String(Date.parse(row.start));
+            item.querySelector('h3')?.append(link);
+          }
         });
         slot.hidden = false;
       })
@@ -117,6 +122,9 @@ const query = `upcoming=1${community ? `&comunidad=${encodeURIComponent(communit
     padding: 0;
     display: grid;
     gap: var(--s3);
+  }
+  .rituales-vivos li[hidden] {
+    display: none;
   }
   .rituales-vivos li {
     display: grid;

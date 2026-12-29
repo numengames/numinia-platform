@@ -1,0 +1,1 @@
+- UPD — Encuentros, Tu agenda and the home's calendar now keep the view and the month you picked when you reload or come back from a card; the choice lives in the address (`?vista=mes&mes=2027-01`), nothing is stored, and a made-up address just opens the grid and today.

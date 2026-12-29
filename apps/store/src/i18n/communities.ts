@@ -195,6 +195,14 @@ export interface CommunitiesMessages {
   readonly subscribeCity: string;
   readonly calendarNote: string;
   readonly weekdays: readonly [string, string, string, string, string, string, string];
+  /** The month view's walker: its group name, the three buttons and the empty month. */
+  readonly monthNav: {
+    readonly label: string;
+    readonly prev: string;
+    readonly next: string;
+    readonly today: string;
+    readonly empty: string;
+  };
   readonly ritualOne: string;
   readonly ritualMany: string;
 
@@ -443,10 +451,17 @@ const ES: CommunitiesMessages = {
   calendarNote:
     'Los encuentros con hora se guardan en UTC y los ves en la tuya. Los de día entero se ven igual en todo el mundo. Cada comunidad tiene su propio calendario al que suscribirte.',
   weekdays: ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
+  monthNav: {
+    label: 'Mes del calendario',
+    prev: 'Mes anterior',
+    next: 'Mes siguiente',
+    today: 'Hoy',
+    empty: 'Ningún encuentro este mes.',
+  },
   ritualOne: '1 encuentro',
   ritualMany: '{n} encuentros',
 
-  livePageTitle: 'Live',
+  livePageTitle: 'Ahora',
   livePageLead: 'Las sedes con gente dentro ahora mismo y los encuentros que están pasando.',
   liveNowTitle: 'Ahora',
   liveNowEmpty: 'Ahora mismo no hay nadie dentro de ninguna sede.',
@@ -682,6 +697,13 @@ const EN: CommunitiesMessages = {
   calendarNote:
     'Timed gatherings are kept in UTC and shown in your hour. Whole-day ones look the same everywhere. Each community has its own calendar to subscribe to.',
   weekdays: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+  monthNav: {
+    label: 'Calendar month',
+    prev: 'Previous month',
+    next: 'Next month',
+    today: 'Today',
+    empty: 'No gatherings this month.',
+  },
   ritualOne: '1 gathering',
   ritualMany: '{n} gatherings',
 
@@ -913,6 +935,13 @@ const JA: CommunitiesMessages = {
   calendarLead: 'すべてのコミュニティの集まりを月ごとに。',
   subscribeCity: 'カレンダーから購読',
   weekdays: ['月', '火', '水', '木', '金', '土', '日'],
+  monthNav: {
+    label: 'カレンダーの月',
+    prev: '前の月',
+    next: '次の月',
+    today: '今日',
+    empty: '今月は集まりがありません。',
+  },
   ritualOne: '集まり 1',
   ritualMany: '集まり {n}',
   livePageTitle: 'Live',
@@ -1142,6 +1171,13 @@ const KO: CommunitiesMessages = {
   calendarLead: '모든 커뮤니티의 모임을 달마다.',
   subscribeCity: '달력에서 구독',
   weekdays: ['월', '화', '수', '목', '금', '토', '일'],
+  monthNav: {
+    label: '달력의 월',
+    prev: '이전 달',
+    next: '다음 달',
+    today: '오늘',
+    empty: '이번 달에는 모임이 없습니다.',
+  },
   ritualOne: '모임 1개',
   ritualMany: '모임 {n}개',
   livePageTitle: 'Live',
@@ -1371,6 +1407,13 @@ const PT_BR: CommunitiesMessages = {
   calendarLead: 'Os encontros de todas as comunidades, mês a mês.',
   subscribeCity: 'Assinar do seu calendário',
   weekdays: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'],
+  monthNav: {
+    label: 'Mês do calendário',
+    prev: 'Mês anterior',
+    next: 'Mês seguinte',
+    today: 'Hoje',
+    empty: 'Nenhum encontro neste mês.',
+  },
   ritualOne: '1 encontro',
   ritualMany: '{n} encontros',
   livePageTitle: 'Live',

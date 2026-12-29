@@ -1,0 +1,1 @@
+- UPD — Encuentros on a phone: the «discover» sphere sits beside its name and the head is tighter, so the first card shows about 225 px sooner; search, filters and views stay.

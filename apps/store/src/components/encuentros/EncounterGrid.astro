@@ -6,28 +6,46 @@
  */
 import type { SupportedLocale } from '@numinia/domain';
 import type { CommunitiesMessages } from '../../i18n/communities';
-import type { Ritual } from '../../lib/communities';
+import { pick, ritualStartMs, type Ritual } from '../../lib/communities';
 import { communityOf } from '../communities/register';
 import RitualCard from '../communities/RitualCard.astro';
 
 interface Props {
+  listId: string;
   rituals: readonly Ritual[];
   locale: SupportedLocale;
   prefix: string;
   ui: CommunitiesMessages;
 }
-const { rituals, locale, prefix, ui } = Astro.props;
+const { listId, rituals, locale, prefix, ui } = Astro.props;
 ---
 
-<ul class="enc-rejilla">
+<ul class="enc-rejilla" id={listId} data-enc-cards>
   {
-    rituals.map((ritual) => (
-      <li data-enc-row={ritual.id} data-enc-row-mode={ritual.mode ?? ''}>
-        <RitualCard ritual={ritual} community={communityOf(ritual.community)} locale={locale} prefix={prefix} ui={ui} heading="h2" />
-      </li>
-    ))
+    rituals.map((ritual) => {
+      const community = communityOf(ritual.community);
+      return (
+        <li
+          data-enc-row={ritual.id}
+          data-enc-row-mode={ritual.mode ?? ''}
+          data-filters={ritual.mode ?? ''}
+          data-sort-date={ritualStartMs(ritual)}
+          data-sort-encounter={pick(ritual.title, locale)}
+          data-sort-community={ritual.city ? ui.ofTheCity : community.name}
+          data-sort-mode={ritual.mode ? ui.modes[ritual.mode] : undefined}
+        >
+          <RitualCard heading="h2" ritual={ritual} community={community} locale={locale} prefix={prefix} ui={ui} />
+        </li>
+      );
+    })
   }
 </ul>
+
+<script>
+  import { mountEncounterPanels } from './encounter-panels';
+  const cards = document.querySelector<HTMLElement>('[data-enc-cards]');
+  if (cards) mountEncounterPanels(cards);
+</script>
 
 <style>
   .enc-rejilla {

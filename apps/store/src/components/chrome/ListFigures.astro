@@ -14,6 +14,8 @@ export interface Figure {
   readonly label: string;
   /** The chip this figure presses (a selector inside the list), if any. */
   readonly press?: string | undefined;
+  /** Filter id for a ListToolbar; an empty string resets all facets. */
+  readonly filter?: string;
   /** For a single-choice filter: the chip that clears it, pressed when the figure is pressed again. */
   readonly reset?: string | undefined;
   /** A name for the number (`data-figure`), when the page counts it in the browser (your own side). */
@@ -23,21 +25,23 @@ export interface Figure {
 interface Props {
   label: string;
   figures: readonly Figure[];
+  listId?: string;
   metric: string;
 }
 
-const { label, figures, metric } = Astro.props;
+const { label, figures, metric, listId } = Astro.props;
 ---
 
-<ul class="cifras" aria-label={label} data-list-figures>
+<ul class="cifras" aria-label={label} data-list-figures data-figures-for={listId}>
   {
     figures.map((f) =>
-      f.press ? (
+      f.press || f.filter !== undefined ? (
         <li>
           <button
             type="button"
             aria-pressed="false"
             data-figure-press={f.press}
+            data-figure-filter={f.filter}
             data-figure-reset={f.reset}
             data-metric={metric}
           >

@@ -182,7 +182,14 @@ export function allRituals(
     const community = communities.find((entry) => entry.id === row.communityId);
     return community === undefined ? [] : [ritualFromTill(row, community.name, nowMs)];
   });
-  return [...files, ...fromTill].sort(byStart);
+  // One id, one appointment: the first to carry it stays (the files before the till).
+  const seen = new Set<string>();
+  const once = [...files, ...fromTill].filter((ritual) => {
+    if (seen.has(ritual.id)) return false;
+    seen.add(ritual.id);
+    return true;
+  });
+  return once.sort(byStart);
 }
 
 // ---- The doors (server only) -------------------------------------------------

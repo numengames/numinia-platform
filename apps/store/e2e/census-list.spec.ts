@@ -157,47 +157,6 @@ test.describe('the house sees who has signed in', () => {
     await expect(page.locator(`[data-person="${NUEVA}"]`)).toBeVisible();
   });
 
-  test('wears the bar of every list: a grid at first, a filter, the list with a head that orders', async ({
-    page,
-    context,
-  }) => {
-    await signIn(context, HOUSE, 'oracle');
-    await page.goto(census());
-    const list = page.locator('[data-citizens]');
-    await expect(list.locator('[data-list-bar]')).toBeVisible();
-    await expect(list.locator('[data-view="grid"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(list.locator('table')).toHaveCount(0);
-    await expect(list.locator('[data-citizen]')).toHaveCount(6);
-
-    // The filter keeps those in an organization, or those in none: the two halves make the whole.
-    await list.locator('[data-metric="census-citizens-filter-open"]').click();
-    await list.locator('[data-filter-value="without"]').click();
-    const none = await list.locator('[data-citizen-orgs]').allInnerTexts();
-    expect(none.every((count) => count === '0')).toBe(true);
-    await list.locator('[data-metric="census-citizens-filter-open"]').click();
-    await list.locator('[data-filter-value="with"]').click();
-    const some = await list.locator('[data-citizen-orgs]').allInnerTexts();
-    expect(some.length).toBeGreaterThan(0);
-    expect(some.every((count) => Number(count) > 0)).toBe(true);
-    expect(none.length + some.length).toBe(6);
-    await list.locator('[data-metric="census-citizens-filter-open"]').click();
-    await list.locator('[data-filter-value="all"]').click();
-    await expect(list.locator('[data-citizen]')).toHaveCount(6);
-
-    // The list: a head whose names put the rows in order, a second press turns them round.
-    await list.locator('[data-view="list"]').click();
-    await expect(list.locator('table')).toBeVisible();
-    const sorter = list.locator('th .lista-orden', { hasText: 'Comunidades' });
-    await sorter.click();
-    await expect(sorter.locator('xpath=..')).toHaveAttribute('aria-sort', 'ascending');
-    const up = (await list.locator('td[data-citizen-orgs]').allInnerTexts()).map(Number);
-    expect(up).toEqual([...up].sort((a, b) => a - b));
-    await sorter.click();
-    await expect(sorter.locator('xpath=..')).toHaveAttribute('aria-sort', 'descending');
-    const down = (await list.locator('td[data-citizen-orgs]').allInnerTexts()).map(Number);
-    expect(down).toEqual([...down].sort((a, b) => b - a));
-  });
-
   test('suggests people of the list in Members → Add member, by keyboard', async ({
     page,
     context,

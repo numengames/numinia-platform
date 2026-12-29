@@ -13,7 +13,7 @@ import type { ListHeadWords } from '../../../i18n/list-head';
 import type { PlacementMessages } from '../../../i18n/mundos';
 import type { WorldsRoomMessages } from '../../../i18n/worlds';
 import { formatSize } from '../../../lib/fleet';
-import { inOrder, type OrderValue } from '../../../lib/list-order';
+import { SortHeads, type ListModel } from '../../chrome/ListToolbar';
 import { enterWorldInNewTab } from '../../../lib/mundos';
 import { styleRef } from '../../../lib/style-ref';
 import {
@@ -861,7 +861,7 @@ export function CardsView({
   brief,
 }: Pick<ViewProps, 'rows' | 'room' | 'transfers' | 'placement'> & { readonly brief: BriefProps }) {
   return (
-    <div className="rejilla">
+    <div className="rejilla" id="admin-worlds" data-view="grid">
       {rows.map((row) => (
         <WorldCard
           key={row.id}
@@ -877,6 +877,7 @@ export function CardsView({
 }
 
 export function ListView({
+  model,
   rows,
   room,
   transfers,
@@ -884,70 +885,28 @@ export function ListView({
   brief,
   release,
 }: Pick<ViewProps, 'rows' | 'room' | 'transfers' | 'placement' | 'release'> & {
+  readonly model: ListModel;
   readonly brief: BriefProps;
 }) {
-  const heads = brief.list;
-  // The head's names put the list in order, as on every list of the site.
-  type SortKey = 'world' | 'state' | 'community' | 'server' | 'inside' | 'engine';
-  const [sort, setSort] = useState<{ key: SortKey; down: boolean } | null>(null);
   const homeOf = (row: WorldRow): string | null =>
     placement?.homes?.get(row.id)?.accountName ?? null;
   const engineOf = (row: WorldRow): string | null =>
     row.order ? engineVersion(row.order.image, release ?? null) : null;
-  const valueOf = (row: WorldRow, key: SortKey): OrderValue =>
-    key === 'world'
-      ? row.title
-      : key === 'state'
-        ? row.status
-        : key === 'community'
-          ? homeOf(row)
-          : key === 'server'
-            ? (rowPlace(row)?.server ?? null)
-            : key === 'inside'
-              ? (brief.inside.get(row.id) ?? null)
-              : engineOf(row);
-  const ordered = sort === null ? rows : inOrder(rows, (row) => valueOf(row, sort.key), sort.down);
-  const columns: readonly (readonly [SortKey, string])[] = [
-    ['world', room.fields.world],
-    ['state', room.fields.state],
-    ...(placement === undefined ? [] : [['community', heads.community] as const]),
-    ['server', heads.server],
-    ['inside', heads.inside],
-    ['engine', heads.engine],
-  ];
-  /** The columns a phone has no room for. */
-  const wide = (key: SortKey): string | undefined =>
-    key === 'world' || key === 'state' ? undefined : 'solo-ancho';
+
   return (
     <div className="tabla-envoltura">
       <table>
         <thead>
           <tr>
             {placement !== undefined && <td />}
-            {columns.map(([key, label]) => (
-              <th
-                key={key}
-                scope="col"
-                className={wide(key)}
-                aria-sort={sort?.key === key ? (sort.down ? 'descending' : 'ascending') : undefined}
-              >
-                <button
-                  type="button"
-                  className="lista-orden"
-                  onClick={() => setSort({ key, down: sort?.key === key && !sort.down })}
-                  data-metric="worlds-sort"
-                >
-                  {label}
-                </button>
-              </th>
-            ))}
+            <SortHeads model={model} list={brief.list} metric="worlds" />
             <th scope="col">
               <span className="visually-hidden">{room.actions.open}</span>
             </th>
           </tr>
         </thead>
-        <tbody>
-          {ordered.map((row) => {
+        <tbody id="admin-worlds" data-view="list">
+          {rows.map((row) => {
             const place = rowPlace(row);
             const transfer = transfers?.get(row.id);
             const reason = reasonOf(row, transfer, room);

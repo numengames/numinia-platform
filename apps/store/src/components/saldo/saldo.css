@@ -189,7 +189,7 @@
   min-width: min(320px, 100%);
 }
 .saldo-panel select,
-.saldo-panel input {
+.saldo-panel input:where(:not(.list-toolbar *)) {
   font: inherit;
   color: var(--texto);
   background: var(--elevada);

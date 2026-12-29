@@ -19,7 +19,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createSessionToken } from '@numinia/auth';
-import { expect, test, type BrowserContext } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
 
 const PABLO = `0x${'ab'.repeat(20)}`;
@@ -177,7 +177,7 @@ test('it is in /agenda/ with its calendar file, and in «Avisos» as the same no
 }) => {
   await signIn(context, PABLO);
   await page.goto(`${origin}/es/agenda/`);
-  const card = page.locator('[data-agenda="upcoming"] [data-enc-row]');
+  const card = page.locator('[data-agenda="upcoming"] [data-enc-panel="grid"] [data-enc-row]');
   await expect(card).toHaveCount(1);
   await expect(page.locator('[data-agenda="upcoming"]')).toContainText(TITLE);
   const icsLink = page.locator(`[data-agenda="upcoming"] [data-metric="agenda-ics"]`);
@@ -199,13 +199,21 @@ test('it is in /agenda/ with its calendar file, and in «Avisos» as the same no
   );
 });
 
+/** One month at a time: in the last days of a month its day is in the next one. */
+async function turnToItsMonth(page: Page): Promise<void> {
+  const month = page.locator(`section[data-cal-month="${day.slice(0, 7)}"]`);
+  if (await month.isHidden()) await page.locator('[data-cal-next]').click();
+  await expect(month).toBeVisible();
+}
+
 test('the month grid of /calendar/ hangs it on its day; the live feed carries it, the static one not', async ({
   page,
 }) => {
   await page.goto(`${origin}/es/calendar/`);
-  await page.locator('[data-enc-view="month"]').click();
+  await page.locator('[data-layout="month"]').click();
   const cell = page.locator(`td[data-day="${day}"]`);
   await expect(cell).toHaveCount(1);
+  await turnToItsMonth(page);
   const ev = cell.locator(`a[data-enc-live="${published}"]`);
   await expect(ev).toBeVisible();
   await expect(ev).toHaveText(TITLE);
@@ -239,7 +247,8 @@ test('the month grid of /calendar/ hangs it on its day; the live feed carries it
 test('a phone of 390 shows the grid with it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${origin}/es/calendar/`);
-  await page.locator('[data-enc-view="month"]').click();
+  await page.locator('[data-layout="month"]').click();
+  await turnToItsMonth(page);
   const ev = page.locator(`td[data-day="${day}"] a[data-enc-live="${published}"]`);
   await expect(ev).toBeVisible();
   const width = await page
@@ -263,7 +272,7 @@ test('cancelled, it leaves the grid and the live feed, and «Me apunto» goes fr
   const fetched = page.waitForResponse((response) => response.url().includes('/api/rituals'));
   await page.goto(`${origin}/es/calendar/`);
   await fetched;
-  await page.locator('[data-enc-view="month"]').click();
+  await page.locator('[data-layout="month"]').click();
   await expect(page.locator(`a[data-enc-live="${published}"]`)).toHaveCount(0);
   const live = await page.request.get(`${origin}/calendar-live.ics`, {
     headers: { 'cache-control': 'no-cache' },

@@ -110,7 +110,7 @@ async function openSheet(page: Page, id: string): Promise<Locator> {
 }
 
 async function openFleetEngine(page: Page): Promise<void> {
-  await page.locator('[data-worlds-panel] [data-view="charts"]').click();
+  await page.locator('[data-worlds-panel] [data-layout="chart"]').click();
   await page.locator('[data-metric="worlds-engine-detail"]').click();
   await expect(page.locator('[data-fleet-engine]')).toBeVisible();
 }

@@ -7,18 +7,27 @@
  */
 import type { ServersWords as RoomWords } from '../i18n/servers';
 import { buildCard } from './card-dom';
+import type { ListToolbarElement } from './list-toolbar';
 import {
   serverCards,
   serverSearch,
   sortServers,
   type ServerCard,
-  type ServerSort,
   type ServerWorld,
 } from '../lib/servers';
 import type { MachineSummary, WorldRow } from '../lib/worlds';
 
-/** The room's words, with what the platform's one card calls a server and a world. */
-type ServersWords = RoomWords & { readonly kindServer: string; readonly kindWorld: string };
+interface Column {
+  readonly key: string;
+  readonly label: string;
+}
+
+interface ServersWords extends RoomWords {
+  readonly kindServer: string;
+  readonly kindWorld: string;
+  readonly serverColumns: readonly Column[];
+  readonly worldColumns: readonly Column[];
+}
 
 interface Answer {
   readonly machines: readonly MachineSummary[];
@@ -91,7 +100,7 @@ function cell(content: HTMLElement | string, warn = false): HTMLElement {
 /** A server as a row of the list: the same facts as its card, one per column. */
 function serverRow(card: ServerCard, w: ServersWords): HTMLElement {
   const row = el('tr', '');
-  row.dataset.search = serverSearch(card);
+
   const open = el('a', '', card.id);
   open.href = `?s=${encodeURIComponent(card.id)}`;
   open.dataset.metric = 'servers-open';
@@ -125,7 +134,7 @@ function serverRow(card: ServerCard, w: ServersWords): HTMLElement {
 /** A world as a row of its server's list. */
 function worldRow(world: ServerWorld, w: ServersWords): HTMLElement {
   const row = el('tr', '');
-  row.dataset.search = `${world.id} ${world.title} ${world.domain}`.toLowerCase();
+
   const name = el('th', '', world.title);
   name.scope = 'row';
   const state = el('span', 'srv-estado', w.status[world.status]);
@@ -145,26 +154,17 @@ function worldRow(world: ServerWorld, w: ServersWords): HTMLElement {
 }
 
 /** The list's head: a column that can be put in order is a button; the one in use says which way. */
-function tableHead(
-  columns: readonly (readonly [string, ServerSort | null])[],
-  sort: { key: ServerSort; down: boolean } | null,
-  w: ServersWords,
-): HTMLElement {
+function tableHead(columns: readonly Column[], w: ServersWords): HTMLElement {
   const head = el('tr', '');
-  for (const [label, key] of columns) {
+  for (const { label, key } of columns) {
     const th = el('th', '');
     th.scope = 'col';
-    if (key === null || sort === null) {
-      th.textContent = label;
-    } else {
-      const button = el('button', 'srv-orden', label);
-      button.type = 'button';
-      button.dataset.sort = key;
-      button.dataset.metric = 'servers-sort';
-      button.title = w.sortBy.replace('{c}', label.toLowerCase());
-      th.append(button);
-      if (sort.key === key) th.setAttribute('aria-sort', sort.down ? 'descending' : 'ascending');
-    }
+    const button = el('button', 'srv-orden', label);
+    button.type = 'button';
+    button.dataset.sort = key;
+    button.dataset.metric = 'servers-sort';
+    button.title = w.sortBy.replace('{c}', label.toLowerCase());
+    th.append(button);
     head.append(th);
   }
   return head;
@@ -343,7 +343,15 @@ function serverCard(card: ServerCard, w: ServersWords): HTMLElement {
     act: null,
     note: card.state === 'hand' ? w.handNote : null,
   });
-  link.dataset.search = serverSearch(card);
+  link.dataset.searchText = serverSearch(card);
+  link.dataset.sortId = card.id;
+  link.dataset.sortState = String(['open', 'hand', 'closed'].indexOf(card.state));
+  link.dataset.sortRunning = String(card.running);
+  link.dataset.sortPeople = String(card.people);
+  link.dataset.sortDisk = String(card.disk?.freeBytes ?? '');
+  link.dataset.sortProvider = own.provider ?? '';
+  link.dataset.sortModel = own.model ?? '';
+  link.dataset.sortCost = String(own.eurMonth ?? '');
   return link;
 }
 
@@ -369,7 +377,11 @@ function worldCard(world: ServerWorld, w: ServersWords): HTMLElement {
     act: enter,
     note: null,
   });
-  card.dataset.search = `${world.id} ${world.title} ${world.domain}`.toLowerCase();
+  card.dataset.searchText = `${world.id} ${world.title} ${world.domain}`;
+  card.dataset.sortWorld = world.title;
+  card.dataset.sortState = String(Object.keys(w.status).indexOf(world.status));
+  card.dataset.sortPeople = String(world.people ?? '');
+  card.dataset.sortAddress = world.domain;
   return card;
 }
 
@@ -393,80 +405,40 @@ function figures(cards: readonly ServerCard[]): void {
 export function startServersRoom(): void {
   const room = document.querySelector<HTMLElement>('[data-servers-room]');
   const grid = document.getElementById('servers');
-  const box = document.getElementById('q');
+  const toolbar = room?.querySelector<ListToolbarElement>('[data-list-toolbar="servers"]');
+  const table = room?.querySelector<HTMLTableElement>('[data-servers-table]');
   const wordsNode = document.querySelector('[data-servers-words]');
-  if (!room || !grid || !(box instanceof HTMLInputElement) || !wordsNode) return;
+  if (!room || !grid || !toolbar || !table || !wordsNode) return;
   const w = JSON.parse(wordsNode.textContent ?? '{}') as ServersWords;
   const note = room.querySelector<HTMLElement>('[data-servers-note]');
-  const none = room.querySelector<HTMLElement>('[data-servers-none]');
+
   const say = (text: string | null): void => {
     if (!note) return;
     note.hidden = text === null;
     note.textContent = text ?? '';
   };
 
-  const apply = (): void => {
-    const q = box.value.trim().toLowerCase();
-    let shown = 0;
-    // A card and its row of the list are both counted: half of them is what is shown.
-    room.querySelectorAll<HTMLElement>('[data-search]').forEach((card) => {
-      const ok = !q || (card.dataset.search ?? '').includes(q);
-      card.hidden = !ok;
-      if (ok) shown += 1;
-    });
-    if (none) none.hidden = shown > 0 || grid.childElementCount === 0;
-  };
-  box.addEventListener('input', apply);
-  box.form?.addEventListener('submit', (event) => {
-    event.preventDefault();
-    apply();
-  });
-
-  const views = room.querySelector('[data-view-switch]');
-  views?.addEventListener('click', (event) => {
-    const button = event.target instanceof Element ? event.target.closest('[data-view]') : null;
-    if (!button) return;
-    grid.dataset.view = button.getAttribute('data-view') ?? 'grid';
-    views.querySelectorAll('[data-view]').forEach((other) => {
-      other.setAttribute('aria-pressed', String(other === button));
-    });
-  });
-
-  const table = room.querySelector<HTMLTableElement>('[data-servers-table]');
-  let all: readonly ServerCard[] = [];
-  let sort: { key: ServerSort; down: boolean } = { key: 'id', down: false };
-
-  const draw = (): void => {
-    const cards = sortServers(all, sort.key, sort.down);
+  const draw = (cards: readonly ServerCard[]): void => {
     const chosen = new URLSearchParams(location.search).get('s');
     const one = chosen === null ? undefined : cards.find((card) => card.id === chosen);
     const head = room.querySelector<HTMLElement>('[data-servers-one]');
-    // The charts are of servers: inside one server the view falls back to its worlds' cards.
-    const chart = room.querySelector<HTMLElement>('[data-view="chart"]');
+    const columns = one ? w.worldColumns : w.serverColumns;
+    const keys = new Set(columns.map((column) => column.key));
+    for (const button of toolbar.querySelectorAll<HTMLElement>('[data-order]')) {
+      const key = button.dataset.order?.replace(/^-/, '');
+      button.hidden = Boolean(key && !keys.has(key));
+    }
+    const chart = toolbar.querySelector<HTMLElement>('[data-layout="chart"]');
     if (chart) chart.hidden = one !== undefined;
-    grid.replaceChildren();
-    const thead = el('thead', '');
-    const tbody = el('tbody', '');
+    const header = tableHead(columns, w);
+    const pairs = new Map<HTMLElement, HTMLElement>();
     if (one === undefined) {
-      grid.append(...cards.map((card) => serverCard(card, w)));
-      thead.append(
-        tableHead(
-          [
-            [w.colServer, 'id'],
-            [w.colState, 'state'],
-            [w.running, 'running'],
-            [w.people, 'people'],
-            [w.disk, 'disk'],
-            [w.provider, 'provider'],
-            [w.model, 'model'],
-            [w.cost, 'cost'],
-            [w.renews, null],
-          ],
-          sort,
-          w,
-        ),
-      );
-      tbody.append(...cards.map((card) => serverRow(card, w)));
+      const renewal = el('th', '', w.renews);
+      renewal.scope = 'col';
+      header.append(renewal);
+      // The toolbar's original order also breaks ties on other columns.
+      for (const card of sortServers(cards, 'id'))
+        pairs.set(serverCard(card, w), serverRow(card, w));
     } else {
       const title = document.querySelector('h1');
       if (title) title.textContent = one.id;
@@ -477,35 +449,48 @@ export function startServersRoom(): void {
           .replace(/\.$/, '');
       }
       if (head) head.hidden = false;
-      grid.append(...one.worlds.map((world) => worldCard(world, w)));
-      thead.append(
-        tableHead(
-          [
-            [w.colWorld, null],
-            [w.colState, null],
-            [w.people, null],
-            [w.colAddress, null],
-          ],
-          null,
-          w,
-        ),
-      );
-      tbody.append(...one.worlds.map((world) => worldRow(world, w)));
+      for (const world of one.worlds) pairs.set(worldCard(world, w), worldRow(world, w));
       if (one.worlds.length === 0) say(w.noWorlds);
     }
-    table?.replaceChildren(thead, tbody);
-    apply();
-  };
+    table.createTHead().append(header);
+    const tbody = table.createTBody();
+    grid.replaceChildren(...pairs.keys());
 
-  // A click on a column puts the list in order by it; a second one turns it round.
-  table?.addEventListener('click', (event) => {
-    const button = event.target instanceof Element ? event.target.closest('[data-sort]') : null;
-    if (!(button instanceof HTMLElement)) return;
-    const key = button.dataset.sort as ServerSort;
-    sort = { key, down: sort.key === key && !sort.down };
-    draw();
-    table.querySelector<HTMLElement>(`[data-sort="${key}"]`)?.focus();
-  });
+    // The table mirrors the toolbar's cards, including their order and hidden state.
+    grid.addEventListener('list:render', (event) => {
+      const { rows, sort, view } = (
+        event as CustomEvent<{ rows: HTMLElement[]; sort: string; view: string }>
+      ).detail;
+      if (one && view === 'chart') {
+        toolbar.querySelector<HTMLButtonElement>('[data-layout="grid"]')?.click();
+        return;
+      }
+      const key = sort.replace(/^-/, '');
+      if (key && !keys.has(key)) {
+        toolbar.listToolbar.sortBy('');
+        return;
+      }
+      for (const button of header.querySelectorAll<HTMLElement>('[data-sort]')) {
+        const th = button.parentElement!;
+        if (button.dataset.sort === key)
+          th.setAttribute('aria-sort', sort.startsWith('-') ? 'descending' : 'ascending');
+        else th.removeAttribute('aria-sort');
+      }
+      tbody.replaceChildren(
+        ...rows.map((card) => {
+          const row = pairs.get(card)!;
+          row.hidden = card.hidden;
+          return row;
+        }),
+      );
+    });
+    header.addEventListener('click', (event) => {
+      const button =
+        event.target instanceof Element ? event.target.closest<HTMLElement>('[data-sort]') : null;
+      if (button?.dataset.sort) toolbar.listToolbar.sortBy(button.dataset.sort);
+    });
+    grid.dispatchEvent(new Event('list:refresh'));
+  };
 
   // Until the room knows who is asking, and for whoever may not be here, only its note shows.
   room.dataset['state'] = 'loading';
@@ -528,9 +513,9 @@ export function startServersRoom(): void {
       const body = (await answer.json()) as Answer;
       room.dataset['state'] = 'ready';
       say(null);
-      all = serverCards(body.machines, body.rows);
+      const all = serverCards(body.machines, body.rows);
       figures(all);
-      draw();
+      draw(all);
     })
     .catch(() => {
       room.dataset['state'] = 'failed';
