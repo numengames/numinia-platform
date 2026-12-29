@@ -25,11 +25,11 @@ export function worldPath(worldId: string): string {
 }
 
 /**
- * Where a door's card on the season map leads: its world's page when the city has one for it,
- * otherwise the door's own page (which stays reachable either way).
+ * Where a door's card on the season map leads: always the door's own page. Season pages are built
+ * ahead of time and cannot ask who may see a world, and a private world's page answers 404.
  */
 export function doorPath(door: Adventure): string {
-  return door.worldId === undefined ? adventurePath(door.id) : worldPath(door.worldId);
+  return adventurePath(door.id);
 }
 
 export interface AdventurePlace {

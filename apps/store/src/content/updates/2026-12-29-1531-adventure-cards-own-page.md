@@ -1,0 +1,1 @@
+- FIX — Every adventure's card opens that adventure's own page. The first room of Session Zero led to its world's page, which a visitor cannot open while that world is private.

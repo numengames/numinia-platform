@@ -46,11 +46,10 @@ test('Adventures: every one of them in a single list, the season being a filter'
   const cards = page.locator('#adventures > [data-id]');
   await expect(cards).toHaveCount(12);
   await expect(page.locator('[data-door="s0-thought"]')).toHaveAttribute('data-state', 'current');
-  // The first room has its world in the city: its card leads there (83c39a87); the room's own
-  // page stays reachable at /es/lap/seasons/s0-thought/ (checked below).
+  // Every card leads to its room's own page: a private world's page answers 404 to a stranger.
   await expect(
     page
-      .locator('#adventures > [data-id="s0-thought"] a[href="/es/mundos/threshold-of-thought/"]')
+      .locator('#adventures > [data-id="s0-thought"] a[href="/es/lap/seasons/s0-thought/"]')
       .first(),
   ).toBeAttached();
   await expect(page.locator('[data-season-pass]')).toBeHidden();
