@@ -100,7 +100,7 @@ const line = (pair: string): { x: string; y: string } => {
         }
       </svg>
 
-      <div class="pie" style={{ left: '50%', top: '50%' }}>
+      <div class="pie" data-style={JSON.stringify({ left: '50%', top: '50%' })}>
         <div class="cartel centro">
           <span class="retrato"><Icon name="user" size={28} /></span>
           <span class="mono quien" data-session-out>{lap.citizen.noSession}</span>
@@ -109,12 +109,12 @@ const line = (pair: string): { x: string; y: string } => {
       </div>
       {
         thresholds.map((threshold, index) => (
-          <div class="pie" style={{ left: `${threshold.spot.x}%`, top: `${threshold.spot.y}%` }}>
+          <div class="pie" data-style={JSON.stringify({ left: `${threshold.spot.x}%`, top: `${threshold.spot.y}%` })}>
             <div class="cartel">
               <button
                 type="button"
                 class="placa"
-                style={{ '--orden': String(index) }}
+                data-style={JSON.stringify({ '--orden': String(index) })}
                 aria-pressed="false"
                 aria-controls="lap-board-plate"
                 data-board-threshold={threshold.id}
@@ -473,8 +473,8 @@ const line = (pair: string): { x: string; y: string } => {
     border: 1px solid rgba(58, 51, 45, 0.9);
     border-radius: var(--radio-control);
     transition:
-      border-color 120ms,
-      background 120ms;
+      border-color var(--tx-micro-color, 120ms),
+      background var(--tx-micro-color, 120ms);
   }
   @media (prefers-reduced-motion: no-preference) {
     .placa {

@@ -14,6 +14,9 @@ ul.cifras[data-list-figures] {
 ul.cifras[data-list-figures] li {
   display: flex;
 }
+ul.cifras[data-list-figures] li[hidden] {
+  display: none;
+}
 ul.cifras[data-list-figures] li > :is(button, b) {
   font: inherit;
 }
@@ -42,6 +45,10 @@ ul.cifras[data-list-figures] button[aria-pressed='true'] b {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+ul.cifras[data-list-figures] button:focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: 2px;
+}
 ul.cifras[data-list-figures] button:disabled {
   cursor: default;
 }
@@ -53,4 +60,9 @@ ul.cifras[data-list-figures] b {
 ul.cifras[data-list-figures] span {
   color: var(--texto-2);
   font-size: 0.85rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  ul.cifras[data-list-figures] button {
+    transition: none;
+  }
 }

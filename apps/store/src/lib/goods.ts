@@ -11,7 +11,11 @@
 
 import type { Community } from './communities';
 import type { AssetCategory, CatalogedAsset } from './data';
+import { sizeText } from './format-size';
 import { thumbSrc, thumbSrcSet } from './thumbs';
+
+// Re-export for backwards compatibility
+export { sizeText };
 
 /** One community's shelf on the Bazar: who, and how many goods it has uploaded. */
 interface CommunityShelf {
@@ -85,22 +89,6 @@ const PLACEHOLDER = /^\w+ asset uploaded via numinia admin\.?$/i;
 export function catalogueLine(description: string): string | null {
   const line = description.trim().replace(/\s+/g, ' ');
   return line === '' || PLACEHOLDER.test(line) ? null : line;
-}
-
-const NUMBER_LOCALE: Readonly<Record<string, string>> = {
-  es: 'es-ES',
-  ja: 'ja-JP',
-  ko: 'ko-KR',
-  'pt-br': 'pt-BR',
-};
-
-/** A file size as a reader says it: "196 KB", "8,9 MB". */
-export function sizeText(bytes: number, locale: string): string {
-  const format = new Intl.NumberFormat(NUMBER_LOCALE[locale] ?? 'en-GB', {
-    maximumFractionDigits: 1,
-  });
-  if (bytes < 1_048_576) return `${format.format(Math.max(1, Math.round(bytes / 1024)))} KB`;
-  return `${format.format(Math.round((bytes / 1_048_576) * 10) / 10)} MB`;
 }
 
 /** What one card of the block shows, already in the page's language where it can be. */

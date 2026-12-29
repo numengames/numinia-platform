@@ -2,13 +2,14 @@
 /**
  * «Page not found» in the site's own shell: header, footer and the system's
  * styles, one short line and three doors. The language is the page's: one
- * built page per language (`/404`, `/es/404`, …); how each address gets its
- * own is in lib/not-found-delivery.ts.
+ * built page per language (`/404`, `/es/404`, …); the edge picks which one to
+ * serve (scripts/public-not-found.mjs), the Node server by the address' prefix.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Gone from '../not-found/Gone.astro';
+import ObjectGone from '../not-found/ObjectGone.astro';
 import { NOT_FOUND } from '../../i18n/not-found';
-import { localeHref } from '../../lib/app-nav';
 
 interface Props {
   locale: SupportedLocale;
@@ -16,51 +17,14 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = NOT_FOUND[locale];
-const doors = [
-  { metric: 'not-found-home', path: '/', name: t.home, style: 'btn-primario' },
-  { metric: 'not-found-communities', path: '/communities/', name: t.communities, style: 'btn-fantasma' },
-  { metric: 'not-found-encounters', path: '/calendar/', name: t.encounters, style: 'btn-fantasma' },
-];
+// Where the server renders this page per request (Node), an object's address says so.
+const object = /\/archive\/[^/]+\/?$/.test(Astro.url.pathname);
 ---
 
+{object ? <ObjectGone locale={locale} /> : (
 <BaseLayout locale={locale} title={t.title} description={t.description} alternates={false}>
-  <section class="not-found" data-not-found={locale}>
-    <p class="not-found-code">{t.eyebrow}</p>
-    <h1>{t.heading}</h1>
-    <p>{t.lead}</p>
-    <nav class="not-found-doors" aria-label={t.heading}>
-      {
-        doors.map((door) => (
-          <a class={`btn ${door.style}`} href={localeHref(locale, door.path)} data-metric={door.metric}>
-            {door.name}
-          </a>
-        ))
-      }
-    </nav>
-  </section>
+  <div data-not-found={locale}>
+    <Gone locale={locale} heading={t.heading} lead={t.lead} />
+  </div>
 </BaseLayout>
-
-<style>
-  .not-found {
-    max-width: 40rem;
-    margin: 0 auto;
-    padding: var(--s7) var(--s4);
-    text-align: center;
-  }
-  .not-found-code {
-    font-family: var(--mono);
-    color: var(--texto-2);
-  }
-  .not-found-doors {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--s3);
-    margin-top: var(--s5);
-  }
-  .not-found-doors a {
-    display: inline-flex;
-    align-items: center;
-    text-decoration: none;
-  }
-</style>
+)}

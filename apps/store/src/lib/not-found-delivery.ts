@@ -9,7 +9,7 @@
  */
 
 import type { AstroIntegration } from 'astro';
-import { appendFileSync, copyFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LANGUAGE_ORDER } from './languages';
@@ -31,6 +31,11 @@ export function notFoundDelivery({ onDemand }: { onDemand: boolean }): AstroInte
         const out = fileURLToPath(dir);
         for (const locale of PREFIXED) {
           copyFileSync(join(out, locale, '404', 'index.html'), join(out, locale, '404.html'));
+        }
+        // The objects have their own: the edge serves the nearest 404.html to the address.
+        for (const locale of ['', ...PREFIXED]) {
+          const page = join(out, locale, 'archive', '404', 'index.html');
+          if (existsSync(page)) copyFileSync(page, join(out, locale, 'archive', '404.html'));
         }
         const rules = PREFIXED.map((locale) => `/${locale}/*\n  Content-Language: ${locale}\n`);
         appendFileSync(join(out, '_headers'), `\n${rules.join('')}`);

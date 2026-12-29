@@ -58,6 +58,15 @@ describe('the «not found» page of each language reaches the visitor', () => {
     }
   });
 
+  it('gives the objects their own, where the build made one', async () => {
+    const out = built();
+    mkdirSync(join(out, 'es', 'archive', '404'), { recursive: true });
+    writeFileSync(join(out, 'es', 'archive', '404', 'index.html'), 'no such object');
+    await done(false, out);
+    expect(readFileSync(join(out, 'es', 'archive', '404.html'), 'utf8')).toBe('no such object');
+    expect(() => readFileSync(join(out, 'ja', 'archive', '404.html'))).toThrow();
+  });
+
   it('negative: the Node build writes nothing', async () => {
     const out = built();
     await done(true, out);

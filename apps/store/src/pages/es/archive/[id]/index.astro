@@ -1,6 +1,6 @@
 ---
-import AssetDetail from '../../../../components/archive/AssetDetail.astro';
-import { loadArchive } from '../../../../lib/archive';
+import AssetFicha from '../../../../components/archive/AssetFicha.astro';
+import { findArchivedAsset, loadArchive } from '../../../../lib/archive';
 import type { CatalogedAsset } from '../../../../lib/data';
 
 export async function getStaticPaths() {
@@ -9,10 +9,12 @@ export async function getStaticPaths() {
 }
 
 interface Props {
-  entry: CatalogedAsset;
+  entry?: CatalogedAsset;
 }
 
-const { entry } = Astro.props;
+// An installed copy renders this on demand: no static paths there, the address says which.
+const entry = Astro.props.entry ?? (await findArchivedAsset(Astro.params['id'] ?? ''));
+if (!entry) return new Response(null, { status: 404 });
 ---
 
-<AssetDetail entry={entry} locale="es" />
+<AssetFicha entry={entry} locale="es" />

@@ -1,0 +1,80 @@
+---
+/**
+ * The one page of one thing, whatever it is (a file of the archive or a home's own):
+ * the shared record head, its facts as cards or rows, and under them what the page adds.
+ * Slots: `actions` and `icons` go to the head; `edit`, default and `after` to the body.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { OBJETO_UI } from '../../i18n/objeto';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import Ficha from '../piezas/Ficha.astro';
+import Filas from '../piezas/Filas.astro';
+import type { PieceIcon } from '../piezas/tipos';
+import { factItems, type Fact, type FactGroup } from './datos';
+
+interface Props {
+  locale: SupportedLocale;
+  name: string;
+  phrase: string;
+  icon: PieceIcon;
+  image?: string | undefined;
+  access: 'public' | 'private';
+  facts: readonly Fact[];
+  orb?: { readonly name: string; readonly href: string; readonly image?: string | undefined } | undefined;
+}
+const { locale, name, phrase, icon, image, access, facts, orb } = Astro.props;
+const t = OBJETO_UI[locale];
+const items = factItems(facts);
+const columns = [
+  { key: 'name', label: t.data, alphabetical: true },
+  { key: 'value', label: t.value },
+];
+const groupName: Readonly<Record<FactGroup, string>> = { file: t.groupFile, rights: t.groupRights, use: t.groupUse };
+const options = (['file', 'rights', 'use'] as const)
+  .filter((group) => facts.some((fact) => fact.group === group))
+  .map((group) => ({ id: `d-${group}`, label: groupName[group] }));
+---
+
+<div class="columna objeto">
+  <Ficha
+    locale={locale}
+    name={name}
+    phrase={phrase}
+    metric="objeto"
+    icon={icon as 'cube'}
+    image={image ? { src: image, fit: 'contain' } : undefined}
+    access={access}
+    share
+    orb={orb
+      ? { item: { id: 'main', name: orb.name, href: orb.href, image: orb.image ? { src: orb.image, alt: orb.name } : undefined }, label: orb.name, open: orb.name }
+      : undefined}
+  >
+    <Fragment slot="actions"><slot name="actions" /></Fragment>
+    <Fragment slot="icons"><slot name="icons" /></Fragment>
+    <ListToolbar slot="toolbar" listId="objeto" locale={locale} metric="objeto" columns={columns}
+      groups={[{ label: t.kindFilter, options }]}
+      search={{ id: 'q', label: t.search, placeholder: t.search, selector: '[data-pz-name]' }} />
+    <slot name="edit" />
+    <slot />
+    <Filas listId="objeto" locale={locale} metric="objeto" columns={columns} items={items} />
+    <slot name="after" />
+  </Ficha>
+</div>
+
+<style is:global>
+  /* The head rises to the page's top edge; here the trail (place › tab › page) stands above it. */
+  .objeto .cab-seccion { margin-top: 0; }
+  .objeto [data-session-ranks][hidden] { display: none; }
+  .objeto .btn { min-height: 44px; text-decoration: none; }
+  .objeto-vista { display: grid; justify-items: center; gap: var(--s3); margin-block: var(--s4); text-align: center; }
+  .objeto-vista :is(img, video) { max-width: 100%; max-height: 70vh; border-radius: var(--radio-marco); }
+  .objeto-bloque { margin-block: var(--s5); overflow-wrap: anywhere; }
+  .objeto-bloque summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+  .objeto-bloque dl { display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr); gap: var(--s2) var(--s4); }
+  .objeto-bloque dd { margin: 0; }
+  .objeto-editar { display: grid; gap: var(--s3); max-width: 32rem; margin: var(--s4) auto; }
+  .objeto-editar[hidden] { display: none; }
+  .objeto-editar label { display: grid; gap: var(--s1); }
+  .objeto-editar input { min-height: 44px; min-width: 0; }
+  .objeto-editar .objeto-pie { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: start; }
+</style>

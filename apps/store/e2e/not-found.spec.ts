@@ -107,6 +107,22 @@ for (const missing of MISSING) {
   });
 }
 
+// Node reads one root page for English, so its object page is opened at its built address
+// (the edge serves it for any missing object); the other languages answer per request.
+for (const [address, status, heading, back] of [
+  ['/archive/404/', 200, 'This object is not available.', '/bazaar/'],
+  ['/es/archive/no-such-object/', 404, null, '/es/bazaar/'],
+] as const) {
+  test(`${address}: a missing object leads back to the Bazaar`, async ({ page }) => {
+    const response = await page.goto(`${origin}${address}`);
+    expect(response?.status()).toBe(status);
+    if (heading !== null) await expect(page.locator('h1')).toHaveText(heading);
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('main')).toHaveCount(1);
+    await expect(page.locator('[data-metric="not-found-bazaar"]')).toHaveAttribute('href', back);
+  });
+}
+
 for (const { lang, prefix, heading } of LANGUAGES) {
   test.describe(`${lang}: the built page`, () => {
     // English has no built address of its own to open: any missing one is its page.

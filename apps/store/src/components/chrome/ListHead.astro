@@ -8,6 +8,7 @@
  * styles say when).
  */
 import '../../styles/list-head.css';
+import Ayuda from './Ayuda.astro';
 
 export interface ListColumn {
   /** The row attribute it reads (`data-sort-<key>`); none: a name only. */
@@ -34,6 +35,7 @@ interface Props {
 const { rows, columns, label, sortBy, metric, template, groups, groupKey } = Astro.props;
 ---
 
+<Ayuda />
 <div
   class="lista-cabecera"
   role="group"
@@ -41,7 +43,7 @@ const { rows, columns, label, sortBy, metric, template, groups, groupKey } = Ast
   data-list-head={rows}
   data-list-groups={groups}
   data-list-group-key={groupKey}
-  style={template ? `--lista-columnas: ${template}` : undefined}
+  data-style={template ? JSON.stringify({ '--lista-columnas': template }) : undefined}
   hidden
 >
   {
@@ -55,7 +57,7 @@ const { rows, columns, label, sortBy, metric, template, groups, groupKey } = Ast
           data-sort={column.key}
           data-sort-numeric={column.numeric ? '' : undefined}
           data-metric={metric}
-          title={sortBy.replace('{c}', column.label.toLowerCase())}
+          data-ayuda={sortBy.replace('{c}', column.label.toLowerCase())}
         >
           {column.label}
         </button>

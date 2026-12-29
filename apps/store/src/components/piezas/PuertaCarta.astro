@@ -1,0 +1,23 @@
+---
+/**
+ * A door drawn as the shared card: one real link over a card that is only its picture, so it
+ * opens with the keyboard, in a new tab and without scripts. There is nothing on its back.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import Carta from './Carta.astro';
+import type { ListItem } from './tipos';
+
+interface Props {
+  locale: SupportedLocale;
+  item: ListItem & { readonly href: string };
+  metric: string;
+  /** The settings section it opens (`data-ajuste`). */
+  setting?: string | undefined;
+}
+const { locale, item, metric, setting } = Astro.props;
+---
+
+<div class="pz-puerta">
+  <div inert><Carta locale={locale} metric={metric} item={item} /></div>
+  <a href={item.href} aria-label={item.text ? `${item.name}. ${item.text}` : item.name} data-metric={metric} data-ajuste={setting}></a>
+</div>
