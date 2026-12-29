@@ -1,11 +1,15 @@
 ---
 /**
- * «Agentes» of a community: its digital agents, one card each with only its
- * portrait, its name and its state; the rest waits behind the click. The texts
+ * «Agentes» of a community: its digital agents, one Carta V1 each (carta-persona.ts: its
+ * portrait, its name and its state); the rest waits behind the click. The texts
  * are the community's archive (agents/<id>/), read, never written, here.
  */
 import type { Community } from '../../lib/communities';
-import { ESTADO_AGENTE, conRetratoPrimero, type Agente, type EstadoAgente } from '../../lib/agentes';
+import { conRetratoPrimero, type Agente, type EstadoAgente } from '../../lib/agentes';
+import { localeHref } from '../../lib/app-nav';
+import { deckLocale } from '../../lib/deck-words';
+import { AGENTS_UI, named } from '../../i18n/agentes';
+import { LIST_TOOLBAR_UI } from '../../i18n/list-toolbar';
 import CasaLista, { type CasaItem } from '../casa/CasaLista.astro';
 import CasaPage from '../casa/CasaPage.astro';
 import { retratoDe } from './agentes-source';
@@ -17,7 +21,9 @@ interface Props {
 }
 
 const { community, agentes } = Astro.props;
-const base = `/es/communities/${community.id}/agentes/`;
+const locale = deckLocale(undefined, Astro.currentLocale);
+const ui = AGENTS_UI[locale];
+const base = localeHref(locale, `/communities/${community.id}/agentes/`);
 
 const items: CasaItem[] = conRetratoPrimero(agentes, (id) => retratoDe(community.id, id) !== undefined).map((a) => {
   const src = retratoDe(community.id, a.id);
@@ -27,11 +33,12 @@ const items: CasaItem[] = conRetratoPrimero(agentes, (id) => retratoDe(community
     kind: '',
     name: a.name,
     icon: 'robot' as const,
-    image: src ? { src, alt: `Retrato de ${a.name}` } : undefined,
+    image: src ? { src, alt: named(ui.portrait, a.name) } : undefined,
     fact: '',
-    mark: { label: ESTADO_AGENTE[a.estado], tono: TONO_ESTADO[a.estado] },
+    mark: { label: ui.states[a.estado], tono: TONO_ESTADO[a.estado] },
     chips: [],
     f: { estado: a.estado },
+    agente: { estado: a.estado, estadoLabel: ui.states[a.estado] },
   };
 });
 
@@ -39,50 +46,39 @@ const porEstado = (e: EstadoAgente) => items.filter((i) => i.f['estado'] === e).
 const grupos = [
   {
     id: 'estado',
-    label: 'Estado',
-    opciones: (Object.keys(ESTADO_AGENTE) as EstadoAgente[])
-      .map((e) => ({ valor: e, label: ESTADO_AGENTE[e], n: porEstado(e) }))
+    label: LIST_TOOLBAR_UI[locale].state,
+    opciones: (Object.keys(ui.states) as EstadoAgente[])
+      .map((e) => ({ valor: e, label: ui.states[e], n: porEstado(e) }))
       .filter((o) => o.n > 0),
   },
 ];
 ---
 
 <CasaPage
+  locale={locale}
+  section="agents"
   community={community}
-  eyebrow="Agentes"
-  title={`Los agentes de ${community.name}`}
-  desc="Sus agentes digitales: quién es cada uno, qué hace solo y qué pregunta antes. Lo que dicen sale de su archivo."
+  eyebrow={ui.room}
+  title={named(ui.listTitle, community.name)}
+  desc={ui.listDesc}
 >
   {
     items.length === 0 ? (
-      <p class="casa-nota">Todavía no hay ningún agente en su archivo.</p>
+      <p class="casa-nota">{ui.empty}</p>
     ) : (
       <div class="agentes-lista">
         <CasaLista
+          locale={locale}
+          collection
           id="agentes"
           items={items}
           grupos={grupos}
-          placeholder="Busca un agente…"
-          cosas={items.length === 1 ? 'agente' : 'agentes'}
-          dato="Papel"
-          shape="square"
-          size="short"
-          cifras={[
-            { n: items.length, label: items.length === 1 ? 'agente' : 'agentes' },
-            { n: porEstado('active'), label: 'activos', filtro: { grupo: 'estado', valor: 'active' } },
-          ]}
+          placeholder={ui.search}
+          cosas={items.length === 1 ? ui.one : ui.many}
+          dato={ui.role}
+          cifras={[{ n: porEstado('active'), label: ui.actives, filtro: { grupo: 'estado', valor: 'active' } }]}
         />
       </div>
     )
   }
 </CasaPage>
-
-<style>
-  /* The card of an agent is its portrait, its name and its state (over the portrait): in the
-     grid the card's empty kind, fact and foot lines go; the list view keeps its columns. */
-  .agentes-lista :global(.casa-rejilla-lista:not([data-view='list']) .tarjeta .tipo),
-  .agentes-lista :global(.casa-rejilla-lista:not([data-view='list']) .tarjeta .dato),
-  .agentes-lista :global(.casa-rejilla-lista:not([data-view='list']) .tarjeta .pie) {
-    display: none;
-  }
-</style>

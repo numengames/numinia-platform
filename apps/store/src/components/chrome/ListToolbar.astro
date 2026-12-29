@@ -29,10 +29,15 @@ interface Props {
   extraView?: { key: 'month' | 'chart'; label: string };
   columns: readonly { key: string; label: string; numeric?: boolean; alphabetical?: boolean }[];
   own?: ListScope | undefined;
+  /** The views the page offers, the one it opens on first. Without it: grid and list, plus `extraView`. */
+  views?: readonly ('grid' | 'list')[] | undefined;
+  /** What the page's own order is called, when it is not «Relevance». */
+  original?: string | undefined;
   create?: { href: string; label: string; allowed: boolean; rank?: 'oracle' };
 }
-const { locale, listId, search, metric, groups, columns, own, create, extraView } = Astro.props;
+const { locale, listId, search, metric, groups, columns, own, create, extraView, views: offered = ['grid', 'list'], original } = Astro.props;
 const t = LIST_TOOLBAR_UI[locale];
+const ownOrder = original ?? t.original;
 const views = COMMUNITIES_UI[locale];
 const orders = columns.flatMap(({ key, label, numeric, alphabetical }) =>
   [false, true].map((down) => {
@@ -43,7 +48,7 @@ const orders = columns.flatMap(({ key, label, numeric, alphabetical }) =>
 );
 ---
 
-<div class="list-toolbar" data-list-toolbar={listId} data-search-in={search.selector} data-words={search.words ? '' : undefined} hidden>
+<div class="list-toolbar" data-list-toolbar={listId} data-search-in={search.selector} data-words={search.words ? '' : undefined} data-view-default={offered[0]} hidden>
   <div class="lista-barra">
     <div class="lt-search" role="search">
       <Icon name="magnifying-glass" />
@@ -92,10 +97,10 @@ const orders = columns.flatMap(({ key, label, numeric, alphabetical }) =>
       <div class="lt-anchor">
         <button type="button" class="lt-tool" data-sort-open data-label={t.order} aria-expanded="false"
           aria-controls={`${listId}-orders`} data-metric={`${metric}-order-open`}>
-          <Icon name="arrows-down-up" /><span class="lt-word">{t.original}</span>
+          <Icon name="arrows-down-up" /><span class="lt-word">{ownOrder}</span>
         </button>
         <div id={`${listId}-orders`} class="lt-orders" role="group" aria-label={t.order} hidden>
-          <button type="button" data-order="" data-short={t.original} data-metric={`${metric}-order`}>{t.original}<Icon name="check" /></button>
+          <button type="button" data-order="" data-short={ownOrder} data-metric={`${metric}-order`}>{ownOrder}<Icon name="check" /></button>
           {orders.map(order => (
             <button type="button" data-order={order.key} data-short={order.short} data-numeric={order.numeric ? '' : undefined}
               aria-label={`${order.label} ${order.suffix}: ${order.direction}`} data-metric={`${metric}-order`}>
@@ -104,11 +109,11 @@ const orders = columns.flatMap(({ key, label, numeric, alphabetical }) =>
           ))}
         </div>
       </div>
-      <div class="vista" role="group" aria-label={views.viewLabel}>
-        {(['grid', 'list'] as const).map(view => {
+      <div class="vista" role="group" aria-label={views.viewLabel} hidden={offered.length === 1 && !extraView}>
+        {(['grid', 'list'] as const).filter(view => offered.includes(view)).map(view => {
           const label = view === 'grid' ? views.viewGrid : views.viewList;
           return (
-            <button type="button" aria-pressed={view === 'grid' ? 'true' : 'false'} data-layout={view}
+            <button type="button" aria-pressed={view === offered[0] ? 'true' : 'false'} data-layout={view}
               aria-label={label} data-rail-tip={label} data-metric={extraView?.key === 'month' ? `${metric}-view-${view}` : `${metric}-view`}>
               <Icon name={view === 'grid' ? 'squares-four' : 'list'} />
             </button>

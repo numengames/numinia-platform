@@ -17,6 +17,8 @@ import {
   coverRadius,
   entryStep,
   IDLE,
+  slowDue,
+  SLOW_MS,
   startCircle,
   type Entry,
   type EntryEvent,
@@ -36,6 +38,8 @@ export interface EnterRun {
   readonly label: string;
   /** «Cargando». */
   readonly loading: string;
+  /** After 8 s without an answer: «it is slow, tap or Esc to go back». Empty: no note. */
+  readonly slow?: string;
   /** The world's cover, blurred behind the screen; null when it has none. */
   readonly cover: string | null;
   /** The address of the world with the pass, or null when there is none. */
@@ -52,6 +56,8 @@ interface Active {
   readonly col: HTMLElement;
   readonly opener: Element | null;
   readonly growth: Animation | null;
+  /** The timer that brings the slow note; cleared when the overlay goes. */
+  readonly slowTimer: number;
 }
 
 const stillMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -125,6 +131,7 @@ function build(run: EnterRun): { root: HTMLElement; col: HTMLElement } {
 /** Take the overlay away; `fade` lets it go softly (not under reduced motion, not when leaving a bfcache). */
 function clear(fade: boolean): void {
   const gone = active;
+  if (gone) window.clearTimeout(gone.slowTimer);
   active = null;
   entry = IDLE;
   document.removeEventListener('keydown', onKey, true);
@@ -142,6 +149,21 @@ function clear(fade: boolean): void {
       fill: 'forwards',
     }).onfinish = finish;
   } else finish();
+}
+
+/** The note of a slow entry: fades in over the foot of the screen, so the moon and the lines do not move. */
+function speakSlow(here: Active): void {
+  const words = here.run.slow ?? '';
+  if (words === '' || !slowDue(entry)) return;
+  const note = document.createElement('p');
+  note.className = 'mc-aviso';
+  note.setAttribute('role', 'status');
+  note.textContent = words;
+  here.root.append(note);
+  note.animate?.([{ opacity: 0 }, { opacity: 1 }], {
+    duration: 220,
+    easing: 'cubic-bezier(.2,0,0,1)',
+  });
 }
 
 function dispatch(event: EntryEvent): void {
@@ -205,8 +227,11 @@ export function openWorld(run: EnterRun): void {
       fill: 'backwards',
     });
   }
-  active = { run, root, col, opener: document.activeElement, growth };
-  const mine = active;
+  const slowTimer = window.setTimeout(() => {
+    if (active === mine) speakSlow(mine);
+  }, SLOW_MS);
+  active = { run, root, col, opener: document.activeElement, growth, slowTimer };
+  const mine: Active = active;
   root.addEventListener('click', () => dispatch({ kind: 'tap' }));
   document.addEventListener('keydown', onKey, true);
   root.focus({ preventScroll: true });

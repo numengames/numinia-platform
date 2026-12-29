@@ -4,6 +4,9 @@
  * where it runs, its licence and its way out. A piece without its way out written
  * is a lock-in nobody chose. Drawn as the city's list (CasaLista).
  */
+import { fill } from '../../i18n/communities';
+import { COMMUNITY_ROOMS_UI } from '../../i18n/community-rooms';
+import { communityRoom } from '../../lib/community-room';
 import type { Community } from '../../lib/communities';
 import { txt, type HouseData } from '../../lib/house-data';
 import { cuenta, slug } from './casa-lista';
@@ -18,6 +21,8 @@ interface Props {
 }
 
 const { community, house } = Astro.props;
+const { locale, home } = communityRoom(Astro.url.pathname, community.id);
+const ui = COMMUNITY_ROOMS_UI[locale].software;
 const piezas = house.software;
 const lic = (id: string) => house.licencias[id] ?? null;
 const tipoDe = (p: Record<string, unknown>): string =>
@@ -29,7 +34,7 @@ const ocre: Tono = 'ocre';
 const elementos = elementosDe(house);
 const pagina = (row: Record<string, unknown>): string | undefined => {
   const e = elementoDeFila(elementos, row);
-  return e ? `/es/communities/${community.id}/software/${e.id}/` : undefined;
+  return e ? `${home}software/${e.id}/` : undefined;
 };
 
 const items: CasaItem[] = [
@@ -91,18 +96,21 @@ const grupos = [
 ---
 
 <CasaPage
+  locale={locale}
+  section="software"
   community={community}
   eyebrow="Software"
-  title={`Con qué funciona ${community.name}`}
-  desc="Cada servicio que la comunidad se sirve a sí misma y cada pieza que lo hace posible: dónde corre, con qué licencia y cómo se sale de ella."
+  title={fill(ui.title, { x: community.name })}
+  desc={ui.desc}
 >
   <CasaLista
+    locale={locale}
     id="software"
     items={items}
     grupos={grupos}
-    placeholder="Busca un servicio, una pieza, una máquina…"
-    cosas="servicios y piezas"
-    dato="Dónde corre"
+    placeholder={ui.placeholder}
+    cosas={ui.items}
+    dato={ui.fact}
     cifras={[
       { n: house.servicios.length, label: 'servicios', filtro: { grupo: 'clase', valor: 'servicio' } },
       { n: piezas.length, label: 'piezas', filtro: { grupo: 'clase', valor: 'pieza' } },

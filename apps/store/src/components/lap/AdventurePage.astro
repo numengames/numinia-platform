@@ -1,31 +1,25 @@
 ---
 /**
- * An adventure's own page, /lap/seasons/<id>/ in five locales, drawn like a
- * world's (the Oracle, 2026-12-04: «sería lo mismo que tenemos en la parte de
- * mundos… en el umbral ya te explica: esto es una aventura, 25 minutos… y ya
- * puedes entrar»): the hero with the door's name over the Veil's night and
- * «Entrar», the state chips, the title, its story and «Compartir»; four
- * facts; what you win; the season's road with the doors on either side.
- *
- * The page renders the newcomer's view; the script asks
- * /api/seasons/progress what this wallet has crossed and redraws the state.
- * The gated door's address is never in this HTML: the API hands it to pass
- * holders only, and the script sets it on «Entrar».
- *
- * An adventure is played in a world outside the city's fleet, so there is
- * nothing here to manage: no «Gestionarlo», no machine, no AIs.
+ * One adventure, /lap/seasons/<id>/ in five locales: the shared record — name,
+ * one line, the sphere as the door — and the cards of what is inside (never the
+ * solution). The page renders the newcomer's view; the script asks
+ * /api/seasons/progress what this wallet has crossed and redraws: «play
+ * again», «you have it», «first this one». The gated door's address is never in
+ * this HTML: the API hands it to pass holders only.
  */
-import { GUILDS, THRESHOLDS, rewardOn, seasonOfAdventure, type SupportedLocale } from '@numinia/domain';
+import { seasonOfAdventure, rewardOn, type SupportedLocale } from '@numinia/domain';
+import { AVENTURAS_UI } from '../../i18n/aventuras';
 import { LAP_UI } from '../../i18n/lap';
-import { MUNDOS_UI } from '../../i18n/mundos';
+import BaseLayout from '../../layouts/BaseLayout.astro';
 import { localeHref } from '../../lib/app-nav';
-import { adventurePath, adventurePlace, doorsInOrder, isPreparing, viewOfDoor, worldPath } from '../../lib/adventure-page';
-import { doorStates, NOBODY } from '../../lib/season-progress';
+import { adventurePath, adventurePlace, isPreparing, viewOfDoor } from '../../lib/adventure-page';
 import { seasonTabHref } from '../../lib/season-tabs';
-import Icon from '../chrome/Icon.astro';
-import LapShell from './LapShell.astro';
-import '../../styles/communities.css';
-import '../mundos/mundo.css';
+import { doorStates, NOBODY } from '../../lib/season-progress';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import Ficha from '../piezas/Ficha.astro';
+import Filas from '../piezas/Filas.astro';
+import Vacio from '../piezas/Vacio.astro';
+import type { Column, ListItem } from '../piezas/tipos';
 
 interface Props {
   locale: SupportedLocale;
@@ -33,582 +27,262 @@ interface Props {
 }
 
 const { locale, id } = Astro.props;
-const t = LAP_UI[locale];
-const s = t.season;
-const b = t.board;
-const a = b.adventure;
-const share = MUNDOS_UI[locale].page.own;
-const enterWord = MUNDOS_UI[locale].page.enter;
+const w = AVENTURAS_UI[locale];
+const b = LAP_UI[locale].board;
+const listHref = localeHref(locale, '/lap/seasons/');
 const season = seasonOfAdventure(id);
-if (season === undefined) throw new Error(`No season has the adventure ${id}`);
-const place = adventurePlace(season, id);
-if (place === null) throw new Error(`No adventure ${id} in the season`);
-// Session Zero's thresholds (any order, no pass, two seals) read a little differently.
-const entrance = !season.hasPass;
-const z = b.zero;
-const za = z.adventure;
-const threshold = THRESHOLDS.find((candidate) => candidate.id === place.door.thresholdId);
-const guild = GUILDS.find((candidate) => candidate.id === threshold?.guildId);
-const { door, index, previous, next } = place;
-const doors = doorsInOrder(season);
-const states = doorStates(season, NOBODY);
-// A room with no address yet is «in preparation», not an open door.
-const state = viewOfDoor(door, states[index] ?? 'current');
-const preparing = state === 'preparing';
-const total = doors.length;
-const free = rewardOn(door, 'free');
-const premium = rewardOn(door, 'premium');
-const hrefOf = (target: string): string => localeHref(locale, adventurePath(target));
-const seasonHref = seasonTabHref(localeHref(locale, '/lap/seasons/'), season.id);
-const words = entrance
-  ? { states: za.states, notes: za.notes }
-  : { states: a.states, notes: a.notes };
-const stateWord = (entrance ? za.states : a.states) as Record<string, string>;
-const noteWord = (entrance ? za.notes : a.notes) as Record<string, string>;
-// The room's world page, once the city has one for it: the card on the map leads there; this page stays.
-const worldHref = door.worldId === undefined ? null : localeHref(locale, worldPath(door.worldId));
-const pageUrl = new URL(hrefOf(door.id), Astro.site ?? Astro.url).href;
-const name = door.name[locale];
-const position = (entrance ? za.position : a.position)
-  .replace('{i}', String(door.order))
-  .replace('{t}', String(total));
-// Only an open door with a public world links out; the gated one waits for the API.
-const enterHref = door.worldUrl !== null && (state === 'current' || state === 'done') ? door.worldUrl : null;
+const place = season ? adventurePlace(season, id) : null;
+const title = place ? `${place.door.name[locale]} — Numinia` : `${w.unknown} — Numinia`;
+
+const card = (
+  cardId: string,
+  name: string,
+  kind: string,
+  icon: ListItem['icon'],
+  status: string,
+  text: string,
+  filter: string,
+  href?: string,
+): ListItem => ({
+  id: cardId,
+  name,
+  kind,
+  icon,
+  text,
+  ...(href === undefined ? {} : { href }),
+  bottom: [{ icono: 'check', etiqueta: status, valor: status }],
+  cells: { kind, status },
+  filters: [filter],
+});
+
+function build() {
+  if (!season || !place) return null;
+  const { door, index, previous, next } = place;
+  const zero = season.hasPass ? undefined : b.zero.adventure;
+  const notes = { ...b.adventure.notes, ...zero?.notes };
+  const state = doorStates(season, NOBODY)[index] ?? 'current';
+  const view = viewOfDoor(door, state);
+  const enterHref = door.worldUrl !== null && (view === 'current' || view === 'done') ? door.worldUrl : null;
+  const enterWord = w.enter;
+  const seasonName = season.hasPass ? b.zero.tabOne : b.zero.tabZero;
+  // The head takes one sentence; the whole description is on the puzzle's card.
+  const sentence = door.description[locale].match(/^.*?(\.(\s|$)|。)/)?.[0]?.trim() ?? door.description[locale];
+  const free = rewardOn(door, 'free');
+  const premium = rewardOn(door, 'premium');
+  const href = (target: string): string => localeHref(locale, adventurePath(target));
+
+  const inside: ListItem[] = [
+    card('puzzle', b.puzzles[door.puzzle], w.puzzle, 'sparkle', w.awaits, door.description[locale], 'puzzle'),
+    ...(free ? [card('free', free.name[locale], w.rewardKind, 'package', w.freeTag, free.description[locale], 'reward')] : []),
+    ...(premium
+      ? [card('premium', premium.name[locale], w.rewardKind, 'package', season.hasPass ? w.withPass : w.second, premium.description[locale], 'reward')]
+      : []),
+    ...(next ? [card('next', next.name[locale], w.one, 'compass', w.nextOne, next.description[locale], 'adventure', href(next.id))] : []),
+  ];
+  const before = previous
+    ? [card(previous.id, previous.name[locale], w.one, 'compass', w.goesBefore, `${previous.durationMinutes} min`, 'adventure', href(previous.id))]
+    : [];
+  return {
+    door, season, state, view, notes, enterHref, enterWord, inside, before, previous, free,
+    phrase: `${seasonName} · ${door.durationMinutes} min. ${sentence}`,
+  };
+}
+
+const data = build();
+const door = place?.door;
+const columns: Column[] = [
+  { key: 'name', label: w.inside, alphabetical: true },
+  { key: 'kind', label: w.kind },
+  { key: 'status', label: w.progress },
+];
+const groups = [
+  { label: w.kind, options: [{ id: 'puzzle', label: w.puzzle }, { id: 'reward', label: w.rewardKind }, { id: 'adventure', label: w.one }] },
+];
+// Signed out nobody knows what was crossed: a door in the fog is just closed.
+const gate = data?.state === 'fog' ? 'closed' : 'open';
+const sphere =
+  data && (data.enterHref !== null || data.door.requiresPass)
+    ? {
+        item: { id: data.door.id, name: data.door.name[locale], href: data.enterHref ?? listHref, seed: data.door.id },
+        label: data.enterWord,
+        open: data.enterWord,
+      }
+    : undefined;
 ---
 
-<LapShell locale={locale} current="seasons" title={`${name} — ${season.name[locale]} — Numinia`} description={door.description[locale]} crumb={name}>
-  <article
-    class="aventura"
-    data-adventure={door.id}
-    data-state={state}
-    data-season={season.id}
-    data-preparing={preparing ? 'true' : undefined}
-    data-words={JSON.stringify(words)}
-  >
-    <section class="mundo-hero aventura-hero">
-      <div class="mh-fondo noche" aria-hidden="true">
-        <span class="arco"></span>
-        <span class="numero mono">{String(door.order).padStart(2, '0')}</span>
+<BaseLayout locale={locale} title={title} description={data ? data.door.description[locale] : w.unknown}>
+  {data && door ? (
+    <div
+      class="aventura"
+      data-adventure={data.door.id}
+      data-gate={gate}
+      data-state={data.state}
+      data-progress-url={seasonTabHref('/api/seasons/progress', data.season.id)}
+      data-preparing={isPreparing(door) ? 'true' : undefined}
+      data-reward={data.free?.id}
+      data-words={JSON.stringify({
+        notes: data.notes,
+        have: w.have,
+        again: w.again,
+        need: data.previous ? w.needFirst.replace('{name}', data.previous.name[locale]) : '',
+      })}
+    >
+      <div data-closed hidden={gate !== 'closed'}>
+        <Vacio locale={locale} metric="adventure-closed" kind="none" text={w.closed} action={{ href: listHref, label: w.seeOpen }} />
       </div>
-      <div class="mh-velo" aria-hidden="true"></div>
-      <div class="mh-centro">
-        <p class="mh-nombre" aria-hidden="true">
-          <span class="claro">{name}</span>
-          <span class="velado">{s.fog}</span>
-        </p>
-        <a
-          class="btn btn-primario btn-grande"
-          href={enterHref ?? undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-enter
-          data-gated={door.requiresPass ? 'true' : undefined}
-          hidden={enterHref === null}
-          data-metric="adventure-enter"
-        >
-          <Icon name="play" size={20} />
-          {enterWord}
-        </a>
-        {
-          preparing && (
-            <p class="en-preparacion" data-soon>
-              <Icon name="hourglass" size={18} />
-              {za.soon}
-            </p>
-          )
-        }
-        <p class="mh-linea" data-note>{noteWord[state]}</p>
-        <p class="mh-linea mono">
-          {(preparing ? za.lineSoon : a.line)
-            .replace('{season}', season.name[locale])
-            .replace('{m}', String(door.durationMinutes))}
-        </p>
-        {
-          worldHref !== null && (
-            <a class="btn btn-fantasma" href={worldHref} data-world-link data-metric="adventure-world">
-              <Icon name="planet" size={18} />
-              {za.seeWorld}
-            </a>
-          )
-        }
-      </div>
-    </section>
-
-    <header class="mundo-cabeza">
-      <div class="mundo-cabeza-texto">
-        <p class="fila chips">
-          <span class="chip" data-state-chip>{stateWord[state]}</span>
-          <span class="chip">{entrance ? z.tabZero : a.kind}</span>
-          <span class="chip">{position}</span>
-        </p>
-        <h1 class="display-m">
-          <span class="claro">{name}</span>
-          <span class="velado">{s.fog}</span>
-        </h1>
-        <p class="de mundo-lead claro">{door.description[locale]}</p>
-        <p class="de mundo-lead velado">{a.fogStory}</p>
-        {
-          entrance && threshold && (
-            <p class="lema-umbral">
-              <span class="etiqueta">{za.facts.motto}</span>
-              <q>{threshold.description[locale]}</q>
-            </p>
-          )
-        }
-      </div>
-      <div class="fila mundo-actos">
-        <button
-          type="button"
-          class="btn btn-fantasma"
-          data-adventure-share
-          data-share-title={name}
-          data-share-url={pageUrl}
-          data-share-copied={share.shareCopied}
-          data-share-failed={share.shareFailed}
-          data-metric="adventure-share"
-        >
-          <Icon name="share-network" size={18} />
-          {share.share}
-        </button>
-      </div>
-    </header>
-
-    <dl class="mundo-datos tarjeta datos-aventura">
-      <div class="dato">
-        <dt class="etiqueta"><Icon name="hourglass" size={14} /> {a.facts.minutes}</dt>
-        <dd>{a.minutes.replace('{m}', String(door.durationMinutes))}</dd>
-      </div>
-      {
-        entrance ? (
-          <>
-            <div class="dato">
-              <dt class="etiqueta"><Icon name="users-three" size={14} /> {za.facts.guild}</dt>
-              <dd>{guild ? guild.name[locale] : ''}</dd>
-            </div>
-            <div class="dato">
-              <dt class="etiqueta"><Icon name="user-circle" size={14} /> {za.facts.guide}</dt>
-              <dd>{door.guide}</dd>
-            </div>
-            <div class="dato">
-              <dt class="etiqueta"><Icon name="lock-key" size={14} /> {a.facts.enters}</dt>
-              <dd>{za.everyone}</dd>
-            </div>
-          </>
-        ) : (
-          <>
-            <div class="dato">
-              <dt class="etiqueta"><Icon name="flame" size={14} /> {a.facts.difficulty}</dt>
-              <dd>
-                <span class="mono" aria-hidden="true">{'●'.repeat(door.difficulty)}{'○'.repeat(5 - door.difficulty)}</span>
-                <span class="solo-lector">{door.difficulty}/5</span>
-              </dd>
-            </div>
-            <div class="dato">
-              <dt class="etiqueta"><Icon name="magnifying-glass" size={14} /> {a.facts.puzzle}</dt>
-              <dd>{b.puzzles[door.puzzle]}</dd>
-            </div>
-            <div class="dato">
-              <dt class="etiqueta"><Icon name="lock-key" size={14} /> {a.facts.enters}</dt>
-              <dd>{door.requiresPass ? a.passOnly : a.everyone}</dd>
-            </div>
-          </>
-        )
-      }
-    </dl>
-
-    <div class="mundo-dos">
-      <div class="pila">
-        <section class="tarjeta botin" aria-labelledby="botin-t">
-          <h2 id="botin-t">{entrance ? za.loot : a.loot}</h2>
-          <p class="nota">{entrance ? za.lootNote : a.lootNote}</p>
-          <ul>
-            {
-              free && (
-                <li>
-                  <span class="glifo" aria-hidden="true">◆</span>
-                  <div>
-                    <p class="b-nombre">
-                      {free.name[locale]} <span class="mono lado">{entrance ? b.chest : s.freeTrack}</span>
-                    </p>
-                    <p class="b-desc">{free.description[locale]}</p>
-                  </div>
-                </li>
-              )
-            }
-            {
-              premium && (
-                <li class="oro">
-                  <span class="glifo" aria-hidden="true">✦</span>
-                  <div>
-                    <p class="b-nombre">
-                      {premium.name[locale]} <span class="mono lado">{entrance ? b.challenge : s.passTrack}</span>
-                    </p>
-                    <p class="b-desc">{premium.description[locale]}</p>
-                  </div>
-                </li>
-              )
-            }
-          </ul>
-        </section>
-      </div>
-      <div class="pila">
-        <nav class="tarjeta ruta" aria-labelledby="ruta-t">
-          <h2 id="ruta-t">{entrance ? za.seasonRoad : a.season}</h2>
-          <ol class="mini">
-            {
-              doors.map((each, i) => (
-                <li
-                  data-door={each.id}
-                  data-state={viewOfDoor(each, states[i] ?? 'current')}
-                  data-preparing={isPreparing(each) ? '' : undefined}
-                  aria-current={each.id === door.id ? 'page' : undefined}>
-                  <a href={hrefOf(each.id)} aria-label={`${each.order} · ${each.name[locale]}`} data-metric="adventure-road">
-                    {each.order}
-                  </a>
-                </li>
-              ))
-            }
-          </ol>
-          <div class="pasos">
-            {
-              previous ? (
-                <a class="btn btn-fantasma" href={hrefOf(previous.id)} data-metric="adventure-prev">
-                  <Icon name="caret-left" size={16} />
-                  {a.prev}
-                </a>
-              ) : (
-                <span />
-              )
-            }
-            {
-              next && (
-                <a class="btn btn-fantasma siguiente" href={hrefOf(next.id)} data-metric="adventure-next">
-                  {a.next}
-                  <Icon name="caret-left" size={16} />
-                </a>
-              )
-            }
+      <div data-record hidden={gate === 'closed'}>
+        <Ficha locale={locale} name={data.door.name[locale]} phrase={data.phrase} metric="adventure" icon="compass" holo="videogame" share orb={sphere}>
+          <a
+            slot="orb"
+            class="puerta"
+            href={data.enterHref ?? undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-enter
+            data-gated={data.door.requiresPass ? 'true' : undefined}
+            hidden={data.enterHref === null}
+            data-metric="adventure-enter"
+          >
+            {data.enterWord}
+          </a>
+          <Fragment slot="actions">
+            <p class="nota" data-note hidden={data.view === 'current'}>{data.notes[data.view]}</p>
+            {data.previous && (
+              <a class="btn btn-primario" data-go hidden href={localeHref(locale, adventurePath(data.previous.id))} data-metric="adventure-previous">
+                {w.goTo.replace('{name}', data.previous.name[locale])}
+              </a>
+            )}
+          </Fragment>
+          <ListToolbar slot="toolbar" listId="inside" locale={locale} metric="adventure-inside" columns={columns}
+            views={['grid', 'list']} groups={groups}
+            search={{ id: 'q', label: w.searchOne, placeholder: w.searchOne, selector: '[data-col]' }} />
+          <div data-inside>
+            <Filas listId="inside" locale={locale} metric="adventure-inside" columns={columns} items={data.inside} />
           </div>
-          <a class="todas" href={seasonHref} data-metric="adventure-all">{entrance ? za.all : a.all}</a>
-        </nav>
+          {data.before.length > 0 && (
+            <div data-before hidden>
+              <Filas listId="before" locale={locale} metric="adventure-before" columns={columns} items={data.before} />
+            </div>
+          )}
+        </Ficha>
       </div>
     </div>
-  </article>
-</LapShell>
+  ) : (
+    <Vacio locale={locale} metric="adventure-unknown" kind="unavailable" text={w.unknown} action={{ href: listHref, label: w.seeAll }} />
+  )}
+</BaseLayout>
 
 <script>
-  import { shareLink, shareToolsOf } from '../../lib/world-page';
-
   interface Progress {
+    signedIn: boolean;
+    held?: string[];
     doors: { id: string; state: string }[];
     gated: Record<string, string>;
   }
   type State = 'done' | 'current' | 'fog' | 'locked' | 'preparing';
   interface Words {
-    states: Record<State, string>;
     notes: Record<State, string>;
+    have: string;
+    again: string;
+    need: string;
   }
 
   const root = document.querySelector<HTMLElement>('[data-adventure]');
+  const find = <T extends Element = HTMLElement>(selector: string): T | null => root?.querySelector<T>(selector) ?? null;
+  const toggle = (selector: string, shown: boolean): void => {
+    const found = find(selector);
+    if (found) found.hidden = !shown;
+  };
+
+  // The sphere is the door: it opens like the link under it, and only when that one is there.
+  const sphere = find<HTMLAnchorElement>('[data-discover-item]');
+  if (sphere) {
+    sphere.target = '_blank';
+    sphere.rel = 'noopener noreferrer';
+    sphere.addEventListener('click', (event) => {
+      if (find<HTMLAnchorElement>('[data-enter]')?.hidden !== false) event.preventDefault();
+    });
+    toggle('[data-discover]', find<HTMLAnchorElement>('[data-enter]')?.hidden === false);
+  }
 
   function draw(p: Progress): void {
     if (!root) return;
+    const id = root.dataset['adventure'] ?? '';
+    const state = p.doors.find((door) => door.id === id)?.state as State | undefined;
     const words = JSON.parse(root.dataset['words'] ?? 'null') as Words | null;
-    for (const { id, state } of p.doors) {
-      const mini = root.querySelector<HTMLElement>(`.mini [data-door="${id}"]`);
-      const miniState = mini?.hasAttribute('data-preparing') && state === 'current' ? 'preparing' : state;
-      mini?.setAttribute('data-state', miniState);
-      if (id !== root.dataset['adventure']) continue;
-      const now = state as State;
-      root.dataset['state'] = now;
-      const chip = root.querySelector('[data-state-chip]');
-      const note = root.querySelector('[data-note]');
-      // A room with no address yet stays «in preparation» while it would be open.
-      const gone = root.dataset['preparing'] === 'true';
-      const shown = gone && (now === 'current' || now === 'done') ? 'preparing' : now;
-      root.dataset['state'] = shown;
-      if (words && chip) chip.textContent = words.states[shown] ?? chip.textContent;
-      if (words && note) note.textContent = words.notes[shown] ?? note.textContent;
-      const enter = root.querySelector<HTMLAnchorElement>('[data-enter]');
-      if (!enter) continue;
-      const open = now === 'current' || now === 'done';
-      const url = enter.dataset['gated'] === 'true' ? p.gated[id] : enter.getAttribute('href');
-      if (open && !gone && url) enter.href = url;
-      enter.hidden = gone || !(open && url);
+    if (!state || !words) return;
+    const need = state === 'fog' && p.signedIn && words.need !== '';
+    root.dataset['state'] = state;
+    root.dataset['gate'] = need ? 'need' : state === 'fog' ? 'closed' : 'open';
+    toggle('[data-closed]', state === 'fog' && !need);
+    toggle('[data-record]', state !== 'fog' || need);
+    toggle('[data-inside]', !need);
+    toggle('[data-before]', need);
+    toggle('[data-go]', need);
+
+    const open = state === 'current' || state === 'done';
+    const preparing = open && root.dataset['preparing'] === 'true';
+    const note = find('[data-note]');
+    if (note) {
+      note.textContent = words.notes[preparing ? 'preparing' : state];
+      note.hidden = need || (state === 'current' && !preparing);
+    }
+    const phrase = find('[data-cab-phrase]');
+    if (need && phrase) phrase.textContent = words.need;
+
+    const enter = find<HTMLAnchorElement>('[data-enter]');
+    const url = enter?.dataset['gated'] === 'true' ? p.gated[id] : enter?.getAttribute('href');
+    const can = open && !preparing && !!url;
+    if (enter) {
+      if (can && url) enter.href = url;
+      enter.hidden = !can;
+      if (state === 'done') enter.textContent = words.again;
+    }
+    if (sphere && can && url) sphere.href = url;
+    toggle('[data-discover]', can);
+
+    if (p.held?.includes(root.dataset['reward'] ?? '')) {
+      const item = find('#inside > [data-id="free"]');
+      const cell = item?.querySelector('[data-col="status"]');
+      if (cell) cell.textContent = words.have;
+      const fact = item?.querySelector<HTMLElement>('.bj-anverso .bj-pie > .bj-dato');
+      const value = fact?.querySelector('b');
+      if (value) value.textContent = words.have;
+      fact?.setAttribute('aria-label', words.have);
+      if (fact) fact.dataset['bjAyuda'] = words.have;
     }
   }
 
-  void fetch(`/api/seasons/progress?season=${encodeURIComponent(root?.dataset['season'] ?? '')}`, {
-    credentials: 'same-origin',
-  })
-    .then((response) => (response.ok ? (response.json() as Promise<Progress>) : null))
-    .then((progress) => {
-      if (progress) draw(progress);
-    })
-    .catch(() => {
-      /* No API (static preview) or offline: the newcomer's view stays. */
-    });
-
-  /* «Compartir»: the browser's share sheet where there is one, the clipboard where there is not. */
-  let toast: HTMLElement | null = null;
-  let hide = 0;
-  const say = (text: string, tone: 'exito' | 'aviso'): void => {
-    if (!toast) {
-      toast = document.createElement('p');
-      toast.className = 'aviso';
-      toast.setAttribute('role', 'status');
-      document.body.append(toast);
-    }
-    toast.dataset['tono'] = tone;
-    toast.textContent = text;
-    toast.hidden = false;
-    clearTimeout(hide);
-    hide = window.setTimeout(() => {
-      if (toast) toast.hidden = true;
-    }, 4000);
-  };
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-adventure-share]')) {
-    button.addEventListener('click', () => {
-      const { shareTitle, shareUrl, shareCopied, shareFailed } = button.dataset;
-      void shareLink(shareToolsOf(navigator), shareTitle ?? '', shareUrl ?? location.href).then((outcome) => {
-        if (outcome === 'copied') say(shareCopied ?? '', 'exito');
-        if (outcome === 'failed') say(shareFailed ?? '', 'aviso');
+  const progressUrl = root?.dataset['progressUrl'];
+  if (progressUrl)
+    void fetch(progressUrl, { credentials: 'same-origin' })
+      .then((response) => (response.ok ? (response.json() as Promise<Progress>) : null))
+      .then((progress) => {
+        if (progress) draw(progress);
+      })
+      .catch(() => {
+        /* No API (static preview) or offline: the newcomer's view stays. */
       });
-    });
-  }
 </script>
 
 <style>
-  /* The hero's night: the door's arch and its number, where a world shows its cover. */
-  .aventura-hero {
-    --noche: #14110f;
-    --brillo: #4e9c8c;
-    --oro: #d9a441;
+  [hidden] {
+    display: none !important;
   }
-  .noche {
-    background:
-      radial-gradient(1px 1px at 14% 20%, rgb(249 235 220 / 0.7), transparent 60%),
-      radial-gradient(1px 1px at 31% 70%, rgb(249 235 220 / 0.45), transparent 60%),
-      radial-gradient(1.5px 1.5px at 68% 14%, rgb(249 235 220 / 0.6), transparent 60%),
-      radial-gradient(1px 1px at 84% 52%, rgb(249 235 220 / 0.5), transparent 60%),
-      radial-gradient(ellipse 60% 55% at 50% 110%, rgb(78 156 140 / 0.45), transparent 70%),
-      var(--noche);
-  }
-  .arco {
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    width: min(64%, 36rem);
-    height: 84%;
-    translate: -50% 0;
-    border: 2px solid rgb(249 235 220 / 0.55);
-    border-bottom: 0;
-    border-radius: 999px 999px 0 0;
-    background: linear-gradient(to top, rgb(78 156 140 / 0.35), transparent 70%);
-  }
-  /* A room with no address yet: its state, said plainly where the button would be. */
-  .en-preparacion {
+  .puerta {
     display: inline-flex;
     align-items: center;
-    gap: var(--s2);
-    margin: 0;
-    padding: var(--s2) var(--s4);
-    border: 1px dashed var(--brillo);
-    border-radius: var(--radio-completo, 999px);
-    color: var(--crema, #f9ebdc);
-    font-weight: 600;
-  }
-  .lema-umbral {
-    margin: var(--s3) 0 0;
-    max-width: 60ch;
-    color: var(--texto-2);
-  }
-  .lema-umbral .etiqueta {
-    display: block;
-  }
-  .lema-umbral q {
-    font-style: italic;
-  }
-  .numero {
-    position: absolute;
-    left: var(--s5);
-    bottom: var(--s3);
-    font-size: clamp(4rem, 10vw, 7rem);
-    line-height: 1;
-    color: transparent;
-    -webkit-text-stroke: 1px rgb(249 235 220 / 0.5);
-  }
-  [data-state='locked'] .arco {
-    border-color: var(--oro);
-    background: linear-gradient(to top, rgb(217 164 65 / 0.25), transparent 70%);
-  }
-  [data-state='fog'] .arco {
-    border-style: dashed;
-    border-color: rgb(249 235 220 / 0.3);
-    background: none;
-  }
-  .aventura-hero .mh-velo {
-    background: radial-gradient(60% 60% at 50% 55%, rgb(0 0 0 / 0.35), transparent);
-  }
-  .aventura-hero [hidden] {
-    display: none;
-  }
-  .mh-linea.mono {
-    font-size: 0.75rem;
-    letter-spacing: 0.04em;
-    opacity: 0.85;
-  }
-
-  /* The fog: the number and nothing else, until the door before is crossed. */
-  .velado {
-    display: none;
-  }
-  [data-state='fog'] .velado {
-    display: inline;
-  }
-  [data-state='fog'] p.velado {
-    display: block;
-  }
-  [data-state='fog'] .claro {
-    display: none;
-  }
-
-  .datos-aventura {
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  }
-  .solo-lector {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  /* What you win: the free loot and the golden one. */
-  .botin h2,
-  .ruta h2 {
-    font-size: 1.2rem;
-    font-weight: 500;
-    margin: 0 0 var(--s2);
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    font-weight: 700;
+    color: var(--texto);
   }
   .nota {
-    margin: 0 0 var(--s3);
-    font-size: 0.875rem;
-    color: var(--texto-2);
-    line-height: 1.5;
-  }
-  .botin ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: var(--s3);
-  }
-  .botin li {
-    display: flex;
-    gap: var(--s3);
-    align-items: flex-start;
-    padding: var(--s3);
-    border: 1px solid var(--linea);
-    border-radius: var(--radio-marco);
-    background: var(--fondo);
-  }
-  .botin li.oro {
-    border-color: color-mix(in srgb, var(--ambar) 55%, var(--linea));
-  }
-  .glifo {
-    color: var(--verdemar);
-    padding-top: 2px;
-  }
-  .oro .glifo {
-    color: var(--ambar);
-  }
-  .b-nombre {
-    margin: 0;
-    font-weight: 600;
-  }
-  .lado {
-    font-weight: 400;
-    font-size: 0.7rem;
-    color: var(--texto-2);
-    margin-left: var(--s1);
-  }
-  .b-desc {
-    margin: 2px 0 0;
-    font-size: 0.875rem;
-    color: var(--texto-2);
-    line-height: 1.5;
-  }
-
-  /* The season's road: eight small circles, this one marked. */
-  .mini {
-    list-style: none;
-    margin: 0 0 var(--s3);
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-  }
-  .mini a {
-    -webkit-tap-highlight-color: transparent;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    border: 1px solid var(--linea-f);
-    color: var(--texto);
-    text-decoration: none;
-    font-family: var(--mono);
-    font-size: 0.85rem;
-  }
-  .mini a:hover {
-    border-color: var(--verdemar);
-  }
-  .mini a:focus-visible {
-    outline: 2px solid var(--turquesa);
-    outline-offset: 2px;
-  }
-  .mini [data-state='done'] a {
-    background: var(--verdemar);
-    border-color: var(--verdemar);
-    color: var(--fondo);
-  }
-  .mini [data-state='fog'] a {
-    border-style: dashed;
+    margin: var(--s2) 0;
     color: var(--texto-2);
   }
-  .mini [data-state='preparing'] a {
-    border-style: dashed;
-    border-color: var(--verdemar);
-  }
-  .mini [data-state='locked'] a {
-    border-color: var(--ambar);
-  }
-  .mini [aria-current='page'] a {
-    outline: 2px solid var(--texto);
-    outline-offset: 2px;
-    font-weight: 700;
-  }
-  .pasos {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--s2);
-    margin-bottom: var(--s3);
-  }
-  .pasos .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s1);
-    min-height: 40px;
-    text-decoration: none;
-  }
-  .siguiente :global(.icono) {
-    transform: scaleX(-1);
-  }
-  .todas {
-    font-size: 0.875rem;
-    color: var(--enlace);
+  .aventura[data-gate='need'] :global(.list-toolbar) {
+    display: none;
   }
 </style>

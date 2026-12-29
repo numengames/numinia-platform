@@ -4,6 +4,8 @@ import {
   coverRadius,
   entryStep,
   IDLE,
+  slowDue,
+  SLOW_MS,
   startCircle,
   type Entry,
   type EntryEvent,
@@ -103,5 +105,20 @@ describe('entryStep', () => {
     for (const kind of ['tap', 'cancel', 'grown'] as const) {
       expect(entryStep(leaving, { kind })).toEqual({ entry: leaving });
     }
+  });
+});
+
+describe('slowDue', () => {
+  it('waits 8 s and speaks only while the entry can still be cancelled', () => {
+    expect(SLOW_MS).toBe(8000);
+    const opening = entryStep(IDLE, { kind: 'tap' }).entry;
+    expect(slowDue(opening)).toBe(true);
+    expect(slowDue(IDLE)).toBe(false);
+    const leaving = entryStep(entryStep(opening, { kind: 'grown' }).entry, {
+      kind: 'pass',
+      address: '/w',
+    }).entry;
+    expect(leaving.phase).toBe('leaving');
+    expect(slowDue(leaving)).toBe(false);
   });
 });

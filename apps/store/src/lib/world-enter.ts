@@ -103,3 +103,14 @@ export function entryStep(entry: Entry, event: EntryEvent): EntryStep {
       return settle({ ...entry, address: event.address });
   }
 }
+
+/** How long the entry may run before the loading screen says it is slow and how to go back (catalogue: 8 s). */
+export const SLOW_MS = 8000;
+
+/**
+ * Whether the «it is slow» note may be shown: only while the entry can still be cancelled. Once the tab
+ * has been sent (`leaving`) the page that loads is the world's, and a tap here no longer goes back.
+ */
+export function slowDue(entry: Entry): boolean {
+  return entry.phase === 'opening';
+}

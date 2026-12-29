@@ -1,23 +1,20 @@
 ---
-/**
- * A home's list (local trial «Tessera»), the way the city draws its lists: its
- * figures first (each figure is also a filter: the statistics live inside their
- * numbers), then the shared bar — search, filters, order and the Cuadrícula | Lista
- * switch — then the column head and the cards. Every card is the platform's one
- * card (chrome/Card.astro) with its picture, so all of them measure the same
- * whatever they hold. Drawn as rows, the same cards read across.
- */
+/** The shared toolbar filters the same Carta V1 deck and its list rows. */
 import type { ComponentProps } from 'astro/types';
-import Card from '../chrome/Card.astro';
+import type { SupportedLocale } from '@numinia/domain';
+import { fill } from '../../i18n/communities';
+import { COMMUNITY_ROOMS_UI } from '../../i18n/community-rooms';
+import { LIST_TOOLBAR_UI } from '../../i18n/list-toolbar';
 import type Icon from '../chrome/Icon.astro';
 import ListToolbar from '../chrome/ListToolbar.astro';
-import ListFigures from '../chrome/ListFigures.astro';
 import ListHead from '../chrome/ListHead.astro';
-import Cover from '../communities/Cover.astro';
+import CasaCartaV1 from './CasaCartaV1.astro';
 import type { Grupo } from './casa-lista';
+import type { AgenteCartaInput } from './carta-persona';
 import type { Tono } from './tonos';
 
 export interface Chip {
+  readonly stateLabel?: string;
   readonly label: string;
   /** A colour by meaning; none: a plain chip. */
   readonly tono?: Tono | undefined;
@@ -42,9 +39,12 @@ export interface CasaItem {
   readonly f: Readonly<Record<string, string>>;
   /** What the column head orders by (state is the mark's word unless given). */
   readonly sort?: Readonly<Record<string, string | number>>;
+  /** An agent of the community: its carta is the people's (carta-persona.ts), not a thing's. */
+  readonly agente?: Omit<AgenteCartaInput, 'id' | 'nombre'> | undefined;
 }
 
 export interface Cifra {
+  /** Not drawn as a figure any more; kept so a figure's filter is still offered in the fold. */
   readonly n: string | number;
   readonly label: string;
   /** The figure filters by this group's value when pressed. */
@@ -52,6 +52,9 @@ export interface Cifra {
 }
 
 interface Props {
+  locale?: SupportedLocale;
+  /** Use the city deck track and omit empty collection controls. */
+  collection?: boolean;
   id: string;
   items: readonly CasaItem[];
   grupos: readonly Grupo[];
@@ -61,22 +64,21 @@ interface Props {
   cosas: string;
   /** The third column's name: what the card's fact says. */
   dato: string;
-  /** The pictures' shape, one for the whole grid (the card's `shape`; portraits take `square`). */
-  shape?: 'wide' | 'photo' | 'square';
-  /** The card's size: `short` drops the text (a room whose cards are a picture and a name). */
-  size?: 'list' | 'short';
+  /** A sample list passes false: it is not the screen's listen button. */
+  listen?: boolean;
 }
 
-const { id, items, grupos, cifras = [], placeholder, cosas, dato, shape = 'wide', size = 'list' } = Astro.props;
+const { locale = 'es', collection = false, id, items, grupos, cifras = [], placeholder, cosas, dato, listen = true } = Astro.props;
+const ui = COMMUNITY_ROOMS_UI[locale].list;
 const conMarca = items.some((item) => item.mark !== undefined);
 const listId = `casa-${id}`;
 const columns = [
-  { key: 'name', label: 'Nombre', alphabetical: true },
-  { key: 'kind', label: 'Qué es' },
+  { key: 'name', label: ui.name, alphabetical: true },
+  { key: 'kind', label: ui.kind },
   { key: 'fact', label: dato, numeric: items.some((item) => typeof item.sort?.['fact'] === 'number') },
   {
     key: 'state',
-    label: conMarca ? 'Estado' : 'Detalle',
+    label: conMarca ? LIST_TOOLBAR_UI[locale].state : ui.detail,
     numeric: items.some((item) => typeof item.sort?.['state'] === 'number'),
   },
 ];
@@ -99,93 +101,50 @@ for (const { filtro, label } of cifras) {
 }
 ---
 
-<div class="casa-lista" data-casa-filtro={id} data-list-scope>
-  {
-    cifras.length > 0 && items.length > 0 && (
-      <ListFigures
+<div class="casa-lista" data-collection={collection ? true : undefined} data-casa-filtro={id} data-list-scope>
+  {(!collection || items.length > 0) && (
+    <>
+      <ListToolbar
+        locale={locale}
         listId={listId}
-        label={`${cosas} en cifras`}
-        metric={`casa-${id}-figure`}
-        figures={cifras.map((c) => ({
-          n: c.n,
-          label: c.label,
-          ...(c.filtro && { filter: token(c.filtro.grupo, c.filtro.valor) }),
-        }))}
+        metric={listId}
+        search={{ id: `${id}-q`, label: fill(ui.search, { x: cosas }), placeholder, words: true, selector: '[data-casa-fila]' }}
+        groups={items.length ? [...groups.values()].filter((group) => group.options.length > 0) : []}
+        columns={columns}
       />
-    )
-  }
-  <ListToolbar
-    locale="es"
-    listId={listId}
-    metric={listId}
-    search={{ id: `${id}-q`, label: `Buscar ${cosas}`, placeholder, words: true, selector: '.tipo, .nombre, .dato, .desc, .casa-chip' }}
-    groups={items.length ? [...groups.values()].filter((group) => group.options.length > 0) : []}
-    columns={columns}
-  />
 
-  <ListHead
-    rows={`#${listId}`}
-    label="Columnas"
-    sortBy="Ordenar por {c}"
-    metric={`casa-${id}-sort`}
-    template="minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.4fr)"
-    columns={columns}
-  />
-  <div class="rejilla casa-rejilla-lista" id={listId} data-casa-rejilla>
-    {
-      items.map((item) => {
-        const filters = Object.entries(item.f).flatMap(([group, values]) =>
-          values.split(/\s+/).filter(Boolean).map((value) => token(group, value)),
-        );
-        const sorts = {
-          'data-sort-name': item.sort?.['name'] ?? item.name,
-          'data-sort-kind': item.sort?.['kind'] ?? item.kind,
-          'data-sort-fact': item.sort?.['fact'] ?? item.fact,
-          'data-sort-state': item.sort?.['state'] ?? item.mark?.label ?? item.chips[0]?.label ?? '',
-        };
-        return (
-          <Card
-            href={item.href ?? `#${listId}`}
-            data-casa-id={item.id}
-            kind={item.kind}
-            name={item.name}
-            factIcon={item.icon}
-            fact={item.fact}
-            text={size === 'short' ? undefined : (item.text ?? '')}
-            class="casa-tarjeta"
-            shape={shape}
-            size={size}
-            data-casa-item
-            data-filters={filters.join(' ')}
-            {...sorts}
-          >
-            <Cover slot="cover" id={`${id}-${item.id}`} name={item.name} image={item.image} />
-            {item.mark && (
-              <span slot="marks" class="fila marcas">
-                <span class="casa-chip" data-tono={item.mark.tono}>
-                  {item.mark.label}
-                </span>
-              </span>
-            )}
-            <span slot="foot" class="casa-pie">
-              {item.mark && (
-                <span class="casa-chip casa-solo-fila" data-tono={item.mark.tono}>
-                  {item.mark.label}
-                </span>
-              )}
-              {item.chips.map((c) => (
-                <span class:list={['casa-chip', { liso: c.tono === undefined }]} data-tono={c.tono}>
-                  {c.label}
-                </span>
-              ))}
-            </span>
-          </Card>
-        );
-      })
-    }
-  </div>
+      <ListHead
+        rows={`#${listId}`}
+        label={ui.columns}
+        sortBy={ui.sortBy}
+        metric={`casa-${id}-sort`}
+        template="minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.4fr)"
+        columns={columns}
+      />
+      <div class="rejilla casa-rejilla-lista" id={listId} data-casa-rejilla>
+        {
+          items.map((item) => {
+            const filters = Object.entries(item.f).flatMap(([group, values]) =>
+              values.split(/\s+/).filter(Boolean).map((value) => token(group, value)),
+            );
+            return (
+              <CasaCartaV1
+                item={item}
+                lista={id}
+                dato={dato}
+                cosas={cosas}
+                destino={`#${listId}`}
+                filters={filters.join(' ')}
+                locale={Astro.props.locale}
+              />
+            );
+          })
+        }
+      </div>
+    </>
+  )}
   <p class="vacio casa-vacio" data-casa-vacio data-list-empty={items.length ? listId : undefined} hidden={items.length > 0}>
-    {items.length > 0 ? 'Nada coincide con lo que buscas.' : `Esta comunidad aún no ha apuntado ${cosas}.`}
+    {items.length > 0 ? ui.none : fill(ui.empty, { x: cosas })}
   </p>
 </div>
 
@@ -196,82 +155,33 @@ for (const { filtro, label } of cifras) {
     gap: var(--s3);
   }
 
+  /* Only these two rooms use the collection track. Keep the row layout intact. */
+  .casa-lista[data-collection] {
+    gap: 0;
+  }
+  .casa-lista[data-collection] .casa-rejilla-lista:not([data-view='list']) {
+    grid-template-columns: repeat(auto-fill, minmax(min(63mm, 100%), 1fr));
+    justify-items: center;
+    gap: var(--s5) var(--s4);
+  }
+  :global(.casa:has(> .casa-lista[data-collection], > .agentes-lista > .casa-lista[data-collection])) {
+    gap: 0;
+  }
+  .casa-lista[data-collection] .casa-vacio:only-child { margin-block-start: var(--s5); }
   .casa-vacio[hidden] {
     display: none;
   }
   .casa-rejilla-lista > :global([hidden]) {
     display: none;
   }
-  .casa-pie {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 6px;
-    min-width: 0;
-    overflow: hidden;
-  }
-  .casa-pie > :global(*) {
-    flex: none;
-  }
-  .casa-solo-fila {
-    display: none;
-  }
   /* The head stands only over the rows. */
   :global(.casa-lista .lista-cabecera:not(:has(~ [data-view='list']))) {
     display: none;
   }
-  /* The rows: name, what it is, its fact, its state — no picture, no text. */
+  /* The rows themselves (name, what it is, its fact, its state) are drawn by CasaCartaV1.astro. */
   :global(.casa-rejilla-lista[data-view='list']) {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     border-top: 1px solid var(--linea);
-  }
-  :global(.casa-rejilla-lista[data-view='list'] .tarjeta.pieza) {
-    display: block;
-    border: 0;
-    border-bottom: 1px solid var(--linea);
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    transform: none;
-  }
-  :global(.casa-rejilla-lista[data-view='list'] .tarjeta.pieza:hover) {
-    background: color-mix(in srgb, var(--enlace) 7%, transparent);
-  }
-  :global(.casa-rejilla-lista[data-view='list'] .tarjeta.pieza > :not(.cuerpo)),
-  :global(.casa-rejilla-lista[data-view='list'] .cuerpo > .desc) {
-    display: none;
-  }
-  :global(.casa-rejilla-lista[data-view='list'] .cuerpo) {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.4fr);
-    align-items: center;
-    gap: var(--s4);
-    min-height: 56px;
-    padding: var(--s2) var(--s3);
-  }
-  :global(.casa-rejilla-lista[data-view='list'] .cuerpo > .nombre) {
-    order: -1;
-    margin: 0;
-    font-size: 1rem;
-    min-height: 0;
-  }
-  :global(.casa-rejilla-lista[data-view='list'] .cuerpo > .pie) {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    min-height: 0;
-  }
-  :global(.casa-rejilla-lista[data-view='list'] .casa-solo-fila) {
-    display: inline-flex;
-  }
-  @media (max-width: 767px) {
-    :global(.casa-rejilla-lista[data-view='list'] .cuerpo) {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 2px;
-      padding: var(--s3) var(--s2);
-    }
-    :global(.casa-rejilla-lista[data-view='list'] .cuerpo > .tipo) {
-      display: none;
-    }
   }
 </style>

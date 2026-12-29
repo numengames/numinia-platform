@@ -35,7 +35,7 @@ export function mountListToolbar(root: HTMLElement): void {
   function index(): void {
     rows = [...(body?.children ?? [])].filter(
       (row): row is HTMLElement =>
-        row instanceof HTMLElement && !row.hasAttribute('data-list-exclude'),
+        row instanceof HTMLElement && !row.matches('script, style, template, [data-list-exclude]'),
     );
     for (const row of rows) if (!original.has(row)) original.set(row, next++);
     rows.sort((a, b) => original.get(a)! - original.get(b)!);
@@ -254,7 +254,9 @@ export function mountListToolbar(root: HTMLElement): void {
         detail: {
           ...state,
           view,
-          rows: [...body.children].filter((row) => !row.hasAttribute('data-list-exclude')),
+          rows: [...body.children].filter(
+            (row) => !row.matches('script, style, template, [data-list-exclude]'),
+          ),
         },
       }),
     );

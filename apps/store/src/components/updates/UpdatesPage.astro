@@ -1,7 +1,16 @@
 ---
+/**
+ * «Updates» (/updates/): the shared head and list bar over the record, the
+ * latest version first. The page is static; the bar searches and filters it.
+ */
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { UPDATES_MESSAGES } from '../../i18n/messages';
+import { UPDATE_CARDS } from '../../i18n/novedades-cartas';
+import { localeHref } from '../../lib/app-nav';
+import { loadUpdates } from '../../lib/updates';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import SectionHeader from '../chrome/SectionHeader.astro';
 import UpdatesList from './UpdatesList.astro';
 
 interface Props {
@@ -10,42 +19,51 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = UPDATES_MESSAGES[locale];
+const u = UPDATE_CARDS[locale];
+const here = localeHref(locale, '/updates/');
+const newest = (await loadUpdates())[0];
+const orb = newest
+  ? { id: 'latest', name: u.latest, href: '#updates' }
+  : { id: 'home', name: u.home, href: localeHref(locale, '/') };
 ---
 
 <BaseLayout locale={locale} title={`${t.updatesTitle} — Numinia`} description={t.updatesIntro}>
-  <header>
-    <h1>{t.updatesTitle}</h1>
-    <p>{t.updatesIntro}</p>
-    {locale !== 'en' && <p class="note">{t.techNote}</p>}
-  </header>
+  <SectionHeader
+    locale={locale}
+    sections={[{ id: 'updates', name: t.updatesTitle, href: here, icon: 'broadcast' }]}
+    current="updates"
+    title={t.updatesTitle}
+    phrase={newest ? u.phrase : u.empty}
+    items={[orb]}
+    orbLabel={orb.name}
+    orbOpen={orb.name}
+    metric="updates-head"
+  >
+    <ListToolbar
+      slot="toolbar"
+      listId="updates"
+      locale={locale}
+      metric="updates"
+      views={['list']}
+      columns={[{ key: 'date', label: u.date, numeric: true }]}
+      search={{ id: 'q', label: u.search, placeholder: u.search, selector: 'h2, ul' }}
+      groups={[
+        {
+          label: u.what,
+          options: (['NEW', 'UPD', 'FIX'] as const).map((type) => ({ id: type.toLowerCase(), label: t.typeLabels[type] })),
+        },
+      ]}
+    />
+  </SectionHeader>
+  {locale !== 'en' && <p class="note">{t.techNote}</p>}
 
   {/* The list itself, each version with its merge on GitHub. */}
   <UpdatesList locale={locale} />
 </BaseLayout>
 
 <style>
-  /* Responsive audit 2026-08-16: entries wrap inside the column and any
-     table scrolls inside its own box. A residual 10px of layout overflow
-     on main resists every element scan (no child box exceeds the
-     viewport); clipped here rather than shipped — root cause unresolved,
-     noted honestly. */
-  :global(main) {
-    overflow-x: clip;
-  }
-  :global(main) table {
-    display: block;
-    overflow-x: auto;
-    max-width: 100%;
-  }
-  :global(main) li,
-  :global(main) p {
-    overflow-wrap: anywhere;
-  }
-
-  header p {
-    color: var(--texto-2);
-  }
   .note {
+    color: var(--texto-2);
     font-size: 0.85rem;
   }
 </style>

@@ -3,6 +3,9 @@
  * «Planos» of a community: how it is built and how its information moves (see
  * planos/PlanosVista.astro). A community that has not drawn them yet says so.
  */
+import { fill } from '../../i18n/communities';
+import { COMMUNITY_ROOMS_UI } from '../../i18n/community-rooms';
+import { communityRoom } from '../../lib/community-room';
 import type { Community } from '../../lib/communities';
 import type { HouseData } from '../../lib/house-data';
 import { txt } from '../../lib/house-data';
@@ -16,28 +19,30 @@ interface Props {
 }
 
 const { community, house } = Astro.props;
+const { locale, home } = communityRoom(Astro.url.pathname, community.id);
+const ui = COMMUNITY_ROOMS_UI[locale].plans;
 const planos = house.planos;
 // Each machine with a page in Hardware is a link from the plans.
 const enlaces = Object.fromEntries(
   piezasDe(house)
     .filter((p) => p.clase !== 'compra')
-    .map((p) => [txt(p.row, p.clase === 'maquina' ? 'alias' : 'n'), `/es/communities/${community.id}/inventario/${p.id}/`]),
+    .map((p) => [txt(p.row, p.clase === 'maquina' ? 'alias' : 'n'), `${home}inventario/${p.id}/`]),
 );
 ---
 
 <CasaPage
+  locale={locale}
+  section="plans"
   community={community}
   eyebrow="Planos"
-  title={planos?.titulo ?? `Cómo está hecha ${community.name}`}
-  desc="Cómo se mueve la información, qué hay en cada sitio y por qué se usa cada cosa."
+  title={planos?.titulo ?? fill(ui.title, { x: community.name })}
+  desc={ui.desc}
 >
   {
     planos ? (
       <PlanosVista planos={planos} enlaces={enlaces} />
     ) : (
-      <p class="casa-vacio" data-casa-vacio>
-        Esta comunidad aún no ha dibujado sus planos: sus redes, sus máquinas y cómo pasa la información de una a otra.
-      </p>
+      <p class="casa-vacio" data-casa-vacio>{ui.empty}</p>
     )
   }
 </CasaPage>

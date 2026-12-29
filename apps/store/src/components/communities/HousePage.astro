@@ -32,6 +32,7 @@ import Icon from '../chrome/Icon.astro';
 import RitualsLive from '../encuentros/RitualsLive.astro';
 import Countdown from './Countdown.astro';
 import HouseSphere from './HouseSphere.astro';
+import CommunitySectionHeader from './CommunitySectionHeader.astro';
 import PeopleList from './PeopleList.astro';
 import RitualCard from './RitualCard.astro';
 import { COMMUNITY_TERMS_PAGE_UI } from '../../i18n/community-terms-page';
@@ -78,6 +79,7 @@ const seals = [
 >
   <CommunityOverlay locale={locale} community={community.id} />
 
+  <CommunitySectionHeader locale={locale} community={community} current="cover" title={community.name} />
   <section class="casa-hero" data-house-figure aria-labelledby="casa-titulo">
     <div class="casa-hero-txt">
       <div class="fila">
@@ -85,7 +87,7 @@ const seals = [
           {pick(community.kind, locale)}
         </span>
       </div>
-      <h1 id="casa-titulo" data-card="name">{community.name}</h1>
+      <h2 id="casa-titulo" data-card="name">{community.name}</h2>
       <p class="sub">{hui.cardLine}</p>
       <p class="lead">{hui.lead}</p>
       <p class="texto-2 resumen" data-card="summary" data-card-lang={cardLang(community.summary, locale)}>
@@ -308,6 +310,8 @@ const seals = [
     </div>
   </section>
 
+  {/* The menu's «Miembros» is the cover's `#miembros`: on the house it lands on its people. */}
+  <span id="miembros" aria-hidden="true"></span>
   <section class="bloque dos" id="gente" aria-label={hui.peopleTitle}>
     <div class="tarjeta">
       <h2 class="card-h2"><Icon name="users" size={20} />{hui.peopleTitle}</h2>
@@ -366,7 +370,7 @@ const seals = [
     padding: var(--s3) 0 var(--s6);
     border-bottom: 1px solid var(--linea);
   }
-  .casa-hero h1 {
+  .casa-hero h2 {
     font-size: clamp(2.6rem, 5vw, 4.4rem);
     letter-spacing: -0.04em;
     font-weight: 500;
