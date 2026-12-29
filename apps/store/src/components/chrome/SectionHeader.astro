@@ -1,0 +1,244 @@
+---
+/**
+ * Cabecera de sección V1 (2026-12-14): the head of a section's page, one piece
+ * for every list of the city. Compact and sticky:
+ *
+ *  · left, the hologram of the SECTION; its name is the shared tooltip (and the accessible name),
+ *    not words on the page. A swipe (or the
+ *    arrow keys) looks at another section; a press goes to the one looked at
+ *    and, with none looked at, opens the list of sections. Nothing leaves the
+ *    page without a press.
+ *  · centre, one phrase in Alegreya, at most 11 words, no frame, over a solar
+ *    vine stroke.
+ *  · right, a real sphere (chrome/Discover.astro: the item's own picture on a
+ *    WebGL sphere); its name is the same tooltip. A swipe discovers another item, a
+ *    press opens it.
+ *  · under them, the minimal bar: search, then what the page slots in (its
+ *    «Todas | Tuyas», its filter), the sort, the views and «Crear». The page keeps
+ *    its own search, filter, view and sort logic: this head only dresses it.
+ *
+ * Slots: `cover` (optional, over the head: a page's cover), `orb` (optional, words under the sphere), `default` (the bar's
+ * filters), `views` (the view switch), `after` (optional, under the bar: any
+ * other page's own strip). Scrolled past its top, the head folds to the bar alone
+ * (data-compacta) and keeps it stuck. Reduced motion: nothing slides, nothing floats.
+ *
+ * Without `search` there is no bar (a page that only wants the head). Real data
+ * only: the page passes its own sections and items; the head holds none.
+ */
+import type { ComponentProps } from 'astro/types';
+import type { SupportedLocale } from '@numinia/domain';
+import { PIECES_UI } from '../../i18n/lista-ficha';
+import { DISCOVER_WORD } from '../../i18n/discover';
+import { SECTION_HEADER_UI, PHRASE_MAX_WORDS, fitsHeader } from '../../i18n/section-header';
+import Ayuda from './Ayuda.astro';
+import Discover, { type DiscoverItem } from './Discover.astro';
+import { holoFor } from '../../scripts/holo-secciones';
+import HoloComunidad from './HoloComunidad.astro';
+import Icon from './Icon.astro';
+
+import '../../styles/section-header.css';
+
+export interface HeaderSection {
+  readonly id: string;
+  readonly name: string;
+  readonly href: string;
+  readonly icon: 'users-three' | 'calendar-blank' | 'planet' | 'broadcast' | 'storefront';
+}
+
+/** The head of one thing (components/piezas/Ficha.astro): its picture in the hologram's place, its name in sight. */
+export interface HeaderRecord {
+  image?: { readonly src: string; readonly fit?: 'cover' | 'contain' | undefined } | undefined;
+  /** Without a picture: the hologram of this section, or this icon. */
+  icon: ComponentProps<typeof Icon>['name'];
+  holo?: string | undefined;
+  /** Who can see it; nothing is said without it. */
+  access?: 'public' | 'private' | undefined;
+  share?: boolean | undefined;
+  /** The pencil, only for whoever can edit: a page of its own, or true for the record's edit block. */
+  edit?: string | true | undefined;
+}
+
+interface Props {
+  /** Turns the head into a record's: no menu of sections. Slots: `icons`, `actions`, `orb`. */
+  record?: HeaderRecord | undefined;
+  locale: SupportedLocale;
+  sections: readonly HeaderSection[];
+  /** The id of the section this page is. */
+  current: string;
+  /** The page's name, for the screen reader (the sidebar already names the section on screen). */
+  title: string;
+  /** At most 11 words. */
+  phrase: string;
+  /** What the sphere shows: the section's own things (the page's real data). */
+  items: readonly DiscoverItem[];
+  /** The sphere's screen-reader label and tooltip: what a press does. */
+  orbLabel: string;
+  orbOpen: string;
+  metric: string;
+  /** Your own side of a list: the sphere waits for the page to say which items are yours. */
+  wait?: boolean;
+  /** The bar; none → the head alone. */
+  search?: { label: string; placeholder: string; metric: string; action?: string | undefined } | undefined;
+  /** Sort by name through the page's own list head (`[data-sort="name"]`). */
+  sort?: boolean;
+  /** «Crear»: the page's door; shown to everybody the page already shows it to. */
+  create?: { href: string; label: string; oracleHref?: string | undefined; metric: string } | undefined;
+  /** The bar waits for a session (your own side, signed out: the door shows instead). It holds its place, unseen, until the session answers. */
+  barNeedsSession?: boolean;
+  /** An id for the vine's gradient, when the head stands more than once on a page. */
+  uid?: string;
+  /** In a catalogue's sheet: not sticky, not folding. */
+  still?: boolean;
+}
+
+const {
+  locale,
+  sections,
+  current,
+  title,
+  phrase,
+  items,
+  orbLabel,
+  orbOpen,
+  metric,
+  wait = false,
+  search,
+  sort = false,
+  create,
+  barNeedsSession = false,
+  uid = 'cab',
+  still = false,
+  record,
+} = Astro.props;
+const p = PIECES_UI[locale];
+const words = SECTION_HEADER_UI[locale];
+// A record's line is its owner's own words: it wraps, it does not break the page.
+if (!record && !fitsHeader(locale, metric, phrase)) {
+  throw new Error(`SectionHeader: the phrase has more than ${PHRASE_MAX_WORDS} words: «${phrase}»`);
+}
+const here = sections.find((section) => section.id === current) ?? sections[0];
+---
+
+<Ayuda />
+<header class="cab-seccion" data-section-header data-record={record ? '' : undefined} data-still={still ? '' : undefined} data-current={here?.id}>
+  <slot name="cover" />
+  {!record && <h1 class="sr-solo">{title}</h1>}
+  <div class="cab-cima">
+    {
+      record && (
+        <div class="cab-lado cab-izq">
+          <span class="cab-disco" aria-hidden="true">
+            {record.image ? (
+              <img class="cab-ficha-foto" src={record.image.src} data-fit={record.image.fit} alt="" decoding="async" />
+            ) : (
+              <span class="cab-holo">
+                <span class="cab-visual">
+                  <HoloComunidad seccion={holoFor(record.holo, record.icon)} />
+                </span>
+              </span>
+            )}
+          </span>
+        </div>
+      )
+    }
+    {
+      !record && here && (
+        <div class="cab-lado cab-izq">
+          <a
+            class="cab-disco cab-sec"
+            href={here.href}
+            data-cab-sec
+            data-cab-here={here.id}
+            aria-haspopup="menu"
+            aria-expanded="false"
+            data-ayuda={here.name}
+            data-metric={`${metric}-section`}
+          >
+            <span class="cab-holo" aria-hidden="true" data-ayuda-ancla>
+              {sections.map((section) => (
+                <span data-cab-holo={section.id} data-name={section.name} data-href={section.href} hidden={section.id !== here.id}>
+                  <span class="cab-visual" data-cab-visual>
+                    <HoloComunidad seccion={holoFor(section.id, section.icon)} />
+                  </span>
+                </span>
+              ))}
+            </span>
+            <strong class="cab-nombre" data-cab-sec-name>{here.name}</strong>
+            <span class="sr-solo">{words.sectionHint}</span>
+          </a>
+          <ul class="cab-menu" role="menu" aria-label={words.sectionsLabel} data-cab-menu hidden>
+            {sections.map((section) => (
+              <li role="none">
+                <a
+                  role="menuitem"
+                  href={section.href}
+                  data-cab-item={section.id}
+                  aria-current={section.id === here.id ? 'page' : undefined}
+                  data-metric={`${metric}-menu`}
+                >
+                  <Icon name={section.icon} size={18} />
+                  {section.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+    <div class="cab-frase">
+      {record && (
+        <div class="cab-ficha-nombre">
+          <h1>{title}</h1>
+          {record.access && (
+            <span class="cab-ficha-estado" role="img" tabindex="0" aria-label={record.access === 'public' ? p.open : p.locked} data-ayuda={record.access === 'public' ? p.open : p.locked}>
+              <Icon name={record.access === 'public' ? 'globe' : 'lock-key'} size={20} />
+            </span>
+          )}
+          {record.share && (
+            <button type="button" data-record-share data-name={title} data-done={p.shared} data-failed={p.shareFailed} aria-label={p.share} data-ayuda={p.share} data-metric={`${metric}-share`}>
+              <Icon name="share-network" size={20} />
+            </button>
+          )}
+          <slot name="icons" />
+          {typeof record.edit === 'string' && (
+            <a href={record.edit} aria-label={p.edit} data-ayuda={p.edit} data-metric={`${metric}-edit`}><Icon name="pencil-simple" size={20} /></a>
+          )}
+          {record.edit === true && (
+            <button type="button" data-record-edit aria-expanded="false" aria-controls="pz-edit" aria-label={p.edit} data-ayuda={p.edit} data-metric={`${metric}-edit`}><Icon name="pencil-simple" size={20} /></button>
+          )}
+          <span class="cab-ficha-aviso" role="status" data-share-status></span>
+        </div>
+      )}
+      <p class="cab-texto" data-cab-phrase>{phrase}</p>
+      <svg class="cab-brote" viewBox="0 0 220 21" aria-hidden="true" fill="none" focusable="false">
+        <defs>
+          <linearGradient id={`${uid}-vid`}>
+            <stop stop-color="currentColor" stop-opacity="0"></stop>
+            <stop offset=".38" stop-color="currentColor"></stop>
+            <stop offset=".62" stop-color="currentColor"></stop>
+            <stop offset="1" stop-color="currentColor" stop-opacity="0"></stop>
+          </linearGradient>
+        </defs>
+        <path d="M0 13H78C93 13 99 19 110 19S127 13 142 13H220" stroke={`url(#${uid}-vid)`} stroke-width=".95"></path>
+        <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M110 19Q112 10 126 7Q122 16 110 19ZM110 19Q106 10 97 10Q100 16 110 19Z" fill="#8bac8126"></path>
+          <path d="M103 8a7.5 7.5 0 0 1 14-2" stroke="#b18444"></path>
+        </g>
+        <circle cx="110" cy="9" r="2.3" fill="#ba8742"></circle>
+      </svg>
+      {record && <div class="cab-ficha-acciones"><slot name="actions" /></div>}
+    </div>
+    <div class="cab-lado cab-der" data-cab-orb>
+      <Discover label={orbLabel} open={orbOpen} items={items} metric={metric} wait={wait} tip="name"
+        caption={record || Astro.slots.has('orb') ? undefined : DISCOVER_WORD[locale]} />
+      {(record || Astro.slots.has('orb')) && <div class="cab-ficha-orbe"><slot name="orb" /></div>}
+    </div>
+  </div>
+  <slot name="toolbar" />
+  <slot name="after" />
+</header>
+
+<script>
+  // A plain link and a plain bar until it arrives: nothing on screen waits for it.
+  void import('../../scripts/section-header');
+</script>

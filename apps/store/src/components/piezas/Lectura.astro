@@ -1,0 +1,343 @@
+---
+/**
+ * The one reading page: document, decision, Codex chapter, legal text, study.
+ * The host page passes `listen={false}` to BaseLayout: this piece carries the
+ * listen button, and it reads the body only.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { PIECES_UI } from '../../i18n/lista-ficha';
+import { PIEZAS_UI } from '../../i18n/piezas';
+import { SPEECH_TAGS, screenListenStrings } from '../../lib/screen-listen';
+import Icon from '../chrome/Icon.astro';
+import SpeechPlayer from '../speech/SpeechPlayer.astro';
+import '../../styles/titulo-lectura.css';
+
+interface Link {
+  href: string;
+  title: string;
+}
+interface Props {
+  locale: SupportedLocale;
+  title: string;
+  /** The data line, joined with «·»: kind, state, date… */
+  data?: readonly string[] | undefined;
+  /** The pencil, only for whoever can edit: where it leads, or `soon`, drawn off. */
+  edit?: string | undefined;
+  /** Back to the list. */
+  back: string;
+  /** What leaving is called, when it is not «Back». */
+  backLabel?: string | undefined;
+  /** Headings of the body: beside it on a computer, folded above it on a phone. */
+  toc?: readonly { id: string; label: string }[] | undefined;
+  prev?: Link | undefined;
+  next?: Link | undefined;
+  /** Where «details and history» lives. */
+  details?: string | undefined;
+  /** The language of the body, when it is not the page's. */
+  textLocale?: SupportedLocale | undefined;
+  /** false: what is private is not handed on from here. */
+  share?: boolean | undefined;
+}
+const { locale, title, data = [], edit, back, backLabel, toc = [], prev, next, details, textLocale = locale, share = true } = Astro.props;
+const t = PIEZAS_UI[locale];
+const words = PIECES_UI[locale];
+const bodyId = `lectura-${crypto.randomUUID().slice(0, 8)}`;
+---
+
+<article class:list={['lectura', { 'con-indice': toc.length > 0 }]}>
+  <div class="lectura-barra">
+    <a class="lectura-volver" href={back} data-metric="reading-back">‹ {backLabel ?? t.back}</a>
+    <div class="lectura-acciones">
+      <slot name="acciones" />
+      {edit === 'soon' ? (
+        <button type="button" class="lectura-lapiz" aria-disabled="true" aria-label={`${words.edit} · ${t.soon}`} title={`${words.edit} · ${t.soon}`} data-metric="reading-edit">
+          <Icon name="pencil-simple" size={18} />
+        </button>
+      ) : edit && (
+        <a class="lectura-lapiz" href={edit} aria-label={words.edit} title={words.edit} data-metric="reading-edit">
+          <Icon name="pencil-simple" size={18} />
+        </a>
+      )}
+      <SpeechPlayer
+        textSelector={`#${bodyId}`}
+        lang={SPEECH_TAGS[textLocale]}
+        htmlLang={locale}
+        title={title}
+        bar=".lectura-barra"
+        toggleClass="lectura-escuchar"
+        t={screenListenStrings(locale)}
+        iconOnly
+      />
+    </div>
+  </div>
+
+  <header class="lectura-cabecera">
+    <slot name="emblema" />
+    <div class="lectura-titulo">
+      <h1>{title}</h1>
+      {share && <button type="button" class="lectura-compartir" aria-label={t.share} title={t.share} data-copied={t.copied} data-metric="reading-share">
+        <Icon name="share-network" size={18} />
+      </button>}
+    </div>
+    {data.length > 0 && <p class="lectura-datos">{data.join(' · ')}</p>}
+    <p class="lectura-aviso-copia" role="status"></p>
+    <slot name="aviso" />
+  </header>
+
+  {
+    toc.length > 0 && (
+      <Fragment>
+        <details class="lectura-indice-movil">
+          <summary data-metric="reading-contents">{t.contents}</summary>
+          <ul>
+            {toc.map((item) => (
+              <li>
+                <a href={`#${item.id}`} data-metric="reading-contents-item">{item.label}</a>
+              </li>
+            ))}
+          </ul>
+        </details>
+        <nav class="lectura-indice" aria-label={t.contents}>
+          <ul>
+            {toc.map((item) => (
+              <li>
+                <a href={`#${item.id}`} data-metric="reading-contents-item">{item.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </Fragment>
+    )
+  }
+
+  <div class="lectura-cuerpo" id={bodyId} lang={textLocale}>
+    <slot />
+  </div>
+
+  <div class="lectura-pie">
+    {
+      (prev || next) && (
+        <nav class="lectura-paso" aria-label={t.pager}>
+          {prev ? (
+            <a href={prev.href} rel="prev" data-metric="reading-prev">
+              <small>← {t.previous}</small>
+              {prev.title}
+            </a>
+          ) : (
+            <span />
+          )}
+          {next && (
+            <a href={next.href} rel="next" data-metric="reading-next">
+              <small>{t.next} →</small>
+              {next.title}
+            </a>
+          )}
+        </nav>
+      )
+    }
+    <slot name="despues" />
+    {details && <a class="lectura-detalles" href={details} data-metric="reading-details">{t.details}</a>}
+  </div>
+</article>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.lectura-compartir')) {
+    button.addEventListener('click', () => {
+      if (typeof navigator.share === 'function') {
+        void navigator.share({ title: document.title, url: location.href }).catch(() => {});
+        return;
+      }
+      const note = button.closest('header')?.querySelector('.lectura-aviso-copia');
+      void navigator.clipboard?.writeText(location.href).then(() => {
+        if (note) note.textContent = button.dataset['copied'] ?? '';
+      });
+    });
+  }
+</script>
+
+<style is:global>
+  .lectura {
+    --medida-lectura: 40rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--s5);
+    width: 100%;
+    padding-bottom: var(--s8);
+  }
+  .lectura > * {
+    min-width: 0;
+  }
+  .lectura-barra {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s3);
+    border-bottom: 1px solid var(--linea-f);
+    padding-block: var(--s2);
+  }
+  .lectura-volver,
+  .lectura-detalles,
+  .lectura-indice a,
+  .lectura-indice-movil a,
+  .lectura-indice-movil summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .lectura-acciones {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+  }
+  .lectura .lectura-escuchar,
+  .lectura-lapiz,
+  .lectura-compartir {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-control);
+    background: transparent;
+    color: var(--texto);
+    cursor: pointer;
+  }
+  .lectura-lapiz[aria-disabled] {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .lectura .speech-player .sp-toggle[hidden],
+  .lectura .speech-player .sp-toggle :is(.lbl, .sp-est) {
+    display: none;
+  }
+  .lectura-cabecera,
+  .lectura-cuerpo,
+  .lectura-pie,
+  .lectura-indice-movil {
+    width: 100%;
+    max-width: var(--medida-lectura);
+    justify-self: center;
+  }
+  .lectura-cabecera {
+    display: grid;
+    justify-items: center;
+    gap: var(--s2);
+    text-align: center;
+    border-bottom: 1px solid var(--linea-f);
+    padding-bottom: var(--s5);
+  }
+  .lectura-titulo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s2);
+    min-width: 0;
+    max-width: 100%;
+  }
+  .lectura-titulo h1 {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .lectura-compartir {
+    border-color: transparent;
+  }
+  .lectura-datos,
+  .lectura-aviso-copia {
+    margin: 0;
+    color: var(--texto-2);
+  }
+  .lectura-aviso-copia:empty {
+    display: none;
+  }
+  .lectura-cuerpo {
+    line-height: 1.7;
+    overflow-wrap: break-word;
+  }
+  .lectura-cuerpo :is(h2, h3) {
+    scroll-margin-top: 5rem;
+  }
+  .lectura-cuerpo :is(img, video) {
+    max-width: 100%;
+    height: auto;
+  }
+  .lectura-cuerpo :is(table, pre) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .lectura-indice {
+    display: none;
+  }
+  .lectura-indice ul,
+  .lectura-indice-movil ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .lectura-indice-movil {
+    border-bottom: 1px solid var(--linea-f);
+  }
+  .lectura-indice-movil summary {
+    display: list-item;
+    padding-block: var(--s3);
+    cursor: pointer;
+  }
+  @media (min-width: 1200px) {
+    .lectura.con-indice {
+      grid-template-columns: 14rem minmax(0, 1fr) 14rem;
+    }
+    .lectura.con-indice > :is(.lectura-barra, .lectura-cabecera) {
+      grid-column: 1 / -1;
+    }
+    .lectura.con-indice > :is(.lectura-cuerpo, .lectura-pie) {
+      grid-column: 2;
+    }
+    .lectura-indice {
+      display: block;
+      grid-column: 1;
+      grid-row: 3 / span 2;
+      align-self: start;
+      position: sticky;
+      top: var(--s5);
+    }
+    .lectura-indice-movil {
+      display: none;
+    }
+  }
+  .lectura-pie {
+    display: grid;
+    gap: var(--s5);
+    border-top: 1px solid var(--linea-f);
+    padding-top: var(--s5);
+  }
+  .lectura-paso {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s3);
+  }
+  .lectura-paso a {
+    display: grid;
+    align-content: center;
+    min-height: 56px;
+    padding: var(--s2) var(--s3);
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-control);
+    color: var(--texto);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .lectura-paso a[rel='next'] {
+    text-align: right;
+  }
+  .lectura-paso small {
+    color: var(--texto-3);
+  }
+  .lectura-detalles {
+    justify-content: center;
+  }
+</style>

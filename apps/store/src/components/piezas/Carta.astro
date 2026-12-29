@@ -1,0 +1,60 @@
+---
+/**
+ * The approved deck card, filled with plain data. The name and the centre open `href`;
+ * without it they turn the card. Its look belongs to lap/admin/CartaBaraja.astro.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import CartaBaraja from '../lap/admin/CartaBaraja.astro';
+import type { Carta } from '../lap/admin/baraja-datos';
+import { notaBreve, resumenBreve } from '../communities/community-carta-frase';
+import { PIECES_UI } from '../../i18n/lista-ficha';
+import Icon from '../chrome/Icon.astro';
+import type { Dato, ListItem } from './tipos';
+import '../../styles/piezas.css';
+
+interface Props {
+  locale: SupportedLocale;
+  item: ListItem;
+  metric: string;
+  /** Up to 4 name–value pairs for the back. */
+  back?: readonly (readonly [string, string])[] | undefined;
+}
+const { locale, item, metric, back = [] } = Astro.props;
+const NOTHING: Dato = { icono: 'check', etiqueta: '' };
+const [left = NOTHING, right = NOTHING] = item.bottom ?? [];
+const text = item.text ?? '';
+const uid = `pz-${item.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+const carta: Carta = {
+  id: uid,
+  abre: uid,
+  familia: 'pieza',
+  tipo: item.kind,
+  numero: '',
+  nombre: item.name,
+  ...(item.lang ? { lengua: item.lang } : {}),
+  icono: item.icon,
+  arte: 'sello',
+  tira: { tipo: 'iconos', items: (item.top ?? []).slice(0, 2) },
+  texto: text && resumenBreve(text),
+  pie: [left, right],
+  ...(item.seal ? { sello: { icono: item.seal.icon, etiqueta: item.seal.label } } : {}),
+  reverso: { titulo: item.kind, arte: 'diario', frase: [text && notaBreve(text)], datos: back.slice(0, 4) },
+  ficha: { resumen: text, secciones: [] },
+};
+const mark = item.mark === 'for-you' ? PIECES_UI[locale].forYou : item.mark;
+---
+
+<div class="pz-carta" data-pz-carta data-href={item.href} data-metric={`${metric}-card`}>
+  <CartaBaraja carta={carta} rarity="comun" sharedMark coveredArt inheritMetric locale={locale}>
+    <Fragment slot="arte">
+      <span class="pz-arte" data-fit={item.image?.fit ?? 'cover'} data-ground={item.image?.ground} data-pz-art>
+        {item.path ? <span class="pz-camino" role="img" aria-label={item.path.label} set:html={item.path.svg} /> : item.image ? <img src={item.image.src} alt="" loading="lazy" decoding="async" /> : <Icon name={item.icon} size={72} />}
+      </span>
+      {mark && <span class="pz-marca">{mark}</span>}
+    </Fragment>
+  </CartaBaraja>
+</div>
+
+<script>
+  import './lista-gestos';
+</script>

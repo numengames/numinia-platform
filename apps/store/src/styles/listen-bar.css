@@ -1,0 +1,377 @@
+/*
+ * The listening bar (scripts/listen-bar.ts) and the listen buttons. It lives on
+ * <body> (or a modal dialog), outside any themed container. The colours are
+ * the platform's ink and paper; a host with its own (the manual) sets --sp-*.
+ */
+:where(body) {
+  --sp-text: 249 235 220;
+  --sp-text-dim: 196 181 166;
+  --sp-accent: 166 218 213;
+  --sp-teal: 166 218 213;
+  --sp-bg-card: 30 26 23;
+  --sp-border: 58 51 45;
+  --sp-font-mono: var(--mono);
+  --sp-font-sans: var(--sans);
+}
+:where(html[data-modo='diurno'] body) {
+  --sp-text: 20 17 15;
+  --sp-text-dim: 74 66 59;
+  --sp-accent: 1 110 125;
+  --sp-teal: 1 110 125;
+  --sp-bg-card: 253 246 238;
+  --sp-border: 226 211 194;
+}
+/* A phone upright: the bar sits above the site's bottom bar. */
+@media (max-width: 767px) and (min-height: 541px) {
+  :where(body:has(.barra-movil)) {
+    --sp-bottom: calc(var(--barra-movil, 64px) + env(safe-area-inset-bottom, 0px));
+  }
+}
+dialog .sp-dock {
+  --sp-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ---- the buttons ---- */
+.listen-btn[hidden][hidden],
+.listen-icon[hidden][hidden] {
+  display: none;
+}
+.listen-btn,
+.listen-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.listen-btn .sp-icon,
+.listen-icon .sp-icon {
+  display: inline-flex;
+}
+/* Only the icon, 44 px: the name travels as aria-label and as the tooltip. */
+:root .listen-icon.listen-icon {
+  inline-size: 44px;
+  block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.listen-icon .lbl,
+.listen-icon .sp-est {
+  display: none;
+}
+
+/* ---- the dock: the page's card, in glass ----------------------------- */
+.sp-dock {
+  position: fixed;
+  z-index: 55;
+  /* --sp-x / --sp-w: the reading column, measured by the script; --sp-bottom:
+     what the host keeps at the foot of the window (a phone's bottom bar). */
+  left: var(--sp-x, 50%);
+  bottom: calc(14px + var(--sp-bottom, env(safe-area-inset-bottom, 0px)));
+  width: min(752px, calc(var(--sp-w, 100vw) - 20px));
+  translate: -50% 0;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 320ms,
+    visibility 0s 320ms;
+}
+/* Surfacing — as a keyframe, not a state: a filter left on the dock
+   would break the glass (backdrop-filter) inside it. */
+.sp-dock.is-on {
+  visibility: visible;
+  opacity: 1;
+  transition: none;
+  animation: sp-surface 560ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes sp-surface {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    translate: -50% 8px;
+  }
+}
+.sp-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 8px;
+  background: rgb(var(--sp-bg-card) / 0.65);
+  border: 1px solid rgb(var(--sp-border) / 0.5);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.sp-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 34px;
+  min-width: 34px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: none;
+  color: rgb(var(--sp-text-dim));
+  font: 500 0.65rem var(--sp-font-mono);
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    color 150ms,
+    border-color 150ms;
+}
+.sp-btn:hover {
+  color: rgb(var(--sp-accent));
+  border-color: rgb(var(--sp-accent) / 0.4);
+}
+.sp-btn:focus-visible,
+.sp-ruler:focus-visible,
+.sp-back:focus-visible {
+  outline: 2px solid rgb(var(--sp-teal));
+  outline-offset: 2px;
+}
+.sp-play {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-color: rgb(var(--sp-border));
+  color: rgb(var(--sp-accent));
+}
+.sp-play .sp-when-playing,
+.sp-play.is-playing .sp-when-paused,
+.listen-btn .sp-when-playing,
+.listen-icon .sp-when-playing,
+.listen-btn[aria-pressed='true'] .sp-when-paused,
+.listen-icon[aria-pressed='true'] .sp-when-paused {
+  display: none;
+}
+.sp-play .sp-when-paused,
+.sp-play.is-playing .sp-when-playing,
+.listen-btn .sp-when-paused,
+.listen-icon .sp-when-paused,
+.listen-btn[aria-pressed='true'] .sp-when-playing,
+.listen-icon[aria-pressed='true'] .sp-when-playing {
+  display: grid;
+}
+.sp-mid {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.sp-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+.sp-sec {
+  flex: 1;
+  min-width: 0;
+  font: 500 0.62rem var(--sp-font-mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(var(--sp-accent) / 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sp-time {
+  flex: none;
+  font: 0.65rem var(--sp-font-mono);
+  color: rgb(var(--sp-text-dim));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* ---- the ruler: a 1920 print ruler, the heard part in halftone ----- */
+.sp-ruler {
+  position: relative;
+  height: 22px;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+  border-radius: 999px;
+}
+.sp-ticks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  shape-rendering: crispEdges;
+}
+.sp-ticks line {
+  stroke-width: 1;
+}
+.sp-ticks .sp-hair {
+  stroke: rgb(var(--sp-text) / 0.16);
+}
+.sp-ticks .sp-mm {
+  stroke: rgb(var(--sp-text) / 0.14);
+}
+.sp-ticks .sp-mark {
+  stroke: rgb(var(--sp-text) / 0.38);
+}
+.sp-halftone {
+  position: absolute;
+  left: 0;
+  top: calc(50% - 4px);
+  height: 8px;
+  width: calc(var(--p, 0) * 100%);
+  background-image: radial-gradient(
+    circle,
+    rgb(var(--sp-accent) / 0.75) 0 1.05px,
+    transparent 1.35px
+  );
+  background-size: 4px 4px;
+  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.35), #000 90%);
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.35), #000 90%);
+}
+.sp-head {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--p, 0) * 100%);
+  width: 0;
+  height: 0;
+}
+.sp-head::before {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  left: -6px;
+  top: -6px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(var(--sp-text) / 0.92) 0 1.6px,
+    rgb(var(--sp-text) / 0.3) 2.8px,
+    transparent 6px
+  );
+  transition: scale var(--tx-micro-color, 120ms);
+}
+.sp-ruler:hover .sp-head::before,
+.sp-ruler.is-drag .sp-head::before,
+.sp-ruler:focus-visible .sp-head::before {
+  scale: 1.5;
+}
+.sp-peek {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 0;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 250px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgb(var(--sp-bg-card) / 0.9);
+  border: 1px solid rgb(var(--sp-accent) / 0.22);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: rgb(var(--sp-text));
+  font: 0.75rem/1.4 var(--sp-font-sans);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--tx-micro-color, 120ms);
+}
+.sp-peek b {
+  display: block;
+  font: 500 0.6rem var(--sp-font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--sp-accent));
+  margin-bottom: 3px;
+}
+.sp-ruler.is-peek .sp-peek {
+  opacity: 1;
+}
+
+/* ---- back to the reading ------------------------------------------- */
+.sp-back[hidden] {
+  display: none;
+}
+.sp-back {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  translate: -50% 6px;
+  opacity: 0;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 13px 0 11px;
+  border-radius: 6px;
+  background: rgb(var(--sp-bg-card) / 0.65);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgb(var(--sp-border) / 0.5);
+  color: rgb(var(--sp-text-dim));
+  font: 500 0.62rem var(--sp-font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    opacity 320ms,
+    translate 320ms,
+    color 150ms;
+}
+.sp-back:hover {
+  color: rgb(var(--sp-accent));
+}
+.sp-back > i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(var(--sp-text) / 0.8) 0 1.5px,
+    rgb(var(--sp-text) / 0.2) 2.5px,
+    transparent 4.5px
+  );
+}
+.sp-back svg {
+  transition: rotate 200ms;
+}
+.sp-up .sp-back svg {
+  rotate: 180deg;
+}
+.sp-lost .sp-back {
+  opacity: 1;
+  translate: -50% 0;
+  pointer-events: auto;
+}
+.sp-lost .sp-dock:has(.is-peek) .sp-back {
+  opacity: 0;
+}
+
+@media (max-width: 560px) {
+  .sp-card {
+    gap: 8px;
+    padding: 8px;
+  }
+  .sp-btn {
+    height: 44px;
+    min-width: 40px;
+  }
+  .sp-play {
+    width: 44px;
+    height: 44px;
+  }
+  .sp-ruler {
+    height: 26px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-dock,
+  .sp-back {
+    transition: none;
+    animation: none;
+  }
+}

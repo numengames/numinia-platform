@@ -1,0 +1,85 @@
+---
+/**
+ * The section head's holograms. One component for every
+ * place with a hologram (the registry's ids, scripts/holo-secciones.ts: the
+ * city's sections, the house's rooms, the community's and the account's menu):
+ * `seccion` is the place's id (default "communities") and picks the figure,
+ * drawn by one shared renderer (scripts/holo-render.ts) as a volumetric
+ * projection: a cloud of 3D points turned in perspective, luminous contours
+ * from each volume's real silhouette, a slow light sweep, fine motes at depth.
+ * No base, no beam, no flat plane, no flashes: the depth is the projection.
+ *
+ *  · Communities: three people side by side (heads and busts).
+ *  · Encounters: a calendar pad with thickness and binder rings; one date stands
+ *    out of the page in the highlight colour. No number: no made-up day.
+ *  · Worlds: a planet of meridians, leaning on its axis, turning slowly.
+ *  · The rest (house rooms, menu places): a distinct solid each (holo-casa.ts, holo-lugares.ts),
+ *    all scaled to the planet's apparent size.
+ *  · Only the place shown is built and drawn; the others wait hidden.
+ *  · Colour: the head's tokens, no fixed hue. `paleta="calida"` (default) is the warm brown
+ *    (--ambar for the contour, --solar for the light); `paleta="turquesa"` the cool one.
+ *
+ *  · Enter: the points gather from a loose cloud (~1.1 s).
+ *  · Rest: a slow sway (14 s), a soft sweep every ~7 s; the planet turns once in 36 s.
+ *  · Pointer over the section's link (or focus): the figure turns towards it,
+ *    damped, never more than ±26°.
+ *  · Reduced motion: one still frame, turned a little so the depth reads.
+ *  · Out of sight (scrolled away, swiped to another section, tab in background): no frames.
+ *  · Day and night: colours from the page's tokens (--turquesa, the link colour,
+ *    the head's background), pushed to 3:1 against the background.
+ *
+ * It fills the box it is given (the head's `.cab-visual`) and fits the figure
+ * inside it, whatever size the box takes, without cropping.
+ */
+import { isHoloSeccion, type HoloSeccion } from '../../scripts/holo-secciones';
+
+interface Props {
+  /** The section (a CITY_ITEMS id) whose hologram to draw; default "communities". */
+  seccion?: string | undefined;
+  /** Which of the head's palettes colours it: warm brown (default) or the cool green-blue. */
+  paleta?: 'calida' | 'turquesa';
+}
+
+const { seccion, paleta = 'calida' } = Astro.props;
+const figura: HoloSeccion = isHoloSeccion(seccion) ? seccion : 'communities';
+---
+
+<span class="holo-com" data-holo-comunidad data-holo-seccion={figura} data-paleta={paleta} aria-hidden="true"><canvas class="holo-com-lienzo"></canvas></span>
+
+<style>
+  .holo-com {
+    position: absolute;
+    inset: 0;
+    display: block;
+    color: var(--turquesa);
+    pointer-events: none;
+    contain: strict;
+  }
+  /* The contour colour comes from the head's tokens, the light from the host's parent (the renderer reads both). */
+  .holo-com[data-paleta='calida'] {
+    color: var(--ambar, var(--turquesa));
+  }
+  :global(.cab-visual:has(> .holo-com[data-paleta='calida'])) {
+    color: var(--solar, var(--ambar, var(--turquesa)));
+  }
+  .holo-com-lienzo {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+
+<script>
+  import { afterLoad } from '../../scripts/after-load';
+
+  // A drawing, and the heaviest script of a head: it comes after the page.
+  const start = (): void => {
+    void import('../../scripts/holo-comunidad').then(({ mountHoloSeccion }) =>
+      document
+        .querySelectorAll<HTMLElement>('[data-holo-comunidad]')
+        .forEach((host) => mountHoloSeccion(host, host.dataset['holoSeccion'])),
+    );
+  };
+  afterLoad(start);
+  document.addEventListener('astro:page-load', start);
+</script>

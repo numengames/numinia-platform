@@ -1,0 +1,13 @@
+---
+/**
+ * Mounts the one tooltip for section heads, list bars and lists: importing this component is all it takes.
+ * A trigger asks for it with `data-ayuda="text"` (and no `title`, so there are never two). The side menu
+ * mounts it with RailTips.astro and the cards with CartaBaraja.astro; same piece
+ * (lap/admin/baraja-ayuda.ts), same look (`.tip`).
+ */
+import '../lap/admin/carta-baraja-ayuda.css';
+---
+
+<script>
+  void import('../lap/admin/baraja-ayuda');
+</script>

@@ -1,0 +1,335 @@
+@font-face {
+  font-family: 'Alegreya';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('../../../../packages/ui/src/assets/fonts/Alegreya-Variable.woff2') format('woff2');
+}
+/* Cabecera de sección V1 (chrome/SectionHeader.astro). Scoped to .cab-seccion:
+   no global rule changes. The compact bar dresses the page's own search, filter,
+   view switch and list head (list-bar.css) without replacing them. */
+.cab-seccion {
+  --cab-arriba: 0px;
+  --cab-disco: 109.44px; /* 91.2 × 1.2 */
+  position: sticky;
+  /* The fold is the sticky offset, not a change of height (scripts/section-header.ts sets --cab-pliegue to the
+     height of the crown): the head scrolls away until only the bar is left stuck, and the document never
+     changes length under the reader's scroll. Shrinking the head instead made the browser pull scrollY back
+     below the unfold threshold, which unfolded it, which pushed scrollY up again: a flutter at ~8 Hz. */
+  top: calc(var(--cab-arriba) - var(--cab-pliegue, 0px));
+  z-index: 30;
+  margin: calc(var(--s5) * -1) calc(var(--s7) * -1) var(--s4);
+  padding: var(--s2) var(--s7) 0;
+  background: var(--fondo);
+  border-bottom: 1px solid var(--linea);
+}
+/* The desktop has no band above the page (the face sits in the rail); the phone has its 56 px header. */
+@media (max-width: 767px) {
+  .cab-seccion {
+    --cab-arriba: 56px;
+    --cab-disco: 95.04px; /* 79.2 × 1.2 */
+    margin: calc(var(--s4) * -1) calc(var(--s4) * -1) var(--s3);
+    padding: var(--s1) var(--s3) 0;
+  }
+}
+.cab-seccion[data-still] {
+  position: static;
+  margin: 0;
+  padding: var(--s2) 0 0;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-marco);
+}
+.cab-cima {
+  display: grid;
+  grid-template-columns: minmax(96px, 150px) minmax(0, 1fr) minmax(96px, 150px);
+  align-items: start;
+  gap: var(--s3);
+  overflow: hidden;
+  max-height: 14rem;
+  transition: opacity 140ms var(--ciclo);
+}
+@media (max-width: 767px) {
+  .cab-cima {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s1) var(--s2);
+  }
+  .cab-frase {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+/* Scrolled past the head: only the bar stays stuck (the crown is already out of sight; this takes it out of reach). */
+.cab-seccion[data-compacta] .cab-cima {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 140ms var(--ciclo),
+    visibility 0s 140ms;
+}
+.cab-lado {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+/* ---- Left: the section's hologram ---- */
+.cab-disco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  padding: 0;
+  color: var(--enlace);
+  text-decoration: none;
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.cab-disco:focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: 3px;
+  border-radius: var(--radio-control);
+}
+.cab-holo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cab-disco);
+  height: var(--cab-disco);
+  perspective: 220px;
+  /* No base, no plinth: only a soft glow behind the visual. */
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in srgb, var(--turquesa) 30%, transparent) 0%,
+    transparent 68%
+  );
+}
+.cab-holo > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.cab-holo > span[hidden] {
+  display: none;
+}
+/* The hologram's box: every head draws the same kind (HoloComunidad.astro). */
+.cab-visual {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  transform-style: preserve-3d;
+}
+.cab-nombre {
+  /* The name is the shared tooltip's text and the link's accessible name: not words on the page. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+/* The list of sections: opened by a press with none looked at. */
+.cab-menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 12rem;
+  margin: 0;
+  padding: var(--s2);
+  list-style: none;
+  border: 1px solid var(--linea-f);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+}
+.cab-menu[hidden] {
+  display: none;
+}
+.cab-menu a {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  padding: 0 var(--s3);
+  border-radius: var(--radio-control);
+  color: var(--texto);
+  font: 400 0.95rem var(--sans);
+  text-decoration: none;
+}
+.cab-menu a:hover,
+.cab-menu a:focus-visible,
+.cab-menu a[aria-current='page'] {
+  background: color-mix(in srgb, var(--enlace) 12%, transparent);
+}
+/* ---- Centre: the phrase, no frame, over the vine ---- */
+.cab-frase {
+  align-self: center;
+  min-width: 0;
+  padding: 0 var(--s2);
+  text-align: center;
+}
+.cab-texto {
+  margin: 0 auto;
+  max-width: 34rem;
+  font:
+    450 clamp(1.05rem, 1.35vw, 1.3rem) / 1.32 'Alegreya',
+    'Iowan Old Style',
+    Palatino,
+    serif;
+  letter-spacing: 0.002em;
+  text-wrap: balance;
+  color: var(--texto);
+}
+.cab-brote {
+  display: block;
+  width: clamp(114px, 15vw, 214px);
+  height: auto;
+  margin: 6px auto 0;
+  color: var(--verdemar, var(--turquesa));
+  pointer-events: none;
+}
+/* ---- Right: the sphere (Discover.astro), its name under it ---- */
+.cab-der {
+  align-items: flex-start;
+}
+.cab-seccion .cab-der .descubre {
+  --bola: var(--cab-disco);
+  gap: 0;
+}
+.cab-seccion .cab-der .descubre-bola {
+  margin-bottom: 0;
+}
+.cab-seccion .cab-der .descubre-bola b {
+  font-size: 1.4rem;
+}
+.cab-seccion .cab-der .descubre-uno {
+  gap: 0;
+}
+/* Its name is the shared tooltip's text and the link's accessible name: not words on the page. */
+.cab-seccion .cab-der .descubre-uno strong {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+/* The slotted toolbar owns its own wrapping and controls, including the phone layout. */
+.cab-seccion .list-toolbar {
+  margin-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cab-cima,
+  .cab-seccion[data-compacta] .cab-cima {
+    transition: none;
+  }
+}
+
+/* Shared section head, approved proportions (2026-12-14, variant 2 of «proporcion-comparada»), default for every section.
+   Hologram +50% over 109.44 / 95.04 px; sphere the same diameter, softer; phrase +13%; vine 78% of its width, faint. */
+.cab-seccion {
+  --cab-disco: 164.16px; /* 109.44 × 1.5 */
+  --cab-bola: var(--cab-disco); /* same diameter as the hologram */
+  --cab-aire: 24px;
+  --cab-pad-sup: var(--s2); /* the head's own top padding */
+}
+.cab-seccion .cab-cima {
+  grid-template-columns: minmax(96px, 180px) minmax(0, 1fr) minmax(96px, 180px);
+  max-height: 16rem;
+  padding-top: calc(var(--cab-aire) - var(--cab-pad-sup));
+  padding-bottom: var(--cab-aire);
+}
+/* (No padding collapse when folded: the fold is the sticky offset, so the crown keeps its height and the page does not move.) */
+/* The drawn hologram (canvas) is NOT scaled: the renderer already fits each figure inside the box, and any
+   scale clips it when it turns towards the pointer (measured: comprobador-figuras.cjs). */
+/* The hologram, a touch stronger: its glow and middle layer, not the drawing. */
+.cab-seccion .cab-holo {
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in srgb, var(--turquesa) 36%, transparent) 0%,
+    transparent 68%
+  );
+}
+/* The sphere: 76 %, saturation 74 %, opacity 91 %, centred on the hologram's centre. */
+.cab-seccion .cab-der .descubre {
+  --bola: var(--cab-bola);
+}
+.cab-seccion .cab-der .descubre-bola {
+  filter: saturate(0.74);
+  opacity: 0.91;
+}
+.cab-seccion .cab-texto {
+  font-size: calc(clamp(1.05rem, 1.35vw, 1.3rem) * 1.13);
+}
+.cab-seccion .cab-brote {
+  width: calc(clamp(114px, 15vw, 214px) * 0.78);
+  opacity: 0.45;
+}
+/* Large desktop: the figures' centres sit 404 px either side of the phrase's centre. */
+@media (min-width: 1200px) {
+  .cab-seccion .cab-cima {
+    grid-template-columns: minmax(0, 1fr) 619.84px minmax(0, 1fr); /* 2 × (404 − 164.16 / 2) − 2 × 12 px gap */
+  }
+  .cab-seccion .cab-izq {
+    justify-content: flex-end;
+  }
+  .cab-seccion .cab-izq .cab-disco {
+    width: auto;
+  }
+  .cab-seccion .cab-der {
+    justify-content: flex-start;
+    padding-left: calc(404px - var(--cab-bola) / 2 - 321.92px); /* its centre at +404 */
+  }
+}
+@media (max-width: 767px) {
+  .cab-seccion {
+    --cab-disco: 142.56px; /* 95.04 × 1.5 */
+    --cab-aire: 16px;
+    --cab-pad-sup: var(--s1);
+  }
+  .cab-seccion .cab-cima {
+    grid-template-columns: 1fr 1fr;
+    row-gap: var(--cab-aire); /* phrase → figures: the same air as below them */
+    max-height: 24rem;
+  }
+}
+
+/* ---- The heads' holograms in warm brown, not the house blue ----
+   Where the blue came from: the renderer (scripts/holo-render.ts) paints with the computed `color` of its host
+   (`.holo-com`, the contour) and of the host's parent (`.cab-visual`, the light), which HoloComunidad.astro takes
+   from --turquesa / --ambar; the glow, the glyph layers and their rim read --turquesa / --enlace here.
+   So the brown is set where those are read, on `.cab-holo` only: the tokens the hologram reads (--turquesa,
+   --ambar, --enlace, --solar) are re-pointed to two house-made sepia tones. No filter, no scale, no box change;
+   the sphere (`.cab-der`) is outside `.cab-holo` and keeps its own colours.
+   The tones are plain hex ON PURPOSE: the renderer parses `rgb()` / `#hex` only, and a `color-mix()` token comes
+   back from getComputedStyle as `color(srgb …)`, which it cannot read (it would fall back to its own ink).
+   Night: a warm brown with a sepia light (>= 3:1 / 7:1 against the head); day: a deep brown with a lighter
+   sepia light (>= 3:1 / 4.5:1). The renderer still pushes them to those ratios. */
+.cab-seccion {
+  --holo-tinta: #da9552;
+  --holo-luz: #e9c097;
+}
+html[data-modo='diurno'] .cab-seccion {
+  --holo-tinta: #73431e;
+  --holo-luz: #8a5a2e;
+}
+.cab-seccion .cab-holo {
+  --turquesa: var(--holo-tinta);
+  --ambar: var(--holo-tinta);
+  --enlace: var(--holo-luz);
+  --solar: var(--holo-luz);
+  color: var(--holo-luz);
+}

@@ -1,0 +1,16 @@
+/* The title of what is read, and of a room inside another: one letter and one size. Forms keep the interface's. */
+@font-face {
+  font-family: 'Alegreya';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('../../../../packages/ui/src/assets/fonts/Alegreya-Variable.woff2') format('woff2');
+}
+:is(.lectura-titulo, .elegir, .comparar) > h1 {
+  font:
+    500 clamp(1.7rem, 2.6vw, 2.2rem) / 1.2 'Alegreya',
+    'Iowan Old Style',
+    Palatino,
+    serif;
+  letter-spacing: normal;
+}
