@@ -132,7 +132,7 @@ html:not([data-js='on']) .reveal {
 a.tarjeta,
 a > .tarjeta,
 .tarjeta[data-eleva] {
-  transition: background var(--tx-micro-color, 120ms) var(--ciclo);
+  transition: background 120ms var(--ciclo);
 }
 a.tarjeta:hover,
 a.tarjeta:focus-visible,
@@ -164,7 +164,6 @@ a:focus-visible > .tarjeta,
 }
 .btn[data-espera] {
   pointer-events: none;
-  cursor: progress;
   opacity: 0.85;
 }
 .btn[data-espera]::after {
@@ -235,7 +234,7 @@ html:not([data-modo='diurno']) [data-materia='relieve'] {
   text-decoration: none;
   padding: 6px 2px;
   border-bottom: 2px solid transparent;
-  transition: color var(--tx-micro-color, 120ms) var(--ciclo);
+  transition: color 120ms var(--ciclo);
 }
 .menu-entrada:hover,
 .menu-entrada:focus-visible {
@@ -268,69 +267,5 @@ html:not([data-modo='diurno']) [data-materia='relieve'] {
   }
   to {
     background-position: 130% 0;
-  }
-}
-
-/* Shared controls: the default button comes from the kit. */
-.btn-sm {
-  min-height: 32px;
-  padding: 4px var(--s4);
-  font-size: 0.875rem;
-}
-.btn-grande {
-  min-height: 52px;
-  padding: var(--s2) var(--s5);
-  font-size: 1.05rem;
-  gap: var(--s2);
-}
-.rail-plegar,
-.icono-btn {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--texto-2);
-  cursor: pointer;
-  transition: color var(--tx-micro-color, 120ms) var(--ciclo);
-}
-.rail-plegar:hover,
-.rail-plegar:focus-visible,
-.icono-btn:hover,
-.icono-btn:focus-visible,
-.icono-btn[aria-current] {
-  color: var(--enlace);
-}
-
-/* Keep the second row on the same spacing scale as the date controls. */
-.cal-nav[data-month-controls] .cal-periods {
-  gap: inherit;
-}
-
-/* Button states the vendored kit (sistema.css, digest-pinned) does not carry. */
-.btn:focus-visible {
-  outline: 2px solid #018ea1;
-  outline-offset: 2px;
-}
-.btn[aria-disabled='true'] {
-  background: var(--superficie);
-  border-color: var(--linea);
-  color: var(--texto-2);
-  cursor: not-allowed;
-}
-
-/* Touch targets: 44 px where a finger presses; a mouse keeps each variant's own size. */
-@media (pointer: coarse), (max-width: 767px) {
-  .btn:not(.btn-grande) {
-    min-height: 44px;
-  }
-  .rail-plegar,
-  .icono-btn {
-    width: 44px;
-    height: 44px;
   }
 }

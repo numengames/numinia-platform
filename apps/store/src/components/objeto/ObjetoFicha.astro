@@ -62,6 +62,8 @@ const options = (['file', 'rights', 'use'] as const)
 </div>
 
 <style is:global>
+  /* The head rises to the page's top edge; here the trail (place › tab › page) stands above it. */
+  .objeto .cab-seccion { margin-top: 0; }
   .objeto [data-session-ranks][hidden] { display: none; }
   .objeto .btn { min-height: 44px; text-decoration: none; }
   .objeto-vista { display: grid; justify-items: center; gap: var(--s3); margin-block: var(--s4); text-align: center; }

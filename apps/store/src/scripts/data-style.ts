@@ -4,13 +4,10 @@
  * needs a computed value writes it as JSON in `data-style`, e.g.
  * `data-style={JSON.stringify({ left: '40%', '--n': '12' })}`; this script
  * hands every entry to `style.setProperty`, which the CSP allows (CSSOM).
- * Keys are CSS property names (kebab-case) or custom properties; a value may
- * end in `!important`. lib/style-data.ts writes the same JSON for markup the
- * site only relays.
+ * Keys are CSS property names (kebab-case) or custom properties.
  */
 
-/** Also for markup that arrives after load (the cover's fresh cards). */
-export function applyDataStyle(root: ParentNode): void {
+function applyDataStyle(root: ParentNode): void {
   for (const element of root.querySelectorAll<HTMLElement>('[data-style]')) {
     let entries: Record<string, unknown>;
     try {
@@ -19,14 +16,7 @@ export function applyDataStyle(root: ParentNode): void {
       continue;
     }
     for (const [name, value] of Object.entries(entries)) {
-      // setProperty takes the priority apart from the value: «red !important».
-      const text = String(value);
-      const important = /\s*!important\s*$/i.test(text);
-      element.style.setProperty(
-        name,
-        important ? text.replace(/\s*!important\s*$/i, '') : text,
-        important ? 'important' : '',
-      );
+      element.style.setProperty(name, String(value));
     }
   }
 }

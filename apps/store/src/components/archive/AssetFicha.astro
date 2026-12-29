@@ -41,7 +41,7 @@ const title = goodTitle(asset.name) ?? bazaar.kinds[category];
 const line = lineOf(asset.description);
 const format = asset.format.toUpperCase();
 const size = asset.sizeBytes === null ? undefined : sizeText(asset.sizeBytes, locale);
-const download = `${t.download} — ${size ?? 'MB'}`;
+const download = size === undefined ? t.download : `${t.download} — ${size}`;
 const picture = cardPicture(asset.id, asset.format, asset.thumbnailUrl, url) ?? undefined;
 
 const card = findCard(await loadSumma(), asset.id);
