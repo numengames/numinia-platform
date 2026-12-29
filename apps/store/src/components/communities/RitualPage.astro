@@ -11,7 +11,7 @@ import { AGENDA_UI } from '../../i18n/agenda';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
 import { CREAR_ENCUENTRO_UI } from '../../i18n/crear-encuentro';
 import { ENCOUNTER_PAGE_UI } from '../../i18n/ficha-encuentro';
-import { AGENDA_PATH, localeHref, signInHref } from '../../lib/app-nav';
+import { localeHref, signInHref } from '../../lib/app-nav';
 import {
   editHref,
   pick,
@@ -205,7 +205,7 @@ const sourceDate = ritual.source
         : undefined}
     >
       <Fragment slot="icons">
-        {!cancelled && (
+        {upcoming && (
           <a href={`/rituals/${ritual.id}.ics`} download={`${ritual.id}.ics`} aria-label={agenda.addToCalendar}
             data-ayuda={agenda.addToCalendar} data-metric="ritual-add-calendar">
             <Icon name="calendar-plus" size={20} />
@@ -238,9 +238,6 @@ const sourceDate = ritual.source
               metric="ritual-rsvp" until={end} large />
           )}
           {upcoming && <p data-rsvp-count={ritual.id} hidden />}
-          <p data-session-in hidden>
-            <a href={localeHref(locale, AGENDA_PATH)} data-metric="ritual-your-agenda">{agenda.yourAgenda}</a>
-          </p>
           {cancelled && <p data-ritual-cancelled-lead>{crear.cancelledLead}</p>}
           {!cancelled && (
             <CopyForAi locale={locale} kind="encounter" name={title} url={ritualUrl} summary={note || undefined}

@@ -162,7 +162,6 @@ test.describe('signed in', () => {
     await expect(button).toHaveAttribute('aria-pressed', 'false');
     await expect(button).toHaveText(/Me apunto/);
     await expect(page.locator('[data-metric="ritual-rsvp-sign-in"]')).toBeHidden();
-    await expect(page.locator('[data-metric="ritual-your-agenda"]')).toBeVisible();
 
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -226,14 +225,14 @@ test.describe('signed in', () => {
     expect(missing.status()).toBe(404);
   });
 
-  test('a held encounter offers the calendar only; the front page offers «Me apunto»', async ({
+  test('a held encounter offers neither «Me apunto» nor the calendar; the front page offers «Me apunto»', async ({
     page,
     context,
   }) => {
     await signIn(context, LUIS);
     await page.goto(ritualPage(HELD));
     await expect(page.locator('button[data-rsvp]')).toHaveCount(0);
-    await expect(page.locator('[data-metric="ritual-add-calendar"]')).toBeVisible();
+    await expect(page.locator('[data-metric="ritual-add-calendar"]')).toHaveCount(0);
 
     await page.goto(`${origin}/es/`);
     // The featured frame has one slide per encounter; the first is the one shown.
