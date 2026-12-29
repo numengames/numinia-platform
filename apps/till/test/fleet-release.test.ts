@@ -332,3 +332,51 @@ describe('FleetDesk, as numinia.com’s binding calls it', () => {
     expect(latest.publishedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
 });
+
+describe('a release signed with a linked wallet', () => {
+  const signer = THROWAWAY.address.toLowerCase();
+  const at = '2020-01-02T03:04:05.000Z';
+  const person = `per_${'ab'.repeat(16)}`;
+
+  const linkedTill = () => {
+    const { db, sqlite } = migratedTill();
+    sqlite.exec(`INSERT INTO persons VALUES ('${person}', '${at}')`);
+    const link = (who: string, key: string, revokedAt: string | null = null) => {
+      sqlite
+        .prepare(`INSERT INTO person_keys VALUES (?, ?, 'wallet', 'secp256k1', ?, NULL, ?, ?)`)
+        .run(crypto.randomUUID().replaceAll('-', ''), who, key, at, revokedAt);
+    };
+    const publish = async (who: string) =>
+      publishRelease(db, who, true, await signedBy(messageAt(1)), NOW);
+    return { sqlite, link, publish };
+  };
+
+  it('publishes for the person who holds the signing key', async () => {
+    const { sqlite, link, publish } = linkedTill();
+    link(person, signer);
+    expect(await publish(person)).toMatchObject({ ok: true, seq: 1 });
+    expect(sqlite.prepare('SELECT signer, published_by FROM fleet_releases').get()).toEqual(
+      expect.objectContaining({ signer, published_by: person }),
+    );
+  });
+
+  it('refuses a wallet of nobody, of somebody else, or withdrawn', async () => {
+    const nobody = linkedTill();
+    refusedWith(await nobody.publish(person), RELEASE_PROBLEMS.signer);
+
+    const other = linkedTill();
+    other.sqlite.exec(`INSERT INTO persons VALUES ('${signer}', '${at}')`);
+    other.link(signer, signer);
+    refusedWith(await other.publish(person), RELEASE_PROBLEMS.signer);
+
+    const withdrawn = linkedTill();
+    withdrawn.link(person, signer, at);
+    refusedWith(await withdrawn.publish(person), RELEASE_PROBLEMS.signer);
+  });
+
+  it('refuses a session whose own wallet now belongs to another person', async () => {
+    const { link, publish } = linkedTill();
+    link(person, signer);
+    refusedWith(await publish(signer), RELEASE_PROBLEMS.signer);
+  });
+});

@@ -7,8 +7,7 @@
  * words — never a throw.
  */
 
-/** A wallet as numinia.com's session holds it: 0x and 40 lowercase hex digits. */
-const WALLET = /^0x[0-9a-f]{40}$/;
+/** An address as someone types it: 0x and 40 hex digits, any case. */
 const ANY_CASE_WALLET = /^0x[0-9a-fA-F]{40}$/;
 
 /** Control characters have no place in a name a screen prints. */
@@ -38,10 +37,19 @@ export const LOW_BALANCE_CENTS = 1000;
 /** The Stripe price of each quick top-up. */
 export type TopupPrices = Readonly<Record<AmountKey, string>>;
 
-/** The session's wallet: lowercase only — numinia.com writes it so, and the till does not guess. */
-export function readWallet(value: unknown): string | undefined {
-  return typeof value === 'string' && WALLET.test(value) ? value : undefined;
+/** A person number: the wallet address of who was here first, or `per_` and 32 hex digits. */
+const PERSON = /^(0x[0-9a-f]{40}|per_[0-9a-f]{32})$/;
+
+export function readPerson(value: unknown): string | undefined {
+  return typeof value === 'string' && PERSON.test(value) ? value : undefined;
 }
+
+/**
+ * The session's `wallet`, as the desks' contract still calls it: the person number
+ * numinia.com signed in, lowercase only — the till does not guess. A field that must be
+ * a real wallet (one someone types, a signature's) does not go through here.
+ */
+export const readWallet = readPerson;
 
 /** A wallet someone typed to add as a member: any case, kept in lowercase. */
 export function readMemberWallet(value: unknown): string | undefined {

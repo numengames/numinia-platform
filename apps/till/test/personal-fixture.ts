@@ -13,6 +13,8 @@ export function fixture() {
     [b, 'b'],
   ] as const) {
     sqlite.exec(`
+      INSERT INTO persons VALUES ('${wallet}', '${at}');
+      INSERT INTO person_keys VALUES ('${key.repeat(32)}', '${wallet}', 'wallet', 'secp256k1', '${wallet}', NULL, '${at}', NULL);
       INSERT INTO wallet_profiles VALUES ('${wallet}', 'test-${key}', NULL, '${at}');
       INSERT INTO wallet_sign_ins VALUES ('${wallet}', '${at}', '${at}');
       INSERT INTO wallet_strip_layouts VALUES ('${wallet}', '[]', '${at}');

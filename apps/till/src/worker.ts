@@ -206,6 +206,14 @@ import {
   setAccountBlock,
   validDeviceSession,
 } from './db/device-sessions';
+import {
+  ensurePerson,
+  memberNumber,
+  personKeys,
+  signInPerson,
+  type PersonKeysAnswer,
+  type SignInPersonAnswer,
+} from './db/persons';
 import { setStripLayout, stripLayout, type StripLayoutAnswer } from './db/strip-layouts';
 import {
   assignRole,
@@ -229,10 +237,12 @@ import {
   type ClosuresAnswer,
   type RestoreAnswer,
 } from './db/closures';
-import { parseTopupPrices, readMemberWallet } from './lib/accounts';
+import { houseCommunityOf } from './lib/community-teams';
+import { parseTopupPrices } from './lib/accounts';
 import { Stripe, type Fetcher } from './lib/stripe';
 import {
   CloudflareDns,
+  DNS_ZONES,
   FleetDns,
   type DnsDone,
   type DnsLook,
@@ -270,12 +280,16 @@ export interface Env {
    * `not-configured` and the room asks for the record by hand.
    */
   readonly CLOUDFLARE_DNS_TOKEN?: string;
+  /** The one zone the desk writes, in place of the house's two (lib/fleet-dns.ts DNS_ZONES). */
+  readonly FLEET_ZONE?: string;
   /**
    * Secret: the house wallet's private key (0x and 64 hex), which signs the
    * fleet's list of Oracles and Archons. Only this Worker holds it (ADR-069).
    * Without it `FleetDesk.signSigners` answers `not-configured`.
    */
   readonly FLEET_HOUSE_KEY?: string;
+  /** The installation's own community (lib/community-teams.ts `houseCommunityOf`). */
+  readonly HOUSE_COMMUNITY?: string;
   /**
    * Var: the restore epoch, a whole number (default 0). The recovery procedure
    * raises it after restoring a copy: every session and agent token issued under
@@ -449,6 +463,24 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
       digest,
       expiresAt,
     );
+  }
+
+  /**
+   * The person of a key whose signature numinia.com has verified, made the
+   * first time the key is seen; a withdrawn key belongs to nobody.
+   */
+  async signInPerson(method: unknown, alg: unknown, keyId: unknown): Promise<SignInPersonAnswer> {
+    return signInPerson(this.env.TILL_DB, method, alg, keyId, new Date());
+  }
+
+  /** The person of a number with no key (the owner of an installed copy), made if there is none. */
+  async ensurePerson(person: unknown): Promise<SignInPersonAnswer> {
+    return ensurePerson(this.env.TILL_DB, person, new Date());
+  }
+
+  /** Whom each name (a person number or a wallet) belongs to, and their live wallets. */
+  async personKeys(names: unknown): Promise<PersonKeysAnswer> {
+    return personKeys(this.env.TILL_DB, names);
   }
 
   async openDeviceSession(wallet: string, device: string, issuedAt: number, expiresAt: number) {
@@ -694,6 +726,8 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     memberWallet: unknown,
     house?: unknown,
   ): Promise<MembersAnswer> {
+    // Whoever a typed wallet names, asked while they are still listed.
+    const member = await memberNumber(this.env.TILL_DB, accountId, memberWallet);
     const answer = await removeMember(
       this.env.TILL_DB,
       wallet,
@@ -702,7 +736,6 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
       house,
       new Date(),
     );
-    const member = readMemberWallet(memberWallet);
     if (answer.ok && typeof accountId === 'string' && member !== undefined) {
       await closureLogFor(this.env).record({
         kind: 'member-removed',
@@ -723,7 +756,14 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     communityId: unknown,
     house?: unknown,
   ): Promise<CloseAnswer> {
-    return closeCommunity(this.env.TILL_DB, wallet, communityId, house, new Date());
+    return closeCommunity(
+      this.env.TILL_DB,
+      wallet,
+      communityId,
+      house,
+      new Date(),
+      houseCommunityOf(this.env.HOUSE_COMMUNITY),
+    );
   }
 
   /** Takes a community out of the trash while its 30 days last; after them, or once purged, it refuses. */
@@ -882,7 +922,15 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     communityId: unknown,
     name: unknown,
   ): Promise<EnsureAnswer> {
-    return ensureCommunityTeam(this.env.TILL_DB, wallet, house, communityId, name, new Date());
+    return ensureCommunityTeam(
+      this.env.TILL_DB,
+      wallet,
+      house,
+      communityId,
+      name,
+      new Date(),
+      houseCommunityOf(this.env.HOUSE_COMMUNITY),
+    );
   }
 
   // ---- House community cards (2026-12-01): the register's communities, edited in production ----
@@ -997,7 +1045,14 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     house: unknown,
     communities: unknown,
   ): Promise<OpenAllAnswer> {
-    return openAllCommunities(this.env.TILL_DB, wallet, house, communities, new Date());
+    return openAllCommunities(
+      this.env.TILL_DB,
+      wallet,
+      house,
+      communities,
+      new Date(),
+      houseCommunityOf(this.env.HOUSE_COMMUNITY),
+    );
   }
 
   // ---- «Hazla tuya» for real (cut G, 2026-10-17): claiming a community and asking to join it ----
@@ -1049,6 +1104,7 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
       accept,
       name,
       new Date(),
+      houseCommunityOf(this.env.HOUSE_COMMUNITY),
     );
   }
 
@@ -1121,7 +1177,13 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
    * `house` argument. Logged.
    */
   async acceptInvitation(wallet: unknown, token: unknown): Promise<AcceptInvitationAnswer> {
-    const answer = await acceptInvitation(this.env.TILL_DB, wallet, token, new Date());
+    const answer = await acceptInvitation(
+      this.env.TILL_DB,
+      wallet,
+      token,
+      new Date(),
+      houseCommunityOf(this.env.HOUSE_COMMUNITY),
+    );
     if (answer.ok) {
       await closureLogFor(this.env).record({
         kind: 'invitation-accepted',
@@ -1152,6 +1214,7 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
       oracleWallet,
       communityName,
       new Date(),
+      houseCommunityOf(this.env.HOUSE_COMMUNITY),
     );
   }
 
@@ -1512,15 +1575,17 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
 
 /** The fleet's DNS over this Worker's token, or a desk that answers `not-configured`. */
 export function fleetDnsFor(
-  env: Pick<Env, 'CLOUDFLARE_DNS_TOKEN'>,
+  env: Pick<Env, 'CLOUDFLARE_DNS_TOKEN' | 'FLEET_ZONE'>,
   fetcher?: DnsFetcher,
 ): FleetDns {
   const token = env.CLOUDFLARE_DNS_TOKEN;
+  const zone = env.FLEET_ZONE?.trim().toLowerCase();
   // Deployed, the runtime's own fetch (called, never detached); tests inject a fake Cloudflare.
   const call: DnsFetcher = fetcher ?? ((url, init) => fetch(url, init));
   return new FleetDns(
     token === undefined || token === '' ? null : new CloudflareDns(token, call),
     call,
+    zone ? [zone] : DNS_ZONES,
   );
 }
 

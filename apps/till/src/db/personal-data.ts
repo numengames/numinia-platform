@@ -1,4 +1,4 @@
-import { readWallet } from '../lib/accounts';
+import { readPerson, readWallet } from '../lib/accounts';
 import { sha256Hex, type ClosureLog } from '../lib/restore';
 import { accessReady } from './device-sessions';
 import type { Row, TillDatabase } from './repository';
@@ -7,6 +7,10 @@ import type { Row, TillDatabase } from './repository';
 // into a copy of the team's books, credentials, contacts or audit details.
 const personal = `(SELECT a.id FROM accounts a JOIN account_wallets w ON a.id=w.account_id WHERE w.wallet=?1 AND a.kind='personal')`;
 const ownAgents = `(SELECT account_id,agent_id FROM team_agents WHERE responsible_wallet=?1)`;
+
+// A person signs a release with a linked wallet; who was here first, with their number.
+const signedBy = (person: string) =>
+  `(signer=${person} OR signer IN (SELECT key_id FROM person_keys WHERE person=${person} AND method='wallet'))`;
 
 // What an erasure waits for, each on a request `r`. Whoever asked reads it in
 // the export; the nightly run leaves the request alone until it is settled.
@@ -18,7 +22,7 @@ const waits = {
   waits_open_checkout: `EXISTS (SELECT 1 FROM checkouts WHERE state='open' AND (wallet=r.wallet OR account_id IN (${book})))`,
   waits_refund: `EXISTS (SELECT 1 FROM closure_refunds c JOIN ledger_lines l ON l.id=c.lot_line_id
     WHERE c.state IN ('due','failed') AND l.account_id IN (${book}))`,
-  waits_signed_release: `EXISTS (SELECT 1 FROM fleet_releases f WHERE f.signer=r.wallet
+  waits_signed_release: `EXISTS (SELECT 1 FROM fleet_releases f WHERE ${signedBy('r.wallet')}
     AND f.seq=(SELECT max(seq) FROM fleet_releases WHERE engine=f.engine))`,
 };
 const waiting = Object.entries(waits).map(([name, sql]) => `${sql} AS ${name}`);
@@ -27,6 +31,8 @@ const waiting = Object.entries(waits).map(([name, sql]) => `${sql} AS ${name}`);
 // what the person did in it, never the other person's words or address.
 // test/personal-inventory.ts declares every column, exported or not.
 const projections: Record<string, string> = {
+  persons: 'created_at FROM persons WHERE number=?1',
+  person_keys: 'id,method,alg,key_id,created_at,revoked_at FROM person_keys WHERE person=?1',
   wallet_profiles: 'name,avatar,updated_at FROM wallet_profiles WHERE wallet=?1',
   wallet_sign_ins: 'first_seen_at,last_seen_at FROM wallet_sign_ins WHERE wallet=?1',
   wallet_strip_layouts: 'layout,updated_at FROM wallet_strip_layouts WHERE wallet=?1',
@@ -86,12 +92,13 @@ const projections: Record<string, string> = {
     OR account_id IN ${personal} OR from_account_id IN ${personal}`,
   world_privacy_log: 'seq,world_id,changed_at FROM world_privacy_log WHERE changed_by=?1',
   fleet_releases:
-    'engine,seq,published_at,published_by=?1 AS published,signer=?1 AS signed FROM fleet_releases WHERE published_by=?1 OR signer=?1',
+    'engine,seq,published_at,published_by=?1 AS published,' +
+    `${signedBy('?1')} AS signed FROM fleet_releases WHERE published_by=?1 OR ${signedBy('?1')}`,
   tariff_versions: 'id,created_at FROM tariff_versions WHERE created_by=?1',
 };
 
 export async function exportPersonalData(db: TillDatabase, identity: unknown) {
-  const wallet = readWallet(identity);
+  const wallet = readPerson(identity);
   if (!wallet) return { ok: false } as const;
   const walletHash = await sha256Hex(wallet);
   const entries = Object.entries(projections);
@@ -152,7 +159,7 @@ async function publish(log: ClosureLog, walletHash: string, at: string, fresh: b
 }
 
 export async function finishErasure(db: TillDatabase, identity: unknown, log: ClosureLog) {
-  const wallet = readWallet(identity);
+  const wallet = readPerson(identity);
   if (!wallet || !log.enabled) return { ok: false } as const;
   const walletHash = await sha256Hex(wallet);
   // The trigger consumes and enqueues atomically. While delivery is pending,
@@ -232,7 +239,7 @@ export async function finishDueErasures(db: TillDatabase, log: ClosureLog): Prom
 // One atomic first stage. No owner transfer, grant revocation or financial
 // write here. Requests must stay pending until all remaining stores agree.
 export async function startErasure(db: TillDatabase, identity: unknown, now: Date) {
-  const wallet = readWallet(identity);
+  const wallet = readPerson(identity);
   if (!wallet) return { ok: false } as const;
   await db.batch([
     db

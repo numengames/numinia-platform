@@ -9,6 +9,7 @@
  * problems in words, never with a throw; only a database failure throws.
  */
 
+import { readPerson } from '../lib/accounts';
 import { CLOSE_WINDOW_DAYS } from '../lib/close';
 import {
   draftCheck,
@@ -42,9 +43,6 @@ export interface DeskView {
 export type DeskSchedule =
   | { readonly ok: true; readonly version: TariffVersion }
   | { readonly ok: false; readonly problems: readonly string[] };
-
-/** A version's author: a wallet in lowercase, as numinia.com's session holds it. */
-const WALLET = /^0x[0-9a-f]{40}$/;
 
 const BY_PROBLEM = 'by must be a lowercase 0x wallet';
 
@@ -140,7 +138,8 @@ export async function scheduleDraft(
   const state = await deskState(db, now);
   const reading = readDraft(sent);
   const check = checkOf(state, reading);
-  const author = typeof by === 'string' && WALLET.test(by) ? by : undefined;
+  // A version's author is the person numinia.com's session holds.
+  const author = readPerson(by);
   const problems = author === undefined ? [...check.problems, BY_PROBLEM] : check.problems;
   if (reading.draft === undefined || author === undefined || problems.length > 0) {
     return { ok: false, problems };

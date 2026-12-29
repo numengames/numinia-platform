@@ -62,7 +62,7 @@ it('separates deterministic accounts from their books across two closures and re
       .run(crypto.randomUUID(), id, at, crypto.randomUUID(), crypto.randomUUID());
     await desk.requestErasure(wallet);
     expect((await desk.finishErasure(wallet)).ok).toBe(true);
-    expect(scan(sqlite, [id, wallet])).toBe(47);
+    expect(scan(sqlite, [id, wallet])).toBe(49);
     await desk.overview(wallet);
     expect(sqlite.prepare('SELECT id FROM ledger_lines WHERE account_id=?').all(id)).toEqual([]);
   }
@@ -103,7 +103,7 @@ it('invalidates stale writes on teams where the departing member was not the fou
   await desk.requestErasure(a);
   expect((await desk.finishErasure(a)).ok).toBe(true);
   expect(rev()).toBe(initial + 1);
-  expect(scan(sqlite)).toBe(47);
+  expect(scan(sqlite)).toBe(49);
 });
 
 it('revokes all sessions for just the closing account, even after re-entry', async () => {
@@ -120,7 +120,7 @@ it('revokes all sessions for just the closing account, even after re-entry', asy
   expect(await desk.finishErasure(a)).toEqual({ ok: true });
   expect(await desk.sessionEpoch(a, false)).toBeNull();
   expect(await desk.sessionEpoch(b, false)).toBe(other);
-  expect(scan(sqlite)).toBe(47);
+  expect(scan(sqlite)).toBe(49);
   expect(await desk.sessionEpoch(a, true)).not.toBe(epoch);
 });
 
@@ -160,7 +160,7 @@ it('blocks active releases, open checkouts and unsettled orders before redaction
   await expect(desk.finishErasure(a)).rejects.toThrow('unsettled refund');
   sqlite.exec(`UPDATE closure_refunds SET state='sent' WHERE lot_line_id='extra'`);
   expect(await desk.finishErasure(a)).toEqual({ ok: true });
-  expect(scan(sqlite)).toBe(47);
+  expect(scan(sqlite)).toBe(49);
 });
 
 it('consumes the request without leaving identity in any table', async () => {
@@ -174,10 +174,10 @@ it('consumes the request without leaving identity in any table', async () => {
     .all();
   expect(typeof desk.finishErasure).toBe('function');
   await desk.finishErasure(a);
-  expect(scan(sqlite)).toBe(47);
+  expect(scan(sqlite)).toBe(49);
   const after = await desk.personalData(a);
   if (!after.ok) throw new Error('export unavailable');
-  expect(Object.keys(after.tables)).toHaveLength(39);
+  expect(Object.keys(after.tables)).toHaveLength(41);
   for (const [name, rows] of Object.entries(after.tables)) expect(rows, name).toEqual([]);
   expect(
     sqlite
@@ -224,7 +224,7 @@ it('exports historical personal rows and excludes the other user and checkout id
   expect(typeof desk.personalData).toBe('function');
   const result = await desk.personalData(a);
   if (!result.ok) throw new Error('export refused');
-  expect(Object.keys(result.tables)).toHaveLength(39);
+  expect(Object.keys(result.tables)).toHaveLength(41);
   // Tables only `complete` fills (personal-inventory.test.ts) are empty in this fixture.
   const unfilled = [
     'personal_erasure_requests',
@@ -284,7 +284,7 @@ it('records one pending request and clears only the confirmed wallet, never the 
   const tables = sqlite
     .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
     .all();
-  expect(tables).toHaveLength(47);
+  expect(tables).toHaveLength(49);
   sqlite
     .prepare('INSERT INTO erasure_outbox(wallet_hash,at) VALUES (?,?)')
     .run('ab'.repeat(32), at);

@@ -298,11 +298,12 @@ export async function closeCommunity(
   sentCommunity: unknown,
   sentHouse: unknown,
   now: Date,
+  founder: string = FOUNDER_COMMUNITY,
 ): Promise<CloseAnswer> {
   const asked = read(sentWallet, sentCommunity, sentHouse);
   if ('problems' in asked) return asked;
   const { wallet, communityId, house } = asked;
-  if (communityId === FOUNDER_COMMUNITY) return refuse(CLOSURE_PROBLEMS.founder);
+  if (communityId === founder) return refuse(CLOSURE_PROBLEMS.founder);
   const refused = await mayAct(db, wallet, await communityAccountId(communityId), house);
   if (refused !== null) return refused;
   const at = now.toISOString();

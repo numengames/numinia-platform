@@ -1,4 +1,5 @@
 import { readWallet } from '../lib/accounts';
+import { holderOf } from './persons';
 import { sha256Hex } from '../lib/restore';
 import type { TillDatabase } from './repository';
 
@@ -53,7 +54,7 @@ function deviceLabel(device: string) {
     device.length <= 64 &&
     device.trim() !== '' &&
     /^[\p{L}\p{M}\p{N} ()·•/.,_–—-]+$/u.test(device) &&
-    !/(?:\d+\.){3}\d+|\/\d|0x[0-9a-f]{40}/i.test(device)
+    !/(?:\d+\.){3}\d+|\/\d|0x[0-9a-f]{40}|per_[0-9a-f]{32}/i.test(device)
   );
 }
 
@@ -166,13 +167,15 @@ export async function revokeDeviceSession(
 export async function setAccountBlock(
   db: TillDatabase,
   epoch: number,
-  wallet: string,
+  named: string,
   blocked: boolean,
   actor: string,
   reason: string,
 ) {
+  // A typed wallet blocks whoever holds it: sessions carry the person number.
+  const wallet = readWallet(named) ? ((await holderOf(db, named)) ?? named) : undefined;
   if (
-    !readWallet(wallet) ||
+    wallet === undefined ||
     !readWallet(actor) ||
     wallet === actor ||
     typeof blocked !== 'boolean' ||
@@ -195,7 +198,7 @@ export async function setAccountBlock(
       walletHash,
       Number(blocked),
       actorHash,
-      reason.trim().replace(/0x[0-9a-f]{40}/gi, '[wallet]'),
+      reason.trim().replace(/0x[0-9a-f]{40}|per_[0-9a-f]{32}/gi, '[wallet]'),
       now,
       epoch,
     );

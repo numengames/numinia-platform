@@ -13,6 +13,16 @@ import {
   type SupportedLocale,
 } from '@numinia/domain';
 import { readTeamName } from './accounts';
+import { FOUNDER_COMMUNITY } from './closures';
+
+/**
+ * The installation's own community (`HOUSE_COMMUNITY`, the same setting numinia.com reads): the
+ * one never closed, whose administrators are the Oracles. Told nothing, or something that is not
+ * a community id, it is the founding one.
+ */
+export function houseCommunityOf(told: unknown): string {
+  return readCommunityId(typeof told === 'string' ? told.trim() : told) ?? FOUNDER_COMMUNITY;
+}
 
 /** The most communities one `openAllCommunities` call opens. */
 const OPEN_ALL_MAX = 50;
@@ -28,35 +38,34 @@ export const COMMUNITY_PROBLEMS = {
 } as const;
 
 /**
- * Communities whose administrator role has a name of its own: in Numen Games
- * the Oracles are the administrators. Small on purpose — a community that is
- * not here is born with the Team template as it is.
+ * The administrator role of the installation's own community has a name of its
+ * own: the Oracles. Any other community is born with the Team template as it is.
  */
-const ADMINISTRATOR_NAMES: Readonly<Record<string, LocalizedString>> = {
-  'numen-games': {
-    es: 'Oráculos',
-    en: 'Oracles',
-    ja: 'オラクル',
-    ko: '오라클',
-    'pt-br': 'Oráculos',
-  },
+const HOUSE_ADMINISTRATOR_NAME: LocalizedString = {
+  es: 'Oráculos',
+  en: 'Oracles',
+  ja: 'オラクル',
+  ko: '오라클',
+  'pt-br': 'Oráculos',
 };
 
 /**
  * The roles a community's organization is born with: the Team template's, in
- * one language, with the administrator role renamed where the community has a
- * name for it (the colour and the permission stay the template's).
+ * one language, with the administrator role renamed in the house community
+ * (the colour and the permission stay the template's).
  */
 export function communityRoles(
   communityId: string,
   locale: SupportedLocale,
   makeId: (index: number) => string,
+  house: string = FOUNDER_COMMUNITY,
 ): readonly OrganizationRole[] {
   const roles = rolesFromTemplate('team', locale, makeId);
-  const names = ADMINISTRATOR_NAMES[communityId];
-  if (names === undefined) return roles;
+  if (communityId !== house) return roles;
   return roles.map((role) =>
-    role.permissions.includes('administrator') ? { ...role, name: names[locale] } : role,
+    role.permissions.includes('administrator')
+      ? { ...role, name: HOUSE_ADMINISTRATOR_NAME[locale] }
+      : role,
   );
 }
 

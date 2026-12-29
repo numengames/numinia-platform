@@ -25,7 +25,8 @@ import {
   type OrganizationPermission,
   type OrganizationRole,
 } from '@numinia/domain';
-import { readAccountId, readMemberWallet, readWallet } from '../lib/accounts';
+import { readAccountId, readWallet } from '../lib/accounts';
+import { memberNumber } from './persons';
 import { ORG_PROBLEMS, readHouse, refusalOf, topDown } from '../lib/organizations';
 import {
   ROLE_PROBLEMS,
@@ -490,7 +491,7 @@ export async function assignRole(
   sentHouse: unknown,
   now: Date,
 ): Promise<RolesAnswer> {
-  const member = readMemberWallet(sentMember);
+  const member = await memberNumber(db, sentAccount, sentMember);
   const entered = await entering(
     db,
     sentWallet,

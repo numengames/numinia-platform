@@ -291,6 +291,7 @@ export async function acceptInvitation(
   sentWallet: unknown,
   sentToken: unknown,
   now: Date,
+  houseCommunity?: string,
 ): Promise<AcceptInvitationAnswer> {
   const wallet = readWallet(sentWallet);
   const token = readToken(sentToken);
@@ -318,6 +319,7 @@ export async function acceptInvitation(
         invitation.communityId,
         text(row, 'community_name'),
         now,
+        houseCommunity,
       );
       if (!opened.ok) return refuse(INVITATION_PROBLEMS.noOrganization, ...opened.problems);
       org = await loadOrganization(db, accountId);
@@ -377,6 +379,7 @@ export async function appointStandIn(
   sentOracle: unknown,
   sentName: unknown,
   now: Date,
+  houseCommunity?: string,
 ): Promise<StandInAnswer> {
   const wallet = readWallet(sentWallet);
   const house = readHouse(sentHouse);
@@ -400,7 +403,15 @@ export async function appointStandIn(
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     let org = await loadOrganization(db, accountId);
     if (org === null) {
-      const opened = await ensureCommunityTeam(db, wallet, true, community, sentName, now);
+      const opened = await ensureCommunityTeam(
+        db,
+        wallet,
+        true,
+        community,
+        sentName,
+        now,
+        houseCommunity,
+      );
       if (!opened.ok) return refuse(INVITATION_PROBLEMS.noOrganization, ...opened.problems);
       org = await loadOrganization(db, accountId);
       if (org === null) throw new Error('till database: a community’s organization is gone');
