@@ -8,10 +8,11 @@
  * acceptance.steps.mjs stays untouched.
  */
 import { strict as assert } from 'node:assert';
-import { readFile, readdir } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Then } from '@cucumber/cucumber';
+import { readFile } from './served-pages.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 

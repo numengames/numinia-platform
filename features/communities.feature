@@ -43,10 +43,10 @@ Feature: Communities (phase 0 of the communities platform)
     Then every upcoming encounter page offers «Me apunto» as a toggle and the calendar as a second action
     And the agenda page is rendered on demand under every locale prefix
 
-  Scenario: A community page lets you follow it, and a ritual page puts its world first
+  Scenario: A community page lets you follow it, and a ritual page leads with its date and opens its world
     Given the store application has been built
     Then every community page carries the follow button
-    And a ritual page opens on its world stage
+    And a ritual page opens on its date and leads into its world
 
   Scenario: A community can have its own 3D home, and Live shows the open ones
     Given the store application has been built

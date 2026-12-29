@@ -201,14 +201,14 @@ test('it is in /agenda/ with its calendar file, and in «Avisos» as the same no
 
 /** One month at a time: in the last days of a month its day is in the next one. */
 async function turnToItsMonth(page: Page): Promise<void> {
-  const month = page.locator(`section[data-cal-month="${day.slice(0, 7)}"]`);
-  if (await month.isHidden()) await page.locator('[data-cal-next]').click();
+  const month = page.locator(
+    `section[data-month-page]:has([data-month-count="${day.slice(0, 7)}"])`,
+  );
+  if (await month.isHidden()) await page.locator('[data-month-next]').click();
   await expect(month).toBeVisible();
 }
 
-test('the month grid of /calendar/ hangs it on its day; the live feed carries it, the static one not', async ({
-  page,
-}) => {
+test('the month grid of /calendar/ hangs it on its day; both feeds carry it', async ({ page }) => {
   await page.goto(`${origin}/es/calendar/`);
   await page.locator('[data-layout="month"]').click();
   const cell = page.locator(`td[data-day="${day}"]`);
@@ -236,7 +236,8 @@ test('the month grid of /calendar/ hangs it on its day; the live feed carries it
   expect(feed).toContain(`SUMMARY:${TITLE}`);
   const built = await page.request.get(`${origin}/calendar.ics`);
   const builtFeed = await built.text();
-  expect(builtFeed).not.toContain(`SUMMARY:${TITLE}`);
+  // The address people already subscribed to answers the same live feed.
+  expect(builtFeed).toContain(`SUMMARY:${TITLE}`);
   // The live feed carries what the built one does (the upcoming rituals, which
   // move with the date) plus the published one.
   const summaries = builtFeed.match(/^SUMMARY:.+$/gm) ?? [];

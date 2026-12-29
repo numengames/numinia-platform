@@ -1,8 +1,7 @@
 /**
  * Encuentros on a phone (2026-12-12): the first card shows without a long scroll.
- * The «discover» sphere sits beside its name instead of a disc of its own, the head
- * is tighter; search, filters and views stay. Measured at 390 × 844 (the first card
- * began at 801 px, under the fold) and 1440 px (the shared head is untouched).
+ * Select the cards under the shared section head; keep the first one above
+ * the fold, search, filters and views usable and the sphere at its design size.
  * Test data only: a throwaway server on a free port.
  */
 
@@ -80,33 +79,31 @@ test.describe('Encuentros, the first card', () => {
   }) => {
     await page.goto(`${origin}/es/calendar/`);
     await page.waitForSelector('html[data-js="on"]');
-    const first = page.locator('[data-enc-panel="grid"] a[href*="/rituals/"]').first();
+    await page.locator('[data-layout="grid"]').click();
+    // The real link is visually clipped until focused; measure the card itself.
+    const first = page.locator('[data-enc-panel="grid"] [data-enc-carta]').first();
     await expect(first).toBeVisible();
+    await expect(first.locator('.enc-enlace')).toHaveAttribute('href', /\/rituals\/.+\//);
     const top = await first.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
     // Before: 801. The bottom bar takes ~65 px: the card must show well over 150 px of itself above it.
     expect(top).toBeLessThanOrEqual(640);
-    for (const sel of ['#enc-q', '[data-metric="calendar-subscribe-live"]']) {
+    for (const sel of [
+      '#enc-q',
+      '[data-metric="encuentros-filter-open"]',
+      '[data-metric="calendar-subscribe-live"]',
+    ]) {
       await expect(page.locator(sel).first()).toBeVisible();
     }
-    // The filter is by mode: it is drawn only while the coming encounters have more than one.
-    const modes = await page
-      .locator('#encuentros [data-filters]')
-      .evaluateAll(
-        (rows) => new Set(rows.map((row) => row.getAttribute('data-filters')).filter(Boolean)).size,
-      );
-    const filter = page.locator('[data-metric="encuentros-filter-open"]');
-    if (modes > 1) await expect(filter).toBeVisible();
-    else await expect(filter).toHaveCount(0);
     for (const view of ['grid', 'list', 'month']) {
       const button = page.locator(`[data-layout="${view}"]`).first();
       await expect(button).toBeVisible();
       const box = await button.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(36);
     }
-    const sphere = page.locator('[data-discover] .descubre-uno:not([hidden])');
+    const sphere = page.locator('[data-discover] .descubre-bola:visible');
     const box = await sphere.boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-    expect(box?.height ?? 0).toBeLessThanOrEqual(80);
+    expect(box?.height).toBeCloseTo(142.56, 1);
+    expect(box?.width).toBeCloseTo(142.56, 1);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );

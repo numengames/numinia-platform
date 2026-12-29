@@ -125,13 +125,12 @@ test.describe('signed out', () => {
     );
     await expect(page.locator('button[data-rsvp]')).toBeHidden();
     await expect(page.locator('[data-metric="ritual-add-calendar"]')).toHaveText(
-      /Solo este encuentro en mi calendario/,
+      /Añadir a mi calendario/,
     );
     await expect(page.locator('[data-rsvp-count]')).toBeHidden();
 
     await page.goto(agendaPage());
     await expect(page.locator('[data-agenda="out"]')).toBeVisible();
-    await expect(page.locator('[data-own-switch]')).toHaveCount(0);
     const signIn = page.locator('[data-metric="agenda-sign-in"]');
     await expect(signIn).toHaveAttribute(
       'href',
@@ -177,16 +176,7 @@ test.describe('signed in', () => {
     await expect(page.locator(`[data-rsvp-count="${TRG}"]`)).toHaveText('1 persona va');
 
     await page.goto(agendaPage());
-    // The encounters' list opened on «Tuyos»: the same bar and the same rows.
-    await expect(page.locator('[data-own-switch] a[aria-current="page"]')).toHaveText('Tuyos');
-    await expect(page.locator('[data-own-switch] a').first()).toHaveAttribute(
-      'href',
-      '/es/calendar/',
-    );
-    await expect(
-      page.locator('[data-agenda="upcoming"] [data-enc-panel="grid"] [data-enc-row]'),
-    ).toHaveCount(1);
-    await expect(page.locator('[data-agenda="upcoming"] [data-metric="agenda-ics"]')).toHaveCount(
+    await expect(page.locator('[data-agenda="upcoming"] [data-metric="ritual-card"]')).toHaveCount(
       1,
     );
     await expect(page.locator('[data-agenda="upcoming"]')).toContainText(TRG_TITLE);
@@ -251,7 +241,7 @@ test.describe('signed in', () => {
     await expect(featured).toBeVisible();
     await expect(featured).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('[data-metric="home-featured-calendar"]').first()).toHaveText(
-      /Solo este encuentro en mi calendario/,
+      /Añadir a mi calendario/,
     );
   });
 
