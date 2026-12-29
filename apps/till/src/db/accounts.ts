@@ -434,12 +434,14 @@ const SELECT_LIVE_CLOSURE_OF_ACCOUNT = `
  */
 const SELECT_HAS_COSTS = `
   SELECT EXISTS (SELECT 1 FROM worlds WHERE account_id = ?1)
-      OR EXISTS (SELECT 1 FROM world_placements WHERE account_id = ?1) AS found`;
+      -- A person pays nothing for a world of their own: only an organization's placements count.
+      OR EXISTS (SELECT 1 FROM world_placements AS p JOIN team_profiles AS t USING (account_id)
+                  WHERE p.account_id = ?1) AS found`;
 
-const INSERT_PERSONAL = `
+export const INSERT_PERSONAL = `
   INSERT INTO accounts (id, kind, created_at) VALUES (?1, 'personal', ?2) ON CONFLICT DO NOTHING`;
 
-const INSERT_WALLET = `
+export const INSERT_WALLET = `
   INSERT INTO account_wallets (wallet, account_id) VALUES (?1, ?2) ON CONFLICT DO NOTHING`;
 
 /**

@@ -60,6 +60,7 @@ export const COMMUNITY_CARD_PROBLEMS = {
   base: 'base must be { published }, as the register has it',
   upload: `a logo must be a PNG, JPEG or WebP picture of at most ${COMMUNITY_LOGO_MAX_BYTES / 1024} KB, sent as base64`,
   noLogo: 'this community has no such logo',
+  notYours: 'not a member: that account is not the organization of this community',
 } as const;
 
 /** One of the two locales' words. */
@@ -105,6 +106,18 @@ export interface CommunityCard {
   readonly logo: string | null;
   readonly editedBy: string;
   readonly editedAt: string;
+  /** The day it joined, YYYY-MM-DD: the first save's day, never moved by a later one (D-142). */
+  readonly joined: string;
+}
+
+/**
+ * The UTC day of an instant, as the day a community joined: a 29 February
+ * joins on 1 March, since its anniversary needs a day every year has (the
+ * store's `joinedToday` keeps the same rule for the register).
+ */
+export function joinedDay(instant: string): string {
+  const day = instant.slice(0, 10);
+  return day.endsWith('-02-29') ? `${day.slice(0, 4)}-03-01` : day;
 }
 
 // eslint-disable-next-line no-control-regex -- deliberately matches control characters to reject them

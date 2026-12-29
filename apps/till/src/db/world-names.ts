@@ -84,3 +84,20 @@ export async function worldNames(
     })),
   };
 }
+
+export type GivenNamesAnswer = {
+  readonly ok: true;
+  readonly names: readonly { readonly worldId: string; readonly name: string }[];
+};
+
+/**
+ * `AccountDesk.givenNames`: the name each renamed world shows, and nothing of
+ * who gave it or when. The site puts it on the cards it already may show.
+ */
+export async function givenNames(db: TillDatabase): Promise<GivenNamesAnswer> {
+  const { results } = await db.prepare(SELECT_NAMES).all<Row>();
+  return {
+    ok: true,
+    names: results.map((row) => ({ worldId: text(row, 'world_id'), name: text(row, 'name') })),
+  };
+}

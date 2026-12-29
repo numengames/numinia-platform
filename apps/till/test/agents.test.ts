@@ -333,6 +333,8 @@ describe('listing', () => {
     expect(seen.agents[0]).toMatchObject({ mayEdit: false, assignable: [] });
     expect(seen.mayCreate).toBe(false);
     expect(seen.assignableRoles).toEqual([]);
+    // Their own permissions: the consent page never promises an AI more than these.
+    expect(seen.permissions).toEqual(['view-balance', 'top-up']);
     expect(problems(await s.desk.agents(STRANGER, id))).toEqual([PROBLEMS.notMember]);
     expect(problems(await s.desk.agents(PABLO, 'no such!'))).toContain(PROBLEMS.accountId);
     const before = acts(s, id).length;

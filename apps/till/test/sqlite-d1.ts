@@ -123,8 +123,8 @@ export interface Shim {
 }
 
 /** A fresh in-memory database behind a D1-shaped object. */
-export function sqliteD1(): Shim {
-  const sqlite = new DatabaseSync(':memory:', { enableForeignKeyConstraints: true });
+export function sqliteD1(path = ':memory:'): Shim {
+  const sqlite = new DatabaseSync(path, { enableForeignKeyConstraints: true });
   if (limitsEnforced) Object.assign(sqlite.limits, D1_LIMITS);
   const db: ShimDatabase = {
     prepare: (query: string): D1PreparedStatement => new ShimStatement(sqlite, query),
@@ -163,8 +163,8 @@ export function migrationFiles(): string[] {
 }
 
 /** A fresh database with every migration of the till applied. */
-export function migratedTill(): Shim {
-  const shim = sqliteD1();
+export function migratedTill(path = ':memory:'): Shim {
+  const shim = sqliteD1(path);
   for (const name of migrationFiles())
     shim.sqlite.exec(readFileSync(join(MIGRATIONS, name), 'utf8'));
   return shim;

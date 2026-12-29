@@ -141,6 +141,17 @@ describe('the migration', () => {
       '0030_community_card_face.sql',
       '0031_community_closures.sql',
       '0032_community_invitations.sql',
+      '0033_world_privacy.sql',
+      '0034_personal_erasure.sql',
+      '0035_finish_erasure.sql',
+      '0036_community_card_account.sql',
+      '0037_restore_epoch.sql',
+      '0038_device_sessions.sql',
+      '0039_erasure_replay.sql',
+      '0040_ritual_edits.sql',
+      '0041_community_card_joined.sql',
+      '0042_erasure_rest.sql',
+      '0043_world_person_owner.sql',
     ]);
     const { db, sqlite } = migratedTill();
     const tables = rows(
@@ -149,6 +160,8 @@ describe('the migration', () => {
     );
     expect(tables).toEqual(
       [
+        'access_recovery',
+        'account_blocks',
         'account_wallets',
         'accounts',
         'at_zero_periods',
@@ -162,12 +175,16 @@ describe('the migration', () => {
         'community_logos',
         'community_requests',
         'community_terms',
+        'device_sessions',
+        'erasure_outbox',
         'fleet_releases',
         'keep_marks',
         'ledger_lines',
+        'login_nonces',
         'organization_ai_brain',
         'organization_repositories',
         'organization_settings',
+        'personal_erasure_requests',
         'ritual_rsvps',
         'rituals',
         'stripe_cursor',
@@ -182,11 +199,13 @@ describe('the migration', () => {
         'team_profiles',
         'team_roles',
         'wallet_profiles',
+        'wallet_session_epochs',
         'wallet_sign_ins',
         'wallet_strip_layouts',
         'world_names',
         'world_placement_log',
         'world_placements',
+        'world_privacy_log',
         'worlds',
       ].map((name) => ({ name, strict: 1 })),
     );

@@ -105,6 +105,7 @@ import {
 import {
   cancelRitual,
   createRitual,
+  editRitual,
   ritualById,
   ritualsOf,
   type RitualAnswer,
@@ -115,16 +116,19 @@ import {
   homeOf,
   placeWorld,
   placements,
+  setWorldPrivacy,
   worldsOf,
   type HomeOfAnswer,
   type PlaceAnswer,
   type PlacementsAnswer,
+  type PrivacyAnswer,
   type WorldsOfAnswer,
 } from './db/world-placements';
 import {
   communityCards,
   communityLogo,
   editCommunityFace,
+  preparedCommunityCard,
   putCommunityCard,
   putCommunityLogo,
   type CommunityCardAnswer,
@@ -135,8 +139,10 @@ import {
 import {
   renameWorld,
   worldNames,
+  givenNames,
   type RenameAnswer,
   type WorldNamesAnswer,
+  type GivenNamesAnswer,
 } from './db/world-names';
 import { headcount, type HeadcountAnswer } from './db/headcount';
 import {
@@ -154,6 +160,7 @@ import {
 import {
   changeSettings,
   happenings,
+  piecesOff,
   settings,
   type HappeningsAnswer,
   type SettingsAnswer,
@@ -184,6 +191,21 @@ import {
   type PublishAnswer,
 } from './db/fleet-release';
 import { changeProfile, profileAnswer, type ProfileAnswer } from './db/profiles';
+import {
+  exportPersonalData,
+  finishDueErasures,
+  finishErasure,
+  sessionEpoch,
+  startErasure,
+} from './db/personal-data';
+import {
+  consumeLoginNonce,
+  listDeviceSessions,
+  openDeviceSession,
+  revokeDeviceSession,
+  setAccountBlock,
+  validDeviceSession,
+} from './db/device-sessions';
 import { setStripLayout, stripLayout, type StripLayoutAnswer } from './db/strip-layouts';
 import {
   assignRole,
@@ -207,7 +229,7 @@ import {
   type ClosuresAnswer,
   type RestoreAnswer,
 } from './db/closures';
-import { parseTopupPrices } from './lib/accounts';
+import { parseTopupPrices, readMemberWallet } from './lib/accounts';
 import { Stripe, type Fetcher } from './lib/stripe';
 import {
   CloudflareDns,
@@ -218,6 +240,15 @@ import {
   type Fetcher as DnsFetcher,
 } from './lib/fleet-dns';
 import { signSigners } from './lib/fleet-signers';
+import {
+  closureLogFor,
+  parseRestoreEpoch,
+  restoreStatus,
+  sessionGeneration,
+  sha256Hex,
+  type ClosureStore,
+} from './lib/restore';
+import { reapplyClosures, type ReapplyAnswer } from './db/restore';
 import type { DeskCheck } from './lib/tariff';
 import { FakeMeter, NoMeter, parseMeterReadings, type Meter } from './meter';
 
@@ -245,6 +276,18 @@ export interface Env {
    * Without it `FleetDesk.signSigners` answers `not-configured`.
    */
   readonly FLEET_HOUSE_KEY?: string;
+  /**
+   * Var: the restore epoch, a whole number (default 0). The recovery procedure
+   * raises it after restoring a copy: every session and agent token issued under
+   * an earlier epoch stops being valid. Anything but a whole number fails closed.
+   */
+  readonly RESTORE_EPOCH?: string;
+  /**
+   * Binding (KV namespace): the closure log kept outside the database, replayed
+   * by `reapplyClosures`. Without it nothing is logged and the health answer
+   * says `closures: none`.
+   */
+  readonly CLOSURES?: ClosureStore;
 }
 
 /** The nightly close: 00:30 UTC (wrangler.jsonc). */
@@ -256,10 +299,15 @@ export const MINUTE_CRON = '* * * * *';
 const HEALTH = JSON.stringify({ service: 'till', ok: true });
 
 /** `GET /health` answers; everything else is not found. */
-export function handleFetch(request: Request): Response {
+export function handleFetch(request: Request, env?: Env): Response {
   const { pathname } = new URL(request.url);
   if (request.method === 'GET' && pathname === '/health') {
-    return new Response(HEALTH, {
+    // With its environment the answer also says what the till runs with for a restore.
+    const body =
+      env === undefined
+        ? HEALTH
+        : JSON.stringify({ service: 'till', ok: true, ...restoreStatus(env) });
+    return new Response(body, {
       status: 200,
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
     });
@@ -279,6 +327,7 @@ export function meterFor(name: string | undefined): Meter {
  * purge of every closed community whose trash has run out (D-131): after the
  * close, so the world days it really used are charged before its remainder is
  * worked out. A close that throws purges nothing; the next night tries again.
+ * Last, the accounts whose owner asked to erase them and that wait for nothing.
  */
 export async function handleScheduled(
   controller: Pick<ScheduledController, 'scheduledTime'>,
@@ -287,6 +336,7 @@ export async function handleScheduled(
   const at = new Date(controller.scheduledTime);
   const run = await runClose(env.TILL_DB, meterFor(env.TILL_METER), at);
   await purgeDue(env.TILL_DB, at);
+  await finishDueErasures(env.TILL_DB, closureLogFor(env));
   return run;
 }
 
@@ -392,6 +442,93 @@ export class OracleDesk extends WorkerEntrypoint<Env> {
  * declares.
  */
 export class AccountDesk extends WorkerEntrypoint<Env> {
+  async consumeLoginNonce(digest: string, expiresAt: number) {
+    return consumeLoginNonce(
+      this.env.TILL_DB,
+      parseRestoreEpoch(this.env.RESTORE_EPOCH),
+      digest,
+      expiresAt,
+    );
+  }
+
+  async openDeviceSession(wallet: string, device: string, issuedAt: number, expiresAt: number) {
+    return openDeviceSession(
+      this.env.TILL_DB,
+      parseRestoreEpoch(this.env.RESTORE_EPOCH),
+      wallet,
+      device,
+      issuedAt,
+      expiresAt,
+    );
+  }
+
+  async validDeviceSession(wallet: string, sid: string) {
+    return validDeviceSession(
+      this.env.TILL_DB,
+      parseRestoreEpoch(this.env.RESTORE_EPOCH),
+      wallet,
+      sid,
+    );
+  }
+
+  async listDeviceSessions(wallet: string, sid: string) {
+    return listDeviceSessions(
+      this.env.TILL_DB,
+      parseRestoreEpoch(this.env.RESTORE_EPOCH),
+      wallet,
+      sid,
+    );
+  }
+
+  async revokeDeviceSession(wallet: string, sid: string, target: string) {
+    return revokeDeviceSession(
+      this.env.TILL_DB,
+      parseRestoreEpoch(this.env.RESTORE_EPOCH),
+      wallet,
+      sid,
+      target,
+    );
+  }
+
+  async setAccountBlock(wallet: string, blocked: boolean, actor: string, reason: string) {
+    return setAccountBlock(
+      this.env.TILL_DB,
+      parseRestoreEpoch(this.env.RESTORE_EPOCH),
+      wallet,
+      blocked,
+      actor,
+      reason,
+    );
+  }
+
+  /** The session generation under the restore epoch: a cookie of an earlier epoch no longer matches. */
+  async sessionEpoch(wallet: unknown, create: boolean) {
+    const epoch = parseRestoreEpoch(this.env.RESTORE_EPOCH);
+    const stored = await sessionEpoch(this.env.TILL_DB, wallet, create, epoch);
+    return typeof stored === 'string' ? sessionGeneration(stored, epoch) : stored;
+  }
+
+  // One account, by hand. The nightly run does the same for every request due.
+  async finishErasure(wallet: unknown) {
+    return finishErasure(this.env.TILL_DB, wallet, closureLogFor(this.env));
+  }
+
+  /**
+   * After restoring a copy of the database: closes again what was closed after
+   * the copy, from the log kept outside it. Only the house; idempotent.
+   */
+  async reapplyClosures(wallet: unknown, house?: unknown): Promise<ReapplyAnswer> {
+    return reapplyClosures(this.env.TILL_DB, closureLogFor(this.env), wallet, house, new Date());
+  }
+
+  async personalData(wallet: unknown) {
+    return exportPersonalData(this.env.TILL_DB, wallet);
+  }
+
+  async requestErasure(wallet: unknown) {
+    return startErasure(this.env.TILL_DB, wallet, new Date());
+  }
+
   /** The wallet's own account (created the first time) and its organizations, with balances. */
   async overview(wallet: unknown): Promise<Overview | Refusal> {
     return overview(this.env.TILL_DB, wallet, new Date());
@@ -557,7 +694,24 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     memberWallet: unknown,
     house?: unknown,
   ): Promise<MembersAnswer> {
-    return removeMember(this.env.TILL_DB, wallet, accountId, memberWallet, house, new Date());
+    const answer = await removeMember(
+      this.env.TILL_DB,
+      wallet,
+      accountId,
+      memberWallet,
+      house,
+      new Date(),
+    );
+    const member = readMemberWallet(memberWallet);
+    if (answer.ok && typeof accountId === 'string' && member !== undefined) {
+      await closureLogFor(this.env).record({
+        kind: 'member-removed',
+        accountId,
+        walletHash: await sha256Hex(member),
+        at: new Date().toISOString(),
+      });
+    }
+    return answer;
   }
 
   /**
@@ -742,6 +896,11 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     return communityCards(this.env.TILL_DB, house);
   }
 
+  /** One unpublished card for the verified session's wallet, if still an owner. */
+  async preparedCommunityCard(wallet: unknown, communityId: unknown): Promise<CommunityCardAnswer> {
+    return preparedCommunityCard(this.env.TILL_DB, wallet, communityId);
+  }
+
   /**
    * The house saves one community's card — `{ communityId, name, kind: { es, en },
    * summary: { es, en }, places, links, published }` — creating it or replacing
@@ -801,6 +960,11 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
   /** Which pieces of the panel are off and how it names things: to a member or the house. */
   async settings(wallet: unknown, accountId: unknown, house?: unknown): Promise<SettingsAnswer> {
     return settings(this.env.TILL_DB, wallet, accountId, house, new Date());
+  }
+
+  /** Only the sections an organization turned off, no session: its public community's menu. */
+  async piecesOff(accountId: unknown): ReturnType<typeof piecesOff> {
+    return piecesOff(this.env.TILL_DB, accountId);
   }
 
   /** Turns pieces on or off and picks the words: whoever may manage the organization; logged. */
@@ -929,7 +1093,21 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     house: unknown,
     invitationId: unknown,
   ): Promise<RevokeInvitationAnswer> {
-    return revokeInvitation(this.env.TILL_DB, wallet, house, invitationId, new Date());
+    const answer = await revokeInvitation(
+      this.env.TILL_DB,
+      wallet,
+      house,
+      invitationId,
+      new Date(),
+    );
+    if (answer.ok) {
+      await closureLogFor(this.env).record({
+        kind: 'invitation-revoked',
+        invitationId: answer.invitation.id,
+        at: new Date().toISOString(),
+      });
+    }
+    return answer;
   }
 
   /** Public: what an invitation's link is for and where it stands. */
@@ -943,7 +1121,15 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
    * `house` argument. Logged.
    */
   async acceptInvitation(wallet: unknown, token: unknown): Promise<AcceptInvitationAnswer> {
-    return acceptInvitation(this.env.TILL_DB, wallet, token, new Date());
+    const answer = await acceptInvitation(this.env.TILL_DB, wallet, token, new Date());
+    if (answer.ok) {
+      await closureLogFor(this.env).record({
+        kind: 'invitation-accepted',
+        invitationId: answer.invitation.id,
+        at: new Date().toISOString(),
+      });
+    }
+    return answer;
   }
 
   /**
@@ -980,6 +1166,11 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     return createRitual(this.env.TILL_DB, wallet, house, draft, new Date());
   }
 
+  /** Change only the title and schedule of an open encounter. */
+  async editRitual(wallet: unknown, edit: unknown, house?: unknown): Promise<RitualAnswer> {
+    return editRitual(this.env.TILL_DB, wallet, house, edit, new Date());
+  }
+
   /** The same people cancel an encounter; once. Logged. */
   async cancelRitual(wallet: unknown, ritualId: unknown, house?: unknown): Promise<RitualAnswer> {
     return cancelRitual(this.env.TILL_DB, wallet, house, ritualId, new Date());
@@ -1011,7 +1202,15 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     agent: unknown,
     house?: unknown,
   ): Promise<AgentsAnswer> {
-    return createAgent(this.env.TILL_DB, wallet, accountId, agent, house, new Date());
+    return createAgent(
+      this.env.TILL_DB,
+      wallet,
+      accountId,
+      agent,
+      house,
+      new Date(),
+      parseRestoreEpoch(this.env.RESTORE_EPOCH),
+    );
   }
 
   /** Switches an agent on or off, sets its state (activa, dormida) and/or whether it hears nearby chat; logged. */
@@ -1081,6 +1280,7 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
       house,
       via,
       new Date(),
+      parseRestoreEpoch(this.env.RESTORE_EPOCH),
     );
   }
 
@@ -1091,7 +1291,23 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     agentId: unknown,
     house?: unknown,
   ): Promise<AgentsAnswer> {
-    return revokeAgentToken(this.env.TILL_DB, wallet, accountId, agentId, house, new Date());
+    const answer = await revokeAgentToken(
+      this.env.TILL_DB,
+      wallet,
+      accountId,
+      agentId,
+      house,
+      new Date(),
+    );
+    if (answer.ok && typeof accountId === 'string' && typeof agentId === 'string') {
+      await closureLogFor(this.env).record({
+        kind: 'token-revoked',
+        accountId,
+        agentId,
+        at: new Date().toISOString(),
+      });
+    }
+    return answer;
   }
 
   /** Removes an agent; logged. */
@@ -1170,7 +1386,7 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
 
   /** The agent a live token belongs to, by SHA-256(token) alone, answered as `agentPass` («MCP remoto» W2). */
   async agentByToken(tokenHash: unknown): Promise<AgentPassAnswer> {
-    return agentByToken(this.env.TILL_DB, tokenHash);
+    return agentByToken(this.env.TILL_DB, tokenHash, parseRestoreEpoch(this.env.RESTORE_EPOCH));
   }
 
   // ---- «Normas de vuestros espacios» (condiciones/w2, 2026-10-20): the terms a community writes for its worlds ----
@@ -1234,8 +1450,9 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     house: unknown,
     worldIds: unknown,
     accountId: unknown,
+    asPrivate?: unknown,
   ): Promise<PlaceAnswer> {
-    return placeWorld(this.env.TILL_DB, wallet, house, worldIds, accountId, new Date());
+    return placeWorld(this.env.TILL_DB, wallet, house, worldIds, accountId, new Date(), asPrivate);
   }
 
   /** Where every placed world stands, with the organization's name: to the house alone. */
@@ -1256,6 +1473,20 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     return homeOf(this.env.TILL_DB, worldId, wallet, house);
   }
 
+  /**
+   * A private world (2026-12-16): only its community's people enter it and the
+   * city's list does not show it. The house, or whoever holds
+   * `manage-organization` in the world's organization, switches it.
+   */
+  async setWorldPrivacy(
+    wallet: unknown,
+    house: unknown,
+    worldId: unknown,
+    isPrivate: unknown,
+  ): Promise<PrivacyAnswer> {
+    return setWorldPrivacy(this.env.TILL_DB, wallet, house, worldId, isPrivate, new Date());
+  }
+
   // ---- A world's own name (card t_a856c570, 2026-10-18) ----
 
   /** The house renames one existing world (or server); the new name persists past a reload. */
@@ -1271,6 +1502,11 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
   /** Every world the house has renamed, to the house alone. */
   async worldNames(wallet: unknown, house?: unknown): Promise<WorldNamesAnswer> {
     return worldNames(this.env.TILL_DB, wallet, house);
+  }
+
+  /** The name each renamed world shows: ids and names only. */
+  async givenNames(): Promise<GivenNamesAnswer> {
+    return givenNames(this.env.TILL_DB);
   }
 }
 
@@ -1348,7 +1584,7 @@ export class FleetDesk extends WorkerEntrypoint<Env> {
 }
 
 const worker = {
-  fetch: (request: Request): Response => handleFetch(request),
+  fetch: (request: Request, env?: Env): Response => handleFetch(request, env),
   scheduled: async (controller: ScheduledController, env: Env): Promise<void> => {
     await dispatchScheduled(controller, env);
   },

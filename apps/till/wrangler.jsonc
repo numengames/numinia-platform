@@ -17,7 +17,7 @@
   // (ADR-069). Without it the desk answers `not-configured` and the route 503s.
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "numinia-till",
-  "main": "src/worker.ts",
+  "main": "src/entry.ts",
   // The same date as the site's Worker (root wrangler.jsonc).
   "compatibility_date": "2026-08-15",
   "send_metrics": false,
@@ -44,6 +44,12 @@
       "migrations_dir": "migrations",
     },
   ],
+  // The closure log, kept outside the database so a restored copy cannot hide
+  // what was closed after it (session, token, member, erasure, invitation).
+  // NOT created: it is a deployment step for Pablo. Create a KV namespace in
+  // the Cloudflare panel and add here, with its id:
+  //   "kv_namespaces": [{ "binding": "CLOSURES", "id": "<namespace id>" }],
+  // Without it nothing is logged and GET /health says `"closures":"none"`.
   "triggers": {
     // Cron is UTC, the till's reference time (ADR-070): at 00:30 UTC every
     // night the run closes the UTC day that has just ended. Every minute the
@@ -54,6 +60,11 @@
   "vars": {
     // `none`: no meter, every day pending. `fake`: fixtures/meter.json.
     "TILL_METER": "none",
+    // The restore epoch (a whole number, 0 by default; anything else fails
+    // closed). The recovery procedure (recovery/README.md) raises it after
+    // restoring a copy of the database: every session and agent token issued
+    // under an earlier epoch stops being valid. Never lower it.
+    "RESTORE_EPOCH": "0",
     // The Stripe price of each quick top-up, as JSON
     // `{"10":"price_…","50":"price_…","100":"price_…"}`: one-time euro prices
     // of the Stripe account's TEST mode, created by an Oracle. Unset, or with

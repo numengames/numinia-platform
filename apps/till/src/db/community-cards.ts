@@ -10,6 +10,7 @@ import { readAccountId, readWallet } from '../lib/accounts';
 import {
   COMMUNITY_CARD_PROBLEMS,
   COMMUNITY_LOGO_TYPES,
+  joinedDay,
   readCardCommunityId,
   readCardDoes,
   readCardLinks,
@@ -21,6 +22,7 @@ import {
   type CommunityCard,
   type CommunityLogoType,
 } from '../lib/community-cards';
+import { communityAccountId } from '../lib/community-teams';
 import { ORG_PROBLEMS, readHouse } from '../lib/organizations';
 import { enter, lacking, refuse, type Refusal } from './accounts';
 import { column, instant, text, type Row, type TillDatabase } from './repository';
@@ -32,18 +34,25 @@ export type CommunityCardAnswer = { readonly ok: true; readonly card: CommunityC
 const UPSERT_CARD = `
   INSERT INTO community_cards (
     community_id, name, kind_es, kind_en, summary_es, summary_en,
-    places, links, published, edited_by, edited_at
-  ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+    places, links, published, edited_by, edited_at, created_at
+  ) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11
+    WHERE ?9 = 0 OR EXISTS (SELECT 1 FROM team_members WHERE account_id = ?12 AND owner = 1)
   ON CONFLICT (community_id) DO UPDATE
      SET name = excluded.name, kind_es = excluded.kind_es, kind_en = excluded.kind_en,
          summary_es = excluded.summary_es, summary_en = excluded.summary_en,
          places = excluded.places, links = excluded.links, published = excluded.published,
-         edited_by = excluded.edited_by, edited_at = excluded.edited_at`;
+         edited_by = excluded.edited_by, edited_at = excluded.edited_at
+  RETURNING *`;
 
 const COLUMNS = `community_id, name, kind_es, kind_en, summary_es, summary_en,
-  places, links, published, does_es, does_en, logo, edited_by, edited_at`;
+  places, links, published, does_es, does_en, logo, edited_by, edited_at, created_at`;
 const SELECT_ALL = `SELECT ${COLUMNS} FROM community_cards ORDER BY community_id`;
-const SELECT_PUBLISHED = `SELECT ${COLUMNS} FROM community_cards WHERE published = 1 ORDER BY community_id`;
+const OPEN = `NOT EXISTS (SELECT 1 FROM community_closures AS c
+  WHERE c.community_id = community_cards.community_id AND c.restored_at IS NULL)`;
+const SELECT_PUBLISHED = `SELECT ${COLUMNS} FROM community_cards WHERE published = 1 AND ${OPEN} ORDER BY community_id`;
+const SELECT_PREPARED = `SELECT ${COLUMNS} FROM community_cards
+  WHERE community_id = ?1 AND published = 0 AND ${OPEN}
+    AND EXISTS (SELECT 1 FROM team_members WHERE account_id = ?2 AND wallet = ?3 AND owner = 1)`;
 
 function parsed(row: Row, name: string): unknown {
   const value: unknown = JSON.parse(text(row, name));
@@ -79,6 +88,10 @@ function cardOf(row: Row): CommunityCard {
     logo,
     editedBy: text(row, 'edited_by'),
     editedAt: instant(row, 'edited_at'),
+    // Migration 0041: a card saved before it, or by the Worker of the deploy window, has none.
+    joined: joinedDay(
+      column(row, 'created_at') === null ? instant(row, 'edited_at') : instant(row, 'created_at'),
+    ),
   };
 }
 
@@ -94,6 +107,22 @@ export async function communityCards(
     .prepare(sentHouse === true ? SELECT_ALL : SELECT_PUBLISHED)
     .all<Row>();
   return { ok: true, cards: results.map(cardOf) };
+}
+
+/** Use one snapshot for the card, ownership and closure. Never accept a team or a house flag. */
+export async function preparedCommunityCard(
+  db: TillDatabase,
+  sentWallet: unknown,
+  sentCommunity: unknown,
+): Promise<CommunityCardAnswer> {
+  const wallet = readWallet(sentWallet);
+  const id = readCardCommunityId(sentCommunity);
+  if (wallet === undefined || id === undefined) return refuse('not-found');
+  const row = await db
+    .prepare(SELECT_PREPARED)
+    .bind(id, await communityAccountId(id), wallet)
+    .first<Row>();
+  return row === null ? refuse('not-found') : { ok: true, card: cardOf(row) };
 }
 
 /** `AccountDesk.putCommunityCard`: the house saves one card, creating it or replacing it. */
@@ -117,7 +146,8 @@ export async function putCommunityCard(
   if (!house) return refuse(COMMUNITY_CARD_PROBLEMS.notHouse);
   const { card } = read;
   const editedAt = now.toISOString();
-  await db
+  // Check ownership in the write itself, even if the caller checked earlier.
+  const saved = await db
     .prepare(UPSERT_CARD)
     .bind(
       card.communityId,
@@ -131,9 +161,10 @@ export async function putCommunityCard(
       card.published,
       wallet,
       editedAt,
+      await communityAccountId(card.communityId),
     )
-    .run();
-  return { ok: true, card: await cardWritten(db, card.communityId) };
+    .first<Row>();
+  return saved === null ? refuse('owner') : { ok: true, card: cardOf(saved) };
 }
 
 const SELECT_ONE = `SELECT ${COLUMNS} FROM community_cards WHERE community_id = ?1`;
@@ -151,8 +182,10 @@ async function cardWritten(db: TillDatabase, communityId: string): Promise<Commu
 const UPSERT_FACE = `
   INSERT INTO community_cards (
     community_id, name, kind_es, kind_en, summary_es, summary_en,
-    places, links, published, does_es, does_en, logo, edited_by, edited_at
-  ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+    places, links, published, does_es, does_en, logo, edited_by, edited_at, created_at
+  ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
+            ?9 AND EXISTS (SELECT 1 FROM team_members WHERE account_id = ?15 AND owner = 1),
+            ?10, ?11, ?12, ?13, ?14, ?14)
   ON CONFLICT (community_id) DO UPDATE
      SET name = excluded.name, places = excluded.places,
          kind_es = excluded.kind_es, kind_en = excluded.kind_en,
@@ -181,21 +214,57 @@ const PRUNE_LOGOS = `
 
 const SELECT_LOGO = `SELECT content_type, data FROM community_logos WHERE community_id = ?1 AND key = ?2`;
 
+const SELECT_BOUND = `SELECT account_id FROM community_cards WHERE community_id = ?1`;
+
+/** Records the older team the house wrote a community's face through, when it is not the derived one. */
+const BIND_ACCOUNT = `UPDATE community_cards SET account_id = ?2 WHERE community_id = ?1`;
+
+/**
+ * Whether `accountId` is the community's own account: the one derived from
+ * its id, or the older team the till has bound to it (see `BIND_ACCOUNT`).
+ */
+async function isCommunityAccount(
+  db: TillDatabase,
+  communityId: string,
+  accountId: string,
+): Promise<boolean> {
+  if (accountId === (await communityAccountId(communityId))) return true;
+  const row = await db.prepare(SELECT_BOUND).bind(communityId).first<Row>();
+  return row !== null && row['account_id'] === accountId;
+}
+
+/** The statements that bind an older team to the community, when the house writes through one. */
+async function bindings(
+  db: TillDatabase,
+  communityId: string,
+  accountId: string,
+  house: boolean,
+): Promise<ReturnType<TillDatabase['prepare']>[]> {
+  if (!house || accountId === (await communityAccountId(communityId))) return [];
+  return [db.prepare(BIND_ACCOUNT).bind(communityId, accountId)];
+}
+
 /**
  * Who may write a community's face: the house — which writes any card, with
  * or without a team behind the community — or whoever holds
  * `manage-organization` in the community's own team, `accountId`, which the
- * store derives from the register, never from the browser. The same entrance
- * as the panel's settings: `enter` knows the team, its roles and who holds
- * them, and a wallet that is nobody there gets «not a member».
+ * store derives from the register, never from the browser. `accountId` must
+ * be the community's: the till does not trust the account it is handed to
+ * belong to the community it writes. The same entrance as the panel's
+ * settings: `enter` knows the team, its roles and who holds them, and a
+ * wallet that is nobody there gets «not a member».
  */
 async function mayManage(
   db: TillDatabase,
   wallet: string,
   accountId: string,
+  communityId: string,
   house: boolean,
 ): Promise<Refusal | null> {
   if (house) return null;
+  if (!(await isCommunityAccount(db, communityId, accountId))) {
+    return refuse(COMMUNITY_CARD_PROBLEMS.notYours);
+  }
   const entered = await enter(db, wallet, accountId, false);
   return 'problems' in entered ? entered : lacking(entered, 'manage-organization');
 }
@@ -229,7 +298,7 @@ export async function editCommunityFace(
       ...(read.ok ? [] : read.problems),
     );
   }
-  const refused = await mayManage(db, wallet, accountId, house);
+  const refused = await mayManage(db, wallet, accountId, read.face.communityId, house);
   if (refused !== null) return refused;
   const { face } = read;
   if (face.logo !== null) {
@@ -254,7 +323,9 @@ export async function editCommunityFace(
         face.logo,
         wallet,
         now.toISOString(),
+        await communityAccountId(face.communityId),
       ),
+    ...(await bindings(db, face.communityId, accountId, house)),
     db.prepare(DROP_OTHER_LOGOS).bind(face.communityId, face.logo),
   ]);
   return { ok: true, card: await cardWritten(db, face.communityId) };
@@ -299,7 +370,7 @@ export async function putCommunityLogo(
       ...(upload === undefined ? [COMMUNITY_CARD_PROBLEMS.upload] : []),
     );
   }
-  const refused = await mayManage(db, wallet, accountId, house);
+  const refused = await mayManage(db, wallet, accountId, communityId, house);
   if (refused !== null) return refused;
   await db.batch([
     db
@@ -314,6 +385,7 @@ export async function putCommunityLogo(
         now.toISOString(),
       ),
     db.prepare(PRUNE_LOGOS).bind(communityId),
+    ...(await bindings(db, communityId, accountId, house)),
   ]);
   return { ok: true, key: upload.key, size: upload.size };
 }

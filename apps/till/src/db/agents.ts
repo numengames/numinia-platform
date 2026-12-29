@@ -173,6 +173,8 @@ export interface AgentsView {
     readonly color: string | null;
     readonly position: number;
   }[];
+  /** The asker's own permissions: an AI never goes beyond them. */
+  readonly permissions: readonly string[];
   /** By arrival. */
   readonly agents: readonly AgentDetail[];
 }
@@ -258,8 +260,8 @@ const INSERT_AGENT = `
   INSERT INTO team_agents
     (account_id, agent_id, name, auth_kind, public_key, token_hash, token_prefix,
      token_created_at, connected_via, responsible_wallet, responsible_house, enabled, state,
-     hears, presence_json, worlds_mode, created_by, created_at, updated_at)
-  SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?12, ?9, ?14, 1, 'activa', ?13, ?15, ?16, ?9, ?10, ?10
+     hears, presence_json, worlds_mode, created_by, created_at, updated_at, token_epoch)
+  SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?12, ?9, ?14, 1, 'activa', ?13, ?15, ?16, ?9, ?10, ?10, ?17
    WHERE ${REVISION} = ?11`;
 
 /** A chosen world, only if it is still placed in the organization when the batch runs. */
@@ -301,7 +303,7 @@ const UPDATE_AGENT_TOKEN = `
 const RENEW_AGENT_TOKEN = `
   UPDATE team_agents
      SET token_hash = ?3, token_prefix = ?4, token_created_at = ?5, connected_via = ?6,
-         updated_at = ?5
+         updated_at = ?5, token_epoch = ?8
    WHERE account_id = ?1 AND agent_id = ?2 AND ${REVISION} = ?7`;
 
 /**
@@ -321,10 +323,13 @@ const SELECT_AGENT_WORLDS = `
    WHERE a.account_id = ?1 AND a.agent_id = ?2
    ORDER BY p.world_id`;
 
-/** The agent holding a live token, by its hash (the unique index team_agents_by_token, migration 0021). */
+/**
+ * The agent holding a live token, by its hash (the unique index team_agents_by_token, migration 0021),
+ * if the token was made under the restore epoch ?2 or a later one (migration 0037).
+ */
 const SELECT_AGENT_BY_TOKEN = `
   SELECT account_id, agent_id FROM team_agents
-   WHERE token_hash = ?1 AND auth_kind = 'token'`;
+   WHERE token_hash = ?1 AND auth_kind = 'token' AND token_epoch >= ?2`;
 
 const DELETE_AGENT = `
   DELETE FROM team_agents WHERE account_id = ?1 AND agent_id = ?2 AND ${REVISION} = ?3`;
@@ -493,6 +498,7 @@ async function viewOf(db: TillDatabase, entered: Entered): Promise<AgentsView> {
     accountId: org.accountId,
     as: acting.as,
     mayCreate: mayCreate(acting, agents.length),
+    permissions: [...acting.access.permissions],
     assignableRoles: topDown(org.state.roles)
       .filter((role) => mayGive(acting, fresh, role))
       .map(({ id, name, color, position }) => ({ id, name, color, position })),
@@ -592,6 +598,7 @@ export async function createAgent(
   sentAgent: unknown,
   sentHouse: unknown,
   now: Date,
+  restoreEpoch = 0,
 ): Promise<AgentsAnswer> {
   const draft = readAgentDraft(sentAgent);
   const entered = await entering(
@@ -659,6 +666,7 @@ export async function createAgent(
         acting.as === 'house' ? 1 : 0,
         storedAgentPresence(presence),
         'todos' in worlds ? 'todos' : 'elegidos',
+        restoreEpoch,
       ),
     ...roleIds.map((roleId) =>
       db.prepare(GIVE_AGENT_ROLE).bind(org.accountId, id, roleId, org.revision),
@@ -824,6 +832,7 @@ export async function renewAgentToken(
   sentHouse: unknown,
   sentVia: unknown,
   now: Date,
+  restoreEpoch = 0,
 ): Promise<AgentsAnswer> {
   const tokenHash = readTokenHash(sentHash);
   const tokenPrefix = readTokenPrefix(sentPrefix);
@@ -855,6 +864,7 @@ export async function renewAgentToken(
         at,
         via as ConnectedVia,
         org.revision,
+        restoreEpoch,
       ),
     logLine(
       db,
@@ -1250,10 +1260,14 @@ export async function agentWorlds(
  * numinia.com judges it as it judges a pass: an unknown hash is the same
  * refusal as an unknown agent.
  */
-export async function agentByToken(db: TillDatabase, sentHash: unknown): Promise<AgentPassAnswer> {
+export async function agentByToken(
+  db: TillDatabase,
+  sentHash: unknown,
+  restoreEpoch = 0,
+): Promise<AgentPassAnswer> {
   const tokenHash = readTokenHash(sentHash);
   if (tokenHash === undefined) return refuse(AGENT_PROBLEMS.tokenHash);
-  const row = await db.prepare(SELECT_AGENT_BY_TOKEN).bind(tokenHash).first<Row>();
+  const row = await db.prepare(SELECT_AGENT_BY_TOKEN).bind(tokenHash, restoreEpoch).first<Row>();
   if (row === null) return refuse(AGENT_PROBLEMS.noSuchAgent);
   return agentPass(db, text(row, 'account_id'), text(row, 'agent_id'));
 }

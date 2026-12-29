@@ -553,3 +553,19 @@ describe('migration 0015: the backfill of every organization already open', () =
     ]);
   });
 });
+
+describe('the sections turned off, for anybody (piecesOff)', () => {
+  it('says which they are and nothing else, and writes nothing', async () => {
+    const s = scene();
+    const id = await team(s);
+    expect(await s.desk.piecesOff(id)).toEqual({ ok: true, off: [] });
+    settingsOf(await s.desk.changeSettings(PABLO, id, { off: ['balance', 'venues'] }));
+    const before = acts(s, id);
+    expect(await s.desk.piecesOff(id)).toEqual({ ok: true, off: ['venues', 'balance'] });
+    expect(acts(s, id)).toEqual(before);
+  });
+
+  it('refuses what is not an account', async () => {
+    expect(await scene().desk.piecesOff(7)).toEqual({ ok: false, problems: [PROBLEMS.accountId] });
+  });
+});

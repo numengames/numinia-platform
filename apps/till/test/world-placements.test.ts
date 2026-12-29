@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlaceAnswer, PlacementsAnswer } from '../src/db/world-placements';
 import { PROBLEMS } from '../src/db/accounts';
+import { needs } from '../src/lib/organizations';
 import { ORG_PROBLEMS } from '../src/lib/organizations';
 import {
   PLACEMENT_PROBLEMS,
@@ -93,6 +94,8 @@ describe('the rules of a placement', () => {
       account: 'accountId must be an organization id',
       noAccount: 'no such organization',
       notMember: 'only the organization’s members and the house see its worlds',
+      private: 'private must be true or false',
+      unplaced: 'the world belongs to no organization, so it cannot be private',
     });
   });
 });
@@ -112,6 +115,8 @@ describe('migration 0008: one organization per world, and a log that is kept', (
       { name: 'account_id', type: 'TEXT', notnull: 1, pk: 0 },
       { name: 'placed_by', type: 'TEXT', notnull: 1, pk: 0 },
       { name: 'placed_at', type: 'TEXT', notnull: 1, pk: 0 },
+      // Migration 0033: public or private.
+      { name: 'private', type: 'INTEGER', notnull: 1, pk: 0 },
     ]);
   });
 
@@ -342,6 +347,7 @@ describe('the account desk: the home of one world, public', () => {
       accountId: reset,
       accountName: 'Reset',
       placedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/),
+      private: false,
     };
     expect(await desk.homeOf('reset')).toEqual({ ok: true, home, manage: false });
     expect(await desk.homeOf('reset', null, null)).toEqual({ ok: true, home, manage: false });
@@ -366,6 +372,106 @@ describe('the account desk: the home of one world, public', () => {
     expect(await desk.homeOf('Lost World', 'nobody', 7)).toEqual({
       ok: false,
       problems: [PLACEMENT_PROBLEMS.world, PROBLEMS.wallet, ORG_PROBLEMS.house],
+    });
+  });
+});
+
+describe('the account desk: a private world (migration 0033)', () => {
+  it('lets an administrator and the house make a world private, logs each change, and says so in its home', async () => {
+    const { desk, sqlite } = scene();
+    const reset = await team(desk, PABLO, 'Reset');
+    placedOf(await desk.placeWorld(HOUSE, true, ['reset'], reset));
+    expect(await desk.setWorldPrivacy(PABLO, false, 'reset', true)).toEqual({
+      ok: true,
+      worldId: 'reset',
+      private: true,
+    });
+    const home = await desk.homeOf('reset');
+    expect(home.ok && home.home?.private).toBe(true);
+    // Asking for what it already is writes nothing.
+    expect(await desk.setWorldPrivacy(PABLO, false, 'reset', true)).toEqual({
+      ok: true,
+      worldId: 'reset',
+      private: true,
+    });
+    expect(count(sqlite, 'world_privacy_log')).toBe(1);
+    expect(await desk.setWorldPrivacy(HOUSE, true, 'reset', false)).toEqual({
+      ok: true,
+      worldId: 'reset',
+      private: false,
+    });
+    expect(count(sqlite, 'world_privacy_log')).toBe(2);
+    const last = sqlite
+      .prepare(
+        'SELECT private, changed_by, as_house FROM world_privacy_log ORDER BY seq DESC LIMIT 1',
+      )
+      .get();
+    expect(last).toEqual({ private: 0, changed_by: HOUSE, as_house: 1 });
+  });
+
+  it('refuses a plain member, a stranger and a world nobody placed, and writes nothing', async () => {
+    const { desk, sqlite } = scene();
+    const reset = await team(desk, PABLO, 'Reset');
+    await desk.setMember(PABLO, reset, MARIA, 'member');
+    placedOf(await desk.placeWorld(HOUSE, true, ['reset'], reset));
+    expect(await desk.setWorldPrivacy(MARIA, false, 'reset', true)).toEqual({
+      ok: false,
+      problems: [needs('manage-organization', ['Administration'])],
+    });
+    expect(await desk.setWorldPrivacy(STRANGER, false, 'reset', true)).toEqual({
+      ok: false,
+      problems: [PROBLEMS.notMember],
+    });
+    expect(await desk.setWorldPrivacy(HOUSE, true, 'lost', true)).toEqual({
+      ok: false,
+      problems: [PLACEMENT_PROBLEMS.unplaced],
+    });
+    expect(count(sqlite, 'world_privacy_log')).toBe(0);
+  });
+
+  it('answers bad arguments in words, and keeps its log', async () => {
+    const { desk, sqlite } = scene();
+    expect(await desk.setWorldPrivacy('nobody', 7, 'Lost World', 'yes')).toEqual({
+      ok: false,
+      problems: [
+        PROBLEMS.wallet,
+        ORG_PROBLEMS.house,
+        PLACEMENT_PROBLEMS.world,
+        PLACEMENT_PROBLEMS.private,
+      ],
+    });
+    const reset = await team(desk, PABLO, 'Reset');
+    placedOf(await desk.placeWorld(HOUSE, true, ['reset'], reset));
+    await desk.setWorldPrivacy(HOUSE, true, 'reset', true);
+    expect(() => sqlite.prepare('DELETE FROM world_privacy_log').run()).toThrow(/append-only/);
+    expect(() => sqlite.prepare('UPDATE world_privacy_log SET private = 0').run()).toThrow(
+      /append-only/,
+    );
+    expect(() =>
+      sqlite.prepare("UPDATE world_placements SET private = 2 WHERE world_id = 'reset'").run(),
+    ).toThrow();
+  });
+});
+
+describe('the account desk: a world born private (2026-12-22)', () => {
+  it('is private from the placing write and logged; a placed world keeps its setting', async () => {
+    const { desk, sqlite } = scene();
+    const reset = await team(desk, PABLO, 'Reset');
+    const other = await team(desk, MARIA, 'Other');
+    await desk.placeWorld(HOUSE, true, ['open'], reset);
+    expect(placedOf(await desk.placeWorld(HOUSE, true, ['open', 'born'], other, true))).toBe(2);
+    expect(
+      sqlite.prepare('SELECT world_id, private FROM world_placements ORDER BY world_id').all(),
+    ).toEqual([
+      { world_id: 'born', private: 1 },
+      { world_id: 'open', private: 0 },
+    ]);
+    expect(count(sqlite, 'world_privacy_log')).toBe(1);
+    await desk.placeWorld(HOUSE, true, ['born'], other, true);
+    expect(count(sqlite, 'world_privacy_log')).toBe(1);
+    expect(await desk.placeWorld(HOUSE, true, ['born'], other, 'yes')).toEqual({
+      ok: false,
+      problems: [PLACEMENT_PROBLEMS.private],
     });
   });
 });

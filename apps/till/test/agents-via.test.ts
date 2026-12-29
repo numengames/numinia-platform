@@ -163,6 +163,7 @@ describe('migration 0022', () => {
         responsible_house: 0,
         presence_json: null,
         worlds_mode: 'todos',
+        token_epoch: 0,
       })),
     );
     // An agent made before is shown with no way, and still found by its token.

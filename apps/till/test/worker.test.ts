@@ -6,6 +6,7 @@ import { parseTopupPrices } from '../src/lib/accounts';
 import { SEED_TARIFF } from '../src/lib/tariff';
 import { daysFrom } from '../src/lib/utc-day';
 import { FakeMeter, NoMeter } from '../src/meter';
+import * as entry from '../src/entry';
 import worker, {
   OracleDesk,
   handleFetch,
@@ -170,7 +171,16 @@ describe('the schedule (MIS-178)', () => {
   it('binds the till’s own database, names no route and no secret, and fires two crons: 00:30 UTC and every minute', () => {
     const root = readJsonc('../../../wrangler.jsonc');
     expect(config['name']).toBe('numinia-till');
-    expect(config['main']).toBe('src/worker.ts');
+    expect(config['main']).toBe('src/entry.ts');
+    expect(entry.default).toBe(worker);
+    // workerd refuses to start when the entry also exports a constant or a helper.
+    expect(Object.keys(entry).sort()).toEqual([
+      'AccountDesk',
+      'DnsDesk',
+      'FleetDesk',
+      'OracleDesk',
+      'default',
+    ]);
     expect(config['compatibility_date']).toBe(root['compatibility_date']);
     expect(config['d1_databases']).toEqual([
       {
@@ -182,6 +192,7 @@ describe('the schedule (MIS-178)', () => {
     ]);
     expect(config['vars']).toEqual({
       TILL_METER: 'none',
+      RESTORE_EPOCH: '0',
       TILL_TOPUP_PRICES: expect.any(String),
     });
     // Each quick top-up names its own price: a swap would charge 50 € for the 10 € button.

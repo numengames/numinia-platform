@@ -13,6 +13,7 @@ import {
   readLogoKey,
   readLogoUpload,
 } from '../src/lib/community-cards';
+import { communityAccountId } from '../src/lib/community-teams';
 import { ORG_PROBLEMS } from '../src/lib/organizations';
 import { AccountDesk } from '../src/worker';
 import { migratedTill } from './sqlite-d1';
@@ -52,13 +53,16 @@ function scene() {
 }
 type Scene = ReturnType<typeof scene>;
 
-/** A community's team: PABLO owns it, MARIA is a plain member. */
+/** A community's own account (the one the till derives): PABLO owns it, MARIA is a plain member. */
 async function team(s: Scene): Promise<string> {
-  const made = await s.desk.createTeam(PABLO, 'Arcasiles');
-  if (!made.ok) throw new Error(made.problems.join());
-  const added = await s.desk.setMember(PABLO, made.account.id, MARIA, 'member');
+  const invited = await s.desk.inviteOwner(HOUSE, true, 'arcasiles', 'Arcasiles', 'a@example.test');
+  if (!invited.ok) throw new Error(invited.problems.join());
+  const accepted = await s.desk.acceptInvitation(PABLO, invited.token);
+  if (!accepted.ok) throw new Error(accepted.problems.join());
+  const id = await communityAccountId('arcasiles');
+  const added = await s.desk.setMember(PABLO, id, MARIA, 'member');
   if (!added.ok) throw new Error(added.problems.join());
-  return made.account.id;
+  return id;
 }
 
 const cardOf = (answer: Awaited<ReturnType<AccountDesk['editCommunityFace']>>) => {
@@ -275,6 +279,15 @@ describe('migration 0030: the face columns and the logos', () => {
 });
 
 describe('the account desk: whoever runs a community writes its face', () => {
+  it('never publishes a first face from a public base without a community owner', async () => {
+    const s = scene();
+    const card = cardOf(
+      await s.desk.editCommunityFace(HOUSE, true, 'acc_t_' + '0'.repeat(32), face()),
+    );
+    expect(card.published).toBe(false);
+    expect(await s.desk.communityCards()).toEqual({ ok: true, cards: [] });
+  });
+
   it('lets the owner write it, starting a first card from the base the store sends', async () => {
     const s = scene();
     const id = await team(s);
