@@ -30,6 +30,8 @@ import {
   type Community,
   type Ritual,
 } from '../../lib/communities';
+import { eventLd, ldScript } from '../../lib/structured-data';
+import CopyForAi from '../chrome/CopyForAi.astro';
 import Icon from '../chrome/Icon.astro';
 import Cover from './Cover.astro';
 import CoverArt from './CoverArt.astro';
@@ -72,6 +74,10 @@ const counted =
 const days = spanDays(ritual);
 const description = `${whenLong(ritual, locale)} · ${pick(ritual.where, locale)}`;
 const icsHref = `/rituals/${ritual.id}.ics`;
+const ritualUrl = new URL(localeHref(locale, `/rituals/${ritual.id}/`), Astro.site ?? Astro.url).href;
+const structured = ldScript(
+  eventLd(ritual, community, { site: new URL(ritualUrl).origin, locale }, cancelled),
+);
 const communityImage = community.image
   ? { src: community.image.src, alt: pick(community.image.alt, locale) }
   : undefined;
@@ -94,6 +100,7 @@ const sourceDate = ritual.source
   tab="encounters"
   crumb={pick(ritual.title, locale)}
 >
+  <script slot="head" is:inline type="application/ld+json" set:html={structured} />
   <section class:list={['mundo', { 'con-mundo': world, escena: !world }]} aria-label={ui.stageLabel}>
     {
       world ? (
@@ -184,6 +191,19 @@ const sourceDate = ritual.source
         <Icon name="calendar-plus" size={18} />
         {agenda.onlyThisInCalendar}
       </a>
+      {
+        !cancelled && (
+          <CopyForAi
+            locale={locale}
+            kind="encounter"
+            name={pick(ritual.title, locale)}
+            url={ritualUrl}
+            summary={ritual.note && pick(ritual.note, locale)}
+            when={whenLong(ritual, locale)}
+            where={`${pick(ritual.where, locale)}${ritual.city ? '' : ` · ${community.name}`}`}
+          />
+        )
+      }
       <button
         type="button"
         class="btn btn-fantasma compartir"

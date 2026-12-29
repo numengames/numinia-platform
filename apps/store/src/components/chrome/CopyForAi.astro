@@ -1,0 +1,69 @@
+---
+/**
+ * «Copiar para IA» (IA-6): the ONE button that copies, for the visitor's own AI,
+ * what a world, an encounter or a community is, when and where, its link and how
+ * to bring that AI in. Shared by the three pages; each hands over only what it
+ * already shows, so the copy never says more than the page. The text is built at
+ * render (lib/copy-for-ai.ts) and rides in `data-copy-text`; the click only
+ * writes it to the clipboard and says so.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { COPY_FOR_AI_UI } from '../../i18n/copy-for-ai';
+import { localeHref } from '../../lib/app-nav';
+import { copyForAiText, type CopyKind } from '../../lib/copy-for-ai';
+import Icon from './Icon.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  kind: CopyKind;
+  name: string;
+  /** This page's own absolute address. */
+  url: string;
+  summary?: string | undefined;
+  when?: string | undefined;
+  where?: string | undefined;
+}
+
+const { locale, kind, name, url, summary, when, where } = Astro.props;
+const ui = COPY_FOR_AI_UI[locale];
+const guideUrl = new URL(localeHref(locale, '/conectar-ia/'), url).href;
+const text = copyForAiText({ kind, name, summary, when, where, url, guideUrl }, ui.text);
+---
+
+<button
+  type="button"
+  class="btn btn-fantasma"
+  data-copy-for-ai
+  data-copy-text={text}
+  data-copied-label={ui.copied}
+  data-failed-label={ui.failed}
+  data-metric="copy-for-ai"
+>
+  <Icon name="clipboard-text" size={18} />
+  <span data-copy-for-ai-label aria-live="polite">{ui.label}</span>
+</button>
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-for-ai]')) {
+    const label = button.querySelector<HTMLElement>('[data-copy-for-ai-label]');
+    const idle = label?.textContent ?? '';
+    let restore = 0;
+    button.addEventListener('click', () => {
+      const text = button.dataset['copyText'] ?? '';
+      // The call sits inside the chain: a page with no clipboard (plain http) throws here.
+      void Promise.resolve()
+        .then(() => navigator.clipboard.writeText(text))
+        .then(
+          () => announce(button.dataset['copiedLabel'] ?? idle),
+          () => announce(button.dataset['failedLabel'] ?? idle),
+        );
+    });
+    const announce = (message: string): void => {
+      if (!label) return;
+      label.textContent = message;
+      window.clearTimeout(restore);
+      restore = window.setTimeout(() => {
+        label.textContent = idle;
+      }, 2500);
+    };
+  }
+</script>

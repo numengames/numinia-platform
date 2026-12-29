@@ -37,6 +37,8 @@ import {
   type Ritual,
 } from '../../lib/communities';
 import { COMMUNITIES, rituals } from './register';
+import { communityLd, ldScript } from '../../lib/structured-data';
+import CopyForAi from '../chrome/CopyForAi.astro';
 import Icon from '../chrome/Icon.astro';
 import ListFigures from '../chrome/ListFigures.astro';
 import RitualsLive from '../encuentros/RitualsLive.astro';
@@ -90,6 +92,11 @@ const world = worldOf(community, commons, locale);
 // Only a home of the fleet answers who is inside; elsewhere the slot is not drawn.
 const counted = community.sede !== undefined && sedeDomain(community.sede.href) !== null;
 const does = community.does ? pick(community.does, locale) : undefined;
+const communityUrl = new URL(localeHref(locale, `/communities/${community.id}/`), Astro.site ?? Astro.url).href;
+// Only a published community tells crawlers about itself: a prepared one is not on the site yet.
+const structured = prepared
+  ? undefined
+  : ldScript(communityLd(community, { site: new URL(communityUrl).origin, locale }));
 
 // ── The cover's own figures and doors ──
 const docs = shelved ? shelved.documents : community.archiveItems.length;
@@ -128,6 +135,7 @@ const followWords = JSON.stringify({
   description={pick(community.summary, locale)}
   wide
 >
+  {structured && <script slot="head" is:inline type="application/ld+json" set:html={structured} />}
   <CommunityOverlay locale={locale} community={community.id} />
   <script>
     import './face-edit-client';
@@ -187,6 +195,18 @@ const followWords = JSON.stringify({
           <span class="si-si"><Icon name="check" size={18} /></span>
           <span data-follow-label>{ui.follow}</span>
         </button>
+        {
+          !prepared && (
+            <CopyForAi
+              locale={locale}
+              kind="community"
+              name={community.name}
+              url={communityUrl}
+              summary={does ?? pick(community.summary, locale)}
+              where={placesLine(community.places, locale)}
+            />
+          )
+        }
         <div class="enlaces" data-card="links" hidden={community.links.length === 0}>
           {
             community.links.map((link) => (
