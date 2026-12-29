@@ -9,7 +9,11 @@
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { LEGAL_UI } from '../../i18n/legal';
-import { LEGAL_DOC_LANGUAGE, type LegalDoc } from '../../lib/legal';
+import { LEGAL_PAGE_UI } from '../../i18n/legal-page';
+import { localeHref } from '../../lib/app-nav';
+import { LEGAL_DOC_LANGUAGE, LEGAL_EMAIL, type LegalDoc } from '../../lib/legal';
+import Lectura from '../piezas/Lectura.astro';
+import Proximamente from '../piezas/Proximamente.astro';
 import { legalEntry } from './content';
 
 interface Props {
@@ -25,55 +29,78 @@ const language = LEGAL_DOC_LANGUAGE[doc];
 // The notice only makes sense to readers who did not ask for that language.
 const languageNotice = locale === language ? undefined : t.onlyInEnglish;
 const description = t.meta[doc];
+const p = LEGAL_PAGE_UI[locale];
+const data = [
+  entry.version && `${t.versionLabel} ${entry.version}`,
+  entry.updated && `${t.updatedLabel} ${entry.updated.slice(0, 10)}`,
+].filter((line): line is string => Boolean(line));
 ---
 
 <BaseLayout locale={locale} title={`${entry.title} — Numinia`} description={description}>
-  <article data-legal-doc={doc} data-legal-version={entry.version}>
-    {
-      languageNotice && (
-        <p class="language-notice" lang={locale} data-legal-lang-notice>
-          {languageNotice}
-        </p>
-      )
-    }
-    <p class="meta">
-      {entry.version && <span>{t.versionLabel} {entry.version}</span>}
-      {entry.updated && <span>{t.updatedLabel} {entry.updated.slice(0, 10)}</span>}
-    </p>
-    <div class="corpus" lang={language}>
-      <Content />
-    </div>
-  </article>
+  <div class="legal-page" data-legal-doc={doc} data-legal-version={entry.version}>
+    <Lectura locale={locale} title={p[doc]} data={data} back={localeHref(locale, '/legal/')} textLocale={language}>
+      <Fragment slot="aviso">
+        {
+          languageNotice && (
+            <p class="language-notice" lang={locale} data-legal-lang-notice>
+              {languageNotice}
+            </p>
+          )
+        }
+      </Fragment>
+      <div class="corpus" lang={language}>
+        <Content />
+      </div>
+      <div class="legal-actions" slot="despues">
+        <a class="btn btn-fantasma" href={`mailto:${LEGAL_EMAIL}`} data-metric="legal-write">{p.write}</a>
+        <Proximamente locale={locale} metric="legal-versions">{p.older}</Proximamente>
+      </div>
+    </Lectura>
+  </div>
   <script>
     /* The policies' tables scroll sideways inside the column on a phone
        (`display: block; overflow-x: auto` below): a keyboard must reach a
-       box it has to scroll (WCAG 2.1.1; axe scrollable-region-focusable). */
+       box it has to scroll (WCAG 2.1.1; axe scrollable-region-focusable).
+       On a phone upright (styles/telefono.css) each row stacks as a card and
+       each cell carries its column's name: the labels and the table roles
+       are set here, because a table drawn as blocks loses its roles in some
+       readers. */
     for (const table of document.querySelectorAll('.corpus table')) {
       table.setAttribute('tabindex', '0');
+      table.setAttribute('role', 'table');
+      const heads = Array.from(table.querySelectorAll('thead th'), (th) => th.textContent?.trim() ?? '');
+      for (const group of table.querySelectorAll('thead, tbody')) group.setAttribute('role', 'rowgroup');
+      for (const row of table.querySelectorAll('tr')) {
+        row.setAttribute('role', 'row');
+        row.querySelectorAll('th, td').forEach((cell, at) => {
+          const head = cell.tagName === 'TH' && cell.closest('thead') !== null;
+          cell.setAttribute('role', head ? 'columnheader' : 'cell');
+          if (!head && heads[at]) cell.setAttribute('data-label', heads[at]);
+        });
+      }
     }
   </script>
 </BaseLayout>
 
 <style>
-  article {
+  .legal-page {
+    max-width: 85rem;
+    margin: 0 auto;
+    padding: var(--s3) var(--s4) var(--s6);
     line-height: 1.65;
-    max-width: 46rem;
+  }
+  .legal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--s3);
+  }
+  .legal-actions .btn {
+    min-height: 44px;
   }
   .language-notice {
     color: var(--texto-3);
     font-size: 0.875rem;
-  }
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s3);
-    font-family: var(--mono);
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--texto-3);
-    border-bottom: 1px solid var(--linea-f);
-    padding-bottom: var(--s2);
   }
   .corpus :global(h1) {
     font-size: 2.074rem;

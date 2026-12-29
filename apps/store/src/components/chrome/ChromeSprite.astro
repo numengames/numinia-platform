@@ -12,7 +12,7 @@
 import khepri from '@numinia/ui/assets/brand/Khepri_Logo.svg?raw';
 import wordmark from '@numinia/ui/assets/brand/Numinia_Word.svg?raw';
 import { CITY_ITEMS, YOU_ITEMS, navIcon, navState } from '../../lib/app-nav';
-import { svgParts, symbolId } from '../../lib/svg-sprite';
+import { SHARED_ICONS, svgParts, symbolId } from '../../lib/svg-sprite';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -39,6 +39,7 @@ const icons = [
     'gear',
     'sign-out',
     'sign-in',
+    ...SHARED_ICONS,
   ] as const),
 ];
 ---
@@ -47,4 +48,19 @@ const icons = [
   <symbol id={symbolId('khepri')} viewBox={mark.viewBox} set:html={mark.body} />
   <symbol id={symbolId('wordmark')} viewBox={word.viewBox} set:html={word.body} />
   {icons.map((name) => <Icon name={name} symbol />)}
+  <defs>
+    <!-- Carta ribete (RibeteCarta): the corner's shapes travel once; each card's ribete points at them and keeps its own era classes. -->
+    <path id="bj-rb" d="M126 6H49L42 13H14V42L6 50V176M126 10H54L46 18H18V46L10 54V176"></path>
+    <g id="bj-rb-3">
+      <circle cx="10" cy="10" r="3" fill="var(--bj-paper)"></circle>
+      <circle cx="10" cy="10" r="1"></circle>
+      <path d="M8 145l4 5-4 5-4-5Z" fill="var(--bj-paper)"></path>
+    </g>
+    <path id="bj-rb-0" d="M20 6h13l-6 6M6 20v13l6-6M6 80l6 6v32l-6 6M13 57q12 10 0 20M73 6l5 4 5-4"></path>
+    <g id="bj-rb-1">
+      <path d="M6 18h6V6h6M5 61l9 9v35l-9 9M92 5l-7 7H65" stroke-width="2"></path>
+      <path d="M5 125h8v3H5zm0 6h8v3H5z" fill="currentColor"></path>
+    </g>
+    <path id="bj-rb-2" d="M12 51Q24 68 9 89Q1 72 12 51ZM12 51L9 89M48 9Q61 0 83 7Q63 16 48 9ZM6 18Q6 6 18 6"></path>
+  </defs>
 </svg>

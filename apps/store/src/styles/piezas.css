@@ -1,0 +1,463 @@
+/* The shared list and record pieces (components/piezas/). The card's own look is CartaBaraja's. */
+.pz-marco {
+  max-width: 85rem;
+  margin: 0 auto var(--s8);
+  min-width: 0;
+}
+.pz-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(63mm, 100%), 1fr));
+  gap: var(--s5, 1.5rem) var(--s4);
+}
+.pz-lista[hidden],
+.pz-lista > [hidden],
+.pz-lista > [data-mine-only]:not([data-mine]) {
+  display: none !important;
+}
+.pz-marco:has(> .pz-lista:not([data-view='list'])) > .lista-cabecera {
+  display: none;
+}
+.com-v1 {
+  position: relative;
+}
+.pz-item {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--s2);
+  min-width: 0;
+}
+.pz-carta {
+  width: 63mm;
+  max-width: 100%;
+}
+/* No figures over the text: the picture takes their band. */
+:is(.pz-item, .pz-carta) .bj-anverso:not(:has(> .bj-tira > *)) {
+  grid-template-rows: minmax(10mm, max-content) minmax(0, 1fr) 24mm 10mm;
+}
+:is(.pz-item, .pz-carta) .bj-anverso > .bj-tira:not(:has(*)) {
+  display: none;
+}
+/* Nothing written: the picture, or the icon, takes the middle too. */
+.pz-carta .bj-anverso:has(> .bj-texto > .bj-clamp:empty) {
+  grid-template-rows: minmax(10mm, max-content) minmax(0, 1fr) 8mm 10mm;
+}
+.pz-carta .bj-anverso:not(:has(> .bj-tira > *)):has(> .bj-texto > .bj-clamp:empty) {
+  grid-template-rows: minmax(10mm, max-content) minmax(0, 1fr) 10mm;
+}
+.pz-carta .bj-anverso > .bj-texto:has(> .bj-clamp:empty) {
+  display: none;
+}
+/* A long name takes the lines it needs from the picture: a notice is read whole on its card. */
+.pz-carta .bj-anverso:has(> .bj-tira > *) {
+  grid-template-rows: minmax(10mm, max-content) minmax(0, 1fr) 8mm 24mm 10mm;
+}
+.pz-carta .bj-anverso .bj-nombre {
+  height: auto;
+  min-height: 10mm;
+}
+.pz-carta .bj-anverso .bj-nombre > span {
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+}
+/* A long fact at the foot takes a second line; past that it is read whole in its help. */
+.pz-carta .bj-anverso {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pz-carta .bj-anverso .bj-pie {
+  grid-template-columns: minmax(0, max-content) auto minmax(0, max-content);
+  justify-content: space-evenly;
+}
+.pz-carta .bj-anverso .bj-dato {
+  min-width: 0;
+  max-width: 100%;
+}
+.pz-carta .bj-anverso .bj-pie .bj-ic {
+  flex: none;
+}
+.pz-carta .bj-anverso .bj-pie .bj-dato b {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.2;
+}
+.pz-arte {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  color: var(--bj-ink);
+}
+.pz-arte img,
+.pz-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pz-arte[data-fit='contain'] img {
+  box-sizing: border-box;
+  padding: 2.5mm;
+  object-fit: contain;
+}
+.pz-mini[data-fit='contain'] img {
+  object-fit: contain;
+}
+.pz-arte[data-ground='dark'],
+.pz-mini[data-ground='dark'] {
+  background: #14100c;
+}
+.pz-arte[data-ground='light'],
+.pz-mini[data-ground='light'] {
+  background: #f4efe4;
+}
+.pz-marca {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  left: 6px;
+  max-width: calc(100% - 12px);
+  padding: 2px 8px;
+  border: 1px solid var(--linea-f);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 600 0.75rem/1.4 var(--sans);
+}
+.pz-elegir {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+.pz-elegir input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--enlace);
+}
+.pz-item[data-picked] .pz-carta {
+  outline: 2px solid var(--enlace);
+  outline-offset: 3px;
+}
+.pz-fila {
+  display: none;
+}
+.pz-acciones {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.pz-acciones .btn,
+.pz-elegidos .btn {
+  min-height: 44px;
+}
+.pz-elegidos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  margin-bottom: var(--s3);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--linea-f);
+  border-radius: var(--radio-control);
+}
+.pz-elegidos[hidden] {
+  display: none;
+}
+
+/* ---- The list view: one row each, under the head's own columns ---- */
+.pz-lista[data-view='list'] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--linea);
+}
+.pz-lista[data-view='list'] > :is(.pz-item, .com-v1) {
+  display: grid;
+  grid-template-columns: var(--pz-columnas);
+  justify-items: stretch;
+  align-items: center;
+  align-content: center;
+  gap: var(--s4);
+  min-height: 56px;
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--linea);
+}
+.pz-lista[data-view='list'] > :is(.pz-item, .com-v1):hover {
+  background: color-mix(in srgb, var(--enlace) 7%, transparent);
+}
+.pz-lista[data-view='list'] > :is(.pz-item, .com-v1)[data-picked] {
+  background: color-mix(in srgb, var(--enlace) 12%, transparent);
+}
+.pz-lista[data-view='list'] .pz-carta {
+  display: none;
+}
+.pz-lista[data-view='list'] .pz-elegir {
+  position: relative;
+}
+.pz-lista[data-view='list'] .pz-fila {
+  display: contents;
+}
+.pz-mini {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border: 1px solid var(--linea);
+  border-radius: 6px;
+}
+.pz-celda {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pz-titulo {
+  font-weight: 700;
+}
+.pz-titulo a {
+  color: inherit;
+  text-decoration: none;
+}
+.pz-titulo a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.pz-titulo a:focus-visible {
+  outline: none;
+}
+.pz-titulo a:focus-visible::after {
+  outline: 2px solid var(--enlace);
+  outline-offset: -2px;
+}
+.pz-marca-fila {
+  margin-left: var(--s2);
+  color: var(--texto-2);
+  font-weight: 400;
+}
+@media (max-width: 767px) {
+  .pz-lista[data-view='list'] > :is(.pz-item, .com-v1) {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 2px var(--s3);
+  }
+  .pz-lista[data-view='list'] > :is(.pz-item, .com-v1):has(> .pz-elegir) {
+    grid-template-columns: 44px 40px minmax(0, 1fr);
+  }
+  .pz-lista[data-view='list'] :is(.pz-mini, .pz-elegir) {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+  .pz-lista[data-view='list'] :is(.pz-celda, .pz-acciones) {
+    grid-column: -2 / -1;
+  }
+  .pz-celda[data-label] {
+    color: var(--texto-2);
+    font-size: 0.875rem;
+  }
+  .pz-celda[data-label]::before {
+    content: attr(data-label) ': ';
+  }
+  .pz-celda[data-empty] {
+    display: none;
+  }
+}
+/* A column that only means something with a session. */
+html:not([data-session='in']) .pz-marco[data-last-in] > .pz-lista .pz-fila > :last-child,
+html:not([data-session='in']) .pz-marco[data-last-in] > .lista-cabecera > :last-child {
+  display: none;
+}
+
+/* ---- Nothing on screen ---- */
+.pz-vacio {
+  display: grid;
+  justify-items: center;
+  gap: var(--s3);
+  max-width: 34rem;
+  margin: var(--s6, 2rem) auto;
+  padding: var(--s5) var(--s4);
+  color: var(--texto-2);
+  text-align: center;
+}
+.pz-vacio[hidden] {
+  display: none;
+}
+.pz-vacio :is(h1, p) {
+  margin: 0;
+}
+.pz-vacio h1 {
+  color: var(--texto);
+  font-size: 1.4rem;
+}
+.pz-vacio .btn {
+  text-decoration: none;
+  min-height: 44px;
+}
+.list-toolbar[data-door] .lt-summary {
+  display: none;
+}
+
+/* ---- The record ---- */
+.pz-ficha {
+  min-width: 0;
+}
+.cab-ficha-nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 var(--s1);
+}
+.cab-ficha-nombre h1 {
+  margin: 0 var(--s2) 0 0;
+  font:
+    700 clamp(1.35rem, 2vw, 1.8rem) / 1.2 'Alegreya',
+    serif;
+  overflow-wrap: anywhere;
+}
+.cab-ficha-nombre :is(a, button, .cab-ficha-estado) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-control);
+  background: none;
+  color: var(--texto-2);
+  cursor: pointer;
+}
+.cab-ficha-nombre .cab-ficha-estado {
+  cursor: help;
+}
+.cab-ficha-nombre :is(a, button):hover {
+  color: var(--texto);
+  background: color-mix(in srgb, var(--enlace) 12%, transparent);
+}
+.cab-ficha-aviso {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  color: var(--texto-2);
+}
+.cab-ficha-aviso:empty {
+  display: none;
+}
+.cab-ficha-foto {
+  width: var(--cab-disco);
+  height: var(--cab-disco);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.cab-ficha-foto[data-fit='contain'] {
+  object-fit: contain;
+  border-radius: 0;
+}
+.cab-ficha-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+.cab-ficha-acciones:empty {
+  display: none;
+}
+.cab-ficha-acciones .btn {
+  min-height: 44px;
+}
+.cab-seccion[data-record] .cab-cima {
+  max-height: none;
+}
+.cab-seccion .cab-der:has(> .cab-ficha-orbe) {
+  flex-direction: column;
+  align-items: center;
+}
+.cab-ficha-orbe {
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--texto-2);
+}
+@media (min-width: 1200px) {
+  .cab-seccion .cab-der:has(> .cab-ficha-orbe) {
+    align-items: flex-start;
+  }
+  .cab-ficha-orbe {
+    width: var(--cab-bola);
+  }
+}
+.pz-edicion,
+.pz-confirmar {
+  max-width: 48rem;
+  margin: 0 auto var(--s5);
+  padding: var(--s4);
+  border: 1px solid var(--linea-f);
+  border-radius: var(--radio-marco);
+  background: var(--superficie);
+}
+.pz-edicion[hidden],
+.pz-confirmar[hidden] {
+  display: none;
+}
+.pz-confirmar :is(h2, p) {
+  margin: 0 0 var(--s3);
+}
+.pz-confirmar h2 {
+  font-size: 1.2rem;
+}
+.pz-confirmar-pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.pz-confirmar-pie .btn {
+  min-height: 44px;
+}
+/* A third way out: under «yes», on a line of its own. */
+.pz-confirmar-otra {
+  flex-basis: 100%;
+}
+
+/* A door: the link covers the card it is drawn with (components/piezas/PuertaCarta.astro). */
+.pz-puerta {
+  position: relative;
+  width: 63mm;
+  max-width: 100%;
+}
+.pz-puerta > a {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 3mm;
+}
+.pz-puerta > a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* How far a thing has got (ItemPath): in the picture box of its card and in its row. */
+.pz-camino {
+  --camino-fondo: var(--superficie);
+  display: block;
+  width: 100%;
+  max-width: 11rem;
+}
+.pz-arte .pz-camino {
+  --camino-fondo: var(--bj-paper, var(--superficie));
+  max-width: none;
+  padding-inline: 4%;
+}
+.pz-camino svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}

@@ -1,0 +1,110 @@
+---
+/**
+ * The body of a list: cards in the grid, a table in the list view, and what is said when nothing shows.
+ * Its ListToolbar has the same `listId` and `columns`. A page with cards of its own puts them in the
+ * default slot; each child then carries the engine's `data-*` itself.
+ * Slots: default, `picked` (what to do with the chosen ones), `none` (inside the empty state).
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { LIST_HEAD_UI } from '../../i18n/list-head';
+import { PIECES_UI } from '../../i18n/lista-ficha';
+import Icon from '../chrome/Icon.astro';
+import ListHead from '../chrome/ListHead.astro';
+import Elemento from './Elemento.astro';
+import Vacio from './Vacio.astro';
+import type { Column, ListItem } from './tipos';
+import '../../styles/piezas.css';
+
+interface Props {
+  locale: SupportedLocale;
+  listId: string;
+  metric: string;
+  columns: readonly Column[];
+  items?: readonly ListItem[];
+  /** Before the engine runs, and for good on a page without a toolbar. */
+  view?: 'grid' | 'list';
+  /** false: a table only, no cards in the page. */
+  cards?: boolean;
+  pick?: boolean;
+  /** The track of the actions column. */
+  actionsWidth?: string;
+  /** The page has «All | Yours»: where signing in comes back to, without the language. */
+  mineReturn?: string | undefined;
+  /** Which items are yours arrives later (markMine). */
+  minePending?: boolean;
+  empty?: { readonly text?: string; readonly action?: { readonly href: string; readonly label: string } } | undefined;
+  mineEmpty?: string | undefined;
+  /** «See all» when it must agree with the things listed (`PIECES_UI[locale].things.see`). */
+  seeAll?: string | undefined;
+  /** What is said when nothing matches the search or the filters. */
+  noResults?: string | undefined;
+  /** The last column is about the visitor («Your role»): only with a session. */
+  lastIn?: boolean;
+  /** Items will be added in the browser (addItems): leaves a mould in the page. */
+  late?:
+    | {
+        /** The kind and icon of an item that brings none. */
+        readonly kind: string;
+        readonly icon: ListItem['icon'];
+        /** The other icons the items may bring. */
+        readonly icons?: readonly ListItem['icon'][] | undefined;
+        /** The items may bring `actions`. */
+        readonly actions?: boolean | undefined;
+      }
+    | undefined;
+}
+const {
+  locale, listId, metric, columns, items = [], cards = true, view = cards ? 'grid' : 'list', pick = false,
+  actionsWidth = '9rem', mineReturn, minePending = false, empty, mineEmpty, seeAll, noResults, late, lastIn = false,
+} = Astro.props;
+const own = Astro.slots.has('default');
+const p = PIECES_UI[locale];
+const lh = LIST_HEAD_UI[locale];
+const actions = late?.actions === true || items.some((item) => item.actions?.length);
+const template = [
+  ...(pick ? ['44px'] : []),
+  '40px',
+  ...columns.map((column, at) => column.width ?? (at === 0 ? 'minmax(0, 1.5fr)' : 'minmax(0, 1fr)')),
+  ...(actions ? [actionsWidth] : []),
+].join(' ');
+const blank = { key: null, label: '' };
+const head = [...(pick ? [blank] : []), blank, ...columns.map((column) => (column.fixed ? { ...column, key: null } : column)), ...(actions ? [{ key: null, label: p.actions }] : [])];
+const drawn = { locale, columns, metric, pick, actions, cards };
+/** The columns called something else under one filter: where each stands in the head and its names. */
+const named = columns.flatMap((column, at) =>
+  column.names ? [{ at: at + (pick ? 2 : 1), label: column.label, names: column.names }] : [],
+);
+---
+
+<div class="pz-marco" data-last-in={lastIn ? '' : undefined} data-style={JSON.stringify({ '--pz-columnas': template })}
+  data-column-names={named.length > 0 ? JSON.stringify(named) : undefined} data-sort-by={named.length > 0 ? lh.sortBy : undefined}>
+  <ListHead rows={`#${listId}`} label={lh.label} sortBy={lh.sortBy} metric={`${metric}-sort`} template={template} columns={head} />
+  {pick && (
+    <div class="pz-elegidos" data-pick-bar={listId} hidden>
+      <span role="status" data-pick-count data-one={p.pickedOne} data-many={p.pickedMany}></span>
+      <slot name="picked" />
+      <button type="button" class="btn btn-fantasma btn-sm" data-pick-none data-metric={`${metric}-pick-none`}>{p.pickNone}</button>
+    </div>
+  )}
+  <div id={listId} class="pz-lista" data-view={view} data-mine-pending={minePending ? '' : undefined}>
+    {own ? <slot /> : items.map((item) => <Elemento item={item} {...drawn} />)}
+  </div>
+  <Vacio kind="none" listId={listId} hidden={own || items.length > 0} locale={locale} metric={metric} text={empty?.text} action={empty?.action}>
+    <slot name="none" />
+  </Vacio>
+  <Vacio kind="results" listId={listId} locale={locale} metric={metric} text={noResults} />
+  {mineReturn !== undefined && (<>
+    <Vacio kind="mine" listId={listId} locale={locale} metric={metric} text={mineEmpty} seeAll={seeAll} />
+    <Vacio kind="door" listId={listId} locale={locale} metric={metric} returnTo={mineReturn} />
+  </>)}
+  {late && (
+    <template data-pz-mould={listId} data-for-you={p.forYou} data-soon={p.soon} data-metric-base={metric}>
+      <Elemento item={{ id: 'mould', name: '·', href: '#', text: '·', kind: late.kind, icon: late.icon }} {...drawn} />
+      {late.icons?.map((icon) => <span data-pz-icon={icon}><Icon name={icon} /></span>)}
+    </template>
+  )}
+</div>
+
+<script>
+  import './lista-gestos';
+</script>

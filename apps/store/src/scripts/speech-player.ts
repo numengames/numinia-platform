@@ -10,10 +10,10 @@
  *   generation counter and callbacks from an older generation are no-ops.
  * - The page follows the voice until the reader scrolls; then a "Back to the
  *   reading" button appears above the dock, pointing where the voice is.
- * - The dock surfaces at the bottom while the voice is on: play/pause, the
- *   section and the clock, a print ruler (a mark per section; hover previews
- *   the sentence a drop would start; arrows step by sentence), the speed and
- *   stop.
+ * - While the voice is on it holds the common listening bar
+ *   (scripts/listen-bar.ts, lib/listen.ts): a mark per section on the ruler,
+ *   a preview of the sentence a drop would start, arrows step by sentence.
+ *   Another sound taking the bar pauses the voice, which keeps its place.
  * - What has been read dries like ink (CSS Custom Highlight API — no DOM is
  *   touched), and a diffuse light glides above the word being spoken.
  * - A tap on a sentence while the player is on starts the voice there.
@@ -43,6 +43,9 @@ import {
   voiceSystem,
   type Section,
 } from '../lib/speech-position';
+import type { ListenSource } from '../lib/listen';
+import { listenDesk } from './listen-bar';
+import { LISTEN_ICONS } from './listen-icons';
 
 /** The chosen speed follows the reader from chapter to chapter. */
 const RATE_KEY = 'numinia-codex-ritmo';
@@ -78,7 +81,16 @@ const EMPTY_MAP: DocMap = {
   sections: [],
 };
 
-const PRUNE = ['nav', '.speech-player', '.sp-dock', '.margen'];
+const PRUNE = [
+  'nav',
+  '.list-toolbar',
+  '.cab-lado',
+  '[role=menu]',
+  '.doc-toolbar',
+  '.speech-player',
+  '.sp-dock',
+  '.margen',
+];
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'svg', 'SVG']);
 
 function q<T extends Element>(root: ParentNode, selector: string): T {
@@ -94,18 +106,6 @@ function initPlayer(root: HTMLElement): void {
   const label = q<HTMLElement>(root, '.sp-label');
   const icon = q<HTMLElement>(root, '.sp-icon');
   const est = q<HTMLElement>(root, '.sp-est');
-  const dock = q<HTMLElement>(root, '.sp-dock');
-  const playBtn = q<HTMLButtonElement>(dock, '.sp-play');
-  const stopBtn = q<HTMLButtonElement>(dock, '.sp-stop');
-  const rateBtn = q<HTMLButtonElement>(dock, '.sp-rate');
-  const backBtn = q<HTMLButtonElement>(dock, '.sp-back');
-  const secEl = q<HTMLElement>(dock, '.sp-sec');
-  const timeEl = q<HTMLElement>(dock, '.sp-time');
-  const ruler = q<HTMLElement>(dock, '.sp-ruler');
-  const ticks = q<SVGSVGElement>(dock, '.sp-ticks');
-  const peek = q<HTMLElement>(dock, '.sp-peek');
-  const peekWhen = q<HTMLElement>(peek, 'b');
-  const peekText = q<HTMLElement>(peek, 'span');
   const live = q<HTMLElement>(root, '.sp-live');
   const voices = q<HTMLElement>(root, '.sp-voices');
   const voicesClose = q<HTMLButtonElement>(voices, '.sp-voices-close');
@@ -113,7 +113,6 @@ function initPlayer(root: HTMLElement): void {
   const seam = (window as SynthWindow).__speechSynth;
   if (!seam && !('speechSynthesis' in window)) {
     toggle.hidden = true;
-    dock.remove();
     voices.remove();
     return;
   }
@@ -210,13 +209,17 @@ function initPlayer(root: HTMLElement): void {
   if (!words) {
     // A cover, an index or a veiled chapter: nothing to read, no button.
     toggle.hidden = true;
-    dock.remove();
     voices.remove();
     return;
   }
-  // The dock is position: fixed, but an ancestor with a transform or a
+  const iconOnly = root.dataset.iconOnly !== undefined;
+  if (iconOnly) {
+    toggle.classList.add('listen-icon');
+    toggle.dataset['ayudaLarga'] = '';
+    icon.innerHTML = LISTEN_ICONS;
+  }
+  // The card is position: fixed, but an ancestor with a transform or a
   // filter would trap it; it belongs to the body.
-  document.body.appendChild(dock);
   document.body.appendChild(voices);
 
   // ---- the queue: one sentence per utterance ----------------------------
@@ -269,6 +272,12 @@ function initPlayer(root: HTMLElement): void {
   // estimate included: whoever changes either re-names it.
   let togglePhrase = T('ListenAria', 'Listen to this chapter');
   const nameToggle = (): void => {
+    if (iconOnly) {
+      const name = state === 'speaking' ? T('Pause', 'Pause') : T('Listen', 'Listen');
+      toggle.setAttribute('aria-label', name);
+      toggle.dataset['tip'] = name;
+      return;
+    }
     toggle.setAttribute(
       'aria-label',
       toggleName(label.textContent ?? '', est.hidden ? '' : (est.textContent ?? ''), togglePhrase),
@@ -278,10 +287,10 @@ function initPlayer(root: HTMLElement): void {
     est.textContent = estimate(words, rate, T('Min', 'min'));
     nameToggle();
   };
-  renderEst();
 
   // ---- state machine: idle → speaking ⇄ paused → idle ------------------
   let state: State = 'idle';
+  renderEst();
   let queueIndex = 0;
   let gen = 0;
   let keepalive: number | undefined;
@@ -329,15 +338,6 @@ function initPlayer(root: HTMLElement): void {
       /* ignore */
     }
   };
-  const setRateLabel = (): void => {
-    rateBtn.textContent = rate + '×';
-    rateBtn.dataset.rate = String(rate);
-    rateBtn.setAttribute(
-      'aria-label',
-      T('RateAria', 'Playback rate: {rate}x. Press to change').replace('{rate}', String(rate)),
-    );
-  };
-  setRateLabel();
   try {
     const saved = restorePosition(sessionStorage.getItem(storeKey), chunks);
     if (saved === 'stale') clearProgress();
@@ -401,8 +401,9 @@ function initPlayer(root: HTMLElement): void {
   const HL = 'highlights' in CSS && typeof Highlight === 'function';
   const DRY = [0.8, 0.65, 0.5]; // wet · drying · set
   const moreContrast = matchMedia('(prefers-contrast: more)');
-  const inkRules = document.createElement('style');
-  document.head.appendChild(inkRules);
+  // A constructed sheet: the content policy refuses a <style> element made at run time.
+  const inkRules = new CSSStyleSheet();
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, inkRules];
   const inks = new Map<string, Highlight>();
   const inkOf = new WeakMap<Element, string>();
   const colourKey = (el: Element): string => {
@@ -421,7 +422,7 @@ function initPlayer(root: HTMLElement): void {
     inks.set(name, h);
     CSS.highlights.set(name, h);
     const [r, g, b, a] = key.split('-').map(Number) as [number, number, number, number];
-    inkRules.sheet?.insertRule(
+    inkRules.insertRule(
       `::highlight(${name}){color:rgb(${r} ${g} ${b} / ${+(a * (DRY[step] ?? 1)).toFixed(3)})}`,
     );
     return h;
@@ -454,7 +455,7 @@ function initPlayer(root: HTMLElement): void {
   const dry = (at: number): void => {
     if (!HL) return;
     for (const h of inks.values()) h.clear();
-    if (at <= 0 || state === 'idle' || moreContrast.matches) return;
+    if (at <= 0 || state === 'idle' || !held() || moreContrast.matches) return;
     const now = wordAt(at)[0];
     const wetFrom = wordsBack(at, 3);
     const midFrom = wordsBack(at, 9);
@@ -577,7 +578,7 @@ function initPlayer(root: HTMLElement): void {
     raf = requestAnimationFrame(frame);
   };
   const markerSync = (): void => {
-    if (state === 'idle') {
+    if (state === 'idle' || !held()) {
       marker?.classList.remove('is-on');
       return;
     }
@@ -594,19 +595,18 @@ function initPlayer(root: HTMLElement): void {
   let follow = true;
   let programmatic = 0;
   const bar = root.dataset.bar ?? 'nav';
-  // The dock and the no-voice card sit under the reading column, not under
-  // the window: the host's bar spans that column, whatever stands beside it.
+  // The no-voice card sits under the reading column, as the bar does: the
+  // host's top bar spans that column, whatever stands beside it.
   const place = (): void => {
     const column = document.querySelector(bar)?.getBoundingClientRect();
     if (!column || !column.width) return;
-    for (const el of [dock, voices]) {
-      el.style.setProperty('--sp-x', `${column.left + column.width / 2}px`);
-      el.style.setProperty('--sp-w', `${column.width}px`);
-    }
+    voices.style.setProperty('--sp-x', `${column.left + column.width / 2}px`);
+    voices.style.setProperty('--sp-w', `${column.width}px`);
   };
   const band = (): [number, number] => {
     const top = document.querySelector(bar)?.getBoundingClientRect().height ?? 56;
-    const dockH = dock.classList.contains('is-on') ? dock.getBoundingClientRect().height + 40 : 40;
+    const dock = document.querySelector('.sp-dock.is-on');
+    const dockH = dock ? dock.getBoundingClientRect().height + 40 : 40;
     return [top + 24, innerHeight - dockH];
   };
   const keepInView = (force = false): void => {
@@ -624,7 +624,7 @@ function initPlayer(root: HTMLElement): void {
     }
   };
   const updateLost = (): void => {
-    if (state === 'idle' || !curRange) {
+    if (state === 'idle' || !held() || !curRange) {
       document.body.classList.remove('sp-lost');
       return;
     }
@@ -635,10 +635,10 @@ function initPlayer(root: HTMLElement): void {
     // back: re-arming mid-swipe would drag the page under the finger.
     if (visible && !follow && document.body.classList.contains('sp-lost')) follow = true;
     document.body.classList.toggle('sp-lost', !follow && !visible);
-    backBtn.classList.toggle('is-up', r.top < top);
+    document.body.classList.toggle('sp-up', r.top < top);
   };
   const takeOver = (e: Event): void => {
-    if (state === 'idle') return;
+    if (state === 'idle' || !held()) return;
     if ((e.target as Element | null)?.closest?.('.sp-dock')) return;
     follow = false;
     setTimeout(updateLost, 80);
@@ -658,110 +658,68 @@ function initPlayer(root: HTMLElement): void {
     },
     { passive: true },
   );
-  backBtn.addEventListener('click', () => {
-    follow = true;
-    document.body.classList.remove('sp-lost');
-    keepInView(true);
-  });
-
-  // ---- the ruler ----------------------------------------------------------
-  const drawRuler = (): void => {
-    const w = ruler.clientWidth;
-    const h = ruler.clientHeight;
-    if (!w) return;
-    const ns = 'http://www.w3.org/2000/svg';
-    ticks.replaceChildren();
-    const line = (x1: number, y1: number, x2: number, y2: number, cls: string): void => {
-      const l = document.createElementNS(ns, 'line');
-      l.setAttribute('x1', String(x1));
-      l.setAttribute('y1', String(y1));
-      l.setAttribute('x2', String(x2));
-      l.setAttribute('y2', String(y2));
-      l.setAttribute('class', cls);
-      ticks.appendChild(l);
-    };
-    const mid = Math.round(h / 2) + 0.5;
-    line(0, mid, w, mid, 'sp-hair');
-    const step = Math.max(6, w / 90);
-    for (let x = 0; x <= w; x += step) {
-      const px = Math.round(x) + 0.5;
-      line(px, mid - 2.5, px, mid + 2.5, 'sp-mm');
-    }
-    const len = Math.max(1, text.length - 1);
-    for (const s of docMap.sections.slice(1)) {
-      const px = Math.round((s.at / len) * w) + 0.5;
-      line(px, mid - 7, px, mid + 7, 'sp-mark');
-    }
-  };
-  const fromX = (clientX: number): number => {
-    const r = ruler.getBoundingClientRect();
-    const f = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
-    return Math.round(f * (text.length - 1));
-  };
-  const setBar = (at: number): void => {
-    ruler.style.setProperty('--p', String(at / Math.max(1, text.length - 1)));
-  };
-  const showPeek = (at: number, clientX: number): void => {
-    const s = sentenceStart(text, at);
-    const sec = sectionAt(docMap.sections, s);
-    const when = clock((s / Math.max(1, text.length - 1)) * duration(words, rate));
-    peekWhen.textContent = when + (sec.title ? ' · ' + sec.title : '');
-    const snippet = text.slice(s, s + 64);
-    const cut = snippet.lastIndexOf(' ');
-    peekText.textContent = (cut > 20 ? snippet.slice(0, cut) : snippet) + '…';
-    const r = ruler.getBoundingClientRect();
-    const half = (peek.offsetWidth || 220) / 2;
-    const x = Math.min(
-      Math.max(clientX - r.left, half - r.left + 10),
-      innerWidth - 10 - half - r.left,
-    );
-    peek.style.left = x + 'px';
-    ruler.classList.add('is-peek');
-  };
-  let drag: number | null = null;
-  ruler.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse' || drag !== null) showPeek(fromX(e.clientX), e.clientX);
-    if (drag !== null) {
-      drag = fromX(e.clientX);
-      setBar(drag);
-    }
-  });
-  ruler.addEventListener('pointerleave', () => {
-    if (drag === null) ruler.classList.remove('is-peek');
-  });
-  ruler.addEventListener('pointerdown', (e) => {
-    ruler.setPointerCapture(e.pointerId);
-    ruler.classList.add('is-drag');
-    drag = fromX(e.clientX);
-    setBar(drag);
-    showPeek(drag, e.clientX);
-  });
-  ruler.addEventListener('pointerup', () => {
-    if (drag === null) return;
-    ruler.classList.remove('is-drag', 'is-peek');
-    const at = drag;
-    drag = null;
-    seek(at);
-  });
-  ruler.addEventListener('pointercancel', () => {
-    drag = null;
-    ruler.classList.remove('is-drag', 'is-peek');
-    renderPosition();
-  });
-  ruler.addEventListener('keydown', (e) => {
-    const here = sentenceStart(text, position());
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
+  // ---- the common bar's ruler, in sentences --------------------------------
+  const span = (): number => Math.max(1, text.length - 1);
+  const source: ListenSource = {
+    strings: {
+      player: T('Player', 'Reading player'),
+      position: T('Position', 'Reading position'),
+      positionText: T('PositionText', '{at} of {total}'),
+      play: T('ResumeAria', 'Resume listening'),
+      pause: T('PauseAria', 'Pause listening'),
+      stop: T('Stop', 'Stop listening'),
+      rateAria: T('RateAria', 'Playback rate: {rate}x. Press to change'),
+      back: T('Back', 'Back to the reading'),
+    },
+    element: toggle,
+    column: bar,
+    frame: () => {
+      const at = position();
+      const total = duration(words, rate);
+      return {
+        state: state === 'speaking' ? 'playing' : 'paused',
+        title: sectionAt(docMap.sections, at).title,
+        at: (at / span()) * total,
+        total,
+        rate,
+      };
+    },
+    marks: () => docMap.sections.slice(1).map((s) => s.at / span()),
+    toggle: () => toggleRun(),
+    stop: () => stopAll(),
+    cycleRate: () => cycleRate(),
+    seek: (fraction) => seek(Math.round(fraction * (text.length - 1))),
+    step: (to) => {
+      if (to === 'start') return seek(0);
+      const here = sentenceStart(text, position());
+      if (to === 'back') return seek(here > 1 ? sentenceStart(text, here - 2) : 0);
       const m = /[.!?…][»"”’)\]]* /.exec(text.slice(here));
       if (m) seek(here + m.index + m[0].length);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      seek(here > 1 ? sentenceStart(text, here - 2) : 0);
-    } else if (e.key === 'Home') {
-      e.preventDefault();
-      seek(0);
-    }
-  });
+    },
+    preview: (fraction) => {
+      const s = sentenceStart(text, Math.round(fraction * (text.length - 1)));
+      const sec = sectionAt(docMap.sections, s);
+      const when = clock((s / span()) * duration(words, rate));
+      const snippet = text.slice(s, s + 64);
+      const cut = snippet.lastIndexOf(' ');
+      return {
+        when: when + (sec.title ? ' · ' + sec.title : ''),
+        text: (cut > 20 ? snippet.slice(0, cut) : snippet) + '…',
+      };
+    },
+    back: () => {
+      follow = true;
+      document.body.classList.remove('sp-lost');
+      keepInView(true);
+    },
+    // Another sound takes the bar: pause here, the place kept.
+    silence: () => {
+      if (state === 'speaking') pause();
+      else render();
+    },
+  };
+  const held = (): boolean => listenDesk.current() === source;
+
   const seek = (at: number): void => {
     const s = sentenceStart(text, at);
     const { index, offset } = locate(chunkAt, s);
@@ -787,35 +745,21 @@ function initPlayer(root: HTMLElement): void {
   };
 
   // ---- rendering --------------------------------------------------------
-  let lastSec = -1;
   const renderPosition = (): void => {
-    const at = position();
-    const len = Math.max(1, text.length - 1);
-    const total = duration(words, rate);
-    if (drag === null) setBar(at);
-    const now = clock((at / len) * total);
-    const all = clock(total);
-    timeEl.textContent = now + ' / ' + all;
-    ruler.setAttribute('aria-valuenow', String(Math.round((at / len) * 100)));
-    ruler.setAttribute(
-      'aria-valuetext',
-      T('PositionText', '{at} of {total}').replace('{at}', now).replace('{total}', all),
-    );
-    const sec = sectionAt(docMap.sections, at);
-    if (sec.index !== lastSec) {
-      lastSec = sec.index;
-      secEl.textContent = sec.title;
-    }
+    listenDesk.draw(source);
   };
   const render = (): void => {
+    if (state === 'idle') listenDesk.leave(source);
+    else renderPosition();
     markerSync();
     const on = state !== 'idle';
+    const reading = on && held();
     // Idle with a saved position (from a previous visit) is presented as
     // Resume: the reader left mid-chapter and comes back.
     const resumable =
       state === 'paused' || (state === 'idle' && (queueIndex > 0 || charOffset > 0));
     toggle.setAttribute('aria-pressed', String(state === 'speaking'));
-    icon.textContent = state === 'speaking' ? '❚❚' : '▶';
+    if (!iconOnly) icon.textContent = state === 'speaking' ? '❚❚' : '▶';
     label.textContent =
       state === 'speaking'
         ? T('Pause', 'Pause')
@@ -830,24 +774,11 @@ function initPlayer(root: HTMLElement): void {
           : T('ListenAria', 'Listen to this chapter');
     est.hidden = on;
     nameToggle();
-    playBtn.classList.toggle('is-playing', state === 'speaking');
-    playBtn.setAttribute(
-      'aria-label',
-      state === 'speaking'
-        ? T('PauseAria', 'Pause listening')
-        : T('ResumeAria', 'Resume listening'),
-    );
-    const wasOn = dock.classList.contains('is-on');
-    dock.classList.toggle('is-on', on);
-    document.body.classList.toggle('sp-on', on);
-    if (on) place();
-    if (on && !wasOn) requestAnimationFrame(drawRuler);
-    document.body.style.paddingBottom = on ? dock.getBoundingClientRect().height + 34 + 'px' : '';
-    if (!on) {
+    document.body.classList.toggle('sp-reading', reading);
+    if (!reading) {
       document.body.classList.remove('sp-lost');
       dry(0);
     }
-    renderPosition();
   };
   const say = (msg: string): void => {
     live.textContent = msg;
@@ -964,6 +895,7 @@ function initPlayer(root: HTMLElement): void {
     state = 'speaking';
     follow = true;
     curWord = -1;
+    listenDesk.take(source);
     render();
     startKeepalive();
     speakFrom(queueIndex, charOffset);
@@ -996,6 +928,7 @@ function initPlayer(root: HTMLElement): void {
     if (readDocument() !== text) return start();
     state = 'speaking';
     follow = true;
+    listenDesk.take(source);
     render();
     startKeepalive();
     speakFrom(queueIndex, charOffset);
@@ -1028,13 +961,12 @@ function initPlayer(root: HTMLElement): void {
     stopKeepalive();
     if (warmed) synth.cancel();
     state = 'idle';
+    listenDesk.leave(source);
     dropMarker();
     dry(0);
-    dock.remove();
     voices.remove();
     clearTimeout(silence);
-    document.body.classList.remove('sp-lost', 'sp-on', 'sp-voiceless');
-    document.body.style.paddingBottom = '';
+    document.body.classList.remove('sp-lost', 'sp-reading', 'sp-voiceless');
   };
 
   // ---- touch a sentence to hear it ---------------------------------------
@@ -1050,7 +982,7 @@ function initPlayer(root: HTMLElement): void {
     return last;
   };
   target?.addEventListener('click', (e) => {
-    if (state === 'idle') return;
+    if (state === 'idle' || !held()) return;
     const el = e.target as Element;
     if (el.closest('a,button,input,textarea,select,summary,label,[role=button]')) return;
     if (String(getSelection() ?? '').trim()) return;
@@ -1075,19 +1007,16 @@ function initPlayer(root: HTMLElement): void {
     if (at >= 0) seek(at);
   });
 
-  toggle.addEventListener('click', toggleRun);
-  playBtn.addEventListener('click', toggleRun);
-  stopBtn.addEventListener('click', stopAll);
-
-  rateBtn.addEventListener('click', () => {
+  const cycleRate = (): void => {
+    // Apply mid-run, keeping the word position.
+    const speaking = state === 'speaking';
+    const at = speaking ? charOffset + spokenInUtterance() : charOffset;
     rate = nextRate(rate);
     storeRate(rate);
-    setRateLabel();
     renderEst();
-    // Apply mid-run, keeping the word position.
-    if (state === 'speaking') {
+    if (speaking) {
       gen++;
-      charOffset = charOffset + spokenInUtterance();
+      charOffset = at;
       lastBoundary = 0;
       synth.cancel();
       speakFrom(queueIndex, charOffset);
@@ -1095,14 +1024,12 @@ function initPlayer(root: HTMLElement): void {
       saveProgress(); // keep the stored rate in step with the position
     }
     renderPosition();
-  });
+  };
 
-  // Layout can move under the reading: redraw the ruler; the marker re-reads
-  // its range every frame.
-  addEventListener('resize', () => {
-    place();
-    if (state !== 'idle') drawRuler();
-  });
+  toggle.addEventListener('click', toggleRun);
+
+  // Layout can move under the reading; the marker re-reads its range every frame.
+  addEventListener('resize', place);
 
   addEventListener('pagehide', teardown);
   document.addEventListener('astro:before-swap', teardown);

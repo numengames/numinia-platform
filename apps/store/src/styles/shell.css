@@ -1056,6 +1056,39 @@ html[data-rail-city='collapsed'] .rail-ciudad [data-live-n] {
 .tip[hidden] {
   display: none;
 }
+/* The one tooltip of the platform is a thought bubble: two small bubbles, each smaller than the last,
+   go from its lower left corner down the diagonal towards the target's top right vertex, 1 cm away
+   (lib/rail-tip.ts places it). */
+.tip::before,
+.tip::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: var(--texto);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+.tip::before {
+  left: -12px;
+  bottom: -12px;
+  width: 9px;
+  height: 9px;
+}
+.tip::after {
+  left: -20px;
+  bottom: -20px;
+  width: 5px;
+  height: 5px;
+}
+/* No room above: the bubble goes under the target and the small bubbles go up. */
+.tip[data-abajo]::before {
+  bottom: auto;
+  top: -12px;
+}
+.tip[data-abajo]::after {
+  bottom: auto;
+  top: -20px;
+}
 .tip-sub {
   display: block;
   font-weight: 400;

@@ -1,0 +1,125 @@
+/*
+ * The cards' tooltip triggers and pointer layers. No colours of its own (house tokens only).
+ * - Every icon or number that means something (data-bj-ayuda) sits ABOVE the stretched button of the name
+ *   (z-index 1), so mouse and touch reach it and do not open the detail by mistake.
+ * - The kind icon (top right) sits above the turning rivet (z-index 3), which keeps the rest of its
+ *   44 × 44 px area.
+ * - The tooltip is one fixed element in <body> with the folded menu's `.tip` class: no face cuts it.
+ */
+.bj-carta [data-bj-ayuda] {
+  position: relative;
+  z-index: 2;
+  cursor: help;
+  -webkit-tap-highlight-color: transparent;
+}
+.bj-carta .bj-num {
+  position: absolute;
+}
+.bj-carta .bj-tipo {
+  position: absolute;
+  z-index: 4;
+}
+.bj-carta [data-bj-ayuda]:focus-visible {
+  outline: 2px solid var(--bj-rim);
+  outline-offset: 1px;
+  border-radius: 1mm;
+}
+.bj-carta .bj-tira-progreso[data-bj-ayuda] {
+  z-index: 2;
+}
+
+/* The official Khepri, on the back only: bottom right of the drawing, original proportions. */
+.bj-carta .bj-khepri {
+  position: absolute;
+  right: 1.2mm;
+  bottom: 0.6mm;
+  display: block;
+  width: 6mm;
+  aspect-ratio: 75.44 / 75.53;
+  color: var(--bj-ink);
+  line-height: 0;
+  filter: drop-shadow(0 0 1.5px var(--bj-paper)) drop-shadow(0 0 1.5px var(--bj-paper));
+}
+.bj-carta .bj-khepri-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/*
+ * Touch (WCAG 2.5.8): every trigger above answers on at least 24 × 24 px. Only the hit area grows, on a
+ * pseudo-element that paints nothing, and each grows where it has room, never into a neighbour's area.
+ */
+.bj-carta .bj-dato[data-bj-ayuda]::after,
+.bj-carta .bj-candado::after,
+.bj-carta .bj-sello [data-privacy]::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 24px);
+  height: max(100%, 24px);
+  transform: translate(-50%, -50%);
+}
+/* The type icon already sits on the top right turning corner: it grows left and down, away from it. */
+.bj-carta .bj-tipo::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 24px;
+  height: 24px;
+}
+/* The number sits in the art's lower left corner and the art clips: it grows up and right from the edges. */
+.bj-carta .bj-num::after {
+  content: '';
+  position: absolute;
+  left: -1.2mm;
+  bottom: -0.6mm;
+  width: 24px;
+  height: 24px;
+}
+.bj-carta .bj-khepri::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+}
+
+/* `data-tip` speaks through the same bubble: the kit's own CSS one (sistema.css) stays out. */
+html [data-tip]:hover::after,
+html [data-tip]:focus-visible::after {
+  content: none;
+}
+
+.bj-ayuda {
+  /* The look is `.tip` (shell.css), the folded menu's: here only where and when. */
+  left: 0;
+  top: 0;
+  z-index: 2147483000;
+  max-width: min(280px, calc(100vw - 16px));
+  pointer-events: none;
+  overflow-wrap: anywhere;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--tx-ayuda-funde) ease-in,
+    visibility var(--tx-ayuda-funde) linear;
+}
+.bj-ayuda[data-visible='true'] {
+  visibility: visible;
+  opacity: 1;
+}
+/* A resting mouse waits a little; the keyboard and a finger get it at once. */
+@media (hover: hover) {
+  html:has([aria-describedby~='bj-ayuda']:hover:not(:focus-visible))
+    .bj-ayuda[data-visible='true'] {
+    transition-delay: var(--tx-ayuda-pausa);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bj-ayuda,
+  .bj-ayuda[data-visible='true'] {
+    transition-duration: var(--tx-pantalla-quieta) !important;
+  }
+}

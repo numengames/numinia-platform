@@ -1,0 +1,51 @@
+---
+/**
+ * Why nothing is on screen. With `listId` the list engine shows and hides it; alone it is just drawn.
+ *  · none: the list is empty · results: nothing matches («Clear all») · mine: nothing is yours («See all»)
+ *  · door: your side, signed out («Sign in») · unavailable: a record that cannot be shown.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { PIECES_UI } from '../../i18n/lista-ficha';
+import { signInHref } from '../../lib/app-nav';
+import Icon from '../chrome/Icon.astro';
+import '../../styles/piezas.css';
+
+interface Props {
+  locale: SupportedLocale;
+  kind: 'none' | 'results' | 'mine' | 'door' | 'unavailable';
+  metric: string;
+  listId?: string | undefined;
+  text?: string | undefined;
+  /** `unavailable`: its own words for the thing («Este encuentro no está disponible.»). */
+  title?: string | undefined;
+  /** `mine`: what the way back to everything says. */
+  seeAll?: string | undefined;
+  /** A way on: the list to go back to, the door that creates the first one. */
+  action?: { readonly href: string; readonly label: string } | undefined;
+  /** `door`: where signing in comes back to, without the language («/communities/?tuyas=1»). */
+  returnTo?: string | undefined;
+  hidden?: boolean | undefined;
+}
+const { locale, kind, metric, listId, text, title, seeAll, action, returnTo = '/', hidden = listId !== undefined } = Astro.props;
+const p = PIECES_UI[locale];
+const look = {
+  none: { icon: 'archive', text: p.empty },
+  results: { icon: 'magnifying-glass', text: p.noResults },
+  mine: { icon: 'user', text: p.noneMine },
+  door: { icon: 'lock-key', text: p.signInFirst },
+  unavailable: { icon: 'prohibit', text: p.unavailableText },
+} as const;
+/** `unavailable` with a text and no title: that text is all that is said. */
+const alone = kind === 'unavailable' && title === undefined && text !== undefined;
+---
+
+<div class="pz-vacio" data-kind={kind} data-list-state={listId} data-when={listId ? kind : undefined} hidden={hidden}>
+  <Icon name={look[kind].icon} size={28} />
+  {kind === 'unavailable' && <h1>{title ?? text ?? p.unavailable}</h1>}
+  {!alone && <p>{text ?? look[kind].text}</p>}
+  {kind === 'results' && <button type="button" class="btn btn-fantasma" data-list-clear data-metric={`${metric}-empty-clear`}>{p.clear}</button>}
+  {kind === 'mine' && <button type="button" class="btn btn-fantasma" data-list-all data-metric={`${metric}-empty-all`}>{seeAll ?? p.seeAll}</button>}
+  {kind === 'door' && <a class="btn btn-primario" href={signInHref(locale, returnTo)} data-metric={`${metric}-sign-in`}>{p.signIn}</a>}
+  {action && <a class="btn btn-fantasma" href={action.href} data-metric={`${metric}-empty-action`}>{action.label}</a>}
+  <slot />
+</div>

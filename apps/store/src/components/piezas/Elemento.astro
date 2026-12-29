@@ -1,0 +1,61 @@
+---
+/** One thing of a list: its card and its row, one of them on screen. Filas.astro draws one per item. */
+import type { SupportedLocale } from '@numinia/domain';
+import { PIECES_UI } from '../../i18n/lista-ficha';
+import Icon from '../chrome/Icon.astro';
+import Carta from './Carta.astro';
+import { cellOf, engineData, NO_DATA, type Column, type ListItem } from './tipos';
+
+interface Props {
+  locale: SupportedLocale;
+  item: ListItem;
+  columns: readonly Column[];
+  metric: string;
+  pick?: boolean;
+  actions?: boolean;
+  cards?: boolean;
+}
+const { locale, item, columns, metric, pick = false, actions = false, cards = true } = Astro.props;
+const p = PIECES_UI[locale];
+const cells = columns.map((column, at) => ({
+  ...column,
+  // On the card and on the phone each thing says its own name for the column.
+  label: item.filters?.map((id) => column.names?.[id]).find((name) => name !== undefined) ?? column.label,
+  ...cellOf(at === 0 ? (item.cells?.[column.key] ?? item.name) : item.cells?.[column.key]),
+}));
+const back = cells.slice(1).filter((cell) => cell.text !== NO_DATA).map((cell) => [cell.label, cell.text] as const);
+/** Another site opens in its own tab. */
+const outside = (href: string) => (/^https?:/.test(href) ? { target: '_blank', rel: 'noopener noreferrer' } : {});
+const mark = item.mark === 'for-you' ? p.forYou : item.mark;
+---
+
+<div class="pz-item" {...engineData(item, columns)}>
+  {pick && (
+    <label class="pz-elegir">
+      <input type="checkbox" data-pick value={item.id} aria-label={p.choose.replace('{name}', item.name)} data-metric={`${metric}-pick`} />
+    </label>
+  )}
+  {cards && <slot name="card"><Carta locale={locale} item={item} metric={metric} back={back} /></slot>}
+  <div class="pz-fila">
+    <span class="pz-mini" data-fit={item.image?.fit ?? 'cover'} data-ground={item.image?.ground} data-pz-art aria-hidden="true">
+      {item.image ? <img src={item.image.src} alt="" loading="lazy" decoding="async" /> : <Icon name={item.icon} size={20} />}
+    </span>
+    {cells.map((cell, at) => at === 0 ? (
+      <span class="pz-celda pz-titulo" data-col={cell.key}>
+        {item.href ? <a href={item.href} {...outside(item.href)} lang={item.lang} data-pz-name data-metric={`${metric}-row`}>{cell.text}</a> : <b lang={item.lang} data-pz-name>{cell.text}</b>}
+        {mark && <small class="pz-marca-fila">{mark}</small>}
+      </span>
+    ) : (
+      <span class="pz-celda" data-col={cell.key} data-label={cell.label} data-empty={cell.text === NO_DATA ? '' : undefined}>{cell.key === 'path' && item.path ? <span class="pz-camino" role="img" aria-label={item.path.label} set:html={item.path.svg} /> : cell.text}</span>
+    ))}
+  </div>
+  {actions && (
+    <div class="pz-acciones" role="group" aria-label={`${p.actions}: ${item.name}`}>
+      {item.actions?.map((action) => action.href && !action.soon ? (
+        <a class="btn btn-fantasma btn-sm" href={action.href} {...outside(action.href)} data-metric={`${metric}-${action.id}`}>{action.label}</a>
+      ) : (
+        <button type="button" class="btn btn-fantasma btn-sm" data-action-id={action.id} disabled={action.soon} title={action.soon ? p.soon : undefined} data-metric={`${metric}-${action.id}`}>{action.label}</button>
+      ))}
+    </div>
+  )}
+</div>

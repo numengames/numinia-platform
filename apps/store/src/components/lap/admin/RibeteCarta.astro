@@ -1,0 +1,30 @@
+---
+/**
+ * The card's border: an SVG frame (four mirrored corners with their rivets), a piece of its own with no
+ * text and no controls. Three variants (1920 steam, 2020 neon, 2120 solar); `data-bj-era` on the container
+ * says which one shows (CSS), and the card draws it once when it mounts, so both faces wear the same.
+ * `uid` makes the inner id unique: each variant is painted from its own SVG, not from a shared sheet.
+ */
+interface Props {
+  uid: string;
+}
+const { uid } = Astro.props;
+const q = `bj-q-${uid.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+---
+
+<svg class="bj-frame" viewBox="0 0 252 352" fill="none" stroke="currentColor" aria-hidden="true" focusable="false">
+  <defs>
+    <g id={q}>
+      <use href="#bj-rb"></use>
+      <use class="bj-v-0" href="#bj-rb-0"></use>
+      <use class="bj-v-1" href="#bj-rb-1"></use>
+      <use class="bj-v-2" href="#bj-rb-2"></use>
+      <use href="#bj-rb-3"></use>
+    </g>
+  </defs>
+  <use href={`#${q}`}></use>
+  <use href={`#${q}`} transform="translate(252 0) scale(-1 1)"></use>
+  <use href={`#${q}`} transform="translate(0 352) scale(1 -1)"></use>
+  <use href={`#${q}`} transform="translate(252 352) scale(-1 -1)"></use>
+  <path d="M114 8l12-5 12 5-12 5ZM114 344l12-5 12 5-12 5Z" fill="var(--bj-paper)"></path>
+</svg>

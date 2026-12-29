@@ -1,0 +1,162 @@
+---
+/**
+ * Terms and policies: every legal text as a card, and the visitor's cookie
+ * choice. The choice itself is made in the cookie notice (the same mechanism
+ * as the footer's link); this page only says which one is in force.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { LEGAL_PAGE_UI } from '../../i18n/legal-page';
+import { localeHref } from '../../lib/app-nav';
+import { LEGAL_DOCS, LEGAL_DOC_SLUG, LEGAL_DOC_VERSION } from '../../lib/legal';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import Filas from '../piezas/Filas.astro';
+import type { Column, ListItem } from '../piezas/tipos';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+const t = LEGAL_PAGE_UI[locale];
+const base = localeHref(locale, '/legal/');
+const icons = { notice: 'file-text', privacy: 'shield-check', cookies: 'cube', terms: 'scroll' } as const;
+const columns: Column[] = [{ key: 'name', label: t.name }];
+const items: ListItem[] = [
+  ...LEGAL_DOCS.map((doc) => ({
+    id: doc,
+    name: t[doc],
+    kind: t.kind,
+    icon: icons[doc],
+    href: `${base}${LEGAL_DOC_SLUG[doc]}/`,
+    text: t[`${doc}Line`],
+    top: [{ icono: 'file-text' as const, valor: `${t.version} ${LEGAL_DOC_VERSION[doc]}`, etiqueta: t.version }],
+    bottom: [{ icono: 'book-open' as const, valor: t.read, etiqueta: t.read }],
+  })),
+  {
+    id: 'your-cookies',
+    name: t.yours,
+    kind: t.choiceKind,
+    icon: 'wrench',
+    href: '#your-cookies',
+    text: t.yoursLine,
+    bottom: [{ icono: 'wrench', valor: t.change, etiqueta: t.change }],
+  },
+];
+const choices = [
+  { id: 'denied', name: t.needed, line: t.neededLine },
+  { id: 'granted', name: t.measure, line: t.measureLine },
+] as const;
+---
+
+<BaseLayout locale={locale} title={`${t.name} — Numinia`} description={t.phrase}>
+  <div class="legal-index">
+    <section id="your-cookies" class="legal-choice">
+      <a class="legal-back" href="#" data-metric="legal-cookies-back">‹ {t.back}</a>
+      <h2>{t.yours}</h2>
+      <p>{t.yoursLine}</p>
+      <div class="legal-options">
+        {
+          choices.map((choice) => (
+            <div class="legal-option" data-consent={choice.id}>
+              <h3>{choice.name}</h3>
+              <p>{choice.line}</p>
+              <p class="legal-chosen" data-chosen hidden>✓ {t.chosen}</p>
+              <button type="button" class="btn btn-fantasma" data-choose data-cookie-choose={choice.id} data-metric="legal-cookies-choose">
+                {t.choose}
+              </button>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+    <div class="legal-list">
+      <SectionHeader
+        locale={locale}
+        sections={[{ id: 'legal', name: t.name, href: base, icon: 'broadcast' }]}
+        current="legal"
+        title={t.name}
+        phrase={t.phrase}
+        items={items.map((item) => ({ id: item.id, name: item.name, href: item.href ?? base }))}
+        orbLabel={t.read}
+        orbOpen={t.read}
+        metric="legal-head"
+      />
+      <Filas listId="legal" locale={locale} metric="legal" columns={columns} items={items} />
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { measurementConsent } from '../../lib/consent';
+
+  function paint(): void {
+    const state = measurementConsent(document.cookie);
+    for (const option of document.querySelectorAll<HTMLElement>('[data-consent]')) {
+      const chosen = option.dataset['consent'] === state;
+      // With no answer yet, only what is needed holds: it shows as chosen.
+      const holding = option.dataset['consent'] === (state === 'granted' ? 'granted' : 'denied');
+      option.toggleAttribute('data-current', holding);
+      option.querySelector<HTMLElement>('[data-chosen]')!.hidden = !holding;
+      option.querySelector<HTMLElement>('[data-choose]')!.hidden = chosen;
+    }
+  }
+  paint();
+  // The foot of a card opens what its name does.
+  document.querySelector('.legal-list')?.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const card = target?.closest('.bj-pie .bj-dato')?.closest<HTMLElement>('[data-pz-carta]');
+    if (card?.dataset['href']) location.assign(card.dataset['href']);
+  });
+  window.addEventListener('cc:onConsent', paint);
+  window.addEventListener('cc:onChange', paint);
+</script>
+
+<style>
+  .legal-index {
+    max-width: 85rem;
+    margin: 0 auto;
+    padding: var(--s3) var(--s4) var(--s6);
+  }
+  .legal-choice {
+    display: none;
+    max-width: 40rem;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .legal-choice:target {
+    display: block;
+  }
+  .legal-choice:target ~ .legal-list {
+    display: none;
+  }
+  .legal-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    float: left;
+  }
+  .legal-choice h2 {
+    clear: both;
+  }
+  .legal-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: var(--s3);
+  }
+  .legal-option {
+    display: grid;
+    gap: var(--s2);
+    align-content: space-between;
+    padding: var(--s4);
+    border: 1px solid var(--linea-f);
+    border-radius: 14px;
+  }
+  .legal-option[data-current] {
+    border: 2px solid var(--texto);
+  }
+  .legal-option .btn,
+  .legal-chosen {
+    min-height: 44px;
+  }
+</style>

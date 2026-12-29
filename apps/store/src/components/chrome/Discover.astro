@@ -12,6 +12,7 @@
 import { monogram } from '../../lib/communities';
 import type { CoverFamily } from '../../lib/cover-art';
 import CoverArt from '../communities/CoverArt.astro';
+import Ayuda from './Ayuda.astro';
 
 export interface DiscoverItem {
   readonly id: string;
@@ -20,6 +21,10 @@ export interface DiscoverItem {
   readonly image?: { readonly src: string; readonly alt: string } | undefined;
   /** The seed of the drawn scene when there is no picture. */
   readonly seed?: string | undefined;
+  /** A world of the house: a signed-in press enters with a pass (the page includes mundos/WorldDoors.astro). */
+  readonly door?: string | undefined;
+  /** It cannot be opened now: the sphere is only its picture, dimmed. */
+  readonly off?: boolean | undefined;
 }
 
 interface Props {
@@ -36,24 +41,37 @@ interface Props {
    * yours (a `discover:only` event on the document, `detail.ids`), then shows one of them.
    */
   wait?: boolean;
+  /**
+   * What the shared tooltip says on the sphere: `name` (default: the item's own name, no words under the
+   * sphere; what a click does stays for the screen reader) or `open` (what a click does).
+   */
+  tip?: 'open' | 'name';
+  /** One word written on the sphere, inside a ring of dots (a section's head). */
+  caption?: string | undefined;
 }
 
-const { label, open, items, metric, family = 'place', wait = false } = Astro.props;
+const { label, open, items, metric, family = 'place', wait = false, tip = 'name', caption } = Astro.props;
 ---
+
+<Ayuda />
 
 {
   items.length > 0 && (
-    <aside class="descubre" aria-label={label} data-discover data-discover-wait={wait ? '' : undefined} hidden={wait}>
+    <aside class="descubre" data-ring={caption ? '' : undefined} aria-label={label} data-discover data-discover-wait={wait ? '' : undefined} hidden={wait}>
       {items.map((entry, index) => (
         <a
           class="descubre-uno"
-          href={entry.href}
-          title={open}
+          href={entry.off ? undefined : entry.href}
+          {...(!entry.off && /^https?:/.test(entry.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+          role={entry.off ? 'link' : undefined}
+          aria-disabled={entry.off ? 'true' : undefined}
+          data-world-door={entry.off ? undefined : entry.door}
+          data-ayuda={tip === 'name' ? entry.name : open}
           hidden={index > 0}
           data-discover-item={entry.id}
           data-metric={`${metric}-open`}
         >
-          <span class="descubre-bola">
+          <span class="descubre-bola" data-ayuda-ancla>
             {entry.image ? (
               <img src={entry.image.src} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />
             ) : (
@@ -63,7 +81,9 @@ const { label, open, items, metric, family = 'place', wait = false } = Astro.pro
               </>
             )}
           </span>
+          {caption && <span class="descubre-rotulo" aria-hidden="true">{caption}</span>}
           <strong>{entry.name}</strong>
+          {tip === 'name' && <span class="sr-solo">{open}</span>}
         </a>
       ))}
     </aside>
@@ -79,6 +99,8 @@ const { label, open, items, metric, family = 'place', wait = false } = Astro.pro
       items.forEach((entry, at) => {
         entry.hidden = at !== shown;
       });
+      // The shared tooltip follows whoever is now in sight.
+      document.dispatchEvent(new CustomEvent('ayuda:refrescar'));
     };
     // Another one, never the same twice in a row.
     const pick = (): number => (shown + 1 + Math.floor(Math.random() * (items.length - 1))) % items.length;
@@ -130,13 +152,41 @@ const { label, open, items, metric, family = 'place', wait = false } = Astro.pro
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: 0;
     max-width: 100%;
     color: var(--texto);
     text-decoration: none;
   }
+  .descubre[data-ring] .descubre-uno {
+    position: relative;
+  }
+  .descubre[data-ring] .descubre-uno::before {
+    content: '';
+    position: absolute;
+    inset: -7px;
+    border: 3px dotted var(--texto-2);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .descubre-rotulo {
+    position: absolute;
+    inset: auto 0 16%;
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: center;
+    text-shadow:
+      0 0 3px rgb(0 0 0 / 90%),
+      0 1px 8px rgb(0 0 0 / 90%);
+    pointer-events: none;
+  }
   .descubre-uno[hidden] {
     display: none;
+  }
+  .descubre-uno[aria-disabled] .descubre-bola {
+    filter: grayscale(1);
+    opacity: 0.55;
+    transform: none;
   }
   .descubre-bola {
     position: relative;
@@ -144,7 +194,6 @@ const { label, open, items, metric, family = 'place', wait = false } = Astro.pro
     place-items: center;
     width: var(--bola);
     aspect-ratio: 1 / 1;
-    margin-bottom: var(--s3);
     overflow: hidden;
     border-radius: 50%;
     background: var(--elevada);
@@ -212,17 +261,23 @@ const { label, open, items, metric, family = 'place', wait = false } = Astro.pro
     outline-offset: 6px;
     border-radius: var(--radio-control);
   }
+  /* The name is the shared tooltip's text (dynamic: the one in sight) and the link's accessible name:
+     never words under the sphere. */
   .descubre-uno strong {
-    font: 400 1.25rem var(--serif);
-    text-wrap: balance;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
   /* On a phone the corner is smaller: the list must stay close. */
   @media (max-width: 960px) {
     .descubre {
       --bola: 132px;
-    }
-    .descubre-bola {
-      margin-bottom: var(--s2);
     }
     .descubre-bola b {
       font-size: 2.2rem;

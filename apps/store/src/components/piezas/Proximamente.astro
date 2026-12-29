@@ -1,0 +1,43 @@
+---
+/**
+ * An action that is not open yet: the button looks off, sends nothing and
+ * says «coming soon» beside it. There is no handler and no request.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { PIEZAS_UI } from '../../i18n/piezas';
+
+interface Props {
+  locale: SupportedLocale;
+  /** `data-metric` of the button. */
+  metric: string;
+  /** Button classes; the site's secondary button by default. */
+  class?: string | undefined;
+}
+const { locale, metric, class: classes = 'btn btn-fantasma' } = Astro.props;
+const noteId = `prox-${crypto.randomUUID().slice(0, 8)}`;
+---
+
+<span class="proximamente">
+  <button type="button" class={classes} aria-disabled="true" aria-describedby={noteId} data-metric={metric}>
+    <slot />
+  </button>
+  <small id={noteId}>{PIEZAS_UI[locale].soon}</small>
+</span>
+
+<style>
+  .proximamente {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s1);
+  }
+  button {
+    min-height: 44px;
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  small {
+    color: var(--texto-3);
+    font-size: 0.75rem;
+  }
+</style>

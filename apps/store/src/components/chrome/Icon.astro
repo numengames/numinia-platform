@@ -21,6 +21,7 @@ import caretDown from '../../../../../packages/ui/src/icons/caret-down.svg?raw';
 import caretLeft from '../../../../../packages/ui/src/icons/caret-left.svg?raw';
 import coffee from '../../../../../packages/ui/src/icons/coffee.svg?raw';
 import chartBar from '../../../../../packages/ui/src/icons/chart-bar.svg?raw';
+import arrowsClockwise from '../../../../../packages/ui/src/icons/arrows-clockwise.svg?raw';
 import downloadSimple from '../../../../../packages/ui/src/icons/download-simple.svg?raw';
 import flame from '../../../../../packages/ui/src/icons/flame.svg?raw';
 import gear from '../../../../../packages/ui/src/icons/gear.svg?raw';
@@ -77,6 +78,7 @@ import compass from '../../../../../packages/ui/src/icons/compass.svg?raw';
 import usersThree from '../../../../../packages/ui/src/icons/users-three.svg?raw';
 import broadcast from '../../../../../packages/ui/src/icons/broadcast.svg?raw';
 import userCircle from '../../../../../packages/ui/src/icons/user-circle.svg?raw';
+import userPlus from '../../../../../packages/ui/src/icons/user-plus.svg?raw';
 import houseFill from '../../../../../packages/ui/src/icons/house-fill.svg?raw';
 import compassFill from '../../../../../packages/ui/src/icons/compass-fill.svg?raw';
 import usersThreeFill from '../../../../../packages/ui/src/icons/users-three-fill.svg?raw';
@@ -108,14 +110,23 @@ import coinsFill from '../../../../../packages/ui/src/icons/coins-fill.svg?raw';
 import backpack from '../../../../../packages/ui/src/icons/backpack.svg?raw';
 import backpackFill from '../../../../../packages/ui/src/icons/backpack-fill.svg?raw';
 import monitor from '../../../../../packages/ui/src/icons/monitor.svg?raw';
+import pulse from '../../../../../packages/ui/src/icons/pulse.svg?raw';
 import prohibit from '../../../../../packages/ui/src/icons/prohibit.svg?raw';
 import arrowRight from '../../../../../packages/ui/src/icons/arrow-right.svg?raw';
 import key from '../../../../../packages/ui/src/icons/key.svg?raw';
 import desktop from '../../../../../packages/ui/src/icons/desktop.svg?raw';
 import flask from '../../../../../packages/ui/src/icons/flask.svg?raw';
-import { svgParts, symbolId } from '../../lib/svg-sprite';
+import pencilSimple from '../../../../../packages/ui/src/icons/pencil-simple.svg?raw';
+import cube from '../../../../../packages/ui/src/icons/cube.svg?raw';
+import lightning from '../../../../../packages/ui/src/icons/lightning.svg?raw';
+import sparkle from '../../../../../packages/ui/src/icons/sparkle.svg?raw';
+import { drawIcon, svgParts, symbolId } from '../../lib/svg-sprite';
 
 const ICONS = {
+  sparkle,
+  lightning,
+  cube,
+  'pencil-simple': pencilSimple,
   archive,
   key,
   desktop,
@@ -132,6 +143,7 @@ const ICONS = {
   'chart-bar': chartBar,
   coffee,
   coins,
+  'arrows-clockwise': arrowsClockwise,
   'download-simple': downloadSimple,
   flame,
   gear,
@@ -184,6 +196,7 @@ const ICONS = {
   'users-three': usersThree,
   broadcast,
   'user-circle': userCircle,
+  'user-plus': userPlus,
   'house-fill': houseFill,
   'compass-fill': compassFill,
   'users-three-fill': usersThreeFill,
@@ -211,6 +224,7 @@ const ICONS = {
   'backpack-fill': backpackFill,
   monitor,
   prohibit,
+  pulse,
   'arrow-right': arrowRight,
 } as const;
 
@@ -258,7 +272,7 @@ const sizeClass = size === 20 ? undefined : `icono-${size}`;
       aria-hidden={label ? undefined : 'true'}
       role={label ? 'img' : undefined}
       aria-label={label}
-      set:html={ICONS[name]}
+      set:html={drawIcon(name, ICONS[name])}
     />
   )
 }

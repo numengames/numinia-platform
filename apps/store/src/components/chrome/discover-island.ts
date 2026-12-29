@@ -50,10 +50,8 @@ export function artPicture(svg: SVGSVGElement | null): Promise<HTMLImageElement 
   from.forEach((element, at) => {
     const style = getComputedStyle(element);
     const target = to[at] as SVGElement;
-    target.setAttribute(
-      'style',
-      PAINT.map((name) => `${name}:${style.getPropertyValue(name)}`).join(';'),
-    );
+    // Through the CSSOM: the page's policy refuses setAttribute('style', …), even on a detached copy.
+    target.style.cssText = PAINT.map((name) => `${name}:${style.getPropertyValue(name)}`).join(';');
   });
   const box = svg.viewBox.baseVal;
   copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
