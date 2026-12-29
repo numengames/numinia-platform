@@ -4,11 +4,12 @@
  * numinia.com's binding calls it. One describe per rule or per door.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CommunityCardAnswer, CommunityCardsAnswer } from '../src/db/community-cards';
 import {
   COMMUNITY_CARD_PROBLEMS,
   COMMUNITY_PLACES,
+  joinedDay,
   readCardCommunityId,
   readCardKind,
   readCardLinks,
@@ -225,6 +226,7 @@ describe('the rules of a community card', () => {
       base: 'base must be { published }, as the register has it',
       upload: 'a logo must be a PNG, JPEG or WebP picture of at most 200 KB, sent as base64',
       noLogo: 'this community has no such logo',
+      notYours: 'not a member: that account is not the organization of this community',
     });
   });
 });
@@ -255,6 +257,9 @@ describe('migration 0028: one card per community, the house alone writes it', ()
       { name: 'does_es', type: 'TEXT', notnull: 0, pk: 0 },
       { name: 'does_en', type: 'TEXT', notnull: 0, pk: 0 },
       { name: 'logo', type: 'TEXT', notnull: 0, pk: 0 },
+      { name: 'account_id', type: 'TEXT', notnull: 0, pk: 0 },
+      // Migration 0041: the day it joined, written once.
+      { name: 'created_at', type: 'TEXT', notnull: 0, pk: 0 },
     ]);
     expect(
       sqlite.prepare("SELECT strict FROM pragma_table_list WHERE name = 'community_cards'").get()?.[
@@ -331,9 +336,104 @@ describe('migration 0028: one card per community, the house alone writes it', ()
   });
 });
 
+async function own(desk: AccountDesk, id: string): Promise<void> {
+  expect((await desk.appointStandIn(HOUSE, true, id, HOUSE, 'Club')).ok).toBe(true);
+}
+
+describe('the account desk: one prepared card', () => {
+  it('checks the exact owner at read time, even after handover and closure', async () => {
+    const { desk, sqlite } = scene();
+    const owner = wallet('ac');
+    const other = wallet('ad');
+    const draft = sent({ communityId: 'club', name: 'Private', published: false });
+    const saved = await desk.putCommunityCard(HOUSE, true, draft);
+    expect(saved.ok).toBe(true);
+    const read = () => desk.preparedCommunityCard(owner, 'club');
+    const denied = await read();
+    expect(denied).toEqual({ ok: false, problems: ['not-found'] });
+    await own(desk, 'elsewhere');
+    expect(await desk.preparedCommunityCard(HOUSE, 'club')).toEqual(denied);
+    expect(await desk.preparedCommunityCard(HOUSE, 'elsewhere')).toEqual(denied);
+    expect(await desk.preparedCommunityCard('bad', 'club')).toEqual(denied);
+    expect(await desk.preparedCommunityCard(owner, ['club'])).toEqual(denied);
+    expect((await desk.appointStandIn(HOUSE, true, 'club', other, 'Club')).ok).toBe(true);
+    expect(await desk.preparedCommunityCard(other, 'club')).toEqual(saved);
+    const invitation = await desk.inviteOwner(HOUSE, true, 'club', 'Club');
+    if (!invitation.ok) throw new Error(invitation.problems.join());
+    expect(await read()).toEqual(denied);
+    const accepted = await desk.acceptInvitation(owner, invitation.token);
+    if (!accepted.ok) throw new Error(accepted.problems.join());
+    expect(await desk.preparedCommunityCard(other, 'club')).toEqual(denied);
+    for (const role of ['member', 'admin'] as const) {
+      expect((await desk.setMember(owner, accepted.accountId, other, role)).ok).toBe(true);
+      expect(await desk.preparedCommunityCard(other, 'club')).toEqual(denied);
+    }
+    expect(await read()).toEqual(saved);
+    expect((await desk.closeCommunity(owner, 'club', false)).ok).toBe(true);
+    expect(await read()).toEqual(denied);
+    expect((await desk.restoreCommunity(owner, 'club', false)).ok).toBe(true);
+    expect(await read()).toEqual(saved);
+    expect((await desk.putCommunityCard(HOUSE, true, { ...draft, published: true })).ok).toBe(true);
+    expect(await read()).toEqual(denied);
+    expect((await desk.closeCommunity(owner, 'club', false)).ok).toBe(true);
+    expect(await desk.communityCards(false)).toEqual({ ok: true, cards: [] });
+    expect(sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  });
+});
+
 describe('the account desk: saving a community card', () => {
+  it('refuses publication before acceptance and leaves the private card untouched', async () => {
+    const { desk } = scene();
+    const draft = sent({ communityId: 'club', published: false });
+    const publish = () => desk.putCommunityCard(HOUSE, true, { ...draft, published: true });
+    expect(await publish()).toEqual({ ok: false, problems: ['owner'] });
+    const saved = cardOf(await desk.putCommunityCard(HOUSE, true, draft));
+    const invite = await desk.inviteOwner(HOUSE, true, 'club', 'Club');
+    if (!invite.ok) throw new Error(invite.problems.join());
+    expect(await publish()).toEqual({ ok: false, problems: ['owner'] });
+    expect(cardsOf(await desk.communityCards(true))).toEqual([saved]);
+    expect(cardsOf(await desk.communityCards(false))).toEqual([]);
+
+    const owner = wallet('ac');
+    expect((await desk.acceptInvitation(owner, invite.token)).ok).toBe(true);
+    expect(cardOf(await publish()).published).toBe(true);
+    const encounter = {
+      communityId: 'club',
+      title: 'Test',
+      start: '2031-02-01',
+      mode: 'online',
+      where: 'Lab',
+    };
+    expect(await desk.createRitual(owner, encounter, false)).toMatchObject({
+      ok: true,
+      ritual: { communityId: 'club' },
+    });
+  });
+
+  it('keeps a card published before without an owner, and once retired asks for one', async () => {
+    const { desk, sqlite } = scene();
+    sqlite.exec(
+      `INSERT INTO community_cards (community_id, name, kind_es, kind_en, summary_es, summary_en,
+         places, links, published, edited_by, edited_at)
+       VALUES ('club', 'Old', 'k', 'k', 's', 's', '["madrid"]', '[]', 1, '${HOUSE}',
+               '2026-12-01T09:30:00.000Z')`,
+    );
+    const save = (over: Record<string, unknown>) =>
+      desk.putCommunityCard(HOUSE, true, sent({ communityId: 'club', ...over }));
+    expect(cardOf(await save({ name: 'New', published: true }))).toMatchObject({
+      name: 'New',
+      published: true,
+    });
+    expect(cardsOf(await desk.communityCards(false)).map((card) => card.name)).toEqual(['New']);
+    expect(cardOf(await save({ published: false })).published).toBe(false);
+    expect(await save({ published: true })).toEqual({ ok: false, problems: ['owner'] });
+    await own(desk, 'club');
+    expect(cardOf(await save({ published: true })).published).toBe(true);
+  });
+
   it('saves a card for the house alone, and answers it with the wallet and the instant', async () => {
     const { desk, sqlite } = scene();
+    await own(desk, String(sent()['communityId']));
     const card = cardOf(await desk.putCommunityCard(HOUSE, true, sent({ name: ' Numen Games ' })));
     expect(card).toMatchObject({
       communityId: 'numen-games',
@@ -367,7 +467,8 @@ describe('the account desk: saving a community card', () => {
 
   it('replaces the card whole when saved again, whoever of the house saves it', async () => {
     const { desk, sqlite } = scene();
-    await desk.putCommunityCard(HOUSE, true, sent());
+    await own(desk, String(sent()['communityId']));
+    expect((await desk.putCommunityCard(HOUSE, true, sent())).ok).toBe(true);
     const second = cardOf(
       await desk.putCommunityCard(
         wallet('98'),
@@ -428,7 +529,9 @@ describe('the account desk: the community cards', () => {
   it('lists every card, by id, to the house', async () => {
     const { desk } = scene();
     await desk.putCommunityCard(HOUSE, true, sent({ communityId: 'zeta', published: false }));
+    await own(desk, 'alpha');
     await desk.putCommunityCard(HOUSE, true, sent({ communityId: 'alpha' }));
+    await own(desk, 'mid');
     await desk.putCommunityCard(HOUSE, true, sent({ communityId: 'mid' }));
     expect(
       cardsOf(await desk.communityCards(true)).map((c) => [c.communityId, c.published]),
@@ -442,6 +545,7 @@ describe('the account desk: the community cards', () => {
   it('lists only the published ones to anyone else — anything but true is anyone else', async () => {
     const { desk } = scene();
     await desk.putCommunityCard(HOUSE, true, sent({ communityId: 'zeta', published: false }));
+    await own(desk, 'alpha');
     await desk.putCommunityCard(HOUSE, true, sent({ communityId: 'alpha' }));
     for (const house of [undefined, false, 'true', 1, null]) {
       expect(
@@ -470,5 +574,58 @@ describe('the account desk: the community cards', () => {
     put('["madrid"]', '[]');
     sqlite.exec('UPDATE community_cards SET published = 1');
     expect(cardsOf(await desk.communityCards())).toHaveLength(1);
+  });
+});
+
+describe('the day a community joined (D-142, migration 0041)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('is the UTC day of an instant, and a 29 February joins on 1 March', () => {
+    expect(joinedDay('2026-12-21T23:59:59.999Z')).toBe('2026-12-21');
+    expect(joinedDay('2028-02-29T10:00:00.000Z')).toBe('2028-03-01');
+    expect(joinedDay('2027-02-28T10:00:00.000Z')).toBe('2027-02-28');
+  });
+
+  it('is written when the card is first saved, and a later save never moves it', async () => {
+    const { desk, sqlite } = scene();
+    await own(desk, String(sent()['communityId']));
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-03-10T08:00:00.000Z'));
+    const first = cardOf(await desk.putCommunityCard(HOUSE, true, sent()));
+    expect(first.joined).toBe('2026-03-10');
+    vi.setSystemTime(new Date('2027-01-05T08:00:00.000Z'));
+    const second = cardOf(await desk.putCommunityCard(HOUSE, true, sent({ name: 'Numen' })));
+    expect(second.joined).toBe('2026-03-10');
+    expect(second.editedAt).toBe('2027-01-05T08:00:00.000Z');
+    expect(sqlite.prepare('SELECT created_at FROM community_cards').get()?.['created_at']).toBe(
+      '2026-03-10T08:00:00.000Z',
+    );
+    expect(cardsOf(await desk.communityCards(true)).map(({ joined }) => joined)).toEqual([
+      '2026-03-10',
+    ]);
+  });
+
+  it('falls back on the day of the last save for a card written without it', async () => {
+    const { desk, sqlite } = scene();
+    sqlite.exec(
+      `INSERT INTO community_cards (community_id, name, kind_es, kind_en, summary_es, summary_en,
+         places, links, published, edited_by, edited_at)
+       VALUES ('a', 'A', 'k', 'k', 's', 's', '["madrid"]', '[]', 1, '${HOUSE}', '2026-12-01T09:30:00.000Z')`,
+    );
+    expect(cardsOf(await desk.communityCards(true))[0]?.joined).toBe('2026-12-01');
+  });
+
+  it('refuses at the database a day that is not an instant', () => {
+    const { sqlite } = scene();
+    expect(() =>
+      sqlite.exec(
+        `INSERT INTO community_cards (community_id, name, kind_es, kind_en, summary_es, summary_en,
+           places, links, published, edited_by, edited_at, created_at)
+         VALUES ('a', 'A', 'k', 'k', 's', 's', '["madrid"]', '[]', 1, '${HOUSE}',
+                 '2026-12-01T09:30:00.000Z', '2026-12-01')`,
+      ),
+    ).toThrow(/CHECK/);
   });
 });

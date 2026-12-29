@@ -150,6 +150,10 @@ export async function saveFace(fetcher: Fetcher, save: FaceSave): Promise<Saved>
   }
 }
 
+/** Which message a problem of `saveFace` gets: nobody runs the community, it failed, or the server said no. */
+export const refusalOf = (problem: string): 'owner' | 'failed' | 'refused' =>
+  problem === 'owner' || problem === 'failed' ? problem : 'refused';
+
 /** A picture as the browser hands it: what an `<input type="file">` gives. */
 export interface Picture {
   readonly type: string;

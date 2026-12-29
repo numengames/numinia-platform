@@ -5,6 +5,8 @@
  * - `createRitual`: the house, or an administrator of the community's
  *   organization, publishes an encounter of that community. Logged in the
  *   organization's «Qué ha pasado» (`ritual-created`).
+ * - `editRitual`: the same permission to change the title and schedule of
+ *   an open encounter in place, recorded as a settings change.
  * - `cancelRitual`: the same people cancel it; the row stays with
  *   `cancelled_at`, logged (`ritual-cancelled`). Cancelling twice is refused.
  * - `ritualsOf`: public — the published, not cancelled encounters of the
@@ -197,6 +199,66 @@ export async function createRitual(
   const row = await db.prepare(SELECT_ONE).bind(id).first<Row>();
   if (row === null) throw new Error('till database: an encounter just published is not there');
   return { ok: true, ritual: ritualOf(row) };
+}
+
+const EDIT = `
+  UPDATE rituals SET title = ?1, starts = ?2, ends = ?3, all_day = ?4
+   WHERE id = ?5 AND community_id = ?6 AND cancelled_at IS NULL
+     AND (SELECT revision FROM team_profiles WHERE account_id = ?7) = ?8`;
+
+/** Read the permission revision before the row: a later cancellation or
+ * role change invalidates both the edit and its log in the same batch. */
+export async function editRitual(
+  db: TillDatabase,
+  sentWallet: unknown,
+  sentHouse: unknown,
+  sentEdit: unknown,
+  now: Date,
+): Promise<RitualAnswer> {
+  const wallet = readWallet(sentWallet);
+  const house = readHouse(sentHouse);
+  const edit = (typeof sentEdit === 'object' && sentEdit !== null ? sentEdit : {}) as Record<
+    string,
+    unknown
+  >;
+  const id = readTillRitualId(edit.ritualId);
+  const community = readCommunityId(edit.communityId);
+  const title = readTitle(edit.title);
+  const when = readWhen(edit.start, edit.end);
+  if (wallet === undefined) return refuse(PROBLEMS.wallet);
+  if (house === undefined) return refuse(ORG_PROBLEMS.house);
+  if (!id) return refuse(RITUAL_PROBLEMS.ritualId);
+  if (!community) return refuse(COMMUNITY_PROBLEMS.community);
+  if (!title) return refuse(RITUAL_PROBLEMS.title);
+  if (!when || typeof edit.end !== 'string') return refuse(RITUAL_PROBLEMS.when);
+  if (Object.keys(edit).length !== 5) return refuse('unexpected encounter fields');
+
+  const runner = await runnerFor(db, wallet, house, community);
+  if (!runner.ok) return runner;
+  const { org, acting } = runner;
+  const row = await db.prepare(SELECT_ONE).bind(id).first<Row>();
+  if (!row || text(row, 'community_id') !== community) return refuse(RITUAL_PROBLEMS.noSuchRitual);
+  const ritual = ritualOf(row);
+  if (ritual.cancelledAt !== null) return refuse(RITUAL_PROBLEMS.cancelled);
+  const { start, end, allDay } = when;
+  if (ritual.title === title && ritual.start === start && ritual.end === end) {
+    return { ok: true, ritual };
+  }
+  const written = await commit(db, org, [
+    db.prepare(EDIT).bind(title, start, end, allDay, id, community, org.accountId, org.revision),
+    logLine(
+      db,
+      org.accountId,
+      now,
+      acting,
+      'settings-changed',
+      id,
+      { ritual: 'edited', title, start, end },
+      org.revision,
+    ),
+  ]);
+  if (!written) return refuse(PROBLEMS.meanwhile);
+  return { ok: true, ritual: { ...ritual, title, ...when } };
 }
 
 /** `AccountDesk.cancelRitual`: the house or an administrator cancels an encounter; once. */

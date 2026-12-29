@@ -353,6 +353,7 @@ creating a world is `MIS-179`/`MIS-185`.
 | `src/meter.ts`                               | `Meter`, `NoMeter`, `FakeMeter` and the fixture reader                                                                                     |
 | `src/db/repository.ts`                       | D1 for the close: one read batch, one write batch; the whole-version reader the desk uses                                                  |
 | `src/db/desk.ts`                             | D1 for the desk: one read batch per call, one guarded insert to schedule                                                                   |
+| `src/entry.ts`                               | The declared entry: only the handlers and RPC classes workerd accepts                                                                      |
 | `src/worker.ts`                              | `fetch` (health), `scheduled` (the close, the minute's poll), `OracleDesk`, `AccountDesk`, `DnsDesk`, `FleetDesk`                          |
 | `src/lib/accounts.ts`                        | what numinia.com sends the account desk, read; the top-up prices; spend buckets                                                            |
 | `src/lib/stripe.ts`                          | the few Stripe calls the till makes, over `fetch`                                                                                          |

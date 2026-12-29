@@ -112,6 +112,60 @@ test('an Oracle is put in charge after the card, and the tab never keeps who', a
   expect(text).not.toContain('Ada');
 });
 
+/** The card of a community nobody runs yet, open to edit; once an Oracle is put in charge, its standing says so. */
+async function openUnrun(page: Page, stand: Awaited<ReturnType<typeof stage>>): Promise<void> {
+  const entry = {
+    id: 'quiet-lodge',
+    name: 'The Quiet Lodge',
+    kind: { es: 'Logia', en: 'Lodge' },
+    places: ['madrid'],
+    summary: { es: 'Una logia.', en: 'A lodge.' },
+    links: [],
+    published: false,
+    founder: false,
+    image: null,
+  };
+  await page.route('**/api/admin/community-cards', (route) =>
+    route.fulfill({ json: { places: [{ id: 'madrid', label: 'Madrid' }], communities: [entry] } }),
+  );
+  await page.route('**/api/community-request?*', (route) => {
+    const run = stand.calls.some((call) => call.what === 'POST community-stand-in');
+    const standing = { member: false, hasOwner: run, ...(run ? { heldByStandIn: true } : {}) };
+    return route.fulfill({ json: { ok: true, requests: [], standing } });
+  });
+  await page.goto('/lap/admin/communities/#editar-quiet-lodge');
+  // The choice shows once the standing and the Oracles are read.
+  await expect(page.locator('[data-hc-owner]')).toBeVisible();
+  await page.locator('input[name="owner"][value="oracle"]').check();
+  await page.locator('[data-hc-form] input[name="published"]').check();
+}
+
+test('a card published with an Oracle chosen puts the Oracle in charge first', async ({ page }) => {
+  const stand = await stage(page);
+  await openUnrun(page, stand);
+  await page.locator('[data-hc-submit]').click();
+  await expect(page.locator('[data-hc-dialog]')).toBeHidden();
+  expect(stand.calls.map((call) => call.what)).toEqual([
+    'POST community-stand-in',
+    'POST community-card',
+  ]);
+  expect(stand.calls[0]?.body).toMatchObject({ community: 'quiet-lodge', wallet: HOUSE });
+  expect(stand.calls[1]?.body).toMatchObject({ id: 'quiet-lodge', published: true });
+});
+
+test('a card refused after the Oracle is in charge does not appoint them twice', async ({
+  page,
+}) => {
+  const stand = await stage(page, 400);
+  await openUnrun(page, stand);
+  await page.locator('[data-hc-submit]').click();
+  await expect(page.locator('[data-hc-held]')).toBeVisible();
+  await page.locator('[data-hc-submit]').click();
+  await expect
+    .poll(() => stand.calls.map((call) => call.what))
+    .toEqual(['POST community-stand-in', 'POST community-card', 'POST community-card']);
+});
+
 test('a refused card withdraws the invitation made for it', async ({ page }) => {
   const stand = await stage(page, 400);
   await nameIt(page);

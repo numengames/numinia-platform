@@ -250,6 +250,21 @@ export async function settings(
   };
 }
 
+/**
+ * `AccountDesk.piecesOff`: only which sections an organization turned off, for
+ * anybody: a public community's menu leaves them out for visitors too. No
+ * wallet, nothing else of the settings, and nothing written. numinia.com asks
+ * only for the accounts of its public communities.
+ */
+export async function piecesOff(
+  db: TillDatabase,
+  sentAccount: unknown,
+): Promise<{ readonly ok: true; readonly off: readonly SwitchablePiece[] } | Refusal> {
+  const accountId = readAccountId(sentAccount);
+  if (accountId === undefined) return refuse(PROBLEMS.accountId);
+  return { ok: true, off: (await settingsRow(db, accountId)).off };
+}
+
 /** `AccountDesk.changeSettings`: whoever may manage the organization turns pieces on or off and picks the words. */
 export async function changeSettings(
   db: TillDatabase,

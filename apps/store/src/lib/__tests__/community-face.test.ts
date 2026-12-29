@@ -471,6 +471,7 @@ describe('POST /api/community-face', () => {
       [['this wallet is not a member of that organization'], 403],
       [['this needs manage-organization'], 403],
       [['only the house'], 403],
+      [['owner'], 409],
       [['something else'], 400],
       [[], 400],
     ] as const) {

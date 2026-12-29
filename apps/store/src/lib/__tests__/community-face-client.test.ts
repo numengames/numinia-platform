@@ -12,6 +12,7 @@ import {
   loadFace,
   readFace,
   refreshCards,
+  refusalOf,
   saveFace,
   uploadLogo,
   type FaceView,
@@ -143,6 +144,16 @@ describe('saving', () => {
         throw new Error('offline');
       }, faceSave(FACE)),
     ).toEqual({ ok: false, problem: 'failed' });
+  });
+
+  it('says apart that nobody runs the community yet', async () => {
+    const saved = await saveFace(reply({ ok: false, problem: 'owner' }, 409), faceSave(FACE));
+    expect(saved).toEqual({ ok: false, problem: 'owner' });
+    expect(['owner', 'failed', 'body too large'].map(refusalOf)).toEqual([
+      'owner',
+      'failed',
+      'refused',
+    ]);
   });
 });
 

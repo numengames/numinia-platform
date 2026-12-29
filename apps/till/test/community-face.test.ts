@@ -13,6 +13,7 @@ import {
   readLogoKey,
   readLogoUpload,
 } from '../src/lib/community-cards';
+import { communityAccountId } from '../src/lib/community-teams';
 import { ORG_PROBLEMS } from '../src/lib/organizations';
 import { AccountDesk } from '../src/worker';
 import { migratedTill } from './sqlite-d1';
@@ -52,13 +53,16 @@ function scene() {
 }
 type Scene = ReturnType<typeof scene>;
 
-/** A community's team: PABLO owns it, MARIA is a plain member. */
+/** A community's own account (the one the till derives): PABLO owns it, MARIA is a plain member. */
 async function team(s: Scene): Promise<string> {
-  const made = await s.desk.createTeam(PABLO, 'Arcasiles');
-  if (!made.ok) throw new Error(made.problems.join());
-  const added = await s.desk.setMember(PABLO, made.account.id, MARIA, 'member');
+  const invited = await s.desk.inviteOwner(HOUSE, true, 'arcasiles', 'Arcasiles', 'a@example.test');
+  if (!invited.ok) throw new Error(invited.problems.join());
+  const accepted = await s.desk.acceptInvitation(PABLO, invited.token);
+  if (!accepted.ok) throw new Error(accepted.problems.join());
+  const id = await communityAccountId('arcasiles');
+  const added = await s.desk.setMember(PABLO, id, MARIA, 'member');
   if (!added.ok) throw new Error(added.problems.join());
-  return made.account.id;
+  return id;
 }
 
 const cardOf = (answer: Awaited<ReturnType<AccountDesk['editCommunityFace']>>) => {
@@ -275,6 +279,43 @@ describe('migration 0030: the face columns and the logos', () => {
 });
 
 describe('the account desk: whoever runs a community writes its face', () => {
+  it('refuses a first public face without a community owner, and writes nothing', async () => {
+    const s = scene();
+    const nobody = 'acc_t_' + '0'.repeat(32);
+    const put = await s.desk.putCommunityLogo(
+      HOUSE,
+      true,
+      nobody,
+      'arcasiles',
+      'image/png',
+      b64(PNG),
+    );
+    expect(put.ok).toBe(true);
+    const save = () => s.desk.editCommunityFace(HOUSE, true, nobody, face());
+    expect(await save()).toEqual({ ok: false, problems: ['owner'] });
+    expect(rows(s, 'community_cards')).toHaveLength(0);
+    expect(rows(s, 'community_logos')).toHaveLength(1);
+
+    await team(s);
+    expect(cardOf(await save()).published).toBe(true);
+    expect(await s.desk.communityCards()).toMatchObject({ ok: true, cards: [{ published: true }] });
+    expect(rows(s, 'community_logos')).toHaveLength(0);
+  });
+
+  it('writes the face of a card already there without an owner, published or not', async () => {
+    for (const published of [0, 1]) {
+      const s = scene();
+      s.sqlite.exec(
+        `INSERT INTO community_cards (community_id, name, kind_es, kind_en, summary_es, summary_en,
+           places, links, published, edited_by, edited_at)
+         VALUES ('arcasiles', 'Old', 'k', 'k', 's', 's', '["madrid"]', '[]', ${published},
+                 '${HOUSE}', '2026-12-01T09:30:00.000Z')`,
+      );
+      const saved = await s.desk.editCommunityFace(HOUSE, true, 'acc_t_' + '0'.repeat(32), face());
+      expect(cardOf(saved)).toMatchObject({ name: 'Arcasiles', published: published === 1 });
+    }
+  });
+
   it('lets the owner write it, starting a first card from the base the store sends', async () => {
     const s = scene();
     const id = await team(s);
@@ -349,7 +390,7 @@ describe('the account desk: whoever runs a community writes its face', () => {
         HOUSE,
         true,
         'acc_t_' + '0'.repeat(32),
-        face({ communityId: 'b' }),
+        face({ communityId: 'b', base: { published: false } }),
       ),
     ).toMatchObject({ ok: true, card: { communityId: 'b' } });
     expect(

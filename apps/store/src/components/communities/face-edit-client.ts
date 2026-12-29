@@ -18,6 +18,7 @@ import { changed, problemsOf, saveOf, type FaceProblems } from '../../lib/commun
 import {
   loadFace,
   refreshCards,
+  refusalOf,
   saveFace,
   uploadLogo,
   type FaceView,
@@ -262,8 +263,9 @@ async function commit(editing: Editing, opener: HTMLElement, locale: string): Pr
   editing.status.dataset['faceStatus'] = 'saving';
   const saved = await saveFace(fetch, saveOf(face, form.draft()));
   if (!saved.ok) {
-    editing.status.textContent = saved.problem === 'failed' ? words.failed : words.refused;
-    editing.status.dataset['faceStatus'] = saved.problem === 'failed' ? 'failed' : 'refused';
+    const why = refusalOf(saved.problem);
+    editing.status.textContent = why === 'owner' ? words.needsOwner : words[why];
+    editing.status.dataset['faceStatus'] = why;
     return false;
   }
   // The next load of any page reads the new card, not the minute-old list.

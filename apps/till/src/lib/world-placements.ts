@@ -19,6 +19,8 @@ export const PLACEMENT_PROBLEMS = {
   account: 'accountId must be an organization id',
   noAccount: 'no such organization',
   notMember: 'only the organization’s members and the house see its worlds',
+  private: 'private must be true or false',
+  unplaced: 'the world belongs to no organization, so it cannot be private',
 } as const;
 
 /** A world id as the fleet writes it, or undefined. */
