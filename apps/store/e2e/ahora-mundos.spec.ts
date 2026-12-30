@@ -25,14 +25,13 @@ test.describe('Ahora, the front page', () => {
       await expect(page.locator('#bazaar')).toHaveCount(0);
       // Which communities have life ahead depends on the date (a ritual that
       // ended is held): at least one, at most three, each a door to its community.
-      const alive = page.locator('#alive .tarjeta');
+      const alive = page.locator('#alive [data-com-carta]');
       const found = await alive.count();
       expect(found).toBeGreaterThanOrEqual(1);
       expect(found).toBeLessThanOrEqual(3);
-      for (const href of await alive.evaluateAll((cards) =>
-        cards.map((card) => card.getAttribute('href') ?? ''),
-      )) {
-        expect(href).toMatch(/\/communities\/[^/]+\/$/);
+      for (const card of await alive.all()) {
+        expect(await card.getAttribute('data-com-href')).toMatch(/\/communities\/[^/]+\/$/);
+        await expect(card.locator('.bj-anverso [data-cat-abrir]').first()).toBeVisible();
       }
       await expect(page.locator('section.final')).toBeVisible();
       await expect(page.locator('h1')).toHaveCount(1);
