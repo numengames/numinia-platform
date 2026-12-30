@@ -40,8 +40,11 @@ const BUDGETS: readonly Budget[] = [
   // 34→39 on 2026-12-29 (the common pieces): the wait bar of the screen change, the phone sheet's
   // keyboard and the Listen door ride on every chromed page, with ~24KB of shared styles and
   // ~6KB of the reader's, before compression; measured 39KB of script and 683KB in all.
-  { path: '/', totalKB: 720, jsKB: 39, imgKB: 450 },
-  { path: '/es/', totalKB: 720, jsKB: 39, imgKB: 450 },
+  // 39→40 on 2026-12-30 (communities inside): a visitor's menu asks which sections a community has
+  // off, and the one read of the balance is shared with the panel and dropped on sign-out;
+  // under 1KB on every chromed page, measured 40KB.
+  { path: '/', totalKB: 720, jsKB: 40, imgKB: 450 },
+  { path: '/es/', totalKB: 720, jsKB: 40, imgKB: 450 },
   // The Bazaar (v0.83.0) — the one door to the goods; the Archive's index
   // and the Gallery (zero-JS pages, 620/450KB) went out with it. It is the
   // Finder's island rethought: React and the island (~211KB, the 3D viewer
@@ -54,7 +57,8 @@ const BUDGETS: readonly Budget[] = [
   // measured 261KB.
   // 275→276 on 2026-12-09 (the search dialog's click door, see «/» above); measured 276KB.
   // Raised on 2026-12-29 (the common pieces, see «/» above): measured 278KB of script.
-  { path: '/bazaar/', totalKB: 940, jsKB: 278, imgKB: 380 },
+  // +1KB of script on 2026-12-30 (communities inside, see «/» above): measured 279KB.
+  { path: '/bazaar/', totalKB: 940, jsKB: 279, imgKB: 380 },
   // «Cómo funciona» took the old /city/ line (v0.83.0): text, six templates
   // and one lazy illustration of the city's story. 0→25 KB of external JS
   // on 2026-11-08 (MIS-269, see «/» above); measured 19 KB.
@@ -62,7 +66,8 @@ const BUDGETS: readonly Budget[] = [
   // 27→28 on 2026-12-09 (the search dialog's click door, see «/» above); measured 28KB.
   // 28→29 on 2026-12-29 (the shared list bar, see «/» above); measured 29KB.
   // Raised on 2026-12-29 (the common pieces, see «/» above): measured 32KB of script.
-  { path: '/how-it-works/', totalKB: 420, jsKB: 32, imgKB: 160 },
+  // +1KB of script on 2026-12-30 (communities inside, see «/» above): measured 33KB.
+  { path: '/how-it-works/', totalKB: 420, jsKB: 33, imgKB: 160 },
   // 260→270 on 2026-10-17 (v0.126.0, «Seguir»): the chrome's inline scripts
   // (counters, the bell's dot, follows) ride on every page; /lap/ measured 261KB.
   // 270→275 on 2026-12-09 (the opening screen): its head script (~2.4KB), its
@@ -84,7 +89,8 @@ const BUDGETS: readonly Budget[] = [
   // Total 295→305 with it (the strip, the menu and the search dialog ride on every page too); measured 304KB.
   // JS 40→42 on 2026-12-29 (one tooltip for the menu, the strip and the list bar): measured 41KB.
   // Raised on 2026-12-29 (the common pieces, see «/» above): measured 44KB of script and 336KB in all.
-  { path: '/lap/', totalKB: 337, jsKB: 44, imgKB: 10 },
+  // +1KB of script on 2026-12-30 (communities inside, see «/» above): measured 45KB.
+  { path: '/lap/', totalKB: 337, jsKB: 45, imgKB: 10 },
   // The book plane pays for its paper: four self-hosted Alegreya faces +
   // Geist + the grain put the cover at ~706KB (measured 2026-08-18), all
   // immutable-cached statics — while the reader itself stays at ~6KB JS.
@@ -112,7 +118,8 @@ const BUDGETS: readonly Budget[] = [
   // kinds and its rules ride on every chromed page; measured 302KB.
   // Raised 302→303 on 2026-12-29 (the shared list bar, see «/» above); measured 303KB.
   // Raised on 2026-12-29 (the common pieces, see «/» above): measured 33KB of script and 324KB in all.
-  { path: '/lap/portals/', totalKB: 325, jsKB: 33, imgKB: 10 },
+  // +1KB of script on 2026-12-30 (communities inside, see «/» above): measured 34KB.
+  { path: '/lap/portals/', totalKB: 325, jsKB: 34, imgKB: 10 },
   // Raised 280→300 (2026-08-18, MIS-085 D): the v0.6.0 rules engine ships
   // with the island — enabling matrix, position mechanics (id-only facts,
   // ~4KB) and the gear control. Feature weight with a name, not creep.
@@ -197,7 +204,7 @@ test.describe('on a density-2 screen', () => {
   test.use({ deviceScaleFactor: 2 });
   test('weight budget: /bazaar/ with the 480px cards', async ({ page }) => {
     const weight = await weigh(page, '/bazaar/');
-    expect(weight.js, `/bazaar/ ships ${weight.js}KB of JS`).toBeLessThanOrEqual(278);
+    expect(weight.js, `/bazaar/ ships ${weight.js}KB of JS`).toBeLessThanOrEqual(279);
     expect(weight.img, `/bazaar/ ships ${weight.img}KB of images`).toBeLessThanOrEqual(640);
     expect(weight.total, `/bazaar/ weighs ${weight.total}KB`).toBeLessThanOrEqual(1180);
   });
