@@ -28,7 +28,12 @@ async function scene(trashMs?: number): Promise<{ desk: AccountDesk; account: st
   );
   const opened = await desk.ensureCommunityTeam(HOUSE, true, 'vic', 'Vic');
   if (!opened.ok) throw new Error('team');
-  await desk.setMember(HOUSE, opened.account.id, OWNER, 'admin', true);
+  const invite = await desk.inviteOwner(HOUSE, true, 'vic', 'Vic');
+  if (!invite.ok) throw new Error('invitation');
+  expect(await desk.acceptInvitation(OWNER, invite.token)).toMatchObject({
+    ok: true,
+    accountId: opened.account.id,
+  });
   await desk.setMember(HOUSE, opened.account.id, MEMBER, 'member', true);
   return { desk, account: opened.account.id };
 }

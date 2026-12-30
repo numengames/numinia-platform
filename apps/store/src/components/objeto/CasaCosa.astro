@@ -1,0 +1,37 @@
+---
+/**
+ * The page of one thing of a home: the shared object page. `thing` comes from cosa-page.ts;
+ * without it, only that it is not available is said.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { OBJETO_UI } from '../../i18n/objeto';
+import { localeHref } from '../../lib/app-nav';
+import type { Community } from '../../lib/communities';
+import Vacio from '../piezas/Vacio.astro';
+import type { HouseThing } from './casa-cosas';
+import ObjetoFicha from './ObjetoFicha.astro';
+import '../../styles/piezas.css';
+
+interface Props {
+  locale: SupportedLocale;
+  community: Community;
+  thing: HouseThing | undefined;
+}
+const { locale, community, thing } = Astro.props;
+const t = OBJETO_UI[locale];
+const home = localeHref(locale, `/communities/${community.id}/`);
+---
+
+<BaseLayout locale={locale} title={`${thing?.name ?? t.gone} — Numinia`} description={t.gone}>
+  {thing ? (
+    <ObjetoFicha locale={locale} name={thing.name} phrase={`${thing.kind} · ${t.member}`} icon={thing.icon} image={thing.image} access="private" facts={thing.facts}>
+      <a slot="actions" class="btn btn-primario" href={thing.full} data-metric="objeto-full">{t.full}</a>
+      <p slot="after"><a class="btn btn-fantasma" href={`${home}bazar/`} data-metric="objeto-back">{t.back}</a></p>
+    </ObjetoFicha>
+  ) : (
+    <div class="columna">
+      <Vacio kind="unavailable" locale={locale} metric="objeto" text={t.gone} action={{ href: `${home}bazar/`, label: t.back }} />
+    </div>
+  )}
+</BaseLayout>

@@ -119,7 +119,6 @@
   color: var(--texto);
   background: transparent;
   border: 0;
-  outline: 0;
   cursor: pointer;
   appearance: none;
   text-overflow: ellipsis;
@@ -167,8 +166,8 @@
 }
 .panel-riel a {
   transition:
-    color 120ms var(--ciclo),
-    background 120ms var(--ciclo);
+    color var(--tx-micro-color, 120ms) var(--ciclo),
+    background var(--tx-micro-color, 120ms) var(--ciclo);
 }
 .panel-riel a:hover,
 .panel-riel a:focus-visible {
@@ -1041,15 +1040,15 @@
   border-radius: 50%;
   background: var(--texto-3);
   transition:
-    left 120ms var(--ciclo),
-    background 120ms var(--ciclo);
+    translate var(--tx-interruptor-mueve) var(--ciclo),
+    background var(--tx-interruptor-mueve) var(--ciclo);
 }
 .gente-interruptor[aria-checked='true'] {
   border-color: var(--turquesa);
   background: color-mix(in srgb, var(--turquesa) 35%, transparent);
 }
 .gente-interruptor[aria-checked='true']::after {
-  left: 23px;
+  translate: 20px 0;
   background: var(--texto);
 }
 .gente-interruptor:focus-visible {
@@ -1061,8 +1060,9 @@
   cursor: not-allowed;
 }
 @media (prefers-reduced-motion: reduce) {
+  .gente-interruptor,
   .gente-interruptor::after {
-    transition: none;
+    transition: background var(--tx-pantalla-quieta) linear !important;
   }
 }
 
@@ -2989,10 +2989,12 @@
 .gente-lista .gente-anadir {
   margin-bottom: var(--s4);
 }
+/* Each member is the Carta V1 (63 × 88 mm, never squeezed: ./PersonCarta.tsx), with what may be done under it. */
 .gente-rejilla {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
-  gap: var(--s4);
+  grid-template-columns: repeat(auto-fill, minmax(min(63mm, 100%), 1fr));
+  justify-items: center;
+  gap: var(--s5, 1.5rem) var(--s4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3001,13 +3003,37 @@
   display: flex;
   flex-direction: column;
   gap: var(--s2);
+  width: 63mm;
+  max-width: 100%;
   min-width: 0;
-  padding: var(--s4);
-  border: 1px solid var(--linea);
-  border-radius: var(--radio-marco);
-  background: var(--superficie);
 }
-.gente-rejilla-cabeza {
+.gente-carta {
+  min-height: 88mm;
+}
+.gente-carta .bj-dato[hidden] {
+  display: none;
+}
+.gente-carta .bj-texto .bj-clamp {
+  text-align: center;
+  white-space: pre-line;
+}
+.gente-carta-cara {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bj-paper);
+  color: var(--bj-ink);
+  font:
+    600 3rem/1 'Alegreya',
+    serif;
+}
+.gente-carta-cara img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.gente-rejilla-pie {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3032,14 +3058,6 @@
   font-size: 0.7rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-.gente-rejilla-desde {
-  display: flex;
-  justify-content: space-between;
-  margin: auto 0 0;
-  padding-top: var(--s2);
-  color: var(--texto-2);
-  font-size: 0.875rem;
 }
 .gente-rejilla .gente-detalle {
   padding-top: var(--s2);
@@ -3137,12 +3155,28 @@
 .resumen-hacer .btn {
   text-decoration: none;
 }
-/* The Summary's four figures: one row where the screen has room for it. A desktop at 1280 px
-   leaves the panel 880 px beside the strip and the menu: four columns of 200 px and their gaps
-   fit it (at 210 px they did not, by 8 px, and the fourth figure fell to a second row). */
+/* The Summary's four figures: one row where the screen has room for it. */
 [data-face='summary'] .saldo-resumen {
   grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
 }
+/* The portrait switcher already identifies the account when there is a choice. */
+@media (max-width: 767px) and (min-height: 541px) {
+  .panel:has(#org-switch) [data-subject='community'] {
+    display: none;
+  }
+}
+.panel-titulo [data-subject='community'] {
+  overflow-wrap: anywhere;
+}
+.panel-titulo [data-org-name] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* The lists of the management under the common bar: «Encuentros» and «Mundos» share «Gente»'s. */
 .encuentros.gente-lista,
 .sedes.gente-lista {

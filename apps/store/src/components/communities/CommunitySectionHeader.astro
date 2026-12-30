@@ -1,37 +1,74 @@
 ---
 /**
- * The head of a community's rooms: the shared SectionHeader dressed with the community's own menu
- * (`placeOf`: the same lines, links and order as the left menu), one phrase per section
- * (i18n/community-section-header.ts) and the community's own sphere, whose press goes to its cover.
- * No bar: the page's own list keeps its search. The page's name is the head's screen-reader h1.
+ * The head of a community's pages (third level of «Cabecera de sección V1», 2026-12-14): the shared
+ * SectionHeader (chrome/SectionHeader.astro) dressed with the community's own menu, one phrase
+ * per section and the community's own sphere.
+ *
+ *  · left: the hologram of the section (`current` is the exact `section.id` of lib/place-menu.ts:
+ *    cover, members, agents, software, hardware, keys, plans, pets, vehicles, archive, terms, …);
+ *    the figure is the registry's own (scripts/holo-secciones.ts), `visual` stays unset here.
+ *  · centre: its short phrase (i18n/community-section-header.ts).
+ *  · right: the community's real sphere (its picture, else the scene drawn from its id; a flat logo
+ *    goes black on the shared ball), a press goes to its cover.
+ *
+ * The sections are the community's real menu (`placeOf`): the same lines, links and order as the
+ * left menu. No bar: the page's own list keeps its own search. The page's own name is the head's
+ * (screen-reader) h1.
+ *
+ * Management (`community` null, `orbs` given): the panel's pages (PanelPage.astro) pass the real
+ * communities the register ties to an organization (`orbs`, `accounts`) and the head's sphere WAITS:
+ * it shows the one of the organization the visitor belongs to, once PanelFrame says which
+ * (`numinia:panel-org`), and stays hidden with no session, no organization, or one that no
+ * community of the register owns. The public lines (cover, rooms) get the community's address then.
+ * Nothing is invented.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { COMMUNITY_SECTION_HEADER_UI, isCommunitySectionId } from '../../i18n/community-section-header';
 import { localeHref } from '../../lib/app-nav';
+import type { Localized } from '../../lib/communities';
 import { placeOf } from '../../lib/place-menu';
+import type { DiscoverItem } from '../chrome/Discover.astro';
 import SectionHeader, { type HeaderSection } from '../chrome/SectionHeader.astro';
 
 interface Props {
   locale: SupportedLocale;
+  /** The community of a public page; null in management (see `orbs`). */
   community: {
     readonly id: string;
     readonly name: string;
-    readonly image?: { readonly src: string } | undefined;
-  };
+    /** Not used on the ball: see `items`. */
+    readonly logo?: string | undefined;
+    /** The community's picture; its alt is the register's own `Localized` (the sphere's ball is decorative: alt=""). */
+    readonly image?: { readonly src: string; readonly alt?: Localized | undefined } | undefined;
+  } | null;
   /** The exact `section.id` of the community's menu this page is. */
   current: string;
   /** The page's name, for the screen reader (an h1 only they read). */
   title: string;
   /** Another phrase than the section's own (at most 11 words). */
   phrase?: string | undefined;
+  /** Management: the real communities that have an organization (the sphere shows the visitor's own, once known). */
+  orbs?: readonly DiscoverItem[];
+  /** Management: `{ accountId: communityId }` as the register and the homes tie them. */
+  accounts?: Readonly<Record<string, string>>;
+  /** What the sphere proposes instead of the community itself: this section's own things. */
+  discover?: { readonly items: readonly DiscoverItem[]; readonly label: string; readonly open: string } | undefined;
 }
 
-const { locale, community, current, title, phrase } = Astro.props;
+const { locale, community, current: asked, title, phrase, orbs = [], accounts = {}, discover } = Astro.props;
+const managing = community === null;
+// A page whose own line left the menu shows as the line that took it in; its phrase stays its own.
+const FOLDED: Readonly<Record<string, string>> = {
+  summary: 'cover', agents: 'members', software: 'bazaar', hardware: 'bazaar', keys: 'bazaar',
+  plans: 'worlds', pets: 'bazaar', vehicles: 'bazaar',
+};
+const current = FOLDED[asked] ?? asked;
 const words = COMMUNITY_SECTION_HEADER_UI[locale];
-const cover = `/communities/${community.id}/`;
-// What anyone sees of the menu: the lines of whoever runs the community stay out.
-const sections: HeaderSection[] = placeOf(locale, cover)
-  .items.filter((item) => item.group === 'main' && item.runs !== true && isCommunitySectionId(item.id))
+const view = placeOf(locale, community === null ? '/panel/' : `/communities/${community.id}/`);
+// Real sections only: the lines of the community's menu, each as the left menu has it (the public
+// page: what anyone sees; management: also the lines of whoever runs it).
+const sections: HeaderSection[] = view.items
+  .filter((item) => (managing || (item.group === 'main' && item.runs !== true)) && isCommunitySectionId(item.id))
   .map((item) => ({
     id: item.id,
     name: item.label,
@@ -41,27 +78,136 @@ const sections: HeaderSection[] = placeOf(locale, cover)
 if (!sections.some((section) => section.id === current)) {
   throw new Error(`CommunitySectionHeader: «${current}» is not a section of the community's menu`);
 }
-const text = phrase ?? (isCommunitySectionId(current) ? words.phrases[current] : '');
+// Management: the public lines name no community until the page knows which (the script fills it in).
+const rels: Record<string, string> = {};
+if (managing) {
+  for (const item of view.items) {
+    if (item.rel !== undefined && item.path.startsWith('/communities/')) rels[item.id] = item.rel;
+  }
+}
+const items: DiscoverItem[] = discover
+  ? [...discover.items]
+  : community === null
+    ? [...orbs]
+    : [
+        {
+          id: community.id,
+          name: community.name,
+          href: localeHref(locale, `/communities/${community.id}/`),
+          // The sphere wraps a picture on a ball; a flat logo (often an SVG, light on dark) goes black there
+          // (CommunitySphere keeps it flat for that reason), so: its picture, else the scene drawn from its id.
+          image: community.image ? { src: community.image.src, alt: '' } : undefined,
+          seed: community.id,
+        },
+      ];
+const text = phrase ?? (isCommunitySectionId(asked) ? words.phrases[asked] : '');
 ---
 
-<SectionHeader
-  locale={locale}
-  sections={sections}
-  current={current}
-  title={title}
-  phrase={text}
-  items={[
-    {
-      id: community.id,
-      name: community.name,
-      href: localeHref(locale, cover),
-      // A flat logo goes black on the ball: its picture, else the scene drawn from its id.
-      image: community.image ? { src: community.image.src, alt: '' } : undefined,
-      seed: community.id,
-    },
-  ]}
-  orbLabel={words.orbLabel}
-  orbOpen={words.orbOpen}
-  metric={`community-${current}`}
-  uid={`com-${current}`}
-/>
+<div
+  class="com-cab"
+  data-com-head
+  data-com-manage={managing ? '' : undefined}
+  data-com-rels={managing ? JSON.stringify(rels) : undefined}
+  data-com-accounts={managing ? JSON.stringify(accounts) : undefined}
+  data-com-prefix={locale === 'en' ? '' : `/${locale}`}
+>
+  <SectionHeader
+    locale={locale}
+    sections={sections}
+    current={current}
+    title={title}
+    phrase={text}
+    items={items}
+    orbLabel={discover?.label ?? words.orbLabel}
+    orbOpen={discover?.open ?? words.orbOpen}
+    metric={`community-${current}`}
+    uid={`com-${current}`}
+    wait={managing}
+  />
+</div>
+
+<style>
+  .com-cab {
+    display: contents;
+  }
+</style>
+
+<script>
+  /**
+   * Management: the community of the organization shown (PanelFrame's `numinia:panel-org`) gives the
+   *     sphere its one item and the public lines their address; every panel line keeps `?org=`.
+   */
+  const wired = new WeakSet<Element>();
+
+  const wireManage = (box: HTMLElement): void => {
+    const head = box.querySelector<HTMLElement>('[data-section-header]');
+    if (!head) return;
+    const accounts = JSON.parse(box.dataset['comAccounts'] ?? '{}') as Record<string, string>;
+    const rels = JSON.parse(box.dataset['comRels'] ?? '{}') as Record<string, string>;
+    const prefix = box.dataset['comPrefix'] ?? '';
+    const panelRoot = `${prefix}/panel/`;
+    const dial = head.querySelector<HTMLAnchorElement>('[data-cab-sec]');
+    const links = head.querySelectorAll<HTMLAnchorElement>('[data-cab-menu] [data-cab-item]');
+    const holos = [...head.querySelectorAll<HTMLElement>('[data-cab-holo]')];
+    // Public rooms share a fallback address. Only the section id distinguishes them.
+    const originals = new Map(holos.map((holo) => [holo.dataset['cabHolo'], holo.dataset['href'] ?? '']));
+    let community: string | null = null;
+    let org: string | null = null;
+
+    const address = (id: string): string => {
+      const built = originals.get(id) ?? '';
+      const rel = rels[id];
+      if (rel !== undefined) return community === null ? built : `${prefix}/communities/${community}/${rel}`;
+      if (built.startsWith(panelRoot) && org !== null) {
+        const url = new URL(built, location.origin);
+        url.searchParams.set('org', org);
+        return url.pathname + url.search;
+      }
+      return built;
+    };
+    const rewrite = (): void => {
+      links.forEach((link) => link.setAttribute('href', address(link.dataset['cabItem'] ?? '')));
+      holos.forEach((holo) => {
+        const href = address(holo.dataset['cabHolo'] ?? '');
+        holo.dataset['href'] = href;
+        if (dial && !holo.hidden) dial.setAttribute('href', href);
+      });
+    };
+    const orb = (): void => {
+      const corner = head.querySelector<HTMLElement>('[data-cab-orb] .descubre');
+      if (community === null || !corner) return;
+      // The first answer narrows the sphere (Discover's own one-shot `discover:only`); a later one
+      // (another organization chosen in the switcher) moves it by hand.
+      document.dispatchEvent(new CustomEvent('discover:only', { detail: { ids: [community] } }));
+      const items = [...corner.querySelectorAll<HTMLElement>('[data-discover-item]')];
+      const mine = items.filter((item) => item.dataset['discoverItem'] === community);
+      items.forEach((item) => {
+        item.hidden = !mine.includes(item);
+      });
+      corner.hidden = mine.length === 0;
+    };
+
+    document.addEventListener('numinia:panel-org', (event) => {
+      org = (event as CustomEvent<string | null>).detail;
+      community = org === null ? null : (accounts[org] ?? null);
+      rewrite();
+      orb();
+    });
+    // The address may already name the organization: its panel lines keep it (the sphere still waits for the frame).
+    const asked = new URLSearchParams(location.search).get('org');
+    if (asked !== null && /^[A-Za-z0-9_-]{1,64}$/.test(asked)) {
+      org = asked;
+      rewrite();
+    }
+  };
+
+  const wire = (): void => {
+    document.querySelectorAll<HTMLElement>('[data-com-head]').forEach((box) => {
+      if (wired.has(box)) return;
+      wired.add(box);
+      if (box.hasAttribute('data-com-manage')) wireManage(box);
+    });
+  };
+  wire();
+  document.addEventListener('astro:page-load', wire);
+</script>

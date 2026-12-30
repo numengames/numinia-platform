@@ -1,0 +1,252 @@
+---
+/**
+ * «Tell it by talking»: a text box and the fields by hand,
+ * then what was gathered, to review. No model is called here: what is written
+ * stays as text in the `story` field and the agent's proposal is not open yet.
+ * Saving belongs to the page: listen for `conversacion:enviar`.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { PIEZAS_UI } from '../../i18n/piezas';
+import { SPEECH_TAGS, screenListenStrings } from '../../lib/screen-listen';
+import Icon from '../chrome/Icon.astro';
+import SpeechPlayer from '../speech/SpeechPlayer.astro';
+import Proximamente from './Proximamente.astro';
+
+export interface Field {
+  name: string;
+  label: string;
+  type?: 'text' | 'textarea' | 'date' | 'datetime-local' | 'time' | 'number' | 'url' | 'select';
+  options?: readonly { value: string; label: string }[];
+  value?: string;
+  required?: boolean;
+  maxlength?: number;
+}
+interface Props {
+  locale: SupportedLocale;
+  /** What the person is asked to tell. */
+  question: string;
+  /** The description field: the text box that dictation writes into. */
+  story: { name: string; label: string; value?: string; maxlength?: number };
+  fields: readonly Field[];
+  cancelHref: string;
+  submitLabel: string;
+  acceptLabel: string;
+  /** No balance for help: the note replaces the talk box. `href` adds balance. */
+  noBalance?: { href?: string } | undefined;
+}
+const { locale, question, story, fields, cancelHref, submitLabel, acceptLabel, noBalance } = Astro.props;
+const t = PIEZAS_UI[locale];
+const uid = `conv-${crypto.randomUUID().slice(0, 8)}`;
+const all: readonly Field[] = [
+  ...(noBalance ? [{ type: 'textarea' as const, ...story }] : []),
+  ...fields,
+];
+---
+
+<div class="conversacion" data-conversacion data-locale={locale}>
+  <form data-conv-form method="dialog">
+    {
+      noBalance ? (
+        <p class="conv-aviso" role="note">
+          {t.noBalance}{' '}
+          {noBalance.href ? (
+            <a href={noBalance.href} data-metric="talk-add-balance">{t.addBalance}</a>
+          ) : (
+            <Proximamente locale={locale} metric="talk-add-balance">{t.addBalance}</Proximamente>
+          )}
+        </p>
+      ) : (
+        <div class="conv-charla">
+          <p class="conv-pregunta" id={`${uid}-q`}>{question}</p>
+          <textarea
+            name={story.name}
+            rows="3"
+            maxlength={story.maxlength}
+            placeholder={t.speakOrType}
+            aria-label={story.label}
+            data-conv-story
+            data-label={story.label}
+            data-metric="talk-story">{story.value}</textarea>
+          <div class="conv-botones">
+            <SpeechPlayer
+              textSelector={`#${uid}-q`}
+              lang={SPEECH_TAGS[locale]}
+              htmlLang={locale}
+              title={question}
+              toggleClass="btn btn-fantasma"
+              t={screenListenStrings(locale)}
+            />
+            <Proximamente locale={locale} metric="talk-converse">
+              <Icon name="broadcast" size={20} />
+              {t.converse}
+            </Proximamente>
+          </div>
+        </div>
+      )
+    }
+    <div class="conv-campos">
+      {
+        all.map((field) => (
+          <label>
+            <span>{field.label}</span>
+            {field.type === 'select' ? (
+              <select name={field.name} required={field.required} data-label={field.label} data-conv-field data-metric="talk-field">
+                {field.options?.map((option) => (
+                  <option value={option.value} selected={option.value === field.value}>{option.label}</option>
+                ))}
+              </select>
+            ) : field.type === 'textarea' ? (
+              <textarea name={field.name} rows="4" required={field.required} maxlength={field.maxlength} data-label={field.label} data-conv-field data-metric="talk-field">{field.value}</textarea>
+            ) : (
+              <input type={field.type ?? 'text'} name={field.name} value={field.value} required={field.required} maxlength={field.maxlength} data-label={field.label} data-conv-field data-metric="talk-field" />
+            )}
+          </label>
+        ))
+      }
+    </div>
+    <div class="conv-extra"><slot /></div>
+    <div class="conv-acciones">
+      <a class="btn btn-fantasma" href={cancelHref} data-metric="talk-cancel">{t.cancel}</a>
+      <button type="submit" class="btn btn-primario" data-metric="talk-review">{submitLabel}</button>
+    </div>
+  </form>
+
+  <section class="conv-revisar" data-conv-review hidden>
+    <h2 tabindex="-1">{t.understood}</h2>
+    <dl data-conv-rows></dl>
+    <div class="conv-falta" data-conv-missing hidden>
+      <h3>{t.missing}</h3>
+      <p></p>
+      <button type="button" class="btn btn-fantasma" data-conv-answer data-metric="talk-answer">{t.answer}</button>
+    </div>
+    <div class="conv-acciones">
+      <button type="button" class="btn btn-fantasma" data-conv-back data-metric="talk-back">{t.goBack}</button>
+      <button type="button" class="btn btn-primario" data-conv-accept data-metric="talk-accept">{acceptLabel}</button>
+    </div>
+  </section>
+
+  <template data-conv-row>
+    <div class="conv-fila">
+      <dt></dt>
+      <dd></dd>
+      <div>
+        <button type="button" class="btn btn-fantasma" aria-pressed="false" data-row-ok data-metric="talk-row-ok">
+          <Icon name="check" size={16} />{t.ok}
+        </button>
+        <button type="button" class="btn btn-fantasma" data-row-fix data-metric="talk-row-fix">{t.fix}</button>
+        <button type="button" class="btn btn-fantasma" data-row-remove aria-label={t.remove} title={t.remove} data-metric="talk-row-remove">
+          <Icon name="x" size={16} />
+        </button>
+      </div>
+    </div>
+  </template>
+</div>
+
+<script>
+  import '../../scripts/conversacion-cliente';
+</script>
+
+<style is:global>
+  .conversacion {
+    width: 100%;
+    max-width: 45rem;
+    margin: 0 auto;
+    padding-bottom: var(--s7);
+  }
+  .conversacion :is(form, .conv-revisar, .conv-campos, .conv-charla) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
+  }
+  .conversacion [hidden] {
+    display: none;
+  }
+  .conv-charla {
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-marco);
+    padding: var(--s4);
+  }
+  .conv-pregunta {
+    margin: 0;
+    justify-self: start;
+    max-width: 30rem;
+    background: var(--superficie);
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-marco);
+    padding: var(--s3);
+  }
+  .conv-campos label {
+    display: grid;
+    gap: var(--s1);
+    font-weight: 500;
+  }
+  .conversacion :is(input, textarea, select) {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: var(--s2) var(--s3);
+    font: inherit;
+    color: var(--texto);
+    background: var(--superficie);
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-control);
+  }
+  .conversacion .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s2);
+    min-height: 44px;
+    min-width: 44px;
+    text-decoration: none;
+  }
+  .conv-botones,
+  .conv-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--s3);
+  }
+  .conv-extra:empty {
+    display: none;
+  }
+  .conv-revisar h2,
+  .conv-revisar h3 {
+    font-size: 1.1rem;
+    margin: 0;
+  }
+  .conv-revisar dl {
+    margin: 0;
+    border-top: 1px solid var(--linea-f);
+  }
+  .conv-fila {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2) var(--s4);
+    padding-block: var(--s3);
+    border-bottom: 1px solid var(--linea-f);
+  }
+  .conv-fila dt {
+    flex: 0 0 7rem;
+    font-weight: 600;
+  }
+  .conv-fila dd {
+    flex: 1 1 10rem;
+    min-width: 0;
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .conv-fila > div {
+    display: flex;
+    gap: var(--s2);
+  }
+  .conv-fila [aria-pressed='true'] {
+    border-color: var(--verdemar);
+    color: var(--verdemar);
+  }
+  .conv-falta p {
+    margin: var(--s2) 0;
+  }
+</style>

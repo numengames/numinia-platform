@@ -21,7 +21,7 @@ import { fill, type DeskAgent, type DeskAgents } from '../../lib/accounts';
 import { invitable, roleIdsFor, type Failure } from '../../lib/panel-agentes';
 import {
   NAME_MAX,
-  agentIdFrom,
+  freeAgentId,
   isAgentKey,
   nameProblem,
   newAgentCommand,
@@ -83,7 +83,7 @@ export function InviteDialog({
   }, []);
 
   const roles = invitable(view);
-  const id = agentIdFrom(name);
+  const id = freeAgentId(name, existing);
   const problem = nameProblem(name);
   const taken = problem === null && existing.some((agent) => agent.id === id);
   const nameError =

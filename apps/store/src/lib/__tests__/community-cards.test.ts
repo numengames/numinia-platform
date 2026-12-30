@@ -13,7 +13,7 @@ import {
   type DeskCommunityCard,
 } from '../accounts';
 import { boundAccounts } from '../accounts-source';
-import { parseCommunity, type Community } from '../communities';
+import { parseCommunity, withAnniversaries, type Community } from '../communities';
 import {
   COMMUNITY_CARD_PROBLEMS,
   answerAdminCommunityCards,
@@ -267,6 +267,28 @@ describe('a card over the register', () => {
     expect(communityFromCard(card()).visibility).toBe('public');
   });
 
+  it('carries the day a card joined, and the register keeps its own (D-142)', () => {
+    expect(communityFromCard(card({ joined: '2026-03-10' })).joined).toBe('2026-03-10');
+    expect(communityFromCard(card()).joined).toBeUndefined();
+    expect(withCard(vic({ joined: '2026-10-14' }), card({ joined: '2026-03-10' })).joined).toBe(
+      '2026-10-14',
+    );
+  });
+
+  it('ignores a joined day that is not a real day, or that is a 29 February', () => {
+    for (const joined of ['2026-13-01', '2026-02-30', '2028-02-29', '10/03/2026', '']) {
+      expect(communityFromCard(card({ joined })).joined, joined).toBeUndefined();
+    }
+  });
+
+  it('gives a community born in the till its anniversary on its own surfaces, not the city', () => {
+    const born = communityFromCard(card({ communityId: 'aaa', joined: '2026-03-10' }));
+    expect(withAnniversaries([], [born], 'own').map(({ id }) => id)).toEqual([
+      'aaa-anniversary-2027',
+    ]);
+    expect(withAnniversaries([], [born], 'city')).toEqual([]);
+  });
+
   it('merges: overridden, untouched and born, the founder first then by name', () => {
     const born = card({ communityId: 'aaa', name: 'Aaa' });
     const reset_ = reset();
@@ -287,7 +309,9 @@ describe('GET /api/community-cards', () => {
     const out = await answerCommunityCards(desk, quiet);
     expect(out.status).toBe(200);
     expect(out.headers.get('cache-control')).toBe('public, max-age=60');
-    expect(await json(out)).toEqual({ ok: true, cards: [card()] });
+    const { editedBy: _by, ...shown } = card();
+    // Never the wallet of whoever edited it.
+    expect(await json(out)).toEqual({ ok: true, cards: [shown] });
     expect(desk.communityCards).toHaveBeenCalledWith(false);
   });
 

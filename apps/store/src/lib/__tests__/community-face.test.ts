@@ -7,7 +7,13 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import deskSeed from '../../../fixtures/accounts/desk.json';
-import { DESK_METHODS, type AccountDesk, type Asker, type DeskCommunityCard } from '../accounts';
+import {
+  DESK_METHODS,
+  NOT_IMPLEMENTED,
+  type AccountDesk,
+  type Asker,
+  type DeskCommunityCard,
+} from '../accounts';
 import { boundAccounts } from '../accounts-source';
 import { createAccountsFixtureDesk, type AccountsSeed } from '../accounts-fixture';
 import { parseCommunity, type Community } from '../communities';
@@ -75,9 +81,16 @@ async function scene(): Promise<AccountDesk> {
   const desk = createAccountsFixtureDesk(seed, () => NOW);
   const opened = await desk.ensureCommunityTeam(HOUSE.wallet, true, 'vic', 'Vic');
   if (!opened.ok) throw new Error('team');
-  await desk.setMember(HOUSE.wallet, opened.account.id, OWNER.wallet, 'admin', true);
+  await own(desk, 'vic', 'Vic');
   await desk.setMember(HOUSE.wallet, opened.account.id, MEMBER.wallet, 'member', true);
   return desk;
+}
+
+/** OWNER becomes the community's owner the one way the till has: invited, and accepting. */
+async function own(desk: AccountDesk, id: string, name: string): Promise<void> {
+  const invite = await desk.inviteOwner(HOUSE.wallet, true, id, name);
+  if (!invite.ok) throw new Error('invitation');
+  if (!(await desk.acceptInvitation(OWNER.wallet, invite.token)).ok) throw new Error('owner');
 }
 
 describe('reading a face', () => {
@@ -290,6 +303,7 @@ describe('GET /api/community-face', () => {
 
   it('lets the house into a community the register lacks but a published card opened, and the owner too', async () => {
     const desk = await scene();
+    await desk.appointStandIn(HOUSE.wallet, true, 'born', HOUSE.wallet, 'Born');
     await desk.putCommunityCard(HOUSE.wallet, true, {
       communityId: 'born',
       name: 'Born',
@@ -314,29 +328,12 @@ describe('GET /api/community-face', () => {
     expect((await answerFace(old, OWNER, REGISTER, 'vic', quiet)).status).toBe(503);
   });
 
-  it('is not fooled by a till that fails or answers oddly: no cards, no access, no editing', async () => {
+  it('takes an access the till cannot answer as no: no editing', async () => {
     const desk = await scene();
-    const broken = {
-      ...desk,
-      communityCards: async () => {
-        throw new Error('down');
-      },
-      access: async () => ({ nonsense: true }),
-    } as unknown as AccountDesk;
-    expect(await json(await answerFace(broken, OWNER, REGISTER, 'vic', quiet))).toEqual({
+    const odd = { ...desk, access: async () => ({ nonsense: true }) } as unknown as AccountDesk;
+    expect(await json(await answerFace(odd, OWNER, REGISTER, 'vic', quiet))).toEqual({
       ok: true,
       may: false,
-    });
-    const without = { ...desk, communityCards: undefined } as unknown as AccountDesk;
-    expect(await json(await answerFace(without, HOUSE, REGISTER, 'vic', quiet))).toMatchObject({
-      may: true,
-    });
-    const refusing = {
-      ...desk,
-      communityCards: async () => ({ ok: false, problems: ['no'] }),
-    } as unknown as AccountDesk;
-    expect(await json(await answerFace(refusing, HOUSE, REGISTER, 'vic', quiet))).toMatchObject({
-      may: true,
     });
   });
 });
@@ -471,7 +468,6 @@ describe('POST /api/community-face', () => {
       [['this wallet is not a member of that organization'], 403],
       [['this needs manage-organization'], 403],
       [['only the house'], 403],
-      [['owner'], 409],
       [['something else'], 400],
       [[], 400],
     ] as const) {
@@ -679,5 +675,292 @@ describe('a till older than the store (boundAccounts)', () => {
       'AAAA',
     );
     expect(binding['communityLogo']).toHaveBeenCalledWith('vic', 'a'.repeat(32));
+  });
+});
+
+/* Merge audit, row 11: the till only lets an older team write the face once the
+   house has written through it (apps/till `BIND_ACCOUNT`). */
+describe('the account the house writes a face through', () => {
+  const written = async (team: string | undefined): Promise<readonly unknown[]> => {
+    const desk = await scene();
+    const edit = vi.spyOn(desk, 'editCommunityFace');
+    const put = vi.spyOn(desk, 'putCommunityLogo');
+    const register = [vic({ team })];
+    await answerPutFace(desk, HOUSE, register, post(faceBody()), quiet);
+    await answerPutLogo(
+      desk,
+      HOUSE,
+      register,
+      post({ community: 'vic', contentType: 'image/png', data: b64(PNG) }),
+      quiet,
+    );
+    return [edit.mock.calls[0]?.[2], put.mock.calls[0]?.[2]];
+  };
+
+  it('is the older team its file names, so the till binds it', async () => {
+    expect(await written('acc_t_1')).toEqual(['acc_t_1', 'acc_t_1']);
+  });
+
+  it('is the derived account when the file names no team', async () => {
+    const derived = await communityAccountId('vic');
+    expect(await written(undefined)).toEqual([derived, derived]);
+  });
+});
+
+/* Saving a face never loses what was there: what cannot be read is not written over. */
+const HELD = {
+  communityId: 'vic',
+  name: 'Card name',
+  kind: { en: 'Club', es: 'Club' },
+  summary: { en: 'Card summary', es: 'Resumen de la ficha' },
+  places: ['online'],
+  links: [],
+  published: true,
+};
+
+/** `scene` with a card for vic, published or hidden. */
+async function carded(published: boolean): Promise<AccountDesk> {
+  const desk = await scene();
+  const saved = await desk.putCommunityCard(HOUSE.wallet, true, { ...HELD, published });
+  if (!saved.ok) throw new Error('card');
+  return desk;
+}
+
+/** A community born on the site (no register entry) that OWNER runs, with its card. */
+async function born(published: boolean): Promise<AccountDesk> {
+  const desk = await scene();
+  const opened = await desk.ensureCommunityTeam(HOUSE.wallet, true, 'born', 'Born');
+  if (!opened.ok) throw new Error('team');
+  await own(desk, 'born', 'Born');
+  await desk.setMember(HOUSE.wallet, opened.account.id, MEMBER.wallet, 'member', true);
+  const card = { ...HELD, communityId: 'born', published };
+  if (!(await desk.putCommunityCard(HOUSE.wallet, true, card)).ok) throw new Error('card');
+  return desk;
+}
+
+const answered = async (response: Response) => ({
+  status: response.status,
+  body: await json(response),
+});
+
+/** The three doors of a face: read, save, upload a logo. */
+const DOORS = {
+  GET: (desk: AccountDesk, asker: Asker, id = 'vic') =>
+    answerFace(desk, asker, REGISTER, id, quiet),
+  POST: (desk: AccountDesk, asker: Asker, id = 'vic') =>
+    answerPutFace(desk, asker, REGISTER, post(faceBody({ community: id })), quiet),
+  logo: (desk: AccountDesk, asker: Asker, id = 'vic') =>
+    answerPutLogo(
+      desk,
+      asker,
+      REGISTER,
+      post({ community: id, contentType: 'image/png', data: b64(PNG) }),
+      quiet,
+    ),
+} as const;
+const doors = Object.entries(DOORS);
+
+type Read = (() => Promise<unknown>) | undefined;
+const BAD_READS: readonly (readonly [string, Read])[] = [
+  [
+    'throws',
+    async () => {
+      throw new Error('down');
+    },
+  ],
+  ['refuses', async () => ({ ok: false, problems: ['only the house'] })],
+  ['answers out of shape', async () => ({ ok: true })],
+];
+
+/** How many writes the desk has been asked for since. */
+function watched(desk: AccountDesk): () => number {
+  const edit = vi.spyOn(desk, 'editCommunityFace');
+  const put = vi.spyOn(desk, 'putCommunityLogo');
+  return () => edit.mock.calls.length + put.mock.calls.length;
+}
+
+describe('when the cards cannot be read', () => {
+  it.each([
+    ...BAD_READS.map(([how, read]) => [how, read, 502] as const),
+    ['has no such method', undefined, 503] as const,
+  ])('every door answers the failure and writes nothing: the till %s', async (_, read, status) => {
+    const desk = await carded(true);
+    const writes = watched(desk);
+    const broken = { ...desk, communityCards: read } as unknown as AccountDesk;
+    for (const [door, ask] of doors) {
+      for (const asker of [OWNER, HOUSE]) {
+        expect((await ask(broken, asker)).status, door).toBe(status);
+      }
+    }
+    expect(writes()).toBe(0);
+    expect(await desk.communityCards(true)).toMatchObject({ cards: [{ name: 'Card name' }] });
+  });
+
+  it.each(BAD_READS)(
+    'neither shows nor saves a face when only the read of all the cards fails: the till %s',
+    async (_, read) => {
+      const desk = await carded(false);
+      const writes = watched(desk);
+      const half = {
+        ...desk,
+        communityCards: (house: boolean) => (house ? read?.() : desk.communityCards(false)),
+      } as unknown as AccountDesk;
+      for (const asker of [OWNER, HOUSE]) {
+        expect((await DOORS.GET(half, asker)).status).toBe(502);
+        expect((await DOORS.POST(half, asker)).status).toBe(502);
+      }
+      expect(writes()).toBe(0);
+      expect(await desk.communityCards(true)).toMatchObject({ cards: [{ name: 'Card name' }] });
+    },
+  );
+});
+
+describe('a hidden community', () => {
+  it('shows whoever may edit it the current card, not the file', async () => {
+    const desk = await carded(false);
+    for (const asker of [OWNER, HOUSE]) {
+      expect(await json(await DOORS.GET(desk, asker))).toMatchObject({
+        may: true,
+        face: { name: 'Card name', places: ['online'], summary: { en: 'Card summary' } },
+      });
+    }
+  });
+
+  it.each(['public', 'house'])(
+    'answers a save with what was saved and stays hidden (filed as %s)',
+    async (visibility) => {
+      const desk = await carded(false);
+      const register = [vic({ visibility })];
+      const out = await answerPutFace(desk, OWNER, register, post(faceBody()), quiet);
+      expect(await answered(out)).toMatchObject({
+        status: 200,
+        body: { face: { name: 'Vic Lab', places: ['madrid', 'online'] } },
+      });
+      expect(await desk.communityCards(true)).toMatchObject({
+        cards: [{ name: 'Vic Lab', published: false }],
+      });
+      expect(await desk.communityCards(false)).toMatchObject({ cards: [] });
+    },
+  );
+
+  it('gives a stranger and a member today’s answer, and never reads the hidden card for them', async () => {
+    const desk = await carded(false);
+    const read = vi.spyOn(desk, 'communityCards');
+    const writes = watched(desk);
+    const notYours = {
+      status: 403,
+      body: {
+        ok: false,
+        error: 'refused',
+        problem: FACE_PROBLEMS.notYours,
+        problems: [FACE_PROBLEMS.notYours],
+      },
+    };
+    for (const asker of [MEMBER, STRANGER]) {
+      expect(await answered(await DOORS.GET(desk, asker))).toEqual({
+        status: 200,
+        body: { ok: true, may: false },
+      });
+      expect(await answered(await DOORS.POST(desk, asker))).toEqual(notYours);
+      expect(await answered(await DOORS.logo(desk, asker))).toEqual(notYours);
+    }
+    expect(read.mock.calls.filter(([house]) => house)).toEqual([]);
+    expect(writes()).toBe(0);
+  });
+
+  it('born on the site and unpublished, is answered like one that does not exist, to its owner too', async () => {
+    const desk = await born(false);
+    const read = vi.spyOn(desk, 'communityCards');
+    const writes = watched(desk);
+    for (const asker of [OWNER, MEMBER, STRANGER, HOUSE]) {
+      for (const [door, ask] of doors) {
+        const hidden = await answered(await ask(desk, asker, 'born'));
+        expect(hidden, door).toEqual(await answered(await ask(desk, asker, 'nowhere')));
+        expect(hidden.status, door).toBe(door === 'GET' ? 200 : 404);
+        expect(hidden.body['may'] ?? false).toBe(false);
+      }
+    }
+    expect(read.mock.calls.filter(([house]) => house)).toEqual([]);
+    expect(writes()).toBe(0);
+  });
+
+  it('born on the site and published, is still edited by its owner', async () => {
+    expect((await DOORS.POST(await born(true), OWNER, 'born')).status).toBe(200);
+  });
+});
+
+describe('a closed community', () => {
+  const closed = async (published: boolean): Promise<AccountDesk> => {
+    const desk = await carded(published);
+    if (!(await desk.closeCommunity(HOUSE.wallet, 'vic', true)).ok) throw new Error('closure');
+    return desk;
+  };
+
+  it.each([true, false])(
+    'cannot be edited, face nor logo, not even by the house (card published: %s)',
+    async (published) => {
+      const desk = await closed(published);
+      const writes = watched(desk);
+      for (const asker of [OWNER, HOUSE]) {
+        expect(await json(await DOORS.GET(desk, asker))).toEqual({ ok: true, may: false });
+        for (const door of [DOORS.POST, DOORS.logo]) {
+          expect(await answered(await door(desk, asker))).toMatchObject({
+            status: 409,
+            body: { problem: FACE_PROBLEMS.closed },
+          });
+        }
+      }
+      expect(writes()).toBe(0);
+    },
+  );
+
+  // The till lists no closed card to anyone but the house, so a closed community
+  // born on the site is unknown to these doors rather than closed.
+  it('born on the site, cannot be edited either', async () => {
+    const desk = await born(true);
+    expect((await desk.closeCommunity(HOUSE.wallet, 'born', true)).ok).toBe(true);
+    const writes = watched(desk);
+    expect((await DOORS.POST(desk, HOUSE, 'born')).status).toBe(404);
+    expect((await DOORS.logo(desk, HOUSE, 'born')).status).toBe(404);
+    expect(writes()).toBe(0);
+  });
+
+  it('gives a stranger and a member the same answer as an open one', async () => {
+    const desk = await closed(true);
+    for (const asker of [MEMBER, STRANGER]) {
+      expect(await json(await DOORS.GET(desk, asker))).toEqual({ ok: true, may: false });
+      expect((await DOORS.POST(desk, asker)).status).toBe(403);
+      expect((await DOORS.logo(desk, asker)).status).toBe(403);
+    }
+  });
+
+  it('is edited again once it is restored', async () => {
+    const desk = await closed(true);
+    expect((await desk.restoreCommunity(HOUSE.wallet, 'vic', true)).ok).toBe(true);
+    expect((await DOORS.POST(desk, OWNER)).status).toBe(200);
+  });
+
+  it.each(BAD_READS)(
+    'refuses every door when the closures cannot be read: the till %s',
+    async (_, read) => {
+      const desk = await carded(true);
+      const writes = watched(desk);
+      const broken = { ...desk, closures: read } as unknown as AccountDesk;
+      for (const [door, ask] of doors) {
+        expect((await ask(broken, HOUSE)).status, door).toBe(502);
+      }
+      expect(writes()).toBe(0);
+    },
+  );
+
+  it('has closed nothing on a till older than closing, which edits as before', async () => {
+    const desk = await carded(true);
+    const old = {
+      ...desk,
+      closures: async () => {
+        throw new TypeError(`The desk ${NOT_IMPLEMENTED} "closures".`);
+      },
+    } as unknown as AccountDesk;
+    expect((await DOORS.POST(old, OWNER)).status).toBe(200);
   });
 });

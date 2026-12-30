@@ -27,7 +27,7 @@ const largo = (iso: string) =>
   iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 const fotos = fotosVehiculo(r);
 const lecturas = [...lecturasDe(r)].reverse();
-const papeles = (house.papeles ?? []).filter((p) => p.objeto === vehiculo.objeto);
+const papeles = house.papeles?.filter((p) => p.objeto === vehiculo.objeto);
 const escribible = writableHome(community.id);
 const estado = txt(r, 'estado');
 
@@ -45,7 +45,7 @@ const chips: DetalleChip[] = [...(estado ? [{ label: estado, tono: tonoEstado(es
 
 <CasaDetalle
   community={community}
-  room={{ name: 'Vehículos', href: `${base}/vehiculos/` }}
+  room={{ name: 'Vehículos', href: `${base}/bazar/?filter=vehicle` }}
   kind={TIPO[tipoDe(r)]}
   id={vehiculo.id}
   title={vehiculo.name}

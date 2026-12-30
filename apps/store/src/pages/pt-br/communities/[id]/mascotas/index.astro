@@ -1,17 +1,8 @@
 ---
-import CasaMascotas from '../../../../../components/casa/CasaMascotas.astro';
-import { COMMUNITIES } from '../../../../../components/communities/register';
-import { inventoryOf, writableHome } from '../../../../../lib/house-data';
+// Folded into another screen: its animals are in its Bazaar.
+import { roomDoor } from '../../../../../lib/retired-doors';
 
-// A piece of every community: one with no animals written yet shows an empty room.
-export function getStaticPaths() {
-  return COMMUNITIES.map((community) => ({
-    params: { id: community.id },
-    props: { community, house: inventoryOf(community.id) },
-  }));
-}
+export const prerender = false;
 
-const { community, house } = Astro.props;
+return roomDoor('pt-br', Astro.params.id, 'bazar/');
 ---
-
-<CasaMascotas community={community} house={house} escribible={writableHome(community.id)} />

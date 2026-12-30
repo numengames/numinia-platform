@@ -22,12 +22,20 @@ export interface ListScope {
   current: 'all' | 'mine';
 }
 export type ListView = 'grid' | 'list' | 'chart' | 'month';
-interface Props {
+/** One place «+» leads to. Without `href` it is shown as not ready yet, only with a session. */
+export interface CreateDoor {
+  label: string;
+  href?: string | undefined;
+  rank?: 'oracle' | undefined;
+  runs?: readonly string[] | undefined;
+}
+interface PublicList {
+  roster?: false;
   locale: SupportedLocale;
   listId: string;
   metric: string;
   search: { id: string; label: string; placeholder: string; selector: string; words?: boolean };
-  groups: readonly { label: string; session?: boolean; options: readonly { id: string; label: string }[] }[];
+  groups: readonly { label: string; session?: boolean; rank?: 'oracle'; options: readonly { id: string; label: string }[] }[];
   extraView?: { key: 'month' | 'chart'; label: string };
   columns: readonly { key: string; label: string; numeric?: boolean; alphabetical?: boolean }[];
   own?: ListScope | undefined;
@@ -40,8 +48,21 @@ interface Props {
   /** What the page's own order is called, when it is not «Relevance». */
   original?: string | undefined;
   create?: { href: string; label: string; allowed: boolean; rank?: 'oracle'; /** Organizations: shown only to whoever administers one. */ runs?: readonly string[] } | undefined;
+  /** What «+» opens when it leads to several places; one door is a plain link. */
+  doors?: readonly CreateDoor[] | undefined;
 }
-const { locale, listId, search, metric, groups, columns, own, create, extraView, views: chosen, scope, scopeLabels, original } = Astro.props;
+// Member names must never reach the URL history: a private directory owns its
+// controls and filtering, and shares the search box only.
+type Props = PublicList | {
+  roster: true;
+  locale: SupportedLocale;
+  metric: string;
+  search: Pick<PublicList['search'], 'id' | 'label' | 'placeholder'>;
+};
+const { locale, search, metric, roster } = Astro.props;
+const list = Astro.props.roster ? undefined : Astro.props;
+const { listId, groups = [], columns = [], own, create, extraView, views: chosen, scope, scopeLabels, original, doors = [] } = list ?? {};
+const [onlyDoor] = doors;
 const t = LIST_TOOLBAR_UI[locale];
 const ownOrder = original ?? t.original;
 const views = COMMUNITIES_UI[locale];
@@ -62,14 +83,15 @@ const orders = columns.flatMap(({ key, label, numeric, alphabetical }) =>
 );
 ---
 
-<div class="list-toolbar" data-list-toolbar={listId} data-search-in={search.selector} data-words={search.words ? '' : undefined} data-view-default={offered[0]} hidden>
+<div class="list-toolbar" data-roster-tools={roster || undefined} data-list-toolbar={listId} data-search-in={list?.search.selector} data-words={list?.search.words ? '' : undefined} data-view-default={roster ? undefined : offered[0]} hidden>
   <div class="lista-barra">
     <div class="lt-search" role="search">
       <Icon name="magnifying-glass" />
-      <input id={search.id} type="search" name="q" placeholder={search.placeholder} aria-label={search.label}
+      <input id={search.id} type="search" name={roster ? undefined : 'q'} spellcheck={roster ? 'false' : undefined} placeholder={search.placeholder} aria-label={search.label}
         autocomplete="off" data-metric={`${metric}-search`} />
     </div>
     <div class="lt-tools">
+      <slot name="tools" />
       {own && (
         <nav class="vista propias" aria-label={own.label} data-session-in data-own-switch hidden>
           {(['all', 'mine'] as const).map(side => (
@@ -97,7 +119,7 @@ const orders = columns.flatMap(({ key, label, numeric, alphabetical }) =>
             </div>
             <div class="lt-groups">
               {groups.map(group => (
-                <fieldset data-session-in={group.session ? '' : undefined} hidden={group.session}>
+                <fieldset data-session-in={group.session ? '' : undefined} data-session-ranks={group.rank} hidden={group.session || !!group.rank}>
                   <legend>{group.label}</legend>
                   {group.options.map(option => (
                     <label>
@@ -115,6 +137,7 @@ const orders = columns.flatMap(({ key, label, numeric, alphabetical }) =>
           </dialog>
         </div>
       )}
+      {!roster && (<>
       <div class="lt-anchor">
         <button type="button" class="lt-tool" data-sort-open data-label={t.order} aria-expanded="false"
           aria-controls={`${listId}-orders`} data-metric={`${metric}-order-open`}>
@@ -147,11 +170,29 @@ const orders = columns.flatMap(({ key, label, numeric, alphabetical }) =>
           </button>
         )}
       </div>
+      </>)}
       {create?.allowed && create.href && (
         <a href={create.href} class="lt-tool" data-session-ranks={create.rank} hidden={!!create.rank} data-runs={create.runs?.join(' ')} aria-label={create.label} data-rail-tip={create.label} data-metric={`${metric}-create`}><Icon name="plus" /></a>
       )}
+      {doors.length === 1 && onlyDoor?.href && (
+        <a href={onlyDoor.href} class="lt-tool" data-session-ranks={onlyDoor.rank} hidden={!!onlyDoor.rank} data-runs={onlyDoor.runs?.join(' ')} aria-label={onlyDoor.label} data-rail-tip={onlyDoor.label} data-metric={`${metric}-create`}><Icon name="plus" /></a>
+      )}
+      {doors.length === 1 && onlyDoor && !onlyDoor.href && (
+        <button type="button" class="lt-tool lt-soon" aria-disabled="true" data-session-in={onlyDoor.rank ? undefined : ''} data-session-ranks={onlyDoor.rank} hidden aria-label={`${onlyDoor.label} · ${p.soon}`} data-rail-tip={`${onlyDoor.label} · ${p.soon}`} data-metric={`${metric}-create`}><Icon name="plus" /></button>
+      )}
+      {doors.length > 1 && (
+        <div class="lt-anchor">
+          <button type="button" class="lt-tool" data-create-open aria-expanded="false" aria-controls={`${listId}-create`} aria-label={p.create} data-rail-tip={p.create} data-metric={`${metric}-create-open`}><Icon name="plus" /></button>
+          <div id={`${listId}-create`} class="lt-orders lt-doors" role="group" aria-label={p.create} data-create-menu hidden>
+            {doors.map(door => door.href
+              ? <a href={door.href} data-session-ranks={door.rank} hidden={!!door.rank} data-runs={door.runs?.join(' ')} data-metric={`${metric}-create`}>{door.label}</a>
+              : <span aria-disabled="true" data-session-in hidden>{door.label} · {p.soon}</span>)}
+          </div>
+        </div>
+      )}
     </div>
   </div>
+  {roster ? <slot /> : (
   <div class="lt-summary">
     <span role="status" data-recount={t.count}></span>
     {groups.flatMap(group => group.options.map(option => {
@@ -164,6 +205,7 @@ const orders = columns.flatMap(({ key, label, numeric, alphabetical }) =>
     }))}
     <button type="button" class="lt-clear" data-clear hidden data-metric={`${metric}-filter-clear`}>{t.clear}</button>
   </div>
+  )}
 </div>
 
 <script>

@@ -28,6 +28,7 @@ import {
   type OrganizationState,
   type Rank,
 } from '@numinia/domain';
+import type { PeopleMessages } from '../i18n/panel-people';
 import type { DeskAccess, DeskMemberDetail, DeskRole, DeskRoles } from './accounts';
 
 /** The five groups the prototype sorts the permissions in, each in the register's order. */
@@ -252,8 +253,8 @@ export function shownOf(member: ShownMember): Shown {
   };
 }
 
-/** The table's short form typed back: `0x1234…abcd` or `0x1234...abcd`. */
-const SHORT_FORM = /^(0x[0-9a-f]*)(?:…|\.\.\.)([0-9a-f]*)$/;
+/** The table's short form typed back: `0x1234…abcd` or `0x1234...abcd`; `per_12…abcd` too. */
+const SHORT_FORM = /^((?:0x|per_)[0-9a-f]*)(?:…|\.\.\.)([0-9a-f]*)$/;
 
 /** Whether a member answers the search: any part of the wallet, its short form, or the name chosen. */
 export function matchesSearch(member: ShownMember, query: string): boolean {
@@ -363,4 +364,14 @@ export function plural(
 ): string {
   const form = new Intl.PluralRules(locale).select(n) === 'one' ? forms.one : forms.other;
   return form.replace('{n}', new Intl.NumberFormat(locale).format(n));
+}
+
+/** The words for copying what a person is known by: a wallet, or a person number. */
+export function copyWords(
+  words: PeopleMessages['members'],
+  id: string,
+): { readonly act: string; readonly done: string; readonly failed: string } {
+  return id.startsWith('per_')
+    ? { act: words.copyNumber, done: words.copiedNumber, failed: words.copyNumberFailed }
+    : { act: words.copy, done: words.copied, failed: words.copyFailed };
 }

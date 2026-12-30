@@ -1,0 +1,38 @@
+---
+/** A community's members on an address of their own: the section head and the shared block. */
+import type { SupportedLocale } from '@numinia/domain';
+import { COMMUNITIES_UI } from '../../i18n/communities';
+import { MIEMBROS_UI } from '../../i18n/miembros';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { localeHref } from '../../lib/app-nav';
+import type { Community } from '../../lib/communities';
+import { agentesDeComunidad, retratoDe } from '../agentes/agentes-source';
+import CommunitySectionHeader from '../communities/CommunitySectionHeader.astro';
+import MiembrosPage from './MiembrosPage.astro';
+import '../../styles/communities.css';
+
+interface Props {
+  locale: SupportedLocale;
+  community: Community;
+}
+const { locale, community } = Astro.props;
+const t = MIEMBROS_UI[locale];
+const title = `${COMMUNITIES_UI[locale].members} · ${community.name}`;
+// Only the public ones: a person never turns up on the sphere.
+const items = agentesDeComunidad(community.id).map((agent) => {
+  const src = retratoDe(community.id, agent.id);
+  return {
+    id: agent.id,
+    name: agent.name,
+    href: localeHref(locale, `/communities/${community.id}/agentes/${agent.id}/`),
+    image: src ? { src, alt: '' } : undefined,
+    seed: agent.id,
+  };
+});
+---
+
+<BaseLayout locale={locale} title={`${title} — Numinia`} description={t.phrase}>
+  <CommunitySectionHeader locale={locale} community={community} current="members" title={title} phrase={t.phrase}
+    discover={items.length > 0 ? { items, label: t.orb, open: t.orbOpen } : undefined} />
+  <MiembrosPage locale={locale} community={community} />
+</BaseLayout>

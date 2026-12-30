@@ -1,11 +1,13 @@
 ---
 import CasaMascota from '../../../../components/casa/CasaMascota.astro';
-import { COMMUNITIES } from '../../../../components/communities/register';
+import { houseForViewer } from '../../../../components/communities/house-viewer';
+import { loadHomeRoom } from '../../../../components/communities/home-door';
+import type { Community } from '../../../../lib/communities';
 import { inventoryOf } from '../../../../lib/house-data';
 import { animalesDe } from '../../../../lib/mascotas';
 
 // The second level of every pet's card: one page per animal, for every community.
-export function getStaticPaths() {
+function roomPaths(COMMUNITIES: readonly Community[]) {
   return COMMUNITIES.flatMap((community) => {
     const house = inventoryOf(community.id);
     return animalesDe(house).map((animal) => ({
@@ -15,7 +17,13 @@ export function getStaticPaths() {
   });
 }
 
-const { community, house, animal } = Astro.props;
+export const prerender = false;
+
+const found = await loadHomeRoom(Astro, roomPaths);
+if (found instanceof Response) return found;
+const { community, animal } = found;
+// The names of its papers are only for the home's own people.
+const house = await houseForViewer(Astro, community, found.house);
 ---
 
 <CasaMascota community={community} house={house} animal={animal} />

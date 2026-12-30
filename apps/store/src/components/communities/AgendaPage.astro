@@ -6,8 +6,9 @@
  * the encounters. Rendered on demand (the page is a person's: it reads the
  * session cookie and asks the till), never cached, never a static file.
  * Signed out it explains and offers the door, which comes back here. The
- * till not there yet is said plainly. Since 2026-12-09 it wears the same list
- * as «Encuentros»: the «discover» corner, the figures, the mode filter and the
+ * till not there yet is said plainly. The communities are those public now,
+ * born on the site included (./catalogue.ts). Since 2026-12-09 it wears the same list
+ * as «Encuentros»: the «discover» corner, the mode filter and the
  * three views (grid, list, month), all over your own encounters.
  */
 import type { SupportedLocale } from '@numinia/domain';
@@ -17,29 +18,33 @@ import EncounterMonths from '../encuentros/EncounterMonths.astro';
 import EncounterGrid from '../encuentros/EncounterGrid.astro';
 import { encounterControls } from '../encuentros/encounter-toolbar';
 import EncounterCalendar from '../encuentros/EncounterCalendar.astro';
-import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
-import ListFigures from '../chrome/ListFigures.astro';
-import { LIST_FIGURES_UI } from '../../i18n/list-figures';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import { encounterCreate, encounterOrb, headSections } from '../encuentros/encounters-head';
+import AgendaOverlay from './AgendaOverlay.astro';
+import { AGENDA_OVERLAY_UI } from '../../i18n/agenda-overlay';
+import {
+  OVERLAY_PARAM,
+  overlaid,
+  overlayRituals,
+  readOverlay,
+  upcomingCounts,
+} from '../../lib/agenda-overlay';
 import { discoverWords } from '../../i18n/discover';
-import { calendarMonths, firstMonth, monthsToCover, pick } from '../../lib/communities';
+import { calendarMonths, firstMonth, monthsToCover, upcoming } from '../../lib/communities';
 import { ENCUENTROS_UI } from '../../i18n/encuentros';
 import { byMonth } from '../../lib/encuentros';
+import { communityOfAccount } from '../../lib/community-accounts';
 import { AGENDA_UI } from '../../i18n/agenda';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
-import { accountsFrom } from '../../lib/accounts-source';
 import { agendaOf } from '../../lib/agenda';
 import { AGENDA_PATH, localeHref, signInHref } from '../../lib/app-nav';
 import { SESSION_COOKIE } from '../../lib/auth/server';
-import { sessionAsker, sessionWallet } from '../../lib/auth/session-wallet';
+import { sessionWallet } from '../../lib/auth/session-wallet';
 import { rsvpsFrom } from '../../lib/rsvp-source';
-import { allRituals, tillRituals } from '../../lib/rituals-till';
 import { runtimeBinding } from '../../lib/runtime-env';
 import Icon from '../chrome/Icon.astro';
 import Countdown from './Countdown.astro';
-import { COMMUNITIES, rituals } from './register';
-
-/** Settled at render (register.ts): never at module scope. */
-const RITUALS = rituals();
+import { cityEncounters, communityDesk, requestCommunities } from './catalogue';
 import '../../styles/communities.css';
 
 interface Props {
@@ -86,57 +91,54 @@ if (wallet !== null) {
     }
   }
 }
-// The encounters published from the site (cut M) count too: the same till, read once more.
+// The encounters published from the site (cut M) count too. Signed out nothing
+// is listed, so nothing is read; cards that cannot be read list nothing.
 const now = new Date();
-const rows = await tillRituals(
-  accountsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE }),
-  null,
-  false,
-  COMMUNITIES,
-  await sessionAsker(Astro.cookies.get(SESSION_COOKIE)?.value),
-);
-const agenda = agendaOf(ids, allRituals(RITUALS, rows, COMMUNITIES, now.getTime()), now);
-const mine = agenda.upcoming;
-const lf = LIST_FIGURES_UI[locale];
-const dw = discoverWords(locale);
-// The «discover» corner: one of your coming weeks' encounters, as on the city's list.
-const SOON_MS = 42 * 24 * 60 * 60 * 1000;
-const soon = mine.filter((ritual) => Date.parse(ritual.start) - now.getTime() <= SOON_MS);
-const discover: DiscoverItem[] = (soon.length > 0 ? soon : mine.slice(0, 6)).map((ritual) => ({
-  id: ritual.id,
-  name: pick(ritual.title, locale),
-  href: `${prefix}/rituals/${ritual.id}/`,
-  image: ritual.image ? { src: ritual.image.src, alt: pick(ritual.image.alt, locale) } : undefined,
-  seed: ritual.mode ? `${ritual.id}:${ritual.mode}` : ritual.id,
+const read = wallet === null ? null : await requestCommunities(Astro.request);
+if (read !== null && !read.ok) state = 'unavailable';
+const communities = read?.ok ? read.communities : [];
+const { events: everyRitual } = await cityEncounters(communityDesk(), communities, false, now.getTime());
+const agenda = agendaOf(ids, everyRitual, now);
+// The voluntary overlay: the public encounters of the communities this person chose
+// (none by default). Read only for a signed-in page, from public data alone; never an RSVP.
+const overWords = AGENDA_OVERLAY_UI[locale];
+const publicIds = communities.map((community) => community.id);
+const agendaPath = localeHref(locale, AGENDA_PATH);
+// The choice is in the address alone (lib/agenda-overlay.ts): nothing is stored.
+const chosen =
+  state === 'ok' ? readOverlay(Astro.url.searchParams.getAll(OVERLAY_PARAM), publicIds) : [];
+const over = overlayRituals(chosen, publicIds, everyRitual, ids, now);
+const counts = upcomingCounts(publicIds, everyRitual, now);
+const options = communities.map((community) => ({
+  id: community.id,
+  name: community.name,
+  coming: counts[community.id] ?? 0,
 }));
-const { toolbar, figures } = encounterControls(locale, mine, 'mine');
-const from = firstMonth(mine, { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 });
-const months = calendarMonths(from, monthsToCover(from, mine, 4), mine, locale);
-const listed = state === 'ok' && mine.length > 0;
+const mine = agenda.upcoming;
+/** The organizations of these communities: who administers one of them may publish. */
+const runs = Object.keys(await communityOfAccount(communities));
+
+const dw = discoverWords(locale);
+// The sphere of the head: your own coming encounters (real ones; none, no sphere).
+const discover = encounterOrb(mine, locale, now.getTime());
+const shown = overlaid(mine, over);
+// The same months as «Encuentros» (at least), so a day carried from there is here too.
+const span = [...upcoming(everyRitual), ...shown];
+const from = firstMonth(span, { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 });
+const months = calendarMonths(from, monthsToCover(from, span, 4), shown, locale);
+const { toolbar } = encounterControls(locale, mine, 'mine');
 ---
 
 <ListShell locale={locale} title={`${words.title} — Numinia`} description={words.lead} own="agenda">
-  <div class="lista-cab">
-    <div class="cabeza">
-      <h1 class="display-m">{words.title}</h1>
-      <p class="desc">{words.lead}</p>
-    </div>
-    <div class="lista-cab-lado">
-      <Discover label={dw.encounter} open={dw.openEncounter} items={discover} metric="agenda-discover" />
-    </div>
-  </div>
-
-  {
-    listed && (
-      <ListFigures
-        listId={toolbar.listId}
-        label={lf.label.replace('{list}', words.title)}
-        metric="agenda-figure"
-        figures={figures}
-      />
-    )
-  }
-
+  <SectionHeader locale={locale} sections={headSections(locale)} current="encounters"
+    title={words.title} phrase={t.headPhraseMine} items={discover} orbLabel={dw.encounter}
+    orbOpen={dw.openEncounter} metric="agenda-head">
+    <Fragment slot="toolbar">
+      {state !== 'out' && <ListToolbar {...toolbar} metric="agenda"
+        extraView={{ key: 'month', label: t.viewMonth }}
+        create={{ ...encounterCreate(locale, 'agenda-create'), allowed: true, runs }} />}
+    </Fragment>
+  </SectionHeader>
   {
     state === 'out' && (
       <div class="vacio puerta" data-agenda="out">
@@ -148,7 +150,6 @@ const listed = state === 'ok' && mine.length > 0;
       </div>
     )
   }
-  {state !== 'out' && <ListToolbar {...toolbar} metric="agenda" />}
   {
     state === 'unavailable' && (
       <p class="vacio" data-agenda="unavailable">
@@ -157,48 +158,54 @@ const listed = state === 'ok' && mine.length > 0;
       </p>
     )
   }
-  {
-    state !== 'out' && (
-      <div data-agenda={listed ? 'upcoming' : undefined} hidden={!listed}>
-        <div data-enc-panel="grid">
-          <EncounterGrid listId={toolbar.listId} rituals={mine} locale={locale} prefix={prefix} ui={ui} />
-        </div>
-        {listed && (<>
-          <div data-enc-panel="list" hidden>
-            <EncounterMonths
-              listId={toolbar.listId}
-              groups={byMonth(mine, locale)}
-              locale={locale}
-              prefix={prefix}
-              ui={ui}
-              metric="agenda-row"
-              ics={words.addToCalendar}
-            />
-          </div>
-          <EncounterCalendar months={months} locale={locale} prefix={prefix} ui={ui} />
-        </>)}
+  {state === 'ok' && <>
+    <AgendaOverlay locale={locale} path={agendaPath} options={options} chosen={chosen} />
+    {mine.length === 0 && (over.length > 0 ? (
+      <p class="vacio" data-agenda="empty-over">
+        <Icon name="calendar-blank" size={24} />
+        <span>{overWords.onlyOver}</span>
+      </p>
+    ) : (
+      <p class="vacio" data-agenda="empty">
+        <Icon name="calendar-blank" size={24} />
+        <span>{words.emptyTitle}.{' '}<a href={encountersHref} data-metric="agenda-encounters">{words.seeEncounters}</a></span>
+      </p>
+    ))}
+    <div data-agenda={mine.length ? 'upcoming' : undefined}>
+      <div data-enc-panel="grid">
+        <EncounterGrid communities={communities} listId={toolbar.listId} rituals={mine} locale={locale} prefix={prefix} ui={ui} />
       </div>
+      <div data-enc-panel="list" hidden>
+        <EncounterMonths communities={communities} listId={toolbar.listId} groups={byMonth(mine, locale)} locale={locale} prefix={prefix}
+          ui={ui} metric="agenda-row" ics={words.addToCalendar} />
+      </div>
+      <EncounterCalendar months={months} locale={locale} prefix={prefix} ui={ui} />
+    </div>
+  </>}
+  <p class="vacio" data-enc-none data-list-empty={toolbar.listId} hidden>{t.noneFound}</p>
+  {
+    state === 'ok' && over.length > 0 && (
+      <section class="sobre" data-agenda="overlay">
+        <h2 class="display-s">{overWords.overTitle}</h2>
+        <p class="desc">{overWords.overNote}</p>
+        <EncounterMonths communities={communities} scope="overlay" groups={byMonth(over, locale)} locale={locale} prefix={prefix} ui={ui} metric="agenda-overlay-row" />
+      </section>
     )
   }
   {
-    state === 'ok' && !listed && (
-      <p class="vacio" data-agenda="empty">
+    state === 'ok' && chosen.length > 0 && over.length === 0 && (
+      <p class="vacio" data-agenda="overlay-empty">
         <Icon name="calendar-blank" size={24} />
-        <span>
-          {words.emptyTitle}.{' '}
-          <a href={encountersHref} data-metric="agenda-encounters">
-            {words.seeEncounters}
-          </a>
-        </span>
+        <span>{overWords.overEmpty}</span>
       </p>
     )
   }
-  <p class="vacio" data-enc-none data-list-empty={toolbar.listId} hidden>{t.noneFound}</p>
   {
     state === 'ok' && agenda.past.length > 0 && (
       <details class="pasados" data-agenda="past">
         <summary data-metric="agenda-past">{fill(words.past, { n: agenda.past.length })}</summary>
         <EncounterMonths
+          communities={communities}
           groups={byMonth(agenda.past, locale)}
           locale={locale}
           prefix={prefix}
@@ -214,6 +221,9 @@ const listed = state === 'ok' && mine.length > 0;
 </ListShell>
 
 <style>
+  .sobre {
+    margin-top: var(--s6);
+  }
   .pasados {
     margin-top: var(--s6);
   }

@@ -159,12 +159,18 @@ describe('deciding', () => {
       owner: true,
       roleIds: [admin?.id],
     });
-    expect(acts(await d.log(HOUSE, id, true))).toEqual([
+    const log = await d.log(HOUSE, id, true);
+    if (!log.ok) throw new Error('log');
+    expect(acts(log)).toEqual([
       'organization-created',
+      'member-added',
+      'role-given',
       'member-added',
       'role-given',
       'request-accepted',
     ]);
+    const additions = log.lines.filter((line) => line.act === 'member-added');
+    expect(additions.map((line) => line.subject)).toEqual([claim.wallet, HOUSE]);
     expect(problems(await d.decideCommunityRequest(HOUSE, claim.id, true, true, 'Merge'))).toEqual([
       REQUEST_PROBLEMS.decided,
     ]);

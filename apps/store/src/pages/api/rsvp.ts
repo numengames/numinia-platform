@@ -7,21 +7,57 @@
  */
 
 import type { APIRoute } from 'astro';
-import { rituals } from '../../components/communities/register';
+import { publicCommunities } from '../../components/communities/catalogue';
+import { communityRituals } from '../../components/communities/register';
+import { accountsFrom } from '../../lib/accounts-source';
 import { SESSION_COOKIE } from '../../lib/auth/server';
 import { sessionAsker } from '../../lib/auth/session-wallet';
+import { readTillRituals } from '../../lib/rituals-till';
 import { answerRsvpChange, answerRsvps, rsvpsFrom } from '../../lib/rsvp-source';
 import { runtimeBinding } from '../../lib/runtime-env';
 
 export const prerender = false;
 
-const KNOWN: ReadonlySet<string> = new Set(rituals().map((ritual) => ritual.id));
+const source = () => ({
+  binding: runtimeBinding('TILL_ACCOUNTS'),
+  dataSource: process.env.DATA_SOURCE,
+});
 
-const desk = (): ReturnType<typeof rsvpsFrom> =>
-  rsvpsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE });
+/**
+ * The encounters of the communities public now, filed (every anniversary
+ * too) and the till's live ones; null when the till does not answer.
+ */
+async function knownIds(): Promise<ReadonlySet<string> | null> {
+  const desk = accountsFrom(source());
+  const now = await publicCommunities(desk);
+  if (!now.ok) return null;
+  const ids = new Set(communityRituals(new Date(), now.communities).map((ritual) => ritual.id));
+  if (desk === null) return ids;
+  const rows = await readTillRituals(desk, null, false, now.communities);
+  if (rows === null) return null;
+  for (const row of rows) {
+    if (row.cancelledAt === null && now.communities.some((entry) => entry.id === row.communityId)) {
+      ids.add(row.id);
+    }
+  }
+  return ids;
+}
 
-export const GET: APIRoute = async ({ cookies, url }) =>
-  answerRsvps(desk(), await sessionAsker(cookies.get(SESSION_COOKIE)?.value), url, KNOWN);
+const handle: APIRoute = async ({ cookies, request, url }) => {
+  const asker = await sessionAsker(cookies.get(SESSION_COOKIE)?.value);
+  // Signed out: the answer is 401 whatever the calendar says, so the till is not asked.
+  const known = asker === null ? new Set<string>() : await knownIds();
+  if (known === null) {
+    return Response.json(
+      { error: 'till-failed' },
+      { status: 502, headers: { 'cache-control': 'private, no-store' } },
+    );
+  }
+  const desk = rsvpsFrom(source());
+  return request.method === 'POST'
+    ? answerRsvpChange(desk, asker, request, known)
+    : answerRsvps(desk, asker, url, known);
+};
 
-export const POST: APIRoute = async ({ cookies, request }) =>
-  answerRsvpChange(desk(), await sessionAsker(cookies.get(SESSION_COOKIE)?.value), request, KNOWN);
+export const GET = handle;
+export const POST = handle;

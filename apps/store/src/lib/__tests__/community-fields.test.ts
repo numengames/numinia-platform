@@ -157,6 +157,9 @@ describe('POST /api/admin/community-fields/edit', () => {
   });
 });
 
+/** The published communities the route hands in. */
+const LISTED = [{ id: 'vic' }];
+
 describe('GET /api/community-fields', () => {
   it('answers 400 for a bad community id, else the till’s override — or 503/502', async () => {
     const desk = fakeDesk();
@@ -165,6 +168,7 @@ describe('GET /api/community-fields', () => {
         await answerCommunityFields(
           desk,
           new URL('https://numinia.com/api/community-fields'),
+          LISTED,
           quiet,
         )
       ).status,
@@ -172,6 +176,7 @@ describe('GET /api/community-fields', () => {
     const out = await answerCommunityFields(
       desk,
       new URL('https://numinia.com/api/community-fields?comunidad=vic'),
+      LISTED,
       quiet,
     );
     expect(out.status).toBe(200);
@@ -181,6 +186,7 @@ describe('GET /api/community-fields', () => {
         await answerCommunityFields(
           null,
           new URL('https://numinia.com/api/community-fields?comunidad=vic'),
+          LISTED,
           quiet,
         )
       ).status,
@@ -191,6 +197,7 @@ describe('GET /api/community-fields', () => {
         await answerCommunityFields(
           broken,
           new URL('https://numinia.com/api/community-fields?comunidad=vic'),
+          LISTED,
           quiet,
         )
       ).status,
@@ -201,10 +208,36 @@ describe('GET /api/community-fields', () => {
         await answerCommunityFields(
           refusing,
           new URL('https://numinia.com/api/community-fields?comunidad=vic'),
+          LISTED,
           quiet,
         )
       ).status,
     ).toBe(400);
+  });
+
+  it('gives the words out without the number of whoever wrote them', async () => {
+    const written = { communityId: 'vic', name: 'Vic', summary: null, editedAt: 'now' };
+    const out = await answerCommunityFields(
+      fakeDesk({
+        communityFields: answering({ ok: true, fields: { ...written, editedBy: HOUSE.wallet } }),
+      }),
+      new URL('https://numinia.com/api/community-fields?comunidad=vic'),
+      LISTED,
+      quiet,
+    );
+    expect(await json(out)).toEqual({ ok: true, fields: written });
+  });
+
+  it('answers 404 for a community that is not published, without asking the till', async () => {
+    const desk = fakeDesk();
+    const out = await answerCommunityFields(
+      desk,
+      new URL('https://numinia.com/api/community-fields?comunidad=nobody-here'),
+      LISTED,
+      quiet,
+    );
+    expect(out.status).toBe(404);
+    expect(desk.communityFields).not.toHaveBeenCalled();
   });
 });
 

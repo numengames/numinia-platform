@@ -127,14 +127,22 @@ export async function answerEditCommunityFields(
   return answer({ ok: true, fields: asked.value.fields });
 }
 
-/** GET /api/community-fields?comunidad=: the community's house override, public, or null. */
+/**
+ * GET /api/community-fields?comunidad=: the community's house override,
+ * public, or null. `listed` is the register's published communities: any
+ * other id is a 404 and the till is not asked.
+ */
 export async function answerCommunityFields(
   desk: AccountDesk | null,
   url: URL,
+  listed: readonly { readonly id: string }[],
   log: Log = logEvent,
 ): Promise<Response> {
   const community = readCommunityId(url.searchParams.get('comunidad'));
   if (community === undefined) return answer({ error: 'comunidad must be a community id' }, 400);
+  if (!listed.some((entry) => entry.id === community)) {
+    return answer({ error: 'no such community' }, 404);
+  }
   if (desk === null) return notBound();
   const asked = await ask(
     log,
@@ -144,5 +152,8 @@ export async function answerCommunityFields(
   );
   if (!asked.ok) return asked.response;
   if ('problems' in asked.value) return refused(asked.value.problems);
-  return answer({ ok: true, fields: asked.value.fields });
+  if (asked.value.fields === null) return answer({ ok: true, fields: null });
+  // Public: the words go out without the number of whoever wrote them.
+  const { editedBy: _by, ...fields } = asked.value.fields;
+  return answer({ ok: true, fields });
 }

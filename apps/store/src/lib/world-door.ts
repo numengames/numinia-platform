@@ -210,6 +210,23 @@ export function agentIdFrom(name: string): string {
   return AGENT_ID_SHAPE.test(id) ? id : 'ia';
 }
 
+/**
+ * The id for a new agent among those already there. A name with no Latin letters gives the fallback
+ * `ia`, so another such name takes `ia-2`, `ia-3`…; the same name again keeps the id it has.
+ */
+export function freeAgentId(
+  name: string,
+  agents: readonly { readonly id: string; readonly name: string }[],
+): string {
+  const id = agentIdFrom(name);
+  if (id !== 'ia') return id;
+  const same = agents.find((agent) => agent.name.trim() === name.trim());
+  if (same !== undefined) return same.id;
+  let free = id;
+  for (let n = 2; agents.some((agent) => agent.id === free); n += 1) free = `${id}-${n}`;
+  return free;
+}
+
 /** The one line the person runs where their AI lives: it makes the key and prints the public half. */
 export function newAgentCommand(id: string, name: string): string {
   return `node tools/agente.ts nuevo ${id} --nombre "${name.trim()}"`;

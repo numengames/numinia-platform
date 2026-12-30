@@ -1,20 +1,18 @@
 /**
- * What the page of a community the house opened from the site needs, read on
- * the server (house community cards, 2026-12-01): the published card in the
- * till over the register's community, if it has one. The register builds the
- * pages it knows; this serves the rest on demand, so a card shows at once.
- * The same for every locale: the five routes ask here.
+ * What a community's cover needs, read on the server: the community public now
+ * (the register with the till's cards over it, those born on the site
+ * included, the closed ones out), or a prepared one for whoever runs it. The
+ * same for every locale: the five routes ask here.
  */
 
 import { accountsFrom } from '../../lib/accounts-source';
 import type { Community } from '../../lib/communities';
 import { sessionAsker } from '../../lib/auth/session-wallet';
-import { readBornCommunity } from '../../lib/community-cards';
 import { readPreparedCommunity } from '../../lib/community-prepared';
-import { icsFeed } from '../../lib/communities';
-import { env } from '../../lib/env';
 import { runtimeBinding } from '../../lib/runtime-env';
+import { publicCommunities, requestCommunities } from './catalogue';
 import { COMMUNITIES, REGISTER } from './register';
+import { houseCommunity } from '../../lib/house-community';
 
 /** A card's page is as fresh as its card: the same minute /api/community-cards keeps. */
 const BORN_CACHE = 'public, max-age=60';
@@ -41,45 +39,32 @@ function idOf(rest: string | undefined): string | undefined {
 export async function loadBornPage(
   rest: string | undefined,
   session?: string,
+  request?: Request,
 ): Promise<BornPageLoad> {
   const desk = accountsFrom({
     binding: runtimeBinding('TILL_ACCOUNTS'),
     dataSource: process.env.DATA_SOURCE,
   });
-  const read = await readBornCommunity(desk, REGISTER, idOf(rest));
-  if (read.status === 200) return { status: 200, community: read.community, cache: BORN_CACHE };
+  const read = await (request === undefined
+    ? publicCommunities(desk)
+    : requestCommunities(request));
+  // An unread till is not a missing community.
+  // The house cannot be closed: its filed face stands while the till is away.
+  if (!read.ok) {
+    const house =
+      idOf(rest) === houseCommunity() && COMMUNITIES.find((entry) => entry.id === houseCommunity());
+    return house
+      ? { status: 200, community: house, cache: 'no-store' }
+      : { status: 503, cache: 'no-store' };
+  }
+  const id = idOf(rest);
+  const community = read.communities.find((entry) => entry.id === id);
+  if (community !== undefined) return { status: 200, community, cache: BORN_CACHE };
   if (session !== undefined) {
-    const own = await readPreparedCommunity(
-      desk,
-      await sessionAsker(session),
-      REGISTER,
-      idOf(rest),
-    );
+    const own = await readPreparedCommunity(desk, await sessionAsker(session), REGISTER, id);
     if (own.status === 200) {
       return { status: 200, community: own.community, cache: 'private, no-store', prepared: true };
     }
   }
-  return { status: read.status, cache: read.status === 404 ? 'public, max-age=10' : 'no-store' };
-}
-
-/**
- * `<id>/calendar.ics` for a community of a card: its page says «Suscribirse»,
- * so the address answers — an empty feed, the community has no encounters of
- * the register's — instead of a 404. Null when the route is not that, or the
- * community is not a card's.
- */
-export async function loadBornCalendar(rest: string | undefined): Promise<Response | null> {
-  const match = /^([^/]+)\/calendar\.ics$/.exec(rest ?? '');
-  if (match === null) return null;
-  const loaded = await loadBornPage(match[1]);
-  if (loaded.status !== 200) return null;
-  return new Response(
-    icsFeed([], COMMUNITIES, {
-      name: `${loaded.community.name} · Numinia`,
-      site: env.publicSiteUrl.replace(/\/$/, ''),
-      locale: 'en',
-      stamp: Date.now(),
-    }),
-    { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'cache-control': BORN_CACHE } },
-  );
+  return { status: 404, cache: 'public, max-age=10' };
 }

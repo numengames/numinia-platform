@@ -1,0 +1,139 @@
+---
+/**
+ * «Tu agenda»' voluntary community picker: a plain GET form (no script) to the
+ * agenda itself, so the choice is in the address and nothing is stored. None is
+ * chosen by default. Each chosen community has a link that removes it, and one
+ * removes all.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { fill } from '../../i18n/communities';
+import { AGENDA_OVERLAY_UI } from '../../i18n/agenda-overlay';
+import { OVERLAY_PARAM, overlayHref } from '../../lib/agenda-overlay';
+import Icon from '../chrome/Icon.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  /** The page's own path (localized), where the form and the links point. */
+  path: string;
+  /** The published communities, as the register names them. */
+  options: readonly { readonly id: string; readonly name: string; readonly coming: number }[];
+  chosen: readonly string[];
+}
+
+const { locale, path, options, chosen } = Astro.props;
+const words = AGENDA_OVERLAY_UI[locale];
+const nameOf = (id: string): string => options.find((option) => option.id === id)?.name ?? id;
+---
+
+<section class="agenda-over" data-agenda-overlay aria-label={words.label}>
+  <details class="agenda-over-fold" open={chosen.length > 0}>
+    <summary data-metric="agenda-overlay-open">
+      <Icon name="calendar-blank" size={16} />
+      <span>{words.label}</span>
+      {chosen.length > 0 && <span class="agenda-over-n">{chosen.length}</span>}
+    </summary>
+    <form method="get" action={path} class="agenda-over-form">
+      <p class="agenda-over-hint">{words.hint}</p>
+      <ul class="agenda-over-list">
+        {
+          options.map((option) => (
+            <li>
+              <label>
+                <input
+                  type="checkbox"
+                  name={OVERLAY_PARAM}
+                  value={option.id}
+                  checked={chosen.includes(option.id)}
+                  data-metric="agenda-overlay-toggle"
+                />
+                <span>{option.name}</span>
+                <small>{option.coming > 0 ? fill(words.coming, { n: option.coming }) : words.noneComing}</small>
+              </label>
+            </li>
+          ))
+        }
+      </ul>
+      <button type="submit" class="btn btn-sm" data-metric="agenda-overlay-apply">{words.apply}</button>
+    </form>
+  </details>
+  {
+    chosen.length > 0 && (
+      <ul class="agenda-over-chosen" data-agenda-overlay-chosen>
+        {chosen.map((id) => (
+          <li>
+            <span>{fill(words.chosen, { name: nameOf(id) })}</span>
+            <a
+              href={overlayHref(path, chosen.filter((other) => other !== id))}
+              aria-label={fill(words.remove, { name: nameOf(id) })}
+              data-metric="agenda-overlay-remove"
+            >
+              ×
+            </a>
+          </li>
+        ))}
+        <li>
+          <a href={path} class="agenda-over-clear" data-metric="agenda-overlay-clear">{words.clear}</a>
+        </li>
+      </ul>
+    )
+  }
+</section>
+
+<style>
+  .agenda-over {
+    margin-block: var(--s4);
+  }
+  .agenda-over-fold > summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    color: var(--texto-2);
+    font-weight: 500;
+  }
+  .agenda-over-n {
+    font-variant-numeric: tabular-nums;
+  }
+  .agenda-over-form {
+    display: grid;
+    gap: var(--s3);
+    padding-block: var(--s3);
+  }
+  .agenda-over-hint {
+    color: var(--texto-2);
+    margin: 0;
+  }
+  .agenda-over-list,
+  .agenda-over-chosen {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+  }
+  .agenda-over-list label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    min-height: 44px;
+  }
+  .agenda-over-chosen li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+  }
+  .agenda-over-chosen a {
+    color: inherit;
+    text-decoration: none;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .agenda-over-chosen .agenda-over-clear {
+    text-decoration: underline;
+  }
+</style>

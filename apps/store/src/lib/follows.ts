@@ -164,6 +164,7 @@ export interface FollowView {
 async function viewOf(
   desk: FollowDesk,
   ids: readonly string[],
+  known: ReadonlySet<string>,
   log: Log,
   mineCall: () => Promise<unknown>,
 ): Promise<Response> {
@@ -173,7 +174,10 @@ async function viewOf(
   const counted = await ask(log, 'followCounts', () => desk.followCounts(ids), SHAPES.counts);
   if (!counted.ok) return counted.response;
   if ('problems' in counted.value) return refused(counted.value.problems);
-  const view: FollowView = { mine: mine.value.communityIds, counts: counted.value.counts };
+  const view: FollowView = {
+    mine: mine.value.communityIds.filter((id) => known.has(id)),
+    counts: counted.value.counts,
+  };
   return answer(view);
 }
 
@@ -195,7 +199,7 @@ export async function answerFollows(
   const ids = readFollowIds(url.searchParams.get('ids'), known);
   if (ids === null) return answer({ error: 'ids must name communities of the register' }, 400);
   const wallet = asker.wallet.toLowerCase();
-  return viewOf(desk, ids, log, () => desk.myFollows(wallet));
+  return viewOf(desk, ids, known, log, () => desk.myFollows(wallet));
 }
 
 /**
@@ -220,7 +224,7 @@ export async function answerFollowChange(
   if (change === null) return answer({ error: 'body must be { communityId, on }' }, 400);
   if (!known.has(change.communityId)) return unknownCommunity();
   const wallet = asker.wallet.toLowerCase();
-  return viewOf(desk, [change.communityId], log, () =>
+  return viewOf(desk, [change.communityId], known, log, () =>
     change.on ? desk.follow(wallet, change.communityId) : desk.unfollow(wallet, change.communityId),
   );
 }

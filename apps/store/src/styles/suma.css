@@ -92,18 +92,31 @@ html .suma.suma {
 }
 .suma .ab-link:focus-visible,
 .suma .ab-btn:focus-visible,
-.suma .ab-hit:focus-visible,
-.suma .ab-close:focus-visible {
+.suma .ab-hit:focus-visible {
   outline: 2px solid rgb(var(--teal));
   outline-offset: 2px;
 }
-/* Narrow: the search keeps its icon, its word goes (390px must not overflow). */
+/* The search (the common list bar) takes what the links and the dial leave. */
+.suma .ab-find {
+  position: relative;
+  flex: 1;
+  max-width: 28rem;
+  margin-left: auto;
+}
+.suma .ab-find .list-toolbar,
+.suma .ab-find .lista-barra {
+  margin: 0;
+}
+/* Narrow: the search takes its own row (390px must not overflow). */
 @media (max-width: 639px) {
   .suma .ab-row {
+    flex-wrap: wrap;
     padding-inline: 12px;
   }
-  .suma .ab-search-word {
-    display: none;
+  .suma .ab-find {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
   }
   .suma .ab-link {
     padding: 0 8px;
@@ -118,60 +131,25 @@ html .suma.suma {
   white-space: nowrap;
 }
 
-/* The search: a native dialog, so it sits in the top layer above the platform's own chrome. */
-.suma .ab-modal {
-  width: min(36rem, calc(100% - 32px));
-  max-height: 76vh;
-  margin: 12vh auto 0;
-  padding: 0;
-  overflow: hidden;
+/* The search's results, under its field and over the page. */
+.suma .ab-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  max-height: 50vh;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   color: rgb(var(--text));
   background: rgb(var(--bg));
   border: 1px solid rgb(var(--border));
   border-radius: 8px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
 }
-.suma .ab-modal:not([open]) {
+.suma .ab-results[hidden] {
   display: none;
-}
-.suma .ab-modal::backdrop {
-  background: rgba(20, 17, 15, 0.72);
-}
-.suma .ab-field {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 16px;
-  border-bottom: 1px solid rgb(var(--border));
-  color: rgb(var(--text-muted));
-}
-.suma .ab-field input {
-  flex: 1;
-  min-width: 0;
-  height: 48px;
-  font: 400 0.875rem var(--font-mono);
-  color: rgb(var(--text));
-  background: transparent;
-  border: 0;
-  outline: 0;
-}
-.suma .ab-field input::-webkit-search-cancel-button {
-  display: none; /* the Esc key is the close, as on numinia.org */
-}
-.suma .ab-close {
-  padding: 2px 6px;
-  font: 400 0.6rem var(--font-mono);
-  color: rgb(var(--text-muted));
-  background: transparent;
-  border: 1px solid rgb(var(--border));
-  border-radius: 6px;
-  cursor: pointer;
-}
-.suma .ab-results {
-  max-height: 50vh;
-  padding: 8px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .suma .ab-empty {
   padding: 24px 12px;
@@ -191,7 +169,6 @@ html .suma.suma {
 .suma .ab-hit:hover,
 .suma .ab-hit:focus {
   background: rgb(var(--bg-card));
-  outline: 0;
 }
 .suma .ab-hit-title {
   font: 500 0.75rem var(--font-mono);

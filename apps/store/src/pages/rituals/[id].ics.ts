@@ -6,14 +6,14 @@
 
 import type { APIRoute } from 'astro';
 import { communityDesk, publicCommunities } from '../../components/communities/catalogue';
-import { rituals } from '../../components/communities/register';
+import { communityRituals } from '../../components/communities/register';
 import { icsFeed, pick, type Community, type Ritual } from '../../lib/communities';
 import { siteOrigin } from '../../lib/env';
 import {
-  withShownPlaces,
   isTillRitualId,
   ritualFromTill,
   tillRitual,
+  withShownPlaces,
 } from '../../lib/rituals-till';
 
 export const prerender = false;
@@ -33,7 +33,7 @@ async function ritualById(id: string): Promise<Lookup> {
   if (!isTillRitualId(id)) {
     const now = await publicCommunities(desk);
     if (!now.ok) return UNKNOWN;
-    const ritual = rituals(new Date(), now.communities).find((entry) => entry.id === id);
+    const ritual = communityRituals(new Date(), now.communities).find((entry) => entry.id === id);
     return ritual ? { ritual, communities: now.communities } : ABSENT;
   }
   const found = await tillRitual(desk, id);

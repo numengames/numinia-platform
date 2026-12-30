@@ -10,6 +10,7 @@
  */
 
 import type { SupportedLocale } from '@numinia/domain';
+import { useEffect, useState } from 'react';
 import type { ListHeadWords } from '../../i18n/list-head';
 
 import type { PanelGatheringsMessages } from '../../i18n/panel-gatherings';
@@ -28,9 +29,36 @@ interface Placed {
   readonly at: number;
 }
 
+/** The lists made with the site, then the community's calendar of this moment once it answers. */
+function useLiveGatherings(made: Gatherings | null, locale: SupportedLocale): Gatherings | null {
+  const [live, setLive] = useState<Gatherings | null>(null);
+  const id = made?.community.id;
+  useEffect(() => {
+    if (id === undefined) return;
+    const gone = new AbortController();
+    void fetch(`/api/community-encounters?comunidad=${encodeURIComponent(id)}&locale=${locale}`, {
+      headers: { accept: 'application/json' },
+      signal: gone.signal,
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((json: unknown) => {
+        const found = json as Partial<Gatherings> | null;
+        if (
+          found?.community?.id === id &&
+          Array.isArray(found.upcoming) &&
+          Array.isArray(found.held)
+        )
+          setLive(found as Gatherings);
+      })
+      .catch(() => undefined);
+    return () => gone.abort();
+  }, [id, locale]);
+  return live?.community.id === id ? live : made;
+}
+
 function Lists({
   locale,
-  entry,
+  entry: made,
   ui,
   list,
 }: {
@@ -40,6 +68,7 @@ function Lists({
   readonly list: ListHeadWords;
 }) {
   const configure = useListToolbar();
+  const entry = useLiveGatherings(made, locale);
 
   if (entry === null) {
     return (

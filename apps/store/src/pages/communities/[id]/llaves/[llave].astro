@@ -1,11 +1,12 @@
 ---
 import CasaLlaveDetalle from '../../../../components/casa/CasaLlaveDetalle.astro';
 import { llavesDe } from '../../../../components/casa/casa-llaves';
-import { COMMUNITIES } from '../../../../components/communities/register';
+import { loadHomeRoom } from '../../../../components/communities/home-door';
+import type { Community } from '../../../../lib/communities';
 import { inventoryOf } from '../../../../lib/house-data';
 
 // The second level of every key card: one page per key, places only.
-export function getStaticPaths() {
+function roomPaths(COMMUNITIES: readonly Community[]) {
   return COMMUNITIES.flatMap((community) => {
     const house = inventoryOf(community.id);
     return llavesDe(house).map((llave) => ({
@@ -15,7 +16,11 @@ export function getStaticPaths() {
   });
 }
 
-const { community, house, llave } = Astro.props;
+export const prerender = false;
+
+const found = await loadHomeRoom(Astro, roomPaths);
+if (found instanceof Response) return found;
+const { community, house, llave } = found;
 ---
 
 <CasaLlaveDetalle community={community} house={house} llave={llave} />

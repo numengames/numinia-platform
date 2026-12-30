@@ -64,7 +64,7 @@ import {
   type Failure,
 } from '../../lib/panel-agentes';
 import { loadOrgWorlds } from '../../lib/mundos';
-import { LunaEspera } from '../chrome/LunaEspera';
+import { Esqueleto } from '../chrome/Esqueleto';
 import { GUIDE } from '../../i18n/agentes-guia';
 import { ConnectDialog } from './AgentConnect';
 import { AgentMenu } from './AgentMenu';
@@ -217,7 +217,9 @@ function Row({
   onRemove,
   onRenew,
   onDisconnect,
+  sheets,
 }: {
+  readonly sheets?: string | undefined;
   readonly locale: SupportedLocale;
   readonly agent: DeskAgent;
   readonly view: DeskAgents;
@@ -290,7 +292,13 @@ function Row({
       </div>
       <div className="agentes-id">
         <span className="agentes-nombre" id={nameId}>
-          {agent.name}
+          {sheets === undefined ? (
+            agent.name
+          ) : (
+            <a href={`${sheets}${encodeURIComponent(agent.id)}/`} data-metric="panel-agentes-sheet">
+              {agent.name}
+            </a>
+          )}
         </span>
         <p className="agentes-origen">
           <span
@@ -485,7 +493,8 @@ function Row({
   );
 }
 
-function Agentes({
+/** The connected AIs of one organization: this panel's screen and the community's members. */
+export function Agentes({
   org,
   locale,
   words: panelWords,
@@ -494,7 +503,10 @@ function Agentes({
   agentes,
   world,
   titleSlot,
+  sheets,
 }: {
+  /** Where the community's agent pages hang, when the list knows its community. */
+  readonly sheets?: string | undefined;
   readonly org: string;
   readonly locale: SupportedLocale;
   readonly titleSlot: HTMLElement | null;
@@ -667,9 +679,7 @@ function Agentes({
       </p>
 
       {sheet.at === 'loading' && (
-        <div className="saldo-estado" role="status">
-          <LunaEspera /> {panelWords.loading}
-        </div>
+        <Esqueleto forma="tarjetas" tarjeta="photo" n={4} label={panelWords.loading} />
       )}
       {sheet.at === 'failed' && (
         <div
@@ -741,6 +751,7 @@ function Agentes({
         <ul className="agentes-lista" data-agentes-list aria-label={agentes.region}>
           {view.agents.map((agent) => (
             <Row
+              sheets={sheets}
               key={agent.id}
               agent={agent}
               view={view}

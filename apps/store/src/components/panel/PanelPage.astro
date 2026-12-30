@@ -15,11 +15,14 @@
  * own terms); the rules in ./panel.css and the very file /saldo/ draws with
  * (../saldo/saldo.css).
  */
+import TxEspera from '../chrome/TxEspera.astro';
+import Ayuda from '../chrome/Ayuda.astro';
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { PANEL_UI } from '../../i18n/panel';
 import { PANEL_SETTINGS_UI } from '../../i18n/panel-settings';
 import { PANEL_TERMS_UI } from '../../i18n/panel-terms';
+import { COMMUNITY_SETTINGS_UI } from '../../i18n/ajustes-comunidad';
 import { LEGAL_DOC_VERSION } from '../../lib/legal';
 import { MUNDOS_UI } from '../../i18n/mundos';
 import { PEOPLE_UI } from '../../i18n/panel-people';
@@ -28,25 +31,32 @@ import { AGENTES_UI } from '../../i18n/panel-agentes';
 import { SALDO_UI } from '../../i18n/saldo';
 import { COMMUNITY_REQUESTS_UI } from '../../i18n/community-requests';
 import { communityOfAccount } from '../../lib/community-accounts';
-import { REGISTER } from '../communities/register';
+import { COMMUNITIES } from '../communities/register';
 import { localeHref, signInHref } from '../../lib/app-nav';
 import { PIECES, type BuiltPiece } from '../../lib/panel';
 import { PanelMiembros } from './PanelMiembros';
 import { PanelAgentes } from './PanelAgentes';
 import { PanelAjustes, type HomePieces } from './PanelAjustes';
 import { COMMUNITY_FACE_UI } from '../../i18n/community-face';
-import { HOUSE_ACCOUNTS, isHouse } from '../../lib/house-data';
+import { houseAccountsOf, isHouse } from '../../lib/house-data';
 import { PanelRoles } from './PanelRoles';
 import { PanelSedes } from './PanelSedes';
+import CommunitySectionHeader from '../communities/CommunitySectionHeader.astro';
 import PanelSummary from './PanelSummary.astro';
 import PanelGatherings from './PanelGatherings.astro';
 import { PanelSaldo } from './PanelSaldo';
+import { PanelLab } from './PanelLab';
+import CartaBaraja from '../lap/admin/CartaBaraja.astro';
+import type { Carta } from '../lap/admin/baraja-datos';
 import '../saldo/saldo.css';
 // The invitation dialog is the world page's own (its rules, not a copy).
 import '../mundos/mundo.css';
 import '../../styles/list-bar.css';
 import '../../styles/list-head.css';
 import './panel.css';
+import type { SettingsSection } from '../../i18n/ajustes-comunidad';
+import AjusteCarta from '../piezas/AjusteCarta.astro';
+import { SETTINGS_ICONS } from './AjustesComunidad';
 
 interface Props {
   locale: SupportedLocale;
@@ -63,16 +73,63 @@ const signIn = signInHref(locale, here);
 // (an island never imports lib/app-nav.ts: see lib/panel.ts).
 const saldoHref = localeHref(locale, '/saldo/');
 // The panel's door: where leaving an organization lands.
-const homeHref = localeHref(locale, '/panel/');
+const homeHref = localeHref(locale, '/communities/?tuyas=1');
 // Which community each organization is of, for Members' «Peticiones».
-const communities = face === 'members' || face === 'gente' ? await communityOfAccount(REGISTER) : {};
+const communities = face === 'members' || face === 'gente' ? await communityOfAccount(COMMUNITIES) : {};
+// Members are drawn as the Carta V1: one inert, empty frame, which only the island fills (./PersonCarta.tsx).
+const saidOf = PEOPLE_UI[locale].members.columns;
+const personFrame: Carta = {
+  id: 'persona', abre: '', familia: 'miembro', tipo: saidOf.person, numero: '', nombre: '',
+  icono: 'user', arte: 'retrato', texto: '',
+  tira: {
+    tipo: 'iconos',
+    items: [
+      { icono: 'user', etiqueta: saidOf.person },
+      { icono: 'shield-check', etiqueta: SALDO_UI[locale].panel.owner },
+      { icono: 'check', etiqueta: SALDO_UI[locale].panel.you },
+    ],
+  },
+  pie: [{ icono: 'users-three', valor: '0', etiqueta: saidOf.roles }, { icono: 'calendar-blank', etiqueta: saidOf.since }],
+  reverso: {
+    titulo: saidOf.person, arte: 'sello', frase: [''],
+    datos: [[saidOf.rank, ''], [saidOf.roles, ''], [saidOf.since, '']],
+  },
+  ficha: { resumen: '', secciones: [] },
+};
+// The shared section head (communities/CommunitySectionHeader.astro) of the management: the page's
+// section is the menu's id (lib/place-menu.ts); the sphere waits for the organization PanelFrame
+// resolves and shows its community, drawn only from the register's real ones that own an account.
+const SECTION_OF: Readonly<Record<BuiltPiece, string>> = {
+  summary: 'summary',
+  venues: 'worlds',
+  gatherings: 'encounters',
+  members: 'members',
+  gente: 'members',
+  roles: 'settings',
+  agents: 'agents',
+  balance: 'balance',
+  lab: 'lab',
+  settings: 'settings',
+};
+const headAccounts: Record<string, string> = {
+  ...(await communityOfAccount(COMMUNITIES)),
+  ...houseAccountsOf(COMMUNITIES),
+};
+const headOwners = new Set(Object.values(headAccounts));
+const headOrbs = COMMUNITIES.filter((entry) => headOwners.has(entry.id)).map((entry) => ({
+  id: entry.id,
+  name: entry.name,
+  href: localeHref(locale, `/communities/${entry.id}/`),
+  image: entry.image ? { src: entry.image.src, alt: '' } : undefined,
+  seed: entry.id,
+}));
 // Every community's own rooms (Software, Hardware, Llaves; a home's Archivo too),
 // switched in Ajustes like the panel's pieces. They speak Spanish only for now.
 const roomsOf: Record<string, string> =
-  face === 'settings' ? { ...(await communityOfAccount(REGISTER)), ...HOUSE_ACCOUNTS } : {};
+  face === 'settings' ? headAccounts : {};
 const homes: Record<string, HomePieces> = Object.fromEntries(
   Object.entries(roomsOf).map(([account, community]) => {
-    const name = REGISTER.find((entry) => entry.id === community)?.name ?? community;
+    const name = COMMUNITIES.find((entry) => entry.id === community)?.name ?? community;
     const room = (path: string): string => `/es/communities/${community}/${path}`;
     return [
       account,
@@ -81,12 +138,12 @@ const homes: Record<string, HomePieces> = Object.fromEntries(
         title: `Salas de ${name}`,
         note: 'Las salas de la comunidad. Lo que apagues sale de su menú; lo apuntado se guarda.',
         items: [
-          { id: 'software', name: 'Software', icon: 'squares-four', href: room('software/') },
-          { id: 'hardware', name: 'Inventario', icon: 'package', href: room('inventario/') },
-          { id: 'keys', name: 'Llaves', icon: 'key', href: room('llaves/') },
-          { id: 'plans', name: 'Planos', icon: 'share-network', href: room('planos/') },
-          { id: 'pets', name: 'Mascotas', icon: 'paw-print', href: room('mascotas/') },
-          { id: 'vehicles', name: 'Vehículos', icon: 'car', href: room('vehiculos/') },
+          { id: 'software', name: 'Software', icon: 'squares-four', href: room('bazar/') },
+          { id: 'hardware', name: 'Inventario', icon: 'package', href: room('bazar/') },
+          { id: 'keys', name: 'Llaves', icon: 'key', href: room('bazar/') },
+          { id: 'plans', name: 'Planos', icon: 'share-network', href: room('mundos/') },
+          { id: 'pets', name: 'Mascotas', icon: 'paw-print', href: room('bazar/') },
+          { id: 'vehicles', name: 'Vehículos', icon: 'car', href: room('bazar/') },
           ...(isHouse(community)
             ? [{ id: 'archive' as const, name: 'Archivo', icon: 'scroll' as const, href: room('archivo/') }]
             : []),
@@ -104,6 +161,17 @@ const homes: Record<string, HomePieces> = Object.fromEntries(
   description={words.leads[face]}
   wide
 >
+  <TxEspera />
+  <Ayuda />
+  <CommunitySectionHeader
+    locale={locale}
+    community={null}
+    current={SECTION_OF[face]}
+    title={words.names[face]}
+    phrase={face === 'settings' ? COMMUNITY_SETTINGS_UI[locale].phrase : undefined}
+    orbs={headOrbs}
+    accounts={headAccounts}
+  />
   {
     face === 'summary' && (
       <PanelSummary locale={locale} words={words} signIn={signIn} saldoHref={saldoHref} />
@@ -125,6 +193,11 @@ const homes: Record<string, HomePieces> = Object.fromEntries(
   {
     face === 'gatherings' && (
       <PanelGatherings locale={locale} words={words} signIn={signIn} saldoHref={saldoHref} />
+    )
+  }
+  {
+    (face === 'members' || face === 'gente') && (
+      <template data-people-frame><CartaBaraja carta={personFrame} rarity="comun" /></template>
     )
   }
   {
@@ -186,21 +259,47 @@ const homes: Record<string, HomePieces> = Object.fromEntries(
     )
   }
   {
+    face === 'lab' && (
+      <PanelLab client:load locale={locale} words={words} signIn={signIn} saldoHref={saldoHref} />
+    )
+  }
+  {
+    face === 'settings' && (
+      <template data-settings-cards>
+        {(Object.keys(SETTINGS_ICONS) as SettingsSection[]).map((id) => (
+          <div data-setting-card={id}>
+            <AjusteCarta locale={locale} id={id} name={COMMUNITY_SETTINGS_UI[locale].sections[id][0]} line={COMMUNITY_SETTINGS_UI[locale].sections[id][1]} icon={SETTINGS_ICONS[id]} href={`#${id}`} />
+          </div>
+        ))}
+      </template>
+    )
+  }
+  {
     face === 'settings' && (
       <PanelAjustes
         client:load
         locale={locale}
-        words={words}
+        base={words}
         ui={PANEL_SETTINGS_UI[locale]}
+        words={COMMUNITY_SETTINGS_UI[locale]}
         terms={PANEL_TERMS_UI[locale]}
         termsVersion={LEGAL_DOC_VERSION.terms}
         saldo={SALDO_UI[locale]}
         people={PEOPLE_UI[locale]}
         signIn={signIn}
         saldoHref={saldoHref}
+        room={localeHref(locale, '/communities/')}
+        panelHref={homeHref}
+        membersHref={localeHref(locale, '/panel/gente/')}
         homes={homes}
+        communities={roomsOf}
         faceWords={COMMUNITY_FACE_UI[locale]}
       />
     )
   }
 </BaseLayout>
+
+<script>
+  // The card's own script is inert inside the template.
+  import '../lap/admin/carta-giro';
+</script>

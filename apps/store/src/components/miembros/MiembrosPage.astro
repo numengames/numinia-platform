@@ -1,0 +1,285 @@
+---
+/**
+ * The members of a community, people and agents in one list, with what whoever runs it can do. A block,
+ * not a page: it carries its own toolbar and goes under the community's section head.
+ *
+ * The page says no name and no count of people: they come from /api/people in the reader's browser
+ * (names for a member, only how many for anyone else). The management island wakes only for a member
+ * or the house; what each person may do there is the till's answer, as in the panel.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { AGENTS_UI } from '../../i18n/agentes';
+import { CENSUS_LIST_UI } from '../../i18n/census-list';
+import { COMMUNITIES_UI } from '../../i18n/communities';
+import { COMMUNITY_REQUESTS_UI } from '../../i18n/community-requests';
+import { MIEMBROS_UI } from '../../i18n/miembros';
+import { PEOPLE_UI } from '../../i18n/panel-people';
+import { PIEZAS_UI } from '../../i18n/piezas';
+import { SALDO_UI } from '../../i18n/saldo';
+import { conRetratoPrimero } from '../../lib/agentes';
+import { localeHref, signInHref } from '../../lib/app-nav';
+import { pick, type Community } from '../../lib/communities';
+import { communityAccountId } from '../../lib/community-teams';
+import { monthOf } from '../../lib/panel-people';
+import { agentesDeComunidad, retratoDe } from '../agentes/agentes-source';
+import Icon from '../chrome/Icon.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import Carta from '../piezas/Carta.astro';
+import Filas from '../piezas/Filas.astro';
+import Proximamente from '../piezas/Proximamente.astro';
+import type { ListItem } from '../piezas/tipos';
+import { MiembrosGestion } from './MiembrosGestion';
+
+interface Props {
+  locale: SupportedLocale;
+  community: Community;
+}
+const { locale, community } = Astro.props;
+const t = MIEMBROS_UI[locale];
+const ui = COMMUNITIES_UI[locale];
+const agent = AGENTS_UI[locale];
+const base = localeHref(locale, `/communities/${community.id}/`);
+const org = community.team ?? (await communityAccountId(community.id));
+const columns = [
+  { key: 'name', label: t.name, alphabetical: true },
+  { key: 'what', label: t.what },
+  { key: 'role', label: t.role },
+  { key: 'since', label: t.since },
+  { key: 'by', label: t.by },
+];
+const items: ListItem[] = conRetratoPrimero(
+  agentesDeComunidad(community.id),
+  (id) => retratoDe(community.id, id) !== undefined,
+).map((a) => {
+  const src = retratoDe(community.id, a.id);
+  const month = a.since ? monthOf(a.since, locale) : null;
+  return {
+    id: a.id,
+    name: a.name,
+    kind: t.agent,
+    icon: 'robot',
+    href: `${base}agentes/${a.id}/`,
+    image: src ? { src } : undefined,
+    text: a.role,
+    mark: agent.states[a.estado],
+    bottom: [
+      { icono: 'users-three', etiqueta: t.role, lectura: agent.agent },
+      { icono: 'calendar-blank', etiqueta: t.since, lectura: month ?? '—' },
+    ],
+    cells: { what: t.agent, role: agent.agent, since: month ? { text: month, sort: a.since } : undefined },
+    filters: ['agent'],
+  };
+});
+const ways: { id: 'person' | 'ai'; item: ListItem; label: string }[] = [
+  { id: 'person', label: t.personDo, item: { id: 'add-person', name: t.personTitle, kind: t.personKind, icon: 'user', text: t.personText } },
+  { id: 'ai', label: t.aiDo, item: { id: 'add-ai', name: t.aiTitle, kind: t.aiKind, icon: 'robot', text: t.aiText } },
+];
+const words = { ...t, one: ui.peopleOne, many: ui.peopleMany };
+---
+
+<section
+  class="miembros" aria-label={ui.members} data-miembros={community.id} data-face="list" data-locale={locale}
+  data-cover={base} data-words={JSON.stringify(words)}
+>
+  <div data-on="list">
+    <ListToolbar
+      listId="members" locale={locale} metric="members" columns={columns}
+      search={{ id: 'members-q', label: t.search, placeholder: t.search, selector: '[data-col]' }}
+      groups={[
+        { label: t.what, options: [{ id: 'person', label: t.person }, { id: 'agent', label: t.agent }] },
+        { label: t.role, session: true, options: [
+          { id: 'runs', label: t.runs }, { id: 'other-role', label: t.otherRole }, { id: 'no-role', label: t.noRole },
+        ] },
+      ]}
+      doors={[{ label: t.add, href: '#miembros' }]}
+    />
+  </div>
+  <div class="miembros-visita" data-on="list" data-members-visitor hidden>
+    <strong data-members-count></strong>
+    <span><Icon name="lock-key" size={18} />{community.state === 'founder' ? ui.peopleHidden : t.visitor}</span>
+    {community.state !== 'founder' && (
+      <a class="btn btn-primario" href={signInHref(locale, `/communities/${community.id}/`)} data-members-join data-metric="members-join">{t.join}</a>
+    )}
+  </div>
+  <p role="status" data-members-error hidden>{CENSUS_LIST_UI[locale].failed}</p>
+  <div class="miembros-otra" data-on="add person ai" hidden>
+    <button type="button" class="miembros-volver" data-members-back data-metric="members-back">‹ {PIEZAS_UI[locale].back}</button>
+  </div>
+  <div data-members-manage hidden>
+    <MiembrosGestion
+      client:visible={{ rootMargin: '4000px' }}
+      org={org} community={community.id} locale={locale} words={t} soon={PIEZAS_UI[locale].soon} close={PIEZAS_UI[locale].back}
+      ui={SALDO_UI[locale]} people={PEOPLE_UI[locale]} requests={COMMUNITY_REQUESTS_UI[locale].list}
+    />
+  </div>
+  <div data-on="list">
+    <Filas listId="members" locale={locale} metric="members" columns={columns} items={items}
+      empty={{ text: community.people ? pick(community.people, locale) : t.noAgents }} late={{ kind: t.person, icon: 'user', icons: ['robot'] }} />
+    <div class="miembros-solo" data-members-alone hidden>
+      <p>{t.alone}</p>
+      <button type="button" class="btn btn-primario" data-members-go="add" data-metric="members-invite">{t.invite}</button>
+    </div>
+  </div>
+  <div class="miembros-anadir" data-on="add" hidden>
+    <h2 tabindex="-1">{t.addTitle}</h2>
+    <div class="miembros-vias">
+      {ways.map((way) => (
+        <div data-way={way.id}>
+          <Carta locale={locale} item={way.item} metric={`members-add-${way.id}`} />
+          <button type="button" class="btn btn-primario" data-members-go={way.id} data-metric={`members-add-${way.id}-open`}>{way.label}</button>
+          {way.id === 'person' && <Proximamente locale={locale} metric="members-invite-link">{t.inviteLink}</Proximamente>}
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .miembros { min-width: 0; }
+  .miembros [hidden] { display: none !important; }
+  .miembros:not([data-may-add]) [data-metric='members-create'] { display: none; }
+  .miembros:not([data-may-person]) [data-way='person'] { display: none; }
+  .miembros-visita { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s4); align-items: center; margin-block: var(--s4); }
+  .miembros-visita span { display: inline-flex; gap: var(--s2); align-items: center; color: var(--texto-2); }
+  .miembros .btn, .miembros-volver { min-height: 44px; }
+  .miembros-solo { display: grid; justify-items: center; gap: var(--s3); padding-block: var(--s5); }
+  .miembros-volver { padding: 0; border: 0; background: none; color: var(--enlace); font: inherit; text-decoration: underline; cursor: pointer; }
+  .miembros-anadir { padding-block: var(--s5) var(--s8); text-align: center; }
+  .miembros-anadir h2:focus { outline: none; }
+  .miembros-vias { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s5); margin-top: var(--s5); }
+  .miembros-vias > div { display: grid; align-content: start; justify-items: center; gap: var(--s3); width: 63mm; max-width: 100%; }
+  .miembros-ficha { width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: var(--s5); border: 1px solid var(--linea-f); border-radius: var(--radio-control); background: var(--superficie); color: var(--texto); }
+  .miembros-ficha > header { display: flex; gap: var(--s4); align-items: center; }
+  .miembros-ficha h2 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+  .miembros-retrato { display: grid; place-items: center; flex: none; width: 5rem; height: 5rem; border-radius: 50%; overflow: hidden; border: 1px solid var(--linea-f); font-size: 2rem; }
+  .miembros-retrato img { width: 100%; height: 100%; object-fit: cover; }
+  .miembros-ficha dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s3) var(--s4); margin-block: var(--s4); }
+  .miembros-ficha dt { color: var(--texto-2); }
+  .miembros-ficha dd { margin: 0; overflow-wrap: anywhere; }
+  .miembros-hacer { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: start; }
+  .miembros-pronto { display: inline-grid; justify-items: center; }
+  .miembros-pronto .btn { opacity: 0.55; cursor: not-allowed; }
+  .miembros-pronto small { color: var(--texto-3); }
+</style>
+
+<script>
+  import type { SupportedLocale } from '@numinia/domain';
+  import type { MiembrosWords } from '../../i18n/miembros';
+  import { isHouseSession } from '../../lib/census-list';
+  import { pageSessionClient } from '../../lib/island-session';
+  import type { Person } from '../../lib/people';
+  import type { ListToolbarElement } from '../../scripts/list-toolbar';
+  import { LIST_ID, paintPeople } from './miembros-lista';
+
+  type Answer =
+    | { readonly view: 'count'; readonly members: number }
+    | { readonly view: 'list'; readonly members: number; readonly groups: readonly { readonly name: string; readonly people: readonly Person[] }[] };
+  const FACE = /^\/thumbs\/1x\/[a-z0-9][a-z0-9-]{0,63}\.webp$/;
+
+  const wire = (root: HTMLElement): void => {
+    const words = JSON.parse(root.dataset.words ?? '{}') as MiembrosWords & { one: string; many: string };
+    const community = root.dataset.miembros ?? '';
+    const locale = root.dataset.locale as SupportedLocale;
+    const find = <T extends HTMLElement>(selector: string): T | null => root.querySelector<T>(selector);
+    const list = document.getElementById(LIST_ID);
+
+    const show = (face: string): void => {
+      root.dataset.face = face;
+      for (const part of root.querySelectorAll<HTMLElement>('[data-on]'))
+        part.hidden =
+          !(part.dataset.on ?? '').split(' ').includes(face) ||
+          (part.hasAttribute('data-members-visitor') && part.dataset.said === undefined);
+      root.dispatchEvent(new CustomEvent('members:face', { detail: face }));
+      if (face === 'add') find('.miembros-anadir h2')?.focus();
+    };
+    root.addEventListener('members:go', (event) => show((event as CustomEvent<string>).detail));
+    root.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const go = target?.closest<HTMLElement>('[data-members-go]')?.dataset.membersGo;
+      if (go) show(go);
+      else if (target?.closest('[data-members-back]')) show(root.dataset.face === 'add' ? 'list' : 'add');
+      else if (target?.closest('[data-metric="members-create"]')) {
+        event.preventDefault();
+        show('add');
+      } else if (target?.closest('[data-members-join]')) {
+        // The way in already on the cover asks; with none here, the link goes on (or to the cover, signed in).
+        const ask = [...document.querySelectorAll<HTMLElement>('[data-claim-strip] :is([data-claim-ask="join"], [data-claim-signin])')].find((door) => !door.hidden);
+        if (ask) {
+          event.preventDefault();
+          ask.click();
+        } else if (document.documentElement.dataset.session === 'in') {
+          event.preventDefault();
+          location.assign(root.dataset.cover ?? '/');
+        }
+      }
+    });
+    // A press on a person opens their sheet here once the management is awake.
+    list?.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const row = target?.closest<HTMLElement>('[data-id^="p-"]');
+      if (!row || !root.hasAttribute('data-ready') || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      if (!target?.closest('[data-cat-abrir], [data-pz-name]') || target.closest('[data-bj-girar]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      root.dispatchEvent(new CustomEvent('members:open', { detail: row.dataset.id }));
+    }, true);
+    // A person's name typed in the search never stays in the address; A–Z is this list's own order.
+    list?.addEventListener('list:render', () => {
+      const url = new URL(location.href);
+      if (!url.searchParams.has('q') && url.searchParams.get('sort') !== 'name') return;
+      url.searchParams.delete('q');
+      if (url.searchParams.get('sort') === 'name') url.searchParams.delete('sort');
+      history.replaceState(history.state, '', url);
+    });
+    const alphabetical = (): void => {
+      if (new URLSearchParams(location.search).has('sort')) return;
+      document.querySelector<ListToolbarElement>(`[data-list-toolbar="${LIST_ID}"]`)?.listToolbar?.sortBy('name');
+    };
+
+    const wake = (): void => {
+      const manage = find('[data-members-manage]');
+      if (manage) manage.hidden = false;
+    };
+    const say = (members: number): void => {
+      const total = find('[data-members-count]');
+      if (total) total.textContent = members === 1 ? words.one : words.many.replace('{n}', String(members));
+    };
+    const load = async (): Promise<void> => {
+      const response = await fetch(`/api/people?comunidad=${encodeURIComponent(community)}`, { headers: { accept: 'application/json' } });
+      // No organization of its own yet: nobody to count.
+      if (response.status === 404) return;
+      if (!response.ok) throw new Error('people');
+      const body = (await response.json()) as Answer;
+      if (!Number.isSafeInteger(body.members) || body.members < 0) throw new Error('people');
+      say(body.members);
+      if (body.view === 'list') {
+        await paintPeople(community, locale, words, body.groups.flatMap((group) => group.people.map((person) => ({
+          short: person.short,
+          name: person.name || null,
+          face: person.face && FACE.test(person.face) ? person.face : null,
+          runs: person.owner,
+          role: group.name,
+          since: null,
+        }))));
+        alphabetical();
+        wake();
+        return;
+      }
+      if (isHouseSession(await (await pageSessionClient(window)).current())) {
+        root.addEventListener('members:painted', alphabetical, { once: true });
+        wake();
+        return;
+      }
+      const visitor = find('[data-members-visitor]');
+      if (visitor) {
+        visitor.dataset.said = '';
+        visitor.hidden = root.dataset.face !== 'list';
+      }
+    };
+    load().catch(() => {
+      const error = find('[data-members-error]');
+      if (error) error.hidden = false;
+    });
+  };
+  for (const root of document.querySelectorAll<HTMLElement>('[data-miembros]')) wire(root);
+</script>

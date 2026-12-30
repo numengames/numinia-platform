@@ -26,6 +26,11 @@ const closure = z.object({
   ),
 });
 const oneAnswer = z.union([z.object({ ok: z.literal(true), closure }), refusal]);
+/** The till answers a restore with no closure (`RestoreAnswer`); the fixture desk sends one. */
+const restoreAnswer = z.union([
+  oneAnswer,
+  z.object({ ok: z.literal(true), communityId: z.string(), restoredAt: z.string() }),
+]);
 const manyAnswer = z.union([
   z.object({ ok: z.literal(true), closures: z.array(closure) }),
   refusal,
@@ -92,18 +97,18 @@ async function act(
   asker: Asker,
   communityId: string,
   log: Log,
-): Promise<Outcome<DeskClosure>> {
+): Promise<Outcome<DeskClosure | null>> {
   if (desk === null) return { ok: false, status: 503, problems: NOT_BOUND };
   const asked = await ask(
     log,
     which,
     () => desk[which](lowercase(asker), communityId, asker.house),
-    oneAnswer,
+    which === 'restoreCommunity' ? restoreAnswer : oneAnswer,
   );
   if (!asked.ok) return { ok: false, status: asked.response.status, problems: NOT_BOUND };
   return 'problems' in asked.value
     ? refused(asked.value.problems)
-    : { ok: true, value: asked.value.closure };
+    : { ok: true, value: 'closure' in asked.value ? asked.value.closure : null };
 }
 
 /** The house closes a community: it goes to the trash. */
@@ -112,7 +117,8 @@ export const openClosure = (
   asker: Asker,
   communityId: string,
   log: Log,
-): Promise<Outcome<DeskClosure>> => act('closeCommunity', desk, asker, communityId, log);
+): Promise<Outcome<DeskClosure>> =>
+  act('closeCommunity', desk, asker, communityId, log) as Promise<Outcome<DeskClosure>>;
 
 /** The house takes a community out of the trash, while its term has not run out. */
 export const undoClosure = (
@@ -120,4 +126,4 @@ export const undoClosure = (
   asker: Asker,
   communityId: string,
   log: Log,
-): Promise<Outcome<DeskClosure>> => act('restoreCommunity', desk, asker, communityId, log);
+): Promise<Outcome<DeskClosure | null>> => act('restoreCommunity', desk, asker, communityId, log);

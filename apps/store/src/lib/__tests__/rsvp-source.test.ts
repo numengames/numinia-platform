@@ -187,9 +187,13 @@ describe('what the browser sends', () => {
       'merge-madrid-2026',
     ]);
     expect(readRsvpIds('trg26,unknown', KNOWN)).toBeNull();
-    expect(readRsvpIds(`trg26,${TILL_ID}`, KNOWN)).toEqual(['trg26', TILL_ID]);
+    expect(readRsvpIds(`trg26,${TILL_ID}`, KNOWN)).toBeNull();
+    expect(readRsvpIds(`trg26,${TILL_ID}`, new Set([...KNOWN, TILL_ID]))).toEqual([
+      'trg26',
+      TILL_ID,
+    ]);
     expect(readRsvpIds('rit_0123456789ABCDEF', KNOWN)).toBeNull();
-    expect(isRsvpRitualId(TILL_ID, KNOWN)).toBe(true);
+    expect(isRsvpRitualId(TILL_ID, KNOWN)).toBe(false);
     expect(isRsvpRitualId('rit_', KNOWN)).toBe(false);
     expect(readRsvpIds('TRG26', KNOWN)).toBeNull();
     expect(readRsvpIds('trg26,', KNOWN)).toBeNull();
@@ -353,16 +357,30 @@ describe('POST /api/rsvp', () => {
     const desk = fixtureRsvps();
     expect(
       await status(
-        await answerRsvpChange(desk, asker, post({ ritualId: TILL_ID, on: true }), KNOWN, log),
+        await answerRsvpChange(
+          desk,
+          asker,
+          post({ ritualId: TILL_ID, on: true }),
+          new Set([...KNOWN, TILL_ID]),
+          log,
+        ),
       ),
     ).toEqual([404, { error: 'unknown-ritual' }]);
     const id = await publish();
+    const active = new Set([...KNOWN, id]);
+    expect(
+      (await answerRsvpChange(desk, asker, post({ ritualId: id, on: true }), KNOWN, log)).status,
+    ).toBe(404);
     expect(
       await status(
-        await answerRsvpChange(desk, asker, post({ ritualId: id, on: true }), KNOWN, log),
+        await answerRsvpChange(desk, asker, post({ ritualId: id, on: true }), active, log),
       ),
     ).toEqual([200, { mine: [id], counts: { [id]: 1 } }]);
-    expect(await status(await answerRsvps(desk, asker, url(`trg26,${id}`), KNOWN, log))).toEqual([
+    expect(await status(await answerRsvps(desk, asker, url(), KNOWN, log))).toEqual([
+      200,
+      { mine: [], counts: {} },
+    ]);
+    expect(await status(await answerRsvps(desk, asker, url(`trg26,${id}`), active, log))).toEqual([
       200,
       { mine: [id], counts: { trg26: 0, [id]: 1 } },
     ]);

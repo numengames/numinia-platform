@@ -8,11 +8,8 @@
  * whose organization the till does not know, or a till that does not answer
  * leaves the slot hidden — never an invented number.
  *
- * Inline (no external JS: the page budgets). The nodes are built with
- * `textContent`, never `innerHTML`: a role's name is a person's text. A role's
- * colour is a small dot beside the name, not the name's own colour (WCAG 1.4.3
- * cannot be kept when the colour is a person's choice), and an owner is told
- * in words, not only by a mark (1.4.1). Styles: styles/communities.css.
+ * The private directory never puts search terms, roles or names in a URL,
+ * storage or a request. Only the aggregate is mirrored on the cover.
  *
  * «Tu nombre y tu cara» (2026-10-16, STD-053): a person who published a name
  * is shown by it, the short wallet kept as a second, smaller line; one who
@@ -24,112 +21,343 @@
  *
  * Templates come from the page's messages; "{n}" is the number.
  */
+import type { SupportedLocale } from '@numinia/domain';
+import { CENSUS_LIST_UI } from '../../i18n/census-list';
+import { LIST_TOOLBAR_UI } from '../../i18n/list-toolbar';
+import Icon from '../chrome/Icon.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
 import type { CommunitiesMessages } from '../../i18n/communities';
+import CartaBaraja from '../lap/admin/CartaBaraja.astro';
+import { cartaDeMiembro } from '../casa/carta-persona';
 
 interface Props {
   ui: CommunitiesMessages;
   community: string;
+  locale?: SupportedLocale;
 }
 
-const { ui, community } = Astro.props;
+const { ui, community, locale } = Astro.props;
+const census = locale && CENSUS_LIST_UI[locale];
+const bar = locale && LIST_TOOLBAR_UI[locale];
 const words = {
   one: ui.peopleOne,
   many: ui.peopleMany,
-  hidden: ui.peopleHidden,
+  count: bar?.count,
   rest: ui.peopleRest,
   owner: ui.peopleOwner,
   you: ui.peopleYou,
 };
+// The template of the member's Carta V1 (63 × 88 mm, the same adapter as the agents'): every text in it is
+// overwritten in the browser by what /api/people really said; the words are the page's messages.
+const plantilla = cartaDeMiembro({
+  id: 'plantilla',
+  short: '',
+  owner: true,
+  you: true,
+  group: '',
+  groupSize: 0,
+  words: {
+    member: ui.peopleLabel,
+    group: ui.peopleLabel,
+    inGroup: ui.peopleLabel,
+    owner: ui.peopleOwner,
+    you: ui.peopleYou,
+    rest: ui.peopleRest,
+  },
+});
 ---
 
+{census && <p role="status" data-people-error hidden>{census.failed}</p>}
 <div class="gente" data-people={community} data-words={JSON.stringify(words)} hidden>
-  <p class="small texto-2 gente-cuenta" data-people-count></p>
-  <p class="small texto-2 gente-nota" data-people-hidden hidden>{ui.peopleHidden}</p>
+  {locale && bar && census && (
+    <ListToolbar roster locale={locale} metric="community-members"
+      search={{ id: 'person-q', label: census.searchLabel, placeholder: ui.search }}>
+      <Fragment slot="tools">
+        <span class="lt-tool gente-filtro" data-people-filter data-ayuda={bar.filter}>
+          <Icon name="funnel" />
+          <select aria-label={bar.filter} data-metric="community-members-filter">
+            <option value="">{bar.all}</option>
+          </select>
+          <span data-active></span>
+        </span>
+        <button type="button" class="lt-tool" data-people-order aria-label={`${bar.order}: A–Z`}
+          data-ayuda={`${bar.order}: A–Z`} data-order-word={bar.order} data-metric="community-members-order">
+          <Icon name="arrows-down-up" />
+        </button>
+      </Fragment>
+      <div class="lt-summary">
+        <span role="status" data-roster-summary></span>
+        <button type="button" class="lt-clear" data-roster-clear hidden data-metric="community-members-clear">{bar.clear}</button>
+      </div>
+      <p data-roster-empty hidden>{census.noMatch}</p>
+    </ListToolbar>
+  )}
+  <p class="gente-cuenta" role="status" data-people-count></p>
+  <p class="small texto-2 gente-nota" data-people-hidden hidden><Icon name="lock-key" size={18} />{ui.peopleHidden}</p>
   <div class="gente-grupos" data-people-groups role="group" aria-label={ui.peopleLabel}></div>
+  <template data-people-carta>
+    <div class="gente-v1" data-people-v1><CartaBaraja carta={plantilla} /></div>
+  </template>
 </div>
 
-<script is:inline>
-  (function () {
-    var slot = document.querySelector('[data-people]');
-    if (!slot) return;
-    var words = JSON.parse(slot.getAttribute('data-words'));
-    var colour = /^#[0-9a-fA-F]{6}$/;
-    var face = /^\/thumbs\/1x\/[a-z0-9][a-z0-9-]{0,63}\.webp$/;
-    function node(tag, className, text) {
-      var el = document.createElement(tag);
+<style is:global>
+  [data-people] [hidden], [data-people][hidden] { display: none !important; }
+  [data-people], [data-people] .gente-grupo, [data-people-groups] { min-width: 0; overflow-wrap: anywhere; }
+  [data-people] .gente-cuenta { font-size: 1.25rem; font-weight: 600; }
+  [data-people] .gente-nota { display: flex; gap: var(--s2); align-items: center; }
+  [data-people] .gente-filtro { position: relative; }
+  /* The select is the control; the funnel is all that shows of it. */
+  [data-people] .gente-filtro select { position: absolute; inset: 0; width: 100%; opacity: 0; font: inherit; color: var(--texto); background: var(--superficie); cursor: pointer; }
+  [data-people] .gente-filtro:has(select:focus-visible) { outline: 2px solid var(--enlace); outline-offset: 2px; }
+  [data-people] .lt-tools { max-width: 100%; }
+  [data-people] .gente-fila { display: none; }
+  [data-people-groups][data-view="list"] .gente-rejilla { display: block; }
+  [data-people-groups][data-view="list"] .gente-v1 { width: 100%; }
+  [data-people-groups][data-view="list"] [data-bj-carta] { display: none; }
+  [data-people-groups][data-view="list"] .gente-fila {
+    display: flex; gap: var(--s2); align-items: center; justify-content: space-between;
+    width: 100%; min-height: 48px; padding: var(--s2); border: none; border-bottom: 1px solid var(--linea);
+    background: transparent; color: var(--enlace); cursor: pointer; font: inherit; text-align: start;
+  }
+  [data-people] .gente-fila:hover { background: var(--superficie); }
+  [data-people] .gente-fila small { color: var(--texto-2); }
+  .gente-v1 {
+    width: 63mm;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+  .gente-v1,
+  .gente-v1 *,
+  .gente-v1 *:hover,
+  .gente-v1 *:focus,
+  .gente-v1 *::before,
+  .gente-v1 *::after {
+    text-decoration: none !important;
+  }
+  .gente-v1 .bj-anverso .bj-num {
+    display: none;
+  }
+  .gente-v1 .bj-anverso .bj-arte > .gente-cara-v1 {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .gente-v1 .bj-anverso .bj-arte > .gente-cara-v1 > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .gente-v1 .bj-anverso .bj-arte > .gente-inicial-v1 {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font: 700 13mm/1 'Alegreya', serif;
+    color: var(--bj-paper);
+  }
+  .gente-v1 [data-people-quita] {
+    display: none;
+  }
+  .gente-rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(63mm, 100%), 1fr));
+    justify-items: center;
+    gap: var(--s5, 1.5rem) var(--s4);
+    padding: 0;
+    margin: 0;
+  }
+</style>
+
+<script>
+  /* Filled in the reader's browser from /api/people. Nodes are written with textContent, never innerHTML. */
+  // The card's own script is inert inside the template.
+  import '../lap/admin/carta-giro';
+  import { nameCard } from '../../lib/deck-words';
+  const slot = document.querySelector<HTMLElement>('[data-people]');
+  if (slot) {
+    const tools = slot.querySelector<HTMLElement>('[data-roster-tools]');
+    const words = JSON.parse(slot.getAttribute('data-words') ?? '{}') as Record<string, string>;
+    const face = /^\/thumbs\/1x\/[a-z0-9][a-z0-9-]{0,63}\.webp$/;
+    const tpl = slot.querySelector<HTMLTemplateElement>('template[data-people-carta]');
+    const node = (tag: string, className?: string, text?: string): HTMLElement => {
+      const el = document.createElement(tag);
       if (className) el.className = className;
       if (text !== undefined) el.textContent = text;
       return el;
-    }
-    function count(n) {
-      return n === 1 ? words.one : words.many.replace('{n}', n);
-    }
-    function person(entry) {
-      var li = node('li', 'gente-persona');
-      var dot = node('span', 'gente-punto');
-      dot.setAttribute('aria-hidden', 'true');
-      if (typeof entry.color === 'string' && colour.test(entry.color)) {
-        dot.style.backgroundColor = entry.color;
-      }
-      li.appendChild(dot);
-      // «Tu nombre y tu cara»: the face and the name a member published, else the short wallet.
-      var named = typeof entry.name === 'string' && entry.name !== '';
-      if (typeof entry.face === 'string' && face.test(entry.face)) {
-        var img = node('img', 'gente-cara');
-        img.setAttribute('src', entry.face);
-        img.setAttribute('alt', '');
-        img.setAttribute('loading', 'lazy');
-        img.setAttribute('width', '24');
-        img.setAttribute('height', '24');
-        li.appendChild(img);
-      } else if (named) {
-        // No avatar chosen: the name's first letter in the same round mark, as the prototype draws it.
-        var initial = node('span', 'gente-cara gente-inicial', Array.from(entry.name)[0]);
-        initial.setAttribute('aria-hidden', 'true');
-        li.appendChild(initial);
-      }
-      if (named) {
-        var who = node('span', 'gente-quien');
-        who.appendChild(node('span', 'gente-nombre', entry.name));
-        who.appendChild(node('span', 'mono small texto-2', entry.short));
-        li.appendChild(who);
-      } else {
-        li.appendChild(node('span', 'mono small', entry.short));
-      }
-      if (entry.owner) li.appendChild(node('span', 'chip ambar', words.owner));
-      if (entry.you) li.appendChild(node('span', 'small texto-2', '(' + words.you + ')'));
-      return li;
-    }
-    function paint(body) {
-      slot.querySelector('[data-people-count]').textContent = count(body.members);
-      var groups = slot.querySelector('[data-people-groups]');
-      groups.textContent = '';
-      var list = body.view === 'list' ? body.groups : [];
-      list.forEach(function (group) {
-        var section = node('div', 'gente-grupo');
-        if (list.length > 1) {
-          section.appendChild(node('p', 'etiqueta corta', group.name === '' ? words.rest : group.name));
+    };
+    const count = (n: number): string => (n === 1 ? (words['one'] ?? '') : (words['many'] ?? '').replace('{n}', String(n)));
+    const setText = (root: ParentNode, selector: string, value: string): void => {
+      for (const el of Array.from(root.querySelectorAll<HTMLElement>(selector))) el.textContent = value;
+    };
+    let serial = 0;
+    interface Entry { name?: string; short: string; owner?: boolean; you?: boolean; face?: string }
+    interface Group { name: string; people: Entry[] }
+    const carta = (entry: Entry, group: string, size: number): HTMLElement | null => {
+      const root = tpl?.content.firstElementChild?.cloneNode(true);
+      if (!(root instanceof HTMLElement)) return null;
+      const key = `p${++serial}`;
+      for (const el of Array.from(root.querySelectorAll<Element>('[id^="bj-q-"]'))) {
+        const old = el.id;
+        el.id = `${old}-${key}`;
+        for (const use of Array.from(root.querySelectorAll<Element>('use'))) {
+          if (use.getAttribute('href') === `#${old}`) use.setAttribute('href', `#${old}-${key}`);
         }
-        var ul = node('ul', 'gente-lista');
-        group.people.forEach(function (entry) {
-          ul.appendChild(person(entry));
-        });
-        section.appendChild(ul);
+      }
+      const card = root.querySelector<HTMLElement>('[data-bj-carta]');
+      if (card) {
+        card.dataset['bjCarta'] = `miembro-${key}`;
+        card.dataset['bjEra'] = String(entry.short.charCodeAt(2) % 3 || 0);
+        card.dataset['bjMontada'] = '1';
+      }
+      const named = typeof entry.name === 'string' && entry.name !== '';
+      const nombre = named ? (entry.name as string) : entry.short;
+      const grupo = group === '' ? (words['rest'] ?? '') : group;
+      setText(root, '.bj-anverso .bj-nombre > span', nombre);
+      nameCard(root, nombre);
+      setText(root, '.bj-anverso .bj-texto .bj-clamp', named ? entry.short : '');
+      setText(root, '.bj-reverso .bj-frase .bj-clamp', nombre);
+      // The tira: member, owner, you (the template has the three; only the true ones stay).
+      const tira = Array.from(root.querySelectorAll<HTMLElement>('.bj-anverso .bj-tira .bj-dato'));
+      if (!entry.you) tira[2]?.setAttribute('data-people-quita', '');
+      if (!entry.owner) tira[1]?.setAttribute('data-people-quita', '');
+      // The foot: group and how many share it.
+      const pie = Array.from(root.querySelectorAll<HTMLElement>('.bj-anverso .bj-pie .bj-dato'));
+      const decir = (el: HTMLElement | undefined, lectura: string): void => {
+        if (!el) return;
+        el.setAttribute('aria-label', lectura);
+        el.setAttribute('data-bj-ayuda', lectura);
+      };
+      decir(pie[0], grupo);
+      decir(pie[1], String(size));
+      // The number the template carries is overwritten with the real size of the group.
+      for (const leaf of Array.from(pie[1]?.querySelectorAll<HTMLElement>('*') ?? [])) {
+        if (leaf.children.length === 0 && leaf.textContent === '0') leaf.textContent = String(size);
+      }
+      const dd = root.querySelector<HTMLElement>('.bj-reverso .bj-datos > div dd');
+      if (dd) dd.textContent = grupo;
+      const arte = root.querySelector<HTMLElement>('.bj-anverso .bj-arte');
+      if (arte) {
+        if (typeof entry.face === 'string' && face.test(entry.face)) {
+          const wrap = node('span', 'gente-cara-v1');
+          const img = node('img') as HTMLImageElement;
+          img.src = entry.face;
+          img.alt = '';
+          img.loading = 'lazy';
+          wrap.appendChild(img);
+          arte.prepend(wrap);
+          const dibujo = arte.querySelector<HTMLElement>(':scope > .bj-dibujo');
+          if (dibujo) dibujo.style.visibility = 'hidden';
+        } else if (named) {
+          arte.appendChild(node('span', 'gente-inicial-v1', Array.from(entry.name as string)[0] ?? ''));
+        }
+      }
+      const community = slot.dataset.people ?? '';
+      if (tools) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'gente-fila';
+        row.append(node('strong', '', nombre), node('small', '', [grupo, entry.owner && words['owner'], entry.you && words['you']].filter(Boolean).join(' · ')));
+        root.append(row);
+      }
+      for (const button of root.querySelectorAll<HTMLButtonElement>('.bj-nombre, .gente-fila')) {
+        button.removeAttribute('data-cat-abrir');
+        button.dataset.metric = 'community-member-sheet';
+        if (button.classList.contains('bj-nombre')) button.setAttribute('aria-label', nombre);
+      }
+      return root;
+    };
+    const paint = (body: { members: number; view: string; groups: Group[] }): void => {
+      const total = slot.querySelector<HTMLElement>('[data-people-count]')!;
+      total.textContent = count(body.members);
+      const figure = document.querySelector('[data-public-count]');
+      if (figure) figure.textContent = String(body.members);
+      const groups = slot.querySelector<HTMLElement>('[data-people-groups]')!;
+      groups.textContent = '';
+      const list = body.view === 'list' ? body.groups : [];
+      for (const group of list) {
+        const section = node('div', 'gente-grupo');
+        if (list.length > 1) section.appendChild(node('p', 'etiqueta corta', group.name === '' ? (words['rest'] ?? '') : group.name));
+        const rejilla = node('div', 'gente-rejilla');
+        for (const entry of group.people) {
+          const c = carta(entry, group.name, group.people.length);
+          if (c) rejilla.appendChild(c);
+        }
+        section.appendChild(rejilla);
         groups.appendChild(section);
-      });
-      slot.querySelector('[data-people-hidden]').hidden = body.view === 'list';
+      }
+      if (tools && list.some((group) => group.people.length)) {
+        const input = tools.querySelector('input')!;
+        const filter = tools.querySelector('select')!;
+        const order = tools.querySelector<HTMLButtonElement>('[data-people-order]')!;
+        const clear = tools.querySelector<HTMLButtonElement>('[data-roster-clear]')!;
+        const normalize = (text: string) => text.toLocaleLowerCase(document.documentElement.lang).normalize('NFD').replace(/\p{M}/gu, '');
+        const collator = new Intl.Collator(document.documentElement.lang, { sensitivity: 'base' });
+        const sections = [...groups.querySelectorAll<HTMLElement>('.gente-grupo')].map((section, i) => {
+          const grid = section.querySelector<HTMLElement>('.gente-rejilla')!;
+          const rows = [...grid.querySelectorAll<HTMLElement>('[data-people-v1]')].map((row) => {
+            const name = row.querySelector('.gente-fila strong')?.textContent ?? '';
+            return { row, name, key: normalize(name + ' ' + (row.querySelector('.bj-anverso .bj-texto')?.textContent ?? '')) };
+          });
+          filter.add(new Option(list[i]?.name || words['rest'], String(i)));
+          return { section, grid, rows };
+        });
+        filter.parentElement!.hidden = sections.length < 2;
+        let descending = false;
+        const sort = () => {
+          const named = `${order.dataset.orderWord}: ${descending ? 'Z–A' : 'A–Z'}`;
+          order.setAttribute('aria-label', named);
+          order.dataset.ayuda = named;
+          for (const { grid, rows } of sections) {
+            rows.sort((a, b) => collator.compare(a.name, b.name) * (descending ? -1 : 1));
+            grid.append(...rows.map(({ row }) => row));
+          }
+        };
+        const narrow = () => {
+          const query = normalize(input.value.trim());
+          let shown = 0;
+          sections.forEach(({ section, rows }, i) => {
+            const before = shown;
+            for (const { row, key } of rows) {
+              row.hidden = (filter.value !== '' && filter.value !== String(i)) || !key.includes(query);
+              if (!row.hidden) shown++;
+            }
+            section.hidden = shown === before;
+          });
+          tools.querySelector('[data-roster-summary]')!.textContent = (words['count'] ?? '').replace('{n}', String(shown)).replace('{total}', String(body.members));
+          tools.querySelector<HTMLElement>('[data-roster-empty]')!.hidden = shown !== 0;
+          clear.hidden = !filter.value && !input.value;
+          tools.querySelector('[data-people-filter] [data-active]')!.textContent = filter.value ? '1' : '';
+        };
+        clear.addEventListener('click', () => { input.value = filter.value = ''; narrow(); input.focus(); });
+        input.addEventListener('input', narrow);
+        filter.addEventListener('change', narrow);
+        order.addEventListener('click', () => { descending = !descending; sort(); });
+        const views = tools.querySelectorAll<HTMLButtonElement>('[data-layout]');
+        views.forEach((button) => button.addEventListener('click', () => {
+          groups.dataset.view = button.dataset.layout ?? 'grid';
+          views.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        }));
+        sort();
+        narrow();
+        tools.hidden = false;
+        total.hidden = true;
+      }
+      slot.querySelector<HTMLElement>('[data-people-hidden]')!.hidden = body.view === 'list';
       groups.hidden = body.view !== 'list';
       slot.hidden = false;
-    }
-    fetch('/api/people?comunidad=' + encodeURIComponent(slot.getAttribute('data-people')), {
+    };
+    fetch('/api/people?comunidad=' + encodeURIComponent(slot.getAttribute('data-people') ?? ''), {
       headers: { accept: 'application/json' },
     })
-      .then(function (response) {
-        return response.ok ? response.json() : null;
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        if (!body || !Number.isSafeInteger(body.members) || body.members < 0) throw new Error('people');
+        paint(body);
       })
-      .then(function (body) {
-        if (body && typeof body.members === 'number') paint(body);
-      })
-      .catch(function () {});
-  })();
+      .catch(() => {
+        const error = document.querySelector<HTMLElement>('[data-people-error]');
+        if (error) error.hidden = false;
+      });
+  }
 </script>

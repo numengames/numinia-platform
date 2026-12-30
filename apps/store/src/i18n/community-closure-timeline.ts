@@ -91,7 +91,7 @@ const ES: ClosureTimelineWords = {
   },
   items: {
     'today.page':
-      'Su página, su portada y su logo dejan de verse. La comunidad pasa a «preparada»: solo la ve la casa.',
+      'Su página, su portada y su logo dejan de verse. La comunidad pasa a «privada»: solo la ve la casa.',
     'today.people':
       'Las personas con sus roles, los encuentros, las IAs de la comunidad con sus llaves y los ajustes siguen donde estaban. Eso sí, la comunidad desaparece de las listas de la gente.',
     'today.balance':
@@ -198,7 +198,7 @@ const EN: ClosureTimelineWords = {
   },
   items: {
     'today.page':
-      'Its page, cover and logo stop showing. The community becomes «prepared»: only the house sees it.',
+      'Its page, cover and logo stop showing. The community becomes «private»: only the house sees it.',
     'today.people':
       'People and their roles, encounters, the community’s AIs with their keys and the settings stay where they were. But the community disappears from people’s lists.',
     'today.balance':
@@ -306,7 +306,7 @@ const JA: ClosureTimelineWords = {
   },
   items: {
     'today.page':
-      'ページ、表紙、ロゴが表示されなくなります。コミュニティは「準備中」になり、運営だけが見られます。',
+      'ページ、表紙、ロゴが表示されなくなります。コミュニティは「非公開」になり、運営だけが見られます。',
     'today.people':
       'メンバーとその役割、集まり、コミュニティのAIとそのキー、設定はそのまま残ります。ただし、コミュニティは人々のリストから消えます。',
     'today.balance':
@@ -413,7 +413,7 @@ const KO: ClosureTimelineWords = {
   },
   items: {
     'today.page':
-      '페이지, 표지, 로고가 더는 보이지 않습니다. 커뮤니티는 «준비 중»이 되어 운영진만 볼 수 있습니다.',
+      '페이지, 표지, 로고가 더는 보이지 않습니다. 커뮤니티는 «비공개»가 되어 운영진만 볼 수 있습니다.',
     'today.people':
       '구성원과 역할, 모임, 커뮤니티의 AI와 그 키, 설정은 그대로 있습니다. 다만 커뮤니티는 사람들의 목록에서 사라집니다.',
     'today.balance':
@@ -518,7 +518,7 @@ const PT_BR: ClosureTimelineWords = {
   },
   items: {
     'today.page':
-      'A página, a capa e o logo deixam de aparecer. A comunidade passa a «preparada»: só a casa a vê.',
+      'A página, a capa e o logo deixam de aparecer. A comunidade passa a «privada»: só a casa a vê.',
     'today.people':
       'As pessoas com seus papéis, os encontros, as IAs da comunidade com suas chaves e os ajustes continuam onde estavam. Mas a comunidade some das listas das pessoas.',
     'today.balance':

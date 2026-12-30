@@ -204,8 +204,24 @@ export function withCard(community: Community, card: DeskCommunityCard): Communi
   };
 }
 
+/**
+ * The day a card joined, when the till sends a real one: never a 29 February,
+ * which would leave its anniversary without a day most years (D-142).
+ */
+function joinedOf(card: DeskCommunityCard): string | undefined {
+  const { joined } = card;
+  if (joined === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(joined)) return undefined;
+  const day = new Date(`${joined}T00:00:00.000Z`);
+  return !Number.isNaN(day.getTime()) &&
+    day.toISOString().slice(0, 10) === joined &&
+    !joined.endsWith('-02-29')
+    ? joined
+    : undefined;
+}
+
 /** A community for a card the register lacks: opened by the house, with nothing else yet. */
 export function communityFromCard(card: DeskCommunityCard): Community {
+  const joined = joinedOf(card);
   return {
     id: card.communityId,
     name: card.name,
@@ -230,6 +246,7 @@ export function communityFromCard(card: DeskCommunityCard): Community {
     archiveItems: [],
     people: undefined,
     team: undefined,
+    ...(joined === undefined ? {} : { joined }),
   };
 }
 
@@ -270,6 +287,8 @@ const card = z.object({
   logo: z.string().nullable().optional(),
   editedBy: z.string(),
   editedAt: z.string(),
+  // Migration 0041: a till older than that sends none.
+  joined: z.string().optional(),
 });
 const SHAPES = {
   cards: z.union([z.object({ ok: z.literal(true), cards: z.array(card) }), refusal]),
@@ -316,7 +335,8 @@ export async function answerCommunityCards(
   const read = await cardsOf(desk, false, log);
   if (!read.ok) return read.response;
   return Response.json(
-    { ok: true, cards: read.cards },
+    // Public: a card goes out without the wallet of whoever edited it.
+    { ok: true, cards: read.cards.map(({ editedBy: _by, ...card }) => card) },
     { headers: { 'cache-control': 'public, max-age=60' } },
   );
 }

@@ -1,17 +1,8 @@
 ---
-import CasaLlaves from '../../../../../components/casa/CasaLlaves.astro';
-import { COMMUNITIES } from '../../../../../components/communities/register';
-import { inventoryOf } from '../../../../../lib/house-data';
+// Folded into another screen: its keys are in its Bazaar.
+import { roomDoor } from '../../../../../lib/retired-doors';
 
-// A piece of every community: one with nothing written yet shows an empty room.
-export function getStaticPaths() {
-  return COMMUNITIES.map((community) => ({
-    params: { id: community.id },
-    props: { community, house: inventoryOf(community.id) },
-  }));
-}
+export const prerender = false;
 
-const { community, house } = Astro.props;
+return roomDoor('es', Astro.params.id, 'bazar/');
 ---
-
-<CasaLlaves community={community} house={house} />

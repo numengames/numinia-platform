@@ -1,0 +1,155 @@
+/* A community's settings (/panel/ajustes/): the shared settings list and the inside of a section
+   (components/piezas/AjustesLista.astro, AjustesDentro.astro) with the same classes and measures,
+   for the island that draws them once it knows who is looking. Tokens only. */
+.ajustes-com {
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding-bottom: var(--s8);
+}
+.ajustes-com:has([data-role-sheet]) {
+  max-width: 52rem;
+}
+.ajustes-com:has(> .ajustes-lista) {
+  max-width: 85rem;
+}
+.ajustes-com .ajustes-lista h2 {
+  margin: var(--s6) 0 var(--s3);
+  font-size: 1rem;
+}
+.ajustes-com .ajustes-lista ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ajustes-com .ajustes-volver {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid var(--linea-f);
+}
+.ajustes-com .ajustes-cabeza {
+  display: grid;
+  justify-items: center;
+  gap: var(--s2);
+  padding-block: var(--s6);
+  text-align: center;
+}
+.ajustes-com .ajustes-cabeza :is(h2, p) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ajustes-com .ajustes-cabeza h2:focus {
+  outline: none;
+}
+.ajustes-com .ajustes-cabeza p {
+  color: var(--texto-2);
+}
+.ajustes-com .ajustes-emblema {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border: 1px dashed var(--linea-f);
+  border-radius: 50%;
+  color: var(--texto-2);
+}
+
+/* The inside: fields one under another, tables that never widen the page. */
+.ajustes-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+.ajustes-cuerpo p {
+  margin: 0;
+}
+.ajustes-cuerpo fieldset {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ajustes-opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 44px;
+}
+.ajustes-opcion > span {
+  display: grid;
+  min-width: 0;
+}
+.ajustes-opcion small {
+  color: var(--texto-2);
+}
+.ajustes-cuerpo .gente-campo > :is(input, select, textarea) {
+  width: 100%;
+  max-width: none;
+  min-height: 44px;
+}
+.ajustes-cuerpo .ajustes-boton {
+  min-height: 44px;
+}
+.ajustes-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+.ajustes-tabla :is(th, td) {
+  padding: var(--s3) var(--s2);
+  border-bottom: 1px solid var(--linea-f);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.ajustes-tabla thead th {
+  color: var(--texto-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.ajustes-tabla tbody th {
+  font-weight: 500;
+}
+.ajustes-tabla small {
+  display: block;
+  color: var(--texto-2);
+  font-weight: 400;
+}
+.ajustes-tabla .ajustes-orden {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+/* The switch keeps its shape; what can be pressed around it is 44 px high. */
+.ajustes-com .gente-interruptor::before {
+  content: '';
+  position: absolute;
+  inset: -11px 0;
+}
+.ajustes-pronto {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-self: start;
+  gap: var(--s1);
+}
+.ajustes-pronto button {
+  min-height: 44px;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ajustes-pronto small {
+  color: var(--texto-2);
+  font-size: 0.75rem;
+}
+
+/* Roles here is two steps: the list, then one role with its three tabs. */
+.ajustes-com .roles-ed {
+  grid-template-columns: minmax(0, 1fr);
+}

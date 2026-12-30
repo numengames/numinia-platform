@@ -20,6 +20,11 @@ import { sessionAsker } from '../../lib/auth/session-wallet';
 import { INVITATION_API, INVITATION_PATH, untilDate } from '../../lib/invitation-client';
 import { landingState } from '../../lib/invitation-page';
 import { runtimeBinding } from '../../lib/runtime-env';
+import { COMMUNITY_FRONT_UI } from '../../i18n/portada-comunidad';
+import { publicCommunities } from '../communities/catalogue';
+import Gone from '../not-found/Gone.astro';
+import { GONE_UI } from '../../i18n/gone';
+import Lectura from '../piezas/Lectura.astro';
 
 interface Props {
   locale: SupportedLocale;
@@ -39,8 +44,18 @@ const state = await landingState(desk, asker, Astro.url.search);
 const invitation = state.at === 'ready' || state.at === 'out' ? state.invitation : null;
 const name = invitation?.communityName ?? '';
 const here = `${INVITATION_PATH}${Astro.url.search}`;
+const f = COMMUNITY_FRONT_UI[locale];
+const title = invitation ? fill(f.runTitle, { name }) : t.title;
+// A prepared community has no page for a visitor yet: from there the way back is the list.
+const open = invitation ? await publicCommunities(desk) : null;
+const published =
+  invitation !== null && open?.ok === true && open.communities.some(({ id }) => id === invitation.communityId);
+const back =
+  invitation && published
+    ? localeHref(locale, `/communities/${invitation.communityId}/${Astro.url.search}`)
+    : localeHref(locale, '/communities/');
 const words = JSON.stringify({
-  accept: t.accept,
+  accept: f.acceptRun,
   accepting: t.accepting,
   done: fill(t.done, { name }),
   failed: t.failed,
@@ -48,15 +63,22 @@ const words = JSON.stringify({
 });
 ---
 
-<BaseLayout locale={locale} title={`${t.title} — Numinia`} description={t.title}>
+<BaseLayout locale={locale} title={`${t.title} — Numinia`} description={t.title} listen={false}>
   <meta slot="head" name="robots" content="noindex" />
+  {
+    state.at === 'closed' && (
+      <div data-invitation={state.at}>
+        <Gone locale={locale} heading={GONE_UI[locale].invitationGone} lead={t.askAgain}>
+          <p data-invitation-closed>{t[state.why]}</p>
+        </Gone>
+      </div>
+    )
+  }
+  {state.at !== 'closed' && (
   <div class="invitacion-pagina">
-    <header class="titulo-vista">
-      <h1 class="display-m">{t.title}</h1>
-    </header>
-
+    <Lectura share={false} locale={locale} title={title} data={invitation ? [fill(t.lead, { name })] : []} back={back}>
     <section
-      class="tarjeta invitacion"
+      class="invitacion"
       data-invitation={state.at}
       data-words={words}
       data-api={INVITATION_API}
@@ -65,12 +87,14 @@ const words = JSON.stringify({
       {
         invitation && (
           <>
-            <p class="titulo-s" data-invitation-lead>
-              {fill(t.lead, { name })}
-            </p>
-            <p class="texto-2" data-invitation-until>
-              {fill(t.until, { date: untilDate(invitation.expiresAt, locale) })}
-            </p>
+            <div data-invitation-lead>
+              <h2>{f.meansTitle}</h2>
+              <p>{f.meansText}</p>
+            </div>
+            <div data-invitation-until>
+              <h2>{f.untilTitle}</h2>
+              <p>{untilDate(invitation.expiresAt, locale)}</p>
+            </div>
           </>
         )
       }
@@ -84,6 +108,7 @@ const words = JSON.stringify({
             >
               {t.signIn}
             </a>
+            <a class="btn btn-fantasma" href={back} data-metric="invitation-not-now">{f.notNow}</a>
           </div>
         )
       }
@@ -96,19 +121,10 @@ const words = JSON.stringify({
               data-invitation-accept
               data-metric="invitation-accept"
             >
-              {t.accept}
+              {f.acceptRun}
             </button>
+            <a class="btn btn-fantasma" href={back} data-metric="invitation-not-now">{f.notNow}</a>
           </div>
-        )
-      }
-      {
-        state.at === 'closed' && (
-          <>
-            <p class="titulo-s" data-invitation-closed>
-              {t[state.why]}
-            </p>
-            <p class="texto-2">{t.askAgain}</p>
-          </>
         )
       }
       {state.at === 'unknown' && <p class="titulo-s">{t.unknown}</p>}
@@ -121,7 +137,9 @@ const words = JSON.stringify({
         <a class="btn btn-primario" href="#" data-invitation-go data-metric="invitation-go">{t.goTo}</a>
       </div>
     </section>
+    </Lectura>
   </div>
+  )}
 </BaseLayout>
 
 <script>
@@ -172,17 +190,24 @@ const words = JSON.stringify({
 
 <style>
   .invitacion-pagina {
-    max-width: 40rem;
+    max-width: 85rem;
     margin: 0 auto;
-    padding: var(--s5) var(--s4);
+    padding: var(--s3) var(--s4) var(--s6);
   }
   .invitacion {
     display: grid;
-    gap: var(--s3);
-    padding: var(--s5);
+    gap: var(--s5);
+    max-width: 40rem;
+    margin: var(--s5) auto 0;
   }
-  .invitacion p {
+  .invitacion :is(p, h2) {
     margin: 0;
+  }
+  .invitacion h2 {
+    font-size: 1.25rem;
+  }
+  .invitacion .btn {
+    min-height: 44px;
   }
   .invitacion .acciones {
     display: flex;

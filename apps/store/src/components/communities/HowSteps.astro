@@ -17,9 +17,11 @@ interface Props {
   heading: 'h2' | 'h3';
   /** Prefix of the data-metric ids, one per page. */
   metric: string;
+  /** How many are public now, where the page knows; else the build's. */
+  communityCount?: number;
 }
 
-const { locale, heading: Heading, metric } = Astro.props;
+const { locale, heading: Heading, metric, communityCount = COMMUNITIES.length } = Astro.props;
 const t = HOW_IT_WORKS[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 
@@ -42,7 +44,7 @@ const STEPS = [
             {index + 1}
           </span>
           <Heading>{step.title}</Heading>
-          <p>{fill(step.text, { n: COMMUNITIES.length })}</p>
+          <p>{fill(step.text, { n: communityCount })}</p>
           <a href={door.href} data-metric={`${metric}-${door.id}`}>
             {step.link}
           </a>

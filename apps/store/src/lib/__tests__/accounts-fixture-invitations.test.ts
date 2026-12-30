@@ -245,8 +245,11 @@ describe('accepting an invitation', () => {
       'organization-created',
       'member-added',
       'role-given',
+      'member-added',
+      'role-given',
       'invitation-accepted',
     ]);
+    expect(log.slice(1, 5).map((line) => line.subject)).toEqual([ORACLE, ORACLE, ANA, ANA]);
     expect(log.at(-1)).toMatchObject({
       actor: ANA,
       asHouse: false,

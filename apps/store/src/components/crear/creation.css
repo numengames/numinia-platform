@@ -1,0 +1,169 @@
+/* Shared T6 frame. Opt in on a section or form, never on a layout. */
+[data-creation] {
+  display: grid;
+  gap: var(--s5, 1.5rem);
+  width: min(100%, 48rem);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+[data-creation] [data-creation-head] {
+  display: grid;
+  justify-items: start;
+  gap: var(--s2);
+}
+[data-creation] [data-creation-head] :is(h1, h2, p) {
+  margin: 0;
+}
+[data-creation] [data-creation-head] :is(h1, h2) {
+  font: 400 clamp(1.728rem, 4vw, 2.25rem) / 1.15 var(--sans);
+  letter-spacing: -0.025em;
+}
+[data-creation] [data-creation-head] p:first-of-type {
+  font-size: 0.875rem;
+  color: var(--texto-2);
+}
+[data-creation] [data-creation-progress] {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  font-weight: 600;
+}
+[data-creation] [data-creation-progress] span[aria-hidden='true'] {
+  flex: 1;
+  height: 5px;
+  background: var(--linea-f);
+}
+[data-creation] [data-creation-progress] span[data-active='true'] {
+  background: var(--texto);
+}
+[data-creation] [data-creation-actions] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+[data-creation] [data-creation-actions] .btn {
+  min-height: 44px;
+}
+[data-creation] [data-creation-actions] .btn-primario {
+  margin-inline-start: auto;
+}
+/* Only the three wizards, not the chooser or the card editor. */
+[data-creation][data-creation-flow] {
+  width: min(100%, 45rem);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  color: var(--texto);
+  & [hidden] {
+    display: none;
+  }
+  & [data-creation-head] :is(h1, h2) {
+    color: var(--texto);
+  }
+  & [data-creation-head] .miga {
+    margin: 0 0 var(--s2);
+    padding: 0;
+  }
+  & [data-creation-review] {
+    padding: var(--s4);
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-control);
+    background: var(--superficie);
+  }
+  &
+    :is(
+      [data-creation-label],
+      .etiqueta,
+      label:not(.chip-radio, .casilla, .forma):has(+ input, + select, + textarea),
+      label > span:first-child:not(.cuenta),
+      .modos legend
+    ) {
+    font: 550 1rem/1.5 var(--sans);
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--texto);
+  }
+  & input[type='radio'] {
+    accent-color: var(--texto);
+  }
+  & [data-creation-head] p:first-of-type,
+  & [data-creation-head] .decir {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--texto-2);
+  }
+  & :is(input:not([type='checkbox'], [type='radio'], [type='hidden']), select, textarea) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-control);
+    padding: var(--s2) var(--s3);
+    background: var(--superficie);
+    color: var(--texto);
+    font: inherit;
+  }
+  & :is(input, select, textarea, button, a) {
+    scroll-margin-block: 6rem;
+  }
+  & :is(input, select, textarea, button, a):focus-visible {
+    outline: 2px solid var(--texto);
+    outline-offset: 2px;
+  }
+  & :is(input, select, textarea)[aria-invalid='true'] {
+    border-color: var(--coral);
+  }
+  & :is(.fallo, .problema, .linea-dns[data-tono='mal']):not([hidden]) {
+    margin: 0;
+    color: var(--texto);
+    font-size: 0.925rem;
+    font-weight: 600;
+    border-inline-start: 3px solid var(--coral);
+    padding-inline-start: var(--s3);
+  }
+  & [data-creation-actions] {
+    gap: var(--s2);
+    justify-content: flex-start;
+    & .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      margin: 0;
+      min-height: 44px;
+      min-width: 0;
+      padding: var(--s2) var(--s4);
+      background: var(--superficie);
+      color: var(--texto);
+      border: 1px solid var(--linea-f);
+      border-radius: var(--radio-control);
+      font: 550 1rem/1.3 var(--sans);
+      letter-spacing: normal;
+      white-space: normal;
+      text-decoration: none;
+    }
+    & .btn[hidden] {
+      display: none;
+    }
+    & .btn.btn-primario {
+      color: var(--fondo);
+      background: var(--texto);
+      border-color: var(--texto);
+    }
+    & .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    & .btn:hover:not(:disabled) {
+      box-shadow: 0 0 0 1px var(--texto);
+    }
+  }
+  @media (max-width: 560px) {
+    & [data-creation-actions] .btn {
+      padding-inline: var(--s2);
+      font-size: 0.9rem;
+      flex: 1 1 auto;
+    }
+  }
+}

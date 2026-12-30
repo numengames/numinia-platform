@@ -1,7 +1,7 @@
 /**
  * House community cards (2026-12-01): the cards the house keeps in the till,
  * public — the published ones, for the community pages to overlay on the
- * register's on load. GET answers `{ ok, cards }`, cached for a minute.
+ * register's on load. GET answers `{ ok, cards }` without caching.
  */
 
 import type { APIRoute } from 'astro';

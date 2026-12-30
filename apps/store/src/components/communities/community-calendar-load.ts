@@ -6,17 +6,16 @@
  * .ics ask here, in every locale: one place, so they can never differ.
  */
 
+import type { Asker } from '../../lib/accounts';
 import { communityFeed, ownRituals } from '../../lib/community-calendar';
 import { readCommunityId } from '../../lib/community-teams';
 import { ritualsOf, type Community, type Ritual } from '../../lib/communities';
 import { siteOrigin } from '../../lib/env';
-import { isHouse } from '../../lib/house-data';
 import { sessionAsker } from '../../lib/auth/session-wallet';
 import { readPreparedCommunity } from '../../lib/community-prepared';
 import { readTillRituals } from '../../lib/rituals-till';
-import type { Asker } from '../../lib/accounts';
 import { communityDesk, publicCommunities } from './catalogue';
-import { REGISTER, rituals } from './register';
+import { communityRituals, REGISTER } from './register';
 
 export type CommunityCalendarLoad =
   | { readonly status: 404 | 502 | 503; readonly cache: string }
@@ -41,9 +40,10 @@ export async function loadCommunityCalendar(
   const desk = communityDesk();
   const read = await publicCommunities(desk);
   if (!read.ok) return { status: 502, cache: 'no-store' };
+  // A home's calendar is one of its rooms: it resolves as the other rooms do.
   let community: Community | undefined = read.communities.find((entry) => entry.id === communityId);
-  // A home's page may hold its private days: never a shared copy.
-  let cache = session !== undefined && isHouse(communityId) ? 'private, no-store' : PUBLIC_CACHE;
+  // With a session the page marks the reader's own places (and a home's private days): never a shared copy.
+  let cache = session === undefined ? PUBLIC_CACHE : 'private, no-store';
   let prepared = false;
   // Who the places are read for: a public calendar is the same for everybody.
   let asker: Asker | null = null;
@@ -67,7 +67,7 @@ export async function loadCommunityCalendar(
     community,
     rituals: ownRituals(
       community,
-      ritualsOf(community.id, rituals(new Date(now), [community])),
+      ritualsOf(community.id, communityRituals(new Date(now), [community])),
       rows ?? [],
       now,
     ),

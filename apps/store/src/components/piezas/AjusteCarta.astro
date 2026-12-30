@@ -1,0 +1,19 @@
+---
+/** One setting as the shared card: its name, its emblem and today's value or what it is for. */
+import type { SupportedLocale } from '@numinia/domain';
+import { PIEZAS_UI } from '../../i18n/piezas';
+import PuertaCarta from './PuertaCarta.astro';
+import type { PieceIcon } from './tipos';
+
+interface Props {
+  locale: SupportedLocale;
+  id: string;
+  name: string;
+  line: string;
+  icon: PieceIcon;
+  href: string;
+}
+const { locale, id, name, line, icon, href } = Astro.props;
+---
+
+<PuertaCarta locale={locale} metric="settings-section" setting={id} item={{ id: `ajuste-${id}`, name, kind: PIEZAS_UI[locale].setting, icon, href, text: line }} />

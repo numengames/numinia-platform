@@ -52,7 +52,7 @@ import {
   type PeopleAccess,
 } from '../../lib/panel-people';
 import { styleRef } from '../../lib/style-ref';
-import { LunaEspera } from '../chrome/LunaEspera';
+import { Esqueleto, useAguanta } from '../chrome/Esqueleto';
 import { labelOf, usePeopleDesk, type PeopleDesk } from './people-desk';
 import { HouseStrip, PeopleNotices, Person, RoleDot, whoOf } from './PeopleBits';
 import { PeopleGlyph } from './PeopleGlyph';
@@ -431,23 +431,28 @@ export function PeopleRoles({
   locale,
   ui,
   words,
+  step,
 }: {
   readonly org: string;
   readonly locale: SupportedLocale;
   readonly ui: SaldoMessages;
   readonly words: PeopleMessages;
+  /**
+   * In the settings the editor is two steps, the list and then one role, and the address holds
+   * which: `role` is the open one (null: the list), `open` changes it. Without it, both at once.
+   */
+  readonly step?: { readonly role: string | null; readonly open: (id: string | null) => void };
 }) {
   const desk = usePeopleDesk(org, ui, words, locale);
   const said = words.roles;
-  const [wanted, setWanted] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const wanted = step === undefined ? chosen : step.role;
+  const setWanted = step === undefined ? setChosen : step.open;
   const [tab, setTab] = useState<Tab>('permissions');
 
-  if (desk.sheet.at === 'loading') {
-    return (
-      <div className="saldo-estado" role="status">
-        <LunaEspera /> {ui.loading}
-      </div>
-    );
+  const espera = useAguanta(desk.sheet.at === 'loading');
+  if (desk.sheet.at === 'loading' || espera) {
+    return <Esqueleto forma="panel" label={ui.loading} />;
   }
   if (desk.sheet.at === 'failed') {
     return (
@@ -470,7 +475,12 @@ export function PeopleRoles({
   const { view, you } = desk.sheet;
   const people = peopleAccess(view, you);
   const shared: Shared = { desk, view, you, people, locale, ui, words };
-  const role = chosenRole(view.roles, wanted);
+  // A step that names no role, or one that is gone, is the list.
+  const role =
+    step === undefined
+      ? chosenRole(view.roles, wanted)
+      : (view.roles.find((entry) => entry.id === wanted) ?? null);
+  const listed = step === undefined || role === null;
   const manages = people.access.permissions.includes('manage-roles');
   const holders = holdersOf(people.access, 'manage-roles', locale);
   const manageLabel = ORGANIZATION_PERMISSION_LABELS['manage-roles'][locale];
@@ -526,106 +536,115 @@ export function PeopleRoles({
       <PeopleNotices desk={desk} ui={ui} />
 
       <div className="roles-ed">
-        <div className="roles-izq">
-          <div className="saldo-marco roles-lista">
-            <div className="roles-titulares" data-roles-owners>
-              <PeopleGlyph name="crown" size={18} />
-              <div>
-                <b>{said.owners}</b>
-                <span className="saldo-nota">{said.ownersNote}</span>
-                <ul className="roles-gente">
-                  {ownersOf(view).map((owner) => (
-                    <li key={owner.wallet}>
-                      <Person member={owner} you={you} ui={ui} size={24} />
-                    </li>
-                  ))}
-                </ul>
+        {listed && (
+          <div className="roles-izq">
+            <div className="saldo-marco roles-lista">
+              <div className="roles-titulares" data-roles-owners>
+                <PeopleGlyph name="crown" size={18} />
+                <div>
+                  <b>{said.owners}</b>
+                  <span className="saldo-nota">{said.ownersNote}</span>
+                  <ul className="roles-gente">
+                    {ownersOf(view).map((owner) => (
+                      <li key={owner.wallet}>
+                        <Person member={owner} you={you} ui={ui} size={24} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-            </div>
-            <ul className="roles-items" aria-label={said.listLabel} data-roles-list>
-              {view.roles.map((entry) => {
-                const selected = role?.id === entry.id;
-                const up = selected && entry.mayEdit ? stepPosition(view.roles, entry, 1) : null;
-                const down = selected && entry.mayEdit ? stepPosition(view.roles, entry, -1) : null;
-                return (
-                  <li key={entry.id} data-role={entry.id}>
-                    <button
-                      type="button"
-                      className="roles-item"
-                      aria-current={selected ? 'true' : undefined}
-                      onClick={() => setWanted(entry.id)}
-                      data-metric="panel-role-select"
-                    >
-                      {entry.position === 0 ? (
-                        <PeopleGlyph name="users-three" size={14} />
-                      ) : (
-                        <RoleDot color={entry.color} />
+              <ul className="roles-items" aria-label={said.listLabel} data-roles-list>
+                {view.roles.map((entry) => {
+                  const selected = role?.id === entry.id;
+                  const movable = (selected || step !== undefined) && entry.mayEdit;
+                  const up = movable ? stepPosition(view.roles, entry, 1) : null;
+                  const down = movable ? stepPosition(view.roles, entry, -1) : null;
+                  return (
+                    <li key={entry.id} data-role={entry.id}>
+                      <button
+                        type="button"
+                        className="roles-item"
+                        aria-current={selected ? 'true' : undefined}
+                        onClick={() => setWanted(entry.id)}
+                        data-metric="panel-role-select"
+                      >
+                        {entry.position === 0 ? (
+                          <PeopleGlyph name="users-three" size={14} />
+                        ) : (
+                          <RoleDot color={entry.color} />
+                        )}
+                        <span className="roles-item-nombre" data-role-name>
+                          {entry.name}
+                        </span>
+                        <span className="sr-only">
+                          {plural(entry.members, said.people, locale)}
+                        </span>
+                        <span className="roles-item-cuantos" aria-hidden="true" data-role-count>
+                          {entry.members}
+                        </span>
+                      </button>
+                      {(up !== null || down !== null) && (
+                        <span className="roles-mover">
+                          {up !== null && (
+                            <button
+                              type="button"
+                              className="gente-flecha"
+                              disabled={desk.busy}
+                              aria-label={`${ui.panel.moveUp}: ${entry.name}`}
+                              onClick={() =>
+                                void desk.act({
+                                  action: 'move-role',
+                                  roleId: entry.id,
+                                  position: up,
+                                })
+                              }
+                              data-metric="panel-role-up"
+                            >
+                              ↑
+                            </button>
+                          )}
+                          {down !== null && (
+                            <button
+                              type="button"
+                              className="gente-flecha"
+                              disabled={desk.busy}
+                              aria-label={`${ui.panel.moveDown}: ${entry.name}`}
+                              onClick={() =>
+                                void desk.act({
+                                  action: 'move-role',
+                                  roleId: entry.id,
+                                  position: down,
+                                })
+                              }
+                              data-metric="panel-role-down"
+                            >
+                              ↓
+                            </button>
+                          )}
+                        </span>
                       )}
-                      <span className="roles-item-nombre" data-role-name>
-                        {entry.name}
-                      </span>
-                      <span className="sr-only">{plural(entry.members, said.people, locale)}</span>
-                      <span className="roles-item-cuantos" aria-hidden="true" data-role-count>
-                        {entry.members}
-                      </span>
-                    </button>
-                    {(up !== null || down !== null) && (
-                      <span className="roles-mover">
-                        {up !== null && (
-                          <button
-                            type="button"
-                            className="gente-flecha"
-                            disabled={desk.busy}
-                            aria-label={`${ui.panel.moveUp}: ${entry.name}`}
-                            onClick={() =>
-                              void desk.act({ action: 'move-role', roleId: entry.id, position: up })
-                            }
-                            data-metric="panel-role-up"
-                          >
-                            ↑
-                          </button>
-                        )}
-                        {down !== null && (
-                          <button
-                            type="button"
-                            className="gente-flecha"
-                            disabled={desk.busy}
-                            aria-label={`${ui.panel.moveDown}: ${entry.name}`}
-                            onClick={() =>
-                              void desk.act({
-                                action: 'move-role',
-                                roleId: entry.id,
-                                position: down,
-                              })
-                            }
-                            data-metric="panel-role-down"
-                          >
-                            ↓
-                          </button>
-                        )}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            {mayCreateRole(people, view) && (
+              <button
+                type="button"
+                className="btn btn-fantasma roles-crear"
+                disabled={desk.busy}
+                onClick={() => void create()}
+                data-metric="panel-role-create"
+              >
+                <PeopleGlyph name="plus" size={16} />
+                {said.create}
+              </button>
+            )}
+            <p className="saldo-nota roles-regla" data-roles-rule>
+              {said.rule}
+            </p>
           </div>
-          {mayCreateRole(people, view) && (
-            <button
-              type="button"
-              className="btn btn-fantasma roles-crear"
-              disabled={desk.busy}
-              onClick={() => void create()}
-              data-metric="panel-role-create"
-            >
-              <PeopleGlyph name="plus" size={16} />
-              {said.create}
-            </button>
-          )}
-          <p className="saldo-nota roles-regla" data-roles-rule>
-            {said.rule}
-          </p>
-        </div>
+        )}
 
         {role !== null && (
           <section className="saldo-marco roles-hoja" aria-labelledby="rol-titulo" data-role-sheet>

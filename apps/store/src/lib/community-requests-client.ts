@@ -6,6 +6,7 @@
  * readers (lib/community-requests.ts) stay out of the bundle.
  */
 
+import { isStoredPersonId } from '@numinia/domain';
 import type {
   DeskCommunityRequest,
   DeskCommunityRequestEntry,
@@ -21,7 +22,6 @@ export const DECIDE_API = '/api/admin/community-request/decide';
 export const NOTE_MAX = 280;
 
 const JSON_HEADERS = { accept: 'application/json', 'content-type': 'application/json' };
-const WALLET = /^0x[0-9a-f]{40}$/;
 const ID = /^req_[0-9a-f]{32}$/;
 const COMMUNITY = /^[a-z0-9][a-z0-9-]{0,62}$/;
 
@@ -38,7 +38,7 @@ export function readRequest(value: unknown): DeskCommunityRequest | null {
   const { id, communityId, wallet, kind, note, state, createdAt, decidedAt, decidedBy } = value;
   if (typeof id !== 'string' || !ID.test(id)) return null;
   if (typeof communityId !== 'string' || !COMMUNITY.test(communityId)) return null;
-  if (typeof wallet !== 'string' || !WALLET.test(wallet)) return null;
+  if (typeof wallet !== 'string' || !isStoredPersonId(wallet)) return null;
   if (kind !== 'claim' && kind !== 'join') return null;
   if (state !== 'open' && state !== 'accepted' && state !== 'declined') return null;
   if (typeof createdAt !== 'string') return null;

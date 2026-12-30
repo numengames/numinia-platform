@@ -9,11 +9,13 @@
 
 import { describe, expect, it } from 'vitest';
 import { ORGANIZATION_PERMISSIONS, OWNER_ACTS } from '@numinia/domain';
+import { PEOPLE_UI } from '../../i18n/panel-people';
 import type { DeskMemberDetail, DeskRole, DeskRoles } from '../accounts';
 import {
   PERMISSION_GROUPS,
   SWATCHES,
   chosenRole,
+  copyWords,
   dotOf,
   freshRoleName,
   holdersIn,
@@ -505,5 +507,23 @@ describe('counting people in words', () => {
 
   it('uses one form where the language has one', () => {
     expect(plural(1, { one: '{n}人', other: '{n} 人' }, 'ja')).toBe('1 人');
+  });
+});
+
+describe('copyWords', () => {
+  it('speaks of a wallet or of a number, never of the other, in every language', () => {
+    for (const ui of Object.values(PEOPLE_UI)) {
+      const { copy, copied, copyFailed, copyNumber, copiedNumber, copyNumberFailed } = ui.members;
+      expect(copyWords(ui.members, `0x${'ab'.repeat(20)}`)).toEqual({
+        act: copy,
+        done: copied,
+        failed: copyFailed,
+      });
+      expect(copyWords(ui.members, `per_${'0f'.repeat(16)}`)).toEqual({
+        act: copyNumber,
+        done: copiedNumber,
+        failed: copyNumberFailed,
+      });
+    }
   });
 });

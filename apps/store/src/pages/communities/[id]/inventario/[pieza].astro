@@ -1,11 +1,13 @@
 ---
 import CasaPieza from '../../../../components/casa/CasaPieza.astro';
 import { piezasDe } from '../../../../components/casa/casa-hardware';
-import { COMMUNITIES } from '../../../../components/communities/register';
+import { houseForViewer } from '../../../../components/communities/house-viewer';
+import { loadHomeRoom } from '../../../../components/communities/home-door';
+import type { Community } from '../../../../lib/communities';
 import { inventoryOf } from '../../../../lib/house-data';
 
 // The second level of every inventory card: one page per piece, for every community.
-export function getStaticPaths() {
+function roomPaths(COMMUNITIES: readonly Community[]) {
   return COMMUNITIES.flatMap((community) => {
     const house = inventoryOf(community.id);
     return piezasDe(house).map((pieza) => ({
@@ -15,7 +17,13 @@ export function getStaticPaths() {
   });
 }
 
-const { community, house, pieza } = Astro.props;
+export const prerender = false;
+
+const found = await loadHomeRoom(Astro, roomPaths);
+if (found instanceof Response) return found;
+const { community, pieza } = found;
+// The names of its papers are only for the home's own people.
+const house = await houseForViewer(Astro, community, found.house);
 ---
 
 <CasaPieza community={community} house={house} pieza={pieza} />

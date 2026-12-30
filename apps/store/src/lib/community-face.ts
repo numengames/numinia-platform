@@ -13,6 +13,10 @@
  * till's `access` says what that wallet holds in it. The browser's own idea
  * of «may edit» only decides whether a button is drawn.
  *
+ * Nothing is written over what cannot be read: when the till's cards or
+ * closures fail, every door answers the failure. Whoever may edit works on
+ * the current card, hidden or not; a closed community is edited by nobody.
+ *
  * Routes (pages/api/community-face.ts, community-logo.ts):
  *   GET  /api/community-face?community=id  → `{ ok, may, face }`, the face only when `may`
  *   POST /api/community-face               → save a face
@@ -33,6 +37,8 @@ import {
   withCard,
   COMMUNITY_CARD_PROBLEMS,
 } from './community-cards';
+import { liveClosureOf } from './community-closure';
+import { readClosures } from './community-closure-door';
 import { COMMUNITY_LIMITS } from './community-limits';
 import { communityAccountId, readCommunityId } from './community-teams';
 import { logEvent } from './telemetry';
@@ -61,6 +67,7 @@ export const FACE_PROBLEMS = {
   upload: `a logo must be a PNG, JPEG or WebP picture of at most ${LOGO_MAX_BYTES / 1024} KB, sent as base64`,
   notYours: 'only whoever runs a community edits its face',
   unknown: 'no such community',
+  closed: 'a closed community cannot be edited',
 } as const;
 
 type Rec = Readonly<Record<string, unknown>>;
@@ -204,7 +211,9 @@ export async function faceAccounts(community: Community): Promise<readonly strin
 /**
  * The account of the community in which the session holds
  * `manage-organization`, or null: the house needs none (it writes any card),
- * and anyone else must hold the act in the community's own team.
+ * and anyone else must hold the act in the community's own team. The house
+ * names the older team its file links, when it has one, so the till binds that
+ * team to the community: the till only lets a team write the face it is bound to.
  */
 export async function managedAccount(
   desk: AccountDesk,
@@ -213,7 +222,7 @@ export async function managedAccount(
   log: Log,
 ): Promise<{ readonly accountId: string } | null> {
   const accounts = await faceAccounts(community);
-  if (asker.house) return { accountId: accounts[0] as string };
+  if (asker.house) return { accountId: accounts[accounts.length - 1] as string };
   for (const accountId of accounts) {
     const asked = await ask(
       log,
@@ -268,41 +277,34 @@ export function faceView(register: Community, cards: readonly DeskCommunityCard[
   };
 }
 
+const cardShape = z.object({
+  communityId: z.string(),
+  name: z.string(),
+  kind: z.object({ es: z.string(), en: z.string() }),
+  summary: z.object({ es: z.string(), en: z.string() }),
+  places: z.array(z.string()),
+  links: z.array(z.object({ label: z.string(), href: z.string() })),
+  published: z.boolean(),
+  does: z.object({ es: z.string().nullable(), en: z.string().nullable() }).optional(),
+  logo: z.string().nullable().optional(),
+  editedBy: z.string(),
+  editedAt: z.string(),
+});
 const cardsShape = z.union([
-  z.object({
-    ok: z.literal(true),
-    cards: z.array(
-      z.object({
-        communityId: z.string(),
-        name: z.string(),
-        kind: z.object({ es: z.string(), en: z.string() }),
-        summary: z.object({ es: z.string(), en: z.string() }),
-        places: z.array(z.string()),
-        links: z.array(z.object({ label: z.string(), href: z.string() })),
-        published: z.boolean(),
-        does: z.object({ es: z.string().nullable(), en: z.string().nullable() }).optional(),
-        logo: z.string().nullable().optional(),
-        editedBy: z.string(),
-        editedAt: z.string(),
-      }),
-    ),
-  }),
+  z.object({ ok: z.literal(true), cards: z.array(cardShape) }),
   z.object({ ok: z.literal(false), problems: z.array(z.string()) }),
 ]);
 
 /** The community the face is about: the register's, else the one a published card opened; or undefined. */
-async function communityOf(
-  desk: AccountDesk,
+function communityOf(
   register: readonly Community[],
+  published: readonly DeskCommunityCard[],
   id: string,
-  log: Log,
-): Promise<{ readonly community: Community; readonly cards: readonly DeskCommunityCard[] } | null> {
-  const cards = await cardsPublished(desk, log);
+): Community | undefined {
   const base = register.find((entry) => entry.id === id);
-  const filed = cards.find((entry) => entry.communityId === id);
-  if (base !== undefined) return { community: base, cards };
-  if (filed === undefined) return null;
-  return { community: withCard(emptyBase(filed), filed), cards };
+  if (base !== undefined) return base;
+  const filed = published.find((entry) => entry.communityId === id);
+  return filed === undefined ? undefined : withCard(emptyBase(filed), filed);
 }
 
 /** A community only a card knows, as the register would have it before the card: nothing but its id. */
@@ -315,7 +317,7 @@ function emptyBase(card: DeskCommunityCard): Community {
     summary: { ...card.summary },
     links: [],
     state: 'opened',
-    // Only published cards are read here, so only a published card reaches this.
+    // Only the published read opens one, so only a published card reaches this.
     visibility: 'public',
     operator: undefined,
     image: undefined,
@@ -332,17 +334,61 @@ function emptyBase(card: DeskCommunityCard): Community {
   };
 }
 
-async function cardsPublished(desk: AccountDesk, log: Log): Promise<readonly DeskCommunityCard[]> {
-  if (typeof desk.communityCards !== 'function') return [];
-  const asked = await ask(log, 'communityCards', () => desk.communityCards(false), cardsShape);
-  return asked.ok && asked.value.ok ? asked.value.cards : [];
+type CardsRead =
+  | { readonly ok: true; readonly cards: readonly DeskCommunityCard[] }
+  | { readonly ok: false; readonly response: Response };
+
+const tillFailed = (): Response => answer({ error: 'till-failed' }, 502);
+
+/** The till's cards, the published ones or `all`. A read that fails is never «no cards». */
+async function readCards(desk: AccountDesk, all: boolean, log: Log): Promise<CardsRead> {
+  if (typeof desk.communityCards !== 'function') return { ok: false, response: notBound() };
+  const asked = await ask(log, 'communityCards', () => desk.communityCards(all), cardsShape);
+  if (!asked.ok) return asked;
+  if ('problems' in asked.value) return { ok: false, response: tillFailed() };
+  return { ok: true, cards: asked.value.cards };
+}
+
+type Door =
+  | { readonly ok: true; readonly community: Community; readonly accountId: string }
+  | { readonly ok: false; readonly why: 'unknown' | 'not-yours' | 'closed' }
+  | { readonly ok: false; readonly why: 'failed'; readonly response: Response };
+
+/**
+ * Whether this session may edit that community. Only the published cards are
+ * read here, so a hidden community answers a stranger as before; the closures
+ * are asked only for whoever would otherwise be let in.
+ */
+async function editDoor(
+  desk: AccountDesk,
+  asker: Asker,
+  register: readonly Community[],
+  id: string,
+  log: Log,
+): Promise<Door> {
+  const shown = await readCards(desk, false, log);
+  if (!shown.ok) return { ok: false, why: 'failed', response: shown.response };
+  const community = communityOf(register, shown.cards, id);
+  if (community === undefined) return { ok: false, why: 'unknown' };
+  const managed = await managedAccount(desk, asker, community, log);
+  if (managed === null) return { ok: false, why: 'not-yours' };
+  const closures = await readClosures(desk, false, log);
+  // A till older than closing (503) has closed nothing, as in community-resolve.ts.
+  if (!closures.ok && closures.status !== 503) {
+    return { ok: false, why: 'failed', response: tillFailed() };
+  }
+  if (closures.ok && liveClosureOf(closures.value, id) !== null) {
+    return { ok: false, why: 'closed' };
+  }
+  return { ok: true, community, accountId: managed.accountId };
 }
 
 /**
  * GET /api/community-face?community=id: whether the session may write that
- * community's face — `{ ok: true, may }` — and, only when it may, the face as
- * it shows now. Private (never cached). No session, a stranger, a community
- * that does not exist: `may: false`, nothing else. No till: 503.
+ * community's face — `{ ok: true, may }` — and, only when it may, the face of
+ * its current card, hidden or not. Private (never cached). No session, a
+ * stranger, a closed community, one that does not exist: `may: false`,
+ * nothing else. No till: 503; one whose cards or closures fail: 502.
  */
 export async function answerFace(
   desk: AccountDesk | null,
@@ -354,12 +400,12 @@ export async function answerFace(
   const id = readCommunityId(community ?? undefined);
   if (asker === null || id === undefined) return answer({ ok: true, may: false });
   if (desk === null || typeof desk.editCommunityFace !== 'function') return notBound();
-  const found = await communityOf(desk, register, id, log);
-  if (found === null) return answer({ ok: true, may: false });
-  if ((await managedAccount(desk, asker, found.community, log)) === null) {
-    return answer({ ok: true, may: false });
-  }
-  return answer({ ok: true, may: true, face: faceView(found.community, found.cards) });
+  const door = await editDoor(desk, asker, register, id, log);
+  if (!door.ok) return door.why === 'failed' ? door.response : answer({ ok: true, may: false });
+  // The hidden card too, now that this session may edit the community.
+  const all = await readCards(desk, true, log);
+  if (!all.ok) return all.response;
+  return answer({ ok: true, may: true, face: faceView(door.community, all.cards) });
 }
 
 /** The till's refusal as the browser gets it: the first problem in words, which the screens show. */
@@ -372,10 +418,7 @@ function refused(problems: readonly string[], status = 400): Response {
 
 const refusal = z.object({ ok: z.literal(false), problems: z.array(z.string()) });
 const SHAPES = {
-  card: z.union([
-    z.object({ ok: z.literal(true), card: z.object({ communityId: z.string() }).passthrough() }),
-    refusal,
-  ]),
+  card: z.union([z.object({ ok: z.literal(true), card: cardShape }), refusal]),
   put: z.union([z.object({ ok: z.literal(true), key: z.string(), size: z.number() }), refusal]),
   logo: z.union([
     z.object({ ok: z.literal(true), contentType: z.enum(LOGO_TYPES), data: z.string() }),
@@ -387,9 +430,10 @@ const SHAPES = {
  * POST /api/community-face, JSON `{ community, name, places, does: { es, en },
  * kind, summary, links, logo }`: whoever runs the community writes its face. 403 for no
  * session, or one that holds nothing in the community, before the body is
- * read; 400 for a body out of shape; 404 for a community nobody knows; 503
- * without a till (or an older one); 502 when it fails. The answer is the face
- * as it shows now.
+ * read; 400 for a body out of shape; 404 for a community nobody knows; 409 for
+ * a closed one; 503 without a till (or an older one); 502 when it fails, its
+ * cards or closures included, and then nothing is written. The answer is the
+ * face that was saved, also when the card is hidden.
  */
 export async function answerPutFace(
   desk: AccountDesk | null,
@@ -404,11 +448,12 @@ export async function answerPutFace(
   const read = readFaceBody(body.json);
   if (!read.ok) return refused(read.problems);
   if (desk === null || typeof desk.editCommunityFace !== 'function') return notBound();
-  const found = await communityOf(desk, register, read.face.community, log);
-  if (found === null) return refused([FACE_PROBLEMS.unknown], 404);
-  const managed = await managedAccount(desk, asker, found.community, log);
-  if (managed === null) return refused([FACE_PROBLEMS.notYours], 403);
   const { face } = read;
+  const door = await editDoor(desk, asker, register, face.community, log);
+  if (!door.ok) return shut(door);
+  const all = await readCards(desk, true, log);
+  if (!all.ok) return all.response;
+  const current = all.cards.find((card) => card.communityId === face.community);
   const sent: DeskCommunityFaceInput = {
     communityId: face.community,
     name: face.name,
@@ -419,12 +464,12 @@ export async function answerPutFace(
     links: face.links,
     logo: face.logo,
     // Only a first card reads it: the till keeps the publication an existing card has.
-    base: { published: found.community.visibility === 'public' },
+    base: { published: current?.published ?? door.community.visibility === 'public' },
   };
   const asked = await ask(
     log,
     'editCommunityFace',
-    () => desk.editCommunityFace(lowercase(asker), asker.house, managed.accountId, sent),
+    () => desk.editCommunityFace(lowercase(asker), asker.house, door.accountId, sent),
     SHAPES.card,
   );
   if (!asked.ok) return asked.response;
@@ -434,10 +479,15 @@ export async function answerPutFace(
     return refused(problems, problems.some(isLack) ? 403 : problems.includes('owner') ? 409 : 400);
   }
   log({ level: 'info', kind: 'community-face', action: 'put', community: face.community });
-  return answer({
-    ok: true,
-    face: faceView(found.community, await cardsPublished(desk, log)),
-  });
+  return answer({ ok: true, face: faceView(door.community, [asked.value.card]) });
+}
+
+/** What a write answers when the door stays shut. */
+function shut(door: Extract<Door, { readonly ok: false }>): Response {
+  if (door.why === 'failed') return door.response;
+  if (door.why === 'unknown') return refused([FACE_PROBLEMS.unknown], 404);
+  if (door.why === 'closed') return refused([FACE_PROBLEMS.closed], 409);
+  return refused([FACE_PROBLEMS.notYours], 403);
 }
 
 /** A till's refusal that is about who asks, not about the body. */
@@ -462,10 +512,8 @@ export async function answerPutLogo(
   const read = readLogoBody(body.json);
   if (!read.ok) return refused(read.problems);
   if (desk === null || typeof desk.putCommunityLogo !== 'function') return notBound();
-  const found = await communityOf(desk, register, read.community, log);
-  if (found === null) return refused([FACE_PROBLEMS.unknown], 404);
-  const managed = await managedAccount(desk, asker, found.community, log);
-  if (managed === null) return refused([FACE_PROBLEMS.notYours], 403);
+  const door = await editDoor(desk, asker, register, read.community, log);
+  if (!door.ok) return shut(door);
   const asked = await ask(
     log,
     'putCommunityLogo',
@@ -473,7 +521,7 @@ export async function answerPutLogo(
       desk.putCommunityLogo(
         lowercase(asker),
         asker.house,
-        managed.accountId,
+        door.accountId,
         read.community,
         read.contentType,
         read.data,

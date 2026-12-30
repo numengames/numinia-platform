@@ -83,7 +83,7 @@ const grupos: DetalleGrupo[] = [
     icon: 'key',
     lines: rel.llaves.map((row) => {
       const l = llaveDeFila(llaves, row);
-      return { name: txt(row, 's'), fact: txt(row, 'trabajo'), href: l ? `${base}/llaves/${l.id}/` : `${base}/llaves/` };
+      return { name: txt(row, 's'), fact: txt(row, 'trabajo'), href: l ? `${base}/llaves/${l.id}/` : `${base}/bazar/?filter=key` };
     }),
   },
   {
@@ -92,7 +92,7 @@ const grupos: DetalleGrupo[] = [
     icon: 'shield-check',
     lines: rel.guarda.map((row) => {
       const l = llaveDeFila(llaves, row);
-      return { name: txt(row, 's'), fact: txt(row, 'maestra'), href: l ? `${base}/llaves/${l.id}/` : `${base}/llaves/` };
+      return { name: txt(row, 's'), fact: txt(row, 'maestra'), href: l ? `${base}/llaves/${l.id}/` : `${base}/bazar/?filter=key` };
     }),
   },
   {
@@ -113,7 +113,7 @@ const grupos: DetalleGrupo[] = [
     lines: rel.decisiones.map((row) => ({
       name: `${txt(row, 'id')} · ${txt(row, 't')}`,
       fact: txt(row, 'dec'),
-      href: `${base}/archivo/decisiones/${txt(row, 'id')}/`,
+      href: `${base}/archivo/decision/${txt(row, 'id')}/`,
       chip: { label: txt(row, 'estado'), tono: tonoEstado(txt(row, 'estado')) },
     })),
   },
@@ -122,7 +122,7 @@ const grupos: DetalleGrupo[] = [
 
 <CasaDetalle
   community={community}
-  room={{ name: 'Software', href: `${base}/software/` }}
+  room={{ name: 'Software', href: `${base}/bazar/?filter=software` }}
   kind={servicio ? 'Servicio' : 'Pieza'}
   id={elemento.id}
   title={elemento.name}

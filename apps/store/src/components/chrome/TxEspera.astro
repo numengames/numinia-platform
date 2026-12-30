@@ -1,0 +1,179 @@
+---
+/**
+ * The button that waits (transition card «Botón que espera», 2026-12). Any `.btn` pressed that starts a
+ * write (a fetch that is not a read, or a form that leaves the page) says so: after 300 ms the kit's
+ * `data-espera` dots appear on it (aria-busy goes with them) and stay at least 500 ms, so a short wait
+ * never flickers; when the request ends they go. Nothing is shown under 300 ms. No page changes: this
+ * script watches presses and fetches, it does not own any button.
+ *
+ * Inline for the same reason as TxAviso (the front page ships no external JavaScript). It publishes
+ * `window.numiniaEspera.track(button, promise)` for a wait that is not a fetch (a wallet signature).
+ * `data-no-espera` on a button keeps it out. The dots are drawn over the button's own padding
+ * (the kit's 1.2em box would widen the button when they appear: the width does not move).
+ * Mounting it twice on a page is harmless: it renders once per request.
+ */
+const seen: WeakSet<Request> = ((globalThis as { __txSeen?: Record<string, WeakSet<Request>> }).__txSeen ??= {})['espera'] ??= new WeakSet();
+const first = !seen.has(Astro.request);
+seen.add(Astro.request);
+---
+
+{
+  first && (
+<script is:inline>
+  (function () {
+    if (window.numiniaEspera) return;
+    // The times live in styles/tx-controles.css; the second value serves a page without it.
+    // A CSS minifier may write 300ms as .3s: both are read.
+    function time(name, fallback) {
+      var css = window.getComputedStyle
+        ? window.getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+        : '';
+      var n = parseFloat(css);
+      if (!(n >= 0)) return fallback;
+      return Math.round(/ms$/.test(css) ? n : n * 1000);
+    }
+    var SHOW = time('--tx-espera-umbral', 300);
+    var MIN = time('--tx-espera-minimo', 500);
+    var LINK = 1500;
+    var HOLD = time('--tx-espera-larga', 10000);
+    var last = null;
+    var live = [];
+    function now() {
+      return Date.now();
+    }
+    function clear(entry) {
+      // Idempotent: an entry that the cache return already closed must not clear a later wait on the same button.
+      if (live.indexOf(entry) < 0) return;
+      var button = entry.button;
+      button.removeAttribute('data-espera');
+      if (entry.busy) button.removeAttribute('aria-busy');
+      drop(entry);
+    }
+    function drop(entry) {
+      var at = live.indexOf(entry);
+      if (at >= 0) live.splice(at, 1);
+    }
+    function track(button, promise, since, label) {
+      for (var i = 0; i < live.length; i++) if (live[i].button === button) return;
+      var entry = { button: button, shown: 0, busy: false, over: false, timer: 0 };
+      live.push(entry);
+      var end = function () {
+        if (entry.over) return;
+        entry.over = true;
+        clearTimeout(entry.timer);
+        if (!entry.shown) return void drop(entry);
+        setTimeout(function () {
+          clear(entry);
+        }, Math.max(0, MIN - (now() - entry.shown)));
+      };
+      entry.timer = setTimeout(
+        function () {
+          if (entry.over || !button.isConnected) return;
+          // A button that already shows the kit's dots by its own hand (React sets them in the admin
+          // panels) keeps them: this script did not put them there, so it does not take them away.
+          if (button.hasAttribute('data-espera')) return void drop(entry);
+          // A button whose words changed while it waited («Publicando…») already says it is working: one
+          // indicator per action, so the dots stay out.
+          if (label !== undefined && button.textContent !== label) return void drop(entry);
+          entry.shown = now();
+          entry.busy = !button.hasAttribute('aria-busy');
+          if (entry.busy) button.setAttribute('aria-busy', 'true');
+          button.setAttribute('data-espera', '');
+        },
+        Math.max(0, SHOW - (now() - (since || now()))),
+      );
+      promise.then(end, end);
+    }
+    window.numiniaEspera = { track: track };
+    // The same door as an event, for a script that cannot reach the window object in time:
+    // document.dispatchEvent(new CustomEvent('numinia:espera', { detail: { button, promise } })).
+    document.addEventListener('numinia:espera', function (event) {
+      var d = event.detail || {};
+      if (d.button && d.promise && typeof d.promise.then === 'function') track(d.button, d.promise, now());
+    });
+
+    // A button that is working (or disabled by aria) does not act a second time: the press is
+    // swallowed for mouse, touch and keyboard alike.
+    function working(button) {
+      if (button.hasAttribute('data-espera') || button.getAttribute('aria-disabled') === 'true') return true;
+      for (var i = 0; i < live.length; i++) if (live[i].button === button && !live[i].over) return true;
+      return false;
+    }
+    function buttonOf(node) {
+      var found = node && node.closest ? node.closest('button.btn, input.btn[type="submit"]') : null;
+      return found && !found.hasAttribute('data-no-espera') ? found : null;
+    }
+    document.addEventListener(
+      'click',
+      function (event) {
+        var button = buttonOf(event.target);
+        if (button && working(button)) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          return;
+        }
+        if (button) last = { button: button, at: now(), label: button.textContent };
+      },
+      true,
+    );
+    // A form that leaves the page: the button waits until the page goes (or comes back from the cache).
+    document.addEventListener(
+      'submit',
+      function (event) {
+        var form = event.target;
+        var button = buttonOf(event.submitter) || (last && now() - last.at < LINK ? last.button : null);
+        if (!button) return;
+        setTimeout(function () {
+          var leaves = !event.defaultPrevented && String(form.method).toLowerCase() === 'post' && (!form.target || form.target === '_self');
+          if (!leaves) return;
+          // The wait ends with the page. If the page stays (a download, a 204, a navigation stopped by
+          // hand) it ends after HOLD ms, so the button is not locked for good.
+          var stayed = new Promise(function (resolve) {
+            setTimeout(resolve, HOLD);
+          });
+          track(button, stayed, last ? last.at : now(), last ? last.label : undefined);
+        }, 0);
+      },
+      true,
+    );
+    window.addEventListener('pageshow', function (event) {
+      if (!event.persisted) return;
+      // Back from the cache: whatever was waiting when the page left is over. Its timers were frozen with
+      // the page and would fire now (dots on a button that waits for nothing), so they are cancelled and
+      // the entries closed; the pending click is forgotten too, so no stale press adopts a later fetch.
+      for (var i = live.length - 1; i >= 0; i--) {
+        live[i].over = true;
+        clearTimeout(live[i].timer);
+        clear(live[i]);
+      }
+      last = null;
+    });
+    var original = window.fetch;
+    if (typeof original === 'function') {
+      window.fetch = function (input, init) {
+        var result = original.apply(this, arguments);
+        try {
+          var method = (init && init.method) || (input && input.method) || 'GET';
+          if (!/^(GET|HEAD|OPTIONS)$/i.test(method) && last && now() - last.at < LINK && last.button.isConnected) {
+            track(last.button, result, last.at, last.label);
+          }
+        } catch (_) {
+          /* a notice about a wait never breaks the request */
+        }
+        return result;
+      };
+    }
+  })();
+</script>
+  )
+}
+
+<style is:global>
+  /* The dots over the padding, not in the flow (see the note above). */
+  .btn[data-espera]::after {
+    width: 0;
+    margin-inline-start: calc(-1 * var(--s2, 8px)); /* cancels the flex gap the box would still add */
+    overflow: visible;
+    white-space: nowrap;
+  }
+</style>

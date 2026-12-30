@@ -46,7 +46,7 @@ import type { AccountDesk, AgentAuth, Asker, DeskAgents } from './accounts';
 import { ask, whoIs, type Log } from './accounts-source';
 import { MAX_AGENTS, isConnectedVia, newToken, readAgentName, type FreshToken } from './agents';
 import { logEvent } from './telemetry';
-import { agentIdFrom } from './world-door';
+import { freeAgentId } from './world-door';
 
 /** The MCP client asking: its own name for itself and the host it returns to. */
 export interface ConnectClient {
@@ -159,6 +159,7 @@ export type ConnectPlan =
 const refuse = (refusal: ConnectRefusal): ConnectPlan => ({ ok: false, refusal });
 
 const APP_NAME_MAX = 40;
+const BIDI_MARKS = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 
 /** Whether a return host is this computer: a local client the consent warns about. */
 export const isLoopback = (host: string): boolean =>
@@ -172,8 +173,14 @@ export const isLoopback = (host: string): boolean =>
 export function readClient(
   client: ConnectClient,
 ): { readonly app: string; readonly host: string; readonly via: string } | null {
-  // A registered name is free text of any length: the consent shows its first 40 characters.
-  const app = readAgentName([...client.name.trim()].slice(0, APP_NAME_MAX).join(''));
+  // A registered name is free text of any length: the consent shows 40 characters, «…» when cut,
+  // without the marks that turn the direction of the text around.
+  const letters = [...client.name.replace(BIDI_MARKS, '').trim()];
+  const app = readAgentName(
+    letters.length > APP_NAME_MAX
+      ? `${letters.slice(0, APP_NAME_MAX - 1).join('')}…`
+      : letters.join(''),
+  );
   const host = client.redirectHost.trim().toLowerCase().replace(/\.$/, '');
   const via = `mcp:${host}`;
   return app === undefined || !isConnectedVia(via) ? null : { app, host, via };
@@ -212,7 +219,7 @@ export function decideConnection(view: ConnectView, request: ConnectRequest): Co
     const name = readAgentName(ai.name);
     if (name === undefined) return refuse('name');
     // The id comes from the name, as the panel's invitation makes it.
-    const agentId = agentIdFrom(name);
+    const agentId = freeAgentId(name, view.agents);
     if (view.agents.some((agent) => agent.id === agentId)) return refuse('taken');
     if (roleId !== null && !view.assignableRoles.some((role) => role.id === roleId)) {
       return refuse('role');

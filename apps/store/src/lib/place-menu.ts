@@ -15,7 +15,6 @@ import type { SupportedLocale } from '@numinia/domain';
 import { APP_SHELL_UI } from '../i18n/app-shell';
 import { LAP_UI } from '../i18n/lap';
 import { CREATE_COMMUNITY_ORACLE_PATH, CREATE_COMMUNITY_PATH } from './app-nav';
-import { isHouse } from './house-data';
 
 export type PlaceKind = 'city' | 'you' | 'org' | 'create' | 'platform';
 export type MenuGroup = 'main' | 'own' | 'game' | 'house' | 'foot';
@@ -40,6 +39,7 @@ export type MenuIcon =
   | 'robot'
   | 'buildings'
   | 'package'
+  | 'storefront'
   | 'calendar-plus'
   | 'sign-out'
   | 'chart-bar'
@@ -157,6 +157,7 @@ interface Words {
   readonly plans: string;
   readonly pets: string;
   readonly vehicles: string;
+  readonly bazaar: string;
 }
 
 const ES: Words = {
@@ -173,6 +174,7 @@ const ES: Words = {
   plans: 'Planos',
   pets: 'Mascotas',
   vehicles: 'Vehículos',
+  bazaar: 'Bazar',
   house: 'La casa · solo Oráculos',
   platform: 'La plataforma · solo Oráculos',
   platformName: 'Numinia',
@@ -230,6 +232,7 @@ const EN: Words = {
   plans: 'Plans',
   pets: 'Pets',
   vehicles: 'Vehicles',
+  bazaar: 'Bazaar',
   house: 'The house · Oracles only',
   platform: 'The platform · Oracles only',
   platformName: 'Numinia',
@@ -271,6 +274,13 @@ const EN: Words = {
   aCommunity: 'A community',
   anEncounter: 'An encounter',
   aWorld: 'A world',
+};
+
+/** The two rooms the shell has no word for yet. */
+const ROOM_WORDS: Readonly<Record<Exclude<SupportedLocale, 'es' | 'en'>, Pick<Words, 'bazaar'>>> = {
+  ja: { bazaar: 'バザール' },
+  ko: { bazaar: '바자' },
+  'pt-br': { bazaar: 'Bazar' },
 };
 
 /**
@@ -324,6 +334,7 @@ function otherWords(locale: Exclude<SupportedLocale, 'es' | 'en'>): Words {
     aCommunity: ui.createItems.community.title,
     anEncounter: ui.createItems.encounter.title,
     aWorld: ui.createItems.world.title,
+    ...ROOM_WORDS[locale],
   };
 }
 
@@ -494,33 +505,12 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
   return [
     open('cover', '', 'house', w.cover),
     // Who, when, where — the city's order — then what is the community's own.
-    open('members', '#miembros', 'users-three', w.members, '/panel/gente/'),
-    // Its digital agents, read from its archive, are one room for everyone (2026-12-05); whoever
-    // runs it reaches their tools (keys, presence) from the panel's menu, where this line leads.
-    open('agents', 'agentes/', 'robot', w.agents, '/panel/agentes/', true),
-    // A home's encounters are its calendar: birthdays and its own days, all at home.
-    open(
-      'encounters',
-      id !== null && isHouse(id) ? 'calendario/' : '#encuentros',
-      'calendar-blank',
-      w.encounters,
-      '/panel/encuentros/',
-    ),
-    // Its worlds are one page for everyone: the community's own world (2026-12-04). Whoever runs
-    // it reaches the tools from the panel's menu, where this line is the venues screen.
+    open('members', 'miembros/', 'users-three', w.members, '/panel/gente/'),
+    open('encounters', 'encuentros/', 'calendar-blank', w.encounters, '/panel/encuentros/'),
+    // Its worlds are one page for everyone (2026-12-04).
     open('worlds', 'mundos/', 'planet', w.worlds, '/panel/sedes/', true),
-    // Every community: what it runs on, what it is built of and where its keys live
-    // (pieces its Ajustes may turn off).
-    open('software', 'software/', 'squares-four', w.software),
-    // Everything the community has, by family, with its care (was «Hardware», 2026-12-03).
-    open('hardware', 'inventario/', 'package', w.hardware),
-    open('keys', 'llaves/', 'key', w.keys),
-    // How it is built and how its information moves (2026-12-03).
-    open('plans', 'planos/', 'share-network', w.plans),
-    // The animals that live with it: each one's card, photos and care (2026-12-03).
-    open('pets', 'mascotas/', 'paw-print', w.pets),
-    // Its vehicles: each one's card, its readings, its inspection and insurance (2026-12-03).
-    open('vehicles', 'vehiculos/', 'car', w.vehicles),
+    // All it has, by family: what it runs on, its things, its keys, its animals and vehicles.
+    open('bazaar', 'bazar/', 'storefront', w.bazaar),
     // Its archive is a room of its own for every community (2026-12-03): a home's with its
     // missions and books, one that publishes its files read like the Suma, any other says
     // there is none yet.
@@ -528,6 +518,7 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
     open('terms', 'normas/', 'scroll', w.terms),
     item('summary', '/panel/', 'chart-bar', w.summary, 'own', runs),
     item('balance', '/panel/saldo/', 'coins', w.balance, 'own', runs),
+    item('lab', '/panel/lab/', 'flask', w.lab, 'own', runs),
     item('settings', '/panel/ajustes/', 'gear', w.settings, 'foot', runs),
   ];
 }
@@ -535,7 +526,19 @@ function communityItems(w: Words, id: string | null, managing: boolean): readonl
 /** The management's pages with no line of their own: the line they are lit under. */
 const MANAGE_UNDER: Readonly<Record<string, string>> = {
   '/panel/miembros/': 'members',
+  '/panel/agentes/': 'members',
   '/panel/roles/': 'settings',
+};
+
+/** A community's pages of one thing whose list is now part of another line: the line they light. */
+const ROOM_UNDER: Readonly<Record<string, string>> = {
+  agentes: 'members',
+  software: 'bazaar',
+  inventario: 'bazaar',
+  llaves: 'bazaar',
+  mascotas: 'bazaar',
+  planos: 'bazaar',
+  vehiculos: 'bazaar',
 };
 
 function createItems(w: Words): readonly MenuItem[] {
@@ -598,7 +601,7 @@ export function placeOf(locale: SupportedLocale, path: string): PlaceView {
       community,
       managing: false,
       items,
-      current: currentOf(items, path) ?? 'cover',
+      current: ROOM_UNDER[path.split('/')[3] ?? ''] ?? currentOf(items, path) ?? 'cover',
     };
   }
   if (path.startsWith('/crear/')) {

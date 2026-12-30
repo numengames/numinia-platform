@@ -110,7 +110,7 @@ describe('the client asking', () => {
       view(),
       request({ client: { name: 'A'.repeat(90), redirectHost: 'chatgpt.com' } }),
     );
-    expect(plan.ok && plan.app).toBe('A'.repeat(40));
+    expect(plan.ok && plan.app).toBe(`${'A'.repeat(39)}…`);
   });
 
   it('refuses a client with no readable name or a return host that is not a host name', () => {

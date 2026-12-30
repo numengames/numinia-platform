@@ -13,6 +13,7 @@
  * «¿Es tu comunidad? Escríbenos»: the same dialog, a claim, which reaches the
  * house and, accepted, hands the community over.
  */
+import TxEspera from '../chrome/TxEspera.astro';
 import type { SupportedLocale } from '@numinia/domain';
 import { COMMUNITY_REQUESTS_UI } from '../../i18n/community-requests';
 import { signInHref } from '../../lib/app-nav';
@@ -21,12 +22,15 @@ import { NOTE_MAX } from '../../lib/community-requests-client';
 interface Props {
   locale: SupportedLocale;
   communityId: string;
+  /** Other words for «write to the house». */
+  claimLabel?: string | undefined;
 }
 
-const { locale, communityId } = Astro.props;
+const { locale, communityId, claimLabel } = Astro.props;
 const t = COMMUNITY_REQUESTS_UI[locale].strip;
 const back = signInHref(locale, `/communities/${communityId}/`);
 ---
+<TxEspera />
 
 <div
   class="franja"
@@ -57,7 +61,7 @@ const back = signInHref(locale, `/communities/${communityId}/`);
     data-claim-ask="claim"
     hidden
   >
-    {t.claimCta}
+    {claimLabel ?? t.claimCta}
   </button>
 
   <dialog class="peticion-dialogo" data-claim-dialog aria-labelledby="peticion-titulo">

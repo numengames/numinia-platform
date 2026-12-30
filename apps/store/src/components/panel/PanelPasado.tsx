@@ -11,7 +11,7 @@ import type { SupportedLocale } from '@numinia/domain';
 import type { PanelSummaryMessages } from '../../i18n/panel-summary';
 import { formatAt, readHappenings, type DeskHappening } from '../../lib/accounts';
 import { oldestOf, whatOf, whoOf, withPage } from '../../lib/happened';
-import { LunaEspera } from '../chrome/LunaEspera';
+import { Esqueleto } from '../chrome/Esqueleto';
 
 type Read =
   | { readonly at: 'loading' }
@@ -85,11 +85,7 @@ export function PanelPasado({
         )}
       </div>
       <div className="saldo-marco">
-        {read.at === 'loading' && (
-          <p className="saldo-estado" role="status">
-            <LunaEspera /> {words.loading}
-          </p>
-        )}
+        {read.at === 'loading' && <Esqueleto forma="filas" cara={false} label={words.loading} />}
         {read.at === 'failed' && (
           <div role="alert" data-happened-failed>
             <p className="saldo-nota">{words.failed}</p>

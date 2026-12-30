@@ -12,12 +12,12 @@ interface Props {
 }
 const { locale, months = [], agenda: withAgenda = true } = Astro.props;
 const ui = COMMUNITIES_UI[locale];
-const [month, week, day, agenda] = {
-  es: ['Mes','Semana','Día','Agenda'],
-  en: ['Month','Week','Day','Agenda'],
-  ja: ['月','週','日','予定一覧'],
-  ko: ['월','주','일','일정 목록'],
-  'pt-br': ['Mês','Semana','Dia','Agenda'],
+const [month, week, day, agenda, openFile, closeFile, saveFile, failure, outside] = {
+  es: ['Mes','Semana','Día','Agenda','Abrir .ics solo aquí','Quitar','Guardar copia original','No se pudo leer el calendario (máximo 2 MB).','Sin citas en los meses disponibles.'],
+  en: ['Month','Week','Day','Agenda','Open .ics here only','Remove','Save original copy','Could not read the calendar (2 MB maximum).','No events in the available months.'],
+  ja: ['月','週','日','予定一覧','ここだけで .ics を開く','外す','元のファイルを保存','カレンダーを読み込めません（最大 2 MB）。','表示期間に予定はありません。'],
+  ko: ['월','주','일','일정 목록','여기서만 .ics 열기','제거','원본 저장','달력을 읽지 못했습니다(최대 2 MB).','표시 기간에 일정이 없습니다.'],
+  'pt-br': ['Mês','Semana','Dia','Agenda','Abrir .ics só aqui','Remover','Salvar cópia original','Não foi possível ler o calendário (máximo 2 MB).','Sem eventos nos meses disponíveis.'],
 }[locale];
 const today = { es: 'Hoy', en: 'Today', ja: '今日', ko: '오늘', 'pt-br': 'Hoje' }[locale];
 ---
@@ -32,6 +32,13 @@ const today = { es: 'Hoy', en: 'Today', ja: '今日', ko: '오늘', 'pt-br': 'Ho
     {[month, week, day, ...(withAgenda ? [agenda] : [])].map((label, index) => <button type="button" class="btn btn-fantasma" data-period={['month','week','day','agenda'][index]} aria-pressed={index === 0 ? 'true' : 'false'} data-metric="calendar-period">{label}</button>)}
   </div>
 </div>
+{months.length > 0 && <div class="cal-files" data-file-controls hidden>
+      <button type="button" class="btn btn-fantasma" data-open-file data-metric="calendar-open-file"><Icon name="calendar-blank" size={18} />{openFile}</button>
+      <input type="file" accept=".ics,text/calendar" aria-label={openFile} hidden data-calendar-file data-metric="calendar-file" />
+      <a hidden download="calendar.ics" data-save-file data-metric="calendar-save-file">{saveFile}</a>
+      <button type="button" hidden data-close-file class="btn btn-fantasma" data-metric="calendar-close-file">{closeFile}</button>
+      <span role="status" data-file-status data-failure={failure} data-outside={outside}></span>
+</div>}
 <script>
   import { carryCalendarState } from '../../lib/calendar-state';
   // A link to another calendar takes this one's day, view and filters with it.
@@ -47,8 +54,10 @@ const today = { es: 'Hoy', en: 'Today', ja: '今日', ko: '오늘', 'pt-br': 'Ho
   document.addEventListener('auxclick', carry, true);
 </script>
 <style>
-  .cal-nav[hidden] { display: none; }
-  .cal-nav, .cal-periods { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
+  .cal-nav[hidden], .cal-files[hidden], .cal-files [hidden] { display: none; }
+  .cal-nav, .cal-periods, .cal-files { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
+  .cal-files { border-top: 1px solid var(--linea); padding-block: var(--s3); overflow-wrap: anywhere; }
+  .cal-files [role=status] { color: var(--texto-2); font-size: .9rem; }
   .cal-nav button { min-width: 40px; min-height: 40px; padding: 0 var(--s2); }
   [data-month-next] :global(svg) { transform: rotate(180deg); }
   .cal-periods { margin-inline-start: auto; border-bottom: 1px solid var(--linea); }
@@ -62,6 +71,7 @@ const today = { es: 'Hoy', en: 'Today', ja: '今日', ko: '오늘', 'pt-br': 'Ho
     .cal-periods button { flex: 1; }
   }
   @media (max-width: 560px) {
-    .cal-nav button, .cal-nav select { min-width: 44px; min-height: 44px; }
+    .cal-nav button, .cal-nav select, .cal-files button, .cal-files a { min-width: 44px; min-height: 44px; }
+    .cal-files a { display: inline-flex; align-items: center; }
   }
 </style>

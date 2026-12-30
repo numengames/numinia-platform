@@ -20,6 +20,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SupportedLocale } from '@numinia/domain';
 import type { PanelMessages } from '../../i18n/panel';
+import { forgetSaldoRead, readSaldoOnce } from '../../lib/saldo-once';
 import { fill, readOverview, type DeskAccount, type DeskSettings } from '../../lib/accounts';
 import {
   RAIL,
@@ -28,13 +29,14 @@ import {
   initialsOf,
   orgFromSearch,
   ownCommunitiesHref,
-  pieceHref,
+  railHref,
   searchWithOrg,
+  runsCommunity,
   type BuiltPiece,
 } from '../../lib/panel';
 import { DEFAULT_VOCABULARY, isOn, withVocabulary } from '../../lib/panel-settings';
 import { loadSettings, saveSettings } from '../../lib/panel-settings-client';
-import { LunaEspera } from '../chrome/LunaEspera';
+import { Esqueleto } from '../chrome/Esqueleto';
 import { PanelGlyph } from './PanelGlyph';
 
 type Phase =
@@ -82,6 +84,16 @@ export interface PanelFrameProps {
    * It draws nothing for someone who may not.
    */
   readonly elsewhere?: (org: string) => ReactNode;
+  /**
+   * What someone outside the organization sees instead of the notes (signed out, none, not
+   * theirs): null keeps the note.
+   */
+  readonly visitor?: (org: string) => ReactNode;
+  /**
+   * `{ accountId: communityId }`: the address may name the community instead of its account. It
+   * only chooses among the person's own organizations, as the account does.
+   */
+  readonly communities?: Readonly<Record<string, string>>;
   /** Always drawn below the screen, whatever the state: the Summary's cards. */
   readonly footer?: (
     shown: { readonly org: string | null; readonly ready: boolean } & Pick<
@@ -142,6 +154,8 @@ export function PanelFrame({
   saldoHref,
   children,
   elsewhere,
+  visitor,
+  communities,
   footer,
 }: PanelFrameProps) {
   const [phase, setPhase] = useState<Phase>({ at: 'loading' });
@@ -153,11 +167,10 @@ export function PanelFrame({
 
   const loadOverview = useCallback(async (): Promise<void> => {
     try {
-      const response = await fetch('/api/saldo', { headers: { accept: 'application/json' } });
-      const json: unknown = await response.json().catch(() => null);
-      if (response.status === 401) return setPhase({ at: 'signed-out' });
-      if (response.status === 503) return setPhase({ at: 'not-bound' });
-      const accounts = response.ok ? readOverview(json) : null;
+      const answer = await readSaldoOnce((input, init) => fetch(input, init));
+      if (answer.status === 401) return setPhase({ at: 'signed-out' });
+      if (answer.status === 503) return setPhase({ at: 'not-bound' });
+      const accounts = answer.status === 200 ? readOverview(answer.body) : null;
       if (accounts === null) return setPhase({ at: 'failed' });
       setPhase({ at: 'ready', teams: accounts.filter((account) => account.kind === 'team') });
     } catch {
@@ -198,7 +211,10 @@ export function PanelFrame({
   }, []);
 
   const teams = phase.at === 'ready' ? phase.teams : [];
-  const team = chooseTeam(teams, wanted);
+  const team =
+    chooseTeam(teams, wanted) ??
+    teams.find((entry) => wanted !== null && communities?.[entry.id] === wanted) ??
+    null;
   // An address that names an organization shows that one or says it is not theirs: never another
   // community's panel under its name (the first team only stands in when the address names none).
   const state: State =
@@ -210,8 +226,24 @@ export function PanelFrame({
           ? 'elsewhere'
           : 'empty';
   const org = team?.id ?? null;
+  const outside =
+    wanted !== null && (state === 'signed-out' || state === 'empty' || state === 'elsewhere')
+      ? (visitor?.(wanted) ?? null)
+      : null;
   const several = teams.length > 1;
   const name = team?.name ?? '';
+  // Balance and settings also exist on the personal account. Only a resolved
+  // team can supply their subject; restore the bare title when leaving it.
+  const subject = face === 'balance' || face === 'settings' ? name : '';
+  const title = words.names[face];
+  useEffect(() => {
+    if (!subject) return;
+    const bare = document.title;
+    document.title = `${title} · ${subject} — Numinia`;
+    return () => {
+      document.title = bare;
+    };
+  }, [subject, title]);
 
   // The organization's settings: which pieces are off and what the panel calls things. Until the till
   // says (or when it does not), today's defaults stand — everything built is on, the «mixed» words.
@@ -227,6 +259,13 @@ export function PanelFrame({
     };
   }, [org]);
   const off = useMemo(() => settings?.off ?? [], [settings]);
+  // The shared section head above the frame (communities/CommunitySectionHeader.astro) learns which
+  // organization this page shows — only one the visitor belongs to — to show its community's sphere.
+  useEffect(() => {
+    document.dispatchEvent(
+      new CustomEvent('numinia:panel-org', { detail: state === 'ready' ? org : null }),
+    );
+  }, [org, state]);
   // The community's menu, outside this island, drops the lines of the pieces that are off — as
   // they are read and each time Ajustes saves them, with no reload.
   useEffect(() => {
@@ -237,7 +276,9 @@ export function PanelFrame({
     () => withVocabulary(words, settings?.vocabulary ?? DEFAULT_VOCABULARY, locale),
     [words, settings, locale],
   );
-  const visible = RAIL.filter((piece) => isOn(piece.id, off));
+  // The laboratory line is for whoever runs the community: a member's rail does not draw it.
+  const runs = team === null || runsCommunity(team.role);
+  const visible = RAIL.filter((piece) => isOn(piece.id, off) && (piece.id !== 'lab' || runs));
   const lit = railOf(face);
   const faceIsOff = !isOn(face, off);
   const withAction = face === 'agents';
@@ -309,7 +350,7 @@ export function PanelFrame({
         <ul ref={list} data-piece-list>
           {visible.map((piece) => {
             const label = shown.names[piece.id];
-            const href = pieceHref(locale, piece, org);
+            const href = railHref(locale, piece, org);
             if (href === null) {
               // Not built: a place in the list, never a link that fails.
               return (
@@ -344,22 +385,27 @@ export function PanelFrame({
 
       <div className="panel-contenido" data-org-content>
         <header className="panel-titulo" data-con-accion={withAction ? '' : undefined}>
+          {subject && (
+            <p className="etiqueta" data-subject="community">
+              {words.switcher} {subject}
+            </p>
+          )}
           {team !== null && (
             <p className="sr-only" data-org-name>
               {name}
             </p>
           )}
-          <h1 className="display-m">{shown.names[face]}</h1>
-          <p className="panel-lead">{words.leads[face]}</p>
+          {/* The page's section head (above the frame) says the name and the one phrase; here they stay for the screen reader, with the organization's own vocabulary. */}
+          <h2 className="sr-solo" data-panel-title>
+            {shown.names[face]}
+          </h2>
+          <p className="sr-solo panel-lead">{words.leads[face]}</p>
           {withAction && <div className="panel-titulo-accion" ref={setTitleSlot} />}
         </header>
 
-        {state === 'loading' && (
-          <div className="saldo-estado" role="status">
-            <LunaEspera /> {words.loading}
-          </div>
-        )}
-        {state === 'signed-out' && (
+        {state === 'loading' && <Esqueleto forma="panel" label={words.loading} />}
+        {outside}
+        {state === 'signed-out' && outside === null && (
           <div className="saldo-marco saldo-fuera" data-org-signed-out>
             <h2>{words.signedOut.title}</h2>
             <p className="saldo-nota">{words.signedOut.text}</p>
@@ -379,6 +425,7 @@ export function PanelFrame({
                 className="btn btn-fantasma"
                 onClick={() => {
                   setPhase({ at: 'loading' });
+                  forgetSaldoRead();
                   void loadOverview();
                 }}
                 data-metric="panel-retry"
@@ -388,7 +435,7 @@ export function PanelFrame({
             </div>
           </div>
         )}
-        {state === 'empty' && (
+        {state === 'empty' && outside === null && (
           <div className="saldo-marco" data-org-none>
             <p className="saldo-nota">{words.none.text}</p>
             <div>
@@ -398,7 +445,7 @@ export function PanelFrame({
             </div>
           </div>
         )}
-        {state === 'elsewhere' && (
+        {state === 'elsewhere' && outside === null && (
           <div className="saldo-marco" data-org-elsewhere>
             <p className="saldo-nota">{words.elsewhere.text}</p>
             <div>

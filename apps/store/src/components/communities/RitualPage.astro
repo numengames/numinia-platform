@@ -34,6 +34,7 @@ import type { Column, ListItem } from '../piezas/tipos';
 import WorldDoors from '../mundos/WorldDoors.astro';
 import Countdown from './Countdown.astro';
 import InsideCount from './InsideCount.astro';
+import RitualEdit from './RitualEdit.astro';
 import RsvpAction from './RsvpAction.astro';
 import '../../styles/communities.css';
 
@@ -196,6 +197,7 @@ const sourceDate = ritual.source
       icon="calendar-blank"
       image={ritual.image && { src: ritual.image.src }}
       share
+      edit={manages || undefined}
       orb={world && !cancelled
         ? {
             item: { id: community.id, name: homeName, href: world.href, door: world.worldId },
@@ -210,12 +212,6 @@ const sourceDate = ritual.source
             data-ayuda={agenda.addToCalendar} data-metric="ritual-add-calendar">
             <Icon name="calendar-plus" size={20} />
           </a>
-        )}
-        {manages && (
-          <button type="button" data-confirm-open="ritual-cancel" data-ritual-cancel aria-label={crear.cancel}
-            data-ayuda={crear.cancel} data-metric="ritual-cancel">
-            <Icon name="x" size={20} />
-          </button>
         )}
         {till === undefined && (
           <a href={editHref('ritual', ritual.id)} target="_blank" rel="noopener noreferrer" aria-label={ui.editRitual}
@@ -264,6 +260,12 @@ const sourceDate = ritual.source
         {manages && (
           <Confirmar id="ritual-cancel" locale={locale} title={crear.cancelAsk} text={crear.cancelLead}
             confirm={crear.cancelConfirm} back={crear.cancelKeep} metric="ritual-cancel-confirm" />
+        )}
+      </Fragment>
+      <Fragment slot="edit">
+        {manages && (
+          <RitualEdit locale={locale} ritualId={ritual.id} communityId={community.id} title={title}
+            start={ritual.start} end={ritual.end} />
         )}
       </Fragment>
       <div class="enc-cuerpo" data-ritual-id={ritual.id}>

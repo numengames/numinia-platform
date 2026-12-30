@@ -1,5 +1,6 @@
 ---
-import CommunitiesIndex from '../../../components/communities/CommunitiesIndex.astro';
----
+// «Your communities» is the list of communities with «Yours» on.
+export const prerender = false;
 
-<CommunitiesIndex locale="ja" mine />
+return Astro.redirect('/ja/communities/?tuyas=1');
+---

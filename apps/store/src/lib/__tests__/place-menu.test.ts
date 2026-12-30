@@ -139,19 +139,14 @@ describe('you', () => {
 const LINES = [
   'cover',
   'members',
-  'agents',
   'encounters',
   'worlds',
-  'software',
-  'hardware',
-  'keys',
-  'plans',
-  'pets',
-  'vehicles',
+  'bazaar',
   'archive',
   'terms',
   'summary',
   'balance',
+  'lab',
   'settings',
 ];
 
@@ -175,19 +170,30 @@ describe('a community', () => {
     // Other lines with tools still lead to them for whoever runs the community.
     expect(view.items.find((entry) => entry.id === 'members')?.runPath).toBe('/panel/gente/');
     // What is theirs alone waits for whoever runs it; the rest is anyone's.
-    // Its agents are one public room too (2026-12-05).
-    expect(view.items.find((entry) => entry.id === 'agents')).toMatchObject({
-      path: '/communities/active-inference/agentes/',
-      rel: 'agentes/',
-    });
     expect(view.items.filter((entry) => entry.runs).map((entry) => entry.id)).toEqual([
       'summary',
       'balance',
+      'lab',
       'settings',
     ]);
     expect(view.items.find((entry) => entry.id === 'settings')?.label).toBe('Ajustes');
     expect(placeOf('es', '/communities/active-inference/normas/').current).toBe('terms');
     expect(placeOf('es', '/communities/active-inference/mundos/').current).toBe('worlds');
+  });
+
+  it('lights the line that now holds the agents and the things of a community', () => {
+    const at = (rel: string) => placeOf('es', `/communities/active-inference/${rel}`).current;
+    expect(at('agentes/una/')).toBe('members');
+    for (const rel of [
+      'inventario/una/',
+      'llaves/',
+      'mascotas/',
+      'planos/',
+      'software/',
+      'vehiculos/',
+    ])
+      expect(at(rel), rel).toBe('bazaar');
+    expect(placeOf('es', '/panel/agentes/').current).toBe('members');
   });
 
   it('draws the same lines in the panel, where the address names no community', () => {

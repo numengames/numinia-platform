@@ -1,5 +1,12 @@
 ---
+// Folded into the community's own page; it stays for an organization whose community has none.
 import PanelPage from '../../../../components/panel/PanelPage.astro';
+import { answerPanelDoor } from '../../../../components/panel/panel-door';
+
+export const prerender = false;
+
+const door = await answerPanelDoor(Astro, 'es', 'encuentros/', '/calendar/?tuyas=1');
+if (door) return door;
 ---
 
 <PanelPage locale="es" face="gatherings" />

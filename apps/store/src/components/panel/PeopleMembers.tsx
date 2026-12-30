@@ -28,6 +28,7 @@ import {
 } from '../../lib/accounts';
 
 import {
+  copyWords,
   dotOf,
   matchesSearch,
   monthOf,
@@ -259,9 +260,9 @@ export function PeopleMembers({
   const copy = async (wallet: string): Promise<void> => {
     try {
       await navigator.clipboard.writeText(wallet);
-      desk.say({ tone: 'status', text: said.copied });
+      desk.say({ tone: 'status', text: copyWords(said, wallet).done });
     } catch {
-      desk.say({ tone: 'status', text: fill(said.copyFailed, { wallet }) });
+      desk.say({ tone: 'status', text: fill(copyWords(said, wallet).failed, { wallet }) });
     }
     setOpen(null);
   };
@@ -448,7 +449,7 @@ export function PeopleMembers({
               onClick={() => void copy(wallet)}
               data-metric="panel-member-copy"
             >
-              {said.copy}
+              {copyWords(said, wallet).act}
             </button>
           </li>
         </ul>

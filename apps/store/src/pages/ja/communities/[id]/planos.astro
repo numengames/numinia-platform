@@ -1,17 +1,8 @@
 ---
-import CasaPlanos from '../../../../components/casa/CasaPlanos.astro';
-import { COMMUNITIES } from '../../../../components/communities/register';
-import { inventoryOf } from '../../../../lib/house-data';
+// Folded into another screen: its plans are with its worlds.
+import { roomDoor } from '../../../../lib/retired-doors';
 
-// A piece of every community: one with no plans yet shows an empty room.
-export function getStaticPaths() {
-  return COMMUNITIES.map((community) => ({
-    params: { id: community.id },
-    props: { community, house: inventoryOf(community.id) },
-  }));
-}
+export const prerender = false;
 
-const { community, house } = Astro.props;
+return roomDoor('ja', Astro.params.id, 'mundos/');
 ---
-
-<CasaPlanos community={community} house={house} />

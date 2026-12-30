@@ -1,60 +1,67 @@
+import { keepListReturn } from '../../scripts/list-return';
+
 /** Re-index late community overlays and role wrappers without replacing the
- * toolbar's URL state, sort or current view. Scope before counting facets. */
+ * toolbar's URL state, sort or current view. */
 export function mountCommunityList(): void {
   const grid = document.getElementById('communities');
   const bar = document.querySelector<HTMLElement>('[data-list-toolbar="communities"]');
   if (!grid || !bar) return;
-  const own = grid.dataset.own === 'mine';
-  const empty = document.querySelector<HTMLElement>('[data-own-empty]');
-  const none = document.getElementById('none');
-  const text = none?.querySelector('[data-none-text]');
-  const coming = JSON.parse(
-    document.querySelector('[data-own-coming]')?.textContent ?? '{}',
-  ) as Record<string, number>;
-  const put = (key: string, n: number): void => {
-    const figure = document.querySelector(`[data-figure="${key}"]`);
-    if (figure) figure.textContent = String(n);
-  };
-  grid.addEventListener('list:render', (event) => {
-    const { rows, query } = (event as CustomEvent<{ rows: HTMLElement[]; query: string }>).detail;
-    if (none && text) {
-      none.hidden = !query.trim() || !rows.length || rows.some((row) => !row.hidden);
-      if (!none.hidden)
-        text.textContent = (none.dataset.template ?? '').replace('{q}', () => query.trim());
-    }
+  // The search shortcut (#q) otherwise takes focus again on Back.
+  keepListReturn(grid, {
+    idOf: (target) => {
+      const link = target.closest('[data-cat-abrir], [data-com-fila]');
+      const card = link?.closest<HTMLElement>('[data-com-carta]');
+      if (!card?.dataset.community || !card.dataset.comHref?.startsWith('/')) return null;
+      return card.dataset.community;
+    },
+    find: (id) =>
+      grid
+        .querySelector(`[data-com-carta][data-community="${CSS.escape(id)}"]`)
+        ?.querySelector<HTMLElement>(
+          grid.dataset.view === 'list' ? '[data-com-fila]' : '.bj-anverso .bj-nombre',
+        ),
+    // Membership and the register can arrive after pageshow and move cards.
+    changes: ['communities:changed'],
   });
+  const access = document.querySelector<HTMLTemplateElement>('[data-access-icon]')?.content;
   const refresh = (): void => {
-    const ids: string[] = [];
     const places = new Set<string>();
     for (const card of grid.querySelectorAll<HTMLElement>('[data-community]')) {
-      const wrapper = card.closest<HTMLElement>('.celda-tuya');
-      const row = wrapper ?? card;
-      if (wrapper) card.hidden = false;
-      row.toggleAttribute('data-list-exclude', own && !wrapper);
-      if (own && !wrapper) continue;
-      ids.push(card.dataset.community ?? '');
       const tokens = (card.dataset.places ?? '').split(' ').filter(Boolean);
       for (const place of tokens) places.add(place);
-      if (wrapper?.dataset.mine) tokens.push(wrapper.dataset.mine);
-      row.dataset.filters = tokens.join(' ');
-      row.dataset.searchText = card.dataset.search ?? '';
-    }
-    const ready = !own || grid.hasAttribute('data-own-ready');
-    if (empty) empty.hidden = !ready || ids.length !== 0;
-    if (ready) {
-      put('communities', ids.length);
-      put('places', [...places].filter((place) => place !== 'tba').length);
-      if (own) {
-        put(
-          'coming',
-          ids.reduce((n, id) => n + (coming[id] ?? 0), 0),
-        );
-        document.dispatchEvent(new CustomEvent('discover:only', { detail: { ids } }));
+      if (card.dataset.mine) tokens.push(card.dataset.mine);
+      // The Oracle's late register overrides the build's publication flag.
+      const privateCard =
+        card.dataset.state === 'prepared' ||
+        (card.dataset.state !== 'published' && card.dataset.visibility === 'house');
+      // One of yours the city does not list says nothing of its access.
+      const known = card.dataset.accessPublic !== undefined;
+      if (known) tokens.push(privateCard ? 'prepared' : 'published');
+      const word = privateCard ? card.dataset.accessHouse : card.dataset.accessPublic;
+      const cell = card.querySelector('[data-f="access"]');
+      if (cell && word) {
+        cell.textContent = word;
+        card.dataset.sortAccess = word;
       }
+      const seal = card.querySelector('.bj-anverso .bj-pie .bj-sello');
+      const icon = access?.querySelector(`[data-privacy="${privateCard ? 'private' : 'public'}"]`);
+      if (seal && icon && known) {
+        seal.removeAttribute('aria-hidden');
+        if (
+          seal.firstElementChild?.getAttribute('data-privacy') !== icon.getAttribute('data-privacy')
+        ) {
+          const focused = seal.contains(document.activeElement);
+          seal.replaceChildren(icon.cloneNode(true));
+          if (focused)
+            seal.querySelector<HTMLElement>('[data-privacy]')?.focus({ preventScroll: true });
+        }
+      }
+      card.dataset.filters = tokens.join(' ');
+      card.dataset.searchText = card.dataset.search ?? '';
     }
     // The overlay can introduce places not present in the static register.
     for (const opt of bar.querySelectorAll<HTMLInputElement>(
-      'fieldset:not([data-session-in]) input',
+      'fieldset:not([data-session-in], [data-session-ranks]) input',
     )) {
       if (opt.parentElement) opt.parentElement.hidden = !places.has(opt.value);
     }

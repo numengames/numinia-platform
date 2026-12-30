@@ -34,8 +34,6 @@ interface Editing {
   readonly face: FaceView;
   readonly words: CommunityFaceWords;
   readonly form: FaceForm;
-  /** The head's own pieces the form takes the place of, and the form's bar. */
-  readonly hidden: readonly HTMLElement[];
   readonly bar: HTMLElement;
   readonly status: HTMLElement;
   readonly save: HTMLButtonElement;
@@ -47,11 +45,6 @@ interface Editing {
   /** The key of the logo the cover will wear, as the editor holds it. */
   logoKey: string | null;
 }
-
-/** What the page's head draws that the form says again: the kind, the name, the sentences, the cities, the links. */
-const HEAD =
-  '[data-card="kind"], [data-community-field="name"], [data-community-field="does"], ' +
-  '[data-community-field="summary"], .lugar-linea, .acciones-com';
 
 function make<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -115,13 +108,13 @@ function begin(
   form.root.append(bar);
   // At the foot, for an Oracle only, the acts that change the community for everyone.
   void drawDangerZone(form.root, face.communityId, words, opener.dataset['room'] ?? '/', locale);
-  document.querySelector<HTMLElement>('.cabeza-com')?.setAttribute('data-face-editing', '');
+  document.querySelector<HTMLElement>('[data-cover]')?.setAttribute('data-face-editing', '');
   if (location.hash !== '#editar') history.replaceState(null, '', '#editar');
 
-  const hidden = [...document.querySelectorAll<HTMLElement>(HEAD)];
-  const title = document.querySelector<HTMLElement>('[data-community-field="name"]');
-  (title ?? opener).before(form.root);
-  for (const el of hidden) el.hidden = true;
+  // The editing takes the place of the whole cover (CommunityPage.astro leaves its screen ready).
+  const mount = document.querySelector<HTMLElement>('[data-face-mount]');
+  if (mount !== null) mount.hidden = false;
+  (mount?.querySelector('[data-face-slot]') ?? document.body).append(form.root);
 
   let logoBar: HTMLElement | null = null;
   if (sphere !== null) {
@@ -132,7 +125,6 @@ function begin(
     face,
     words,
     form,
-    hidden,
     bar,
     status,
     save,
@@ -230,10 +222,11 @@ function drawLogoBar(editing: Editing, refresh: () => void): void {
 /** Leaves the editing: the form goes, the head shows again; unsaved, the sphere is put back as it was. */
 function end(editing: Editing, opener: HTMLElement, saved: boolean): void {
   editing.form.root.remove();
-  document.querySelector<HTMLElement>('.cabeza-com')?.removeAttribute('data-face-editing');
+  document.querySelector<HTMLElement>('[data-cover]')?.removeAttribute('data-face-editing');
+  const mount = document.querySelector<HTMLElement>('[data-face-mount]');
+  if (mount !== null) mount.hidden = true;
   if (location.hash === '#editar')
     history.replaceState(null, '', location.pathname + location.search);
-  for (const el of editing.hidden) el.hidden = el.textContent?.trim() === '';
   // Unsaved, the page's own links come back; saved, `paintLinks` has set them.
   const enlaces = document.querySelector<HTMLElement>('[data-card="links"]');
   if (enlaces !== null) enlaces.hidden = enlaces.childElementCount === 0;
@@ -287,9 +280,9 @@ async function commit(editing: Editing, opener: HTMLElement, locale: string): Pr
   }
   paintLinks(now.links);
   if (editing.sphere !== null) {
-    if (now.uploaded && now.logo !== null) paintLogo(editing.sphere, now.logo, now.name);
-    else if (editing.logoKey !== face.logoKey) {
-      // The uploaded logo is gone: the page as it was built shows what the register has.
+    if (editing.logoKey !== face.logoKey) {
+      // Another logo: the head and its card are drawn by the server, so the page is asked again.
+      history.replaceState(null, '', location.pathname + location.search);
       window.location.reload();
       return true;
     } else if (!drawn(editing.sphere).some((el) => el.tagName !== 'B')) {

@@ -9,10 +9,13 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { APIRoute } from 'astro';
+import { communityDesk } from '../../../components/communities/catalogue';
+import { REGISTER } from '../../../components/communities/register';
 import { filaPropia, piezasDe } from '../../../components/casa/casa-hardware';
 import { SESSION_COOKIE } from '../../../lib/auth/server';
 import { sessionAsker } from '../../../lib/auth/session-wallet';
-import { houseOf, isHouse, writableHome, type HouseData } from '../../../lib/house-data';
+import { isHouse, writableHome, type HouseData } from '../../../lib/house-data';
+import { mayEnterHome } from '../../../lib/home-standing';
 import {
   AccionInvalida,
   MASCOTA,
@@ -51,20 +54,23 @@ export const POST: APIRoute = async ({ cookies, request }) => {
   const body = (await request.json().catch(() => null)) as
     (Record<string, unknown> & { accion?: unknown }) | null;
   const id = typeof body?.['comunidad'] === 'string' ? body['comunidad'] : '';
-  if (!/^[a-z0-9-]{1,60}$/.test(id) || !isHouse(id) || !writableHome(id))
-    return json(404, { error: 'No hay nada que escribir aquí.' });
+  const nothing = () => json(404, { error: 'No hay nada que escribir aquí.' });
+  if (!/^[a-z0-9-]{1,60}$/.test(id) || !isHouse(id) || !writableHome(id)) return nothing();
+
+  // Only its members, as the accounts say it now. A home that is not public is not there for others.
+  const community = REGISTER.find((entry) => entry.id === id);
+  const known = community?.visibility === 'public';
+  const asker = await sessionAsker(cookies.get(SESSION_COOKIE)?.value);
+  if (!asker)
+    return known
+      ? json(401, { error: 'Entra con tu cuenta de la casa para poder añadir.' })
+      : nothing();
+  if (!(await mayEnterHome(communityDesk(), asker, community ?? { id, team: undefined })))
+    return known
+      ? json(403, { error: 'Solo quien es de la casa puede añadir a su inventario.' })
+      : nothing();
   if (!body || typeof body.accion !== 'string' || !ACCIONES.has(body.accion))
     return json(400, { error: 'Falta qué hacer.' });
-
-  // Only its members: the home's team, as the fixture desk seeds it.
-  const asker = await sessionAsker(cookies.get(SESSION_COOKIE)?.value);
-  if (!asker) return json(401, { error: 'Entra con tu cuenta de la casa para poder añadir.' });
-  const members = (houseOf(id)?.equipo?.team['members'] ?? []) as readonly { wallet?: unknown }[];
-  const member = members.some(
-    (m) => typeof m.wallet === 'string' && m.wallet.toLowerCase() === asker.wallet,
-  );
-  if (!member && !asker.house)
-    return json(403, { error: 'Solo quien es de la casa puede añadir a su inventario.' });
 
   const file = fichero(id);
   let actual: Datos;

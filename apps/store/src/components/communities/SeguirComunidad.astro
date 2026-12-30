@@ -1,0 +1,66 @@
+---
+/** «Follow» on a community's cover: the button, how many follow it, and what writes it to the till (follow-client.ts). */
+import type { SupportedLocale } from '@numinia/domain';
+import { COMMUNITIES_UI } from '../../i18n/communities';
+import { signInHref } from '../../lib/app-nav';
+import Icon from '../chrome/Icon.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  id: string;
+}
+const { locale, id } = Astro.props;
+const ui = COMMUNITIES_UI[locale];
+const words = JSON.stringify({
+  off: ui.follow,
+  on: ui.following,
+  followed: ui.followed,
+  unfollowed: ui.unfollowed,
+  failed: ui.followFailed,
+  one: ui.followerOne,
+  many: ui.followerMany,
+});
+---
+
+<button
+  type="button"
+  class="btn btn-fantasma seguir"
+  data-follow={id}
+  data-follow-words={words}
+  data-follow-signin={signInHref(locale, `/communities/${id}/`)}
+  aria-pressed="false"
+  data-metric="community-follow"
+>
+  <span class="si-no"><Icon name="plus" size={18} /></span>
+  <span class="si-si"><Icon name="check" size={18} /></span>
+  <span data-follow-label>{ui.follow}</span>
+</button>
+<span class="small texto-2 siguen" data-follow-count={id} hidden></span>
+
+<script>
+  import './follow-client';
+</script>
+
+<style>
+  .seguir {
+    min-height: 44px;
+  }
+  .siguen[hidden] {
+    display: none;
+  }
+  /* The follow button shows the state you are in: + to follow, ✓ when you do. */
+  .seguir .si-no,
+  .seguir[aria-pressed='true'] .si-si {
+    display: inline-flex;
+    align-items: center;
+  }
+  .seguir .si-si,
+  .seguir[aria-pressed='true'] .si-no {
+    display: none;
+  }
+  /* A member already belongs: following is for those outside (the mark is the place menu's). */
+  :global(html[data-belongs]) .seguir,
+  :global(html:not([data-js='on'])) .seguir {
+    display: none;
+  }
+</style>

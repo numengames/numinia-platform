@@ -156,6 +156,18 @@ a.casa-ficha:hover {
   background: var(--superficie);
   color: var(--texto);
 }
+.casa-chip.tono-terracota {
+  --tono: var(--casa-terracota, var(--grana));
+}
+.casa-chip.tono-salvia {
+  --tono: var(--casa-salvia, var(--verdemar));
+}
+.casa-chip.tono-ocre {
+  --tono: var(--casa-ocre, var(--oro, #c9a66b));
+}
+.casa-chip.tono-lavanda {
+  --tono: var(--casa-lavanda, #b08fb0);
+}
 .casa-chip::before {
   content: '';
   inline-size: 7px;

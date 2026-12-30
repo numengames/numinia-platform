@@ -32,7 +32,7 @@ const nacimiento = txt(r, 'nacimiento');
 const edad = edadDe(nacimiento, hoy);
 const fotos = fotosDe(r);
 const revisiones = [...revisionesDe(r)].reverse();
-const papeles = (house.papeles ?? []).filter((p) => p.objeto === animal.objeto);
+const papeles = house.papeles?.filter((p) => p.objeto === animal.objeto);
 const escribible = writableHome(community.id);
 const estado = txt(r, 'estado');
 
@@ -56,7 +56,7 @@ const chips: DetalleChip[] = [
 
 <CasaDetalle
   community={community}
-  room={{ name: 'Mascotas', href: `${base}/mascotas/` }}
+  room={{ name: 'Mascotas', href: `${base}/bazar/?filter=pet` }}
   kind={txt(r, 'especie') || 'Animal'}
   id={animal.id}
   title={animal.name}

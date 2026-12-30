@@ -8,6 +8,7 @@
  */
 
 import { iconoClass, type IconoSize } from '../../lib/icono-size';
+import calendarPlus from '../../../../../packages/ui/src/icons/calendar-plus.svg?raw';
 import caretDown from '../../../../../packages/ui/src/icons/caret-down.svg?raw';
 import crown from '../../../../../packages/ui/src/icons/crown.svg?raw';
 import dotsThree from '../../../../../packages/ui/src/icons/dots-three.svg?raw';
@@ -22,6 +23,7 @@ import usersThree from '../../../../../packages/ui/src/icons/users-three.svg?raw
 import x from '../../../../../packages/ui/src/icons/x.svg?raw';
 
 const GLYPHS = {
+  'calendar-plus': calendarPlus,
   'caret-down': caretDown,
   crown,
   funnel,

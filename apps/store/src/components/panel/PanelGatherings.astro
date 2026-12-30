@@ -3,7 +3,8 @@
  * The panel's «Encuentros» as its page hands it over (v3, carril 5): the
  * island with its words and, per organization, its community's encounters,
  * made here when the site is built (lib/panel-encounters.ts), so the island
- * never reads the register of communities. A community is reached by the
+ * never reads the register of communities, then asks
+ * /api/community-encounters for the ones published since. A community is reached by the
  * account in its `team:` and by the one the house opens for it on first use
  * (lib/community-teams.ts), whichever the panel shows.
  */
@@ -14,11 +15,11 @@ import { PANEL_GATHERINGS_UI } from '../../i18n/panel-gatherings';
 import { localeHref } from '../../lib/app-nav';
 import { communityAccountId } from '../../lib/community-teams';
 import { gatheringsMap } from '../../lib/panel-encounters';
-import { COMMUNITIES, rituals } from '../communities/register';
+import { COMMUNITIES, communityRituals } from '../communities/register';
 import { PanelEncuentros } from './PanelEncuentros';
 
 /** Settled at render (register.ts): never at module scope. */
-const RITUALS = rituals();
+const RITUALS = communityRituals();
 
 interface Props {
   locale: SupportedLocale;
