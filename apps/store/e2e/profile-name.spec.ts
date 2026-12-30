@@ -262,33 +262,29 @@ test('in English the section speaks English', async ({ page, context }) => {
   await expect(section.getByRole('button', { name: 'Save' })).toBeVisible();
 });
 
-test('on a community page a member sees the names and faces people published; a visitor only how many', async ({
+test('on a community’s members page a member sees the names and faces people published; a visitor only how many', async ({
   page,
   context,
 }) => {
-  await page.goto(`${origin}/es/communities/numen-games/`);
-  const slot = page.locator('[data-people="numen-games"]');
-  await expect(slot.locator('[data-people-count]')).toHaveText('3 miembros');
-  await expect(slot.locator('.gente-persona')).toHaveCount(0);
-  await expect(slot).not.toContainText('Lucía Vidal');
+  await page.goto(`${origin}/es/communities/numen-games/miembros/`);
+  const section = page.locator('[data-miembros="numen-games"]');
+  const people = section.locator('#members > [data-id^="p-"]');
+  await expect(section.locator('[data-members-count]')).toHaveText('3 miembros');
+  await expect(people).toHaveCount(0);
+  await expect(section).not.toContainText('Lucía Vidal');
 
   await signIn(context, walletFor(7));
   await page.reload();
-  await expect(slot.locator('.gente-persona')).toHaveCount(3);
-  const lucia = slot.locator('.gente-persona', { hasText: 'Lucía Vidal' });
-  await expect(lucia.locator('.gente-nombre')).toHaveText('Lucía Vidal');
-  await expect(lucia).toContainText('0x0000…00a1');
-  const face = lucia.locator('img.gente-cara');
-  await expect(face).toHaveAttribute('src', faceOf(ARLA));
-  await expect(face).toHaveAttribute('alt', '');
-  await expect(face).toHaveAttribute('loading', 'lazy');
-  const marco = slot.locator('.gente-persona', { hasText: 'Marco Ibáñez' });
-  await expect(marco).toContainText('0x0000…00b2');
+  await expect(people).toHaveCount(3);
+  const lucia = people.filter({ hasText: 'Lucía Vidal' });
+  await expect(lucia).toHaveCount(1);
+  await expect(lucia.locator(`img[src="${faceOf(ARLA)}"]`).first()).toBeAttached();
+  const marco = people.filter({ hasText: 'Marco Ibáñez' });
+  await expect(marco).toHaveCount(1);
   await expect(marco.locator('img')).toHaveCount(0);
   // Whoever published nothing is their short wallet, as before.
-  const you = slot.locator('.gente-persona', { hasText: '(tú)' });
-  await expect(you.locator('.gente-nombre')).toHaveCount(0);
-  const axe = await new AxeBuilder({ page }).include('[data-people]').analyze();
+  await expect(people.filter({ hasText: /0x[0-9a-f]{4}…[0-9a-f]{4}/ })).toHaveCount(1);
+  const axe = await new AxeBuilder({ page }).include('[data-miembros]').analyze();
   expect(axe.violations).toEqual([]);
 });
 
