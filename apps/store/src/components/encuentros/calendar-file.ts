@@ -76,7 +76,8 @@ export function bindFile(
         chip.textContent = chip.title = row.title;
         cell.append(chip);
       }
-      save.href = URL.createObjectURL(file);
+      // A blob address of this page's own, encoded at the door of the DOM.
+      save.href = encodeURI(URL.createObjectURL(file));
       save.download = file.name;
       save.hidden = close.hidden = false;
       status.textContent = first ? file.name : (status.dataset['outside'] ?? '');

@@ -36,7 +36,7 @@ function blockFrom(html, marker, end) {
 /** A built page of a locale, without the data and templates a script reads. */
 async function page(distDir, prefix, ...segments) {
   const html = await readFile(path.join(distDir, prefix, ...segments, 'index.html'), 'utf8');
-  return html.replace(/<(script|template)\b[\s\S]*?<\/\1>/g, '');
+  return html.replace(/<(script|template)\b[\s\S]*?<\/\1[^>]*>/gi, ' ');
 }
 
 /** Both footers (the menu's foot and the page's) sign with the door to the house. */

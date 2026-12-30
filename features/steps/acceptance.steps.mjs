@@ -1280,7 +1280,8 @@ Then('the covers lead where the register says, and nothing unbuilt is promised',
   assert.ok(led > 0, 'no encounter on any cover');
   // The cover states nothing it does not have: no balance, nothing «under construction».
   for (const [who, html] of covers) {
-    const seen = seenByAll(html).replace(/<script\b[\s\S]*?<\/script>/g, '');
+    // A space, not nothing: what is left can never join up into a new tag.
+    const seen = seenByAll(html).replace(/<script\b[\s\S]*?<\/script[^>]*>/gi, ' ');
     const cover = seen.slice(seen.indexOf('data-cover-view'), seen.indexOf('class="quienes"'));
     assert.ok(cover.length > 0, `${who}: no cover to read`);
     // What is read or followed: the text and the links, not the words scripts carry.
