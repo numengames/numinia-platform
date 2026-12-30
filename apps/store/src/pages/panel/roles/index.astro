@@ -1,11 +1,5 @@
 ---
-// The roles are a section of the settings; the organization of the address goes along.
-import { localeHref } from '../../../lib/app-nav';
-import { orgFromSearch } from '../../../lib/panel';
-import { goTo } from '../../../lib/retired-doors';
-
-export const prerender = false;
-
-const org = orgFromSearch(Astro.url.search);
-return goTo(`${localeHref('en', '/panel/ajustes/')}${org === null ? '' : `?org=${encodeURIComponent(org)}`}#roles`);
+import PanelPage from '../../../components/panel/PanelPage.astro';
 ---
+
+<PanelPage locale="en" face="roles" />

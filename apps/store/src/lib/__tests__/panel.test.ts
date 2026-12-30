@@ -57,7 +57,7 @@ describe('the pieces of the panel', () => {
       ['roles', '/panel/roles/'],
       ['gente', '/panel/gente/'],
       ['agents', '/panel/agentes/'],
-      ['balance', '/saldo/'],
+      ['balance', '/panel/saldo/'],
       ['lab', '/panel/lab/'],
       ['settings', '/panel/ajustes/'],
     ]);
@@ -111,7 +111,7 @@ describe('where a piece leads', () => {
     expect(pieceHref('en', piece('summary'), 'acc_t_1')).toBe('/panel/?org=acc_t_1');
     expect(pieceHref('es', piece('members'), 'acc_t_1')).toBe('/es/panel/miembros/?org=acc_t_1');
     expect(pieceHref('ko', piece('roles'), 'acc_t_1')).toBe('/ko/panel/roles/?org=acc_t_1');
-    expect(pieceHref('pt-br', piece('balance'), 'acc_t_1')).toBe('/pt-br/saldo/?org=acc_t_1');
+    expect(pieceHref('pt-br', piece('balance'), 'acc_t_1')).toBe('/pt-br/panel/saldo/?org=acc_t_1');
     expect(pieceHref('ja', piece('venues'), 'acc_t_1')).toBe('/ja/panel/sedes/?org=acc_t_1');
     expect(pieceHref('es', piece('agents'), 'acc_t_1')).toBe('/es/panel/agentes/?org=acc_t_1');
     expect(pieceHref('es', piece('gatherings'), 'acc_t_1')).toBe(

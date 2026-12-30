@@ -32,7 +32,7 @@ const level = (n: number): string => you.level.replace('{n}', String(n)).replace
 const words = JSON.stringify({ hello: you.hello, roles: you.roles });
 
 const NUMBERS = [
-  { id: 'communities', href: localeHref(locale, '/belong/'), label: you.numbers.communities },
+  { id: 'communities', href: localeHref(locale, '/communities/?tuyas=1'), label: you.numbers.communities },
   { id: 'encounters', href: localeHref(locale, '/agenda/'), label: you.numbers.encounters },
   { id: 'worlds', href: localeHref(locale, '/mis-mundos/'), label: you.numbers.worlds },
   { id: 'balance', href: localeHref(locale, '/saldo/'), label: you.numbers.balance },
@@ -45,7 +45,7 @@ const NUMBERS = [
     data-you
     data-words={words}
     data-lang={locale}
-    data-belong-href={localeHref(locale, '/belong/')}
+    data-belong-href={localeHref(locale, '/communities/?tuyas=1')}
   >
     <h1 data-you-hello>{you.helloPlain}</h1>
     <p class="intro">{you.intro}</p>
@@ -172,7 +172,7 @@ const NUMBERS = [
       roles: Record<'admin' | 'member' | 'follow', string>;
     };
     const lang = root.dataset['lang'] ?? 'es';
-    const belong = root.dataset['belongHref'] ?? '/belong/';
+    const belong = root.dataset['belongHref'] ?? '/communities/?tuyas=1';
     // Which community each account of the till is, and each community's name: the menu already carries both.
     const accounts = JSON.parse(menu?.dataset['accounts'] ?? '{}') as Record<string, string>;
     const names = JSON.parse(menu?.dataset['names'] ?? '{}') as Record<string, string>;

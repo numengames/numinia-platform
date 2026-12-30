@@ -67,7 +67,7 @@ describe('the places', () => {
   it('yours: Avisos, Tus comunidades, Tu agenda, Tus mundos, Tu saldo (signed in only), Tu botín', () => {
     expect(YOU_ITEMS.map((item) => [item.id, item.path, item.signedInOnly === true])).toEqual([
       ['notices', '/notifications/', false],
-      ['your-communities', '/belong/', false],
+      ['your-communities', '/communities/?tuyas=1', false],
       ['agenda', '/agenda/', false],
       ['worlds', '/mis-mundos/', false],
       ['balance', '/saldo/', true],
@@ -137,7 +137,7 @@ describe('which place a page lights', () => {
   });
 
   it('yours: the panel belongs to Tus comunidades; the loot to Tu botín', () => {
-    expect(navState(yours('your-communities'), '/belong/')).toBe('page');
+    expect(navState(yours('your-communities'), '/belong/')).toBe('section');
     for (const path of ['/panel/', '/panel/miembros/']) {
       expect(litYou(path), path).toBe('your-communities');
     }

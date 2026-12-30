@@ -104,7 +104,7 @@ export const PIECES: readonly OrgEntry[] = [
   { id: 'agents', kind: 'built', path: `${ROOT}agentes/`, icon: 'robot' },
   { id: 'memory', kind: 'soon', path: null, icon: 'scroll' },
   { id: 'bazaar', kind: 'soon', path: null, icon: 'package' },
-  { id: 'balance', kind: 'built', path: '/saldo/', icon: 'coins' },
+  { id: 'balance', kind: 'built', path: `${ROOT}saldo/`, icon: 'coins' },
   { id: 'lab', kind: 'built', path: `${ROOT}lab/`, icon: 'flask' },
   { id: 'settings', kind: 'built', path: `${ROOT}ajustes/`, icon: 'gear' },
 ];

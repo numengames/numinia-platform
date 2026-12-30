@@ -423,7 +423,7 @@ function youItems(w: Words): readonly MenuItem[] {
   // the character is the role game's and hangs from the city's game group.
   return [
     item('summary', '/lap/', 'house', w.summary),
-    item('your-communities', '/belong/', 'users-three', w.yourCommunities, 'own'),
+    item('your-communities', '/communities/?tuyas=1', 'users-three', w.yourCommunities, 'own'),
     item('agenda', '/agenda/', 'calendar-blank', w.agenda, 'own'),
     item('your-worlds', '/mis-mundos/', 'planet', w.yourWorlds, 'own'),
     item('balance', '/saldo/', 'coins', w.balance, 'foot'),

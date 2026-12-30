@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Given, When, Then } from '@cucumber/cucumber';
 import { upcomingOnFile } from './encuentros.steps.mjs';
-import { readAddress, readFile } from './served-pages.mjs';
+import { readAddress, readFile, redirectOf } from './served-pages.mjs';
 import { parseEnv, EnvValidationError } from '@numinia/domain';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -868,27 +868,48 @@ Then(
     const markers = {
       'how-it-works': ['id="open"', 'mailto:hola@numengames.com'],
       live: ['id="now"', 'id="next"', 'data-countdown='],
-      belong: ['data-own-facts', '/lap/session/', 'data-metric="belong-explore"'],
     };
     for (const prefix of LOCALE_PREFIXES) {
       for (const slug of slugs) {
-        const html = await readFile(
-          path.join(this.distDir, prefix, slug, 'index.html'),
-          'utf8',
-        ).catch(() => null);
+        const base = prefix ? `/${prefix}` : '';
+        const file = path.join(this.distDir, prefix, slug, 'index.html');
+        // «Belong» is now the communities list, asked for yours: its old address sends there.
+        const yours = `${base}/communities/?tuyas=1`;
+        if (slug === 'belong') assert.equal(await redirectOf(file), yours, `${base}/belong/`);
+        const html =
+          slug === 'belong'
+            ? await readAddress(yours)
+            : await readFile(file, 'utf8').catch(() => null);
         assert.ok(html, `missing ${slug} for ${prefix || 'en'}`);
         assert.equal(
-          (html.match(/<h1[\s>]/g) ?? []).length,
+          // A closed dialog's heading is not the page's.
+          (html.replace(/<dialog\b[\s\S]*?<\/dialog>/g, '').match(/<h1[\s>]/g) ?? []).length,
           1,
           `${prefix || 'en'}/${slug}: one h1`,
         );
         for (const marker of markers[slug] ?? []) {
           assert.ok(html.includes(marker), `${prefix || 'en'}/${slug} lacks ${marker}`);
         }
+        if (slug === 'belong') {
+          const back = encodeURIComponent(yours);
+          assert.match(
+            html,
+            new RegExp(
+              `href="[^"]*/lap/session/\\?vuelta=${back}"[^>]*data-metric="communities-sign-in"`,
+            ),
+            `${prefix || 'en'}/belong: no door to sign in`,
+          );
+          // Nothing is drawn as yours before a session.
+          assert.match(
+            html,
+            /<div id="communities" class="pz-lista"[^>]*\bdata-mine-pending\b/,
+            `${prefix || 'en'}/belong: the list shows without a session`,
+          );
+        }
       }
     }
     // «Tus comunidades» embeds what it draws: every published community, nothing else.
-    const belong = await readFile(path.join(this.distDir, 'belong', 'index.html'), 'utf8');
+    const belong = await readAddress('/communities/?tuyas=1');
     const json = /data-own-facts[^>]*>([\s\S]*?)<\/script>/.exec(belong);
     assert.ok(json, 'belong: no embedded communities');
     const ids = JSON.parse(json[1]).map((entry) => entry.id);
@@ -997,6 +1018,40 @@ Then('the agenda page is rendered on demand under every locale prefix', async fu
   }
 });
 
+/** A cover as a visit sees it: what only some see waits in templates, out of the page. */
+const seenByAll = (html) => html.replace(/<template\b[\s\S]*?<\/template>/g, '');
+
+/** The cards of a cover's list: id → where it leads. */
+function coverItems(html) {
+  const items = new Map();
+  for (const part of seenByAll(html).split('<div class="pz-item').slice(1)) {
+    const id = /^[^>]*\bdata-id="([^"]+)"/.exec(part)?.[1];
+    const href = /<a\b[^>]*\bhref="([^"]+)"[^>]*\bdata-metric="community-cover-row"/.exec(
+      part,
+    )?.[1];
+    if (id && href) items.set(id, href);
+  }
+  return items;
+}
+
+/** Every script a page loads, with what those import. */
+async function scriptsOf(distDir, html) {
+  const pending = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((match) => match[1]);
+  const seen = new Set();
+  let code = '';
+  while (pending.length > 0) {
+    const src = pending.pop();
+    if (seen.has(src)) continue;
+    seen.add(src);
+    const text = await readFile(path.join(distDir, src), 'utf8');
+    code += text;
+    for (const [, file] of text.matchAll(/(?:from|import)\s*\(?\s*["'`]\.\/([^"'`]+\.js)["'`]/g)) {
+      pending.push(path.posix.join(path.posix.dirname(src), file));
+    }
+  }
+  return code;
+}
+
 Then('every community page carries the follow button', async function () {
   // The house's page is a narrative since v3 (features/house.feature): no card, no follow.
   for (const id of publishedCommunityIds().filter((entry) => entry !== 'numen-games')) {
@@ -1010,7 +1065,10 @@ Then('every community page carries the follow button', async function () {
         `${id} (${prefix || 'en'}): no follow`,
       );
       assert.ok(html.includes(`data-follow="${id}"`), `${id}: the button follows another id`);
-      assert.ok(html.includes('numinia-follows'), `${id}: the follow list key is missing`);
+      assert.ok(
+        (await scriptsOf(this.distDir, html)).includes('numinia-follows'),
+        `${id}: the follow list key is missing`,
+      );
     }
   }
 });
@@ -1072,33 +1130,39 @@ function hrefOf(html, metric) {
   return href ? new URL(href[1].replace(/&amp;/g, '&')) : null;
 }
 
-Then('a community with a home opens it and counts who is inside', async function () {
-  const vic = await readFile(
-    path.join(this.distDir, 'es', 'communities', 'vic', 'index.html'),
-    'utf8',
-  );
-  const enter = hrefOf(vic, 'community-enter-world');
-  assert.ok(enter, 'vic: no way into its home');
-  assert.equal(enter.origin, 'https://vic.numinia.com', 'vic: the way in leads elsewhere');
-  assert.ok(vic.includes('data-inside="vic"'), 'vic: no slot for who is inside');
-  assert.ok(vic.includes('/api/live'), 'vic: nothing reads who is inside');
-  // Every community keeps a home now: MERGE's page opens it and counts who is inside too.
-  const trg = await readFile(
-    path.join(this.distDir, 'es', 'communities', 'merge', 'index.html'),
-    'utf8',
-  );
-  assert.equal(
-    hrefOf(trg, 'community-enter-world')?.origin,
-    'https://merge.numinia.com',
-    'merge: the way in leads elsewhere',
-  );
-  assert.ok(trg.includes('data-inside="merge"'), 'merge: no slot for who is inside');
-  // TRGCON's home is in the fleet too: its page opens it.
-  const trgcon = await readFile(
-    path.join(this.distDir, 'es', 'communities', 'trgcon', 'index.html'),
-    'utf8',
-  );
-  assert.equal(hrefOf(trgcon, 'community-enter-world')?.origin, 'https://trgcon.numinia.com');
+Then('a community with a home leads from its cover into it', async function () {
+  const page = (prefix, ...parts) =>
+    readFile(path.join(this.distDir, prefix, 'communities', ...parts, 'index.html'), 'utf8');
+  // Every published community, against its own file: the cover leads to its world or its
+  // worlds, and a home in the file is opened from there. Who is inside is Live's to count.
+  let homes = 0;
+  for (const id of publishedCommunityIds()) {
+    const front = frontmatterOf(path.join(COMMUNITY_FILES, `${id}.md`));
+    const sede = /^sede:[^\n]*(?:\n[ \t]+[^\n]*)*/m.exec(front)?.[0] ?? '';
+    const home = /href:\s*["']?(https:\/\/[^\s"',}]+)/.exec(sede)?.[1];
+    assert.equal(sede === '', home === undefined, `${id}: a home with no readable address`);
+    for (const prefix of LOCALE_PREFIXES) {
+      const where = `${id} (${prefix || 'en'})`;
+      const base = prefix ? `/${prefix}` : '';
+      const html = await page(prefix, id);
+      assert.doesNotMatch(html, /\bdata-inside="/, `${where}: the cover counts who is inside`);
+      if (home === undefined) continue;
+      const door = coverItems(html).get('world');
+      assert.ok(door, `${where}: no way into its home`);
+      if (door === `${base}/communities/${id}/mundos/`) {
+        const worlds = await page(prefix, id, 'mundos');
+        const links = [...worlds.matchAll(/<a\b[^>]*\bhref="(https:[^"]+)"/g)];
+        assert.ok(
+          links.some((link) => new URL(link[1]).href === new URL(home).href),
+          `${where}: the way in leads elsewhere`,
+        );
+      } else {
+        assert.match(door, new RegExp(`^${base}/mundos/[a-z0-9-]+/$`), `${where}: the way in`);
+      }
+    }
+    if (home !== undefined) homes += 1;
+  }
+  assert.ok(homes >= 1, 'no community with a home');
 });
 
 Then('Live lists the open homes with their doors', async function () {
@@ -1169,51 +1233,64 @@ Then(
   },
 );
 
-Then('every community page opens its encounters, its home and its figures', async function () {
-  // Since the one-menu cover (v0.17x) the page does not list «what this space uses»: it
-  // opens doors — the encounters, the home — under the figures of the community.
+Then('every community cover lists what it has, with no figures of people', async function () {
   for (const id of publishedCommunityIds()) {
     for (const prefix of LOCALE_PREFIXES) {
       const where = `${id} (${prefix || 'en'})`;
+      const base = prefix ? `/${prefix}` : '';
       const html = await readFile(
         path.join(this.distDir, prefix, 'communities', id, 'index.html'),
         'utf8',
       );
-      assert.ok(html.includes('id="encuentros"'), `${where}: no door to its encounters`);
-      assert.ok(html.includes('class="cifras"'), `${where}: no figures`);
+      const items = coverItems(html);
+      assert.ok(items.size > 0, `${where}: nothing of what it has`);
+      assert.doesNotMatch(html, /com-figures|data-public-count/, `${where}: figures are back`);
+      for (const own of ['low-balance', 'run']) {
+        assert.ok(!items.has(own), `${where}: «${own}» shows to anyone`);
+      }
       assert.ok(
-        html.indexOf('id="encuentros"') < html.indexOf('id="mundos"'),
-        `${where}: the home door does not follow the encounters`,
+        html.includes(`href="${base}/communities/${id}/archivo/"`),
+        `${where}: no way to its archive`,
+      );
+      assert.ok(
+        html.includes(`data-members="${base}/communities/${id}/miembros/"`),
+        `${where}: no way to its members`,
       );
     }
   }
 });
 
-Then(
-  'every home is entered by its own address and counted where it is in the fleet',
-  async function () {
-    const page = (id) =>
-      readFile(path.join(this.distDir, 'es', 'communities', id, 'index.html'), 'utf8');
-    // Each community's door leads to its own subdomain, and a home of the fleet answers who is inside.
-    for (const id of ['vic', 'merge', 'trgcon', 'tetuan-valley']) {
-      const html = await page(id);
-      const door = hrefOf(html, 'community-enter-world');
-      assert.equal(door?.origin, `https://${id}.numinia.com`, `${id}: the way in leads elsewhere`);
-      assert.ok(
-        html.includes(`data-inside="${id}"`),
-        `${id}: the page does not count who is inside`,
-      );
+Then('the covers lead where the register says, and nothing unbuilt is promised', async function () {
+  const page = (id) =>
+    readFile(path.join(this.distDir, 'es', 'communities', id, 'index.html'), 'utf8');
+  // A community with something ahead: the encounter on its cover is on file, and still ahead.
+  const ahead = (await upcomingOnFile()).map(([id]) => id);
+  const covers = new Map();
+  for (const id of publishedCommunityIds()) covers.set(id, await page(id));
+  let led = 0;
+  for (const [who, html] of covers) {
+    for (const [key, href] of coverItems(html)) {
+      if (!key.startsWith('encounter-')) continue;
+      const id = key.replace('encounter-', '');
+      assert.equal(href, `/es/rituals/${id}/`, `${who}: the card leads elsewhere`);
+      assert.ok(ahead.includes(id), `${who}: ${id} is not ahead`);
+      led += 1;
     }
-    // The founder keeps the portfolio's world: the door is there, and it is the founder's own.
-    const founderHtml = await page('numen-games');
-    const door = hrefOf(founderHtml, 'community-enter-world');
-    assert.equal(
-      door?.origin,
-      'https://portfolio.numinia.com',
-      'numen-games: the way in does not lead to its world',
-    );
-  },
-);
+  }
+  assert.ok(led > 0, 'no encounter on any cover');
+  // The cover states nothing it does not have: no balance, nothing «under construction».
+  for (const [who, html] of covers) {
+    const seen = seenByAll(html).replace(/<script\b[\s\S]*?<\/script>/g, '');
+    const cover = seen.slice(seen.indexOf('data-cover-view'), seen.indexOf('class="quienes"'));
+    assert.ok(cover.length > 0, `${who}: no cover to read`);
+    // What is read or followed: the text and the links, not the words scripts carry.
+    const links = [...cover.matchAll(/\bhref="([^"]*)"/g)].map((match) => match[1]);
+    const block = [cover.replace(/<[^>]*>/g, ' '), ...links].join(' ');
+    assert.ok(!block.includes('En construcción'), `${who}: the cover promises something unbuilt`);
+    assert.ok(!/\bgrua\b/.test(cover), `${who}: the cover carries the crane`);
+    assert.ok(!/saldo/i.test(block), `${who}: the cover shows a balance to anyone`);
+  }
+});
 
 /** Where the next `<name …>` opens at or after `from` in the lower-cased page; -1 when none. */
 function openingOf(lower, name, from) {
@@ -1369,44 +1446,37 @@ Then('every thanks page asks not to be indexed and stays out of the sitemap', as
 });
 
 Then(
-  'the pages of communities with an organization carry a hidden slot for its people, and the others carry none',
+  'every community has a members page that names no person and counts none at build',
   async function () {
-    let linked = 0;
-    let alone = 0;
     for (const id of publishedCommunityIds()) {
-      const hasTeam = /^team:\s*\S+\s*$/m.test(
-        frontmatterOf(path.join(COMMUNITY_FILES, `${id}.md`)),
-      );
       for (const prefix of LOCALE_PREFIXES) {
         const where = `${id} (${prefix || 'en'})`;
-        const html = await readFile(
+        const cover = await readFile(
           path.join(this.distDir, prefix, 'communities', id, 'index.html'),
           'utf8',
         );
-        const slot = /<div[^>]*\bdata-people="([^"]*)"[^>]*>/.exec(html);
-        if (!hasTeam) {
-          assert.equal(slot, null, `${where}: a slot for people with no organization linked`);
-          continue;
+        assert.doesNotMatch(
+          cover,
+          /data-people=|data-public-count/,
+          `${where}: people on the cover`,
+        );
+        const html = await readFile(
+          path.join(this.distDir, prefix, 'communities', id, 'miembros', 'index.html'),
+          'utf8',
+        );
+        assert.equal(
+          /\bdata-miembros="([^"]*)"/.exec(html)?.[1],
+          id,
+          `${where}: the list names another community`,
+        );
+        // The count, what a visit is told and what whoever runs it does: all wait for the browser.
+        assert.match(html, /<strong data-members-count><\/strong>/, `${where}: a count at build`);
+        for (const block of ['data-members-visitor', 'data-members-manage']) {
+          const tag = new RegExp(`<div\\b[^>]*\\b${block}\\b[^>]*>`).exec(html)?.[0] ?? '';
+          assert.match(tag, /\shidden(?=[\s>=])/, `${where}: ${block} is not hidden at build`);
         }
-        assert.ok(slot, `${where}: no slot for its people`);
-        assert.equal(slot[1], id, `${where}: the slot names another community`);
-        assert.ok(/\bhidden\b/.test(slot[0]), `${where}: the slot is not hidden at build`);
-        const start = html.indexOf(slot[0]);
-        const block = html.slice(start, html.indexOf('<script', start));
-        assert.ok(!/0x[0-9a-f]{4}/i.test(block), `${where}: the built page names a wallet`);
-        assert.ok(
-          /<p[^>]*\bdata-people-count\b[^>]*><\/p>/.test(block),
-          `${where}: the built page carries a count`,
-        );
-        assert.ok(
-          /<div[^>]*\bdata-people-groups\b[^>]*><\/div>/.test(block),
-          `${where}: the built page carries people`,
-        );
+        assert.ok(!/\b0x[0-9a-f]{40}\b/i.test(html), `${where}: the built page names a wallet`);
       }
-      if (hasTeam) linked += 1;
-      else alone += 1;
     }
-    assert.ok(linked >= 1, 'no community links an organization');
-    assert.ok(alone >= 10, `only ${alone} communities without one`);
   },
 );

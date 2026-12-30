@@ -101,7 +101,7 @@ const FACES = [
   { segment: 'ajustes/', piece: 'settings' },
 ];
 
-const PIECES = ['summary', 'gente', 'gatherings', 'venues', 'agents', 'balance', 'settings'];
+const PIECES = ['summary', 'gente', 'gatherings', 'venues', 'agents', 'balance', 'lab', 'settings'];
 const BUILT = PIECES;
 const SOON = ['memory', 'bazaar'];
 const ROOMS = ['census', 'worlds', 'servers', 'prices', 'assets'];
@@ -193,16 +193,18 @@ Then('every panel page draws the rail of pieces the same way in every locale', a
     assert.deepEqual(
       rows.map((row) => row.id),
       PIECES,
-      `${where}: the pieces are not the seven lines of a community's management, in its order`,
+      `${where}: the pieces are not the eight lines of a community's management, in its order`,
     );
     const prefix = base(locale.prefix);
+    // With no organization known, the lines folded into a community open the person's lists.
     const hrefs = {
-      summary: `${prefix}/panel/`,
+      summary: `${prefix}/communities/?tuyas=1`,
       venues: `${prefix}/panel/sedes/`,
-      gatherings: `${prefix}/panel/encuentros/`,
-      gente: `${prefix}/panel/gente/`,
-      agents: `${prefix}/panel/agentes/`,
+      gatherings: `${prefix}/calendar/?tuyas=1`,
+      gente: `${prefix}/communities/?tuyas=1`,
+      agents: `${prefix}/communities/?tuyas=1`,
       balance: `${prefix}/panel/saldo/`,
+      lab: `${prefix}/panel/lab/`,
       settings: `${prefix}/panel/ajustes/`,
     };
     for (const id of BUILT) {
@@ -224,7 +226,7 @@ Then('every panel page draws the rail of pieces the same way in every locale', a
 Then('no panel page links a piece that is not built', async function () {
   for await (const { where, html } of panelPages(this.distDir)) {
     const rail = railOf(html, where);
-    // Seven lines and nothing else: not a room, not a piece under construction.
+    // Eight lines and nothing else: not a room, not a piece under construction.
     assert.equal((rail.match(/<a\b/g) ?? []).length, BUILT.length, `${where}: rail links`);
     for (const id of SOON) {
       assert.ok(
