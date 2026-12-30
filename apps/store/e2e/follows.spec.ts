@@ -179,7 +179,9 @@ test.describe('signed in', () => {
     await expect(card).toHaveCount(1);
     await expect(card).toHaveAttribute('data-com-href', `/es/communities/${TRGCON}/`);
     await expect(card.locator('[data-f="role"]')).toHaveText('La sigues');
-    await expect(page.locator('#communities [data-search]:visible')).toHaveCount(1);
+    // Yours are two: the one followed, and the one the fixture desk lets every wallet run.
+    await expect(page.locator('#communities [data-mine="admin"]')).toHaveCount(1);
+    await expect(page.locator('#communities [data-search]:visible')).toHaveCount(2);
     const belongScan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(belongScan.violations).toEqual([]);
 

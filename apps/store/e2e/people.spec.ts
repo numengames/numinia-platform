@@ -67,7 +67,8 @@ test('a member sees the people; a name or a role is only ever text', async ({ pa
 });
 
 test('a community with no organization linked names and counts nobody', async ({ page }) => {
-  await page.goto('/es/communities/trgcon/miembros/');
+  // The fixture desk has an organization for trgcon, and none for vic.
+  await page.goto('/es/communities/vic/miembros/');
   await page.waitForLoadState('networkidle');
   await expect(page.locator('[data-members-count]')).toHaveText('');
   await expect(page.locator('#members > [data-id^="p-"]')).toHaveCount(0);

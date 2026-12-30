@@ -159,18 +159,16 @@ test.describe('signed in', () => {
     await expect(bar.locator('[data-scope="mine"]')).toHaveAttribute('aria-pressed', 'true');
     await bar.locator('[data-layout="list"]').click();
 
-    for (const [kind, id, role] of [
-      ['admin', NUMEN, 'La llevas'],
-      ['member', 'active-inference-institute', 'Miembro'],
-      ['follow', MERGE, 'La sigues'],
+    // The fixture's institute is an organization no public community answers to: its door is the panel.
+    for (const [kind, href, role] of [
+      ['admin', `/es/communities/${NUMEN}/`, 'La llevas'],
+      ['member', '/es/panel/?org=acc_team_active_inference', 'Miembro'],
+      ['follow', `/es/communities/${MERGE}/`, 'La sigues'],
     ] as const) {
       const mine = page.locator(cell(kind));
       await expect(mine).toHaveCount(1);
       await expect(mine.locator('[data-f="role"]')).toHaveText(role);
-      await expect(mine.locator('a[data-com-fila]')).toHaveAttribute(
-        'href',
-        `/es/communities/${id}/`,
-      );
+      await expect(mine.locator('a[data-com-fila]')).toHaveAttribute('href', href);
     }
     await expect(page.locator(cell('admin')).locator('[data-f="name"]')).toHaveText('Numen Games');
     await expect(page.locator(cell('member')).locator('[data-f="name"]')).toHaveText(
