@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { createSessionToken } from '@numinia/auth';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { CONECTAR_IA_UI } from '../src/i18n/conectar-ia';
+import { CONECTAR_IA_PANTALLA_UI } from '../src/i18n/conectar-ia-pantalla';
 import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
 
 const ANA = `0x${'ab'.repeat(20)}`;
@@ -148,24 +149,21 @@ async function hostShape(page: Page) {
       pageScrolls: document.documentElement.scrollWidth > window.innerWidth,
       // The box the name sits in must stay inside the card that holds it.
       outOfCard:
-        (host.closest('.maquina')?.getBoundingClientRect().right ?? 0) >
+        (host.closest('[data-consent-ask]')?.getBoundingClientRect().right ?? 0) >
         (host.closest('[data-consent]')?.getBoundingClientRect().right ?? 0) + 1,
       fontSize: parseFloat(getComputedStyle(host).fontSize),
     };
   });
 }
 
-/** The progress on top: which of the three is the current one, which are ticked. */
-async function stepsState(page: Page): Promise<string[]> {
-  return page
-    .locator('[data-consent-steps] li')
-    .evaluateAll((items) => items.map((item) => item.className || 'pending'));
-}
-
 async function leaveTheCommunity(page: Page, context: BrowserContext): Promise<void> {
   await signIn(context, LONE);
   const left = await page.request.post(`${origin}/api/saldo`, {
-    data: { action: 'remove-member', accountId: 'acc_t_2e2dd18c880ba974da1512dc7cde2431', wallet: LONE },
+    data: {
+      action: 'remove-member',
+      accountId: 'acc_t_2e2dd18c880ba974da1512dc7cde2431',
+      wallet: LONE,
+    },
     headers: { origin },
   });
   expect(left.status()).toBe(200);
@@ -173,29 +171,23 @@ async function leaveTheCommunity(page: Page, context: BrowserContext): Promise<v
 
 test.describe('the consent, signed out', () => {
   for (const { locale, prefix } of LOCALES) {
-    test(`${locale}: three steps, the app, the machine in large type, the localhost warning, what this is and the door back`, async ({
+    test(`${locale}: the app, the machine in large type, the localhost warning, what this is and the door back`, async ({
       page,
     }) => {
       const t = CONECTAR_IA_UI[locale];
+      const p = CONECTAR_IA_PANTALLA_UI[locale];
       const response = await page.goto(consent(prefix));
       expect(response?.status()).toBe(200);
       expect(response?.headers()['cache-control']).toContain('no-store');
-      await expect(page.locator('h1')).toHaveText(t.title);
-      await expect(page.locator('[data-consent-steps] .rotulo')).toHaveText(t.steps);
-      expect(await stepsState(page)).toEqual(['hecho', 'ahora', 'pending']);
-      await expect(page.locator('[data-consent-steps] li.ahora')).toHaveAttribute(
-        'aria-current',
-        'step',
-      );
+      await expect(page.locator('[data-consent-head] h1')).toHaveText(p.title);
       await expect(page.locator('[data-consent-app]')).toHaveText('Claude');
       const host = page.locator('[data-consent-host]');
       await expect(host).toHaveText('localhost');
       expect((await hostShape(page)).fontSize).toBeGreaterThanOrEqual(22);
       await expect(page.locator('[data-consent-loopback]')).toHaveText(t.loopback);
-      await expect(page.locator('[data-consent-body] h2')).toHaveText(t.signedOutTitle);
-      await expect(page.locator('[data-consent-body]')).toContainText(t.signedOutLead);
+      await expect(page.locator('[data-consent-head]')).toContainText(p.phraseOut);
       const door = page.locator('[data-metric="connect-ai-sign-in"]');
-      await expect(door).toHaveText(t.signIn);
+      await expect(door).toHaveText(p.signIn);
       await expect(door).toHaveAttribute(
         'href',
         `${prefix}/lap/session/?vuelta=${encodeURIComponent(`${prefix}/conectar-ia/${query('localhost')}`)}`,
@@ -218,15 +210,22 @@ test.describe('the consent, signed out', () => {
   });
 
   test('a link missing something shows no form at all', async ({ page }) => {
+    // With nothing asked it is the guide: the address to paste, and no form either.
+    await page.goto(`${origin}/es/conectar-ia/`);
+    await expect(page.locator('[data-consent="guide"] h1')).toHaveText(
+      CONECTAR_IA_PANTALLA_UI.es.guideTitle,
+    );
+    await expect(page.locator('[data-consent-form]')).toHaveCount(0);
+    await expect(page.locator('[data-metric="connect-ai-allow"]')).toHaveCount(0);
     for (const bad of [
-      `${origin}/es/conectar-ia/`,
       `${origin}/es/conectar-ia/?app=Claude&host=claude.ai`,
       `${origin}/es/conectar-ia/?app=Claude&host=https%3A%2F%2Fevil&req=${REQ}`,
     ]) {
       await page.goto(bad);
-      await expect(page.locator('[data-consent="bad"]')).toContainText(CONECTAR_IA_UI.es.badTitle);
+      await expect(page.locator('[data-consent="bad"]')).toContainText(
+        CONECTAR_IA_PANTALLA_UI.es.badTitle,
+      );
       await expect(page.locator('[data-consent-host]')).toHaveCount(0);
-      await expect(page.locator('[data-consent-steps]')).toHaveCount(0);
       await expect(page.locator('[data-metric^="connect-ai-"]')).toHaveCount(0);
     }
   });
@@ -329,18 +328,18 @@ test.describe('the consent, signed in', () => {
       page,
     }) => {
       const t = CONECTAR_IA_UI[locale];
+      const p = CONECTAR_IA_PANTALLA_UI[locale];
       await signIn(context, ANA);
       await page.goto(consent(prefix, 'claude.ai'));
       await expect(page.locator('[data-consent="ok"]')).toBeVisible();
-      await expect(page.locator('[data-consent-steps] .rotulo')).toHaveText(t.steps);
-      expect(await stepsState(page)).toEqual(['hecho', 'ahora', 'pending']);
-      await expect(page.locator('[data-consent-can] h3')).toHaveText(t.canTitle);
-      await expect(page.locator('[data-consent-can] li')).toHaveText(t.canItems);
-      await expect(page.locator('[data-consent-cannot] h3')).toHaveText(t.cannotTitle);
-      await expect(page.locator('[data-consent-cannot] li')).toHaveText(t.cannotItems);
+      await expect(page.locator('[data-consent-can] h2')).toHaveText(p.can);
+      // One sentence: what the chosen role really gives.
+      await expect(page.locator('[data-can]:visible')).toHaveCount(1);
+      await expect(page.locator('[data-consent-cannot] h2')).toHaveText(p.cannot);
+      await expect(page.locator('[data-consent-cannot] p')).toHaveText(p.cannotText);
       await expect(page.locator('[data-consent-form]')).toContainText('Numen Games');
-      await expect(page.locator('[data-consent-hear]')).toContainText(t.hearLabel);
-      await expect(page.locator('[data-consent-hear]')).toContainText(t.hearHint);
+      await expect(page.locator('[data-consent-hear]')).toContainText(p.hear);
+      await expect(page.locator('[data-consent-hear]')).toContainText(p.hearText);
       await expect(page.locator('[data-metric="connect-ai-hear"]')).not.toBeChecked();
       await expect(page.locator('[data-metric="connect-ai-allow"]')).toHaveText(t.allow);
       await expect(page.locator('[data-metric="connect-ai-cancel"]')).toHaveText(t.deny);
@@ -353,34 +352,32 @@ test.describe('the consent, signed in', () => {
     page,
   }) => {
     const t = CONECTAR_IA_UI.es;
+    const p = CONECTAR_IA_PANTALLA_UI.es;
     await signIn(context, ANA);
     await page.goto(consent('/es', LONG_HOST));
     await expect(page.locator('[data-consent="ok"]')).toBeVisible();
-    await expect(page.locator('[data-metric="connect-ai-new"]').first()).toBeChecked();
-    await expect(page.locator('[data-consent-name]:visible')).toContainText(t.nameHint);
+    await expect(page.locator('[data-consent-name]:visible')).toContainText(p.name);
     const name = page.locator('[data-metric="connect-ai-name"]:visible');
     await expect(name).toHaveValue('Claude');
     await name.fill('Claude de Ana');
     const role = page.locator('[data-metric="connect-ai-role"]:visible');
     await expect(role.locator('option').first()).toHaveText(t.roleNone);
-    await expect(page.locator('#ci-role-help')).toHaveText(t.roleHelp);
     await axeClean(page);
 
+    const enters = await role.locator('option').first().getAttribute('data-enters');
+    await expect(page.locator(`[data-can="${enters}"]`)).toBeVisible();
     await page.locator('[data-metric="connect-ai-allow"]').click();
     const done = page.locator('[data-consent-done]');
     await expect(done).toBeVisible();
-    await expect(done.locator('h2')).toHaveText(t.doneTitle);
-    await expect(done.locator('h2')).toBeFocused();
-    await expect(page.locator('[data-consent-done-lead]')).toHaveText(
-      t.doneLead.replace('{name}', 'Claude de Ana'),
+    // The seed's plain role does not enter the worlds: the end says so instead of promising it.
+    await expect(done.locator('h1')).toHaveText(enters === 'no' ? p.doneNoEntryTitle : p.doneTitle);
+    await expect(done.locator('h1')).toBeFocused();
+    const card = page.locator('[data-consent-card] .bj-anverso');
+    await expect(card.locator('.bj-nombre')).toContainText('Claude de Ana');
+    await expect(card).toContainText('Numen Games');
+    await expect(card).toContainText(
+      p.doneText.replace('{role}', t.roleNone).replace('{hear}', t.no),
     );
-    await expect(page.locator('[data-consent-done-name]')).toHaveText('Claude de Ana');
-    await expect(page.locator('[data-consent-sum="community"]')).toHaveText('Numen Games');
-    await expect(page.locator('[data-consent-sum="role"]')).toHaveText(t.roleNone);
-    await expect(page.locator('[data-consent-sum="hear"]')).toHaveText(t.no);
-    await expect(page.locator('[data-consent-sum="host"]')).toHaveText(LONG_HOST);
-    expect(await stepsState(page)).toEqual(['hecho', 'hecho', 'hecho']);
-    await expect(page.locator('[data-consent-steps] li[aria-current]')).toHaveCount(0);
     await expect(page.locator('[data-consent-body]')).toBeHidden();
     await expect(page.locator('[data-consent-ask]')).toBeHidden();
     // The fixture relay gives no way back: nothing to go to, and no «returning» line.
@@ -388,7 +385,7 @@ test.describe('the consent, signed in', () => {
     await expect(page.locator('[data-consent-returning]')).toBeHidden();
     await expect(page.locator('[data-metric="connect-ai-panel"]')).toHaveAttribute(
       'href',
-      '/es/panel/agentes/',
+      '/es/communities/numen-games/miembros/?filter=agent',
     );
     await axeClean(page);
 
@@ -405,6 +402,7 @@ test.describe('the consent, signed in', () => {
     page,
   }) => {
     const t = CONECTAR_IA_UI.es;
+    const p = CONECTAR_IA_PANTALLA_UI.es;
     await signIn(context, ANA);
     await page.goto(consent('/es', 'claude.ai', 'Oyente'));
     await page.locator('[data-metric="connect-ai-hear"]').check();
@@ -412,7 +410,9 @@ test.describe('the consent, signed in', () => {
     await page.locator('[data-metric="connect-ai-allow"]').click();
     expect((await request).postDataJSON()).toMatchObject({ hear: true, host: 'claude.ai' });
     await expect(page.locator('[data-consent-done]')).toBeVisible();
-    await expect(page.locator('[data-consent-sum="hear"]')).toHaveText(t.yes);
+    await expect(page.locator('[data-consent-card] .bj-anverso')).toContainText(
+      p.doneText.replace('{role}', t.roleNone).replace('{hear}', t.yes),
+    );
   });
 
   test('when the relay says where the AI waits: «Listo» for a moment, a way back, then it goes', async ({
@@ -420,6 +420,7 @@ test.describe('the consent, signed in', () => {
     page,
   }) => {
     const t = CONECTAR_IA_UI.es;
+    const p = CONECTAR_IA_PANTALLA_UI.es;
     await signIn(context, ANA);
     await page.route('**/api/conectar-ia', (route) =>
       route.fulfill({
@@ -434,21 +435,23 @@ test.describe('the consent, signed in', () => {
     );
     await page.goto(consent('/es', 'claude.ai'));
     await page.locator('[data-metric="connect-ai-allow"]').click();
-    await expect(page.locator('[data-consent-done] h2')).toHaveText(t.doneTitle);
+    await expect(page.locator('[data-consent-done] h1')).toBeVisible();
     await expect(page.locator('[data-consent-returning]')).toHaveText(t.doneReturning);
     const back = page.locator('[data-metric="connect-ai-return"]');
-    await expect(back).toHaveText(t.doneBack);
+    await expect(back).toHaveText(p.returnToAi);
     await expect(back).toHaveAttribute('href', `${origin}/es/mundos/`);
     await page.waitForURL(`${origin}/es/mundos/`);
   });
 
-  test('«No permitir» connects nothing and takes the steps away', async ({ context, page }) => {
+  test('«No permitir» connects nothing and takes the request away', async ({ context, page }) => {
     await signIn(context, ANA);
     await page.goto(consent('/es', 'claude.ai'));
     await page.locator('[data-metric="connect-ai-cancel"]').click();
-    await expect(page.locator('[data-consent-cancelled]')).toHaveText(CONECTAR_IA_UI.es.cancelled);
+    await expect(page.locator('[data-consent-cancelled] h1')).toHaveText(
+      CONECTAR_IA_PANTALLA_UI.es.deniedTitle,
+    );
     await expect(page.locator('[data-consent-body]')).toBeHidden();
-    await expect(page.locator('[data-consent-steps]')).toBeHidden();
+    await expect(page.locator('[data-consent-ask]')).toBeHidden();
     await expect(page.locator('[data-consent-done]')).toBeHidden();
   });
 });
@@ -456,19 +459,17 @@ test.describe('the consent, signed in', () => {
 test.describe('the consent, with no community to add an AI to', () => {
   for (const { locale, prefix } of LOCALES) {
     test(`${locale}: says why, what to do, and where to look`, async ({ context, page }) => {
-      const t = CONECTAR_IA_UI[locale];
+      const p = CONECTAR_IA_PANTALLA_UI[locale];
       await leaveTheCommunity(page, context);
       await page.goto(consent(prefix, LONG_HOST));
       await expect(page.locator('[data-consent="none"]')).toBeVisible();
-      expect(await stepsState(page)).toEqual(['hecho', 'ahora', 'pending']);
       await expect(page.locator('[data-consent-host]')).toHaveText(LONG_HOST);
-      await expect(page.locator('[data-consent-body] h2')).toHaveText(t.noneTitle);
-      await expect(page.locator('[data-consent-body] .por-que')).toContainText(t.noneWhy);
-      await expect(page.locator('[data-consent-body] .por-que')).toContainText(t.noneDo);
+      await expect(page.locator('[data-consent-head]')).toContainText(p.phraseNone);
+      await expect(page.locator('[data-consent-body]')).toContainText(p.noneText);
       const link = page.locator('[data-metric="connect-ai-communities"]');
-      await expect(link).toHaveText(t.noneCommunities);
-      await expect(link).toHaveAttribute('href', `${prefix}/belong/`);
-      await expect(page.locator('[data-metric="connect-ai-cancel"]')).toHaveText(t.noneClose);
+      await expect(link).toHaveText(p.communities);
+      await expect(link).toHaveAttribute('href', `${prefix}/communities/?tuyas=1`);
+      await expect(page.locator('[data-metric="connect-ai-cancel"]')).toHaveText(p.close);
       await expect(page.locator('[data-consent-form]')).toHaveCount(0);
       await expect(page.locator('[data-metric="connect-ai-allow"]')).toHaveCount(0);
     });
