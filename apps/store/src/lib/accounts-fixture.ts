@@ -2989,8 +2989,11 @@ export function createAccountsFixtureDesk(
         return refuse(NO_SUCH_LOGO);
       }
       const before = communityCards.get(communityId);
-      // A first card is born published only with a confirmed owner.
-      const published = before?.published ?? (base.published && (await isOwned(communityId)));
+      const published = before?.published ?? base.published;
+      // As the till: a first card that would be public needs an owner, or nothing is written.
+      if (before === undefined && published && !(await isOwned(communityId))) {
+        return refuse('owner');
+      }
       const written: DeskCommunityCard = {
         communityId,
         // The name and the cities are the face's; a card that exists keeps its publication.

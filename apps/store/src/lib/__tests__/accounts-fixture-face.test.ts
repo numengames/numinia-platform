@@ -55,9 +55,11 @@ describe('the seeded test administrator of TRGCON', () => {
 
   it('may write TRGCON’s face from the seed alone, and a wallet with no team may not', async () => {
     const desk = createAccountsFixtureDesk(seed, () => NOW);
-    expect(
-      await desk.editCommunityFace(ADMIN, false, TRGCON, face({ communityId: 'trgcon' })),
-    ).toMatchObject({ ok: true, card: { editedBy: ADMIN } });
+    const hidden = face({ communityId: 'trgcon', base: { published: false } });
+    expect(await desk.editCommunityFace(ADMIN, false, TRGCON, hidden)).toMatchObject({
+      ok: true,
+      card: { editedBy: ADMIN },
+    });
     expect(
       await desk.editCommunityFace(NO_TEAM, false, TRGCON, face({ communityId: 'trgcon' })),
     ).toMatchObject({ ok: false });

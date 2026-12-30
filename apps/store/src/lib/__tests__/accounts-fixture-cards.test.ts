@@ -152,7 +152,7 @@ describe('what the till refuses', () => {
     expect(await listed(d, false)).toHaveLength(1);
   });
 
-  it('creates an unpublished card from the face of a community without an owner', async () => {
+  it('refuses the first public face of a community without an owner and writes nothing, as the till', async () => {
     const d = desk();
     const face = {
       communityId: 'oak',
@@ -167,8 +167,8 @@ describe('what the till refuses', () => {
     };
     const account = `acc_t_${'0'.repeat(32)}`;
     const out = await d.editCommunityFace(HOUSE, true, account, face);
-    expect(out).toMatchObject({ ok: true, card: { published: false } });
-    expect(await listed(d, false)).toEqual([]);
+    expect(problems(out)).toEqual(['owner']);
+    expect(await listed(d, true)).toEqual([]);
   });
 
   it('whoever is not the house, a bad wallet or house flag, and a card out of shape', async () => {
