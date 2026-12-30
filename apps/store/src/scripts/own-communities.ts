@@ -19,6 +19,7 @@ import {
 } from '../lib/belong';
 import { readSaldoOnce, saldoBody } from '../lib/saldo-once';
 import { clonarCarta, pintarCarta } from '../components/communities/community-carta-client';
+import { carryOver } from '../components/communities/follow-client';
 
 interface Words {
   readonly roles: { readonly admin: string; readonly member: string; readonly follow: string };
@@ -82,6 +83,8 @@ function cardOf(card: BelongCard, door: string): HTMLElement | null {
 }
 
 async function load(list: HTMLElement, known: readonly BelongFact[], w: Words): Promise<void> {
+  // What this browser followed before the till knew goes up first, so it is read below.
+  await carryOver();
   const [overview, follows, worlds] = await Promise.all([
     readSaldoOnce((input, init) => fetch(input, init)).then(saldoBody),
     bodyOf('/api/follow'),

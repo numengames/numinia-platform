@@ -109,28 +109,31 @@ async function signIn(context: BrowserContext, wallet: string): Promise<void> {
 
 const belongPage = (prefix = '/es') => `${origin}${prefix}/belong/`;
 const communitiesPage = (prefix = '/es') => `${origin}${prefix}/communities/`;
-/** A community of yours: its cell in the shared list, the card and the strip under it. */
-const cell = (kind: 'admin' | 'member' | 'follow') =>
-  `#communities .celda-tuya[data-mine="${kind}"]`;
+const yoursPage = (prefix = '/es') => `${communitiesPage(prefix)}?tuyas=1`;
+/** A community of yours: its card (or row) in the shared list, marked with your part in it. */
+const cell = (kind: 'admin' | 'member' | 'follow') => `#communities > [data-mine="${kind}"]`;
+const shown = '#communities [data-search]:visible';
 
 test.describe('signed out', () => {
   test('the list on «Tuyas» is the door; nothing of yours is painted', async ({ page }) => {
     await page.goto(belongPage());
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toHaveText('Tus comunidades');
-    await expect(page.locator('[data-metric="belong-sign-in"]')).toHaveAttribute(
+    await expect(page).toHaveURL(yoursPage());
+    const door = page.locator('[data-metric="communities-sign-in"]');
+    await expect(door).toBeVisible();
+    await expect(door).toHaveAttribute(
       'href',
-      '/es/lap/session/?vuelta=%2Fes%2Fbelong%2F',
+      '/es/lap/session/?vuelta=%2Fes%2Fcommunities%2F%3Ftuyas%3D1',
     );
-    await expect(page.locator('.lista-cuerpo')).toBeHidden();
-    await expect(page.locator('#communities .celda-tuya')).toHaveCount(0);
+    await expect(page.locator(shown)).toHaveCount(0);
+    await expect(page.locator('#communities > [data-mine]')).toHaveCount(0);
     const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(scan.violations).toEqual([]);
   });
 
   test('on the public list there is no «Todas | Tuyas» to offer', async ({ page }) => {
     await page.goto(communitiesPage());
-    await expect(page.locator('[data-own-switch]')).toBeHidden();
+    await expect(page.locator('[data-scope="mine"]')).toBeHidden();
   });
 });
 
@@ -139,7 +142,7 @@ test.describe('signed in', () => {
     await page.setViewportSize({ width: 1600, height: 900 });
   });
 
-  test('«Tuyas» is the shared list with only yours, each with its strip', async ({
+  test('«Tuyas» is the shared list with only yours, each with your part in it', async ({
     page,
     context,
   }) => {
@@ -149,53 +152,33 @@ test.describe('signed in', () => {
     await page.request.post(`${origin}/api/follow`, { data: { communityId: NUMEN, on: true } });
     await page.goto(belongPage());
     await expect(page.locator('html')).toHaveAttribute('data-session', 'in');
-    await expect(page.locator('.lista-cuerpo')).toBeVisible();
-    await expect(page.locator('.puerta[data-session-out]')).toBeHidden();
+    await expect(page.locator('[data-metric="communities-sign-in"]')).toBeHidden();
     // The same bar as the public list, with the switch on «Tuyas».
     const bar = page.locator('[data-list-toolbar]');
     await expect(bar.locator('input[type="search"]')).toBeVisible();
-    await expect(bar.locator('[data-own-switch] a[aria-current="page"]')).toHaveText('Tuyas');
-    await expect(bar.locator('[data-own-switch] a').first()).toHaveAttribute(
-      'href',
-      '/es/communities/',
-    );
-    await expect(bar.locator('[data-layout="list"]')).toBeVisible();
-    // Drawn as cards a community of yours keeps no strip (managing and following sit on its own
-    // page); drawn as rows the strip closes the row. The strips are read in the rows.
+    await expect(bar.locator('[data-scope="mine"]')).toHaveAttribute('aria-pressed', 'true');
     await bar.locator('[data-layout="list"]').click();
 
-    // A community you lead: Numen Games, «La llevas», and the way to its panel.
-    const leading = page.locator(cell('admin'));
-    await expect(leading).toHaveCount(1);
-    await expect(leading.locator('h3')).toHaveText('Numen Games');
-    await expect(leading.locator('a.tarjeta')).toHaveAttribute('href', `/es/communities/${NUMEN}/`);
-    await expect(leading.locator('.papel')).toHaveText('La llevas');
-    await expect(leading.locator('[data-metric="own-community-manage"]')).toHaveAttribute(
-      'href',
-      '/es/panel/?org=acc_t_2e2dd18c880ba974da1512dc7cde2431',
+    for (const [kind, id, role] of [
+      ['admin', NUMEN, 'La llevas'],
+      ['member', 'active-inference-institute', 'Miembro'],
+      ['follow', MERGE, 'La sigues'],
+    ] as const) {
+      const mine = page.locator(cell(kind));
+      await expect(mine).toHaveCount(1);
+      await expect(mine.locator('[data-f="role"]')).toHaveText(role);
+      await expect(mine.locator('a[data-com-fila]')).toHaveAttribute(
+        'href',
+        `/es/communities/${id}/`,
+      );
+    }
+    await expect(page.locator(cell('admin')).locator('[data-f="name"]')).toHaveText('Numen Games');
+    await expect(page.locator(cell('member')).locator('[data-f="name"]')).toHaveText(
+      'Active Inference Institute',
     );
-    await expect(leading.locator('img')).toHaveAttribute('src', /\.webp$/);
 
-    // One you are in: Active Inference Institute, Miembro, nothing to do from here.
-    const belonging = page.locator(cell('member'));
-    await expect(belonging).toHaveCount(1);
-    await expect(belonging.locator('h3')).toHaveText('Active Inference Institute');
-    await expect(belonging.locator('.papel')).toHaveText('Miembro');
-    await expect(belonging.locator('a[data-metric="own-community-manage"]')).toHaveCount(0);
-
-    // One you follow: MERGE, and a way to stop following it.
-    const followed = page.locator(cell('follow'));
-    await expect(followed).toHaveCount(1);
-    await expect(followed.locator('a.tarjeta')).toHaveAttribute(
-      'href',
-      `/es/communities/${MERGE}/`,
-    );
-    await expect(followed.locator('.papel')).toHaveText('La sigues');
-    await expect(followed.locator('[data-metric="own-community-unfollow"]')).toBeVisible();
-
-    // Only yours are in sight, and the count line has nothing to say about the city.
-    await expect(page.locator('#communities [data-search]:visible')).toHaveCount(3);
-    await expect(page.locator('[data-own-empty]')).toBeHidden();
+    // Only yours are in sight.
+    await expect(page.locator(shown)).toHaveCount(3);
 
     // The search narrows among yours.
     await bar.locator('input[type="search"]').fill('merge');
@@ -210,34 +193,35 @@ test.describe('signed in', () => {
     await signIn(context, DORA);
     await page.request.post(`${origin}/api/follow`, { data: { communityId: MERGE, on: true } });
     await page.goto(belongPage());
-    const followed = page.locator(cell('follow'));
-    await expect(followed).toHaveCount(1);
-    await page.locator('[data-layout="list"]').click();
-    await followed.locator('[data-metric="own-community-unfollow"]').click();
-    await expect(followed).toHaveCount(0);
+    await expect(page.locator(cell('follow'))).toHaveCount(1);
+    // Following stops on the community's own page.
+    await page.goto(`${origin}/es/communities/${MERGE}/`);
+    const button = page.locator('[data-metric="community-follow"]');
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
     const after = await page.request.get(`${origin}/api/follow`);
     expect(JSON.stringify(await after.json())).not.toContain(MERGE);
+    await page.goto(belongPage());
+    await expect(page.locator(cell('admin'))).toHaveCount(1);
+    await expect(page.locator(cell('follow'))).toHaveCount(0);
   });
 
-  test('on the public list, yours are marked and go first, and «Tuyas» leads to /belong/', async ({
+  test('on the public list, yours are marked, and «Tuyas» leaves only them', async ({
     page,
     context,
   }) => {
     await signIn(context, DORA);
     await page.request.post(`${origin}/api/follow`, { data: { communityId: MERGE, on: true } });
     await page.goto(communitiesPage());
-    const toggle = page.locator('[data-list-toolbar] [data-own-switch]');
-    await expect(toggle).toBeVisible();
-    await expect(toggle.locator('a[aria-current="page"]')).toHaveText('Todas');
-    // The house is not drawn on the city's side; a community you follow leads the list, marked.
-    await expect(page.locator('#communities > :first-child')).toHaveClass(/celda-tuya/);
-    await expect(page.locator('#communities > :first-child')).toHaveAttribute(
-      'data-mine',
-      'follow',
+    await expect(page.locator('[data-scope="all"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(cell('follow'))).toHaveCount(1);
+    await expect(page.locator(cell('follow')).locator('[data-f="role"]')).toHaveText('La sigues');
+    await page.locator('[data-scope="mine"]').click();
+    await expect(page).toHaveURL(yoursPage());
+    await expect(page.locator(shown)).toHaveCount(
+      await page.locator('#communities > [data-mine]').count(),
     );
-    await expect(page.locator('#communities > .celda-tuya .papel').first()).toHaveText('La sigues');
-    await toggle.locator('a', { hasText: 'Tuyas' }).click();
-    await expect(page).toHaveURL(/\/es\/belong\/$/);
   });
 
   test('a wallet in one organization alone sees that one on «Tuyas»', async ({ page, context }) => {
@@ -255,7 +239,7 @@ test.describe('signed in', () => {
     await page.goto(belongPage());
     await expect(page.locator(cell('admin'))).toHaveCount(1);
     await expect(page.locator(cell('follow'))).toHaveCount(1);
-    await expect(page.locator('[data-own-switch]')).toBeVisible();
+    await expect(page.locator('[data-scope="mine"]')).toBeVisible();
     const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(scan.violations).toEqual([]);
   });
@@ -263,15 +247,15 @@ test.describe('signed in', () => {
   test('speaks every language', async ({ page, context }) => {
     await signIn(context, PABLO);
     for (const [prefix, title, role, mine] of [
-      ['', 'Your communities', 'You run it', 'Yours'],
-      ['/ja', 'あなたのコミュニティ', '運営', 'あなたの'],
-      ['/ko', '내 커뮤니티', '운영 중', '내 것'],
-      ['/pt-br', 'Suas comunidades', 'Você conduz', 'Suas'],
+      ['', 'The communities', 'You run it', 'Yours'],
+      ['/ja', 'コミュニティ', '運営', 'あなたの'],
+      ['/ko', '커뮤니티', '운영 중', '내 것'],
+      ['/pt-br', 'As comunidades', 'Você conduz', 'Suas'],
     ] as const) {
       await page.goto(belongPage(prefix));
       await expect(page.locator('h1')).toHaveText(title);
-      await expect(page.locator(cell('admin')).locator('.papel')).toHaveText(role);
-      await expect(page.locator('[data-own-switch] a[aria-current="page"]')).toHaveText(mine);
+      await expect(page.locator(cell('admin')).locator('[data-f="role"]')).toHaveText(role);
+      await expect(page.locator('[data-scope="mine"]')).toHaveText(mine);
     }
   });
 });

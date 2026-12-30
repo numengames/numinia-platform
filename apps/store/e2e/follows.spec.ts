@@ -111,6 +111,7 @@ async function signIn(context: BrowserContext, wallet: string): Promise<void> {
 
 const communityPage = (id: string, prefix = '/es') => `${origin}${prefix}/communities/${id}/`;
 const belongPage = (prefix = '/es') => `${origin}${prefix}/belong/`;
+const yoursPage = (prefix = '/es') => `${origin}${prefix}/communities/?tuyas=1`;
 const follow = '[data-metric="community-follow"]';
 
 test.describe('signed out', () => {
@@ -172,25 +173,25 @@ test.describe('signed in', () => {
     await page
       .locator('[data-place-menu][data-kind="you"] [data-metric="menu-you-your-communities"]')
       .click();
-    await expect(page).toHaveURL(belongPage());
-    // «Tuyas» is the communities' list: the follow is a cell with its strip under the card.
-    const card = page.locator('#communities .celda-tuya[data-mine="follow"]');
+    // The old address lands on the communities' list opened on yours.
+    await expect(page).toHaveURL(yoursPage());
+    const card = page.locator('#communities [data-mine="follow"]');
     await expect(card).toHaveCount(1);
-    await expect(card.locator('a.tarjeta')).toHaveAttribute('href', `/es/communities/${TRGCON}/`);
-    await expect(card.locator('.papel')).toHaveText('La sigues');
-    await expect(page.locator('[data-own-empty]')).toBeHidden();
+    await expect(card).toHaveAttribute('data-com-href', `/es/communities/${TRGCON}/`);
+    await expect(card.locator('[data-f="role"]')).toHaveText('La sigues');
+    await expect(page.locator('#communities [data-search]:visible')).toHaveCount(1);
     const belongScan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(belongScan.violations).toEqual([]);
 
-    // Drawn as cards the strip is not shown; the rows carry it.
-    await page.locator('[data-layout="list"]').click();
-    await card.locator('[data-metric="own-community-unfollow"]').click();
-    // The row simply leaves the list (the local screen has no notice of its own for it).
-    await expect(card).toHaveCount(0);
-
+    // Following stops on the community's own page, and it leaves yours.
     await page.goto(communityPage(TRGCON));
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator(`[data-follow-count="${TRGCON}"]`)).toBeHidden();
+    await page.goto(belongPage());
+    await expect(page.locator('#communities')).not.toHaveAttribute('data-mine-pending', /.*/);
+    await expect(page.locator('#communities [data-mine="follow"]')).toHaveCount(0);
   });
 
   test('pressing «Sigues» again says «ya no sigues»; counts are public and plural, who follows is not', async ({
@@ -232,9 +233,9 @@ test.describe('signed in', () => {
     await page.goto(belongPage());
     await page.evaluate((key) => localStorage.setItem(key, JSON.stringify(['trgcon'])), KEY);
     await page.reload();
-    const card = page.locator('#communities .celda-tuya[data-mine="follow"]');
+    const card = page.locator('#communities [data-mine="follow"]');
     await expect(card).toHaveCount(1);
-    await expect(card.locator('a.tarjeta')).toHaveAttribute('href', `/es/communities/${TRGCON}/`);
+    await expect(card).toHaveAttribute('data-com-href', `/es/communities/${TRGCON}/`);
     await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
     const mine = await page.request.get(`${origin}/api/follow`);
     expect(await mine.json()).toEqual({ mine: [TRGCON], counts: {} });

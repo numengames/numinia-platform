@@ -36,8 +36,8 @@ async function post(communityId: string, on: boolean): Promise<FollowView | null
   }
 }
 
-/** The ids this browser kept before the till knew: each POSTed once. */
-async function carryOver(): Promise<void> {
+/** The ids this browser kept before the till knew: each POSTed once. The list of communities does it too. */
+export async function carryOver(): Promise<void> {
   try {
     const list: unknown = JSON.parse(localStorage.getItem(FOLLOWS_KEY) ?? '[]');
     const ids = Array.isArray(list)

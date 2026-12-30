@@ -140,6 +140,10 @@ test.afterAll(async () => {
 const termsPage = (community: string, prefix = '/es') =>
   `${origin}${prefix}/communities/${community}/normas/`;
 
+/** The community's own set is read on a page of its own, inside the list of sets. */
+const readingPage = (community: string, prefix = '/es') =>
+  `${termsPage(community, prefix)}convivencia/`;
+
 async function overflow(page: Page): Promise<number> {
   return page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -171,34 +175,37 @@ test.describe('the public rules of a community', () => {
     const response = await page.goto(termsPage(WITH_TERMS));
     expect(response?.status()).toBe(200);
     await expect(page.locator('h1')).toHaveText('Normas de Numen Games');
-    const fixed = page.locator('[data-terms-fixed]');
-    await expect(fixed).toContainText('Las normas de Numinia van delante de las de esta comunidad');
-    await expect(fixed.getByRole('link')).toHaveAttribute('href', '/es/legal/terms/');
-    // Fixed comes first, then the community's own, then the history.
-    const order = await page.evaluate(() => {
-      const at = (selector: string) => document.querySelector(selector);
-      const before = (a: Element | null, b: Element | null) =>
-        a !== null &&
-        b !== null &&
-        Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-      return [
-        before(at('[data-terms-fixed]'), at('[data-terms-own]')),
-        before(at('[data-terms-own]'), at('[data-terms-history]')),
-      ];
-    });
-    expect(order).toEqual([true, true]);
+    // Numinia's terms are a set of their own, beside the community's.
+    await expect(page.locator('#terms > [data-id]')).toHaveCount(2);
+    const numinia = page.locator('#terms > [data-id="numinia-terms"]');
+    await expect(numinia).toContainText('Términos y condiciones');
+    await expect(numinia.locator('a[href="/es/legal/terms/"]').first()).toBeAttached();
+    expect(await page.content()).not.toContain(`0x${'ab'.repeat(20)}`);
+
+    // The community's set is read on its own page: its points, then the history.
+    await page.goto(readingPage(WITH_TERMS));
+    expect(
+      await page.evaluate(() => {
+        const own = document.querySelector('[data-terms-own]');
+        const history = document.querySelector('[data-terms-history]');
+        return Boolean(
+          own && history && own.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+      }),
+    ).toBe(true);
 
     const points = page.locator('[data-terms-point]');
     await expect(points).toHaveCount(3);
-    await expect(points.nth(0).locator('h3')).toHaveText('Turno de palabra');
+    await expect(points.nth(0).locator('h2')).toHaveText('Turno de palabra');
     await expect(points.nth(0)).toContainText('En los encuentros, respeta el turno de palabra.');
     await expect(points.nth(0)).toContainText('Obligatoria');
     await expect(points.nth(0)).toContainText('Norma');
-    await expect(points.nth(2).locator('h3')).toHaveText('Avisos');
+    await expect(points.nth(2).locator('h2')).toHaveText('Avisos');
     await expect(points.nth(2)).toContainText('Opcional');
     await expect(points.nth(2)).toContainText('Datos');
     await expect(points.nth(2)).toContainText('quien lo rechaza entra igual');
-    await expect(page.locator('[data-terms-in-force]')).toContainText('En vigor: versión 1.0');
+    // The version in force is the one marked in the history.
+    await expect(page.locator('[data-terms-version="1.0"]')).toContainText('en vigor');
     const versions = page.locator('[data-terms-version]');
     await expect(versions).toHaveCount(1);
     await expect(versions.first()).toContainText('v1.0');
@@ -214,12 +221,11 @@ test.describe('the public rules of a community', () => {
   test('a community with two versions shows both, newest first, with the one in force marked', async ({
     page,
   }) => {
-    await page.goto(termsPage(OPENED_BY_HOUSE));
+    await page.goto(readingPage(OPENED_BY_HOUSE));
     await expect(page.locator('[data-terms-point]')).toHaveCount(2);
     await expect(page.locator('[data-terms-point]').first().locator('.terms-text')).toHaveText(
       /Tratamos a todo el mundo con respeto\.\s+Sin insultos ni acoso\./,
     );
-    await expect(page.locator('[data-terms-in-force]')).toContainText('En vigor: versión 1.1');
     const versions = page.locator('[data-terms-version]');
     await expect(versions).toHaveCount(2);
     await expect(versions.nth(0)).toContainText('v1.1');
@@ -234,7 +240,8 @@ test.describe('the public rules of a community', () => {
   }) => {
     const response = await page.goto(termsPage(NO_TERMS));
     expect(response?.status()).toBe(200);
-    await expect(page.locator('[data-terms-fixed]')).toBeVisible();
+    await expect(page.locator('#terms > [data-id="numinia-terms"]')).toBeVisible();
+    await page.goto(readingPage(NO_TERMS));
     await expect(page.locator('[data-terms-none]')).toHaveText(
       'Esta comunidad no añade normas propias: valen las de Numinia.',
     );
@@ -269,19 +276,18 @@ test.describe('the public rules of a community', () => {
       page.locator(`a[href="/es/communities/${WITH_TERMS}/normas/"]`).first(),
     ).toHaveText('Normas');
     const cases = [
-      ['', 'Rules of Numen Games', 'Numinia Terms of Use'],
-      ['/ja', 'Numen Gamesのルール', 'Numinia 利用規約'],
-      ['/ko', 'Numen Games의 규칙', 'Numinia 이용 약관'],
-      ['/pt-br', 'Regras de Numen Games', 'Termos de Uso da Numinia'],
+      ['', 'Rules of Numen Games', 'Terms and conditions'],
+      ['/ja', 'Numen Gamesのルール', '利用規約'],
+      ['/ko', 'Numen Games의 규칙', '이용 약관'],
+      ['/pt-br', 'Regras de Numen Games', 'Termos e condições'],
     ] as const;
     for (const [prefix, heading, link] of cases) {
       await page.goto(termsPage(WITH_TERMS, prefix));
       await expect(page.locator('h1')).toHaveText(heading);
-      await expect(page.locator('[data-terms-fixed] a')).toContainText(link);
-      await expect(page.locator('[data-terms-fixed] a')).toHaveAttribute(
-        'href',
-        `${prefix}/legal/terms/`,
-      );
+      const numinia = page.locator('#terms > [data-id="numinia-terms"]');
+      await expect(numinia).toContainText(link);
+      await expect(numinia.locator(`a[href="${prefix}/legal/terms/"]`).first()).toBeAttached();
+      await page.goto(readingPage(WITH_TERMS, prefix));
       await expect(page.locator('[data-terms-point]')).toHaveCount(3);
     }
   });
@@ -329,12 +335,14 @@ test.describe('the public rules of a community', () => {
       [OPENED_BY_HOUSE, '05-vic-dos-versiones-movil'],
       [NO_TERMS, '06-sin-normas-movil'],
     ] as const) {
-      await page.goto(termsPage(id));
-      await expect(page.locator('[data-terms-fixed]')).toBeVisible();
-      await settle(page);
-      expect(await overflow(page), id).toBeLessThanOrEqual(0);
-      const results = await new AxeBuilder({ page }).analyze();
-      expect(results.violations.map((violation) => `${id}: ${violation.id}`)).toEqual([]);
+      for (const address of [termsPage(id), readingPage(id)]) {
+        await page.goto(address);
+        await expect(page.locator('h1')).toBeVisible();
+        await settle(page);
+        expect(await overflow(page), address).toBeLessThanOrEqual(0);
+        const results = await new AxeBuilder({ page }).analyze();
+        expect(results.violations.map((violation) => `${address}: ${violation.id}`)).toEqual([]);
+      }
       await photo(page, shot);
     }
   });

@@ -175,6 +175,8 @@ test('an administrator fills the form, publishes, and lands on the page with the
   await expect(page.locator('[data-ritual-toast]')).toHaveText(
     'Publicado. Ya está en el calendario de la ciudad.',
   );
+  // Cancelling lives behind the pencil, with the rest of the editing.
+  await page.locator('[data-record-edit]').click();
   await expect(page.locator('[data-ritual-cancel]')).toBeVisible();
   await expect(page.locator('[data-ritual-cancelled]')).toHaveCount(0);
 });
