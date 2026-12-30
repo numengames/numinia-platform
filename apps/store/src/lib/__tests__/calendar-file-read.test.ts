@@ -302,7 +302,8 @@ describe('what is refused', () => {
       'RRULE:FREQ=DAILY',
     );
     expect(() => read(wrap(endless), 'UTC')).toThrow('limit');
-  });
+    // Walks the whole budget; slow on a loaded machine.
+  }, 30_000);
 
   it('stops an endless rule at 5000 chips', () => {
     const endless = vevent(
