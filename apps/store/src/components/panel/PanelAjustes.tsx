@@ -467,6 +467,8 @@ function Community({
     : {
         items: only([
           ['invitar', community !== undefined],
+          // With no public page, this is the only place a member can read the rules.
+          ['normas', community === undefined],
           ['notificaciones', true],
           ['denunciar', true],
           ['salir', sheet.at === 'ready'],
@@ -481,7 +483,12 @@ function Community({
     if (line !== null) line.textContent = phrase;
   }, [phrase]);
 
-  const openable: readonly SettingsSection[] = [...groups.flatMap((group) => group.items), 'roles'];
+  // The roles and the rules also open, read-only, for a member who may not change them.
+  const openable: readonly SettingsSection[] = [
+    ...groups.flatMap((group) => group.items),
+    'roles',
+    'normas',
+  ];
   const id = openable.find((item) => item === open.id && !ELSEWHERE.includes(item));
 
   // Back from the roles: they may have changed what the person may do.
