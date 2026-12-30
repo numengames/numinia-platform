@@ -45,6 +45,7 @@ const wayfinder = measureWayfinder(
   description={page.description}
   wide
   crumb={path === '/' ? undefined : page.title}
+  listen={{ selector: body.split('<article').length === 2 ? 'article' : '#suma-main', textLocale: 'en' }}
 >
   {styles.map((href) => <link slot="head" rel="stylesheet" href={href} />)}
   {/*

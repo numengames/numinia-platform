@@ -12,6 +12,9 @@
  * «Numen Games» in the signature is the one door to the house on the rail
  * (2026-12-02): it opens the house's own page here, not the company's site.
  *
+ * On the rail the version opens a small panel (version and code); on the page
+ * it links to /updates/.
+ *
  * NWOS, GitHub and Discord left the footer with the app shell. The
  * signature is brand voice and never translated; the skull shows the
  * epitaph (canon CAN-002), English on every locale, literal on purpose.
@@ -25,6 +28,7 @@ import { localeHref } from '../../lib/app-nav';
 import { HOUSE_ID } from '../../lib/place-menu';
 import { SOLO_COMMUNITY } from '../communities/register';
 import Icon from './Icon.astro';
+import { VERSION_PANEL_UI } from '../../i18n/version-panel';
 
 interface Props {
   locale: SupportedLocale;
@@ -36,6 +40,20 @@ const { locale, where = 'rail' } = Astro.props;
 const t = CHROME_MESSAGES[locale];
 const ui = APP_SHELL_UI[locale];
 const bubble = `footer-epitaph-${where}`;
+// The rail's copy uses the platform's one tooltip (RailTips: `data-rail-tip`, hover, focus and Esc, the
+// same bubble as Settings and Help); the page's copy, on a phone upright where there are no rails, keeps
+// its own bubble. Either way the skull says what it is: the epitaph, canon CAN-002.
+const common = where === 'rail';
+const words = VERSION_PANEL_UI[locale];
+const panel = 'version-panel';
+const EPITAPH_NAME: Record<SupportedLocale, string> = {
+  es: 'Epitafio',
+  en: 'Epitaph',
+  'pt-br': 'Epitáfio',
+  ja: '碑文',
+  ko: '묘비명',
+};
+const epitaphName = `${EPITAPH_NAME[locale]} · CAN-002`;
 
 // CAN-002: the epitaph (lib/canon.ts), literal on purpose.
 
@@ -107,94 +125,77 @@ const LEGAL = [
       </li>
     </ul>
   </details>
+  {
+    common && (
+      <div class="ver-panel" id={panel} hidden>
+        <dl>
+          <div>
+            <dt>{words.version}</dt>
+            <dd>{VERSION}</dd>
+            <p>{words.versionHint}</p>
+          </div>
+          <div>
+            <dt>{words.code}</dt>
+            <dd>{COMMIT_SHA}</dd>
+            <p>{words.codeHint}</p>
+          </div>
+        </dl>
+        <a class="ver-registro" href={localeHref(locale, '/updates/')} data-metric="footer-version-log">
+          {words.allChanges}
+        </a>
+      </div>
+    )
+  }
   <div class="pie-cierre">
     {/* Explicit string expressions: Astro collapses template whitespace
         around inline elements, which once glued "by" to the link. */}
     <p class="pie-firma">
       {'by '}<a href={SOLO_COMMUNITY === null ? localeHref(locale, `/communities/${HOUSE_ID}/`) : 'https://numen.games/'} data-metric="footer-numen-signature"
         >Numen Games</a
-      >{' · '}<a
-        href={localeHref(locale, '/updates/')}
-        title={t.footerVersionTitle}
-        data-metric="footer-version">{VERSION}</a
-      >
+      >{' · '}{
+        common ? (
+          <button
+            type="button"
+            class="ver-boton"
+            aria-expanded="false"
+            aria-controls={panel}
+            data-version-toggle
+            data-metric="footer-version">{VERSION}</button>
+        ) : (
+          <a
+            href={localeHref(locale, '/updates/')}
+            title={t.footerVersionTitle}
+            data-metric="footer-version">{VERSION}</a
+          >
+        )
+      }
     </p>
-    {/* The epitaph (CAN-002): hover or focus shows it, a tap toggles it,
-        Escape closes it. No page, no navigation. */}
+    {/* The epitaph (CAN-002). On the rail: the common tooltip (name, then the text), a click or a tap
+        keeps it, Esc closes it. On the page (phone): its own bubble. No page, no navigation. */}
     <div class="epitafio" data-epitaph>
       <button
         type="button"
         class="calavera"
-        aria-label="Epitaph"
+        aria-label={epitaphName}
         aria-expanded="false"
         aria-describedby={bubble}
+        data-rail-tip={common ? epitaphName : undefined}
+        data-rail-tip-sub={common ? EPITAPH : undefined}
         data-metric="footer-epitaph"
       >
         <Icon name="skull" size={20} />
       </button>
-      <p id={bubble} class="bocadillo" role="tooltip" lang="en">{EPITAPH}</p>
+      {common ? (
+        <span id={bubble} class="epitafio-texto" lang="en">{EPITAPH}</span>
+      ) : (
+        <p id={bubble} class="bocadillo" role="tooltip" lang="en">{EPITAPH}</p>
+      )}
     </div>
   </div>
 </footer>
 
 <script>
-  // The epitaph: click/tap toggles it (aria-expanded), Escape closes it and
-  // keeps it hushed until the pointer or the focus leaves the skull. Each
-  // copy of the footer (the rail's, the phone's) has its own. The bubble
-  // floats `fixed` in the window (lib/epitaph-tip.ts): the rail it sits in
-  // scrolls and clips its own box, so it is placed and re-placed every time
-  // it is about to show, read straight off the skull's own position.
-  import { placeEpitaph } from '../../lib/epitaph-tip';
-
-  document.querySelectorAll<HTMLElement>('[data-epitaph]').forEach((box) => {
-    const button = box.querySelector('button');
-    const tip = box.querySelector<HTMLElement>('.bocadillo');
-    if (!button || !tip) return;
-    const place = (): void => {
-      const anchor = button.getBoundingClientRect();
-      const point = placeEpitaph(
-        anchor,
-        { width: tip.offsetWidth, height: tip.offsetHeight },
-        { width: innerWidth, height: innerHeight },
-      );
-      tip.style.top = `${point.top}px`;
-      tip.style.left = `${point.left}px`;
-      tip.toggleAttribute('data-placed', true);
-    };
-    const set = (open: boolean): void => {
-      button.setAttribute('aria-expanded', String(open));
-      box.toggleAttribute('data-open', open);
-    };
-    box.addEventListener('mouseenter', place);
-    box.addEventListener('focusin', place);
-    button.addEventListener('click', () => {
-      const open = button.getAttribute('aria-expanded') !== 'true';
-      box.removeAttribute('data-hushed');
-      if (open) place();
-      set(open);
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      if (box.hasAttribute('data-open') || box.matches(':hover, :focus-within')) {
-        set(false);
-        box.setAttribute('data-hushed', '');
-      }
-    });
-    const unhush = (): void => box.removeAttribute('data-hushed');
-    box.addEventListener('mouseleave', unhush);
-    box.addEventListener('focusout', unhush);
-    document.addEventListener('click', (event) => {
-      if (event.target instanceof Node && !box.contains(event.target)) set(false);
-    });
-    addEventListener('resize', () => {
-      if (box.hasAttribute('data-open') || box.matches(':hover, :focus-within')) place();
-    });
-    document.addEventListener(
-      'scroll',
-      () => {
-        if (box.hasAttribute('data-open') || box.matches(':hover, :focus-within')) place();
-      },
-      { capture: true, passive: true },
-    );
-  });
+  // Not needed to draw the page: fetched apart from the page's own scripts.
+  void import('../../scripts/epitaph');
+  void import('../../scripts/version-panel');
 </script>

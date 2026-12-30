@@ -26,7 +26,7 @@ function draw(stage: number, stopped: boolean): string {
     const here = at === stage - 1 && !past;
     const ring = `<circle cx="${x(at)}" cy="17" r="9" ${past ? 'fill="currentColor"' : ''} ${past || here ? 'stroke-width="2.5"' : 'stroke-width="1.5" stroke-dasharray="2 3"'}/>`;
     if (past)
-      return `${ring}<path d="M${x(at) - 4} 17l3 3 5-6" stroke-width="2" style="stroke:var(--camino-fondo)"/>`;
+      return `${ring}<path d="M${x(at) - 4} 17l3 3 5-6" stroke-width="2" class="camino-visto"/>`;
     if (!here) return ring;
     return (
       ring +

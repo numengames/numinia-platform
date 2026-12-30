@@ -1,0 +1,248 @@
+/*
+ * The skeletons of lists and sheets (lib/esqueleto.ts; catalogue of the
+ * workshop tab «Transiciones»). Local to the three builders that import it
+ * (Esqueleto.tsx, Esqueleto.astro, scripts/esqueleto-dom.ts): nothing else
+ * reads it.
+ *
+ * The hole is there from the first frame (layout is real, only invisible), so
+ * nothing moves when it fills. After 300 ms the shape fades in (the house
+ * curve); after 3 s the words of the wait show over it. A card
+ * skeleton is made of the card's own classes (card.css), so its measure is the
+ * card's measure. Reduced motion: no shimmer, the fade is a short plain one.
+ */
+.esq {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.esq .esq-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.esq > .esq-forma {
+  opacity: 0;
+  pointer-events: none;
+  animation: esq-entra var(--tx-lista-esqueleto, 150ms) var(--ciclo, cubic-bezier(0.2, 0, 0, 1))
+    var(--tx-espera-umbral, 300ms) forwards;
+}
+.esq > .esq-nota {
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--s3, 0.75rem);
+  margin: 0 auto;
+  width: max-content;
+  max-width: 100%;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--fondo);
+  color: var(--texto-2);
+  font-size: 0.85rem;
+  opacity: 0;
+  animation: esq-entra var(--tx-lista-esqueleto, 150ms) var(--ciclo, cubic-bezier(0.2, 0, 0, 1))
+    var(--tx-espera-aviso, 3000ms) forwards;
+}
+@keyframes esq-entra {
+  to {
+    opacity: 1;
+  }
+}
+
+/* The grey of every piece, with a soft shine running over it. */
+.esq .esq-b {
+  display: inline-block;
+  vertical-align: middle;
+  height: 0.8em;
+  border-radius: 4px;
+  background: var(--elevada);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .esq .esq-b {
+    background: linear-gradient(90deg, var(--elevada) 0%, var(--linea) 45%, var(--elevada) 90%);
+    background-size: 250% 100%;
+    animation: esq-brillo var(--tx-lista-brillo, 1400ms) linear infinite;
+  }
+}
+@keyframes esq-brillo {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+.esq .w40 {
+  width: 40%;
+}
+.esq .w50 {
+  width: 50%;
+}
+.esq .w60 {
+  width: 60%;
+}
+.esq .w70 {
+  width: 70%;
+}
+.esq .w80 {
+  width: 80%;
+}
+.esq .w85 {
+  width: 85%;
+}
+.esq .w90 {
+  width: 90%;
+}
+
+/* Cards: the card's own parts keep the card's measure; only the picture, which
+   the card draws as an image, is a grey box of the same ratio. */
+.esq .esq-tarjeta {
+  pointer-events: none;
+}
+.esq .esq-tarjeta > .esq-portada {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+.esq .esq-tarjeta .esq-icono {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.esq .esq-tarjeta .tipo .esq-b,
+.esq .esq-tarjeta .nombre .esq-b {
+  height: 0.9em;
+}
+
+/* Rows with a face. */
+.esq .esq-filas {
+  display: grid;
+  gap: var(--s3, 0.75rem);
+}
+.esq .esq-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s3, 0.75rem);
+  min-height: 48px;
+}
+.esq .esq-fila > div {
+  display: grid;
+  gap: 8px;
+}
+.esq .esq-fila > div > .esq-b {
+  display: block;
+}
+.esq .esq-fila > div > .esq-corta {
+  width: 40%;
+}
+.esq .esq-cara {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+/* A table: a head and rows of the table's height. */
+.esq .esq-tabla {
+  display: grid;
+  gap: 0;
+}
+.esq .esq-fila-tabla {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.6fr);
+  align-items: center;
+  gap: var(--s4, 1rem);
+  min-height: 44px;
+  border-bottom: 1px solid var(--linea);
+}
+.esq .esq-fila-tabla > .esq-b {
+  width: 70%;
+}
+.esq .esq-cabeza {
+  min-height: 36px;
+}
+
+/* A sheet: the sphere and the title and lines beside it (the catalogue's «ficha»). */
+.esq .esq-ficha {
+  display: grid;
+  grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+  gap: var(--s5, 1.5rem);
+  align-items: start;
+  min-height: 12rem;
+}
+.esq .esq-esfera {
+  display: block;
+  width: 100%;
+  max-width: 16rem;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.esq .esq-ficha-texto,
+.esq .esq-bloque,
+.esq .esq-texto {
+  display: grid;
+  gap: 10px;
+}
+.esq .esq-titulo {
+  display: block;
+  height: 1.4rem;
+  margin-bottom: 6px;
+}
+.esq .esq-linea {
+  display: block;
+  height: 0.7rem;
+}
+.esq .esq-boton {
+  display: block;
+  width: 46%;
+  height: 2.5rem;
+  margin-top: 8px;
+  border-radius: 6px;
+}
+.esq .esq-bloque {
+  min-height: 7rem;
+}
+.esq .esq-texto {
+  min-height: 9rem;
+}
+.esq .esq-panel {
+  display: grid;
+  gap: var(--s5, 1.5rem);
+}
+.esq .esq-cifras {
+  display: grid;
+  gap: var(--s4, 1rem);
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+.esq .esq-cifra {
+  display: grid;
+  gap: 10px;
+  padding: var(--s4, 1rem);
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+}
+.esq .esq-numero {
+  display: block;
+  width: 40%;
+  height: 1.8rem;
+}
+@media (max-width: 640px) {
+  .esq .esq-ficha {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .esq .esq-esfera {
+    max-width: 12rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .esq > .esq-forma,
+  .esq > .esq-nota {
+    animation-duration: var(--tx-pantalla-quieta, 100ms) !important;
+  }
+}

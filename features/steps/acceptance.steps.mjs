@@ -483,7 +483,12 @@ Then('the Codex links the four legal texts and the cookie choice', async functio
     path.join(repoRoot, 'apps', 'store', 'src', 'layouts', 'BaseLayout.astro'),
     'utf8',
   );
-  assert.ok(baseLayout.includes('<ShellFooter'), 'the shared layout draws no footer');
+  const pageFoot = await readFile(
+    path.join(repoRoot, 'apps', 'store', 'src', 'components', 'chrome', 'PageFoot.astro'),
+    'utf8',
+  );
+  assert.ok(baseLayout.includes('<PageFoot'), 'the shared layout draws no page foot');
+  assert.ok(pageFoot.includes('<ShellFooter'), 'the page foot draws no footer');
   for (const doc of LEGAL_DOCS) {
     assert.ok(footer.includes(`/legal/${doc}/`), `the footer Codex shares misses /legal/${doc}/`);
   }

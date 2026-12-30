@@ -6,12 +6,12 @@
  * and keeps the two copies from drifting apart.
  *
  * It checks the policy as written in the two files — it does not prove what
- * the browser receives (that is `curl -I` against the live site) and it does
- * not close the known residual risk `style-src 'unsafe-inline'`. Inline
- * scripts are already closed (allowed by hash: the `{{INLINE_SCRIPT_HASHES}}`
- * placeholder is filled at build time). It RATCHETS both directives: nothing
- * may be added to them, so the day a step removes `'unsafe-inline'` from
- * style-src the expectation below is tightened in the same pull request.
+ * the browser receives (that is `curl -I` against the live site). Inline
+ * scripts and inline `<style>` blocks are allowed by hash: the
+ * `{{INLINE_SCRIPT_HASHES}}` and `{{INLINE_STYLE_HASHES}}` placeholders are
+ * filled at build time. It RATCHETS both directives: nothing may be added to
+ * them. Only the pages where a wallet signs and the archive's keep
+ * `style-src 'unsafe-inline'`, because code that is not ours writes styles there.
  */
 
 import { readFileSync } from 'node:fs';
@@ -68,7 +68,11 @@ const directives = (csp: string): Map<string, string[]> =>
 
 const STRICT = strictFromMiddleware();
 const SESSION_CONNECT = "connect-src 'self' blob: https: wss:";
-const SESSION = STRICT.replace("connect-src 'self' blob:", SESSION_CONNECT) + '; frame-src https:';
+const ARCHIVE = STRICT.replace(
+  "style-src 'self' {{INLINE_STYLE_HASHES}}",
+  "style-src 'self' 'unsafe-inline'",
+);
+const SESSION = ARCHIVE.replace("connect-src 'self' blob:", SESSION_CONNECT) + '; frame-src https:';
 const rules = parseHeaders(headersFile);
 const global = rules.find((r) => r.path === '/*');
 
@@ -81,9 +85,8 @@ const SESSION_STEMS = [
   '/panel/miembros',
 ];
 const EXPECTED_RELAXED = LOCALES.flatMap((l) => SESSION_STEMS.map((s) => `${l}${s}/*`));
-// A retired page (MIS-078) whose rule outlived it. Harmless — no page answers
-// there — but stale; remove it in a later pull request and drop it from here.
-const KNOWN_STALE = ['/spike/auth'];
+/** The archive's own scripts write styles at run time: inline styles, and nothing else, are open. */
+const ARCHIVE_PATHS = LOCALES.map((l) => `${l}/communities/:id/archivo/*`);
 
 describe('CSP: the strict policy', () => {
   const d = directives(STRICT);
@@ -100,9 +103,9 @@ describe('CSP: the strict policy', () => {
     }
   });
 
-  it("ratchets script-src (hashes, no 'unsafe-inline') and style-src (residual F)", () => {
+  it("ratchets script-src and style-src: hashes, no 'unsafe-inline'", () => {
     expect(d.get('script-src')).toEqual(["'self'", '{{INLINE_SCRIPT_HASHES}}']);
-    expect(d.get('style-src')).toEqual(["'self'", "'unsafe-inline'"]);
+    expect(d.get('style-src')).toEqual(["'self'", '{{INLINE_STYLE_HASHES}}']);
   });
 
   it('forbids framing, plugins and base-tag injection', () => {
@@ -122,9 +125,21 @@ describe('CSP: middleware.ts and public/_headers say the same', () => {
     expect(middleware).toContain("'; frame-src https:'");
   });
 
+  it("the archive's pages open inline styles and nothing else, in both files", () => {
+    const archive = rules.filter((r) => ARCHIVE_PATHS.includes(r.path));
+    expect(archive.map((r) => r.path)).toEqual(ARCHIVE_PATHS);
+    for (const rule of archive) {
+      expect(rule.detaches, `${rule.path} must detach the global CSP`).toBe(true);
+      expect(rule.csp).toBe(ARCHIVE);
+    }
+    expect(middleware).toContain('communities\\/[^/]+\\/archivo(\\/|$)');
+  });
+
   it('exactly the wallet-signing pages are relaxed in _headers, each detaching the default', () => {
-    const relaxed = rules.filter((r) => r.csp !== null && r.path !== '/*');
-    const paths = relaxed.map((r) => r.path).filter((p) => !KNOWN_STALE.includes(p));
+    const relaxed = rules.filter(
+      (r) => r.csp !== null && r.path !== '/*' && !ARCHIVE_PATHS.includes(r.path),
+    );
+    const paths = relaxed.map((r) => r.path);
     expect(paths.sort()).toEqual([...EXPECTED_RELAXED].sort());
     for (const rule of relaxed) {
       // Without the `!`, the browser would enforce the global CSP too and the

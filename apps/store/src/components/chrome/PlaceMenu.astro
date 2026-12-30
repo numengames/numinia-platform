@@ -62,6 +62,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
   class="rail menu-sitio"
   aria-label={name}
   data-place-menu
+  data-rail="city"
   data-kind={view.kind}
   data-managing={view.managing ? '' : undefined}
   data-community={view.community ?? ''}
@@ -97,6 +98,19 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
             </a>
           )}
           {sub && view.kind !== 'city' && <p class="rail-eti">{sub}</p>}
+          <button
+            type="button"
+            class="rail-plegar menu-plegar"
+            aria-expanded="true"
+            aria-label={ui.foldMenu}
+            data-fold={`${ui.foldMenu}|${ui.unfoldMenu}`}
+            data-rail-fold="city"
+            data-rail-tip={ui.foldMenu}
+            data-tip-below
+            data-metric="menu-fold"
+          >
+            <Icon name="sidebar-simple" size={20} />
+          </button>
         </>
       )
     }
@@ -110,6 +124,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
         class="rail-caja"
         aria-keyshortcuts="/"
         aria-label={ui.search}
+        data-rail-tip={ui.search}
         data-search
         data-search-open
         data-metric="menu-search"
@@ -162,6 +177,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
                     data-community-rel={entry.rel}
                     data-run-path={entry.runPath === undefined ? undefined : localeHref(locale, entry.runPath)}
                     data-oracle-href={entry.oraclePath === undefined ? undefined : localeHref(locale, entry.oraclePath)}
+                    data-rail-tip={entry.label}
                     data-metric={`menu-${view.kind}-${entry.id}`}
                   >
                     <Icon name={entry.icon} size={20} />
@@ -189,6 +205,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
           data-menu-runs={entry.runs ? '' : undefined}
           data-session-ranks={entry.ranks}
           hidden={(entry.runs === true && !view.managing) || entry.ranks !== undefined}
+          data-rail-tip={entry.label}
           data-metric={`menu-${view.kind}-${entry.id}`}
         >
           <Icon name={entry.icon} size={20} />
@@ -199,20 +216,20 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
     {
       /* «How it works» explains the city: your own menu does not carry it (2026-12-02). */
       view.kind !== 'you' && (
-        <a href={localeHref(locale, HOW_PATH)} class="pie-link" data-metric="menu-help">
+        <a href={localeHref(locale, HOW_PATH)} class="pie-link" data-rail-tip={ui.how} data-metric="menu-help">
           <Icon name="question" size={20} />
           <span class="rail-t">{ui.how}</span>
         </a>
       )
     }
-    <a href={signInHref(locale, basePath)} class="pie-link pie-entrar" data-session-out data-metric="menu-sign-in">
+    <a href={signInHref(locale, basePath)} class="pie-link pie-entrar" data-rail-tip={ui.enter} data-session-out data-metric="menu-sign-in">
       <Icon name="user-circle" size={20} use />
       <span class="rail-t">{ui.enter}</span>
     </a>
     {
       /* Signing out belongs to what is yours: only your own menu offers it (2026-12-02). */
       view.kind === 'you' && (
-        <a href={signOutHref(locale)} class="pie-link" data-session-in hidden data-metric="menu-sign-out">
+        <a href={signOutHref(locale)} class="pie-link" data-session-in hidden data-rail-tip={ui.face.signOut} data-metric="menu-sign-out">
           <Icon name="sign-out" size={20} use />
           <span class="rail-t">{ui.face.signOut}</span>
         </a>

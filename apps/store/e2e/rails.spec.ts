@@ -237,7 +237,9 @@ test.describe('desktop', () => {
     await expect(page.locator(MENU)).toBeVisible();
     await expect(page.locator('nav.barra-movil')).toBeHidden();
     expect((await box(page, STRIP)).width).toBe(64);
-    expect((await box(page, MENU)).width).toBe(240);
+    // Short on height and width, the menu starts folded to its icons.
+    await expect(page.locator('html')).toHaveAttribute('data-rail-city', 'collapsed');
+    expect((await box(page, MENU)).width).toBe(72);
   });
 });
 

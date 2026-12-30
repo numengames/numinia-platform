@@ -23,7 +23,7 @@ const RELAY = 'https://mcp.numinia.com/mcp';
 const GAMES = {
   id: 'acc_t_games',
   kind: 'team',
-  name: 'Numen Games',
+  name: 'Example Community',
   role: 'admin',
   balanceCents: 0,
 };
@@ -187,6 +187,8 @@ const menuOf = (card: Locator) => card.locator('[data-metric="panel-agentes-menu
 async function openConnect(page: Page): Promise<void> {
   await connect(page).click();
   await expect(dialog(page)).toBeVisible();
+  // Reduced motion still fades the dialog in: audit the final foreground and background.
+  await expect(dialog(page)).toHaveCSS('opacity', '1');
 }
 
 test.describe('Agentes — Conectar una IA', () => {
@@ -713,6 +715,7 @@ for (const [name, size] of [
       const claude = row(page, 'claude');
       await menuOf(claude).click();
       await expect(claude.locator('[data-agent-menu]')).toBeVisible();
+      await expect(claude.locator('[data-agent-menu]')).toHaveCSS('opacity', '1');
       expect(await fits(page)).toBe(true);
       // The menu is whole on the screen and its last line is reachable.
       const box = await claude.locator('[data-agent-menu]').boundingBox();
@@ -763,6 +766,15 @@ for (const [name, size] of [
             ).length,
         );
         expect(wide).toBe(0);
+        // A fold or a step fades in: contrast is read once every entry has finished.
+        await dialog(page).evaluate(async (node) => {
+          await Promise.allSettled(
+            node
+              .getAnimations({ subtree: true })
+              .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
+              .map((a) => a.finished),
+          );
+        });
         const results = await new AxeBuilder({ page }).analyze();
         expect(results.violations).toEqual([]);
         await shot(page, `40-${name}-${tag}`);

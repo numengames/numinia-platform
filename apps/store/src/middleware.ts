@@ -6,7 +6,7 @@
  */
 
 import { defineMiddleware } from 'astro:middleware';
-import { applyScriptHashes, loadScriptHashes } from './lib/csp-inline';
+import { applyHashes, loadInlineHashes } from './lib/csp-inline';
 import type { AssetFetcher } from './lib/csp-inline';
 import { doorman } from './lib/rate-limit';
 import { openDoorSession } from './lib/auth/open-door';
@@ -42,7 +42,7 @@ import { capMessage, logEvent } from './lib/telemetry';
 const CSP_STRICT = [
   "default-src 'self'",
   "script-src 'self' {{INLINE_SCRIPT_HASHES}}",
-  "style-src 'self' 'unsafe-inline'",
+  "style-src 'self' {{INLINE_STYLE_HASHES}}",
   "img-src 'self' data: blob: https:",
   "media-src 'self' https:",
   "font-src 'self'",
@@ -53,9 +53,21 @@ const CSP_STRICT = [
   "form-action 'self'",
   "object-src 'none'",
 ].join('; ');
+/* `style-src` lists the SHA-256 of each inline <style> block the same way; no hash covers a style
+   attribute, so the build refuses one. Two kinds of page keep inline styles, because code that is
+   not ours writes them at run time: the archive's own scripts, and the wallet widget on the pages
+   where a wallet signs. */
+const CSP_ARCHIVE = CSP_STRICT.replace(
+  "style-src 'self' {{INLINE_STYLE_HASHES}}",
+  "style-src 'self' 'unsafe-inline'",
+);
 const CSP_SESSION =
-  CSP_STRICT.replace("connect-src 'self' blob:", "connect-src 'self' blob: https: wss:") +
+  CSP_ARCHIVE.replace("connect-src 'self' blob:", "connect-src 'self' blob: https: wss:") +
   '; frame-src https:';
+
+function isArchivePath(pathname: string): boolean {
+  return /^\/(es\/|ja\/|ko\/|pt-br\/)?communities\/[^/]+\/archivo(\/|$)/.test(pathname);
+}
 
 function isSessionPath(pathname: string): boolean {
   // One door only: /spike/auth was retired with MIS-078 — the login lives in
@@ -70,10 +82,16 @@ function isSessionPath(pathname: string): boolean {
   );
 }
 
+function policyFor(pathname: string): string {
+  if (isSessionPath(pathname)) return CSP_SESSION;
+  return isArchivePath(pathname) ? CSP_ARCHIVE : CSP_STRICT;
+}
+
 export function securityHeaders(
   pathname: string,
   contentType: string | null,
   scriptHashes: readonly string[] | null = null,
+  styleHashes: readonly string[] | null = null,
 ): Record<string, string> {
   const headers: Record<string, string> = {
     'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -82,28 +100,37 @@ export function securityHeaders(
     'permissions-policy': 'camera=(), microphone=(), geolocation=()',
   };
   if (contentType?.includes('text/html')) {
-    headers['content-security-policy'] = applyScriptHashes(
-      isSessionPath(pathname) ? CSP_SESSION : CSP_STRICT,
+    headers['content-security-policy'] = applyHashes(
+      policyFor(pathname),
       scriptHashes,
+      styleHashes,
     );
   }
   return headers;
 }
 
-/** The build's inline-script list, read once per isolate (a failed read is retried, never cached). */
-let scriptHashes: readonly string[] | null = null;
+/** The build's inline-script and inline-style lists, read once per isolate (a failed read is retried, never cached). */
+interface InlineHashes {
+  scripts: readonly string[] | null;
+  styles: readonly string[] | null;
+}
+let inlineHashes: InlineHashes | null = null;
 let warnedNoHashes = false;
-async function currentScriptHashes(origin: string): Promise<readonly string[] | null> {
-  if (scriptHashes !== null) return scriptHashes;
-  scriptHashes = await loadScriptHashes(
+async function currentInlineHashes(origin: string): Promise<InlineHashes> {
+  if (inlineHashes !== null) return inlineHashes;
+  const loaded = await loadInlineHashes(
     runtimeBinding('ASSETS') as AssetFetcher | undefined,
     origin,
   );
-  if (scriptHashes === null && !warnedNoHashes) {
-    warnedNoHashes = true;
-    logEvent({ level: 'warn', kind: 'csp-script-hashes-unavailable' });
+  if (loaded === null) {
+    if (!warnedNoHashes) {
+      warnedNoHashes = true;
+      logEvent({ level: 'warn', kind: 'csp-script-hashes-unavailable' });
+    }
+    return { scripts: null, styles: null };
   }
-  return scriptHashes;
+  inlineHashes = loaded;
+  return loaded;
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
@@ -145,10 +172,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
     const response = await next();
     const contentType = response.headers.get('content-type');
-    const hashes = contentType?.includes('text/html')
-      ? await currentScriptHashes(context.url.origin)
-      : null;
-    for (const [name, value] of Object.entries(securityHeaders(pathname, contentType, hashes))) {
+    const hashes: InlineHashes = contentType?.includes('text/html')
+      ? await currentInlineHashes(context.url.origin)
+      : { scripts: null, styles: null };
+    for (const [name, value] of Object.entries(
+      securityHeaders(pathname, contentType, hashes.scripts, hashes.styles),
+    )) {
       response.headers.set(name, value);
     }
     // An install with worlds on this machine draws the pictures they serve (lib/local-cover.ts).

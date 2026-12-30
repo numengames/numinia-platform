@@ -120,7 +120,7 @@
   );
 
   /* «/» opens the search unless the person is typing. */
-  const search = document.querySelector<HTMLAnchorElement>('[data-search]');
+  const search = document.querySelector<HTMLElement>('[data-search-open]');
   document.addEventListener('keydown', (event) => {
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (event.defaultPrevented || !search || !opensSearch(event, target)) return;

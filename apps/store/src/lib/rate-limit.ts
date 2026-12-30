@@ -118,6 +118,7 @@ export const RATE_RULES: readonly DoormanRule[] = [
   // la ciudad»), so one person browsing — or an office behind one address — passes 60 a minute easily:
   // the meter only stops a loop.
   { methods: ['GET'], path: '/api/live', key: 'live', limit: 600 },
+  { methods: ['GET'], path: '/api/live-doors', key: 'live', limit: 600 },
 ];
 
 export const RATE_WINDOW_MS = 60_000;

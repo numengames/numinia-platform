@@ -258,7 +258,9 @@ test.describe('the «Tú» place menu', () => {
       }
     };
     await walk('menu-sign-out');
-    expect(metrics).toEqual(LINES);
+    // The fold button sits beside the bell, at the head.
+    const [bell, ...rest] = LINES;
+    expect(metrics).toEqual([bell, 'menu-fold', ...rest]);
     // The globe is the next stop; Enter opens it and its languages follow.
     await page.keyboard.press('Tab');
     await expect(page.locator(`${MENU} [data-metric="menu-language-open"]`)).toBeFocused();

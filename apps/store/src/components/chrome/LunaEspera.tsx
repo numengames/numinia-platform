@@ -7,51 +7,30 @@
 
 import { useEffect, useState } from 'react';
 
-const R = 9;
-const CX = 11;
-const TOP = CX - R;
-const BOTTOM = CX + R;
-
-/** Lit region for waxing fraction t∈(0..1] (same construction as the
-    reading moon): fixed right limb + moving terminator. */
-function litPath(t: number): string {
-  const rx = Math.max(0.4, Math.abs(R * (1 - 2 * t)));
-  const sweep = t < 0.5 ? 0 : 1;
-  return `M${CX},${TOP} A${R},${R} 0 1,1 ${CX},${BOTTOM} A${rx},${R} 0 1,${sweep} ${CX},${TOP} Z`;
-}
-
-/** Eight phases: new → waxing ×3 → full → waning ×3 (mirrored waxing). */
-const PHASES: ReadonlyArray<{ d: string | null; mirror: boolean }> = [
-  { d: null, mirror: false },
-  { d: litPath(0.25), mirror: false },
-  { d: litPath(0.5), mirror: false },
-  { d: litPath(0.75), mirror: false },
-  { d: litPath(1), mirror: false },
-  { d: litPath(0.75), mirror: true },
-  { d: litPath(0.5), mirror: true },
-  { d: litPath(0.25), mirror: true },
-];
+import {
+  LUNA_CX as CX,
+  LUNA_R as R,
+  LUNA_FULL,
+  LUNA_PHASE_MS,
+  lunaPhase,
+} from '../../lib/luna-espera';
 
 export function LunaEspera() {
-  const [phase, setPhase] = useState(4); // reduced-motion resting point: full
+  const [phase, setPhase] = useState(LUNA_FULL);
 
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     setPhase(0);
-    const timer = setInterval(() => setPhase((current) => (current + 1) % 8), 900);
+    const timer = setInterval(() => setPhase((current) => current + 1), LUNA_PHASE_MS);
     return () => clearInterval(timer);
   }, []);
 
-  const current = PHASES[phase] ?? PHASES[4]!;
+  const current = lunaPhase(phase);
   return (
     <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" className="luna-espera">
       <circle cx={CX} cy={CX} r={R} fill="none" stroke="currentColor" strokeOpacity="0.35" />
       {current.d && (
-        <path
-          d={current.d}
-          fill="currentColor"
-          transform={current.mirror ? `scale(-1,1) translate(${-2 * CX},0)` : undefined}
-        />
+        <path d={current.d} fill="currentColor" transform={current.transform ?? undefined} />
       )}
     </svg>
   );

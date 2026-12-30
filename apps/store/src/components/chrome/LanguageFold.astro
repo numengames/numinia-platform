@@ -16,12 +16,16 @@ interface Props {
   label: string;
 }
 const { locale, basePath, label } = Astro.props;
+// «Idioma: Español»: the name of the control and what it holds now, in the one common tooltip (RailTips).
+// The accessible name comes from the content, not from an aria-label: the visible words («Español») are
+// then part of the name (WCAG 2.5.3, axe label-content-name-mismatch); «Idioma: » is read, never drawn.
+const name = `${label}: ${LANGUAGE_NAMES[locale]}`;
 ---
 
 <details class="idioma-pliegue" data-lang-menu>
-  <summary title={label} data-metric="menu-language-open">
+  <summary data-rail-tip={name} data-metric="menu-language-open">
     <Icon name="globe" size={20} />
-    <span class="rail-t">{LANGUAGE_NAMES[locale]}</span>
+    <span class="rail-t"><span class="nombre-del-control">{label}: </span>{LANGUAGE_NAMES[locale]}</span>
     <span class="cod" aria-hidden="true">{LANGUAGE_SHORT[locale]}</span>
   </summary>
   <ul>
@@ -43,8 +47,8 @@ const { locale, basePath, label } = Astro.props;
 </details>
 
 <script>
-  import { keepLanguageChoice } from '../../scripts/language-choice';
-  keepLanguageChoice();
+  // Plain links without it: fetched apart from the page's own scripts.
+  void import('../../scripts/language-fold');
 </script>
 
 <style>
@@ -61,6 +65,14 @@ const { locale, basePath, label } = Astro.props;
     cursor: pointer;
     list-style: none;
   }
+  .nombre-del-control {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   summary::-webkit-details-marker {
     display: none;
   }
@@ -74,18 +86,48 @@ const { locale, basePath, label } = Astro.props;
     font-size: 0.72rem;
     letter-spacing: 0.06em;
   }
+  /* The side panel: out of the flow (fixed), so the bar never moves. Before the script places it, it
+     hangs from the menu's right edge at the foot (64 px of strip + the menu's width). */
   ul {
+    position: fixed;
+    left: calc(64px + var(--rail-izq, 64px) + 8px);
+    bottom: var(--s4);
+    z-index: 60;
+    box-sizing: border-box;
+    min-width: 160px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    margin: 0;
+    padding: var(--s1);
+    overflow-y: auto;
     list-style: none;
-    margin: 2px 0 var(--s2);
-    padding: 0 0 0 calc(8px + 20px + var(--s3));
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-marco);
+    background: var(--elevada);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
   }
   li a {
     display: flex;
     align-items: center;
-    min-height: 36px;
+    gap: var(--s2);
+    min-height: 40px;
+    padding: 0 var(--s3) 0 var(--s2);
+    border-radius: var(--radio-control);
     color: var(--texto-2);
-    font-size: 0.875rem;
+    font-size: 0.9rem;
     text-decoration: none;
+    white-space: nowrap;
+  }
+  /* The chosen one: a mark in a fixed column, so every name starts on the same line. */
+  li a::before {
+    content: '';
+    flex: none;
+    width: 14px;
+    text-align: center;
+    font-size: 0.8rem;
+  }
+  li a[aria-current]::before {
+    content: '✓';
   }
   @media (pointer: coarse) {
     li a {
@@ -95,6 +137,7 @@ const { locale, basePath, label } = Astro.props;
   li a:hover,
   li a:focus-visible {
     color: var(--enlace);
+    background: color-mix(in srgb, var(--texto) 7%, transparent);
   }
   li a[aria-current] {
     color: var(--texto);

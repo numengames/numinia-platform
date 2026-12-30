@@ -1,0 +1,524 @@
+/*
+ * Transitions of the shared controls: windows (native <dialog>), the phone
+ * sheet («Tú», a native popover), menus (native popovers) and tabs.
+ * Catalogue of the workshop tab «Transiciones». The :root tokens below are the platform's one
+ * source for its timings, named --tx-<family>-<value> after the catalogue's table; a test compares
+ * them with a copy of it. Change a time here, never where it is used.
+ * House curve --ciclo on the way in, ease-in on the way out. Nothing here
+ * uses a wildcard: only the selectors named below move.
+ *
+ * Pure CSS: @starting-style gives the entry, `transition-behavior:
+ * allow-discrete` on display/overlay keeps the element on screen while its
+ * exit plays. A browser without them simply shows and hides at once (the
+ * state before this file). Reduced motion: opacity only, the short
+ * «quieta» fade, no movement and no growth.
+ */
+
+:root {
+  --tx-espera-umbral: 300ms;
+  --tx-espera-minimo: 500ms;
+  --tx-espera-larga: 10000ms;
+  --tx-espera-aviso: 3000ms;
+  --tx-lista-brillo: 1400ms;
+  --tx-girar-gira: 700ms;
+  --tx-aparicion-entra: 320ms;
+  --tx-micro-color: 120ms;
+  --tx-sala-entra: 200ms;
+  --tx-sala-sale: 120ms;
+  --tx-pantalla-sale: 120ms;
+  --tx-pantalla-entra: 200ms;
+  --tx-pantalla-asoma: 120ms;
+  --tx-pantalla-aparece: 160ms;
+  --tx-pantalla-remata: 200ms;
+  --tx-pantalla-repta: 12000ms;
+  --tx-menu-abre: 160ms;
+  --tx-menu-cierra: 120ms;
+  --tx-ventana-velo: 200ms;
+  --tx-ventana-abre: 220ms;
+  --tx-ventana-cierra: 150ms;
+  --tx-ventana-resultados: 160ms;
+  --tx-hoja-velo: 200ms;
+  --tx-hoja-sube: 260ms;
+  --tx-hoja-baja: 200ms;
+  --tx-pestanas-raya: 220ms;
+  --tx-pestanas-entra: 160ms;
+  --tx-boton-pulsa: 120ms;
+  --tx-aviso-entra: 220ms;
+  --tx-aviso-sale: 160ms;
+  --tx-aviso-queda: 4000ms;
+  --tx-pliegue-abre: 160ms;
+  --tx-pliegue-cierra: 120ms;
+  --tx-ayuda-pausa: 300ms;
+  --tx-ayuda-funde: 120ms;
+  --tx-filtrar-recoloca: 200ms;
+  --tx-lista-esqueleto: 150ms;
+  --tx-lista-entra: 200ms;
+  --tx-lista-escalon: 30ms;
+  --tx-vacio-entra: 220ms;
+  --tx-fallo-entra: 160ms;
+  --tx-interruptor-mueve: 120ms;
+  --tx-pantalla-funde: 200ms;
+  /* Also the length of every reduced-motion fade. */
+  --tx-pantalla-quieta: 100ms;
+}
+
+/* sistema.css cuts every duration to .001 ms under reduced motion (`*`, !important): the pieces
+   below say it again with a heavier selector so the short fade survives; only opacity moves. */
+/* ---- Windows: the veil darkens, the window grows a little --------------- */
+:where(dialog) {
+  --tx-in: var(--tx-ventana-abre);
+  --tx-out: var(--tx-ventana-cierra);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(dialog) {
+    transition:
+      opacity var(--tx-out) ease-in,
+      transform var(--tx-out) ease-in,
+      overlay var(--tx-out) allow-discrete,
+      display var(--tx-out) allow-discrete;
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  :where(dialog[open]) {
+    transition-duration: var(--tx-in);
+    transition-timing-function: var(--ciclo);
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    :where(dialog[open]) {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
+  }
+  :where(dialog)::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--tx-out) ease-in,
+      overlay var(--tx-out) allow-discrete,
+      display var(--tx-out) allow-discrete;
+  }
+  :where(dialog[open])::backdrop {
+    opacity: 1;
+    transition-duration: var(--tx-ventana-velo);
+    transition-timing-function: var(--ciclo);
+  }
+  @starting-style {
+    :where(dialog[open])::backdrop {
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog {
+    transition:
+      opacity var(--tx-pantalla-quieta) linear,
+      overlay var(--tx-pantalla-quieta) allow-discrete,
+      display var(--tx-pantalla-quieta) allow-discrete !important;
+    opacity: 0;
+  }
+  dialog[open] {
+    opacity: 1;
+  }
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+    }
+  }
+  :where(dialog)::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--tx-pantalla-quieta) linear,
+      overlay var(--tx-pantalla-quieta) allow-discrete,
+      display var(--tx-pantalla-quieta) allow-discrete !important;
+  }
+  :where(dialog[open])::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    :where(dialog[open])::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+/* ---- Menus: grow a little from their button; leave faster -------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .pop[popover] {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+    transition:
+      opacity var(--tx-menu-cierra) ease-in,
+      transform var(--tx-menu-cierra) ease-in,
+      overlay var(--tx-menu-cierra) allow-discrete,
+      display var(--tx-menu-cierra) allow-discrete;
+  }
+  .pop[popover]:popover-open {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--tx-menu-abre);
+    transition-timing-function: var(--ciclo);
+  }
+  @starting-style {
+    .pop[popover]:popover-open {
+      opacity: 0;
+      transform: translateY(4px) scale(0.97);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop[popover] {
+    opacity: 0;
+    transition:
+      opacity var(--tx-pantalla-quieta) linear,
+      overlay var(--tx-pantalla-quieta) allow-discrete,
+      display var(--tx-pantalla-quieta) allow-discrete !important;
+  }
+  .pop[popover]:popover-open {
+    opacity: 1;
+  }
+  @starting-style {
+    .pop[popover]:popover-open {
+      opacity: 0;
+    }
+  }
+}
+
+/* ---- The phone's sheet: rises from the bar, goes back down ------------- */
+/* shell.css lays the sheet out only while open (:popover-open); during the
+   exit the layout must hold, so the same box is stated for the closed state
+   too (equal values, lower weight: nothing changes while open). */
+@media (max-width: 767px) and (min-height: 541px) {
+  .hoja-tu[popover] {
+    position: fixed;
+    inset: auto 0 calc(var(--barra-movil) + env(safe-area-inset-bottom, 0px)) 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100vh - 120px);
+    margin: 0;
+    padding: 6px var(--s4) var(--s4);
+    overflow-y: auto;
+    border: 0;
+    border-top: 1px solid var(--linea-f);
+    border-top-left-radius: var(--radio-marco);
+    border-top-right-radius: var(--radio-marco);
+    background: var(--elevada);
+    color: var(--texto);
+  }
+  .hoja-tu[popover]:not(:popover-open) {
+    display: none;
+  }
+}
+@media (max-width: 767px) and (min-height: 541px) and (prefers-reduced-motion: no-preference) {
+  .hoja-tu[popover] {
+    transform: translateY(100%);
+    transition:
+      transform var(--tx-hoja-baja) ease-in,
+      opacity var(--tx-hoja-baja) ease-in,
+      overlay var(--tx-hoja-baja) allow-discrete,
+      display var(--tx-hoja-baja) allow-discrete;
+  }
+  .hoja-tu[popover]:popover-open {
+    transform: none;
+    transition-duration: var(--tx-hoja-sube);
+    transition-timing-function: var(--ciclo);
+  }
+  @starting-style {
+    .hoja-tu[popover]:popover-open {
+      transform: translateY(100%);
+    }
+  }
+  .hoja-tu[popover]::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--tx-hoja-velo) ease-in,
+      overlay var(--tx-hoja-velo) allow-discrete,
+      display var(--tx-hoja-velo) allow-discrete;
+  }
+  .hoja-tu[popover]:popover-open::backdrop {
+    opacity: 1;
+    transition-duration: var(--tx-hoja-velo);
+    transition-timing-function: var(--ciclo);
+  }
+  @starting-style {
+    .hoja-tu[popover]:popover-open::backdrop {
+      opacity: 0;
+    }
+  }
+}
+@media (max-width: 767px) and (min-height: 541px) and (prefers-reduced-motion: reduce) {
+  .hoja-tu[popover] {
+    opacity: 0;
+    transition:
+      opacity var(--tx-pantalla-quieta) linear,
+      overlay var(--tx-pantalla-quieta) allow-discrete,
+      display var(--tx-pantalla-quieta) allow-discrete !important;
+  }
+  .hoja-tu[popover]:popover-open {
+    opacity: 1;
+  }
+  @starting-style {
+    .hoja-tu[popover]:popover-open {
+      opacity: 0;
+    }
+  }
+}
+
+/* ---- Tabs: the line and the colour change in 220 ms; the panel fades --- */
+:is(
+  [role='tab'],
+  .pestanas a,
+  .ajustes-pestanas button,
+  .mundo-pestanas button,
+  .gente-seg button
+) {
+  transition:
+    color var(--tx-pestanas-raya) var(--ciclo),
+    background-color var(--tx-pestanas-raya) var(--ciclo),
+    border-color var(--tx-pestanas-raya) var(--ciclo),
+    border-bottom-color var(--tx-pestanas-raya) var(--ciclo);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [role='tabpanel']:not([hidden]) {
+    animation: tx-panel-in var(--tx-pestanas-entra) var(--ciclo) both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [role='tabpanel']:not([hidden]) {
+    animation: tx-panel-fade var(--tx-pantalla-quieta) linear both !important;
+  }
+}
+@keyframes tx-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes tx-panel-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- Folds (<details>): the footer's legal list and the language list --- */
+/* Where ::details-content is missing nothing changes. */
+@supports selector(::details-content) {
+  :is(.idioma-pliegue, .pie-pliegue) {
+    interpolate-size: allow-keywords;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.idioma-pliegue, .pie-pliegue)::details-content {
+      block-size: 0;
+      opacity: 0;
+      overflow: clip;
+      transition:
+        block-size var(--tx-pliegue-cierra) ease-in,
+        opacity var(--tx-pliegue-cierra) ease-in,
+        content-visibility var(--tx-pliegue-cierra) allow-discrete;
+    }
+    :is(.idioma-pliegue, .pie-pliegue)[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+      /* Not content-visibility: the links take the keyboard from the first moment. */
+      transition-property: block-size, opacity;
+      transition-duration: var(--tx-pliegue-abre);
+      transition-timing-function: var(--ciclo);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(.idioma-pliegue, .pie-pliegue)::details-content {
+      opacity: 0;
+      transition:
+        opacity var(--tx-pantalla-quieta) linear,
+        content-visibility var(--tx-pantalla-quieta) allow-discrete !important;
+    }
+    :is(.idioma-pliegue, .pie-pliegue)[open]::details-content {
+      opacity: 1;
+      transition: opacity var(--tx-pantalla-quieta) linear !important;
+    }
+  }
+}
+
+/* ---- The agents' menu (panel): it mounts and unmounts with its state ---- */
+/* Entry only: React removes the node on close, so the exit stays a cut (documented gap). */
+@media (prefers-reduced-motion: no-preference) {
+  .agentes-menu {
+    animation: tx-menu-in var(--tx-menu-abre) var(--ciclo) both;
+  }
+  @media (max-width: 640px) {
+    .agentes-menu {
+      animation-name: tx-hoja-in;
+      animation-duration: var(--tx-hoja-sube);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agentes-menu {
+    animation: tx-panel-fade var(--tx-pantalla-quieta) linear both !important;
+  }
+}
+@keyframes tx-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+@keyframes tx-hoja-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* ---- The order menu of a list: a menu like the others, shown by [hidden] - */
+@media (prefers-reduced-motion: no-preference) {
+  .lt-orders {
+    transition:
+      opacity var(--tx-menu-abre) var(--ciclo),
+      transform var(--tx-menu-abre) var(--ciclo),
+      display var(--tx-menu-abre) allow-discrete;
+  }
+  .lt-orders[hidden] {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+    pointer-events: none;
+    transition:
+      opacity var(--tx-menu-cierra) ease-in,
+      transform var(--tx-menu-cierra) ease-in,
+      display var(--tx-menu-cierra) allow-discrete;
+  }
+  @starting-style {
+    .lt-orders:not([hidden]) {
+      opacity: 0;
+      transform: translateY(4px) scale(0.97);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lt-orders {
+    transition:
+      opacity var(--tx-pantalla-quieta) linear,
+      display var(--tx-pantalla-quieta) allow-discrete !important;
+  }
+  .lt-orders[hidden] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  @starting-style {
+    .lt-orders:not([hidden]) {
+      opacity: 0;
+    }
+  }
+}
+
+/* ---- Search results: they fade on their first arrival only ------------ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-search-list][data-first] > * {
+    animation: tx-fade var(--tx-ventana-resultados) var(--ciclo) backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-search-list][data-first] > * {
+    animation: tx-fade var(--tx-pantalla-quieta) linear backwards !important;
+  }
+}
+@keyframes tx-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- Buttons give under the finger (`scale`, so other transforms stay) -- */
+@media (prefers-reduced-motion: no-preference) {
+  html .btn {
+    transition:
+      background var(--tx-boton-pulsa) var(--ciclo),
+      border-color var(--tx-boton-pulsa) var(--ciclo),
+      scale var(--tx-boton-pulsa) var(--ciclo);
+  }
+  html .btn:active:not(:disabled, [aria-disabled='true'], [data-espera]) {
+    scale: 0.96;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html .btn {
+    transition: opacity var(--tx-pantalla-quieta) linear !important;
+  }
+  html .btn:active:not(:disabled, [aria-disabled='true'], [data-espera]) {
+    opacity: 0.8;
+  }
+}
+
+/* ---- Every other fold: what it shows fades in; closing stays instant ---- */
+@media (prefers-reduced-motion: no-preference) {
+  :where(details:not(.idioma-pliegue, .pie-pliegue)[open]) > :where(:not(summary)) {
+    animation: tx-fade var(--tx-pliegue-abre) var(--ciclo) backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  details:not(.idioma-pliegue, .pie-pliegue)[open] > :not(summary) {
+    animation: tx-fade var(--tx-pantalla-quieta) linear backwards !important;
+  }
+}
+
+/* ---- A list arrives after its skeleton: one row after another ----------- */
+@media (prefers-reduced-motion: no-preference) {
+  [data-llega] > * {
+    animation: tx-fade var(--tx-lista-entra) var(--ciclo) backwards;
+  }
+  [data-llega] > :nth-child(2) {
+    animation-delay: var(--tx-lista-escalon);
+  }
+  [data-llega] > :nth-child(3) {
+    animation-delay: calc(var(--tx-lista-escalon) * 2);
+  }
+  [data-llega] > :nth-child(4) {
+    animation-delay: calc(var(--tx-lista-escalon) * 3);
+  }
+  [data-llega] > :nth-child(5) {
+    animation-delay: calc(var(--tx-lista-escalon) * 4);
+  }
+  [data-llega] > :nth-child(6) {
+    animation-delay: calc(var(--tx-lista-escalon) * 5);
+  }
+  [data-llega] > :nth-child(7) {
+    animation-delay: calc(var(--tx-lista-escalon) * 6);
+  }
+  [data-llega] > :nth-child(n + 8) {
+    animation-delay: calc(var(--tx-lista-escalon) * 7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-llega] > * {
+    animation: tx-fade var(--tx-pantalla-quieta) linear backwards !important;
+  }
+}
+
+/* ---- «Nothing here» -------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  :where(.vacio, [data-list-empty]) {
+    animation: tx-fade var(--tx-vacio-entra) var(--ciclo) backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vacio,
+  [data-list-empty] {
+    animation: tx-fade var(--tx-pantalla-quieta) linear backwards !important;
+  }
+}
+
+/* ---- A failure says so in its place ---------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .fallo,
+  [data-list-load]:not([data-list-load='loading'], [data-list-load='ready']) .list-load-actions {
+    animation: tx-fade var(--tx-fallo-entra) var(--ciclo) backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fallo,
+  [data-list-load]:not([data-list-load='loading'], [data-list-load='ready']) .list-load-actions {
+    animation: tx-fade var(--tx-pantalla-quieta) linear backwards !important;
+  }
+}

@@ -1,0 +1,287 @@
+---
+/**
+ * Ficha.astro — the universal third-level data sheet.
+ *
+ * Renders any entity from the eight families using the Ficha domain type.
+ * Has slots for: preview, type-specific block, relations (level 2 cards).
+ * Sub-components: FichaCrumbs, FichaHeader, FichaData, FichaFile, FichaTech.
+ *
+ * Usage:
+ *   <Ficha ficha={entity} locale="es" listUrl="/mundos">
+ *     <div slot="preview">...</div>
+ *     <div slot="type-block">...</div>
+ *   </Ficha>
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import type { Ficha as FichaType, FichaPersona } from '@numinia/domain';
+import { FICHA_UI, fillFicha } from '../../i18n/ficha';
+import {
+  familyName,
+  buildCommonRows,
+  buildOwnRows,
+  groupRelations,
+  hasEpistemic,
+  hasPragmatic,
+  hasRelations,
+  hasFile,
+} from '../../lib/ficha';
+
+import FichaCrumbs from './FichaCrumbs.astro';
+import FichaHeader from './FichaHeader.astro';
+import FichaEpistemic from './FichaEpistemic.astro';
+import FichaPragmatic from './FichaPragmatic.astro';
+import FichaData from './FichaData.astro';
+import FichaFileSection from './FichaFileSection.astro';
+import FichaRelations from './FichaRelations.astro';
+import FichaTech from './FichaTech.astro';
+
+import '../../styles/ficha.css';
+
+interface Props {
+  /** The ficha data. */
+  readonly ficha: FichaType | FichaPersona;
+  /** Current locale. */
+  readonly locale: SupportedLocale;
+  /** URL to go back to (the list view). */
+  readonly listUrl: string;
+  /** Label for the list (e.g. "Mundos", "Casas"). */
+  readonly listLabel?: string | undefined;
+  /** Whether to show the Ficha/Fichero toggle. If true and rawText is provided, enables toggle. */
+  readonly showFicheroToggle?: boolean | undefined;
+  /** Raw text content for the Fichero view. */
+  readonly rawText?: string | undefined;
+  /** Type-specific label (e.g. "Casa", "Mundo"). */
+  readonly typeLabel?: string | undefined;
+  /** Repository URL for "View in repo" action. */
+  readonly repoUrl?: string | undefined;
+  /** Data-metric prefix for analytics. */
+  readonly metricPrefix?: string | undefined;
+  /** Class name for the container. */
+  readonly class?: string | undefined;
+}
+
+const {
+  ficha,
+  locale,
+  listUrl,
+  listLabel,
+  showFicheroToggle = false,
+  rawText,
+  typeLabel,
+  repoUrl,
+  metricPrefix = 'ficha',
+  class: className,
+} = Astro.props;
+
+const ui = FICHA_UI[locale];
+const family = familyName(ficha.family, locale);
+const name = ficha.name;
+const summary = ficha.summary.trim() === name.trim() ? '' : ficha.summary;
+const hasRawView = showFicheroToggle && Boolean(rawText?.trim());
+
+// Build data rows
+const allRows = buildCommonRows(ficha, locale, {
+  identifier: ui.identifier,
+  alsoKnown: ui.alsoKnown,
+  version: ui.version,
+  updated: ui.updated,
+  licence: ui.licence,
+  holder: ui.holder,
+  permission: ui.permission,
+  permissionVerified: ui.permissionVerified,
+  permissionPending: ui.permissionPending,
+  authorship: ui.authorship,
+  owner: ui.owner,
+  digitalSource: ui.digitalSource,
+  digitalSourceHuman: ui.digitalSourceHuman,
+  digitalSourceAiAssisted: ui.digitalSourceAiAssisted,
+  digitalSourceAiGenerated: ui.digitalSourceAiGenerated,
+});
+// A local inventory record need not declare rights or a production method.
+const commonRows = ficha.licence.spdx === 'NOASSERTION'
+  ? allRows.filter((row) => !['licence', 'permission', 'holder', 'digitalSource', 'digitalSourceType'].includes(row.key))
+  : allRows;
+const ownRows = buildOwnRows(ficha.ownRows, locale);
+
+// Group relations by verb
+const relationGroups = groupRelations(ficha.relations, locale);
+
+// Flags
+const showEpistemic = hasEpistemic(ficha);
+const showPragmatic = hasPragmatic(ficha);
+const showRelations = hasRelations(ficha);
+const showFile = hasFile(ficha);
+
+// Tech section: properties JSON
+const techProperties = JSON.stringify(ficha, (key, value: unknown) =>
+  ficha.licence.spdx === 'NOASSERTION' && (key === 'licence' || key === 'digitalSourceType') ? undefined : value, 2);
+---
+
+<article
+  class:list={['ficha', className]}
+  data-family={ficha.family}
+  data-entity-id={ficha.id}
+  data-metric={`${metricPrefix}-view`}
+>
+  <FichaCrumbs
+    listUrl={listUrl}
+    listLabel={listLabel ?? ui.list}
+    backLabel={ui.back}
+    escHint={ui.escHint}
+    showFicheroToggle={hasRawView}
+    fichaTabLabel={ui.fichaTab}
+    ficheroTabLabel={ui.ficheroTab}
+    metricPrefix={metricPrefix}
+  />
+
+  <div class="ficha-content" data-tab="ficha">
+    <FichaHeader
+      name={name}
+      summary={summary}
+      familyLabel={family}
+      typeLabel={typeLabel}
+      status={ficha.status}
+      repoUrl={repoUrl}
+      viewInRepoLabel={ui.viewInRepo}
+      copyLinkLabel={ui.copyLink}
+      linkCopiedLabel={ui.linkCopied}
+      proposeChangeLabel={ui.proposeChange}
+      metricPrefix={metricPrefix}
+    >
+      <slot name="preview" slot="preview">
+        <span class="ficha-document" aria-hidden="true"></span>
+      </slot>
+    </FichaHeader>
+
+    <div class="ficha-main">
+      <div class="ficha-details">
+        {showEpistemic && (
+          <FichaEpistemic
+            epistemic={ficha.epistemic}
+            title={ui.epistemicTitle}
+            hint={ui.epistemicHint}
+            emptyLabel={ui.noEpistemic}
+          />
+        )}
+
+        {showPragmatic && (
+          <FichaPragmatic
+            pragmatic={ficha.pragmatic}
+            audience={ficha.audience}
+            title={ui.pragmaticTitle}
+            hint={ui.pragmaticHint}
+            audienceLabel={ui.audienceLabel}
+            emptyLabel={ui.noPragmatic}
+          />
+        )}
+
+        <slot name="type-block" />
+      </div>
+
+      <FichaData
+        commonRows={commonRows}
+        ownRows={ownRows}
+        title={ui.dataTitle}
+        commonLabel={ui.dataCommon}
+        ownLabel={fillFicha(ui.dataOwn, { type: typeLabel ?? family })}
+      />
+
+      {showFile && ficha.file && (
+        <FichaFileSection
+          file={ficha.file}
+          title={ui.fileTitle}
+          versionLabel={ui.versionPinned}
+          fingerprintLabel={ui.fingerprint}
+          note={ui.fileNote}
+        />
+      )}
+
+      {showRelations && (
+        <FichaRelations
+          custom={Astro.slots.has('relations')}
+          relationGroups={relationGroups}
+          title={ui.relationsTitle}
+          hint={ui.relationsHint}
+          emptyLabel={ui.noRelations}
+        >
+          {Astro.slots.has('relations') && <slot name="relations" />}
+        </FichaRelations>
+      )}
+
+      <FichaTech
+        propertiesJson={techProperties}
+        sections={['forms', 'code', 'history', 'ai'].filter((id) => Astro.slots.has(`tech-${id}`))}
+        title={ui.techTitle}
+        hint={ui.techHint}
+        collapsedLabel={ui.collapsed}
+        expandedLabel={ui.expanded}
+        tabPropertiesLabel={ui.techTabProperties}
+        tabFormsLabel={ui.techTabForms}
+        tabCodeLabel={ui.techTabCode}
+        tabHistoryLabel={ui.techTabHistory}
+        tabAiLabel={ui.techTabAi}
+        copyLabel={ui.copy}
+        openCodeLabel={ui.openCode}
+        metricPrefix={metricPrefix}
+      >
+        <slot name="tech-forms" slot="forms" />
+        <slot name="tech-code" slot="code" />
+        <slot name="tech-history" slot="history" />
+        <slot name="tech-ai" slot="ai" />
+      </FichaTech>
+    </div>
+  </div>
+
+  {hasRawView && (
+    <div class="ficha-fichero ficha-hidden" data-tab="fichero">
+      <pre>{rawText}</pre>
+    </div>
+  )}
+</article>
+
+<script>
+  // Keep the original action nodes and their live session portals intact.
+  for (const actions of document.querySelectorAll('.ficha [data-world-actions]')) {
+    actions.closest('.ficha')?.querySelector('.ficha-actions')?.prepend(actions);
+  }
+
+  // Esc key handler: go back to list
+  document.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) {
+      const ficha = Array.from(document.querySelectorAll<HTMLElement>('.ficha')).find(
+        (el) => el.getClientRects().length && !el.closest('[hidden], [inert], [data-cat-ficha]'),
+      );
+      const backLink = ficha?.querySelector<HTMLAnchorElement>('.ficha-crumbs a[href]');
+      if (backLink) {
+        e.preventDefault();
+        backLink.click();
+      }
+    }
+  });
+
+  // Tab toggle handler
+  const fichaTabButtons = document.querySelectorAll<HTMLButtonElement>('.ficha-tabs button');
+  fichaTabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      if (!tab) return;
+
+      // Update buttons
+      btn.closest('.ficha-tabs')?.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      btn.setAttribute('aria-pressed', 'true');
+
+      // Update content visibility
+      const ficha = btn.closest('.ficha');
+      const fichaContent = ficha?.querySelector('.ficha-content');
+      const ficheroContent = ficha?.querySelector('.ficha-fichero');
+      
+      if (tab === 'ficha') {
+        fichaContent?.classList.remove('ficha-hidden');
+        ficheroContent?.classList.add('ficha-hidden');
+      } else {
+        fichaContent?.classList.add('ficha-hidden');
+        ficheroContent?.classList.remove('ficha-hidden');
+      }
+    });
+  });
+</script>

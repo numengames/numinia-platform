@@ -15,7 +15,12 @@ export default defineConfig({
    * by nature, and duplicating them would only produce noise.
    */
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium',
+      // Needs the back/forward cache on: it runs with playwright.transiciones.config.ts.
+      testIgnore: /transiciones-pantalla\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'] },
+    },
     {
       name: 'firefox',
       testMatch: /cross-browser\.spec\.ts/,

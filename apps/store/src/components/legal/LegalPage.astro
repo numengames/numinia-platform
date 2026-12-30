@@ -36,7 +36,7 @@ const data = [
 ].filter((line): line is string => Boolean(line));
 ---
 
-<BaseLayout locale={locale} title={`${entry.title} — Numinia`} description={description}>
+<BaseLayout locale={locale} title={`${entry.title} — Numinia`} description={description} listen={false}>
   <div class="legal-page" data-legal-doc={doc} data-legal-version={entry.version}>
     <Lectura locale={locale} title={p[doc]} data={data} back={localeHref(locale, '/legal/')} textLocale={language}>
       <Fragment slot="aviso">

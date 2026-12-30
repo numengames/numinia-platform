@@ -17,6 +17,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { takeAnAddress } from './support/own-address';
+import { settled } from './support/settled';
 
 const ME = '0x42e6000000000000000000000000000000ca26';
 const LUCIA = `0x${'a1'.repeat(20)}`;
@@ -1483,9 +1484,11 @@ for (const scheme of ['light', 'dark'] as const) {
       await open(page);
       await expect(list(page)).toBeVisible();
       await shot(page, `40-list-${scheme}`);
+      await settled(page);
       let results = await new AxeBuilder({ page }).include('[data-org-panel]').analyze();
       expect(results.violations).toEqual([]);
       await menuAction(row(page, 'luna'), 'remove');
+      await settled(page);
       results = await new AxeBuilder({ page }).include('[data-org-panel]').analyze();
       expect(results.violations).toEqual([]);
       await row(page, 'luna').getByRole('button', { name: 'No, dejarla' }).click();
@@ -1496,6 +1499,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await dialog.getByRole('radio', { name: /también construir/i }).check();
       await dialog.getByRole('button', { name: 'Siguiente' }).click();
       await shot(page, `41-invite-roles-error-${scheme}`);
+      await settled(page);
       results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
     });
@@ -1629,6 +1633,7 @@ test.describe('Agentes — the token way', () => {
     await openInvite(page);
     const dialog = page.getByRole('dialog', { name: 'Invitar a una IA' });
     await shot(page, '05-choice-step-phone');
+    await settled(page);
     let results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
     await dialog.getByLabel('¿Cómo se llama?').fill('Ariadna');
@@ -1636,6 +1641,7 @@ test.describe('Agentes — the token way', () => {
     const once = page.getByRole('dialog', { name: 'Copia tu token ahora, no lo volverás a ver' });
     await expect(once).toBeVisible();
     await shot(page, '06-show-once-phone');
+    await settled(page);
     results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
     expect(
@@ -1656,12 +1662,14 @@ test.describe('Agentes — the token way', () => {
       await stage(page, { agents: [tokenRow()] });
       await open(page);
       await menuAction(row(page, 'ariadna'), 'renew');
+      await settled(page);
       let results = await new AxeBuilder({ page }).include('[data-org-panel]').analyze();
       expect(results.violations).toEqual([]);
       await row(page, 'ariadna').getByRole('button', { name: 'Sí, renovar' }).click();
       const once = page.getByRole('dialog', { name: 'Copia tu token ahora, no lo volverás a ver' });
       await expect(once).toBeVisible();
       await shot(page, `08-show-once-${scheme}`);
+      await settled(page);
       results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
       await once.getByRole('button', { name: 'Ya lo he copiado' }).click();

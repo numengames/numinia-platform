@@ -1,7 +1,7 @@
 /**
  * How many people and AIs are inside each home, asked of its public
  * `/status` (lib/worlds.ts `readProbe`: the count is kept, names dropped).
- * What /api/live answers with. Each home's answer is reused for
+ * What /api/live and /api/live-doors share. Each home's answer is reused for
  * 30 s per instance, so readers never become requests to the worlds. Under
  * DATA_SOURCE=fixture no world is asked.
  */

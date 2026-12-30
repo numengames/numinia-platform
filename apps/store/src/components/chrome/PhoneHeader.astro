@@ -15,9 +15,11 @@ interface Props {
   locale: SupportedLocale;
   /** Current path without the locale prefix (from BaseLayout). */
   basePath: string;
+  /** The place's name, the head of a phone's page. */
+  label: string;
 }
 
-const { locale, basePath } = Astro.props;
+const { locale, basePath, label } = Astro.props;
 const ui = APP_SHELL_UI[locale];
 const bazaar = BAZAAR_ITEM;
 ---
@@ -27,10 +29,8 @@ const bazaar = BAZAAR_ITEM;
     <svg class="marca-khepri" fill="currentColor" aria-hidden="true">
       <use href={`#${symbolId('khepri')}`} />
     </svg>
-    <svg class="marca-palabra" fill="currentColor" aria-hidden="true">
-      <use href={`#${symbolId('wordmark')}`} />
-    </svg>
   </a>
+  <strong class="marca-sitio" data-menu-name>{label}</strong>
   <span class="borde-acc">
     {
       BAZAAR_VISIBLE && (

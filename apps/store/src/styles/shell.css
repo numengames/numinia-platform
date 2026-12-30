@@ -13,6 +13,7 @@
  * and take the link colour on hover. On elevated surfaces and inside cards
  * tier-3 text becomes tier-2 (WCAG 1.4.3; the contrast block below).
  */
+@import './tx-controles.css';
 
 :root {
   --rail: 256px;
@@ -103,12 +104,13 @@ html[data-rail-city='collapsed'] {
 /* Your notices: the bell beside your name, with its dot (2026-12-02). */
 .menu-cab:has(.menu-campana) {
   position: relative;
-  padding-right: 52px;
+  padding-right: 100px;
 }
+/* Beside the fold button, which keeps the corner. */
 .menu-campana {
   position: absolute;
-  top: 0;
-  right: 4px;
+  top: 4px;
+  right: 52px;
   display: grid;
   place-items: center;
   width: 44px;
@@ -168,6 +170,155 @@ html[data-rail-city='collapsed'] {
 }
 .menu-sitio .pie-rueda {
   color: var(--texto);
+}
+/* The menu's own fold: an arrow at the head folds it to its icons. */
+.menu-cab {
+  position: relative;
+  padding-right: 48px;
+}
+.menu-plegar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+html[data-rail-city='collapsed'] .app {
+  grid-template-columns: 64px var(--rail-plegada) minmax(0, 1fr);
+}
+html[data-rail-city='collapsed'] .menu-sitio {
+  align-items: center;
+  padding-inline: var(--s2);
+}
+html[data-rail-city='collapsed'] .menu-sitio .menu-cab {
+  align-items: center;
+  min-height: 48px;
+  padding: 0;
+}
+html[data-rail-city='collapsed'] .menu-sitio .menu-plegar {
+  position: static;
+}
+html[data-rail-city='collapsed'] .menu-sitio .menu-campana {
+  position: relative;
+  inset: auto;
+}
+html[data-rail-city='collapsed']
+  .menu-sitio
+  :is(
+    .menu-palabra,
+    .menu-nombre,
+    .menu-cab .rail-eti,
+    .menu-grupo > .rail-eti,
+    kbd,
+    .pie-pliegue,
+    .pie-firma
+  ) {
+  display: none;
+}
+html[data-rail-city='collapsed'] .menu-sitio .rail-t {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+html[data-rail-city='collapsed'] .menu-sitio .rail-caja {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+}
+html[data-rail-city='collapsed'] .menu-sitio .rail-item {
+  justify-content: center;
+  width: 52px;
+  padding: 0;
+}
+html[data-rail-city='collapsed'] .menu-sitio .pie-link {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+html[data-rail-city='collapsed'] .menu-sitio .menu-grupo + .menu-grupo {
+  margin-top: var(--s2);
+  padding-top: var(--s2);
+}
+html[data-rail-city='collapsed'] .menu-sitio .pie-app {
+  padding-inline: 0;
+}
+html[data-rail-city='collapsed'] .menu-sitio .pie-cierre {
+  justify-content: center;
+  margin-top: 0;
+  border-top: 0;
+}
+html[data-rail-city='collapsed'] .menu-sitio .epitafio {
+  margin-left: 0;
+}
+html[data-rail-city='collapsed'] .menu-sitio .bocadillo {
+  right: auto;
+  left: 0;
+}
+html[data-rail-city='collapsed'] .menu-sitio .idioma-pliegue {
+  justify-content: center;
+}
+html[data-rail-city='collapsed'] .menu-sitio .idioma-pliegue .cod {
+  display: none;
+}
+/* The epitaph's text beside the rail's skull: read by screen readers (aria-describedby), never drawn. */
+.epitafio-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Folded foot (Settings · Help · Language · skull): one box, 44 × 44, one icon size, one colour, one
+   axis, and the strip's own step (8 px between boxes: the same as its «+» and its avatar), the last two
+   level with them. The language list is a side panel (LanguageFold) and the skull speaks through the
+   common tooltip (data-rail-tip), so nothing here moves or draws a second bubble. */
+html[data-rail-city='collapsed'] :is(.menu-sitio, .rail-ciudad) .rail-pie {
+  gap: var(--s2);
+  padding-inline: 0;
+  align-items: center;
+}
+html[data-rail-city='collapsed'] :is(.menu-sitio, .rail-ciudad) .rail-pie .pie-link {
+  min-height: 44px;
+  height: 44px;
+  color: var(--texto-2);
+  font-weight: 500;
+}
+html[data-rail-city='collapsed']
+  :is(.menu-sitio, .rail-ciudad)
+  .rail-pie
+  .pie-link:is(:hover, :focus-visible) {
+  color: var(--enlace);
+}
+html[data-rail-city='collapsed'] .menu-sitio .rail-pie .idioma-pliegue {
+  width: 44px;
+}
+html[data-rail-city='collapsed'] .menu-sitio .rail-pie .idioma-pliegue > summary {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+html[data-rail-city='collapsed'] :is(.menu-sitio, .rail-ciudad) .rail-pie .pie-app {
+  gap: 0;
+  padding: 0;
+}
+html[data-rail-city='collapsed'] :is(.menu-sitio, .rail-ciudad) .rail-pie .pie-cierre {
+  gap: 0;
+  padding: 0;
+}
+html[data-rail-city='collapsed'] :is(.menu-sitio, .rail-ciudad) .rail-pie .calavera {
+  width: 44px;
+  height: 44px;
+  color: var(--texto-2);
+}
+html[data-rail-city='collapsed']
+  :is(.menu-sitio, .rail-ciudad)
+  .rail-pie
+  .calavera:is(:hover, :focus-visible, [aria-expanded='true']) {
+  color: var(--enlace);
 }
 /* Everything lives on the left: the band at the page's top right is gone. */
 .app .app-centro > .cabeza-tu {
@@ -270,9 +421,9 @@ html[data-rail-city='collapsed'] {
   letter-spacing: 0.02em;
   text-decoration: none;
   transition:
-    color 120ms var(--ciclo),
-    border-color 120ms var(--ciclo),
-    border-radius 120ms var(--ciclo);
+    color var(--tx-micro-color, 120ms) var(--ciclo),
+    border-color var(--tx-micro-color, 120ms) var(--ciclo),
+    border-radius var(--tx-micro-color, 120ms) var(--ciclo);
 }
 .tira-sitio[hidden],
 .tira-sep[hidden] {
@@ -410,7 +561,7 @@ html[data-rail-city='collapsed'] {
   min-height: 44px;
   color: var(--texto);
   text-decoration: none;
-  transition: color 120ms var(--ciclo);
+  transition: color var(--tx-micro-color, 120ms) var(--ciclo);
 }
 .rail-marca:hover,
 .rail-marca:focus-visible {
@@ -440,7 +591,7 @@ html[data-rail-city='collapsed'] {
   background: none;
   color: var(--texto-2);
   cursor: pointer;
-  transition: color 120ms var(--ciclo);
+  transition: color var(--tx-micro-color, 120ms) var(--ciclo);
 }
 .rail-plegar:hover,
 .rail-plegar:focus-visible,
@@ -450,7 +601,7 @@ html[data-rail-city='collapsed'] {
   color: var(--enlace);
 }
 /* The fold's icon points where the rail goes. */
-html[data-rail-city='collapsed'] .rail-ciudad .rail-plegar .icono {
+html[data-rail-city='collapsed'] :is(.rail-ciudad, .menu-sitio) .rail-plegar .icono {
   transform: scaleX(-1);
 }
 
@@ -472,8 +623,8 @@ html[data-rail-city='collapsed'] .rail-ciudad .rail-plegar .icono {
   text-decoration: none;
   cursor: pointer;
   transition:
-    color 120ms var(--ciclo),
-    border-color 120ms var(--ciclo);
+    color var(--tx-micro-color, 120ms) var(--ciclo),
+    border-color var(--tx-micro-color, 120ms) var(--ciclo);
 }
 .rail-caja:hover,
 .rail-caja:focus-visible {
@@ -521,7 +672,7 @@ html[data-rail-city='collapsed'] .rail-ciudad .rail-plegar .icono {
   color: var(--texto-2);
   font: 500 1rem var(--sans);
   text-decoration: none;
-  transition: color 120ms var(--ciclo);
+  transition: color var(--tx-micro-color, 120ms) var(--ciclo);
 }
 .rail-item:hover,
 .rail-item:focus-visible {
@@ -646,7 +797,7 @@ html[data-rail-city='collapsed'] .rail-ciudad .rail-plegar .icono {
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: color 120ms var(--ciclo);
+  transition: color var(--tx-micro-color, 120ms) var(--ciclo);
 }
 .vivo-txt span {
   max-width: 100%;
@@ -701,7 +852,7 @@ html[data-rail-city='collapsed'] .rail-ciudad .rail-plegar .icono {
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: color 120ms var(--ciclo);
+  transition: color var(--tx-micro-color, 120ms) var(--ciclo);
 }
 .yo-txt b.mono {
   font: 500 0.88rem var(--mono);
@@ -786,8 +937,8 @@ html[data-rail-city='collapsed'] .rail-ciudad .rail-plegar .icono {
   font: 500 0.95rem var(--sans);
   text-decoration: none;
   transition:
-    color 120ms var(--ciclo),
-    background-color 120ms var(--ciclo);
+    color var(--tx-micro-color, 120ms) var(--ciclo),
+    background-color var(--tx-micro-color, 120ms) var(--ciclo);
 }
 .tu-entrar:hover,
 .tu-entrar:focus-visible {
@@ -810,7 +961,7 @@ html[data-rail-city='collapsed'] .rail-ciudad .rail-plegar .icono {
   background: none;
   color: var(--texto-2);
   cursor: pointer;
-  transition: color 120ms var(--ciclo);
+  transition: color var(--tx-micro-color, 120ms) var(--ciclo);
 }
 .tu-icono[hidden] {
   display: none;
@@ -840,7 +991,7 @@ html[data-rail-city='collapsed'] .rail-ciudad .rail-plegar .icono {
   background: none;
   color: var(--texto-2);
   cursor: pointer;
-  transition: color 120ms var(--ciclo);
+  transition: color var(--tx-micro-color, 120ms) var(--ciclo);
 }
 .cabeza-tu .yo[hidden] {
   display: none;
@@ -907,7 +1058,7 @@ html[data-rail-city='collapsed'] .rail-ciudad .rail-plegar .icono {
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: color 120ms var(--ciclo);
+  transition: color var(--tx-micro-color, 120ms) var(--ciclo);
 }
 .pie-link[hidden] {
   display: none;
@@ -1302,7 +1453,7 @@ html[data-js='on'] .pop-fijo:not([data-placed]) {
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: translateY(-2px) rotate(45deg);
-  transition: transform 120ms var(--ciclo);
+  transition: transform var(--tx-micro-color, 120ms) var(--ciclo);
 }
 .pie-pliegue[open] > summary::after {
   transform: translateY(1px) rotate(-135deg);
@@ -1451,8 +1602,8 @@ html[data-js='on'] .bocadillo:not([data-placed]) {
 @media (prefers-reduced-motion: no-preference) {
   .bocadillo {
     transition:
-      opacity 120ms var(--ciclo),
-      visibility 120ms var(--ciclo);
+      opacity var(--tx-micro-color, 120ms) var(--ciclo),
+      visibility var(--tx-micro-color, 120ms) var(--ciclo);
   }
 }
 
@@ -1486,8 +1637,11 @@ html[data-js='on'] .bocadillo:not([data-placed]) {
 @media (max-width: 767px) and (min-height: 541px) {
   html {
     scroll-padding-top: 56px;
+    scroll-padding-bottom: calc(var(--barra-movil) + env(safe-area-inset-bottom, 0px) + var(--s2));
   }
-  .app {
+  /* Match the folded desktop grid's specificity: neither rail has a track here. */
+  .app,
+  html[data-rail-city='collapsed'] .app {
     grid-template-columns: minmax(0, 1fr);
     /* The bottom bar never covers the end of the page. */
     padding-bottom: calc(var(--barra-movil) + env(safe-area-inset-bottom, 0px));
@@ -1917,4 +2071,101 @@ html[data-js='on'] .bocadillo:not([data-placed]) {
   .tira .tira-tu {
     margin-top: 0;
   }
+}
+
+/* ---- The page's foot: what no other door carries ----------------------- */
+/* Complete wherever the rails hide their own (a phone, upright or on its side). */
+.pie-movil {
+  margin-top: auto;
+  padding: var(--s4);
+  border-top: 1px solid var(--linea);
+  font-size: 0.8rem;
+}
+.pie-atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s4);
+}
+.pie-atajos a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--texto-2);
+}
+.marca-sitio {
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--s2);
+  overflow: hidden;
+  color: var(--texto);
+  font: 650 1rem var(--sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- The version at the menu's foot --- */
+.ver-boton {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--texto-2);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ver-boton:hover,
+.ver-boton:focus-visible,
+.ver-boton[aria-expanded='true'] {
+  color: var(--enlace);
+}
+.ver-panel {
+  margin: var(--s2) 0;
+  padding: var(--s3) 0 var(--s2);
+  border-top: 1px solid var(--linea-f);
+}
+.ver-panel[hidden],
+.ver-panel [hidden] {
+  display: none;
+}
+.ver-panel dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.ver-panel dl > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 8px;
+}
+.ver-panel dt {
+  font: 500 0.8rem var(--sans);
+  color: var(--texto);
+}
+.ver-panel dd {
+  margin: 0;
+  font: 400 0.74rem var(--mono);
+  color: var(--texto-2);
+}
+.ver-panel dl p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: 400 0.74rem/1.4 var(--sans);
+  color: var(--texto-2);
+}
+.ver-panel .ver-registro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--enlace);
+  font: 500 0.8rem var(--sans);
+  cursor: pointer;
+}
+html[data-rail-city='collapsed'] .ver-panel {
+  display: none;
 }

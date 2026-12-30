@@ -25,6 +25,7 @@ import { createSessionToken } from '@numinia/auth';
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { takeAnAddress } from './support/own-address';
 import { LEGAL_CORPUS_VERSION } from '../src/lib/legal';
+import { settled } from './support/settled';
 
 const ORACLE = `0x${'ab'.repeat(20)}`;
 const CITIZEN = `0x${'cd'.repeat(20)}`;
@@ -288,6 +289,7 @@ test('Miembros and Roles are accessible as the house, on a phone too', async ({
       ).toBeVisible();
       const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(scroll, `${path} at ${width}`).toBeLessThanOrEqual(width);
+      await settled(page);
       const results = await new AxeBuilder({ page }).exclude('.binaria').analyze();
       expect(results.violations, `${path} at ${width}`).toEqual([]);
     }

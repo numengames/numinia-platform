@@ -456,6 +456,9 @@ html:not([data-session='in']) .pz-marco[data-last-in] > .lista-cabecera > :last-
   max-width: none;
   padding-inline: 4%;
 }
+.pz-camino .camino-visto {
+  stroke: var(--camino-fondo);
+}
 .pz-camino svg {
   display: block;
   width: 100%;

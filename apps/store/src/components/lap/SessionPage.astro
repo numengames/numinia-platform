@@ -47,6 +47,7 @@ const rankNames = Object.fromEntries(RANK_DEFINITIONS.map((rank) => [rank.id, ra
   locale={locale}
   title={`${copy.title} — Numinia`}
   description={SETTINGS_UI[locale].sessionIntro}
+  listen={false}
 >
   {/* The veil and the panel. The × is an ordinary link home until the
       page's script points it back to `?vuelta=` (lib/island-session.ts).

@@ -1,0 +1,98 @@
+---
+/**
+ * FichaRelations.astro — relations section with grouped cards by verb.
+ */
+import type { FichaRelationVerb, FichaRelatedItem } from '@numinia/domain';
+
+interface RelationGroup {
+  readonly verb: FichaRelationVerb;
+  readonly verbLabel: string;
+  readonly items: readonly FichaRelatedItem[];
+}
+
+interface Props {
+  readonly custom?: boolean;
+  /** Relation groups. */
+  readonly relationGroups: readonly RelationGroup[];
+  /** Section title. */
+  readonly title: string;
+  /** Section hint. */
+  readonly hint: string;
+  /** Label when empty. */
+  readonly emptyLabel: string;
+}
+
+const { relationGroups, title, hint, emptyLabel } = Astro.props;
+
+const hasRelations = relationGroups.length > 0;
+---
+
+<section class="ficha-section ficha-relations-section" aria-labelledby={Astro.props.custom ? undefined : 'ficha-relations-title'}>
+  {!Astro.props.custom && <h2 id="ficha-relations-title" class="ficha-section-title">
+    {title}
+    <span class="ficha-section-hint">{hint}</span>
+  </h2>}
+
+  {Astro.props.custom ? <slot /> : hasRelations ? (
+    <div class="ficha-relations">
+      {relationGroups.map((group) => (
+        <div class="ficha-relation-group">
+          <h3 class="ficha-relation-verb">{group.verbLabel}</h3>
+          <div class="ficha-relation-cards">
+            {group.items.map((item) => {
+              // A record with no page of its own is named, not linked.
+              const Tag = item.href === undefined ? 'div' : 'a';
+              return (
+                <Tag
+                  href={item.href}
+                  {...(item.href?.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  class="ficha-relation-card"
+                  data-metric={item.href === undefined ? undefined : 'ficha-relation-click'}
+                  data-verb={group.verb}
+                  data-target-id={item.id}
+                >
+                  <span class="ficha-relation-type">{item.type}</span>
+                  <span class="ficha-relation-name">{item.name}</span>
+                </Tag>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  ) : (
+    <p class="ficha-empty">{emptyLabel}</p>
+  )}
+</section>
+
+<style>
+  .ficha-relation-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.75rem;
+    border: 1px solid var(--linea-f);
+    border-radius: 0.5rem;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .ficha-relation-card:hover {
+    border-color: var(--turquesa);
+    background: var(--superficie);
+  }
+
+  .ficha-relation-type {
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--texto-2);
+  }
+
+  .ficha-relation-name {
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+</style>

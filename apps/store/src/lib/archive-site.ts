@@ -23,6 +23,7 @@
  */
 import { MAIN_ID, scopedName } from './archive-names';
 import { CODEX_HOME, isManual, routeOf, slugOf } from './archive-reader';
+import { styleToData } from './style-data';
 
 /** The forge the archive's files live in, when the environment says nothing. */
 export const FORGE_DEFAULT = 'http://127.0.0.1:3300';
@@ -218,8 +219,10 @@ const TAG = /<[a-zA-Z][\w:-]*(?:"[^"]*"|'[^']*'|[^'">])*>/g;
 const ATTR = new RegExp(`(\\s)(${URL_ATTRS})=("([^"]*)"|'([^']*)')`, 'g');
 const BLOCKS = /(<script\b[\s\S]*?<\/script\b[^>]*>|<style\b[\s\S]*?<\/style\b[^>]*>)/gi;
 
-function rewriteTag(site: ArchiveSite, tag: string): string {
+function rewriteTag(site: ArchiveSite, rawTag: string): string {
   let leaves = false;
+  // The policy refuses a style attribute: its declarations travel as data-style.
+  const tag = styleToData(rawTag);
   const out = tag.replace(ATTR, (_all, space: string, name: string, quoted: string) => {
     const value = quoted.slice(1, -1);
     const link = linkOf(site, value);

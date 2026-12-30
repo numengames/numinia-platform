@@ -1,0 +1,37 @@
+---
+/**
+ * The skeleton of a list or a sheet for a page (lib/esqueleto.ts,
+ * esqueleto.css): the hole is in the HTML from the first byte, invisible for
+ * 300 ms and then a grey shape of the exact measure of what comes. With a
+ * `label` it is a status (words for a screen reader at once, shown after 3 s);
+ * without one it is decoration only: a reserve for what a script reveals once
+ * the session is known. The page hides it with its own rule when the real thing
+ * is in place.
+ */
+import { esqueletoMarkup, type Opciones } from '../../lib/esqueleto';
+import './esqueleto.css';
+import '../../styles/card.css';
+
+interface Props extends Opciones {
+  label?: string | undefined;
+  class?: string | undefined;
+}
+const { label, class: extra, ...shape } = Astro.props;
+const html = esqueletoMarkup(shape);
+---
+
+{
+  label !== undefined ? (
+    <div class:list={['esq', `esq-${shape.forma}`, extra]} role="status" aria-busy="true" data-esqueleto={shape.forma}>
+      <span class="esq-sr">{label}</span>
+      <div class="esq-forma" aria-hidden="true" set:html={html} />
+      <span class="esq-nota" aria-hidden="true">
+        {label}
+      </span>
+    </div>
+  ) : (
+    <div class:list={['esq', `esq-${shape.forma}`, extra]} aria-hidden="true" data-esqueleto={shape.forma}>
+      <div class="esq-forma" set:html={html} />
+    </div>
+  )
+}
