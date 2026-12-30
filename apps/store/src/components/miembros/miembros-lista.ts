@@ -6,6 +6,7 @@ import type { SupportedLocale } from '@numinia/domain';
 import { AGENTS_UI } from '../../i18n/agentes';
 import type { MiembrosWords } from '../../i18n/miembros';
 import { AGENTES_UI } from '../../i18n/panel-agentes';
+import { jsonOf } from '../../lib/json-body';
 import { readAgents } from '../../lib/panel-agentes';
 import { monthOf } from '../../lib/panel-people';
 import { memberKey } from '../communities/member-path';
@@ -33,8 +34,8 @@ export async function paintAgents(
   const response = await fetch(`/api/saldo/agents?cuenta=${encodeURIComponent(org)}`, {
     headers: { accept: 'application/json' },
   }).catch(() => null);
-  if (!response?.ok) return;
-  const view = readAgents(await response.json().catch(() => null));
+  if (response === null) return;
+  const view = readAgents(await jsonOf(response).catch(() => null));
   const base = document.querySelector<HTMLElement>('[data-miembros]')?.dataset['cover'];
   if (view === null || base === undefined) return;
   const role = AGENTS_UI[locale].agent;

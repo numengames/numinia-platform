@@ -10,6 +10,7 @@
 import { hasCosts, readStatement, warnsLowBalance } from '../../lib/accounts';
 import { loadFace } from '../../lib/community-face-client';
 import { INVITATION_API } from '../../lib/invitation-client';
+import { jsonOf } from '../../lib/json-body';
 import { runwayOf } from '../../lib/saldo-view';
 import { addItems, refreshList } from '../piezas/lista-cliente';
 import { clonarCarta } from './community-carta-client';
@@ -39,7 +40,7 @@ interface LiveRow {
 async function get(url: string): Promise<unknown> {
   try {
     const response = await fetch(url, { headers: { accept: 'application/json' } });
-    return response.ok ? await response.json() : null;
+    return await jsonOf(response);
   } catch {
     return null;
   }

@@ -17,6 +17,7 @@ import {
   type BelongCard,
   type BelongFact,
 } from '../lib/belong';
+import { jsonOf } from '../lib/json-body';
 import { readSaldoOnce, saldoBody } from '../lib/saldo-once';
 import { clonarCarta, pintarCarta } from '../components/communities/community-carta-client';
 import { carryOver } from '../components/communities/follow-client';
@@ -40,7 +41,7 @@ async function bodyOf(path: string, init?: RequestInit): Promise<unknown> {
       ...init,
       headers: { accept: 'application/json', ...(init?.headers ?? {}) },
     });
-    return response.ok ? ((await response.json()) as unknown) : null;
+    return await jsonOf(response);
   } catch {
     return null;
   }

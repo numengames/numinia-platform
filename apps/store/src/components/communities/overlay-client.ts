@@ -19,6 +19,7 @@
  */
 
 import { monogram } from '../../lib/communities';
+import { jsonOf } from '../../lib/json-body';
 import { renameMenu } from './menu-name';
 import { paintLogo } from './sphere-logo';
 import { clonarCarta, esCarta, pintarCarta } from './community-carta-client';
@@ -191,8 +192,8 @@ async function run(): Promise<void> {
   let json: unknown;
   try {
     const response = await fetch(CARDS_API, { headers: { accept: 'application/json' } });
-    if (!response.ok) return;
-    json = await response.json();
+    json = await jsonOf(response);
+    if (json === null) return;
   } catch {
     return; // The page stays as it was built.
   }

@@ -167,6 +167,7 @@ const words = { ...t, one: ui.peopleOne, many: ui.peopleMany };
   import type { MiembrosWords } from '../../i18n/miembros';
   import { isHouseSession } from '../../lib/census-list';
   import { pageSessionClient } from '../../lib/island-session';
+  import { jsonOf } from '../../lib/json-body';
   import type { Person } from '../../lib/people';
   import type { ListToolbarElement } from '../../scripts/list-toolbar';
   import { LIST_ID, paintPeople } from './miembros-lista';
@@ -246,10 +247,10 @@ const words = { ...t, one: ui.peopleOne, many: ui.peopleMany };
     };
     const load = async (): Promise<void> => {
       const response = await fetch(`/api/people?comunidad=${encodeURIComponent(community)}`, { headers: { accept: 'application/json' } });
+      const body = (await jsonOf(response)) as Answer | null;
       // No organization of its own yet: nobody to count.
       if (response.status === 404) return;
-      if (!response.ok) throw new Error('people');
-      const body = (await response.json()) as Answer;
+      if (body === null) throw new Error('people');
       if (!Number.isSafeInteger(body.members) || body.members < 0) throw new Error('people');
       say(body.members);
       if (body.view === 'list') {

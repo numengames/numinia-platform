@@ -11,6 +11,7 @@ import type { MiembrosWords } from '../../i18n/miembros';
 import type { PeopleMessages } from '../../i18n/panel-people';
 import type { SaldoMessages } from '../../i18n/saldo';
 import { fill, shortWallet, type DeskMemberDetail, type DeskRoles } from '../../lib/accounts';
+import { jsonOf } from '../../lib/json-body';
 import {
   copyWords,
   monthOf,
@@ -252,7 +253,7 @@ function Sheet({
     void fetch(`/api/saldo/ranks?cuenta=${encodeURIComponent(org)}`, {
       headers: { accept: 'application/json' },
     })
-      .then(async (response) => (response.ok ? readRanks(await response.json()) : null))
+      .then(async (response) => readRanks(await jsonOf(response)))
       .then((ranks) => {
         if (wanted) setRank(ranks?.[wallet.toLowerCase()] ?? null);
       })

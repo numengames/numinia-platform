@@ -7,6 +7,7 @@
  * declared in lib/consent.ts and the cookie notice until this carry-over code goes.
  */
 import { FOLLOWS_KEY } from '../../lib/communities';
+import { jsonOf } from '../../lib/json-body';
 
 interface FollowView {
   readonly mine: readonly string[];
@@ -19,7 +20,7 @@ type Words = Readonly<
 const HEADERS = { accept: 'application/json' };
 
 async function read(response: Response): Promise<FollowView | null> {
-  return response.ok ? ((await response.json()) as FollowView) : null;
+  return (await jsonOf(response)) as FollowView | null;
 }
 
 async function post(communityId: string, on: boolean): Promise<FollowView | null> {
