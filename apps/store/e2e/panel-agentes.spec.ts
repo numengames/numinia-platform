@@ -510,7 +510,10 @@ test.describe('Agentes — «En el mundo»: where it lives (S20)', () => {
     const pick = hermes.getByLabel('Mundo donde vive Hermes');
     await expect(pick).toHaveValue('agora-plaza');
     await pick.selectOption('mi-rincon');
-    expect(stand.calls.at(-1)?.body).toMatchObject({ worlds: { mundos: ['mi-rincon'] } });
+    // The PATCH leaves after the change event: wait for it.
+    await expect
+      .poll(() => stand.calls.at(-1)?.body)
+      .toMatchObject({ worlds: { mundos: ['mi-rincon'] } });
     await shot(page, '21-donde-vive-uno-desktop');
 
     await hermes.getByRole('radio', { name: 'Varios' }).click();

@@ -43,8 +43,11 @@ const BUDGETS: readonly Budget[] = [
   // 39→40 on 2026-12-30 (communities inside): a visitor's menu asks which sections a community has
   // off, and the one read of the balance is shared with the panel and dropped on sign-out;
   // under 1KB on every chromed page, measured 40KB.
-  { path: '/', totalKB: 720, jsKB: 40, imgKB: 450 },
-  { path: '/es/', totalKB: 720, jsKB: 40, imgKB: 450 },
+  // Raised 720→1020 with the community rooms: the cover draws encounters and communities with
+  // the deck card, which brings its two faces (~325KB). Measured 1013KB; lighter faces would
+  // bring it back.
+  { path: '/', totalKB: 1020, jsKB: 40, imgKB: 450 },
+  { path: '/es/', totalKB: 1020, jsKB: 40, imgKB: 450 },
   // The Bazaar (v0.83.0) — the one door to the goods; the Archive's index
   // and the Gallery (zero-JS pages, 620/450KB) went out with it. It is the
   // Finder's island rethought: React and the island (~211KB, the 3D viewer
@@ -90,7 +93,8 @@ const BUDGETS: readonly Budget[] = [
   // JS 40→42 on 2026-12-29 (one tooltip for the menu, the strip and the list bar): measured 41KB.
   // Raised on 2026-12-29 (the common pieces, see «/» above): measured 44KB of script and 336KB in all.
   // +1KB of script on 2026-12-30 (communities inside, see «/» above): measured 45KB.
-  { path: '/lap/', totalKB: 337, jsKB: 45, imgKB: 10 },
+  // +2KB: the community menu (measured 338KB).
+  { path: '/lap/', totalKB: 339, jsKB: 45, imgKB: 10 },
   // The book plane pays for its paper: four self-hosted Alegreya faces +
   // Geist + the grain put the cover at ~706KB (measured 2026-08-18), all
   // immutable-cached statics — while the reader itself stays at ~6KB JS.
