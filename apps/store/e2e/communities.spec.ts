@@ -36,7 +36,9 @@ test('the communities list has the shared bar: search, filter and the grid-or-li
   await page.goto('/es/communities/');
   const bar = page.locator('[data-list-toolbar]');
   await expect(bar.locator('input[type="search"]')).toBeVisible();
-  const cards = page.locator('#communities [data-search]');
+  // The city's own community is in the page but only shown on «Yours»: the list is what is in sight.
+  const cards = page.locator('#communities [data-search]:visible');
+  await expect(page.locator('#communities > [data-mine-only]')).toBeHidden();
   const all = await cards.count();
   expect(all).toBeGreaterThan(1);
 
@@ -47,7 +49,7 @@ test('the communities list has the shared bar: search, filter and the grid-or-li
   expect(found).toBeGreaterThan(0);
   expect(found).toBeLessThanOrEqual(all);
   await bar.locator('input[type="search"]').fill('zzzz-nothing-called-this');
-  await expect(page.locator('#none')).toBeVisible();
+  await expect(page.locator('[data-list-state="communities"][data-when="results"]')).toBeVisible();
   await bar.locator('input[type="search"]').fill('');
   await expect(page.locator('#communities [data-search]:visible')).toHaveCount(all);
 
