@@ -532,6 +532,10 @@ const ground = community.logo ? (community.logoGround ?? 'dark') : undefined;
     align-items: center;
     min-height: 44px;
   }
+  /* Beside «Follow», and as tall: a finger's 44 px. */
+  .quienes-datos .fila :global([data-copy-for-ai]) {
+    min-height: 44px;
+  }
   .quienes-datos .quienes-lugar {
     display: flex;
     align-items: center;
