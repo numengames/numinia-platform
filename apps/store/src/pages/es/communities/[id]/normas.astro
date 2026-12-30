@@ -13,7 +13,7 @@ export const prerender = false;
 const closed = await closedRoom(Astro.params.id, Astro.request);
 if (closed !== undefined) return closed;
 
-const loaded = await loadTermsPage(Astro.params.id);
+const loaded = await loadTermsPage(Astro.params.id, Astro.request);
 if (loaded.status === 404) {
   return new Response(null, { status: 404 });
 }

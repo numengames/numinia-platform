@@ -20,7 +20,7 @@ export async function houseForViewer(
   const wallet = await sessionWallet(asked.cookies.get(SESSION_COOKIE)?.value);
   asked.response.headers.set(
     'cache-control',
-    wallet === null ? roomCache(community) : 'private, no-store',
+    roomCache(community, asked.cookies.get(SESSION_COOKIE) !== undefined),
   );
   const { papeles = [], ...rest } = house;
   return (await standingIn(wallet, community)).member ? { ...rest, papeles } : rest;

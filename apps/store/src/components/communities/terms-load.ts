@@ -14,6 +14,7 @@ import { runtimeBinding } from '../../lib/runtime-env';
 import type { Community } from '../../lib/communities';
 import { readBornCommunity } from '../../lib/community-cards';
 import { COMMUNITIES, REGISTER } from './register';
+import { bringsSession } from './room-load';
 
 export type TermsPageLoad =
   | { readonly status: 404 }
@@ -25,21 +26,30 @@ export type TermsPageLoad =
       readonly cache: string;
     };
 
-export async function loadTermsPage(id: string | undefined): Promise<TermsPageLoad> {
+export async function loadTermsPage(
+  id: string | undefined,
+  request: Request,
+): Promise<TermsPageLoad> {
   const communityId = readCommunityId(id);
   if (communityId === undefined) return { status: 404 };
   const desk = accountsFrom({
     binding: runtimeBinding('TILL_ACCOUNTS'),
     dataSource: process.env.DATA_SOURCE,
   });
-  let community: Community | undefined = COMMUNITIES.find((candidate) => candidate.id === communityId);
+  let community: Community | undefined = COMMUNITIES.find(
+    (candidate) => candidate.id === communityId,
+  );
   if (community === undefined) {
     const born = await readBornCommunity(desk, REGISTER, communityId);
     if (born.status !== 200) return { status: 404 };
     community = born.community;
   }
   const read = await readPublicTerms(desk, communityId);
-  if (read.ok) return { status: 200, community, doc: read.doc, cache: PUBLIC_TERMS_CACHE };
+  if (read.ok) {
+    // The terms are the same to anyone; the menu around them is not.
+    const cache = bringsSession(request) ? 'private, no-store' : PUBLIC_TERMS_CACHE;
+    return { status: 200, community, doc: read.doc, cache };
+  }
   return {
     status: read.response.status === 503 ? 503 : 502,
     community,

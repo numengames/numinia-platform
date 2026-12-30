@@ -12,6 +12,7 @@ import { readPreparedCommunity } from '../../lib/community-prepared';
 import { runtimeBinding } from '../../lib/runtime-env';
 import { publicCommunities, requestCommunities } from './catalogue';
 import { COMMUNITIES, REGISTER } from './register';
+import { bringsSession } from './room-load';
 import { houseCommunity } from '../../lib/house-community';
 
 /** A card's page is as fresh as its card: the same minute /api/community-cards keeps. */
@@ -59,7 +60,11 @@ export async function loadBornPage(
   }
   const id = idOf(rest);
   const community = read.communities.find((entry) => entry.id === id);
-  if (community !== undefined) return { status: 200, community, cache: BORN_CACHE };
+  // The same page to anyone, but an answer to a session is never a shared copy.
+  const signed = session !== undefined || (request !== undefined && bringsSession(request));
+  if (community !== undefined) {
+    return { status: 200, community, cache: signed ? 'private, no-store' : BORN_CACHE };
+  }
   if (session !== undefined) {
     const own = await readPreparedCommunity(desk, await sessionAsker(session), REGISTER, id);
     if (own.status === 200) {

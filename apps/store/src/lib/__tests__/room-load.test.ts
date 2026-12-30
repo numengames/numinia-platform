@@ -7,7 +7,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Community } from '../communities';
 import { loadBornPage } from '../../components/communities/born-load';
-import { closedRoom, loadRoom, publishedRoom } from '../../components/communities/room-load';
+import {
+  bringsSession,
+  closedRoom,
+  loadRoom,
+  publishedRoom,
+} from '../../components/communities/room-load';
 
 const state = vi.hoisted(() => ({
   read: { ok: true, communities: [] as { id: string }[] } as
@@ -56,6 +61,34 @@ describe('rooms of a community', () => {
     const found = await publishedRoom('born', request);
     expect(status(found)).toBe(503);
     expect((found as Response).headers.get('cache-control')).toBe('no-store');
+  });
+});
+
+describe('what a shared cache may keep', () => {
+  const signed = new Request(request.url, { headers: { cookie: 'a=1; numinia_session=token' } });
+  const other = new Request(request.url, { headers: { cookie: 'not_numinia_session=1' } });
+  const kept = async (asked: Request) => {
+    const response = { headers: new Headers() };
+    await loadRoom({ params: { id: 'born', piece: 'lamp' }, request: asked, response }, paths);
+    return response.headers.get('cache-control');
+  };
+
+  it('is a room for a visitor, never one answered to a session', async () => {
+    expect(await kept(request)).toBe('public, max-age=60');
+    expect(await kept(other)).toBe('public, max-age=60');
+    expect(await kept(signed)).toBe('private, no-store');
+  });
+
+  it('tells a session cookie from any other', () => {
+    expect([request, other, signed].map(bringsSession)).toEqual([false, false, true]);
+  });
+
+  it('is the cover for a visitor, never one answered to a session', async () => {
+    const cover = async (session?: string, asked?: Request) =>
+      (await loadBornPage('born', session, asked)).cache;
+    expect(await cover(undefined, request)).toBe('public, max-age=60');
+    expect(await cover(undefined, signed)).toBe('private, no-store');
+    expect(await cover('token')).toBe('private, no-store');
   });
 });
 

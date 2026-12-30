@@ -6,6 +6,7 @@
  * (catalogue.ts requestCommunities).
  */
 
+import { SESSION_COOKIE } from '../../lib/auth/server';
 import type { Community } from '../../lib/communities';
 import { readCommunityId } from '../../lib/community-teams';
 import { houseCommunity } from '../../lib/house-community';
@@ -39,9 +40,15 @@ export async function publishedRoom(
   return read.communities.find((entry) => entry.id === communityId) ?? gone();
 }
 
-/** A prepared community's answers are never a shared copy. */
-export const roomCache = (community: Community): string =>
-  community.visibility === 'house' ? 'private, no-store' : ROOM_CACHE;
+/** Whether the request brings a session cookie, valid or not. */
+export const bringsSession = (request: Request): boolean =>
+  (request.headers.get('cookie') ?? '')
+    .split(';')
+    .some((part) => part.trim().startsWith(`${SESSION_COOKIE}=`));
+
+/** An answer to a session, or about a prepared community, is never a shared copy. */
+export const roomCache = (community: Community, session: boolean): string =>
+  session || community.visibility === 'house' ? 'private, no-store' : ROOM_CACHE;
 
 /**
  * For a room with a loader of its own: the answer that closes it (404 retired or
@@ -82,6 +89,6 @@ export async function loadRoom<Props extends object>(
     Object.entries(path.params).every(([key, value]) => (value ?? '') === (params[key] ?? '')),
   );
   if (page === undefined) return gone();
-  response?.headers.set('cache-control', roomCache(community));
+  response?.headers.set('cache-control', roomCache(community, bringsSession(request)));
   return { ...(page.props as Props), community };
 }
