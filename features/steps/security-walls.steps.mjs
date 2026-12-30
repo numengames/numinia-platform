@@ -376,7 +376,7 @@ Then(
 
 /** The inline `<style>` blocks of a page, bodies exact; scripts and comments skipped. */
 function inlineStyles(html) {
-  const text = html.replace(/<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script\b[^>]*>/gi, '');
+  const text = html.replace(/<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script\b[^>]*>/gi, ' ');
   return [...text.matchAll(/<style\b(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/style\b[^>]*>/gi)].map(
     (match) => match[1],
   );
@@ -386,7 +386,7 @@ function inlineStyles(html) {
 function styleAttributes(html) {
   const text = html.replace(
     /<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script\b[^>]*>|<style\b[\s\S]*?<\/style\b[^>]*>/gi,
-    '',
+    ' ',
   );
   return [...text.matchAll(/<[a-zA-Z][\w:-]*\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g)]
     .filter((match) => /\sstyle\s*=/i.test(` ${match[1]}`))

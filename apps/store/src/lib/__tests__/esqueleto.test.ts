@@ -63,7 +63,7 @@ describe('esqueletoMarkup', () => {
       const html = esqueletoMarkup({ forma, tarjeta: 'photo' });
       expect(
         html
-          .replace(/<[^>]+>/g, '')
+          .replace(/<[^>]+>/g, ' ')
           .replace(/&nbsp;/g, '')
           .trim(),
         forma,

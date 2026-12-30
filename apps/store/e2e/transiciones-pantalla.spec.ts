@@ -184,7 +184,9 @@ test.beforeAll(async () => {
     // Where a window opened on purpose lands (a 204 would never create one).
     if (url.pathname === '/open') return plain(res, 'open');
     if (url.pathname === '/slow') {
-      setTimeout(() => plain(res, 'slow'), Number(url.searchParams.get('ms') ?? '1000'));
+      const ms = Number(url.searchParams.get('ms') ?? '1000');
+      // The wait comes from the address: keep it under a ceiling.
+      setTimeout(() => plain(res, 'slow'), ms <= 10_000 ? ms : 10_000);
       return;
     }
     if (url.pathname === '/') return host(res);

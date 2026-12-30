@@ -129,7 +129,8 @@ const NOT_MARKUP =
  * skipped: what they contain is text, not markup.
  */
 export function inlineStyleAttributes(page: string): string[] {
-  const markup = page.replace(NOT_MARKUP, '');
+  // A space, not nothing: the two sides of a removed block must not join into new markup.
+  const markup = page.replace(NOT_MARKUP, ' ');
   return [...markup.matchAll(START_TAG)]
     .map((match) => match[0])
     .filter((tag) => STYLE_ATTRIBUTE.test(tag.replace(/^<[^\s>]+/, '')));

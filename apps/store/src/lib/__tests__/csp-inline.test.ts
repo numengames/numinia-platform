@@ -379,7 +379,7 @@ describe('sealHeaders and inline styles', () => {
 
   it('allows the screen-change opt-in the layout writes before any script or stylesheet', async () => {
     const layout = readFileSync(new URL('../../layouts/BaseLayout.astro', import.meta.url), 'utf8');
-    const start = layout.split('<head>')[1]?.split(/<script|<link|<\/head>/)[0] ?? '';
+    const start = layout.split('<head>')[1]?.split(/<script|<link|<\/head>/i)[0] ?? '';
     const rule = '@view-transition{navigation:auto}';
     expect(inlineStyleBodies(start, true)).toEqual([rule]);
     const sealed = await sealHeaders(template, ['<script>a()</script>'], [layout]);
