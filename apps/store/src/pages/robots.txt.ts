@@ -15,6 +15,7 @@ export const GET: APIRoute = () => {
     'Disallow: /api/',
     '',
     `Sitemap: ${base}/sitemap-index.xml`,
+    `Sitemap: ${base}/sitemap-communities.xml`,
     '',
   ].join('\n');
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
