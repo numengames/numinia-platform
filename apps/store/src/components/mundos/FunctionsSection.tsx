@@ -21,7 +21,7 @@ import {
   type FunctionId,
   type FunctionsFailure,
 } from '../../lib/world-door';
-import { LunaEspera } from '../chrome/LunaEspera';
+import { Esqueleto } from '../chrome/Esqueleto';
 
 type Read =
   | { readonly at: 'loading' }
@@ -188,11 +188,7 @@ export function FunctionsSection({
     >
       <h3 id="mundo-fun-t">{words.title}</h3>
       <p className="saldo-nota">{words.note}</p>
-      {read.at === 'loading' && (
-        <p className="saldo-estado" role="status">
-          <LunaEspera /> {words.loading}
-        </p>
-      )}
+      {read.at === 'loading' && <Esqueleto forma="bloque" n={4} label={words.loading} />}
       {read.at === 'failed' && (
         <div role={unsupported ? 'status' : 'alert'} data-world-functions-error={read.failure}>
           <p className={unsupported ? 'saldo-nota' : 'fallo'}>{textOf(read.failure, '')}</p>

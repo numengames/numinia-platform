@@ -4,7 +4,8 @@
  * line, who can see it, the sphere that is its door), the list of what the world holds (encounters,
  * adventures and, for whoever manages it, its agents) and under it the sheet its community's archive
  * keeps: the facts, the challenge and its seals, the description, the knowledge, the machine and the
- * other doors of its season. Whoever manages it also gets the pencil; the house, on and off.
+ * other doors of its season. Whoever manages it also gets the pencil and what the world spends and
+ * weighs; the house, on and off.
  * Rendered on demand: a world's id is a fleet's, not a build's.
  *
  * Everything here is what the data holds; nothing is made up.
@@ -60,7 +61,7 @@ import { worldDescription } from './world-descriptions';
 import { loadWorldIndexFor } from './world-index-data';
 import { worldProfile, worldTaxonomies } from './world-profiles';
 import { mayManage, worldAnswer } from './world-record';
-import { WorldEdit, WorldPower } from './WorldView';
+import { WorldEdit, WorldPower, WorldSpend } from './WorldView';
 import '../../styles/communities.css';
 import '../saldo/saldo.css';
 import '../../styles/worlds-room.css';
@@ -427,6 +428,17 @@ const profileCard = {
             <Elemento item={agentMould} locale={locale} columns={columns} metric="world" />
           </template>
         </>
+      )}
+      {manages && home && (
+        <WorldSpend
+          client:visible
+          worldId={worldId}
+          accountId={home.accountId}
+          lang={locale}
+          w={w}
+          house={house}
+          topUpHref={localeHref(locale, '/saldo/')}
+        />
       )}
 
       <div class="mundo-cuerpo" data-world-body>

@@ -2,8 +2,9 @@
  * A world's record page: the islands for whoever manages the world. `WorldEdit` is what the pencil
  * opens (who can enter and, for the house, name, owner, server and engine version; the functions,
  * the AIs, the profile and the server's own acts under «More management»); `WorldPower` opens the
- * server room's own dialogs, which the Oracle's wallet signs. Each write goes through the door it
- * already had, and that door decides. Nothing is stored.
+ * server room's own dialogs, which the Oracle's wallet signs; `WorldSpend` shows what the world
+ * spends and weighs. Each write goes through the door it already had, and that door decides.
+ * Nothing is stored.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -11,8 +12,16 @@ import type { WorldRecordWords } from '../../i18n/ficha-mundo';
 import type { PlacementMessages, WorldPageMessages } from '../../i18n/mundos';
 import type { WorldProfileWords } from '../../i18n/world-profile';
 import type { WorldsRoomMessages } from '../../i18n/worlds';
-import { fill, readRoles, type DeskRoles } from '../../lib/accounts';
+import {
+  fill,
+  formatEuros,
+  readRoles,
+  readStatement,
+  type DeskRoles,
+  type DeskStatement,
+} from '../../lib/accounts';
 import { renameWorld, setWorldPrivacy } from '../../lib/mundos';
+import { runwayOf } from '../../lib/saldo-view';
 import { enterersOf, personLabel, shownPeople } from '../../lib/world-people';
 import { gestionFromHash, type ProfileGap } from '../../lib/world-profile';
 import { engineVersion, rowPlace } from '../../lib/worlds';
@@ -538,6 +547,118 @@ export function WorldEdit({
           onPlaced={() => window.location.reload()}
         />
       )}
+    </div>
+  );
+}
+
+const NONE = '—';
+const MEGABYTE = 1_000_000;
+
+/** What the world spends, from its account's statement, and what it weighs, from its machine. */
+export function WorldSpend({
+  worldId,
+  accountId,
+  lang,
+  w,
+  house,
+  topUpHref,
+}: {
+  readonly worldId: string;
+  readonly accountId: string;
+  readonly lang: string;
+  readonly w: WorldRecordWords;
+  readonly house: boolean;
+  readonly topUpHref: string;
+}) {
+  const [reading, setReading] = useState(true);
+  const [sheet, setSheet] = useState<DeskStatement | null>(null);
+  const [bytes, setBytes] = useState<number | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    const query = new URLSearchParams({ cuenta: accountId, rango: '30d' });
+    fetch(`/api/saldo/statement?${query.toString()}`, { headers: { accept: 'application/json' } })
+      .then(async (response) => (response.ok ? readStatement(await response.json()) : null))
+      .catch(() => null)
+      .then((read) => {
+        if (!live) return;
+        setSheet(read);
+        setReading(false);
+      });
+    if (house) {
+      void houseFleet(worldId).then((read) => {
+        if (live) setBytes(read?.row.versions?.find((one) => one.published)?.bytes ?? null);
+      });
+    }
+    return () => {
+      live = false;
+    };
+  }, [worldId, accountId, house]);
+
+  const mine = sheet?.worlds?.find((one) => one.worldId === worldId);
+  const euros = (cents: number | undefined): string =>
+    cents === undefined ? NONE : formatEuros(cents, lang);
+  const day = new Date().toISOString().slice(0, 10);
+  const lines = sheet?.lines.filter((one) => one.worldId === worldId && one.day === day) ?? [];
+  const today =
+    lines.length === 0 ? undefined : lines.reduce((sum, one) => sum + Math.abs(one.amountCents), 0);
+  const runway = sheet === null ? null : runwayOf(sheet.balanceCents, sheet.pace);
+  const price = mine === undefined ? undefined : sheet?.tariff?.sizes[mine.size];
+  const most = Math.max(price?.runningCentsPerDay ?? 0, price?.stoppedCentsPerDay ?? 0);
+  const megabytes =
+    bytes === null
+      ? null
+      : new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(bytes / MEGABYTE);
+  const prices = [
+    { label: w.onDay, cents: price?.runningCentsPerDay },
+    { label: w.offDay, cents: price?.stoppedCentsPerDay },
+  ];
+  return (
+    <div className="mundo-graficas" data-world-charts>
+      <section aria-labelledby="mundo-gasto">
+        <h2 id="mundo-gasto">{w.spend}</h2>
+        {mine === undefined ? (
+          <p role="status">{reading ? w.reading : w.noSpend}</p>
+        ) : (
+          <>
+            <dl className="mundo-cifras">
+              <div>
+                <dt>{w.today}</dt>
+                <dd>{euros(today)}</dd>
+              </div>
+              <div>
+                <dt>{w.month}</dt>
+                <dd>{euros(mine.cents)}</dd>
+              </div>
+              <div>
+                <dt>{w.days}</dt>
+                <dd>
+                  {runway?.kind === 'days' ? runway.days : runway?.kind === 'empty' ? 0 : NONE}
+                </dd>
+              </div>
+            </dl>
+            {prices.map(({ label, cents }) => (
+              <div key={label} className="mundo-barra">
+                <span>{label}</span>
+                <b>{euros(cents)}</b>
+                {cents !== undefined && most > 0 && (
+                  <progress max={most} value={cents} aria-label={label} />
+                )}
+              </div>
+            ))}
+          </>
+        )}
+        <a className="btn btn-fantasma" href={topUpHref} data-metric="world-top-up">
+          {w.topUp}
+        </a>
+      </section>
+      <section aria-labelledby="mundo-peso">
+        <h2 id="mundo-peso">
+          {w.weighs}
+          {megabytes !== null && ` · ${megabytes} MB`}
+        </h2>
+        {megabytes === null && <p>{w.noWeight}</p>}
+      </section>
     </div>
   );
 }
