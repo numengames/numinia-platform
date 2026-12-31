@@ -13,7 +13,7 @@ import { symbolId } from '../../lib/svg-sprite';
 import Icon from './Icon.astro';
 import { communityOfAccount } from '../../lib/community-accounts';
 import { pick } from '../../lib/communities';
-import { REGISTER } from '../communities/register';
+import { COMMUNITIES } from '../communities/register';
 
 interface Props {
   locale: SupportedLocale;
@@ -25,16 +25,17 @@ interface Props {
 
 const { locale, place, community } = Astro.props;
 const HOUSE = 'numen-games';
-const accounts = JSON.stringify(await communityOfAccount(REGISTER));
+// Only the public ones: this is written on every page.
+const accounts = JSON.stringify(await communityOfAccount(COMMUNITIES));
 // What each community is («Productora de eventos»), for the square's tooltip under its name.
-const kinds = JSON.stringify(Object.fromEntries(REGISTER.map((entry) => [entry.id, pick(entry.kind, locale)])));
+const kinds = JSON.stringify(Object.fromEntries(COMMUNITIES.map((entry) => [entry.id, pick(entry.kind, locale)])));
 // The communities that have a logo wear it in their square, instead of their initials (2026-12-04).
 const logos = JSON.stringify(
-  Object.fromEntries(REGISTER.flatMap((entry) => (entry.logo === undefined ? [] : [[entry.id, entry.logo]]))),
+  Object.fromEntries(COMMUNITIES.flatMap((entry) => (entry.logo === undefined ? [] : [[entry.id, entry.logo]]))),
 );
 // …on a light ground when the logo is drawn dark or in colour (`logoGround: light`).
 const logosLight = JSON.stringify(
-  REGISTER.filter((entry) => entry.logo !== undefined && entry.logoGround === 'light').map((entry) => entry.id),
+  COMMUNITIES.filter((entry) => entry.logo !== undefined && entry.logoGround === 'light').map((entry) => entry.id),
 );
 const ui = APP_SHELL_UI[locale];
 const panelHref = localeHref(locale, '/panel/');

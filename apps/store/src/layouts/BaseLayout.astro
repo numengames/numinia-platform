@@ -24,7 +24,7 @@ import { SOLO_COMMUNITY } from '../components/communities/register';
 import '../styles/paletas.css';
 // Phone width: one media query, nothing changes from 641 px up.
 import '../styles/telefono.css';
-import { REGISTER } from '../components/communities/register';
+import { chromeCommunity } from '../components/communities/catalogue';
 import PlaceStrip from '../components/chrome/PlaceStrip.astro';
 import YouRail from '../components/chrome/YouRail.astro';
 import PhoneHeader from '../components/chrome/PhoneHeader.astro';
@@ -110,10 +110,12 @@ const urlFor = (target: SupportedLocale): string =>
 const lit = placeOf(locale, within === undefined ? basePath : `/communities/${within}/mundos/`);
 // A page of a community's that sits under another line than «Mundos» names it (`tab`).
 const current = tab === undefined ? lit : { ...lit, current: tab };
+// The page's community, for whoever may know of it: one that is not public names nothing.
+const shown = await chromeCommunity(Astro.request, Astro.isPrerendered, current.community);
 // A home's rooms (its software, inventory, keys, plans, animals and vehicles) are on the menu of a
 // home only; the panel does not know its community until the browser does, so it hides them there.
 const view =
-  current.community !== null && !current.managing && !homeRoomIds(REGISTER, HOUSE_IDS).includes(current.community)
+  current.community !== null && !current.managing && !homeRoomIds(shown === null ? [] : [shown], HOUSE_IDS).includes(current.community)
     ? { ...current, items: current.items.filter((entry) => !isHomeRoom(entry.id)) }
     : current;
 // A home brings its own colours (local trial «Tessera»): the city's shape, the home's skin.
@@ -125,7 +127,7 @@ const paleta =
       ? SOLO_COMMUNITY
       : undefined;
 const place = view.kind;
-const placeLabel = placeName(locale, view, REGISTER.find((entry) => entry.id === view.community)?.name ?? null);
+const placeLabel = placeName(locale, view, shown?.name ?? null);
 // The one trail (place › tab › page): only a page that names itself (`crumb`) sits inside a tab.
 const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
 ---
@@ -353,7 +355,7 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
       chrome ? (
         <div class="app" data-place={place}>
           <PlaceStrip locale={locale} basePath={basePath} place={place} community={view.community} />
-          <PlaceMenu locale={locale} basePath={basePath} view={view} />
+          <PlaceMenu locale={locale} basePath={basePath} view={view} communityName={shown?.name ?? null} />
           <div class="app-centro">
             {listen && <ScreenListen locale={locale} title={title.split(' — ')[0] ?? title} {...(listen === true ? {} : listen)} />}
             <YouRail locale={locale} basePath={basePath} />
