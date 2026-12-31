@@ -235,6 +235,9 @@ function end(editing: Editing, opener: HTMLElement, saved: boolean): void {
     restore(editing.sphere, editing.sphereDrawn, editing.sphereClass);
   }
   opener.hidden = false;
+  // Back to the top of the cover: left scrolled, the head stays folded and the button unreachable.
+  document.querySelector('[data-section-header]')?.removeAttribute('data-compacta');
+  window.scrollTo({ top: 0, behavior: 'instant' });
   opener.focus();
 }
 

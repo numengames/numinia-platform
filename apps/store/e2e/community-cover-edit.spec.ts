@@ -152,6 +152,7 @@ test.describe('«Editar» on a community’s cover', () => {
     await page.locator('[data-metric="community-face-cancel"]').click();
     await expect(page.locator('[data-face-control]')).toHaveCount(0);
     await expect(editButton(page)).toBeVisible();
+    await expect(editButton(page)).toBeFocused();
     await expect(kind).toHaveText(before ?? '');
   });
 
