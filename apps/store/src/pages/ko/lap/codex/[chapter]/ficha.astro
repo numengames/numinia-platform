@@ -1,0 +1,9 @@
+---
+// The sheet of a chapter is the chapter itself; that page resolves the older slugs.
+import { localeHref } from '../../../../../lib/app-nav';
+import { goTo } from '../../../../../lib/retired-doors';
+
+export const prerender = false;
+
+return goTo(localeHref('ko', `/lap/codex/${encodeURIComponent(Astro.params.chapter ?? '')}/`));
+---
