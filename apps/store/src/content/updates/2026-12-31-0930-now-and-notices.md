@@ -6,3 +6,4 @@
 - UPD — An audio file of the archive plays in the listening bar, as a text does. The character sheet of the Codex shows print and download first.
 - FIX — Two AIs whose names have no Latin letters no longer take the same place in a world.
 - FIX — The menu names only public communities, and search engines are told where the communities' pages are.
+- FIX — Buttons are at least 44 pixels tall on a phone, and show where the keyboard is.
