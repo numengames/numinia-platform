@@ -865,14 +865,16 @@ test.describe('Roles', () => {
 });
 
 test.describe('the old door', () => {
-  // Saldo lost its «Miembros y roles» tab when it became the person's own account alone (dbebfcdf):
-  // its tabs are Saldo, Consumo and Facturas; the old address still follows to the panel.
+  // Saldo is the person's own account alone, one screen with no tabs; the old address of its
+  // members still follows to the panel.
   test('Saldo has no members tab any more, and its old address follows to the panel', async ({
     page,
   }) => {
     await signedIn(page);
     await page.goto('/es/saldo/');
-    await expect(page.locator('.saldo-pestanas a')).toHaveText(['Saldo', 'Consumo', 'Facturas']);
+    await expect(page.locator('h1')).toHaveText('Saldo');
+    await expect(page.locator('.saldo-pestanas')).toHaveCount(0);
+    await expect(page.locator('main a[href*="/miembros/"]')).toHaveCount(0);
     await page.goto('/es/saldo/miembros/');
     await expect(page).toHaveURL(/\/es\/panel\/miembros\/$/);
     const stub = await (await page.request.get('/es/saldo/miembros/')).text();

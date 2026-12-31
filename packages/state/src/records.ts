@@ -1,16 +1,19 @@
 /**
  * Entity records — the shapes the state repo holds.
  * The census is public data (D19); moderation is private. Both are strict:
- * unknown keys, unknown ranks, or malformed wallets never enter the record.
+ * unknown keys, unknown ranks, or malformed person numbers never enter the record.
  */
 
-import { RANKS } from '@numinia/domain';
+import { RANKS, isStoredPersonId } from '@numinia/domain';
 import { z } from 'zod';
 
-/** One wallet, one file, one spelling: lowercase hex only. */
+/**
+ * One person, one file, one spelling: a lowercase 0x address, or `per_` and 32
+ * lowercase hex. Both are safe as a file name.
+ */
 const wallet = z
   .string()
-  .regex(/^0x[0-9a-f]{40}$/, 'wallet must be a lowercase 0x-prefixed address');
+  .refine(isStoredPersonId, 'wallet must be a lowercase 0x-prefixed address or a person number');
 
 const isoDate = z.string().datetime();
 

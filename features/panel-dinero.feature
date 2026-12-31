@@ -1,7 +1,7 @@
 Feature: The money of the panel
   Pablo, 2026-10-16, about his prototype: «hacer todas las partes que nos
-  faltan … el control de gastos». Saldo y consumo is one screen — for your
-  own account at /saldo/ and for each organization at /panel/saldo/ — with
+  faltan … el control de gastos». Your own balance is one screen at /saldo/,
+  drawn by the server only for a session; each organization's is at /panel/saldo/, with
   three cards (the balance and how long it lasts, this month, the low-balance
   warning), the days stacked running over stopped with a table of worlds, the
   movements with the balance after each line and their CSV made in the

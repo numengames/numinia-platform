@@ -7,7 +7,7 @@
  * Server only (zod lives in @numinia/state).
  */
 
-import { RANKS, type Rank } from '@numinia/domain';
+import { RANKS, isPersonId, type Rank } from '@numinia/domain';
 import {
   censusPath,
   CensusRecordSchema,
@@ -16,6 +16,7 @@ import {
   type GitStateStore,
 } from '@numinia/state';
 import { z } from 'zod';
+import { rankBook, rankNameOf, typedRankName } from './auth/persons';
 import { appointedOracles, judgeGrant, oracleActMessage, rankFromRecord } from './census-rules';
 import {
   actDigest,
@@ -25,10 +26,8 @@ import {
   type FreshDeps,
 } from './fresh-signature';
 
-const WALLET = /^0x[0-9a-fA-F]{40}$/;
-
 const grantSchema = z.object({
-  wallet: z.string().regex(WALLET, 'wallet must be a 0x-prefixed address'),
+  wallet: z.string().refine(isPersonId, 'wallet must be a 0x-prefixed address or a person number'),
   rank: z.enum(RANKS),
   fresh: z.object({ token: z.string().min(1), signature: z.string().min(1) }).optional(),
 });
@@ -57,8 +56,19 @@ export async function answerGrant(
 ): Promise<Response> {
   const parsed = grantSchema.safeParse(body);
   if (!parsed.success) return refuse(400, parsed.error.issues[0]?.message ?? 'Invalid');
-  const wallet = parsed.data.wallet.toLowerCase();
-  const actor = session.wallet.toLowerCase();
+  // Both are judged and written by the name their rank is kept under; the session signs.
+  const person = session.wallet.toLowerCase();
+  const book = rankBook(deps.owners, deps.store);
+  let wallet: string;
+  let actor: string;
+  try {
+    [wallet, actor] = await Promise.all([
+      typedRankName(parsed.data.wallet.toLowerCase(), book),
+      rankNameOf(person, book),
+    ]);
+  } catch {
+    return refuse(503, 'Whose this wallet is could not be read; nobody is moved blind');
+  }
   const path = censusPath(wallet);
 
   const existing = await deps.store.read(path, CensusRecordSchema);
@@ -88,7 +98,7 @@ export async function answerGrant(
       const expiresAt = deps.fresh.now() + FRESH_TTL_MS;
       const message = oracleActMessage(act, arriving, expiresAt);
       const token = await issueFreshToken(deps.fresh.secret, {
-        wallet: actor,
+        wallet: person,
         act: await actDigest(act),
         message,
         chainId,
@@ -102,7 +112,7 @@ export async function answerGrant(
         { status: 428 },
       );
     }
-    if ((await checkFresh(deps.fresh, actor, act, parsed.data.fresh)) !== 'ok') {
+    if ((await checkFresh(deps.fresh, person, act, parsed.data.fresh)) !== 'ok') {
       return refuse(403, 'The signature does not match this act');
     }
   }

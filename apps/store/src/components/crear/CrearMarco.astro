@@ -1,0 +1,27 @@
+---
+/**
+ * The frame of a «create» page: its title, the line that follows where you are (telling, being
+ * heard, reviewing) and, under them, the conversation the page slots in.
+ */
+import './crear.css';
+
+interface Props {
+  title: string;
+  start: string;
+  hearing?: string;
+  review?: string;
+}
+const { title, start, hearing = start, review = start } = Astro.props;
+---
+
+<section class="crear" data-crear>
+  <header class="crear-cabeza">
+    <h1 class="display-m" tabindex="-1">{title}</h1>
+    <p class="lead" aria-live="polite" data-crear-lead data-start={start} data-hearing={hearing} data-review={review}>{start}</p>
+  </header>
+  <slot />
+</section>
+
+<script>
+  import './crear-fases';
+</script>

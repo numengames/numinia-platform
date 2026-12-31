@@ -2,15 +2,16 @@
  * The price room (MIS-184): asks the session-gated endpoint and shows only
  * what it answers. Without the Oracle rank it shows the refusal, never a price.
  *
- * Top to bottom: the tariff in force; the calculator — its assumptions and
- * one card per size, whose two prices ARE the draft — with each size's cost,
- * margin and an example fleet's profit; the market; the rules; Publish,
- * which checks the draft with the till's desk on every change (the newest
- * answer wins) and schedules it as a dated version; and the history, from
- * which any version can be taken back to the calculator.
+ * Top to bottom: each size with its price now and the proposed one, which IS
+ * the draft; what an example fleet would leave with it; Publish, which checks
+ * the draft with the till's desk on every change (the newest answer wins) and
+ * schedules it as a dated version; and, folded, the whole calculation — the
+ * tariff in force, each size's cost and margin, the fleet, the market, the
+ * rules — and the history, from which any version can be taken to the draft.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { PricesChangeWords } from '../../../i18n/precios-pantalla';
 import type { PricesRoomMessages } from '../../../i18n/prices';
 import {
   addDays,
@@ -24,6 +25,7 @@ import {
   formFrom,
   nothingChanges,
   readAnswer,
+  setMachineOffers,
   readCheckAnswer,
   shortWallet,
   versionFor,
@@ -36,7 +38,8 @@ import {
   type SizeForm,
 } from '../../../lib/prices';
 import { DEFAULT_ASSUMPTIONS } from '../../../lib/prices-data';
-import { LunaEspera } from '../../chrome/LunaEspera';
+import { Esqueleto, useAguanta } from '../../chrome/Esqueleto';
+import { ChangeTable, Effect } from './PricesChange';
 import {
   askDesk,
   PublishDialog,
@@ -65,10 +68,12 @@ const CHECK_AFTER_MS = 400;
 export function PricesPanel({
   labels,
   room,
+  words,
   lang,
 }: {
   readonly labels: PricesLabels;
   readonly room: PricesRoomMessages;
+  readonly words: PricesChangeWords;
   /** The page's language, for numbers, money and dates. */
   readonly lang: string;
 }) {
@@ -97,6 +102,7 @@ export function PricesPanel({
       if (response.status === 503 && error === 'not-bound') return setPanel({ at: 'not-bound' });
       const answer = response.ok ? readAnswer(json) : null;
       if (answer === null) return setPanel({ at: 'failed' });
+      setMachineOffers(answer.offers, answer.provider);
       setPanel({ at: 'ready', answer });
       setReads((count) => count + 1);
     } catch {
@@ -154,12 +160,11 @@ export function PricesPanel({
     return () => clearTimeout(timer);
   }, [draftKey, panel.at, reads]);
 
-  if (panel.at === 'loading' || (panel.at === 'ready' && form === null)) {
+  const espera = useAguanta(panel.at === 'loading' || (panel.at === 'ready' && form === null));
+  if (panel.at === 'loading' || (panel.at === 'ready' && form === null) || espera) {
     return (
       <div data-prices-panel>
-        <p className="estado">
-          <LunaEspera /> {room.loading}
-        </p>
+        <Esqueleto forma="panel" label={room.loading} />
       </div>
     );
   }
@@ -247,42 +252,31 @@ export function PricesPanel({
     const stored = version.basis?.assumptions;
     if (stored !== undefined) setAssumptions((before) => assumptionsFrom(stored, before));
     setLoaded(version.id);
-    document.getElementById('precios-calculadora')?.scrollIntoView({ block: 'start' });
+    document.getElementById('precios-propuesta')?.scrollIntoView({ block: 'start' });
   };
 
   return (
     <div data-prices-panel>
-      <div className="barra-sala">
-        <p className="sesion">
-          <span className="etiqueta">{labels.signedAs}</span>{' '}
-          <span className="mono" data-wallet>
-            {wallet === null ? '—' : shortWallet(wallet)}
-          </span>
-        </p>
-      </div>
-
-      <InForce view={desk} room={room} lang={lang} />
-      <Calculator
+      <ChangeTable
         form={form}
+        current={desk.versions.find((version) => version.id === desk.inForceId) ?? null}
         problems={read.problems}
-        assumptions={assumptions}
         sizesInUse={desk.sizesInUse}
-        topupCents={topupRule}
         loaded={loaded}
         room={room}
+        words={words}
         lang={lang}
-        onAssumptions={setAssumption}
         onSize={setSize}
       />
-      <Fleet
+      <Effect
+        known={draft !== null}
         profit={profit}
         assumptions={assumptions}
         room={room}
+        words={words}
         lang={lang}
         onAssumptions={setAssumption}
       />
-      <Market form={form} room={room} lang={lang} />
-      <Rules form={form} bad={read.problems.rules} room={room} onRule={setRule} />
       <PublishSection
         room={room}
         lang={lang}
@@ -303,7 +297,41 @@ export function PricesPanel({
         }}
         onReload={() => void load()}
       />
-      <History view={desk} room={room} lang={lang} onLoad={takeVersion} />
+      <details className="calculo-entero">
+        <summary data-metric="prices-whole">{words.whole}</summary>
+        <div>
+          <div className="barra-sala">
+            <p className="sesion">
+              <span className="etiqueta">{labels.signedAs}</span>{' '}
+              <span className="mono" data-wallet>
+                {wallet === null ? '—' : shortWallet(wallet)}
+              </span>
+            </p>
+          </div>
+          <InForce view={desk} room={room} lang={lang} />
+          <Calculator
+            form={form}
+            problems={read.problems}
+            assumptions={assumptions}
+            sizesInUse={desk.sizesInUse}
+            topupCents={topupRule}
+            room={room}
+            lang={lang}
+            onAssumptions={setAssumption}
+            onSize={setSize}
+          />
+          <Fleet
+            profit={profit}
+            assumptions={assumptions}
+            room={room}
+            lang={lang}
+            onAssumptions={setAssumption}
+          />
+          <Market form={form} room={room} lang={lang} />
+          <Rules form={form} bad={read.problems.rules} room={room} onRule={setRule} />
+          <History view={desk} room={room} lang={lang} onLoad={takeVersion} />
+        </div>
+      </details>
 
       {notice !== null && (
         <div className="aviso" data-tono="exito" role="status" data-published={notice.id}>

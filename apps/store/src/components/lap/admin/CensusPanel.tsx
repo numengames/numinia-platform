@@ -15,6 +15,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { isPersonId } from '@numinia/domain';
 import { LunaEspera } from '../../chrome/LunaEspera';
 import { signLines } from '../../saldo/wallet-signature';
 
@@ -50,8 +51,6 @@ interface CensusRecord {
   readonly updatedAt: string;
   readonly actor: string;
 }
-
-const WALLET = /^0x[0-9a-fA-F]{40}$/;
 
 type Panel =
   | { at: 'asking' }
@@ -99,7 +98,7 @@ export function CensusPanel({ labels, ranks }: { labels: CensusLabels; ranks: Ra
 
   const lookup = async (): Promise<void> => {
     setNote('');
-    if (!WALLET.test(wallet.trim())) {
+    if (!isPersonId(wallet.trim())) {
       setPanel({ at: 'invalid' });
       return;
     }

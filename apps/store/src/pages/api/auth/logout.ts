@@ -1,14 +1,23 @@
 /**
- * Logout (MISSION-002 Step 0 spike): drop the session cookie. Stateless
- * sessions mean there is nothing server-side to revoke in this spike.
+ * Logout: end the device session in the registry, then drop the cookie. The
+ * cookie stays while the registry cannot confirm it, so nobody is told they
+ * are out when a copy of the cookie would still open the door.
  */
 
 import type { APIRoute } from 'astro';
-import { SESSION_COOKIE } from '../../../lib/auth/server';
+import { privateJson, sameOrigin, sessionCookieOptions } from '../../../lib/auth/http';
+import { closeSession, SESSION_COOKIE } from '../../../lib/auth/server';
 
 export const prerender = false;
 
-export const POST: APIRoute = ({ cookies }) => {
-  cookies.delete(SESSION_COOKIE, { path: '/' });
-  return Response.json({ ok: true });
+export const POST: APIRoute = async ({ request, url, cookies }) => {
+  if (!sameOrigin(request, url)) return privateJson({ error: 'Foreign origin' }, 403);
+  const token = cookies.get(SESSION_COOKIE)?.value;
+  if (token) {
+    const status = await closeSession(token).catch(() => 'unavailable');
+    if (status === 'invalid') return privateJson({ error: 'Invalid session' }, 401);
+    if (status !== 'closed') return privateJson({ error: 'Session unavailable' }, 503);
+  }
+  cookies.delete(SESSION_COOKIE, sessionCookieOptions(url));
+  return privateJson({ ok: true });
 };

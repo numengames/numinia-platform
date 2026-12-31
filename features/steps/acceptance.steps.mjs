@@ -315,20 +315,25 @@ Then('the updates page exists under every locale prefix', async function () {
   }
 });
 
+// The page shows one card per change, the latest first and a page at a time: asked
+// for the whole list, each version answers with the address of its first change.
+const wholeTimeline = () => readAddress('/updates/?n=100000');
+const listed = (html, version) => html.includes(`href="/updates/?cambio=${version}-0"`);
+
 Then(
   'the updates page lists every version from {string} to {string}',
   async function (first, last) {
-    const html = await readFile(path.join(this.distDir, 'updates', 'index.html'), 'utf8');
+    const html = await wholeTimeline();
     for (let minor = Number(first); minor <= Number(last); minor += 1) {
-      assert.ok(html.includes(`data-version="v0.${minor}.0"`), `missing v0.${minor}.0`);
+      assert.ok(listed(html, `v0.${minor}.0`), `missing v0.${minor}.0`);
     }
   },
 );
 
 Then('the updates page lists version {string} and {string}', async function (a, b) {
-  const html = await readFile(path.join(this.distDir, 'updates', 'index.html'), 'utf8');
+  const html = await wholeTimeline();
   for (const version of [a, b]) {
-    assert.ok(html.includes(`data-version="${version}"`), `missing ${version}`);
+    assert.ok(listed(html, version), `missing ${version}`);
   }
 });
 
@@ -505,7 +510,8 @@ Then('the Codex links the four legal texts and the cookie choice', async functio
 
 Then('the updates page shows the incoming roadmap', async function () {
   const html = await readFile(path.join(this.distDir, 'updates', 'index.html'), 'utf8');
-  assert.ok(html.includes('data-roadmap'), 'roadmap section missing');
+  // What is coming is part of the one list, each with its own address.
+  assert.match(html, /<a\b[^>]*href="\/updates\/\?cambio=soon-\d+"/, 'roadmap entries missing');
   assert.ok(html.includes('Radicle.xyz'), 'roadmap items missing');
 });
 
@@ -883,7 +889,7 @@ Then(
         assert.ok(html, `missing ${slug} for ${prefix || 'en'}`);
         assert.equal(
           // A closed dialog's heading is not the page's.
-          (html.replace(/<dialog\b[\s\S]*?<\/dialog>/g, '').match(/<h1[\s>]/g) ?? []).length,
+          (html.replace(/<dialog\b[\s\S]*?<\/dialog[^>]*>/gi, ' ').match(/<h1[\s>]/g) ?? []).length,
           1,
           `${prefix || 'en'}/${slug}: one h1`,
         );
@@ -1019,7 +1025,7 @@ Then('the agenda page is rendered on demand under every locale prefix', async fu
 });
 
 /** A cover as a visit sees it: what only some see waits in templates, out of the page. */
-const seenByAll = (html) => html.replace(/<template\b[\s\S]*?<\/template>/g, '');
+const seenByAll = (html) => html.replace(/<template\b[\s\S]*?<\/template[^>]*>/gi, ' ');
 
 /** The cards of a cover's list: id → where it leads. */
 function coverItems(html) {

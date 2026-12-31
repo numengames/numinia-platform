@@ -1,12 +1,27 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FLEET_VIEW_UI } from '../../i18n/fleet-view';
-import { FLEET_FILTERS, FLEET_ROOM, fleetHref, fleetTokens } from '../world-fleet-view';
+import {
+  FLEET_FILTERS,
+  FLEET_ROOM,
+  fleetHref,
+  fleetTokens,
+  NEW_WORLD_PAGE,
+  newWorldHref,
+} from '../world-fleet-view';
 import { narrowList } from '../list-toolbar';
 import { readHomes } from '../mundos';
 
 const src = (path: string): string =>
   readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+
+describe('the page that creates a world', () => {
+  it('opens for a community when one is named, encoded', () => {
+    expect(newWorldHref(NEW_WORLD_PAGE)).toBe('/crear/mundo/');
+    expect(newWorldHref('/es/crear/mundo/', null)).toBe('/es/crear/mundo/');
+    expect(newWorldHref('/es/crear/mundo/', 'a&b')).toBe('/es/crear/mundo/?comunidad=a%26b');
+  });
+});
 
 describe('the fleet filter of /mundos/', () => {
   const home = (listed: boolean, closed: boolean) => ({ listed, private: closed });

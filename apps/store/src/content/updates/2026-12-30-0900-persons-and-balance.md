@@ -1,0 +1,7 @@
+- NEW — Every person has a page of their own, with their card and what they share.
+- NEW — Settings lists the devices where your session is open, and lets you close any of them.
+- NEW — Settings lets you download the data kept about you.
+- UPD — Your balance is one screen: what is left, what was spent, the top-up and the movements.
+- UPD — The balance shows the price of every world size, not only the sizes you already use.
+- FIX — A top-up confirmation tells the balance only to someone who is still in the account.
+- FIX — Signing out says so when the server did not confirm it, instead of looking signed out.

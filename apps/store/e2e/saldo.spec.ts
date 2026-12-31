@@ -4,10 +4,8 @@
  * till's answers are played by the browser (`page.route`), shaped as the
  * route sends them. What is under test is what the screen does with each.
  *
- * /saldo/ is the person's own account alone (redrawn 2026-12-02), in three tabs: «Saldo»
- * (the cards, the top-up, the latest movements, the invitation), «Consumo» (usage, every
- * movement, the rules) and «Facturas». An organization's balance is its panel's «Saldo»
- * (/panel/saldo/?org=…), which carries the whole screen, the switcher gone.
+ * An organization's balance is its panel's «Saldo» (/panel/saldo/?org=…). Your own, at /saldo/,
+ * is drawn by the server for a session: panel-dinero.spec.ts covers it, with the way back from Stripe.
  */
 
 import AxeBuilder from '@axe-core/playwright';
@@ -80,11 +78,7 @@ function statementOf(account: typeof PERSONAL | typeof TEAM, access: object | nu
   };
 }
 
-/** The way back the till would answer: this very site, wherever the suite serves it. */
-const VUELTA = '/es/saldo/vuelta/?session_id=cs_test_e2e';
-
-async function signedIn(page: Page, access: object | null = null): Promise<string[]> {
-  const posted: string[] = [];
+async function signedIn(page: Page, access: object | null = null): Promise<void> {
   await page.route('**/api/auth/session', (route) =>
     route.fulfill({ status: 200, json: { address: WALLET, rank: 'nomad' } }),
   );
@@ -96,153 +90,12 @@ async function signedIn(page: Page, access: object | null = null): Promise<strin
     if (route.request().method() === 'GET') {
       return route.fulfill({ json: { accounts: [PERSONAL, TEAM] } });
     }
-    const body = route.request().postDataJSON() as { action: string };
-    posted.push(body.action);
-    if (body.action === 'topup') {
-      const url = new URL(VUELTA, route.request().url()).href;
-      return route.fulfill({ json: { result: { ok: true, url } } });
-    }
-    if (body.action === 'confirm') {
-      return route.fulfill({
-        json: { result: { ok: true, state: 'paid', accountId: 'acc_p', balanceCents: 1420 } },
-      });
-    }
     return route.fulfill({ json: { result: { ok: true, members: [] } } });
   });
-  return posted;
 }
 
 test.beforeEach(async ({ context }, testInfo) => {
   await takeAnAddress(context, testInfo.parallelIndex);
-});
-
-test('without a session Saldo asks you to sign in and comes back here', async ({ page }) => {
-  await page.goto('/es/saldo/');
-  const door = page.locator('[data-saldo-signed-out] a');
-  await expect(door).toBeVisible();
-  await expect(door).toHaveAttribute('href', '/es/lap/session/?vuelta=%2Fes%2Fsaldo%2F');
-});
-
-test('your own account: the balance, the low-balance warning, usage and movements', async ({
-  page,
-}) => {
-  await signedIn(page);
-  await page.goto('/es/saldo/');
-  await expect(page.locator('[data-saldo-balance]')).toHaveText(/4,20\s€/);
-  await expect(page.locator('[data-saldo-low]')).toBeVisible();
-  // Before paying: who sells, and what the bank statement will say.
-  await expect(page.locator('[data-saldo-seller]')).toContainText('Link (Stripe)');
-  await expect(page.locator('[data-saldo-seller]')).toContainText('LINK.COM* NUMEN GAMES');
-  // The latest movements are short here; usage and every movement are in «Consumo».
-  await expect(page.locator('[data-saldo-latest] li')).toHaveCount(2);
-  await expect(page.locator('[data-saldo-team]')).toHaveCount(0);
-  await page.locator('[data-metric="saldo-see-all"]').click();
-  await expect(page).toHaveURL(/\/es\/saldo\/consumo\/$/);
-  await expect(page.locator('[data-saldo-spent]')).toHaveText(/1,20\s€/);
-  await expect(page.locator('[data-saldo-chart]')).toBeVisible();
-  await expect(page.locator('[data-saldo-lines] tbody tr')).toHaveCount(2);
-  // Your own menu offers Saldo at its foot, lit while you are on it.
-  const balance = page.locator(
-    '[data-place-menu][data-kind="you"] [data-metric="menu-you-balance"]',
-  );
-  await expect(balance).toBeVisible();
-  await expect(balance).toHaveAttribute('aria-current', 'page');
-});
-
-/** What a till of this cut adds to the personal statement: the split, the worlds, the minutes, the pace, the tariff. */
-function statementOfThisCut() {
-  const { statement, ...rest } = statementOf(PERSONAL);
-  const day = (daysAgo: number, world: string, size: string, running: number, amount: number) => ({
-    kind: 'world_day',
-    at: `${today(daysAgo - 1)}T00:30:00.000Z`,
-    amountCents: amount,
-    day: today(daysAgo),
-    worldId: world,
-    size,
-    minutesRunning: running,
-    minutesStopped: 1440 - running,
-  });
-  return {
-    ...rest,
-    statement: {
-      ...statement,
-      spend: [
-        { bucket: today(2), cents: 68, runningCents: 60, stoppedCents: 8 },
-        { bucket: today(1), cents: 3, runningCents: 0, stoppedCents: 3 },
-      ],
-      spendTotalCents: 71,
-      lines: [
-        day(1, 'taller', '1g', 0, -3),
-        day(2, 'agora', '4g', 720, -65),
-        day(2, 'taller', '1g', 0, -3),
-        { kind: 'topup', at: `${today(20)}T10:00:00.000Z`, amountCents: 1000, vatCents: 210 },
-      ],
-      worlds: [
-        { worldId: 'agora', size: '4g', daysRunning: 1, cents: 65 },
-        { worldId: 'taller', size: '1g', daysRunning: 0, cents: 6 },
-      ],
-      pace: { sevenDaysCents: 71, monthCents: 71, monthWorlds: 2 },
-      tariff: {
-        startsOn: today(40),
-        sizes: {
-          '4g': { runningCentsPerDay: 120, stoppedCentsPerDay: 10 },
-          '1g': { runningCentsPerDay: 30, stoppedCentsPerDay: 3 },
-        },
-        rules: { keepDaysAtZero: 90, noticeDaysForRise: 30 },
-      },
-    },
-  };
-}
-
-test('a till of this cut: runway, this month, stacked bars, worlds, the balance after each line and the rules', async ({
-  page,
-}) => {
-  await signedIn(page);
-  await page.route('**/api/saldo/statement?*', (route: Route) =>
-    route.fulfill({ json: statementOfThisCut() }),
-  );
-  await page.goto('/es/saldo/');
-  await expect(page.locator('[data-saldo-runway]')).toContainText(
-    'Te da para unos 41 días al ritmo de los últimos 7 días',
-  );
-  await expect(page.locator('[data-saldo-month]')).toHaveText(/0,71\s€/);
-  await expect(page.locator('[data-saldo-month-worlds]')).toContainText('2 mundos con cargo');
-  await page.goto('/es/saldo/consumo/');
-  const chart = page.locator('[data-saldo-chart]');
-  await expect(chart).toHaveAttribute('data-saldo-stacked', '');
-  await expect(chart.locator('[data-saldo-bar]')).toHaveCount(30);
-  const busiest = chart.locator('[data-saldo-bar] title', { hasText: '0,68' });
-  await expect(busiest).toContainText(/encendido 0,60\s€/);
-  await expect(busiest).toContainText(/apagado 0,08\s€/);
-  await expect(page.locator('[data-saldo-legend]')).toBeVisible();
-  const worlds = page.locator('[data-saldo-worlds] tbody tr');
-  await expect(worlds).toHaveCount(2);
-  await expect(worlds.first().locator('td')).toHaveText(['agora', '4g', '1', /0,65\s€/]);
-  await expect(page.locator('[data-saldo-after]')).toHaveText([
-    /4,20\s€/,
-    /4,23\s€/,
-    /4,88\s€/,
-    /4,91\s€/,
-  ]);
-  const rules = page.locator('[data-saldo-rules]');
-  await expect(rules).toContainText(/0,30\s€ al día encendido y 0,03\s€ apagado/);
-  await expect(rules).toContainText(/1,20\s€ al día encendido y 0,10\s€ apagado/);
-  await expect(rules).toContainText('Es tu cuenta personal: solo tú recargas y ves estos datos');
-});
-
-test('a till before this cut: one-colour bars, no table of worlds, no runway and no rules', async ({
-  page,
-}) => {
-  await signedIn(page);
-  await page.goto('/es/saldo/consumo/');
-  await expect(page.locator('[data-saldo-chart]')).toBeVisible();
-  await expect(page.locator('[data-saldo-chart]')).not.toHaveAttribute('data-saldo-stacked', '');
-  await expect(page.locator('[data-saldo-legend]')).toHaveCount(0);
-  await expect(page.locator('[data-saldo-worlds]')).toHaveCount(0);
-  await expect(page.locator('[data-saldo-runway]')).toHaveCount(0);
-  await expect(page.locator('[data-saldo-rules]')).toHaveCount(0);
-  // The movements still carry the balance after each line.
-  await expect(page.locator('[data-saldo-after]').first()).toHaveText(/4,20\s€/);
 });
 
 test('switching to an organization shows its balance and the way to its members, not a Team section', async ({
@@ -311,30 +164,6 @@ test('an organization with nothing that costs shows no low-balance warning: the 
   await expect(page.locator('[data-saldo-panel] .btn-primario')).toHaveCount(0);
 });
 
-test('an account with a world and less than 10 € keeps the warning and the top-up as the main act', async ({
-  page,
-}) => {
-  await signedIn(page);
-  await page.goto('/es/saldo/');
-  await expect(page.locator('[data-saldo-low]')).toContainText('Saldo bajo');
-  await expect(page.locator('[data-saldo-free]')).toHaveCount(0);
-  await expect(page.locator('[data-saldo-topup]')).toHaveAttribute('data-saldo-topup', 'primary');
-  await expect(page.locator('[data-metric="saldo-pay"]')).toHaveClass(/btn-primario/);
-});
-
-// The «Nueva organización» form of the old switcher is gone from /saldo/ on purpose: the page is
-// the person's own account alone, with no switcher (dbebfcdf, «personal balance»). Opening a
-// community is not done from here any more, so its test went with the form.
-test('your own balance page offers no switcher and no way to open an organization', async ({
-  page,
-}) => {
-  await signedIn(page);
-  await page.goto('/es/saldo/');
-  await expect(page.locator('[data-saldo-balance]')).toHaveText(/4,20\s€/);
-  await expect(page.locator('#saldo-cuenta')).toHaveCount(0);
-  await expect(page.locator('[data-metric="saldo-new-team"]')).toHaveCount(0);
-});
-
 test('a member who may top up sees the top-up, and the members of the organization are a link away', async ({
   page,
 }) => {
@@ -353,54 +182,6 @@ test('without the top-up permission the form is replaced by the sentence that sa
   await page.goto('/es/panel/saldo/?org=acc_t');
   await expect(page.locator('[data-saldo-no-topup]')).toContainText('«Recargar saldo»');
   await expect(page.locator('[data-metric="saldo-pay"]')).toHaveCount(0);
-});
-
-test('a top-up opens Stripe in a new tab and this tab stays on Saldo', async ({
-  page,
-  context,
-}) => {
-  const posted = await signedIn(page);
-  await page.goto('/es/saldo/');
-  await page.locator('[data-metric="saldo-amount-50"]').click();
-  await expect(page.locator('[data-metric="saldo-amount-50"]')).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  const [tab] = await Promise.all([
-    context.waitForEvent('page'),
-    page.locator('[data-metric="saldo-pay"]').click(),
-  ]);
-  await expect(page.locator('[data-saldo-opened]')).toBeVisible();
-  await expect(page).toHaveURL(/\/es\/saldo\/$/);
-  await tab.waitForURL(/\/es\/saldo\/vuelta\/\?session_id=cs_test_e2e/);
-  expect(posted).toContain('topup');
-});
-
-test('the way back confirms the payment and shows the new balance', async ({ page }) => {
-  const posted = await signedIn(page);
-  await page.goto('/es/saldo/vuelta/?session_id=cs_test_e2e');
-  await expect(page.locator('[data-saldo-vuelta="paid"]')).toContainText(/14,20\s€/);
-  await expect(page.locator('[data-saldo-vuelta="paid"] [data-saldo-seller]')).toContainText(
-    'LINK.COM* NUMEN GAMES',
-  );
-  expect(posted).toEqual(['confirm']);
-});
-
-test('the paid state shows a centered thank-you card with the celebration, then sends the buyer to Saldo (t_ef680bad)', async ({
-  page,
-}) => {
-  await signedIn(page);
-  await page.goto('/es/saldo/vuelta/?session_id=cs_test_e2e');
-  const card = page.locator('[data-saldo-gracias]');
-  await expect(card).toBeVisible();
-  // The old plain message is gone.
-  await expect(card).not.toContainText('ya puedes cerrar esta pestaña');
-  await expect(card).toContainText('¡Gracias!');
-  // The celebration: the burst's stars, decorative and numínica (never a
-  // generic confetti icon).
-  await expect(card.locator('.saldo-gracias-estrella')).toHaveCount(24);
-  // It sends the buyer on to Saldo by itself (the balance page, not the lab).
-  await page.waitForURL(/\/es\/saldo\/$/, { timeout: 10_000 });
 });
 
 for (const colorScheme of ['dark', 'light'] as const) {
@@ -425,62 +206,3 @@ for (const colorScheme of ['dark', 'light'] as const) {
     ).toEqual([]);
   });
 }
-
-test('a cancelled checkout says nothing was charged, and Referrals says it is coming', async ({
-  page,
-}) => {
-  // «Nothing was charged» claims nothing about an account, so it is told to
-  // anybody, with no session and no request of its own.
-  await page.goto('/es/saldo/vuelta/?cancelled=1');
-  await expect(page.locator('[data-saldo-vuelta="cancelled"]')).toContainText(
-    'No se ha cobrado nada',
-  );
-  // «Referidos» folded into the balance tab as «Invita y gana saldo» (dbebfcdf).
-  await signedIn(page);
-  await page.goto('/es/saldo/');
-  await expect(page.locator('[data-saldo-referrals]')).toContainText('Todavía no está abierto');
-});
-
-test('a top-up started from an organization comes back to that organization and to what the buyer was doing', async ({
-  page,
-}) => {
-  // The tab the buyer left open (the organization's balance) answers the
-  // way back over a same-origin channel; here a bare page plays that part.
-  const origin = await page.context().newPage();
-  await origin.goto('/es/saldo/');
-  await origin.evaluate(() => {
-    const channel = new BroadcastChannel('numinia-saldo-volver');
-    channel.onmessage = () =>
-      channel.postMessage({ type: 'note', org: 'acc_t_demo', back: '/es/lap/admin/worlds/' });
-  });
-  await page.goto('/es/saldo/vuelta/?cancelled=1');
-  await expect(page.locator('[data-saldo-vuelta="cancelled"]')).toBeVisible();
-  await expect(page.locator('[data-metric="saldo-vuelta-back"]')).toHaveAttribute(
-    'href',
-    '/es/panel/saldo/?org=acc_t_demo',
-  );
-  const resume = page.locator('[data-saldo-resume]');
-  await expect(resume).toHaveText('Volver a lo que estabas haciendo');
-  await expect(resume).toHaveAttribute('href', '/es/lap/admin/worlds/');
-});
-
-test('the way back from a top-up greets a stranger with the door, not an error', async ({
-  page,
-}) => {
-  const asked: string[] = [];
-  page.on('request', (request) => {
-    if (request.url().includes('/api/saldo')) asked.push(request.url());
-  });
-  await page.goto('/es/saldo/vuelta/');
-  const door = page.locator('[data-saldo-vuelta="signed-out"]');
-  // The same words «Saldo» uses, never «No encontramos esta recarga».
-  await expect(door).toContainText('Entra para ver tu saldo');
-  await expect(page.locator('[data-saldo-vuelta]')).not.toContainText('No encontramos');
-  await expect(door.locator('[data-metric="saldo-sign-in"]')).toHaveAttribute(
-    'href',
-    `/es/lap/session/?vuelta=${encodeURIComponent('/es/saldo/')}`,
-  );
-  // And it asked the till nothing: without a session there is nothing to ask.
-  await page.waitForLoadState('networkidle');
-  expect(asked).toEqual([]);
-});

@@ -1,7 +1,7 @@
 ---
 /**
- * Character page: builds localized options from the domain and hands them to
- * the sheet island. Styles live here (island markup is global to Astro).
+ * Character page: the common record head and list, with the sheet island
+ * filling them from the record this browser keeps. Styles live here.
  */
 import {
   ARCHETYPES,
@@ -11,12 +11,20 @@ import {
   GUILDS,
   HUMORS,
   POSITIONS,
+  SEASONS,
   SPECIES,
   type SupportedLocale,
 } from '@numinia/domain';
 import { LAP_UI } from '../../i18n/lap';
 import { PROFILE_UI } from '../../i18n/profile';
-import LapShell from './LapShell.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import Ficha from '../piezas/Ficha.astro';
+import Filas from '../piezas/Filas.astro';
+import { CHARACTER_UI } from '../../i18n/personaje';
+import { objectHref } from '../../lib/bazaar-view';
+import { PROFILE_AVATARS } from '../../lib/profile-avatars';
+import type { CharacterData } from './sheet/character-cards';
 import { SheetIsland } from './sheet/SheetIsland';
 import type { SheetOptions } from './sheet/sheet-props';
 
@@ -28,10 +36,7 @@ const { locale } = Astro.props;
 const t = LAP_UI[locale];
 const p = PROFILE_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
-// The manual's sheet is read where the Codex keeps it: its on-demand page
-// (the Codex text never lands in a static file), fetched when opened.
-const annexPage = `${prefix}/lap/codex/ficha/`;
-const annexMd = locale === 'es' ? '/api/codex/ficha.md' : '/api/codex/ficha.en.md';
+const words = CHARACTER_UI[locale];
 const L = (text: Readonly<Record<string, string>>): string => text[locale] ?? text['en'] ?? '';
 const opt = (items: ReadonlyArray<{ id: string; name: Readonly<Record<string, string>> }>) =>
   items.map((item) => ({ id: item.id, label: L(item.name) }));
@@ -59,137 +64,183 @@ const options: SheetOptions = {
   humors: opt(HUMORS),
   competences: opt(COMPETENCES),
 };
+const data: CharacterData = {
+  words,
+  about: Object.fromEntries(
+    [SPECIES, GUILDS, FACTIONS, DISTRICTS, ARCHETYPES]
+      .flatMap((list): readonly (typeof SPECIES)[number][] => list as never)
+      .map((item) => [item.id, L(item.description)]),
+  ),
+  species: SPECIES.map((item) => ({ id: item.id, name: L(item.name), about: L(item.description) })),
+  seasons: SEASONS.map((season) => season.id),
+  rewards: SEASONS.flatMap((season) =>
+    season.adventures.flatMap((adventure) =>
+      adventure.rewards.map((reward) => ({
+        id: reward.id,
+        name: L(reward.name),
+        about: L(reward.description),
+      })),
+    ),
+  ),
+  faces: Object.fromEntries(
+    PROFILE_AVATARS.map((avatar) => [
+      avatar.id,
+      { face: avatar.face, href: objectHref(locale, avatar.id) },
+    ]),
+  ),
+  blankSheetHref: `${prefix}/lap/codex/ficha/`,
+  adventuresHref: `${prefix}/lap/seasons/`,
+};
+const columns = [
+  { key: 'name', label: words.title, alphabetical: true },
+  { key: 'kind', label: words.what },
+  { key: 'value', label: words.value },
+];
+const ICONS = [
+  'user',
+  'users',
+  'shield-check',
+  'map-pin',
+  'sparkle',
+  'lightning',
+  'wrench',
+  'scroll',
+  'package',
+] as const;
 ---
 
-<LapShell
-  locale={locale}
-  current="character"
-  title={`${t.sheet.title} — LAP — Numinia`}
-  description={t.sheet.fileNote}
->
-  <h1>{t.sheet.title}</h1>
-  {
-    /* The reciprocal door (§4.9), now inside the page (Pablo, 2026-10-14: «el
-       códice no te debería sacar al códice entero»): the manual's sheet opens
-       here, read from the Codex's own page with this visitor's session — so
-       a signed-out visitor sees exactly what the Codex shows them. */
-  }
-  <details class="anexo" data-sheet-annex data-src={annexPage}>
-    <summary data-metric="lap-sheet-annex">{p.annex.summary}</summary>
-    <div class="anexo-int">
-      <p class="anexo-pista">{p.annex.hint}</p>
-      <div class="anexo-cuerpo" data-annex-body aria-live="polite">
-        <p class="anexo-pista">{p.annex.loading}</p>
-      </div>
-      <p class="anexo-fallo" data-annex-failed hidden>
-        {p.annex.failed}
-        <a href={annexPage} data-metric="lap-sheet-annex-page">{t.sheet.annexLink}</a>
-      </p>
-      <p class="anexo-pie">
-        <a href={annexMd} download data-metric="lap-sheet-annex-md">{p.annex.download}</a>
-      </p>
-    </div>
-  </details>
-  <SheetIsland client:load options={options} labels={t.sheet} layout={p.sheet} />
-</LapShell>
-
-<script>
-  /* Opens the manual's sheet inside the page: the first time the panel is
-     opened, read the Codex page (same origin, the session cookie goes with
-     it) and adopt its body — parsed, never written as a string. */
-  const annex = document.querySelector<HTMLDetailsElement>('[data-sheet-annex]');
-  const body = annex?.querySelector<HTMLElement>('[data-annex-body]');
-  const failed = annex?.querySelector<HTMLElement>('[data-annex-failed]');
-  let asked = false;
-  annex?.addEventListener('toggle', () => {
-    if (!annex.open || asked || !body || !failed) return;
-    asked = true;
-    const src = annex.dataset['src'] ?? '';
-    fetch(src, { credentials: 'same-origin', headers: { accept: 'text/html' } })
-      .then((response) => (response.ok ? response.text() : Promise.reject(new Error('status'))))
-      .then((html) => {
-        const page = new DOMParser().parseFromString(html, 'text/html');
-        const cuerpo = page.querySelector('.pliego .cuerpo') ?? page.querySelector('.cuerpo');
-        if (!cuerpo) throw new Error('empty');
-        cuerpo.querySelectorAll('script, style, iframe').forEach((node) => node.remove());
-        body.replaceChildren(
-          ...Array.from(cuerpo.childNodes, (node) => document.importNode(node, true)),
-        );
-      })
-      .catch(() => {
-        body.replaceChildren();
-        failed.hidden = false;
-      });
-  });
-</script>
-
-<style>
-  h1 {
-    font-size: 2.074rem;
-    font-weight: 400;
-    letter-spacing: -0.025em;
-    margin-top: 0;
-  }
-  .anexo {
-    margin: calc(-1 * var(--s2)) 0 var(--s4);
-    background: var(--superficie);
-    border: 1px solid var(--linea);
-    border-radius: var(--radio-marco);
-  }
-  .anexo summary {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 var(--s4);
-    color: var(--enlace);
-    cursor: pointer;
-  }
-  .anexo-int {
-    padding: 0 var(--s4) var(--s4);
-    border-top: 1px solid var(--linea);
-  }
-  .anexo-pista,
-  .anexo-fallo {
-    font-size: 0.875rem;
-    color: var(--texto-2);
-  }
-  .anexo-fallo[hidden] {
-    display: none;
-  }
-  .anexo-pie {
-    margin: var(--s3) 0 0;
-    font-size: 0.875rem;
-  }
-</style>
+<BaseLayout locale={locale} title={`${words.title} — Numinia`} description={t.sheet.fileNote}>
+  <div data-character data-stage="loading">
+    <Ficha locale={locale} name={words.title} metric="character" icon="user" holo="videogame">
+      <span slot="actions" class="acciones-personaje" data-character-actions></span>
+      <ListToolbar
+        slot="toolbar"
+        listId="traits"
+        locale={locale}
+        metric="character-list"
+        columns={columns}
+        views={['grid', 'list']}
+        groups={[
+          {
+            label: words.what,
+            options: [
+              { id: 'who', label: words.who },
+              { id: 'does', label: words.does },
+              { id: 'won', label: words.won },
+            ],
+          },
+        ]}
+        search={{ id: 'q', label: words.search, placeholder: words.search, selector: '[data-col]' }}
+      />
+      <Filas
+        listId="traits"
+        locale={locale}
+        metric="character-list"
+        columns={columns}
+        late={{ kind: words.who, icon: 'user', icons: ICONS }}
+      />
+      <SheetIsland
+        client:only="react"
+        options={options}
+        labels={t.sheet}
+        layout={p.sheet}
+        data={data}
+      />
+    </Ficha>
+  </div>
+</BaseLayout>
 
 <style is:global>
-  /* The manual's sheet, adopted from the Codex page: its own markup, read
-     here in the panel's quiet register (tables scroll on a phone). */
-  [data-annex-body] {
-    max-width: 72ch;
-    line-height: 1.55;
-    color: var(--texto);
-    overflow-x: auto;
+  /* The character page: which blocks each state shows. */
+  [data-character]:not([data-stage='view']) .pz-marco,
+  [data-character]:not([data-stage='view']) [data-section-header] > :not(.cab-cima),
+  [data-character][data-none-won] .pz-marco .pz-vacio {
+    display: none !important;
   }
-  [data-annex-body] h2,
-  [data-annex-body] h3 {
-    margin: var(--s5) 0 var(--s2);
-    font-size: 1rem;
-    font-weight: 600;
+  .acciones-personaje {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s3);
   }
-  [data-annex-body] p {
-    margin: 0 0 var(--s2);
+  .acciones-personaje .btn,
+  [data-lap-sheet] .btn {
+    min-height: 44px;
   }
-  [data-annex-body] table {
-    border-collapse: collapse;
-    margin: 0 0 var(--s3);
-    font-size: 0.875rem;
+  .acciones-personaje .lapiz {
+    min-width: 44px;
   }
-  [data-annex-body] th,
-  [data-annex-body] td {
-    padding: var(--s1) var(--s3);
-    border-bottom: 1px solid var(--linea);
-    text-align: left;
+  .acciones-personaje .lapiz svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+  }
+  [data-lap-sheet].personaje-ninguno {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s3);
+  }
+  [data-lap-sheet] .traer {
+    flex-direction: row;
+    align-items: center;
+    cursor: pointer;
+  }
+  [data-lap-sheet] .especies {
+    display: grid;
+    gap: var(--s3);
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    border: 0;
+    padding: 0;
+    margin: var(--s4) 0;
+  }
+  [data-lap-sheet] .especies legend {
+    font-size: 1.44rem;
+    margin-bottom: var(--s3);
+  }
+  [data-lap-sheet] .especies label {
+    position: relative;
+    padding: var(--s4);
+    background: var(--superficie);
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-marco);
+    cursor: pointer;
+  }
+  [data-lap-sheet] .especies label:has(:checked) {
+    border-color: var(--ambar);
+  }
+  [data-lap-sheet] .especies input {
+    position: absolute;
+    top: var(--s3);
+    right: var(--s3);
+  }
+  [data-lap-sheet] .especies em {
+    color: var(--enlace);
+    font-style: normal;
+  }
+  [data-lap-sheet] .retrato {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--s3);
+  }
+  [data-lap-sheet] .nada-ganado {
+    text-align: center;
+  }
+  [data-lap-sheet] .solo-papel {
+    display: none;
+  }
+  @media print {
+    [data-lap-sheet] .solo-papel {
+      display: block !important;
+    }
+    [data-character] .pz-marco,
+    [data-section-header],
+    [data-lap-sheet] .retrato,
+    [data-lap-sheet] .nada-ganado {
+      display: none !important;
+    }
   }
   /* The sheet's head: portrait, name, the two probes. */
   [data-lap-sheet] .ficha-cabeza {
@@ -374,8 +425,6 @@ const options: SheetOptions = {
   @media print {
     header,
     footer,
-    [data-lap-shell] > nav,
-    [data-sheet-annex],
     [data-lap-sheet] .acciones,
     [data-lap-sheet] .nota,
     [data-lap-sheet] .resultado {

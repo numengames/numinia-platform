@@ -12,7 +12,7 @@
  */
 
 import type { APIRoute } from 'astro';
-import { hasPermission, type Rank } from '@numinia/domain';
+import { hasPermission, isPersonId, type Rank } from '@numinia/domain';
 import { censusPath, CensusRecordSchema } from '@numinia/state';
 import {
   authConfigured,
@@ -21,14 +21,13 @@ import {
   SESSION_COOKIE,
   verifySession,
 } from '../../../lib/auth/server';
+import { rankBook, rankNameOf, typedRankName } from '../../../lib/auth/persons';
 import { answerGrant } from '../../../lib/census-desk';
 import { rankFromRecord } from '../../../lib/census-rules';
 import { logEvent } from '../../../lib/telemetry';
 import { getStateStore } from '../../../lib/state/server';
 
 export const prerender = false;
-
-const WALLET = /^0x[0-9a-fA-F]{40}$/;
 
 interface Session {
   readonly wallet: string;
@@ -51,15 +50,29 @@ export const GET: APIRoute = async ({ cookies, url }) => {
     return Response.json({ error: 'The census is not configured yet (D23)' }, { status: 503 });
   }
   const wallet = url.searchParams.get('wallet') ?? '';
-  if (!WALLET.test(wallet)) {
-    return Response.json({ error: 'wallet must be a 0x-prefixed address' }, { status: 400 });
+  if (!isPersonId(wallet)) {
+    return Response.json(
+      { error: 'wallet must be a 0x-prefixed address or a person number' },
+      { status: 400 },
+    );
   }
-  const found = await store.read(censusPath(wallet.toLowerCase()), CensusRecordSchema);
   const owners = new Set(oracleWallets());
+  const book = rankBook(owners, store);
+  let name: string;
+  let own: string;
+  try {
+    [name, own] = await Promise.all([
+      typedRankName(wallet.toLowerCase(), book),
+      rankNameOf(session.wallet.toLowerCase(), book),
+    ]);
+  } catch {
+    return Response.json({ error: 'Whose this wallet is could not be read' }, { status: 503 });
+  }
+  const found = await store.read(censusPath(name), CensusRecordSchema);
   return Response.json({
     // An Oracle of the census is shown for what it is worth now (RNK-009).
     record: found ? { ...found.record, rank: rankFromRecord(found.record, owners) } : null,
-    owner: owners.has(session.wallet.toLowerCase()),
+    owner: owners.has(own),
   });
 };
 

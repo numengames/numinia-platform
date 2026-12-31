@@ -4,7 +4,7 @@
  * is asked; signed in, the local citizen name only fills the input — nothing
  * is sent until «Guardar» —, a name and a Bazar avatar are published,
  * changed and removed for real; the till not there yet is said; the section
- * fits a phone and is clean for axe; and on a community page a member sees
+ * fits a phone and is clean for axe; and on a community's members page a member sees
  * the names and faces people published, a visitor only how many.
  *
  * Like e2e/house.spec.ts it tests the real plumbing — the session cookie,
@@ -153,7 +153,7 @@ test('the local citizen name only fills the input: nothing is sent until «Guard
     value: record,
   });
   const methods = asked(page);
-  await page.goto(`${origin}/es/lap/settings/`);
+  await page.goto(`${origin}/es/personas/me/#editar`);
   const section = page.locator('#nombre');
   await expect(section.getByRole('heading', { name: 'Cómo te ven los demás' })).toBeVisible();
   await expect(section.locator('[data-profile-who]')).toHaveText(
@@ -181,7 +181,7 @@ test('publish, change the avatar, stop showing it: the till keeps exactly what w
   context,
 }) => {
   await signIn(context, walletFor(3));
-  await page.goto(`${origin}/es/lap/settings/#nombre`);
+  await page.goto(`${origin}/es/personas/me/#editar`);
   const section = page.locator('#nombre');
   const status = section.locator('[data-profile-status]');
   await section.getByLabel('Tu nombre').fill('  Rima  ');
@@ -224,7 +224,7 @@ test('a till that is not there yet is said, and nothing can be sent', async ({ p
   await page.route('**/api/profile', (route) =>
     route.fulfill({ status: 503, json: { error: 'not-bound' } }),
   );
-  await page.goto(`${origin}/es/lap/settings/`);
+  await page.goto(`${origin}/es/personas/me/#editar`);
   const section = page.locator('#nombre');
   await expect(section.locator('[data-profile-unavailable]')).toHaveText(
     'Todavía no está disponible: pronto podrás elegir aquí tu nombre y tu avatar.',
@@ -235,7 +235,7 @@ test('a till that is not there yet is said, and nothing can be sent', async ({ p
 test('on a phone the section fits, and it is clean for axe', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(context, walletFor(5));
-  await page.goto(`${origin}/es/lap/settings/#nombre`);
+  await page.goto(`${origin}/es/personas/me/#editar`);
   const section = page.locator('#nombre');
   await expect(section.getByLabel('Tu nombre')).toBeEditable();
   const widest = await section.evaluate((root) =>
@@ -253,7 +253,7 @@ test('on a phone the section fits, and it is clean for axe', async ({ page, cont
 
 test('in English the section speaks English', async ({ page, context }) => {
   await signIn(context, walletFor(6));
-  await page.goto(`${origin}/lap/settings/`);
+  await page.goto(`${origin}/personas/me/#editar`);
   const section = page.locator('#nombre');
   await expect(section.getByRole('heading', { name: 'How others see you' })).toBeVisible();
   await expect(section.locator('[data-profile-who]')).toContainText('Nobody else.');
@@ -293,7 +293,7 @@ test('«Así te ven» follows the name and the face as they are typed and chosen
   context,
 }) => {
   await signIn(context, walletFor(8));
-  await page.goto(`${origin}/es/lap/settings/`);
+  await page.goto(`${origin}/es/personas/me/#editar`);
   const section = page.locator('#nombre');
   const seen = section.locator('[data-profile-seen-name]');
   await expect(seen).toHaveText('Sin nombre: te ven como una dirección abreviada.');

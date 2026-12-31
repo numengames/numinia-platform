@@ -562,8 +562,13 @@ export class AccountDesk extends WorkerEntrypoint<Env> {
     return exportPersonalData(this.env.TILL_DB, wallet);
   }
 
+  /** Whether an account can be erased here: only with the closure log (`CLOSURES`) bound. */
+  async erasureOpen(): Promise<boolean> {
+    return closureLogFor(this.env).enabled;
+  }
+
   async requestErasure(wallet: unknown) {
-    return startErasure(this.env.TILL_DB, wallet, new Date());
+    return startErasure(this.env.TILL_DB, wallet, closureLogFor(this.env), new Date());
   }
 
   /** The wallet's own account (created the first time) and its organizations, with balances. */

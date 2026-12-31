@@ -6,6 +6,8 @@ import {
   MAX_ORACLES,
   oracleActMessage,
   rankFromRecord,
+  refusedAll,
+  refusedRanks,
   type GrantQuery,
 } from '../census-rules';
 
@@ -67,6 +69,9 @@ describe('judgeGrant', () => {
     ).toMatchObject({ error: 'Nobody changes their own rank' });
   });
   it('lets only an owner appoint or remove an Oracle, signed again', () => {
+    expect(
+      judgeGrant(query({ actor: 'archon', actorWallet: OWNER, rank: 'oracle' })),
+    ).toMatchObject({ ok: false, status: 403 });
     expect(judgeGrant(query({ actor: 'oracle', rank: 'oracle' }))).toMatchObject({
       ok: false,
       error: 'Only an owner appoints or removes an Oracle',
@@ -171,5 +176,27 @@ describe('appointedOracles', () => {
   it('counts a missing record as nobody', async () => {
     const census = { list: async () => [`${w(20)}.json`], read: async () => null };
     expect(await appointedOracles(census as never, owners)).toBe(0);
+  });
+});
+
+describe('refusedRanks', () => {
+  const who = (actor: Rank, actorWallet: string, target: Rank, targetWallet = w(20)) => ({
+    actor: { wallet: actorWallet, rank: actor },
+    target: { wallet: targetWallet, rank: target },
+    owners,
+  });
+
+  it('refuses an Archon the Archon and Oracle ranks, and nothing below', () => {
+    const refused = refusedRanks(who('archon', w(10), 'nomad'));
+    expect(Object.keys(refused).sort()).toEqual(['archon', 'oracle']);
+    expect(refusedAll(refused)).toBeUndefined();
+  });
+
+  it('refuses every rank, for one reason, for oneself and for an owner', () => {
+    const self = refusedRanks(who('oracle', OWNER, 'archon', OWNER));
+    expect(refusedAll(self)).toBe('An owner is never changed from the census');
+    expect(refusedAll(refusedRanks(who('archon', w(10), 'nomad', w(10))))).toBe(
+      'Nobody changes their own rank',
+    );
   });
 });

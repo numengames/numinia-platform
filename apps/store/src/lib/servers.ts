@@ -49,33 +49,6 @@ const UNKNOWN: ServerFacts = {
   renewsOn: null,
 };
 
-const OVH = 'https://www.ovhcloud.com/';
-
-/** The smallest machine of the provider's 2027 range, as its public page says. */
-const VPS_1 = { model: 'VPS-1', vcores: 2, ramGb: 4, eurMonth: 3.81, monthly: true } as const;
-
-/**
- * The house's servers, as the Oracle says: the two of the fleet are VPS-1;
- * the old one is thought to be a VPS-2 and waits for his word. What each
- * costs a month is the provider's public price for its model, net of VAT,
- * as the Oracle gave it; all three renew monthly, the day not written yet.
- */
-export const SERVER_FACTS: Readonly<Record<string, ServerFacts>> = {
-  'open-1': { ...UNKNOWN, ...VPS_1, provider: 'OVH', providerUrl: OVH, country: 'FR' },
-  'bronte-xs-ca-003': { ...UNKNOWN, ...VPS_1, provider: 'OVH', providerUrl: OVH, country: 'CA' },
-  'vps-76aa7afe': {
-    ...UNKNOWN,
-    provider: 'OVH',
-    providerUrl: OVH,
-    model: 'VPS-2',
-    vcores: 4,
-    ramGb: 8,
-    eurMonth: 7.21,
-    monthly: true,
-    unconfirmed: true,
-  },
-};
-
 /** The memory every world's order reserves today (`limits.memory: 2g`). */
 export const WORLD_RAM_GB = 2;
 
@@ -180,7 +153,7 @@ function about(
 export function serverCards(
   machines: readonly MachineSummary[],
   rows: readonly WorldRow[],
-  facts: Readonly<Record<string, ServerFacts>> = SERVER_FACTS,
+  facts: Readonly<Record<string, ServerFacts>> = {},
 ): readonly ServerCard[] {
   const byServer = new Map<string, ServerWorld[]>();
   for (const row of rows) {

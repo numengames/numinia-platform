@@ -1,270 +1,481 @@
 ---
 /**
- * Archive statistics (MISSION-009): §9.5 probes — the figure in Mono
- * tabular, the label as etiqueta; the redundancy bar is §9.8 (real
- * percentage known, ink fill, Mono figure beside it). Honest numbers only.
+ * The city in figures: communities, calendar, worlds and archive, and the
+ * view of a community for whoever runs one. Only figures counted from real
+ * data; a missing one is «—», never a made-up zero.
  */
 import type { SupportedLocale } from '@numinia/domain';
-import { LAP_UI } from '../../i18n/lap';
+import { ESTADISTICAS_UI } from '../../i18n/estadisticas';
+import { localeHref } from '../../lib/app-nav';
 import { loadArchive } from '../../lib/archive';
-import { loadBazaarItems } from '../../lib/bazaar';
-import { cityStats } from '../../lib/city-stats';
+import { PLACES, pick } from '../../lib/communities';
 import { computeArchiveStats } from '../../lib/lap/stats';
-import { REGISTER, rituals } from '../communities/register';
-import LapShell from './LapShell.astro';
-
-/** Settled at render (register.ts): never at module scope. */
-const RITUALS = rituals();
+import Proximamente from '../piezas/Proximamente.astro';
+import ListShell from '../chrome/ListShell.astro';
+import SectionHeader from '../chrome/SectionHeader.astro';
 
 interface Props {
   locale: SupportedLocale;
 }
 
 const { locale } = Astro.props;
-const t = LAP_UI[locale];
+const t = ESTADISTICAS_UI[locale];
 const stats = computeArchiveStats(await loadArchive());
-/* «La ciudad» (the Oracle, 2026-10-14): counted at build from the register
-   the communities pages read and the Bazaar's own list; «Ahora dentro» is
-   the only live figure (lib/city-stats.ts). */
-const city = cityStats(REGISTER, RITUALS);
-const bazaarCount = (await loadBazaarItems(locale)).length;
-const CITY: ReadonlyArray<[number, string]> = [
-  [city.communities, t.stats.communities],
-  [city.upcoming, t.stats.upcoming],
-  [city.sedes, t.stats.sedes],
-  [bazaarCount, t.stats.bazaar],
+const here = localeHref(locale, '/lap/stats/');
+const count = (...formats: string[]) =>
+  stats.byFormat.filter((row) => formats.includes(row.format.toLowerCase())).reduce((n, row) => n + row.count, 0);
+const kinds: [string, number][] = [
+  [`${t.models} (GLB)`, count('glb', 'gltf')],
+  [`${t.avatars} (VRM)`, count('vrm')],
+  [t.images, count('png', 'jpg', 'jpeg', 'webp', 'svg', 'gif')],
+  [`${t.worlds} (HYP)`, count('hyp')],
+  [t.media, count('mp3', 'ogg', 'wav', 'mp4', 'webm')],
 ];
-const LAYERS: ReadonlyArray<[keyof typeof stats.layers, string]> = [
-  ['r2', 'R2'],
-  ['ipfs', 'IPFS'],
-  ['arweave', 'Arweave'],
-  ['github', 'GitHub'],
+const rest = stats.total - kinds.reduce((n, [, value]) => n + value, 0);
+if (rest > 0) kinds.push(['…', rest]);
+const stored: [string, number][] = [
+  ['R2', stats.layers.r2],
+  ['GitHub', stats.layers.github],
+  ['IPFS', stats.layers.ipfs],
+  ['Arweave', stats.layers.arweave],
 ];
-const pct = Math.round((stats.redundancy.redundant / Math.max(1, stats.total)) * 100);
+const places = Object.fromEntries(
+  Object.entries(PLACES)
+    .filter(([id]) => !['online', 'tba', 'home'].includes(id))
+    .map(([id, name]) => [id, pick(name, locale)]),
+);
+
+interface Card {
+  readonly title: string;
+  readonly rows?: readonly (readonly [string, number | null])[];
+  readonly chart?: string;
+  readonly slot?: string;
+}
+interface Panel {
+  readonly id: string;
+  readonly name: string;
+  /** Label, value (null: unknown) and the slot the browser fills. */
+  readonly figures: readonly (readonly [string, number | null, string?])[];
+  readonly cards: readonly Card[];
+}
+const none = (...labels: string[]) => labels.map((label) => [label, null] as const);
+const city: readonly Panel[] = [
+  {
+    id: 'communities',
+    name: t.communities,
+    figures: [[t.communities, null, 'communities'], [t.cities, null, 'cities'], [t.active, null]],
+    cards: [{ title: t.byMonth, chart: 'joined' }, { title: t.where, slot: 'places', rows: [] }],
+  },
+  {
+    id: 'calendar',
+    name: t.calendar,
+    figures: [[t.upcoming, null, 'upcoming'], [t.held, null], [t.average, null]],
+    cards: [{ title: t.encountersByMonth }, { title: t.how, rows: none(t.inPerson, t.online, t.inWorld) }],
+  },
+  {
+    id: 'worlds',
+    name: t.worlds,
+    figures: [[t.open, null, 'worlds'], [t.inside, null, 'inside'], [t.visitsMonth, null]],
+    cards: [{ title: t.visitsDay }, { title: t.most }],
+  },
+  {
+    id: 'archive',
+    name: t.archive,
+    figures: [
+      [t.objects, stats.total],
+      [t.projects, stats.projects],
+      [t.copied, stats.redundancy.redundant],
+    ],
+    cards: [
+      { title: t.kinds, rows: kinds },
+      { title: t.stored, rows: stored },
+    ],
+  },
+];
+const mine: readonly Panel[] = [
+  {
+    id: 'members',
+    name: t.members,
+    figures: none(t.members, t.joining, t.followers),
+    cards: [{ title: t.membersByMonth }, { title: t.doing, rows: none(t.goMeet, t.enterWorld, t.readArchive) }],
+  },
+  {
+    id: 'mine-worlds',
+    name: t.worlds,
+    figures: none(t.open, t.inside, t.visitsMonth),
+    cards: [{ title: t.visitsDay }, { title: t.from, rows: none(t.computer, t.phone, t.headset) }],
+  },
+];
+const groups = [
+  { id: 'city', title: undefined, panels: city },
+  { id: 'mine', title: t.mineTitle, panels: mine },
+];
 ---
 
-<LapShell
-  locale={locale}
-  current="stats"
-  title={`${t.stats.title} — LAP — Numinia`}
-  description={t.stats.source}
->
-  <article data-lap-stats>
-    <h1>{t.stats.title}</h1>
-    <p class="intro" data-stats-source>{t.stats.source}</p>
+<ListShell locale={locale} title={`${t.title} — Numinia`} description={t.measured}>
+  <article data-lap-stats data-words={JSON.stringify({ places })}>
+    <SectionHeader
+      locale={locale}
+      sections={[{ id: 'stats', name: t.name, href: here, icon: 'broadcast' }]}
+      current="stats"
+      title={t.title}
+      phrase={t.phrase}
+      items={city.map((panel) => ({ id: panel.id, name: panel.name, href: `${here}#${panel.id}` }))}
+      orbLabel={t.orbOpen}
+      orbOpen={t.orbOpen}
+      metric="stats-head"
+    />
 
-    <h2 class="parte">{t.stats.city}</h2>
-    <div class="sondas ciudad" data-city-stats>
-      {
-        CITY.map(([count, label]) => (
-          <div class="kpi reveal">
-            <p class="dato-xl">{count}</p>
-            <p class="etiqueta">{label}</p>
-          </div>
-        ))
-      }
-      <div class="kpi reveal">
-        {/* Filled from /api/live in the browser; «—» until a home answers. */}
-        <p class="dato-xl" data-inside-total>—</p>
-        <p class="etiqueta">{t.stats.insideNow}</p>
-      </div>
-    </div>
+    <p class="switch" data-mine-door hidden>
+      <button type="button" data-group-button="mine" data-metric="stats-mine">{t.mine}</button>
+      <button type="button" data-group-button="city" data-metric="stats-city" hidden>{t.city}</button>
+    </p>
 
-    <h2 class="parte">{t.stats.archive}</h2>
-    <p class="intro">{t.stats.intro}</p>
-
-    <div class="sondas" data-escalonado>
-      <div class="kpi reveal">
-        <p class="dato-xl">{stats.total}</p>
-        <p class="etiqueta">{t.stats.totalAssets}</p>
-      </div>
-      <div class="kpi reveal">
-        <p class="dato-xl">{stats.projects}</p>
-        <p class="etiqueta">{t.stats.projects}</p>
-      </div>
-    </div>
-
-    <h3 class="etiqueta">{t.stats.byFormat}</h3>
-    <div class="malla">
-      {
-        stats.byFormat.map((row) => (
-          <div class="kpi reveal">
-            <p class="cifra mono">{row.count}</p>
-            <p class="etiqueta">{row.format.toUpperCase()}</p>
-          </div>
-        ))
-      }
-    </div>
-
-    <h3 class="etiqueta">{t.stats.storageLayers}</h3>
-    <div class="malla">
-      {
-        LAYERS.map(([key, label]) => (
-          <div class="kpi reveal">
-            <p class="cifra mono">{stats.layers[key]}</p>
-            <p class="etiqueta">{label}</p>
-          </div>
-        ))
-      }
-    </div>
-
-    <h3 class="etiqueta">{t.stats.redundancy}</h3>
-    <div class="tarjeta reveal salud">
-      <div class="barra-fila">
-        <div
-          class="barra"
-          role="progressbar"
-          aria-valuenow={pct}
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-label={t.stats.redundancy}
-        >
-          <span data-style={JSON.stringify({ width: `${pct}%` })}></span>
+    {
+      groups.map((group) => (
+        <div data-group={group.id} hidden={group.id === 'mine'}>
+          {group.title && (
+            <>
+              <h2 class="mine-title">{group.title}</h2>
+              <p class="mine-name" data-mine-name />
+            </>
+          )}
+          <nav class="tabs" aria-label={t.name}>
+            {group.panels.map((panel, at) => (
+              <button type="button" data-tab={panel.id} aria-pressed={at === 0 ? 'true' : 'false'} data-metric="stats-tab">
+                {panel.name}
+              </button>
+            ))}
+          </nav>
+          {group.panels.map((panel, at) => (
+            <section data-panel={panel.id} hidden={at > 0}>
+              <dl class="figures">
+                {panel.figures.map(([label, value, slot]) => (
+                  <div>
+                    <dt>{label}</dt>
+                    <dd data-figure={slot} data-inside-total={slot === 'inside' ? '' : undefined}>
+                      {value ?? '—'}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <div class="cards">
+                {panel.cards.map((card) => (
+                  <div class="card">
+                    <h3>{card.title}</h3>
+                    {card.rows ? (
+                      <ul data-rows={card.slot}>
+                        {card.rows.map(([label, value]) => (
+                          <li>
+                            <span>{label}</span>
+                            <b>{value ?? '—'}</b>
+                            <meter min="0" max={Math.max(1, ...card.rows!.map((row) => row[1] ?? 0))} value={value ?? 0} aria-label={label} />
+                          </li>
+                        ))}
+                        {card.rows.length === 0 && <li>—</li>}
+                      </ul>
+                    ) : (
+                      <div class="chart" data-chart={card.chart}>—</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {group.id === 'mine' && (
+                <Proximamente locale={locale} metric="stats-download">{t.download}</Proximamente>
+              )}
+            </section>
+          ))}
         </div>
-        <span class="mono pctcifra">{pct}%</span>
-      </div>
-      <dl>
-        <div>
-          <dt class="mono">{stats.redundancy.redundant}</dt>
-          <dd>{t.stats.redundant}</dd>
-        </div>
-        <div>
-          <dt class="mono">{stats.redundancy.single}</dt>
-          <dd>{t.stats.single}</dd>
-        </div>
-        <div>
-          <dt class="mono">{stats.total}</dt>
-          <dd>{t.stats.totalAssets}</dd>
-        </div>
-      </dl>
+      ))
+    }
+
+    <details class="measured" data-city-only>
+      <summary data-metric="stats-measured">{t.measuredLink}</summary>
+      <p data-stats-source>{t.measured}</p>
+    </details>
+
+    <div class="down" data-down role="status" hidden>
+      <p>{t.down}</p>
+      <a class="btn btn-fantasma" href={localeHref(locale, '/')} data-metric="stats-back-now">{t.back}</a>
     </div>
   </article>
-</LapShell>
+</ListShell>
 
 <script>
   import { insideTotal } from '../../lib/city-stats';
+  import { readBelongOrgs } from '../../lib/belong';
+  import { readSaldoOnce } from '../../lib/saldo-once';
 
-  /* «Ahora dentro»: the same answer the communities pages read for their
-     «N dentro» (/api/live, numbers only, reused for 30 s). Without
-     JavaScript, or when no home answers, the «—» stays: never a made-up 0. */
-  const slot = document.querySelector<HTMLElement>('[data-inside-total]');
-  if (slot) {
-    void fetch('/api/live', { headers: { accept: 'application/json' } })
-      .then((response) => (response.ok ? (response.json() as Promise<{ inside?: unknown }>) : null))
-      .then((body) => {
-        const total = insideTotal(body?.inside);
-        if (total === null) return;
-        slot.textContent = String(total);
-        slot.dataset['count'] = String(total);
-      })
-      .catch(() => {
-        /* offline or a static preview: the «—» stays */
-      });
+  const page = document.querySelector<HTMLElement>('[data-lap-stats]')!;
+  const { places } = JSON.parse(page.dataset['words'] ?? '{}') as { places: Record<string, string> };
+  const figure = (slot: string, value: unknown): void => {
+    const at = page.querySelector<HTMLElement>(`[data-group="city"] [data-figure="${slot}"]`);
+    if (at && typeof value === 'number') at.textContent = String(value);
+  };
+
+  page.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLElement>('button') : null;
+    const tab = button?.dataset['tab'];
+    if (tab) {
+      const group = button.closest<HTMLElement>('[data-group]')!;
+      for (const other of group.querySelectorAll<HTMLElement>('[data-tab]')) {
+        other.setAttribute('aria-pressed', String(other.dataset['tab'] === tab));
+      }
+      for (const panel of group.querySelectorAll<HTMLElement>('[data-panel]')) {
+        panel.hidden = panel.dataset['panel'] !== tab;
+      }
+    }
+    const chosen = button?.dataset['groupButton'];
+    if (chosen) {
+      for (const group of page.querySelectorAll<HTMLElement>('[data-group]')) {
+        group.hidden = group.dataset['group'] !== chosen;
+      }
+      for (const other of page.querySelectorAll<HTMLElement>('[data-group-button]')) {
+        other.hidden = other.dataset['groupButton'] === chosen;
+      }
+      page.querySelector<HTMLElement>('[data-city-only]')!.hidden = chosen !== 'city';
+    }
+  });
+
+  const fromHash = (): void => {
+    page.querySelector<HTMLElement>(`[data-group="city"] [data-tab="${location.hash.slice(1)}"]`)?.click();
+  };
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+
+  interface Detail {
+    communities?: number;
+    upcoming?: number;
+    worlds?: number | null;
+    places?: string[];
+    joined?: string[];
   }
+
+  function drawPlaces(ids: readonly string[]): void {
+    const counts = new Map<string, number>();
+    for (const id of ids) if (places[id]) counts.set(id, (counts.get(id) ?? 0) + 1);
+    figure('cities', counts.size);
+    const list = page.querySelector('[data-rows="places"]');
+    if (!list || counts.size === 0) return;
+    const rows = [...counts].sort((a, b) => b[1] - a[1]);
+    list.replaceChildren(
+      ...rows.map(([id, n]) => {
+        const item = document.createElement('li');
+        const label = document.createElement('span');
+        const value = document.createElement('b');
+        const bar = document.createElement('meter');
+        label.textContent = places[id]!;
+        value.textContent = String(n);
+        bar.max = rows[0]![1];
+        bar.value = n;
+        bar.setAttribute('aria-label', places[id]!);
+        item.append(label, value, bar);
+        return item;
+      }),
+    );
+  }
+
+  /** Communities on the platform at the end of each month of this year, so far. */
+  function drawJoined(joined: readonly string[]): void {
+    const chart = page.querySelector<HTMLElement>('[data-chart="joined"]');
+    if (!chart || joined.length === 0) return;
+    const now = new Date();
+    const months = Array.from({ length: now.getUTCMonth() + 1 }, (_, at) => {
+      const month = `${now.getUTCFullYear()}-${String(at + 1).padStart(2, '0')}`;
+      return { month, total: joined.filter((day) => day <= month).length };
+    });
+    const top = Math.max(1, ...months.map((m) => m.total));
+    const format = new Intl.DateTimeFormat(document.documentElement.lang, { month: 'narrow', timeZone: 'UTC' });
+    chart.setAttribute('role', 'img');
+    chart.setAttribute('aria-label', months.map((m) => `${m.month}: ${m.total}`).join(', '));
+    chart.replaceChildren(
+      ...months.map((m) => {
+        const column = document.createElement('span');
+        const bar = document.createElement('i');
+        bar.dataset['step'] = String(Math.round((m.total / top) * 10));
+        column.append(bar, format.format(new Date(`${m.month}-01T00:00:00Z`)));
+        return column;
+      }),
+    );
+  }
+
+  function down(): void {
+    for (const group of page.querySelectorAll<HTMLElement>('[data-group], [data-city-only], [data-mine-door]')) {
+      group.hidden = true;
+    }
+    page.querySelector<HTMLElement>('[data-down]')!.hidden = false;
+  }
+
+  async function refreshCity(): Promise<void> {
+    try {
+      const response = await fetch('/api/city-stats?detail=1', { cache: 'no-store', credentials: 'omit' });
+      if (!response.ok) return down();
+      const data = (await response.json()) as Detail;
+      figure('communities', data.communities);
+      figure('upcoming', data.upcoming);
+      figure('worlds', data.worlds);
+      if (data.places) drawPlaces(data.places);
+      if (data.joined) drawJoined(data.joined);
+    } catch {
+      down();
+    }
+  }
+  void refreshCity();
+
+  void fetch('/api/live', { headers: { accept: 'application/json' } })
+    .then((response) => (response.ok ? (response.json() as Promise<{ inside?: unknown }>) : null))
+    .then((body) => figure('inside', insideTotal(body?.inside)))
+    .catch(() => {
+      /* offline or a static preview: the «—» stays */
+    });
+
+  /** The accounts in the answer, whether the shared read hands over the body or wraps it. */
+  const accountsOf = (answer: unknown): unknown =>
+    typeof answer === 'object' && answer !== null && 'status' in answer && 'body' in answer
+      ? answer.body
+      : answer;
+
+  /* A community's own view is offered only to whoever runs one. */
+  void readSaldoOnce((input, init) => fetch(input, init)).then((answer) => {
+    const own = readBelongOrgs(accountsOf(answer))?.find((org) => org.role === 'admin');
+    if (!own) return;
+    page.querySelector<HTMLElement>('[data-mine-name]')!.textContent = own.name;
+    page.querySelector<HTMLElement>('[data-mine-door]')!.hidden = false;
+  });
 </script>
 
 <style>
-  h1 {
-    font-size: 2.074rem;
-    font-weight: 400;
-    letter-spacing: -0.025em;
-    margin-top: 0;
+  [hidden] {
+    display: none !important;
   }
-  .intro {
-    color: var(--texto-2);
-    max-width: 65ch;
-    line-height: 1.55;
-  }
-  h2.parte {
-    margin: var(--s7) 0 var(--s3);
-    font-size: 1.44rem;
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    color: var(--texto);
-  }
-  h3 {
-    margin: var(--s7) 0 var(--s3);
-    font-weight: 500;
-  }
-  /* The five city figures in one row on a desktop panel. */
-  .sondas.ciudad {
-    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
-    margin-top: var(--s4);
-  }
-  /* Five to a row: a little less padding and tracking, so the longest
-     label («COMUNIDADES») stays inside its card. */
-  .ciudad .kpi {
-    padding: var(--s4);
-  }
-  .ciudad .kpi .etiqueta {
-    letter-spacing: 0.06em;
-    overflow-wrap: anywhere;
-  }
-  .sondas,
-  .malla {
+  .cards {
     display: grid;
-    gap: var(--s3);
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: var(--s4);
+    margin: var(--s4) 0;
   }
-  .sondas {
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-    margin-top: var(--s5);
-  }
-  .kpi .dato-xl {
-    margin: 0;
-    color: var(--texto);
-  }
-  .cifra {
-    margin: 0;
-    font-size: 2.074rem;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.35;
-    color: var(--texto);
-  }
-  .kpi .etiqueta {
-    margin: var(--s1) 0 0;
-  }
-  .salud {
-    max-width: 40rem;
-  }
-  /* §9.8 progress bar: 4px capsule, ink fill, ALWAYS a Mono figure beside. */
-  .barra-fila {
+  .tabs,
+  .switch {
     display: flex;
-    align-items: center;
-    gap: var(--s3);
-  }
-  .barra {
-    flex: 1;
-    height: 4px;
-    border-radius: var(--radio-completo);
-    background: var(--linea-f);
-    overflow: hidden;
-  }
-  .barra span {
-    display: block;
-    height: 100%;
-    border-radius: var(--radio-completo);
-    background: var(--texto);
-  }
-  .pctcifra {
-    font-variant-numeric: tabular-nums;
-    color: var(--texto);
-  }
-  dl {
-    display: flex;
-    gap: var(--s6);
-    margin: var(--s4) 0 0;
+    justify-content: center;
     flex-wrap: wrap;
+    gap: var(--s2);
+    margin: var(--s4) 0;
+  }
+  .tabs button,
+  .switch button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 var(--s2);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--texto);
+    font: inherit;
+    cursor: pointer;
+  }
+  .tabs button[aria-pressed='true'] {
+    border-bottom-color: var(--texto);
+  }
+  .switch button {
+    text-decoration: underline;
+  }
+  .mine-title,
+  .mine-name {
+    text-align: center;
+  }
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s3);
+    margin: var(--s5) 0;
+    padding: var(--s3) 0;
+    border-block: 1px solid var(--linea-f);
+  }
+  .figures > div + div {
+    padding-left: var(--s3);
+    border-left: 1px solid var(--linea-f);
   }
   dt {
-    font-size: 1.44rem;
-    font-variant-numeric: tabular-nums;
-    color: var(--texto);
+    font-size: 0.8rem;
+    color: var(--texto-2);
+    overflow-wrap: anywhere;
   }
   dd {
     margin: 0;
-    font-size: 0.875rem;
+    font-size: 1.728rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .card {
+    border: 1px solid var(--linea-f);
+    border-radius: 14px;
+    padding: var(--s4);
+  }
+  h3 {
+    margin: 0 0 var(--s3);
+    font-size: 1rem;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  ul :global(li) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-bottom: var(--s2);
+  }
+  ul :global(meter) {
+    width: 100%;
+    height: 0.6rem;
+  }
+  .chart {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: var(--s1);
+    min-height: 8rem;
     color: var(--texto-2);
+  }
+  .chart :global(span) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    height: 8rem;
+    font-size: 0.72rem;
+  }
+  .chart :global(i) {
+    width: 100%;
+    background: var(--texto-2);
+    border-radius: 3px 3px 0 0;
+  }
+  .chart :global(i[data-step='1']) { height: 10%; }
+  .chart :global(i[data-step='2']) { height: 18%; }
+  .chart :global(i[data-step='3']) { height: 26%; }
+  .chart :global(i[data-step='4']) { height: 34%; }
+  .chart :global(i[data-step='5']) { height: 42%; }
+  .chart :global(i[data-step='6']) { height: 50%; }
+  .chart :global(i[data-step='7']) { height: 58%; }
+  .chart :global(i[data-step='8']) { height: 66%; }
+  .chart :global(i[data-step='9']) { height: 74%; }
+  .chart :global(i[data-step='10']) { height: 82%; }
+  .measured {
+    text-align: center;
+  }
+  summary {
+    min-height: 44px;
+    line-height: 44px;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .down {
+    text-align: center;
+    padding: var(--s6) 0;
+  }
+  .down .btn {
+    min-height: 44px;
   }
 </style>

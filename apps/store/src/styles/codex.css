@@ -1123,7 +1123,7 @@
    they follow the rails' width whatever it is (folded, unfolded, none).
    Delete this block and pass chrome={false} in CodexShell to get the
    full-window plane back. */
-main:has(> .codex) {
+main:has(> .codex:not(.codex-plegado)) {
   padding: 0;
 }
 .app .codex {

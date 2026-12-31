@@ -21,6 +21,7 @@
  *   data-profile-status    the polite live region: loading, saved, removed
  *   data-profile-problem   the till's refusals, in plain words
  */
+import TxEspera from '../chrome/TxEspera.astro';
 import type { SupportedLocale } from '@numinia/domain';
 import { PROFILE_NAME_UI } from '../../i18n/profile-name';
 import { YOU_UI } from '../../i18n/you';
@@ -34,6 +35,7 @@ const { locale } = Astro.props;
 const t = PROFILE_NAME_UI[locale];
 const you = YOU_UI[locale].settings;
 ---
+<TxEspera />
 
 <section
   id="nombre"

@@ -38,8 +38,8 @@ export const LAP_HIDDEN_KEY = 'numinia-lap-hidden';
 /** What a person who never chose finds hidden: the Codex, the portals, the loot and the stats. */
 export const DEFAULT_HIDDEN: readonly HideableSection[] = ['codex', 'portals', 'loot', 'stats'];
 
-/** The sections that do not work yet: the loot (Season I) and the portals' map (Phase 5). */
-export const UNDER_CONSTRUCTION: readonly HideableSection[] = ['portals', 'loot'];
+/** The section that does not work yet: the portals' map (Phase 5). */
+export const UNDER_CONSTRUCTION: readonly HideableSection[] = ['portals'];
 
 export function isHideable(section: string | undefined): section is HideableSection {
   return (HIDEABLE_SECTIONS as readonly (string | undefined)[]).includes(section);

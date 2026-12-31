@@ -1,0 +1,20 @@
+---
+/** The door of a platform room, drawn instead of it. It names nobody and says nothing of what is inside. */
+import type { SupportedLocale } from '@numinia/domain';
+import { HOUSE_DOOR_UI } from '../../../i18n/salas-casa';
+import { localeHref } from '../../../lib/app-nav';
+import Puerta from '../../piezas/Puerta.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  reason: 'session' | 'permission';
+}
+const { locale, reason } = Astro.props;
+const t = HOUSE_DOOR_UI[locale];
+---
+
+<Puerta
+  locale={locale} title={t.title} reason={reason}
+  phrase={`${reason === 'session' ? t.session : t.rank} ${t.keep}`}
+  list={{ href: localeHref(locale, '/'), label: t.back }}
+/>

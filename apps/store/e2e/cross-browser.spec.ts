@@ -88,10 +88,10 @@ test('phone · primary controls meet the 44px touch target', async ({ page }) =>
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/es/lap/character/');
   await page.waitForLoadState('networkidle');
-  // A fresh browser is signed out: the rail shows only its door («Entrar»), and the sections
-  // wait for a session (local line, 2026-12-02, your area). The row measured is the one that
-  // always shows.
-  for (const selector of ['[data-metric="lap-sheet-edit"]', '[data-metric="lap-nav-sign-in"]']) {
+  for (const selector of [
+    '[data-metric="lap-sheet-edit"]',
+    '[data-metric="character-blank-sheet"]',
+  ]) {
     const box = await page.locator(selector).first().boundingBox();
     expect(box, `${selector} not visible`).not.toBeNull();
     expect(box!.height, `${selector} is ${box!.height}px tall`).toBeGreaterThanOrEqual(40);
@@ -340,6 +340,7 @@ test('the sheet round-trips through a real file in this engine', async ({ page }
   await page.goto('/es/lap/character/');
   await page.waitForLoadState('networkidle');
   await page.locator('[data-metric="lap-sheet-edit"]').click();
+  await page.locator('[data-metric="character-species-next"]').click();
   // Target a real field: the hidden file input comes first in DOM order.
   const name = page.locator('[data-lap-sheet] input[data-metric="lap-sheet-field"]').first();
   await name.fill('Rima');
@@ -360,9 +361,9 @@ test('the sheet round-trips through a real file in this engine', async ({ page }
   await page.locator('[data-metric="lap-sheet-export-pdf"]').click();
   expect(await page.evaluate(() => (window as { __printed?: number }).__printed)).toBe(1);
 
-  // Leaving edit mode reveals the prestige/prisma probes.
+  // Leaving edit mode shows the character's cards.
   await page.locator('[data-metric="lap-sheet-edit"]').click();
-  await expect(page.locator('[data-lap-sheet] .kpis .dato-xl').first()).toBeVisible();
+  await expect(page.locator('#traits .pz-item').first()).toBeVisible();
 });
 
 test('v0.6.0 rules: identity enables competences and the device keeps the sheet (D11)', async ({
@@ -372,15 +373,16 @@ test('v0.6.0 rules: identity enables competences and the device keeps the sheet 
   await page.goto('/es/lap/character/');
   await page.waitForLoadState('networkidle');
   await page.locator('[data-metric="lap-sheet-edit"]').click();
+  await page.locator('[data-metric="character-species-next"]').click();
 
   const competences = page.locator('[data-lap-sheet] section[aria-label="Competencias"]');
   const row = (name: string) => competences.locator('li').filter({ hasText: name });
   // Blank identity: nothing is enabled — every gear group is disabled.
   await expect(row('Tecnomancia').locator('.engranajes')).toHaveAttribute('aria-disabled', 'true');
 
-  await page.getByLabel('Especie').selectOption('biomechanical');
-  await page.getByLabel('Gremio').selectOption('alchemists');
-  await page.getByLabel('Facción').selectOption('neo-atlantists');
+  await page.locator('[data-lap-sheet]').getByLabel('Especie').selectOption('biomechanical');
+  await page.locator('[data-lap-sheet]').getByLabel('Gremio').selectOption('alchemists');
+  await page.locator('[data-lap-sheet]').getByLabel('Facción').selectOption('neo-atlantists');
 
   // Enabled by this identity; a foreign competence stays locked — its
   // radios are real disabled controls, no interaction can score them.

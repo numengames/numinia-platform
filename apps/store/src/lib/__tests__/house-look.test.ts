@@ -272,7 +272,6 @@ describe('the folded footer', () => {
       'footer-cookie-choice',
       'footer-back',
       'footer-licence',
-      'footer-telemetry',
       'footer-commit',
       'footer-numen-signature',
       'footer-version',

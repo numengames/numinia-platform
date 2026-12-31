@@ -21,6 +21,7 @@
  */
 
 import { z } from 'zod';
+import { isPersonId } from '@numinia/domain';
 import type { AccountDesk, Asker } from './accounts';
 import { shortWallet } from './accounts';
 import {
@@ -32,7 +33,6 @@ import { readCommunityId } from './community-teams';
 import { logEvent } from './telemetry';
 import { answer, ask, bodyOf, forbidden, lowercase, notBound, type Log } from './worlds-homes';
 
-const WALLET = /^0x[0-9a-fA-F]{40}$/;
 const NAME_MAX = 80;
 
 const refusal = z.object({ ok: z.literal(false), problems: z.array(z.string()) });
@@ -139,7 +139,7 @@ export function readStandInBody(json: unknown): {
   const body = record(json);
   if (body === null) return null;
   const community = readCommunityId(body.community);
-  const wallet = typeof body.wallet === 'string' && WALLET.test(body.wallet) ? body.wallet : null;
+  const wallet = typeof body.wallet === 'string' && isPersonId(body.wallet) ? body.wallet : null;
   const name = body.name === undefined ? null : readCommunityName(body.name);
   const keys = Object.keys(body).filter((key) => key !== 'name');
   if (keys.length !== 2 || community === undefined || wallet === null || name === undefined) {

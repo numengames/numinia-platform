@@ -1,0 +1,274 @@
+---
+/**
+ * «Crear mundo» (/crear/mundo/ in five locales). Only an Oracle creates one today: the session is
+ * read here, on the server, the fleet comes from the gated /api/admin/worlds and the machine itself
+ * checks the signed order (WorldSetup.tsx). Everyone else sees what a world of their own will be, with
+ * its action off. `?comunidad=` preselects whose it will be. The fleet's own tools live in the
+ * worlds room (/lap/admin/worlds/), linked under the form.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { fill } from '../../i18n/communities';
+import { CREATE_WORLD_UI } from '../../i18n/crear-formularios';
+import { PIEZAS_UI } from '../../i18n/piezas';
+import { WORLDS_UI } from '../../i18n/worlds';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatEuros } from '../../lib/accounts';
+import { localeHref, signInHref } from '../../lib/app-nav';
+import { SESSION_COOKIE } from '../../lib/auth/server';
+import { sessionAsker } from '../../lib/auth/session-wallet';
+import { FLEET_ROOM, NEW_WORLD_PAGE, newWorldHref } from '../../lib/world-fleet-view';
+import { HOUSE_ID } from '../../lib/place-menu';
+import { desk } from '../../pages/api/mundos/_fleet';
+import CrearMarco from '../crear/CrearMarco.astro';
+import Carta from '../piezas/Carta.astro';
+import Conversacion from '../piezas/Conversacion.astro';
+import Proximamente from '../piezas/Proximamente.astro';
+import type { ListItem } from '../piezas/tipos';
+import { WorldSetup } from './WorldSetup';
+import { communityAccounts } from './world-index-data';
+import { myPart } from './world-list-data';
+import '../../styles/worlds-room.css';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+const t = CREATE_WORLD_UI[locale];
+Astro.response.headers.set('cache-control', 'private, no-store');
+
+const asker = await sessionAsker(Astro.cookies.get(SESSION_COOKIE)?.value);
+const state = asker === null ? 'out' : asker.house ? 'ok' : 'soon';
+const till = asker === null ? null : desk();
+const part = await myPart(till, asker);
+const worldsHref = localeHref(locale, '/mundos/');
+
+// Without the permission: the person's own balance, or null when the till does not say.
+let cents: number | null = null;
+if (state === 'soon' && till !== null && asker !== null) {
+  try {
+    const overview = await till.overview(asker.wallet.toLowerCase());
+    if ('accounts' in overview)
+      cents = overview.accounts.find((account) => account.kind === 'personal')?.balanceCents ?? null;
+  } catch {
+    cents = null;
+  }
+}
+const broke = cents !== null && cents <= 0;
+const own: ListItem = {
+  id: 'own-world', name: t.own, kind: t.world, icon: 'planet', text: t.ownText,
+  seal: { icon: 'lock-key', label: t.private },
+  bottom: [{ icono: 'sparkle', etiqueta: t.toCreate, valor: t.toCreate }, { icono: 'user', etiqueta: t.you, valor: t.you }],
+};
+
+// The Oracle's choices: a card for each community they run, Numen Games and the one asked for.
+const communities = state === 'ok' ? await communityAccounts() : [];
+const asked = communities.find((community) => community.id === Astro.url.searchParams.get('comunidad'));
+const leads = (accounts: readonly string[]): boolean => accounts.some((id) => part.leads.has(id));
+const owners = communities
+  .filter((one) => one.id === asked?.id || one.id === HOUSE_ID || leads(one.accounts))
+  .sort((a, b) => Number(b.id === asked?.id) - Number(a.id === asked?.id));
+const chosen = asked?.id ?? (owners.length === 1 ? owners[0]?.id : undefined);
+const ownerCard = (one: (typeof owners)[number]): ListItem => ({
+  id: `owner-${one.id}`, name: one.name, kind: t.community, icon: 'users-three',
+  text: leads(one.accounts) ? t.youLead : t.houseLead,
+  image: one.image ? { src: one.image, fit: 'contain' } : undefined,
+  top: [{ icono: 'coins', etiqueta: t.balance, valor: '—' }],
+  bottom: [{ icono: 'check', etiqueta: t.choose, valor: t.choose }, { icono: 'check', etiqueta: t.chosen, valor: t.chosen }],
+});
+const you: ListItem = {
+  id: 'owner-you', name: t.you, kind: t.person, icon: 'user', text: t.youText,
+  bottom: [{ icono: 'user', etiqueta: PIEZAS_UI[locale].soon, valor: PIEZAS_UI[locale].soon }],
+};
+const made: ListItem = {
+  id: 'made-world', name: '·', kind: t.world, icon: 'planet', text: '·',
+  seal: { icon: 'lock-key', label: t.private },
+  bottom: [{ icono: 'hourglass', etiqueta: t.ordered, valor: t.ordered }, { icono: 'users-three', etiqueta: '·', valor: '·' }],
+};
+const here = newWorldHref(NEW_WORLD_PAGE, asked?.id);
+---
+
+<BaseLayout locale={locale} title={`${t.title} — Numinia`} description={t.question} crumb={t.title}>
+  {
+    state !== 'ok' && (
+      <div data-create-world={state}>
+        <CrearMarco title={t.title} start={state === 'out' ? t.doorLead : part.leads.size > 0 ? t.leadLead : t.noneLead}>
+          <div class="cm-propio">
+            <div class="pz-item"><Carta locale={locale} item={own} metric="create-world-own" /></div>
+            <p>{state === 'out' ? t.doorText : broke ? t.noBalance : fill(t.withBalance, { b: cents === null ? '—' : formatEuros(cents, locale) })}</p>
+            {state === 'out' ? (
+              <a class="btn btn-primario" href={signInHref(locale, newWorldHref(NEW_WORLD_PAGE, Astro.url.searchParams.get('comunidad')))} data-metric="create-world-sign-in">{PIEZAS_UI[locale].signIn}</a>
+            ) : broke ? (
+              <Proximamente locale={locale} metric="create-world-balance">{t.addBalance}</Proximamente>
+            ) : (
+              <Proximamente locale={locale} metric="create-world-own-create">{t.createMine}</Proximamente>
+            )}
+          </div>
+          <p class="crear-acciones"><a class="btn btn-fantasma" href={worldsHref} data-metric="create-world-list">{t.seeWorlds}</a></p>
+        </CrearMarco>
+      </div>
+    )
+  }
+  {
+    state === 'ok' && (
+      <div data-create-world="form">
+        <div data-cm-tell>
+          <CrearMarco title={t.title} start={t.start} hearing={t.hearing} review={t.review}>
+            <Conversacion
+              locale={locale}
+              question={t.question}
+              cancelHref={asked ? localeHref(locale, `/communities/${asked.id}/mundos/`) : worldsHref}
+              submitLabel={t.title}
+              acceptLabel={t.title}
+              story={{ name: 'line', label: t.story, maxlength: 600 }}
+              fields={[{ name: 'name', label: t.name, required: true, maxlength: 80 }]}
+            >
+              <fieldset class="cm-de-quien">
+                <legend>{t.whose}</legend>
+                <div class="cm-cartas">
+                  <div class="cm-duenio" data-off>
+                    <div class="pz-item" inert><Carta locale={locale} item={you} metric="create-world-owner" /></div>
+                  </div>
+                  {owners.map((one) => (
+                    <label class="cm-duenio">
+                      <input type="radio" name="ownerCard" value={`c:${one.id}`} checked={one.id === chosen} aria-label={one.name} data-metric="create-world-owner" />
+                      <div class="pz-item" inert><Carta locale={locale} item={ownerCard(one)} metric="create-world-owner" /></div>
+                    </label>
+                  ))}
+                </div>
+                <label class="cm-todas">
+                  <span>{t.other}</span>
+                  <select name="owner" required data-conv-field data-label={t.whose} data-metric="create-world-owner-list">
+                    <option value="">{t.pickOne}</option>
+                    {[...communities].sort((a, b) => a.name.localeCompare(b.name)).map((one) => (
+                      <option value={`c:${one.id}`} selected={one.id === chosen}>{one.name}</option>
+                    ))}
+                  </select>
+                </label>
+              </fieldset>
+              <WorldSetup
+                client:load
+                locale={locale}
+                room={WORLDS_UI[locale]}
+                t={t}
+                sessionHref={signInHref(locale, here)}
+              />
+            </Conversacion>
+          </CrearMarco>
+        </div>
+        <div class="crear" data-cm-status aria-live="polite"></div>
+        <div data-cm-made hidden>
+          <CrearMarco title={t.doneTitle} start={t.doneLead}>
+            <div class="cm-propio"><div class="pz-item"><Carta locale={locale} item={made} metric="create-world-made" /></div></div>
+            <div data-cm-notes></div>
+            <p class="crear-acciones">
+              <a class="btn btn-fantasma" href={worldsHref} data-metric="create-world-to-worlds">{t.toWorlds}</a>
+              <a class="btn btn-primario" href={worldsHref} data-cm-enter data-metric="create-world-enter">{t.enter}</a>
+            </p>
+          </CrearMarco>
+        </div>
+        <p class="crear cm-gestion">
+          <a href={localeHref(locale, FLEET_ROOM)} data-metric="create-world-manage">{t.manage}</a>
+        </p>
+      </div>
+    )
+  }
+</BaseLayout>
+
+<style>
+  .cm-propio {
+    display: grid;
+    justify-items: center;
+    gap: var(--s3);
+    margin-bottom: var(--s5);
+    text-align: center;
+  }
+  .cm-propio > p {
+    margin: 0;
+    max-width: 32rem;
+  }
+  .cm-propio > .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+  }
+  .crear-acciones {
+    margin: 0 0 var(--s7);
+  }
+  .cm-de-quien {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .cm-de-quien legend {
+    padding: 0;
+    margin-bottom: var(--s3);
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+  .cm-cartas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(63mm, 100%), 1fr));
+    justify-items: center;
+    gap: var(--s4);
+  }
+  /* Three cards are a little wider than the form's column. */
+  @media (min-width: 1024px) {
+    .cm-cartas {
+      margin-inline: calc(-1 * var(--s5));
+    }
+  }
+  .cm-duenio {
+    position: relative;
+    display: block;
+    cursor: pointer;
+    border-radius: 3mm;
+  }
+  .cm-duenio input {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .cm-duenio:has(:checked) {
+    outline: 3px solid var(--texto);
+    outline-offset: 3px;
+  }
+  .cm-duenio:has(:focus-visible) {
+    outline: 3px solid var(--enlace);
+    outline-offset: 3px;
+  }
+  .cm-duenio[data-off] {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  /* The foot holds both words; only the one that is true shows. */
+  label.cm-duenio :global(.bj-anverso .bj-pie > .bj-dato:first-child .bj-ic),
+  .cm-duenio:has(:checked) :global(.bj-anverso .bj-pie > .bj-dato:first-child > *),
+  label.cm-duenio:not(:has(:checked)) :global(.bj-anverso .bj-pie > .bj-dato:last-child > *) {
+    display: none;
+  }
+  .cm-todas {
+    display: grid;
+    gap: var(--s1);
+    font-weight: 500;
+  }
+  .cm-gestion {
+    padding-bottom: var(--s7);
+  }
+  .cm-gestion a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+</style>

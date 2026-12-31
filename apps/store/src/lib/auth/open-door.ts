@@ -7,7 +7,7 @@
 import type { AccountDesk } from '../accounts';
 import { houseOwner } from '../house-data';
 import { LEGAL_CORPUS_VERSION } from '../legal';
-import { authConfigured, issueSession, verifySession } from './server';
+import { authConfigured, issueSession } from './server';
 
 /** The one community this machine runs, or null (the city). */
 const SOLO = (import.meta.env['PUBLIC_SOLO_COMMUNITY'] as string | undefined)?.trim() || null;
@@ -58,7 +58,9 @@ export async function openDoorSession(
   desk: AccountDesk | null,
 ): Promise<string | null> {
   if (SOLO === null || desk === null || !authConfigured() || !isDoorPath(pathname)) return null;
-  if (token && (await verifySession(token)).valid) return null;
+  // Never exchange a revoked, expired or invalid cookie for the owner's identity.
+  // A presented cookie must stand or fall on each route's normal verification.
+  if (token !== undefined) return null;
   const owner = houseOwner(SOLO);
   if (owner === null) return null;
   const settings = await desk.settings(owner.wallet, owner.account, false);

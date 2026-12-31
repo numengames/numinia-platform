@@ -261,6 +261,10 @@ export interface WorldsRoomMessages {
   };
   readonly wizard: {
     readonly title: string;
+    readonly balanceFailed: string;
+    readonly checkAddress: string;
+    readonly capacityHint: string;
+    readonly badName: string;
     readonly stepCard: string;
     readonly stepPlace: string;
     readonly stepEngine: string;
@@ -796,6 +800,10 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
     },
     wizard: {
       title: 'Nuevo mundo',
+      balanceFailed: 'No se pudo comprobar el saldo.',
+      checkAddress: 'No se pudo verificar {d}. Reintenta o cambia la dirección.',
+      capacityHint: 'Memoria en m o g, CPU en núcleos y subida en MB enteros.',
+      badName: 'Elige otro nombre. Usa minúsculas y números separados por guiones simples.',
       stepCard: 'Ficha',
       stepPlace: 'Lugar',
       stepEngine: 'Motor',
@@ -1368,6 +1376,10 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
     },
     wizard: {
       title: 'New world',
+      balanceFailed: 'Could not check the balance.',
+      checkAddress: 'Could not verify {d}. Retry or change the address.',
+      capacityHint: 'Memory in m or g, CPU in cores and uploads in whole MB.',
+      badName: 'Choose another name. Use lowercase letters and numbers with single hyphens.',
       stepCard: 'Card',
       stepPlace: 'Place',
       stepEngine: 'Engine',
@@ -1945,6 +1957,10 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
     },
     wizard: {
       title: '新しいワールド',
+      balanceFailed: '残高を確認できませんでした。',
+      checkAddress: '{d} を確認できません。再試行するかアドレスを変えてください。',
+      capacityHint: 'メモリは m または g、CPU はコア数、アップロードは整数の MB。',
+      badName: '別の名前を入力してください。英小文字と数字をハイフン1つで区切れます。',
       stepCard: 'カード',
       stepPlace: '場所',
       stepEngine: 'エンジン',
@@ -2519,6 +2535,10 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
     },
     wizard: {
       title: '새 월드',
+      balanceFailed: '잔액을 확인할 수 없습니다.',
+      checkAddress: '{d} 확인 실패. 다시 시도하거나 주소를 변경하세요.',
+      capacityHint: '메모리는 m 또는 g, CPU는 코어 수, 업로드는 정수 MB로 입력하세요.',
+      badName: '다른 이름을 사용하세요. 영문 소문자와 숫자 사이에 하이픈 하나를 쓸 수 있습니다.',
       stepCard: '카드',
       stepPlace: '장소',
       stepEngine: '엔진',
@@ -3088,6 +3108,10 @@ export const WORLDS_UI: Readonly<Record<SupportedLocale, WorldsRoomMessages>> = 
     },
     wizard: {
       title: 'Novo mundo',
+      balanceFailed: 'Não foi possível verificar o saldo.',
+      checkAddress: 'Não foi possível verificar {d}. Tente de novo ou altere o endereço.',
+      capacityHint: 'Memória em m ou g, CPU em núcleos e envio em MB inteiros.',
+      badName: 'Escolha outro nome. Use minúsculas e números com hífens simples.',
       stepCard: 'Ficha',
       stepPlace: 'Lugar',
       stepEngine: 'Motor',

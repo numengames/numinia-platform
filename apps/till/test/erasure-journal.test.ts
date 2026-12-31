@@ -25,7 +25,7 @@ afterEach(() => vi.useRealTimers());
 it('leaves the request pending if the journal is not bound', async () => {
   const shim = migratedTill();
   const api = desk(shim);
-  await api.requestErasure(a);
+  await desk(shim, new FakeKv()).requestErasure(a);
   expect(await api.finishErasure(a)).toEqual({ ok: false });
   expect(rows(shim, 'personal_erasure_requests')).toHaveLength(1);
   expect(await desk(shim, new FakeKv()).finishErasure(a)).toEqual({ ok: true });

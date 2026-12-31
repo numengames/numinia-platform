@@ -3,7 +3,7 @@
    on cards is --texto-2 (--texto-3 on --superficie fails AA).
    Global, and in a file of its own so that a page which hosts one of the
    islands (the organization panel) draws it with the very same rules as
-   /saldo/ does: SaldoPage.astro and PanelPage.astro both import it. */
+   /saldo/ does: SaldoPantalla.astro and PanelPage.astro both import it. */
 .saldo-titulo {
   margin-bottom: var(--s4);
 }

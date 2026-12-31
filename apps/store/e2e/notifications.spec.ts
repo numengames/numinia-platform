@@ -363,27 +363,19 @@ test('in English the page speaks English and axe stays clean on the desktop', as
   expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
 });
 
-test('every version card links to its merge on GitHub; the legacy line has none', async ({
-  page,
-}) => {
-  await page.goto('/es/updates/');
-  const card = page.locator('[data-updates] > li[data-version="v0.88.0"]');
-  const merge = card.locator('[data-metric="updates-merge"]');
-  await expect(merge).toHaveText('Ver en GitHub');
+test('every change links to its merge on GitHub; the legacy line has none', async ({ page }) => {
+  const merge = page.locator('[data-metric="updates-detail"]');
+  await page.goto('/es/updates/?cambio=v0.88.0-0');
   await expect(merge).toHaveAttribute('href', 'https://github.com/numengames/numinia-web/pull/120');
   await expect(merge).toHaveAttribute('rel', 'noopener noreferrer');
   await expect(merge).toHaveAttribute('target', '_blank');
-  const search = page.locator(
-    '[data-updates] > li[data-version="v0.50.0"] [data-metric="updates-merge"]',
-  );
-  const href = (await search.getAttribute('href')) ?? '';
-  expect(new URL(href).origin + new URL(href).pathname).toBe(
-    'https://github.com/numengames/numinia-web/pulls',
-  );
-  expect(new URL(href).searchParams.get('q')).toBe('is:pr is:merged in:title "v0.50.0"');
-  await expect(
-    page.locator('[data-updates] > li[data-version="v0.15.0"] [data-metric="updates-merge"]'),
-  ).toHaveCount(0);
+  await page.goto('/es/updates/?cambio=v0.50.0-0');
+  const href = new URL((await merge.getAttribute('href')) ?? '');
+  expect(href.origin + href.pathname).toBe('https://github.com/numengames/numinia-web/pulls');
+  expect(href.searchParams.get('q')).toBe('is:pr is:merged in:title "v0.50.0"');
+  await page.goto('/es/updates/?cambio=v0.15.0-0');
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(merge).toHaveCount(0);
 });
 
 // ---- The real route, on a second server with throwaway secrets ----------------

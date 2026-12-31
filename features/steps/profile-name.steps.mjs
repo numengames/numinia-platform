@@ -1,16 +1,17 @@
 /**
  * Step definitions for «Cómo te ven los demás» (features/profile-name.feature,
- * cut «Tu nombre y tu cara», 2026-10-16): the built /lap/settings/ pages in
- * every locale. Kept in their own file so the shared acceptance.steps.mjs
+ * cut «Tu nombre y tu cara», 2026-10-16): each person's own page
+ * (/personas/…#editar) as the built server answers it, in every locale. Kept in their own file so the shared acceptance.steps.mjs
  * stays untouched. The Bazar's avatars are read from the committed catalogue
  * and the baked thumbnails' manifest, as the build reads them.
  */
 import { strict as assert } from 'node:assert';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile } from './served-pages.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Then } from '@cucumber/cucumber';
+import { AfterAll, Then } from '@cucumber/cucumber';
+import { startFixtureStore } from '../support/store.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const store = path.join(repoRoot, 'apps', 'store');
@@ -23,10 +24,42 @@ const LOCALES = [
   { prefix: 'pt-br', title: 'Como os outros veem você', nobody: 'Mais ninguém.' },
 ];
 
-async function settingsHtml(distDir, prefix) {
-  const file = path.join(distDir, prefix, 'lap', 'settings', 'index.html');
-  const html = await readFile(file, 'utf8').catch(() => null);
-  assert.ok(html, `missing ${prefix || 'en'}/lap/settings/`);
+const WALLETS = { Oracle: `0x${'ab'.repeat(20)}`, citizen: `0x${'cd'.repeat(20)}` };
+let desk;
+let own;
+
+AfterAll(async function () {
+  await (await desk)?.stop();
+});
+
+/** A locale's own page of the signed-in person, asked for as `who`. */
+async function sheetAs(who, prefix) {
+  desk ??= startFixtureStore(WALLETS);
+  const store = await desk;
+  const base = prefix ? `/${prefix}` : '';
+  own ??= fetch(`${store.origin}/personas/me/`, {
+    headers: { cookie: store.cookieOf('citizen') },
+    redirect: 'manual',
+  }).then((response) => response.headers.get('location'));
+  const address = `${base}${await own}`;
+  const response = await fetch(store.origin + address, {
+    headers: who ? { cookie: store.cookieOf(who) } : {},
+    redirect: 'manual',
+  });
+  const html = await response.text();
+  return {
+    status: response.status,
+    cache: response.headers.get('cache-control'),
+    html: html
+      .replace(/<script\b[\s\S]*?<\/script[^>]*>/gi, ' ')
+      .replace(/<template\b[\s\S]*?<\/template[^>]*>/gi, ' '),
+  };
+}
+
+async function settingsHtml(prefix) {
+  const { status, cache, html } = await sheetAs('citizen', prefix);
+  assert.equal(status, 200, `${prefix || 'en'}: the person's own page does not answer`);
+  assert.equal(cache, 'private, no-store', `${prefix || 'en'}: the page may be stored`);
   return html;
 }
 
@@ -66,27 +99,35 @@ async function bazaarAvatars() {
 }
 
 Then(
-  "every locale's settings page has the section «Cómo te ven los demás» at #nombre, first on the page",
+  "every locale's own sheet has the section «Cómo te ven los demás» at #nombre, first under #editar",
   async function () {
     for (const { prefix, title } of LOCALES) {
-      const html = await settingsHtml(this.distDir, prefix);
-      const where = `${prefix || 'en'}/lap/settings/`;
+      const html = await settingsHtml(prefix);
+      const where = `${prefix || 'en'}/personas/me/`;
       const { open, start } = sectionOf(html, where);
       assert.equal(attr(open, 'aria-labelledby'), 's-nombre', `${where}: not labelled by its h2`);
       const heading = tagWith(html, 'id="s-nombre"');
-      // The settings are one page, no tabs: its sections are h2s.
       assert.ok(heading?.startsWith('<h2'), `${where}: the label is not an h2`);
       const after = html.slice(html.indexOf(heading) + heading.length);
       assert.ok(after.startsWith(`${title}<`), `${where}: the title is not «${title}»`);
-      // The first block of the page: no other section sits between the page's opening and this one.
-      const page = html.indexOf('data-lap-settings');
-      assert.ok(page > 0 && page < start, `${where}: not inside the settings page`);
-      assert.ok(
-        !html.slice(page, start).includes('<section'),
-        `${where}: another section comes first`,
+      const face = html.indexOf('id="editar"');
+      assert.ok(face > 0 && face < start, `${where}: not under #editar`);
+      assert.ok(!html.slice(face, start).includes('<section'), `${where}: another section first`);
+      // The settings page, where this section lived, leads to the sheet.
+      const settings = await readFile(
+        path.join(this.distDir, prefix, 'lap', 'settings', 'index.html'),
+        'utf8',
       );
-      const notices = html.indexOf('id="s-notices"');
-      assert.ok(notices > start, `${where}: the notices do not come after it`);
+      const base = prefix ? `/${prefix}` : '';
+      assert.ok(settings.includes(`href="${base}/personas/me/"`), `${where}: no way from settings`);
+      // Nobody else is handed the form: a guest, or someone who shares no community.
+      for (const who of [null, 'Oracle']) {
+        const other = await sheetAs(who, prefix);
+        assert.ok(
+          !other.html.includes('data-profile-name'),
+          `${where}: ${who ?? 'a guest'} gets it`,
+        );
+      }
     }
   },
 );
@@ -95,8 +136,8 @@ Then(
   'each section says who will see the name before it asks for one, and stays hidden until there is a session',
   async function () {
     for (const { prefix, nobody } of LOCALES) {
-      const html = await settingsHtml(this.distDir, prefix);
-      const where = `${prefix || 'en'}/lap/settings/`;
+      const html = await settingsHtml(prefix);
+      const where = `${prefix || 'en'}/personas/me/`;
       const { open, body } = sectionOf(html, where);
       assert.notEqual(attr(open, 'data-session-in'), null, `${where}: not tied to the session`);
       assert.notEqual(attr(open, 'hidden'), null, `${where}: shown before the session is known`);
@@ -116,8 +157,8 @@ Then(
     const expected = await bazaarAvatars();
     assert.ok(expected.length >= 2, 'the Bazar offers fewer than two avatars');
     for (const { prefix } of LOCALES) {
-      const html = await settingsHtml(this.distDir, prefix);
-      const where = `${prefix || 'en'}/lap/settings/`;
+      const html = await settingsHtml(prefix);
+      const where = `${prefix || 'en'}/personas/me/`;
       const { body } = sectionOf(html, where);
       const radios = [...body.matchAll(/<input\b[^>]*\bname="avatar"[^>]*>/g)].map((m) => m[0]);
       assert.equal(attr(radios[0], 'value'), '', `${where}: «no avatar» is not first`);
@@ -146,8 +187,8 @@ Then(
 
 Then('every control of the section carries a data-metric', async function () {
   for (const { prefix } of LOCALES) {
-    const html = await settingsHtml(this.distDir, prefix);
-    const where = `${prefix || 'en'}/lap/settings/`;
+    const html = await settingsHtml(prefix);
+    const where = `${prefix || 'en'}/personas/me/`;
     const { body } = sectionOf(html, where);
     const controls = [...body.matchAll(/<(?:a|button|input|select|textarea)\b[^>]*>/g)].map(
       (m) => m[0],

@@ -12,14 +12,15 @@ import type { APIRoute } from 'astro';
 import { createPublicClient, defineChain, http } from 'viem';
 import { base, baseSepolia } from 'viem/chains';
 import { SEASON_ONE, seasonById, type RewardToken } from '@numinia/domain';
+import { signersOf } from '../../../lib/auth/persons';
 import { viewerFrom } from '../../../lib/lap/gate';
 import { runtimeEnv } from '../../../lib/runtime-env';
 import {
   doorStates,
   GATED_WORLD_URLS,
   holdingsOf,
-  NOBODY,
   passTokenFrom,
+  together,
   type BalanceReader,
 } from '../../../lib/season-progress';
 
@@ -80,15 +81,16 @@ export const GET: APIRoute = async ({ cookies, url }) => {
     );
   }
   const viewer = await viewerFrom(cookies);
-  const holdings =
-    viewer && /^0x[0-9a-fA-F]{40}$/.test(viewer.address)
-      ? await holdingsOf(
-          viewer.address as `0x${string}`,
-          season,
-          season.hasPass ? passTokenFrom(runtimeEnv()) : null,
-          readChain,
-        )
-      : NOBODY;
+  // A person's wallets hold for them. Whose they are is the till's word: without it, nothing.
+  const wallets = viewer ? await signersOf(viewer.address).catch(() => []) : [];
+  const pass = season.hasPass ? passTokenFrom(runtimeEnv()) : null;
+  const holdings = together(
+    await Promise.all(
+      wallets
+        .filter((wallet) => /^0x[0-9a-fA-F]{40}$/.test(wallet))
+        .map((wallet) => holdingsOf(wallet as `0x${string}`, season, pass, readChain)),
+    ),
+  );
   const states = doorStates(season, holdings);
   const gated = holdings.hasPass
     ? Object.fromEntries(

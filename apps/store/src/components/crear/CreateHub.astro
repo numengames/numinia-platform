@@ -1,0 +1,157 @@
+---
+/**
+ * «Crear» (/crear/): one card for each thing this visitor may create, leading to the form that
+ * already exists. A new world is still the house's alone: for anyone else its card is drawn, off.
+ * Without a session, the door.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { CREAR_UI } from '../../i18n/crear';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { localeHref } from '../../lib/app-nav';
+import { placeOf } from '../../lib/place-menu';
+import Carta from '../piezas/Carta.astro';
+import Proximamente from '../piezas/Proximamente.astro';
+import Puerta from '../piezas/Puerta.astro';
+import type { Dato, ListItem, PieceIcon } from '../piezas/tipos';
+import type { CreateAccess } from './create-access';
+import './creation.css';
+
+interface Props {
+  locale: SupportedLocale;
+  access: CreateAccess;
+}
+const { locale, access } = Astro.props;
+const { signedIn, oracle, runs, unavailable } = access;
+const t = CREAR_UI[locale];
+const entries = new Map(placeOf(locale, '/crear/').items.map((entry) => [entry.id, entry]));
+
+type DoorId = 'community' | 'encounter' | 'world';
+const ICONS: Readonly<Record<DoorId, PieceIcon>> = {
+  community: 'users-three',
+  encounter: 'calendar-blank',
+  world: 'planet',
+};
+const order: readonly DoorId[] =
+  runs || oracle ? ['encounter', 'world', 'community'] : ['community', 'world'];
+
+function does(id: DoorId, soon: boolean): Dato {
+  if (id === 'community' && !oracle) return { icono: 'file-text', etiqueta: t.write, valor: t.write };
+  if (soon && !runs) return { icono: 'coins', etiqueta: t.balance, valor: t.balance };
+  return { icono: 'sparkle', etiqueta: t.create, valor: t.create };
+}
+
+const doors = order.flatMap((id) => {
+  const entry = entries.get(id);
+  if (!entry || (id === 'encounter' && !runs) || (id === 'world' && !signedIn)) return [];
+  const soon = id === 'world' && !oracle;
+  const foot = does(id, soon);
+  const item: ListItem = {
+    id: `create-${id}`,
+    name: t[id].name,
+    kind: t[id].name,
+    icon: ICONS[id],
+    text: t[id].text,
+    bottom: [foot],
+    href: soon ? undefined : localeHref(locale, oracle && entry.oraclePath ? entry.oraclePath : entry.path),
+  };
+  return [{ id, item, soon, label: foot.etiqueta }];
+});
+const home = localeHref(locale, '/');
+---
+
+<BaseLayout locale={locale} title={`${t.title} — Numinia`} description={t.phrase}>
+  <section data-creation data-create-hub>
+    {
+      signedIn ? (
+        <header data-creation-head>
+          <h1>{t.title}</h1>
+          <p>{t.phrase}</p>
+          {unavailable && <p role="status">{t.unavailable}</p>}
+        </header>
+      ) : (
+        <Puerta
+          locale={locale}
+          title={t.title}
+          phrase={t.phraseOut}
+          reason="session"
+          list={{ href: home, label: t.cancel }}
+        />
+      )
+    }
+    <ul class="create-deck">
+      {
+        doors.map(({ id, item, soon, label }) => (
+          <li class="pz-item" data-create-door={id}>
+            <Carta locale={locale} item={item} metric={item.id} />
+            {soon && (
+              <Proximamente locale={locale} metric={`${item.id}-soon`}>
+                {label}
+              </Proximamente>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+    {
+      signedIn && (
+        <footer data-creation-actions>
+          <a class="btn btn-fantasma" href={home} data-metric="create-cancel">
+            {t.cancel}
+          </a>
+        </footer>
+      )
+    }
+  </section>
+</BaseLayout>
+
+<script>
+  // «Cancelar» goes back to where the person was, when that was this site.
+  const cancel = document.querySelector<HTMLAnchorElement>(
+    '[data-create-hub] :is([data-metric="create-cancel"], [data-metric="door-list"])',
+  );
+  if (
+    cancel &&
+    document.referrer &&
+    new URL(document.referrer).origin === location.origin &&
+    history.length > 1
+  ) {
+    cancel.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  }
+</script>
+
+<style>
+  .create-deck {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s4) var(--s3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .create-deck > li {
+    width: 63mm;
+    max-width: 100%;
+  }
+  /* One action at the foot, whole and centred, as wide as its words. */
+  .create-deck :global(.bj-anverso .bj-pie) {
+    display: flex;
+    justify-content: center;
+  }
+  .create-deck :global(.bj-anverso .bj-pie > :not(:first-child)) {
+    display: none;
+  }
+  .create-deck :global(.bj-anverso .bj-pie b) {
+    white-space: nowrap;
+  }
+  [data-create-hub] [data-creation-actions] .btn {
+    text-decoration: none;
+  }
+  [data-create-hub] :global(.puerta) {
+    padding-block: var(--s5) 0;
+  }
+</style>

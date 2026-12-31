@@ -13,10 +13,18 @@ import type { ServersWords } from '../../../i18n/servers';
 import type { WorldsRoomMessages } from '../../../i18n/worlds';
 import { fill } from '../../../lib/accounts';
 import type { ServerCard } from '../../../lib/servers';
+import { styleRef } from '../../../lib/style-ref';
 
 const GB = 1024 ** 3;
 /** Under this share of free disk a server's bar warns: the one measure here that can fill. */
 const DISK_LOW = 0.15;
+
+/** A column segment's share of the pile: `flex-grow` through the CSSOM (no style attribute), and a flag the stylesheet hides an empty one by. */
+function grow(share: number): { ref: ReturnType<typeof styleRef>; 'data-empty'?: '' } {
+  return share === 0
+    ? { ref: styleRef({ 'flex-grow': '0' }), 'data-empty': '' }
+    : { ref: styleRef({ 'flex-grow': String(share) }) };
+}
 
 function oneDecimal(value: number, lang: string | undefined): string {
   return value.toLocaleString(lang, { maximumFractionDigits: 1 });
@@ -42,7 +50,7 @@ function Measure({
       </span>
       {share !== null && (
         <span className="barra-g" aria-hidden="true">
-          <span style={{ width: `${Math.min(100, Math.round(share * 100))}%` }} />
+          <span ref={styleRef({ width: `${Math.min(100, Math.round(share * 100))}%` })} />
         </span>
       )}
     </div>
@@ -122,9 +130,9 @@ export function WorldCharts({
                     {fill(servers.runningOf, { n: card.running, m: card.worlds.length })}
                   </span>
                   <span className="columna-pila" aria-hidden="true">
-                    <span data-key="room" style={{ flexGrow: tallest - card.worlds.length }} />
-                    <span data-key="stopped" style={{ flexGrow: stopped }} />
-                    <span data-key="running" style={{ flexGrow: card.running }} />
+                    <span data-key="room" {...grow(tallest - card.worlds.length)} />
+                    <span data-key="stopped" {...grow(stopped)} />
+                    <span data-key="running" {...grow(card.running)} />
                   </span>
                   <span className="columna-nombre mono">{card.id}</span>
                 </button>

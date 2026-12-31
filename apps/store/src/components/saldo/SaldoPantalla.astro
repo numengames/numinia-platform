@@ -1,0 +1,377 @@
+---
+/**
+ * «Saldo»: one screen for your own balance and for a community's (`?org=`). The
+ * list of movements with its filter and its charts; inside it, one movement
+ * (`?mov=`), adding balance (`?ver=anadir`) and what it costs (`?ver=tarifa`).
+ * Stripe comes back to this same page with its own query: the browser asks the
+ * till what became of the payment (./saldo-cliente.ts) and only its answer is told.
+ *
+ * Every figure is the till's, read for this session (./saldo-servidor.ts).
+ */
+import { ORGANIZATION_PERMISSION_LABELS, type SupportedLocale } from '@numinia/domain';
+import { BALANCE_UI } from '../../i18n/saldo-pantalla';
+import { HELLO_EMAIL } from '../../i18n/help';
+import { PANEL_UI } from '../../i18n/panel';
+import { SALDO_UI } from '../../i18n/saldo';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  SPEND_RANGES,
+  TOPUP_KEYS,
+  bucketsOf,
+  can,
+  fill,
+  formatEuros,
+  formatTopup,
+  hasCosts,
+  holdersOf,
+  lineLabel,
+  needsSentence,
+  signedEuros,
+  warnsLowBalance,
+  type DeskLine,
+} from '../../lib/accounts';
+import { localeHref } from '../../lib/app-nav';
+import { SESSION_COOKIE } from '../../lib/auth/server';
+import { communityOfAccount } from '../../lib/community-accounts';
+import { HOUSE_ACCOUNTS } from '../../lib/house-data';
+import { volverParam } from '../../lib/saldo-return';
+import { lineDay, runningBalances, runwayOf } from '../../lib/saldo-view';
+import Icon from '../chrome/Icon.astro';
+import HoloComunidad from '../chrome/HoloComunidad.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import SectionHeader, { type HeaderSection } from '../chrome/SectionHeader.astro';
+import TxEspera from '../chrome/TxEspera.astro';
+import { COMMUNITIES } from '../communities/register';
+import Carta from '../piezas/Carta.astro';
+import Filas from '../piezas/Filas.astro';
+import Lectura from '../piezas/Lectura.astro';
+import Puerta from '../piezas/Puerta.astro';
+import Vacio from '../piezas/Vacio.astro';
+import type { Column, ListItem } from '../piezas/tipos';
+import SaldoGraficas from './SaldoGraficas.astro';
+import { Rules, lineDetail } from './SaldoSections';
+import { rangeOf, readBalance } from './saldo-servidor';
+import './saldo.css';
+import './saldo-pantalla.css';
+
+interface Props {
+  locale: SupportedLocale;
+}
+const { locale } = Astro.props;
+const t = BALANCE_UI[locale];
+const ui = SALDO_UI[locale];
+const query = Astro.url.searchParams;
+const accounts: Record<string, string> = { ...(await communityOfAccount(COMMUNITIES)), ...HOUSE_ACCOUNTS };
+const read = await readBalance(Astro.cookies.get(SESSION_COOKIE)?.value, Astro.url, accounts);
+const base = localeHref(locale, '/saldo/');
+const now = new Date();
+
+/** An address of this same screen, keeping whose balance it is and where to go back to. */
+const org = read.at === 'ready' && read.name !== null ? read.statement.account.id : null;
+const volver = volverParam(Astro.url.search);
+const at = (extra: Readonly<Record<string, string>> = {}): string => {
+  const params = new URLSearchParams();
+  if (org !== null) params.set('org', org);
+  if (volver !== null) params.set('volver', volver);
+  for (const [key, value] of Object.entries(extra)) params.set(key, value);
+  const said = params.toString();
+  return said === '' ? base : `${base}?${said}`;
+};
+
+const ICON = { topup: 'coins', world: 'planet', adjustment: 'wrench', refund: 'file-text' } as const;
+const seen = new Map<string, number>();
+/** A line has no id of its own: when it was written, what it is and which world. */
+const idOf = (line: DeskLine): string => {
+  const plain = `${Date.parse(line.at).toString(36)}-${line.kind}-${line.worldId ?? ''}-${line.day ?? ''}`.replace(/[^\w-]/g, '_');
+  const times = (seen.get(plain) ?? 0) + 1;
+  seen.set(plain, times);
+  return times === 1 ? plain : `${plain}-${String(times)}`;
+};
+const statement = read.at === 'ready' ? read.statement : null;
+const after = statement ? runningBalances(statement.lines, statement.balanceCents) : [];
+const buckets = Object.fromEntries(SPEND_RANGES.map((range) => [range, new Set(bucketsOf(range, now))]));
+const worldFilter = (world: string): string => `w-${world}`;
+const dateText = (line: DeskLine): string =>
+  new Date(`${lineDay(line)}T00:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+const moves = (statement?.lines ?? []).map((line, index) => {
+  const day = lineDay(line);
+  const label = lineLabel(line.kind);
+  return {
+    line, label, day,
+    id: idOf(line),
+    what: ui.lines.labels[label],
+    detail: lineDetail(ui, line, locale),
+    date: dateText(line),
+    amount: signedEuros(line.amountCents, locale),
+    vat: typeof line.vatCents === 'number' ? formatEuros(line.vatCents, locale) : undefined,
+    afterCents: after[index] ?? 0,
+    after: formatEuros(after[index] ?? 0, locale),
+    filters: [
+      label,
+      ...(buckets['7d']?.has(day) ? ['d7'] : []),
+      ...(buckets['30d']?.has(day) ? ['d30'] : []),
+      ...(buckets['12m']?.has(day.slice(0, 7)) ? ['m12'] : []),
+      ...(line.worldId ? [worldFilter(line.worldId)] : []),
+    ],
+  };
+});
+const items: ListItem[] = moves.map((move) => ({
+  id: move.id,
+  name: move.what,
+  kind: move.what,
+  icon: ICON[move.label],
+  href: at({ mov: move.id }),
+  text: move.detail,
+  top: [{ icono: 'coins', etiqueta: ui.lines.amount, valor: move.amount }],
+  bottom: [
+    { icono: 'calendar-blank', etiqueta: t.date, valor: move.date },
+    { icono: 'coins', etiqueta: ui.lines.after, valor: move.after },
+  ],
+  cells: {
+    detail: move.detail,
+    invoice: move.label === 'topup' ? t.byMail : undefined,
+    date: { text: move.date, sort: Date.parse(`${move.day}T00:00:00Z`) },
+    vat: move.vat,
+    amount: { text: move.amount, sort: move.line.amountCents },
+    after: move.after,
+  },
+  filters: move.filters,
+}));
+const columns: Column[] = [
+  { key: 'name', label: ui.lines.what, alphabetical: true, width: 'minmax(0, 1fr)' },
+  { key: 'detail', label: ui.lines.detail, fixed: true },
+  { key: 'invoice', label: t.invoice, fixed: true },
+  { key: 'date', label: t.date, numeric: true },
+  { key: 'vat', label: t.vat, fixed: true },
+  { key: 'amount', label: ui.lines.amount, numeric: true },
+  { key: 'after', label: ui.lines.after, fixed: true },
+];
+const worlds = [...new Set([
+  ...(statement?.worlds ?? []).map((world) => world.worldId),
+  ...moves.flatMap((move) => (move.line.worldId ? [move.line.worldId] : [])),
+])].sort((a, b) => a.localeCompare(b, locale));
+const groups = [
+  {
+    label: t.kind,
+    options: [
+      { id: 'topup', label: ui.lines.labels.topup },
+      { id: 'world', label: ui.lines.labels.world },
+      { id: 'agent', label: t.agent },
+      { id: 'adjustment', label: ui.lines.labels.adjustment },
+      { id: 'refund', label: ui.lines.labels.refund },
+    ],
+  },
+  {
+    label: t.when,
+    options: [
+      { id: 'd7', label: ui.usage.ranges['7d'] },
+      { id: 'd30', label: ui.usage.ranges['30d'] },
+      { id: 'm12', label: ui.usage.ranges['12m'] },
+    ],
+  },
+  ...(worlds.length > 0 ? [{ label: t.world, options: worlds.map((world) => ({ id: worldFilter(world), label: world })) }] : []),
+];
+
+const runway = statement ? runwayOf(statement.balanceCents, statement.pace) : null;
+const lasts = (() => {
+  if (statement === null) return t.daysUnknown;
+  if (!hasCosts(statement)) return t.free;
+  if (runway === null) return t.daysUnknown;
+  if (runway.kind === 'empty') return t.none;
+  if (runway.kind === 'still') return t.still;
+  if (runway.days === 0) return t.dayLess;
+  return runway.days === 1 ? t.dayOne : fill(t.days, { n: runway.days });
+})();
+const mayAdd = read.at === 'ready' && can(read.access, 'top-up');
+const whoAdds = read.at === 'ready' && !mayAdd
+  ? needsSentence(ui.problems, ORGANIZATION_PERMISSION_LABELS['top-up'][locale], holdersOf(read.access, 'top-up', locale))
+  : null;
+
+/** How long an amount lasts at today's pace; nothing is said the till did not send. */
+const lastsFor = (cents: number): string => {
+  const gives = runwayOf(cents, statement?.pace);
+  if (gives?.kind !== 'days' || gives.days === 0) return t.lastsUnknown;
+  return gives.days === 1 ? t.lastsOne : fill(t.lasts, { n: gives.days });
+};
+
+const asked = query.get('mov');
+const move = asked === null ? undefined : moves.find((entry) => entry.id === asked);
+const view = read.at !== 'ready' ? 'closed' : asked !== null ? 'move' : query.get('ver') === 'anadir' ? 'add' : query.get('ver') === 'tarifa' && statement?.tariff ? 'cost' : 'list';
+
+const community = read.at === 'ready' ? read.community : null;
+const name = read.at === 'ready' ? read.name : null;
+const title = view === 'add' ? t.add : view === 'cost' ? ui.rules.title : view === 'move' && move ? move.what : ui.title;
+const sections: HeaderSection[] = [
+  // The figure is the hologram of «balance»; this name is only the menu's.
+  { id: 'balance', name: ui.title, href: at(), icon: 'coins' as HeaderSection['icon'] },
+];
+const back = Astro.url.search.includes('session_id') || Astro.url.search.includes('cancelled');
+const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
+const sheet = {
+  header: { day: ui.lines.day, what: ui.lines.what, detail: ui.lines.detail, amount: ui.lines.amount, balance: ui.lines.after },
+  rows: Object.fromEntries(moves.map((entry) => [
+    entry.id,
+    { day: entry.day, what: entry.what, detail: entry.detail, amountCents: entry.line.amountCents, balanceCents: entry.afterCents },
+  ])),
+};
+const said = {
+  doneText: name === null ? t.doneText : fill(t.doneOrg, { name }),
+  checking: ui.vuelta.checking,
+  done: t.done, waiting: t.waiting, waitingText: t.waitingText, waitingLong: t.waitingLong,
+  cancelled: t.cancelled, cancelledText: t.cancelledText, missing: t.missing, missingText: t.missingText,
+  unsure: t.unsure, unsureText: t.unsureText,
+  failed: ui.failed, opened: ui.topup.opened, thenThere: t.thenThere, blocked: ui.topup.blocked, problems: ui.problems,
+  notConfigured: ui.topup.notConfigured,
+};
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${title}${name === null ? '' : ` · ${name}`} — Numinia`}
+  description={t.description}
+  within={community ?? undefined}
+  tab={community === null ? undefined : 'balance'}
+  listen={view === 'list'}
+>
+  <TxEspera />
+  {read.at === 'signed-out' && (
+    <Puerta locale={locale} title={ui.title} phrase={t.door} reason="session" list={{ href: localeHref(locale, '/how-it-works/'), label: t.how }} />
+  )}
+  {read.at === 'not-yours' && (
+    <Puerta locale={locale} title={ui.title} phrase={t.notYours} reason="permission" list={{ href: base, label: t.yours }} />
+  )}
+  {read.at === 'off' && (
+    <Puerta
+      locale={locale}
+      title={PANEL_UI[locale].off.title}
+      phrase={`${fill(PANEL_UI[locale].off.text, { piece: ui.title })} ${PANEL_UI[locale].off.noRight}`}
+      reason="permission"
+      list={{ href: `${localeHref(locale, '/panel/ajustes/')}?org=${encodeURIComponent(read.account)}`, label: PANEL_UI[locale].names.settings }}
+    />
+  )}
+  {(read.at === 'failed' || read.at === 'not-bound') && (
+    <Vacio kind="none" locale={locale} metric="balance" text={read.at === 'failed' ? ui.failed : ui.notBound}
+      action={{ href: `${Astro.url.pathname}${Astro.url.search}`, label: ui.retry }} />
+  )}
+
+  {read.at === 'ready' && statement && (
+    <div class="saldo-hoja" data-balance data-view={view} data-account={statement.account.id} data-personal={read.personalId}
+      data-cents={statement.balanceCents} data-base={base} data-locale={locale}>
+      <script is:inline type="application/json" data-balance-words set:html={json(said)} />
+
+      {view === 'list' && (<>
+        <SectionHeader
+          locale={locale} sections={sections} current="balance" title={name === null ? ui.title : `${ui.title} · ${name}`}
+          phrase={`${formatEuros(statement.balanceCents, locale)}\n${lasts}`}
+          items={mayAdd ? [{ id: 'add', name: t.add, href: at({ ver: 'anadir' }), seed: 'balance' }] : []}
+          orbLabel={t.add} orbOpen={t.addOpen} metric="balance-head"
+        >
+          {mayAdd && <span slot="orb" aria-hidden="true">{t.add}</span>}
+          <Fragment slot="toolbar">
+            {whoAdds && <p class="saldo-quien" data-saldo-no-topup>{whoAdds}</p>}
+            {back && (
+              <section class="saldo-aviso" role="status" data-balance-return>
+                <h2 data-return-title>{ui.vuelta.checking}</h2>
+                <p data-return-text></p>
+                <a class="btn btn-fantasma" data-return-resume data-metric="saldo-vuelta-resume" hidden>{ui.vuelta.resume}</a>
+                <a class="btn btn-fantasma" href={`mailto:${HELLO_EMAIL}`} data-return-write data-metric="balance-write" hidden>{t.write}</a>
+              </section>
+            )}
+            {warnsLowBalance(statement) && (
+              <section class="saldo-aviso" data-low data-saldo-low>
+                <h2>{t.low}</h2>
+                {statement.tariff && <p>{fill(ui.kpis.lowKeep, { n: statement.tariff.rules.keepDaysAtZero })}</p>}
+              </section>
+            )}
+            <ListToolbar
+              listId="movimientos" locale={locale} metric="balance" columns={columns.filter((column) => !column.fixed)}
+              views={['list', 'grid', 'chart']} groups={groups}
+              search={{ id: 'q', label: t.search, placeholder: `${t.search}…`, selector: '[data-col]' }}
+            />
+          </Fragment>
+        </SectionHeader>
+        <Filas
+          listId="movimientos" locale={locale} metric="balance" columns={columns} items={items} view="list" noResults={t.noResults}
+          empty={{ text: t.empty, ...(statement.tariff ? { action: { href: at({ ver: 'tarifa' }), label: t.seeCost } } : {}) }}
+        />
+        <div data-list-panel="movimientos" data-view="chart" data-range={rangeOf(query)} hidden>
+          <SaldoGraficas locale={locale} statement={statement} range={rangeOf(query)} now={now} />
+        </div>
+        <footer class="saldo-pie-hoja">
+          {moves.length > 0 && <button type="button" data-balance-download data-metric="saldo-csv">{t.download}</button>}
+          {statement.tariff && <a href={at({ ver: 'tarifa' })} data-metric="balance-cost">{ui.rules.title}</a>}
+        </footer>
+        <script is:inline type="application/json" data-balance-sheet set:html={json(sheet)} />
+      </>)}
+
+      {view === 'move' && !move && (
+        <Vacio kind="unavailable" locale={locale} metric="balance" text={t.noResults} action={{ href: at(), label: ui.title }} />
+      )}
+      {view === 'move' && move && (
+        <Lectura share={false} locale={locale} title={move.what} data={[move.amount, move.date]} back={at()}>
+          <span slot="emblema" class="saldo-emblema"><Icon name={move.label === 'topup' ? 'coins' : move.label === 'world' ? 'planet' : move.label === 'adjustment' ? 'wrench' : 'file-text'} size={32} /></span>
+          <table class="saldo-ficha">
+            <thead><tr><th scope="col">{t.fact}</th><th scope="col">{t.value}</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">{ui.lines.amount}</th><td>{move.amount}</td></tr>
+              {move.label === 'topup'
+                ? <tr><th scope="row">{t.vat}</th><td>{move.vat ?? '—'}</td></tr>
+                : <tr><th scope="row">{ui.lines.detail}</th><td>{move.detail || '—'}</td></tr>}
+              <tr><th scope="row">{t.balanceAfter}</th><td>{move.after}</td></tr>
+              {move.label === 'topup' && <tr><th scope="row">{t.invoice}</th><td>{t.sentByMail}</td></tr>}
+            </tbody>
+          </table>
+        </Lectura>
+      )}
+
+      {view === 'cost' && statement.tariff && (
+        <Lectura share={false} locale={locale} title={ui.rules.title} data={[name ?? ui.switcher.personal]} back={at()}>
+          <span slot="emblema" class="saldo-emblema"><Icon name="coins" size={32} /></span>
+          <div class="saldo-tarifa">
+            <Rules ui={ui} lang={locale} tariff={statement.tariff} personal={name === null} access={read.access} />
+          </div>
+        </Lectura>
+      )}
+
+      {view === 'add' && (
+        <Lectura share={false} locale={locale} title={t.add} data={[name === null ? t.forYou : fill(t.forOrg, { name })]} back={at()}>
+          <span slot="emblema" class="saldo-emblema"><HoloComunidad seccion="balance" /></span>
+          {whoAdds ? <p class="saldo-quien" data-saldo-no-topup>{whoAdds}</p> : (
+            <div class="saldo-anadir" data-balance-add>
+              <fieldset class="saldo-opciones">
+                <legend class="sr-solo">{ui.topup.amounts}</legend>
+                {TOPUP_KEYS.map((key) => (
+                  <label class="saldo-opcion">
+                    <input type="radio" name="amount" value={key} checked={key === '50'} data-metric={`saldo-amount-${key}`}
+                      aria-label={`${formatTopup(key, locale)}, ${lastsFor(Number(key) * 100)}`} />
+                    <span class="saldo-opcion-carta" inert>
+                      <Carta locale={locale} metric="balance-amount" item={{
+                        id: `amount-${key}`, name: formatTopup(key, locale), kind: ui.lines.labels.topup, icon: 'coins',
+                        top: [{ icono: 'planet', etiqueta: lastsFor(Number(key) * 100), valor: lastsFor(Number(key) * 100) }],
+                        text: statement.pace && statement.pace.sevenDaysCents > 0 ? t.pace : undefined,
+                      }} />
+                    </span>
+                    <span class="saldo-opcion-pie" aria-hidden="true">
+                      <span data-no><Icon name="plus" size={16} /> {t.choose}</span>
+                      <span data-yes><Icon name="check" size={16} /> {t.chosen}</span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+              <p>{t.noSubscription}</p>
+              <button type="button" class="btn btn-primario" data-balance-pay data-metric="saldo-pay">{ui.topup.pay}</button>
+              <p class="saldo-nota" data-saldo-seller>{ui.topup.seller}</p>
+              <p role="status" data-balance-status></p>
+              <a class="btn btn-fantasma" target="_blank" rel="noopener noreferrer" data-balance-open data-metric="saldo-open-stripe" hidden>{ui.topup.openLink}</a>
+            </div>
+          )}
+        </Lectura>
+      )}
+    </div>
+  )}
+</BaseLayout>
+
+<script>
+  import { mountBalance } from './saldo-cliente';
+  mountBalance();
+</script>

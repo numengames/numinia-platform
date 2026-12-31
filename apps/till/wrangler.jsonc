@@ -49,7 +49,9 @@
   // NOT created: it is a deployment step for Pablo. Create a KV namespace in
   // the Cloudflare panel and add here, with its id:
   //   "kv_namespaces": [{ "binding": "CLOSURES", "id": "<namespace id>" }],
-  // Without it nothing is logged and GET /health says `"closures":"none"`.
+  // Without it nothing is logged, GET /health says `"closures":"none"` and
+  // nobody can delete their account: the site hides the section, the till
+  // refuses the request, and the nightly run leaves erasures alone.
   "triggers": {
     // Cron is UTC, the till's reference time (ADR-070): at 00:30 UTC every
     // night the run closes the UTC day that has just ended. Every minute the

@@ -581,7 +581,7 @@ export function splitWorldDayCents(
   return { runningCents: cents - stoppedCents, stoppedCents };
 }
 
-/** The tariff a statement shows a person: the prices of the sizes in use and the two rules they read. */
+/** The tariff a statement shows a person: the price of every size in it and the two rules they read. */
 export interface StatementTariff {
   readonly startsOn: string;
   readonly sizes: TariffSizes;
@@ -589,22 +589,20 @@ export interface StatementTariff {
 }
 
 /**
- * The version in force on `day`, cut to what a statement shows: the sizes
- * in `inUse` it prices (every size, when it prices none of them), the start
- * date and the two rules a person reads beside the prices. Undefined while
- * no version is in force.
+ * The version in force on `day`, cut to what a statement shows: every size it
+ * prices (published prices: a person works out a world they do not have yet),
+ * the start date and the two rules a person reads beside them. No costs and
+ * no other rule. Undefined while no version is in force.
  */
 export function statementTariff(
   versions: readonly TariffVersion[],
   day: string,
-  inUse: readonly string[],
 ): StatementTariff | undefined {
   const version = versionFor(versions, day);
   if (version === undefined) return undefined;
-  const priced = Object.entries(version.sizes).filter(([size]) => inUse.includes(size));
   return {
     startsOn: version.startsOn,
-    sizes: priced.length > 0 ? Object.fromEntries(priced) : version.sizes,
+    sizes: version.sizes,
     rules: {
       keepDaysAtZero: version.rules.keepDaysAtZero,
       noticeDaysForRise: version.rules.noticeDaysForRise,

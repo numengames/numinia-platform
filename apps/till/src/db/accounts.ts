@@ -253,7 +253,8 @@ export type TopupConfirm =
       readonly ok: true;
       readonly state: CheckoutState;
       readonly accountId: string;
-      readonly balanceCents: number;
+      /** Absent once the wallet that paid is no longer in the account. */
+      readonly balanceCents?: number;
     }
   | Refusal;
 
@@ -492,9 +493,6 @@ const MARK_PAID = "UPDATE checkouts SET state = 'paid' WHERE id = ?1 AND state <
 
 const MARK_EXPIRED = "UPDATE checkouts SET state = 'expired' WHERE id = ?1 AND state = 'open'";
 
-const SELECT_BALANCE =
-  'SELECT coalesce(SUM(amount_cents), 0) AS balance_cents FROM ledger_lines WHERE account_id = ?1';
-
 const SELECT_CURSOR = 'SELECT last_created FROM stripe_cursor WHERE id = 1';
 
 const MOVE_CURSOR = `
@@ -631,16 +629,6 @@ function worldDayUseOf(line: WorldDayLine): WorldDayUse {
     minutesRunning: line.minutesRunning,
     cents: -line.amountCents,
   };
-}
-
-/** The size each world of the account reserved on its latest charged day. */
-function sizesInUse(days: readonly WorldDayLine[]): string[] {
-  const latest = new Map<string, WorldDayLine>();
-  for (const line of days) {
-    const seen = latest.get(line.worldId);
-    if (seen === undefined || line.day >= seen.day) latest.set(line.worldId, line);
-  }
-  return [...new Set([...latest.values()].map((line) => line.size))];
 }
 
 async function batchOf(db: TillDatabase, statements: D1PreparedStatement[]): Promise<Row[][]> {
@@ -956,7 +944,7 @@ export async function statement(
     today,
     days.map((line) => daySpendOf(line, versions)),
   );
-  const tariff = statementTariff(versions, today, sizesInUse(days));
+  const tariff = statementTariff(versions, today);
   const uses = days.map(worldDayUseOf);
   const answer: Statement = {
     ok: true,
@@ -1452,12 +1440,14 @@ export async function confirmTopup(
     if (applied === 'uncreditable') return refuse(PROBLEMS.uncreditable);
     state = applied;
   }
-  const balance = await db.prepare(SELECT_BALANCE).bind(checkout.accountId).first<Row>();
+  // Having paid does not keep the door open: the balance is told only to
+  // someone who is still in the account.
+  const account = await accountFor(db, wallet, checkout.accountId);
   return {
     ok: true,
     state,
     accountId: checkout.accountId,
-    balanceCents: cents(balance as Row, 'balance_cents'),
+    ...(account === null ? {} : { balanceCents: account.balanceCents }),
   };
 }
 

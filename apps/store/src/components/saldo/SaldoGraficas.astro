@@ -1,0 +1,107 @@
+---
+/**
+ * The charts of the balance: what is spent per day (or month), where it goes,
+ * each world and the figures at a glance. Only what the till sent for the
+ * period; what it does not say is «—».
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { BALANCE_UI } from '../../i18n/saldo-pantalla';
+import { SALDO_UI } from '../../i18n/saldo';
+import { fill, formatBucket, formatEuros, spendSeries, type DeskStatement, type SpendRange } from '../../lib/accounts';
+import { runwayOf, splitSeries, stackedBars } from '../../lib/saldo-view';
+
+interface Props {
+  locale: SupportedLocale;
+  statement: DeskStatement;
+  range: SpendRange;
+  now: Date;
+}
+const { locale, statement, range, now } = Astro.props;
+const t = BALANCE_UI[locale];
+const ui = SALDO_UI[locale];
+const NONE = '—';
+const euros = (cents: number | undefined): string => (cents === undefined ? NONE : formatEuros(cents, locale));
+const WIDE = 600;
+const TALL = 160;
+
+const split = splitSeries(statement.spend, range, now);
+// A till that does not split a day still says what it cost: one colour.
+const series = split ?? spendSeries(statement.spend, range, now).map((entry) => ({ bucket: entry.bucket, cents: entry.cents, runningCents: entry.cents, stoppedCents: 0 }));
+const bars = stackedBars(series, WIDE, TALL);
+const total = euros(statement.spendTotalCents);
+const ticks = [0, Math.floor((series.length - 1) / 2), series.length - 1];
+const sum = (part: 'runningCents' | 'stoppedCents'): number | undefined => split?.reduce((all, entry) => all + entry[part], 0);
+const parts = [
+  { label: t.running, cents: sum('runningCents') },
+  { label: t.stopped, cents: sum('stoppedCents') },
+  // The till does not charge agents apart yet.
+  { label: t.agents, cents: undefined },
+];
+const worlds = [...(statement.worlds ?? [])].sort((a, b) => b.cents - a.cents);
+const share = (cents: number | undefined, of: number): number => (cents === undefined || of <= 0 ? 0 : (Math.max(0, cents) / of) * 100);
+const mostSpent = Math.max(0, ...worlds.map((world) => world.cents));
+const today = range === '12m' ? undefined : statement.spend.find((entry) => entry.bucket === now.toISOString().slice(0, 10))?.cents;
+const runway = runwayOf(statement.balanceCents, statement.pace);
+const glance = [
+  { label: t.today, value: euros(today) },
+  { label: t.month, value: euros(statement.pace?.monthCents) },
+  { label: t.daysLeft, value: runway?.kind === 'days' ? String(runway.days) : runway?.kind === 'empty' ? '0' : NONE },
+];
+---
+
+<div class="saldo-graficas" data-charts>
+  <section class="saldo-marco">
+    <h2>{range === '12m' ? t.perMonth : t.perDay}</h2>
+    <p class="saldo-nota">{ui.usage.ranges[range]} · {total}</p>
+    {statement.spendTotalCents === 0 ? <p class="saldo-nota" data-saldo-usage-empty>{ui.usage.empty}</p> : (
+      <figure class="saldo-grafica">
+        <svg viewBox={`0 0 ${WIDE} ${TALL}`} preserveAspectRatio="none" role="img" aria-label={fill(range === '12m' ? ui.usage.chartMonths : ui.usage.chartDays, { total })}>
+          <line x1="0" y1={TALL - 0.5} x2={WIDE} y2={TALL - 0.5} class="eje" />
+          {bars.map((bar) => (
+            <g>
+              <title>{`${formatBucket(bar.bucket, locale)} · ${euros(bar.cents)}`}</title>
+              <rect class="saldo-encendida" x={bar.x} y={bar.runningY} width={bar.width} height={bar.runningHeight} />
+              <rect class="saldo-apagada" x={bar.x} y={bar.stoppedY} width={bar.width} height={bar.stoppedHeight} />
+            </g>
+          ))}
+        </svg>
+        <figcaption class="saldo-ejes mono" aria-hidden="true">
+          {ticks.map((index) => <span>{formatBucket(series[index]?.bucket ?? '', locale)}</span>)}
+        </figcaption>
+      </figure>
+    )}
+  </section>
+
+  <section class="saldo-marco">
+    <h2>{t.where}</h2>
+    {parts.map((part) => (
+      <div class="saldo-parte">
+        <p><span>{part.label}</span><span class="mono">{euros(part.cents)}</span></p>
+        <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+          <rect class="saldo-carril" width="100" height="8" /><rect class="saldo-encendida" width={share(part.cents, statement.spendTotalCents)} height="8" />
+        </svg>
+      </div>
+    ))}
+  </section>
+
+  <section class="saldo-marco">
+    <h2>{t.each}</h2>
+    {worlds.length === 0 && <p class="saldo-nota">{statement.worlds === undefined ? NONE : ui.usage.empty}</p>}
+    {worlds.map((world) => (
+      <div class="saldo-parte">
+        <p><span>{world.worldId}</span><span class="mono">{euros(world.cents)}</span></p>
+        <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+          <rect class="saldo-carril" width="100" height="8" /><rect class="saldo-encendida" width={share(world.cents, mostSpent)} height="8" />
+        </svg>
+      </div>
+    ))}
+  </section>
+
+  <section class="saldo-marco">
+    <h2>{t.glance}</h2>
+    <dl class="saldo-vistazo">
+      {glance.map((figure) => <div><dt>{figure.label}</dt><dd class="mono">{figure.value}</dd></div>)}
+    </dl>
+    {runway?.kind === 'days' && <p class="saldo-nota">{t.daysLeft}: {t.pace}</p>}
+  </section>
+</div>

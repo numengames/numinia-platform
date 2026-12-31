@@ -235,7 +235,14 @@ const ES: PricesRoomMessages = {
     'Esta web habla con la caja por un enlace interno de Cloudflare. Mientras ese enlace no exista, no hay tarifa que leer ni que publicar.',
   failed: 'La caja no ha respondido.',
   retry: 'Reintentar',
-  sizeNames: { small: 'Pequeño', medium: 'Mediano', large: 'Grande', '2g': '2 GB' },
+  sizeNames: {
+    small: 'Pequeño',
+    medium: 'Mediano',
+    large: 'Grande',
+    '1g': '1 GB',
+    '2g': '2 GB',
+    '4g': '4 GB',
+  },
   people: 'hasta {n} personas a la vez',
   exampleSize: 'tamaño de ejemplo de la primera tarifa · personas sin medir',
   otherSize: 'Tamaño «{k}»',
@@ -258,7 +265,7 @@ const ES: PricesRoomMessages = {
   calculator: {
     title: 'Calculadora',
     intro:
-      'Precios sin IVA salvo donde pone «con IVA». Costes de OVH, AWS y Stripe consultados el {d}. Los precios de cada tamaño son el borrador que se publica; el resto son supuestos para ver el margen.',
+      'Precios sin IVA salvo donde pone «con IVA». Costes de {p}, AWS y Stripe consultados el {d}. Los precios de cada tamaño son el borrador que se publica; el resto son supuestos para ver el margen.',
     machine: 'Máquina',
     machineOption: '{m} · {c} núcleos · {r} GB · {e}/mes',
     occupancy: 'Ocupación de las máquinas',
@@ -465,7 +472,14 @@ const EN: PricesRoomMessages = {
     'This site talks to the till over an internal Cloudflare link. Until that link exists, there is no tariff to read or to publish.',
   failed: 'The till did not answer.',
   retry: 'Try again',
-  sizeNames: { small: 'Small', medium: 'Medium', large: 'Large', '2g': '2 GB' },
+  sizeNames: {
+    small: 'Small',
+    medium: 'Medium',
+    large: 'Large',
+    '1g': '1 GB',
+    '2g': '2 GB',
+    '4g': '4 GB',
+  },
   people: 'up to {n} people at once',
   exampleSize: 'example size of the first tariff · people not measured',
   otherSize: 'Size “{k}”',
@@ -488,7 +502,7 @@ const EN: PricesRoomMessages = {
   calculator: {
     title: 'Calculator',
     intro:
-      'Prices without VAT except where it says “with VAT”. OVH, AWS and Stripe costs read on {d}. Each size’s prices are the draft that gets published; everything else is an assumption to see the margin.',
+      'Prices without VAT except where it says “with VAT”. {p}, AWS and Stripe costs read on {d}. Each size’s prices are the draft that gets published; everything else is an assumption to see the margin.',
     machine: 'Machine',
     machineOption: '{m} · {c} cores · {r} GB · {e}/month',
     occupancy: 'Machine occupancy',
@@ -694,7 +708,7 @@ const JA: PricesRoomMessages = {
     'このサイトはCloudflareの内部リンクでレジと話します。そのリンクがない間は、読む料金表も公開する料金表もありません。',
   failed: 'レジから応答がありません。',
   retry: '再試行',
-  sizeNames: { small: '小', medium: '中', large: '大', '2g': '2 GB' },
+  sizeNames: { small: '小', medium: '中', large: '大', '1g': '1 GB', '2g': '2 GB', '4g': '4 GB' },
   people: '同時に最大{n}人',
   exampleSize: '初期データの例のサイズ · 人数は未計測',
   otherSize: 'サイズ「{k}」',
@@ -717,7 +731,7 @@ const JA: PricesRoomMessages = {
   calculator: {
     title: '計算機',
     intro:
-      '「税込」とある所以外は税抜価格です。OVH、AWS、Stripeの費用は{d}に確認。各サイズの価格が公開される下書きで、それ以外はマージンを見るための前提です。',
+      '「税込」とある所以外は税抜価格です。{p}、AWS、Stripeの費用は{d}に確認。各サイズの価格が公開される下書きで、それ以外はマージンを見るための前提です。',
     machine: 'マシン',
     machineOption: '{m} · {c}コア · {r} GB · 月{e}',
     occupancy: 'マシンの稼働率',
@@ -920,7 +934,14 @@ const KO: PricesRoomMessages = {
     '이 사이트는 Cloudflare 내부 연결로 계산대와 통신합니다. 그 연결이 없는 동안에는 읽거나 게시할 요금표가 없습니다.',
   failed: '계산대가 응답하지 않았습니다.',
   retry: '다시 시도',
-  sizeNames: { small: '소형', medium: '중형', large: '대형', '2g': '2 GB' },
+  sizeNames: {
+    small: '소형',
+    medium: '중형',
+    large: '대형',
+    '1g': '1 GB',
+    '2g': '2 GB',
+    '4g': '4 GB',
+  },
   people: '동시에 최대 {n}명',
   exampleSize: '초기 데이터의 예시 크기 · 인원 미측정',
   otherSize: '크기 «{k}»',
@@ -943,7 +964,7 @@ const KO: PricesRoomMessages = {
   calculator: {
     title: '계산기',
     intro:
-      '«부가세 포함»이라고 적힌 곳 외에는 부가세 별도 가격입니다. OVH, AWS, Stripe 비용은 {d}에 확인했습니다. 각 크기의 가격이 게시될 초안이고, 나머지는 마진을 보기 위한 가정입니다.',
+      '«부가세 포함»이라고 적힌 곳 외에는 부가세 별도 가격입니다. {p}, AWS, Stripe 비용은 {d}에 확인했습니다. 각 크기의 가격이 게시될 초안이고, 나머지는 마진을 보기 위한 가정입니다.',
     machine: '머신',
     machineOption: '{m} · 코어 {c}개 · {r} GB · 월 {e}',
     occupancy: '머신 사용률',
@@ -1145,7 +1166,14 @@ const PT: PricesRoomMessages = {
     'Este site fala com o caixa por uma ligação interna da Cloudflare. Enquanto essa ligação não existir, não há tarifa para ler nem para publicar.',
   failed: 'O caixa não respondeu.',
   retry: 'Tentar de novo',
-  sizeNames: { small: 'Pequeno', medium: 'Médio', large: 'Grande', '2g': '2 GB' },
+  sizeNames: {
+    small: 'Pequeno',
+    medium: 'Médio',
+    large: 'Grande',
+    '1g': '1 GB',
+    '2g': '2 GB',
+    '4g': '4 GB',
+  },
   people: 'até {n} pessoas ao mesmo tempo',
   exampleSize: 'tamanho de exemplo da primeira tarifa · pessoas não medidas',
   otherSize: 'Tamanho «{k}»',
@@ -1168,7 +1196,7 @@ const PT: PricesRoomMessages = {
   calculator: {
     title: 'Calculadora',
     intro:
-      'Preços sem IVA, exceto onde diz «com IVA». Custos de OVH, AWS e Stripe consultados em {d}. Os preços de cada tamanho são o rascunho que se publica; o resto são suposições para ver a margem.',
+      'Preços sem IVA, exceto onde diz «com IVA». Custos de {p}, AWS e Stripe consultados em {d}. Os preços de cada tamanho são o rascunho que se publica; o resto são suposições para ver a margem.',
     machine: 'Máquina',
     machineOption: '{m} · {c} núcleos · {r} GB · {e}/mês',
     occupancy: 'Ocupação das máquinas',

@@ -18,7 +18,7 @@
  * it the desk, the session's asker and the two sources.
  */
 
-import type { Rank } from '@numinia/domain';
+import { isStoredPersonId, type Rank } from '@numinia/domain';
 import { CensusRecordSchema, censusPath, type GitStateStore } from '@numinia/state';
 import type { AccountDesk, Asker } from './accounts';
 import { rankFromRecord } from './census-rules';
@@ -33,14 +33,14 @@ export const RANK_READ_MS = 3_000;
 export interface RankSources {
   readonly isOracle: (wallet: string) => boolean;
   readonly census: ((wallet: string) => Promise<Rank | null>) | null;
+  /** The name each person's rank is kept under (lib/auth/persons.ts); absent, their own number. */
+  readonly names?: (persons: readonly string[]) => Promise<ReadonlyMap<string, string>>;
   /** The time one census read may take (RANK_READ_MS unless a test says otherwise). */
   readonly readMs?: number;
 }
 
 type Log = (event: Readonly<Record<string, unknown>>) => void;
 
-/** A wallet as the till keeps it: lower case 0x and forty hex. */
-const WALLET = /^0x[0-9a-f]{40}$/;
 /** As the sibling routes measure an account id (lib/accounts-source.ts). */
 const ID_MAX = 100;
 
@@ -76,14 +76,32 @@ export async function rankOf(wallet: string, sources: RankSources): Promise<Rank
   }
 }
 
+/** What says the name a rank is kept under; null for a `per_` person whose wallets nobody could say. */
+async function namesFrom(
+  persons: readonly string[],
+  sources: RankSources,
+): Promise<(person: string) => string | null> {
+  if (sources.names === undefined) return (person) => person;
+  try {
+    const names = await within(sources.names(persons), sources.readMs ?? RANK_READ_MS);
+    return (person) => names.get(person) ?? null;
+  } catch {
+    return (person) => (person.startsWith('per_') ? null : person);
+  }
+}
+
 /** The ranks of many wallets, each read once, in lower case, all at the same time, a hundred at most. */
 export async function ranksOf(
   wallets: readonly string[],
   sources: RankSources,
 ): Promise<Record<string, Rank | null>> {
   const unique = [...new Set(wallets.map((wallet) => wallet.toLowerCase()))].slice(0, RANKED_MAX);
+  const nameOf = await namesFrom(unique.filter(isStoredPersonId), sources);
   const ranks = await Promise.all(
-    unique.map((wallet) => (WALLET.test(wallet) ? rankOf(wallet, sources) : null)),
+    unique.map((wallet) => {
+      const name = isStoredPersonId(wallet) ? nameOf(wallet) : null;
+      return name === null ? null : rankOf(name, sources);
+    }),
   );
   return Object.fromEntries(unique.map((wallet, index) => [wallet, ranks[index] ?? null]));
 }

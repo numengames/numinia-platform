@@ -37,6 +37,7 @@ import {
 import { SessionPanel, type PanelState } from './SessionPanel';
 import { houseAuth } from './house-auth';
 import { houseWallets } from './wallets';
+import { confirmSignOut } from '../../lib/sign-out';
 import { WIDGET_THEMES, useModo } from './widget-theme';
 import { WIDGET_LOCALE, type SignInMessages } from '../../i18n/sign-in';
 import {
@@ -84,6 +85,7 @@ function SpikeInner({
 }: LoginProps & { client: ReturnType<typeof createThirdwebClient> }) {
   const [session, setSession] = useState<PanelState>({ status: 'loading' });
   const [leaving, setLeaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const modo = useModo();
   const activeWallet = useActiveWallet();
   const activeAccount = useActiveAccount();
@@ -128,12 +130,15 @@ function SpikeInner({
   // Dropping the cookie is not enough: in-app wallets (Google/email/passkey)
   // sign silently, so a still-connected wallet re-authenticates immediately.
   // Logout therefore disconnects the wallet BEFORE clearing the session.
+  // Only the server's own answer means you are out: without it, the door says so.
   const signOut = useCallback(async () => {
     setLeaving(true);
+    setFailed(false);
     if (activeWallet) disconnect(activeWallet);
-    const response = await fetch('/api/auth/logout', { method: 'POST' });
-    await response.text();
-    (await pageClient()).changed();
+    const confirmed = await confirmSignOut();
+    if (confirmed) (await pageClient()).changed();
+    else setFailed(true);
+    return confirmed;
   }, [activeWallet, disconnect]);
 
   const handleLogout = useCallback(() => {
@@ -154,12 +159,15 @@ function SpikeInner({
     const settling = connection === 'unknown' || connection === 'connecting';
     if (session.status === 'in' && settling && !waited) return;
     done.current = true;
-    const leave = session.status === 'in' ? signOut() : Promise.resolve();
-    void leave.then(() => window.location.replace(homeHref));
+    const leave = session.status === 'in' ? signOut() : Promise.resolve(true);
+    void leave.then((confirmed) => {
+      if (confirmed) window.location.replace(homeHref);
+      else setLeaving(false);
+    });
   }, [signOutAsked, session, connection, waited, signOut, homeHref]);
 
   const signedIn = session.status === 'in';
-  const goingOut = leaving || signOutAsked;
+  const goingOut = leaving || (signOutAsked && !failed);
   // Nobody in yet: the way in, from the first paint.
   const atDoor = !signedIn && !goingOut;
   // Connected, the SIWE signature still pending: the exact spot people get
@@ -191,7 +199,8 @@ function SpikeInner({
         {signing ? copy.signHint : connecting ? copy.connecting : ''}
       </p>
       {signing && external && <p data-wallet-note>{copy.walletNote}</p>}
-      {signOutAsked && !leaving && <p role="status">{copy.signingOut}</p>}
+      {failed && <p role="alert">{copy.logoutFailed}</p>}
+      {signOutAsked && !leaving && !failed && <p role="status">{copy.signingOut}</p>}
       <SessionPanel
         session={session}
         copy={copy}

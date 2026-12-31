@@ -21,6 +21,8 @@ interface Props {
   /** The blank sheet's door: its label replaces «Editar ficha», the rest hides. */
   startLabel?: string | undefined;
   onToggleEdit: () => void;
+  /** The page draws the pencil in its head. */
+  noEdit?: boolean | undefined;
   onExport: () => void;
   onImport: (file: File | undefined) => void;
   onWipe: () => void;
@@ -35,19 +37,22 @@ export function SheetActions({
   onExport,
   onImport,
   onWipe,
+  noEdit,
 }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const blank = startLabel !== undefined;
   return (
     <div className="acciones">
-      <button
-        type="button"
-        className="btn btn-primario"
-        onClick={onToggleEdit}
-        data-metric="lap-sheet-edit"
-      >
-        {blank ? startLabel : editing ? labels.done : labels.edit}
-      </button>
+      {!noEdit && (
+        <button
+          type="button"
+          className="btn btn-primario"
+          onClick={onToggleEdit}
+          data-metric="lap-sheet-edit"
+        >
+          {blank ? startLabel : editing ? labels.done : labels.edit}
+        </button>
+      )}
       {!blank && (
         <>
           <button

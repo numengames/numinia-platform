@@ -103,7 +103,7 @@ export const YOU_ITEMS: readonly Place<YouId>[] = [
   { id: 'agenda', path: AGENDA_PATH, icon: 'calendar-blank', sections: [AGENDA_PATH] },
   { id: 'worlds', path: MY_WORLDS_PATH, icon: 'planet', sections: [MY_WORLDS_PATH] },
   { id: 'balance', path: '/saldo/', icon: 'coins', sections: ['/saldo/'], signedInOnly: true },
-  { id: 'loot', path: '/lap/loot/', icon: 'backpack', sections: ['/lap/loot/'] },
+  { id: 'loot', path: '/lap/character/?filter=won', icon: 'backpack', sections: ['/lap/loot/'] },
 ];
 
 /** The phone's bottom bar: four places of the city, then «Tú» (the Bazar goes up to the header). */

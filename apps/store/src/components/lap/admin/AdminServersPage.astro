@@ -1,298 +1,131 @@
 ---
 /**
- * The servers room: the fleet read as it is built — a server, and inside
- * it its worlds. Both use the shared toolbar; only the fleet also has
- * charts. The page is static; everything it shows comes from the
- * session-gated endpoint the worlds room reads,
- * which only an Oracle passes. It reads; what changes a world (stop it,
- * create it, bring it from a zip) stays in the worlds room, a link away.
+ * The servers of the city, in cards, rows and charts, or with `?s=<server>` one of them on this same
+ * address. Oracles only. It reads; whatever changes a world stays in the worlds list, a link away.
  */
 import type { SupportedLocale } from '@numinia/domain';
-import { CARD_UI } from '../../../i18n/card';
-import { SERVERS_UI } from '../../../i18n/servers';
-import Icon from '../../chrome/Icon.astro';
+import { HOUSE_DOOR_UI, SERVER_ROOM_UI } from '../../../i18n/salas-casa';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { localeHref } from '../../../lib/app-nav';
+import { serverSearch } from '../../../lib/servers';
 import ListToolbar from '../../chrome/ListToolbar.astro';
-import ListFigures from '../../chrome/ListFigures.astro';
-import { COMMUNITIES_UI } from '../../../i18n/communities';
-import { LIST_FIGURES_UI } from '../../../i18n/list-figures';
-import LapShell from '../LapShell.astro';
-import '../../../styles/communities.css';
-import '../../../styles/card.css';
+import SectionHeader from '../../chrome/SectionHeader.astro';
+import Ficha from '../../piezas/Ficha.astro';
+import Filas from '../../piezas/Filas.astro';
+import type { ListItem } from '../../piezas/tipos';
+import { roomSections } from './house-room';
+import HouseDoor from './HouseDoor.astro';
+import ServerGauges from './ServerGauges.astro';
+import ServerSheet from './ServerSheet.astro';
+import { serverWords, type ServersPage } from './servers-page';
 
 interface Props {
   locale: SupportedLocale;
+  page: ServersPage;
 }
-
-const { locale } = Astro.props;
-const w = SERVERS_UI[locale];
-// The same static route serves the fleet and, with ?s=, one machine's worlds.
-// Each table head and its available menu orders share these columns.
-const state = { key: 'state', label: w.colState, numeric: true };
-const people = { key: 'people', label: w.people, numeric: true };
-const serverColumns = [
-  { key: 'id', label: w.colServer, alphabetical: true },
-  state,
-  { key: 'running', label: w.running, numeric: true },
-  people,
-  { key: 'disk', label: w.disk, numeric: true },
-  { key: 'provider', label: w.provider },
-  { key: 'model', label: w.model },
-  { key: 'cost', label: w.cost, numeric: true },
+const { locale, page } = Astro.props;
+const t = SERVER_ROOM_UI[locale];
+const here = localeHref(locale, '/lap/admin/servers/');
+const door = page.at === 'session' || page.at === 'permission' ? page.at : null;
+const servers = (page.at === 'list' && page.servers) || [];
+const unread = page.at === 'list' && page.servers === null;
+const columns = [
+  { key: 'name', label: t.server, alphabetical: true },
+  { key: 'state', label: t.state, numeric: true },
+  { key: 'running', label: t.running, numeric: true },
+  { key: 'inside', label: t.inside, numeric: true },
+  { key: 'disk', label: t.freeDisk, numeric: true },
+  { key: 'provider', label: t.provider },
+  { key: 'month', label: t.month, numeric: true },
+  { key: 'renews', label: t.renews },
 ];
-const worldColumns = [
-  { key: 'world', label: w.colWorld, alphabetical: true },
-  state,
-  people,
-  { key: 'address', label: w.colAddress },
-];
-const columns = [...new Map([...serverColumns, ...worldColumns].map((column) => [column.key, column])).values()];
-const words = {
-  ...w,
-  kindServer: CARD_UI[locale].server,
-  kindWorld: CARD_UI[locale].world,
-  serverColumns,
-  worldColumns,
-};
-const prefix = locale === 'en' ? '' : `/${locale}`;
-const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
+const drawn = servers.map((card) => ({ card, said: serverWords(card, t, locale), href: `${here}?s=${encodeURIComponent(card.id)}` }));
+const items = drawn.map(({ card, said, href }): ListItem => ({
+  id: card.id,
+  name: card.id,
+  kind: t.server,
+  icon: 'monitor',
+  href,
+  top: [{ icono: 'lightning', etiqueta: t.state, valor: `${t.state} · ${said.state}` }],
+  text: `${t.freeDisk} · ${said.disk} · ${t.fits} · ${said.fits}`,
+  bottom: [
+    { icono: 'planet', etiqueta: t.running, valor: said.running },
+    { icono: 'user', etiqueta: t.insideNow, valor: String(card.people) },
+  ],
+  cells: {
+    state: { text: said.state, sort: ['open', 'hand', 'closed'].indexOf(card.state) },
+    running: { text: said.running, sort: card.running },
+    inside: card.people,
+    disk: { text: said.disk, sort: card.disk?.freeBytes },
+    provider: said.provider,
+    month: { text: said.month, sort: card.facts.eurMonth ?? undefined },
+    renews: said.renews,
+  },
+  filters: [card.state],
+  search: serverSearch(card),
+}));
+const title = door ? HOUSE_DOOR_UI[locale].title : t.title;
 ---
 
-<LapShell locale={locale} current="admin-servers" title={`${w.title} — LAP — Numinia`} description={w.intro}>
-  <header class="cabecera">
-    <h1>{w.title}</h1>
-    <p class="intro">{w.intro}</p>
-  </header>
-  <div data-servers-room data-state="loading">
-    <p class="srv-volver" data-servers-one hidden>
-      <a href={`${prefix}/lap/admin/servers/`} data-metric="servers-back">
-        <Icon name="caret-left" size={16} />
-        {w.back}
-      </a>
-      <a href={`${prefix}/lap/admin/worlds/`} data-metric="servers-manage">{w.manage}</a>
-    </p>
-    <div data-servers-figures hidden>
-      <ListFigures
-        label={LIST_FIGURES_UI[locale].label.replace('{list}', w.title)}
-        metric="servers-figure"
-        figures={[
-          { n: '·', label: LIST_FIGURES_UI[locale].servers, key: 'servers' },
-          { n: '·', label: LIST_FIGURES_UI[locale].answering, key: 'answering' },
-          { n: '·', label: LIST_FIGURES_UI[locale].worldsRunning, key: 'running' },
-        ]}
+<BaseLayout locale={locale} title={`${title} — Numinia`} description={door ? title : t.phrase}>
+  {door && <HouseDoor locale={locale} reason={door} />}
+  {page.at === 'absent' && (
+    <Ficha locale={locale} name="" metric="server" icon="monitor" available={false} unavailable={{ text: t.absent }} back={{ href: here, label: t.title }} />
+  )}
+  {page.at === 'server' && <ServerSheet locale={locale} server={page.server} known={page.known} />}
+  {page.at === 'list' && (
+    <div data-servers data-unread={unread ? '' : undefined}>
+      <SectionHeader
+        locale={locale} sections={roomSections(locale, 'house-servers')} current="house-servers" title={t.title} phrase={t.phrase}
+        items={drawn.map(({ card, href }) => ({ id: card.id, name: card.id, href, seed: card.id }))} orbLabel={t.discover} orbOpen={t.open} metric="house-head"
+      >
+        <ListToolbar
+          slot="toolbar" listId="servers" locale={locale} metric="servers" columns={columns} views={['grid', 'list', 'chart']}
+          search={{ id: 'q', label: t.search, placeholder: t.search, selector: '[data-col]' }}
+          groups={[{ label: t.state, options: [{ id: 'open', label: t.answers }, { id: 'closed', label: t.silent }, { id: 'hand', label: t.hand }] }]}
+        />
+      </SectionHeader>
+      <Filas
+        listId="servers" locale={locale} metric="servers" columns={columns} items={items} noResults={t.noMatch}
+        empty={unread ? { text: t.unread, action: { href: here, label: t.retry } } : undefined}
       />
+      {drawn.length > 0 && (
+        <div class="srv-graficas" data-list-panel="servers" data-view="chart" hidden>
+          {drawn.map(({ card, said, href }) => (
+            <section data-server={card.id}>
+              <h2><a href={href} data-metric="servers-open">{card.id}</a></h2>
+              <ServerGauges gauges={said.gauges} />
+            </section>
+          ))}
+          <p>{t.loadNote}</p>
+        </div>
+      )}
+      <template data-servers-art>
+        <svg viewBox="0 0 200 104" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">
+          <g opacity=".55" stroke-dasharray="2 3"><ellipse cx="100" cy="88" rx="62" ry="11" /><path d="M56 80L38 88M144 74L162 88" /></g>
+          {[0, 1, 2].map((n) => (
+            <g transform={`translate(0 ${n * -18})`} stroke-dasharray="3 1.5">
+              <path d="M60 67L85 55H140V71L115 83H60Z" /><path d="M60 67H115L140 55M115 67V83" />
+              <path d="M67 73H91M67 77H91M119 70L136 62M119 74L136 66" /><circle cx="106" cy="75" r="2" fill="currentColor" />
+            </g>
+          ))}
+        </svg>
+      </template>
     </div>
-    <ListToolbar
-      listId="servers"
-      locale={locale}
-      metric="servers"
-      search={{ id: 'q', label: COMMUNITIES_UI[locale].search, placeholder: w.searchPlaceholder, selector: '.nombre, .dato' }}
-      columns={columns}
-      groups={[]}
-      extraView={{ key: 'chart', label: w.viewChart }}
-    />
-    <p class="small texto-2" data-servers-note aria-live="polite">{w.reading}</p>
-    <div class="rejilla" id="servers" data-view="grid"></div>
-    <div class="srv-tabla"><table data-servers-table></table></div>
-    <p class="small texto-2 srv-carga">{w.loadNote}</p>
-    <p class="small texto-2" data-servers-none data-list-empty="servers" hidden>{w.none}</p>
-  </div>
-  <script is:inline type="application/json" data-servers-words set:html={json(words)} />
-  <template data-srv-icon="planet"><Icon name="planet" size={14} /></template>
-  <template data-srv-icon="users"><Icon name="users" size={14} /></template>
-  <script>
-    import { startServersRoom } from '../../../scripts/servers-room';
-    startServersRoom();
-  </script>
-</LapShell>
+  )}
+</BaseLayout>
 
 <style>
-  [data-servers-room] {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s4);
-  }
-  /* Until the room knows who is asking, and for whoever may not be here: the note alone. */
-  [data-servers-room]:not([data-state='ready'])
-    :global(:is([data-list-toolbar], #servers, .srv-tabla, .srv-carga)) {
-    display: none;
-  }
-  .srv-volver {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s4);
-    margin: 0;
-  }
-  .srv-volver a {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  /* The platform's one card (styles/card.css). A server has no picture: its two
-     bars and its worlds, one square each, take the picture's place. */
-  :global(article.tarjeta.srv) {
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  :global(.tarjeta.srv .srv-portada) {
-    aspect-ratio: 16 / 9;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding: 44px 18px 14px;
-    border-bottom: 1px solid var(--linea);
-    background: color-mix(in srgb, var(--texto) 4%, transparent);
-  }
-  :global(.tarjeta.srv .srv-fuera) {
-    position: relative;
-    z-index: 1;
-    color: inherit;
-  }
-  :global(.tarjeta.srv .srv-estado[data-state='open']) {
-    color: var(--enlace);
-    border-color: color-mix(in srgb, var(--enlace) 45%, transparent);
-  }
-  /* A world of a server has no picture either: its state stands in the card, not over one. */
-  :global(.tarjeta.srv.corta > .marcas) {
-    position: static;
-    padding: var(--s3) 14px 0;
-  }
-  /* The charts: the same cards, their facts swapped for bars and a row of squares, one per world. */
-  .srv-carga {
-    display: none;
-  }
-  :global(.tarjeta.srv .srv-graf) {
-    display: grid;
-    gap: var(--s2);
-  }
-  /* A card draws the two that matter most and its worlds; the charts view, all of them and no words. */
-  :global(#servers[data-view='chart'] .srv-portada) {
-    aspect-ratio: auto;
-  }
-  :global(#servers:not([data-view='chart']) .srv-medida:not([data-core])),
-  :global(#servers[data-view='chart'] .desc),
-  :global(#servers[data-view='list'] .srv-graf) {
-    display: none;
-  }
-  :global(#servers[data-view='chart']) ~ .srv-carga {
-    display: block;
-    margin: 0;
-  }
-  :global(.srv-medida) {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 4px var(--s3);
-    font-size: 0.875rem;
-  }
-  :global(.srv-medida-n) {
-    color: var(--texto-2);
-  }
-  :global(.srv-medida-v) {
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-  }
-  :global(.srv-barra) {
-    grid-column: 1 / -1;
-    height: 8px;
-    border-radius: var(--radio-completo);
-    background: color-mix(in srgb, var(--texto) 12%, transparent);
-    overflow: hidden;
-  }
-  :global(.srv-barra > span) {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--enlace);
-  }
-  :global(.srv-barra[data-warn] > span) {
-    background: var(--numinia-color-danger);
-  }
-  :global(.srv-mapa) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-  :global(.srv-mapa > span) {
-    width: 16px;
-    height: 16px;
-    border-radius: 3px;
-    border: 1.5px solid var(--texto-2);
-  }
-  :global(.srv-mapa > span[data-on]) {
-    border-color: var(--enlace);
-    background: var(--enlace);
-  }
-  /* The list: a table, a column a fact, its head the way to put it in order. */
-  .srv-tabla {
-    display: none;
-    overflow-x: auto;
-  }
-  :global(#servers > [hidden]),
-  :global(#servers[data-view='list']) {
-    display: none;
-  }
-  :global(#servers[data-view='list']) ~ .srv-tabla {
-    display: block;
-  }
-  .srv-tabla table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.875rem;
-    white-space: nowrap;
-  }
-  .srv-tabla :global(th),
-  .srv-tabla :global(td) {
-    padding: var(--s2) var(--s3);
-    text-align: left;
-    border-bottom: 1px solid var(--linea-f);
-    font-variant-numeric: tabular-nums;
-  }
-  .srv-tabla :global(thead th) {
-    color: var(--texto-2);
-    font-weight: 400;
-  }
-  .srv-tabla :global(tbody th) {
-    font-weight: 600;
-  }
-  .srv-tabla :global(td[data-warn]) {
-    font-weight: 700;
-    color: var(--numinia-color-danger);
-  }
-  .srv-tabla :global(.srv-estado) {
-    font-size: 0.75rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--texto-2);
-  }
-  .srv-tabla :global(.srv-estado[data-state='open']) {
-    color: var(--enlace);
-  }
-  .srv-tabla :global(.srv-orden) {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-  .srv-tabla :global(.srv-orden:hover),
-  .srv-tabla :global([aria-sort] .srv-orden) {
-    color: var(--texto);
-    text-decoration: underline;
-  }
-  /* Which way it is in order: a small triangle drawn with borders. */
-  .srv-tabla :global([aria-sort] .srv-orden)::after {
-    content: '';
-    display: inline-block;
-    margin-left: 6px;
-    border: 4px solid transparent;
-  }
-  .srv-tabla :global([aria-sort='ascending'] .srv-orden)::after {
-    border-bottom-color: currentColor;
-    transform: translateY(-2px);
-  }
-  .srv-tabla :global([aria-sort='descending'] .srv-orden)::after {
-    border-top-color: currentColor;
-    transform: translateY(2px);
-  }
+  .srv-graficas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: var(--s4); max-width: 85rem; margin: 0 auto var(--s8); }
+  .srv-graficas[hidden] { display: none; }
+  .srv-graficas section { padding: var(--s4); border: 1px solid var(--linea); border-radius: var(--radio); }
+  .srv-graficas section[hidden] { display: none; }
+  .srv-graficas h2 { margin: 0 0 var(--s2); font-size: 1.05rem; overflow-wrap: anywhere; }
+  .srv-graficas h2 a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
+  .srv-graficas > p { grid-column: 1 / -1; margin: 0; color: var(--texto-2); font-size: 0.875rem; }
+  [data-servers] :global(.pz-carta .pz-arte svg) { width: 100%; height: 100%; }
 </style>
+
+<script>
+  import './servers-cliente';
+</script>

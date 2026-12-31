@@ -1,0 +1,11 @@
+---
+import { loadPerson } from '../../components/personas/persona-datos';
+import PersonaPagina from '../../components/personas/PersonaPagina.astro';
+
+export const prerender = false;
+
+const answer = await loadPerson(Astro, '');
+if (answer instanceof Response) return answer;
+---
+
+<PersonaPagina locale="en" answer={answer} />

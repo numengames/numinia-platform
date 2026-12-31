@@ -18,6 +18,7 @@ import {
   readPricesRequest,
   resetFixtureDeskForTests,
 } from '../prices-source';
+import { PROVIDER_NAME, RENT_OFFERS } from '../machines-private';
 
 const WALLET = '0x42E6bd5c8c74F8c7c35f8a1BA3bbf02e7df0cA26';
 
@@ -201,7 +202,12 @@ describe('GET', () => {
     const response = await answerRead(fakeDesk(), WALLET, () => undefined);
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(await response.json()).toEqual({ wallet: WALLET, desk: VIEW });
+    expect(await response.json()).toEqual({
+      wallet: WALLET,
+      desk: VIEW,
+      offers: RENT_OFFERS,
+      provider: PROVIDER_NAME,
+    });
   });
 
   it('drops what the till adds beyond the contract', async () => {
@@ -211,7 +217,12 @@ describe('GET', () => {
       WALLET,
       () => undefined,
     );
-    expect(await response.json()).toEqual({ wallet: WALLET, desk: VIEW });
+    expect(await response.json()).toEqual({
+      wallet: WALLET,
+      desk: VIEW,
+      offers: RENT_OFFERS,
+      provider: PROVIDER_NAME,
+    });
   });
 
   it('no desk: 503 not-bound', async () => {

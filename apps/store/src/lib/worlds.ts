@@ -49,14 +49,6 @@ export interface FleetMachine {
   readonly host: string;
 }
 
-/**
- * The fleet's machines, in the order the wizard offers them. A new machine
- * is a line here, plus its bootstrap line on the machine itself.
- */
-export const FLEET_MACHINES: readonly FleetMachine[] = [
-  { alias: 'open-1', host: 'vps-39c7f315.vps.ovh.net' },
-  { alias: 'bronte-xs-ca-003', host: 'vps-1e2f105f.vps.ovh.ca' },
-];
 /** The engine build the wizard proposes: numinia-hyperfy2 `dev`, pinned. */
 export const DEFAULT_IMAGE =
   'ghcr.io/numengames/numinia-hyperfy2:sha-0e2045370989d051e73f81c7c9d53121d5c374b3';
@@ -409,9 +401,16 @@ export function importMachines(machines: readonly MachineSummary[]): {
   );
 }
 
-/** The public host name of a fleet machine, to compare addresses with; null if unknown. */
+/** The machines' host names, as the protected API gave them to this browser: none until then. */
+let machineHosts: Readonly<Record<string, string>> = {};
+
+export function setMachineHosts(hosts: Readonly<Record<string, string>>): void {
+  machineHosts = hosts;
+}
+
+/** A machine's public host name; null when it is not known here. */
 export function machineHost(alias: string): string | null {
-  return FLEET_MACHINES.find((machine) => machine.alias === alias)?.host ?? null;
+  return machineHosts[alias] ?? null;
 }
 
 /** Who already holds this address: a world of the fleet (a clash), one being deleted (it frees soon) or a legacy world (a move). */

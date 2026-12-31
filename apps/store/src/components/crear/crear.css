@@ -1,0 +1,100 @@
+/* The «create» pages: one column, the width of the shared conversation. */
+.crear {
+  width: 100%;
+  max-width: 45rem;
+  margin-inline: auto;
+  min-width: 0;
+}
+.crear [hidden] {
+  display: none !important;
+}
+.crear-cabeza {
+  margin-bottom: var(--s5);
+}
+.crear-cabeza :is(h1, p) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.crear-cabeza p {
+  margin-top: var(--s2);
+  color: var(--texto-2);
+}
+.crear-cabeza h1 {
+  font: 400 clamp(1.728rem, 4vw, 2.25rem) / 1.15 var(--sans);
+  letter-spacing: -0.025em;
+}
+.crear-cabeza h1:focus {
+  outline: none;
+}
+.crear-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s3);
+}
+.crear-acciones .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: 44px;
+  text-decoration: none;
+}
+.crear-fallo {
+  margin: 0;
+  padding-inline-start: var(--s3);
+  border-inline-start: 3px solid var(--coral);
+  color: var(--texto);
+  font-weight: 600;
+}
+.crear details > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.crear details > summary::before {
+  content: '+';
+  width: 1.25rem;
+}
+.crear details[open] > summary::before {
+  content: '−';
+}
+/* «Crear mundo»: what fills itself in, and where the order stands. */
+.cm-tecnica {
+  margin-top: var(--s4);
+}
+.cm-tecnica .nota {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cm-campos,
+.cm-estado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  padding-block: var(--s3);
+}
+.cm-campos p {
+  margin: 0;
+}
+.cm-tecnica .cm-campos :is(input, select, .ficha-mundo) {
+  min-height: 44px;
+}
+.cm-tecnica .ficha-mundo {
+  padding: var(--s3);
+}
+.cm-tecnica .ficha-mundo[aria-pressed='true'] {
+  border-color: var(--texto);
+  box-shadow: inset 0 0 0 2px var(--texto);
+}
+.cm-estado > .btn {
+  justify-self: start;
+  min-height: 44px;
+}
+@media (max-width: 560px) {
+  .cm-tecnica .trio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

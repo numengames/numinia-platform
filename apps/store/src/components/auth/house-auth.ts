@@ -8,6 +8,8 @@
 
 import { LEGAL_CORPUS_VERSION } from '../../lib/legal';
 import type { SessionClient } from '../../lib/session-client';
+import { wakeOtherTabs } from '../../lib/session-channel';
+import { confirmSignOut } from '../../lib/sign-out';
 
 interface LoginPayloadQuery {
   readonly address: string;
@@ -44,14 +46,18 @@ export function houseAuth({ session, onSignedIn, onSignedOut }: AuthHooks) {
         body: JSON.stringify({ payload, signature, terms: LEGAL_CORPUS_VERSION }),
       });
       if (!response.ok) throw new Error('Login rejected');
+      wakeOtherTabs();
       onSignedIn();
     },
     isLoggedIn: async (address: string) => {
       const current = await (await session()).fresh();
-      return current.status === 'in' && current.address === address.toLowerCase();
+      if (current.status !== 'in') return false;
+      // A session names a person. A `per_…` number says nothing of its wallets here, and the
+      // door shows no widget while a session is open: the server decides, not this answer.
+      return current.address.startsWith('per_') || current.address === address.toLowerCase();
     },
     doLogout: async () => {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      if (!(await confirmSignOut())) throw new Error('Sign-out not confirmed');
       onSignedOut();
     },
   };

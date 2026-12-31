@@ -23,6 +23,7 @@ import Filas from '../../piezas/Filas.astro';
 import type { Column, ListItem } from '../../piezas/tipos';
 import CodexDescargas from './CodexDescargas.astro';
 import { IDENTITIES, IDENTITY_FAMILIES } from './identidades';
+import '../../../styles/codex.css';
 import '../../../styles/codex-lectura.css';
 
 interface Props {
@@ -141,7 +142,7 @@ const groups = [
 const first = codex ? `${home}${codex.manifest.chapters[0]!.slug}/` : home;
 ---
 
-<BaseLayout locale={locale} title={`${t.title} — Numinia`} description={t.description}>
+<BaseLayout locale={locale} title={`${t.title} — Numinia`} description={t.description} listen={false}>
   <SectionHeader
     locale={locale}
     sections={placeSections(locale, 'codex', t.title, CODEX_PATH)}
@@ -176,7 +177,7 @@ const first = codex ? `${home}${codex.manifest.chapters[0]!.slug}/` : home;
   />
   {
     codex && (
-      <details class="codex-plegado">
+      <details class="codex-plegado codex codex-lectura">
         <summary data-metric="codex-download-open">{t.download}</summary>
         <section aria-label={CODEX_UI[lang].home.downloadsLabel}>
           <CodexDescargas lang={lang} />

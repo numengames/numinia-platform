@@ -13,14 +13,20 @@
  *    they give; granting Archon takes `promote-archon`.
  */
 
-import { hasPermission, rankLevel, type Rank } from '@numinia/domain';
+import {
+  hasPermission,
+  isStoredPersonId,
+  RANK_DEFINITIONS,
+  rankLevel,
+  type Rank,
+} from '@numinia/domain';
 import { censusPath, CensusRecordSchema, type GitStateStore } from '@numinia/state';
 
 /** STD-003 RNK-003: owners and appointed Oracles together. */
 export const MAX_ORACLES = 4;
 
-/** The census files' names: one lower-case wallet each. */
-const CENSUS_FILE = /^(0x[0-9a-f]{40})\.json$/;
+/** The census files' names: one person number each, a lower-case wallet or `per_`. */
+const CENSUS_FILE = /^(.+)\.json$/;
 /** The most census files read to count the Oracles. */
 const COUNT_READ_MAX = 1_000;
 
@@ -55,7 +61,9 @@ export function judgeGrant(query: GrantQuery): GrantVerdict {
   if (target.wallet === actor.wallet) return no(403, 'Nobody changes their own rank');
 
   if (query.rank === 'oracle' || target.rank === 'oracle') {
-    if (!owners.has(actor.wallet)) return no(403, 'Only an owner appoints or removes an Oracle');
+    if (actor.rank !== 'oracle' || !owners.has(actor.wallet)) {
+      return no(403, 'Only an owner appoints or removes an Oracle');
+    }
     const arriving = query.rank === 'oracle' && target.rank !== 'oracle';
     if (arriving && owners.size + query.appointed >= MAX_ORACLES) {
       return no(409, `The Oracles come to ${MAX_ORACLES} at most, owners included`);
@@ -71,6 +79,28 @@ export function judgeGrant(query: GrantQuery): GrantVerdict {
     return no(403, 'Promoting an Archon takes an Oracle');
   }
   return { ok: true, fresh: false };
+}
+
+/**
+ * The ranks this actor would be refused for this person, each with the route's own reason: a screen
+ * draws them fixed instead of offering them. The ceiling of Oracles needs a count of the census, so
+ * it is left to the write.
+ */
+export function refusedRanks(
+  who: Pick<GrantQuery, 'actor' | 'target' | 'owners'>,
+): Partial<Record<Rank, string>> {
+  return Object.fromEntries(
+    RANK_DEFINITIONS.flatMap(({ id }) => {
+      const verdict = judgeGrant({ ...who, rank: id, appointed: 0 });
+      return verdict.ok ? [] : [[id, verdict.error]];
+    }),
+  );
+}
+
+/** The one reason that refuses every rank, or undefined when some may be given. */
+export function refusedAll(refused: Partial<Record<Rank, string>>): string | undefined {
+  const reasons = new Set(RANK_DEFINITIONS.map(({ id }) => refused[id]));
+  return reasons.size === 1 ? [...reasons][0] : undefined;
 }
 
 /** The three lines the owner's wallet signs for an Oracle act (English: a wallet shows them as they are). */
@@ -99,7 +129,9 @@ export async function appointedOracles(
   owners: ReadonlySet<string>,
 ): Promise<number> {
   const names = (await census.list('census')).slice(0, COUNT_READ_MAX);
-  const wallets = names.flatMap((name) => CENSUS_FILE.exec(name)?.[1] ?? []);
+  const wallets = names
+    .flatMap((name) => CENSUS_FILE.exec(name)?.[1] ?? [])
+    .filter(isStoredPersonId);
   const found = await Promise.all(
     wallets.map(async (wallet) => {
       const read = await census.read(censusPath(wallet), CensusRecordSchema);

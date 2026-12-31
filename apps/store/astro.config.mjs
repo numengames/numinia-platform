@@ -100,7 +100,8 @@ export default defineConfig({
    * Permanent redirects. Both adapters turn Astro's meta-refresh pages off
    * (`build.redirects: false`): the Node server answers each with a 301,
    * the Cloudflare adapter writes it into dist/client/_redirects, which the
-   * Workers static assets layer serves as a 301 before any file.
+   * Workers static assets layer serves as a 301 before any file. The pages folded
+   * into another screen (FOLDED) answer their 302 from src/pages.
    */
   redirects: { ...REDIRECTS },
   vite: {
@@ -135,6 +136,10 @@ export default defineConfig({
     // The «not found» page in the language of the address (src/lib/not-found-delivery.ts).
     notFoundDelivery({ onDemand: process.env.DEPLOY_TARGET !== 'cloudflare' }),
     sitemap({
+      // Rendered on demand, so the integration does not see them.
+      customPages: ['', 'es/', 'ja/', 'ko/', 'pt-br/'].map(
+        (locale) => new URL(`/${locale}updates/`, env.publicSiteUrl).href,
+      ),
       // Internal pages stay out of the index (robots.txt disallows them too).
       // Internal pages and redirect stubs stay out of the index.
       filter: (page) =>

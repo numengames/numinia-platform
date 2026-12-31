@@ -1,7 +1,7 @@
 /**
  * «El censo» (cut of 2026-10-16): a verified sign-in is recorded in the
  * till best effort, after the session cookie is decided — and nothing the
- * till does (refuse, throw, hang, be missing, be older than the store)
+ * optional census recorder does (refuse, throw, hang or be missing)
  * changes the answer: `{ ok: true }` with the cookie, every time. A refused
  * sign-in records nothing.
  */
@@ -13,6 +13,11 @@ const WALLET = `0x${'Ab'.repeat(20)}`;
 
 const verdict = vi.hoisted(() => ({ valid: true }));
 const desk = vi.hoisted(() => ({ current: null as unknown }));
+
+vi.mock('../auth/registry', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../auth/registry')>()),
+  spendLoginNonce: async () => Math.floor(Date.now() / 1000),
+}));
 
 vi.mock('../auth/server', async (importOriginal) => {
   const original = await importOriginal<typeof import('../auth/server')>();
@@ -43,7 +48,7 @@ async function signIn(locals: unknown = undefined): Promise<Sent> {
   const url = new URL('https://numinia.com/api/auth/login');
   const request = new Request(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', origin: url.origin },
     body: JSON.stringify({
       payload: { address: WALLET },
       signature: '0xdeadbeef',
@@ -75,7 +80,7 @@ afterEach(() => {
 });
 
 describe('a verified sign-in, recorded best effort', () => {
-  it('asks the till to note the wallet, lowercased, as work for after the answer', async () => {
+  it('asks the till to note the person, by number, as work for after the answer', async () => {
     const signedIn = vi.fn(async () => ({ ok: true }));
     desk.current = deskWith(signedIn);
     const { response, cookies, deferred } = await signIn();
@@ -84,7 +89,7 @@ describe('a verified sign-in, recorded best effort', () => {
     expect(cookies).toHaveLength(1);
     expect(deferred).toHaveLength(1);
     await Promise.all(deferred);
-    expect(signedIn).toHaveBeenCalledWith(WALLET.toLowerCase());
+    expect(signedIn).toHaveBeenCalledWith(expect.stringMatching(/^per_[0-9a-f]{32}$/));
   });
 
   it('signs in all the same when the till throws, rejects, refuses or hangs', async () => {

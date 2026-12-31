@@ -20,10 +20,10 @@ import legacyBook from '../../../data/legacy-worlds.json';
 import { authConfigured, SESSION_COOKIE, verifySession } from '../../../lib/auth/server';
 import { gatherFleet, readMachine, type MachineView } from '../../../lib/fleet';
 import { localFleetBase } from '../../../lib/local-worlds';
+import { FLEET_MACHINES, MACHINE_HOSTS, SERVER_FACTS } from '../../../lib/machines-private';
 import { runtimeEnv } from '../../../lib/runtime-env';
 import { loadSumma } from '../../../lib/summa';
 import {
-  FLEET_MACHINES,
   buildRows,
   worldCards,
   type EngineRelease,
@@ -123,6 +123,9 @@ export const GET: APIRoute = async ({ cookies }) => {
       // line and checks the wallet that signs is this one.
       wallet: session.wallet,
       machines: fleet.machines,
+      // Each machine's host name, provider and cost: they leave the server only here.
+      hosts: MACHINE_HOSTS,
+      facts: SERVER_FACTS,
       rows: buildRows({
         orders: fleet.orders,
         phases: fleet.phases,

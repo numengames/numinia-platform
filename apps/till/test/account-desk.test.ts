@@ -119,6 +119,7 @@ describe('the desk', () => {
       'editRole',
       'ensureCommunityTeam',
       'ensurePerson',
+      'erasureOpen',
       'finishErasure',
       'follow',
       'followCounts',
@@ -551,7 +552,7 @@ describe('the statement', () => {
     expect(topup).not.toHaveProperty('minutesStopped');
   });
 
-  it('shows the tariff in force today for the sizes the account’s worlds use, and its two rules', async () => {
+  it('shows the tariff in force today, every size it prices, and its two rules', async () => {
     const { desk, sqlite } = scene();
     const numen = await team(desk);
     worlds(sqlite, numen);
@@ -560,11 +561,12 @@ describe('the statement', () => {
       startsOn: '2026-10-13',
       sizes: {
         '1g': { runningCentsPerDay: 30, stoppedCentsPerDay: 3 },
+        '2g': { runningCentsPerDay: 60, stoppedCentsPerDay: 5 },
         '4g': { runningCentsPerDay: 120, stoppedCentsPerDay: 10 },
       },
       rules: { keepDaysAtZero: 60, noticeDaysForRise: 45 },
     });
-    // An account with no world yet reads every size of the version in force.
+    // An account with no world yet reads the same.
     const own = await personal(desk);
     const mine = await desk.statement(PABLO, own, '7d');
     expect(mine.ok && mine.tariff).toEqual({
@@ -723,6 +725,21 @@ describe('top-ups through Stripe Managed Payments Checkout', () => {
     expect(await desk.confirmTopup(PABLO, 'cs_test_0002')).toEqual({
       ok: false,
       problems: [PROBLEMS.uncreditable],
+    });
+  });
+
+  it('keeps the balance from a payer who is no longer in the organization', async () => {
+    const { desk, stripe } = scene();
+    const numen = await team(desk);
+    await desk.setMember(PABLO, numen, MARIA, 'member');
+    await desk.startTopup(MARIA, numen, '10', RETURN);
+    stripe.pay('cs_test_0001');
+    expect(await desk.confirmTopup(MARIA, 'cs_test_0001')).toMatchObject({ balanceCents: 1000 });
+    await desk.removeMember(PABLO, numen, MARIA);
+    expect(await desk.confirmTopup(MARIA, 'cs_test_0001')).toStrictEqual({
+      ok: true,
+      state: 'paid',
+      accountId: numen,
     });
   });
 

@@ -6,7 +6,7 @@
  */
 
 import type { APIRoute } from 'astro';
-import { hasPermission, type Rank } from '@numinia/domain';
+import { hasPermission, resolveAssetUrl, type Rank } from '@numinia/domain';
 import { authConfigured, SESSION_COOKIE, verifySession } from '../../../lib/auth/server';
 
 export const prerender = false;
@@ -35,10 +35,15 @@ export const GET: APIRoute = async ({ cookies }) => {
     assets: archive.map(({ asset, category }) => ({
       id: asset.id,
       name: asset.name,
+      description: asset.description,
       format: asset.format,
       category,
       license: asset.license,
       createdAt: asset.createdAt,
+      sizeBytes: asset.sizeBytes ?? undefined,
+      version: asset.version ?? undefined,
+      projectId: asset.projectId || undefined,
+      url: resolveAssetUrl(asset.storage) ?? asset.modelFileUrl ?? undefined,
       layers: {
         r2: Boolean(asset.storage.r2Url),
         github: Boolean(asset.storage.githubRawUrl),

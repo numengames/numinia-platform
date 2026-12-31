@@ -89,12 +89,19 @@ describe('the boot script before the first paint', () => {
 });
 
 describe('under construction', () => {
-  it('marks the loot and the portals, and nothing that works', () => {
-    expect([...UNDER_CONSTRUCTION].sort()).toEqual(['loot', 'portals']);
-    for (const section of ['overview', 'character', 'codex', 'seasons', 'stats', 'updates']) {
+  it('marks the portals, and nothing that works', () => {
+    expect([...UNDER_CONSTRUCTION].sort()).toEqual(['portals']);
+    for (const section of [
+      'overview',
+      'character',
+      'codex',
+      'loot',
+      'seasons',
+      'stats',
+      'updates',
+    ]) {
       expect(isUnderConstruction(section)).toBe(false);
     }
-    expect(isUnderConstruction('loot')).toBe(true);
     expect(isUnderConstruction('portals')).toBe(true);
   });
 

@@ -8,6 +8,7 @@
 
 import type { APIRoute } from 'astro';
 import { SESSION_COOKIE, oracleWallets, rankForAddress } from '../../../lib/auth/server';
+import { rankBook, rankNamesOf } from '../../../lib/auth/persons';
 import { sessionAsker } from '../../../lib/auth/session-wallet';
 import { accountsFrom } from '../../../lib/accounts-source';
 import { answerRanks, censusOf } from '../../../lib/member-ranks';
@@ -18,13 +19,15 @@ export const prerender = false;
 
 export const GET: APIRoute = async ({ cookies, url }) => {
   const store = getStateStore();
+  const owners = new Set(oracleWallets());
   return answerRanks(
     accountsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE }),
     await sessionAsker(cookies.get(SESSION_COOKIE)?.value),
     url,
     {
       isOracle: (wallet) => rankForAddress(wallet) === 'oracle',
-      census: store === null ? null : censusOf(store, new Set(oracleWallets())),
+      census: store === null ? null : censusOf(store, owners),
+      names: (persons) => rankNamesOf(persons, rankBook(owners, store)),
     },
   );
 };

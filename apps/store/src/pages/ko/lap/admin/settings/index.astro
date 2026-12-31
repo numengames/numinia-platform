@@ -1,5 +1,9 @@
 ---
-import AdminSettingsPage from "../../../../../components/lap/admin/AdminSettingsPage.astro";
+import AdminSettingsPage from '../../../../../components/lap/admin/AdminSettingsPage.astro';
+
+// Read for each session, on the server.
+export const prerender = false;
+Astro.response.headers.set('cache-control', 'private, no-store');
 ---
 
 <AdminSettingsPage locale="ko" />

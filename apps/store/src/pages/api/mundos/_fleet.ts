@@ -15,7 +15,7 @@ import { worldOwnerOf } from '../../../lib/community-world';
 import { registeredLocalWorlds } from '../../../lib/local-cover';
 import { localFleetBase } from '../../../lib/local-worlds';
 import { runtimeBinding, runtimeEnv } from '../../../lib/runtime-env';
-import { FLEET_MACHINES } from '../../../lib/worlds';
+import { FLEET_MACHINES } from '../../../lib/machines-private';
 import { fleetWorldHosts, fleetWorldIds } from '../../../lib/worlds-homes';
 import type { FleetEntry } from '../../../lib/world-index';
 

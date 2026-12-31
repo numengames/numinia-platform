@@ -33,12 +33,14 @@ import {
   isRise,
   isWallet,
   machineOf,
+  machineOffers,
   marginOf,
   newestFirst,
   nothingChanges,
   parseEuros,
   parseEurosList,
   parseWhole,
+  providerName,
   readAnswer,
   readCheckAnswer,
   readProblem,
@@ -63,18 +65,21 @@ import {
   type DeskVersion,
   type DeskView,
   type DraftForm,
+  setMachineOffers,
 } from '../prices';
 import {
   DEFAULT_ASSUMPTIONS,
   DEFAULT_RULES,
   JUDGEMENT,
   DECISION,
-  MACHINES,
   MARKET,
   SIZE_CATALOG,
   STRIPE,
   type SizeSpec,
 } from '../prices-data';
+import { PROVIDER_NAME, RENT_OFFERS as MACHINES } from '../machines-private';
+
+setMachineOffers(MACHINES, PROVIDER_NAME);
 
 const spec = (key: string): SizeSpec => {
   const found = sizeSpec(key);
@@ -282,6 +287,11 @@ describe('the calculator, pinned to the study’s defaults', () => {
 
   it('an unknown machine reads as the VPS-3', () => {
     expect(machineOf('VPS-9').key).toBe('VPS-3');
+    expect([machineOffers(), providerName()]).toEqual([MACHINES, PROVIDER_NAME]);
+    // Before the protected answer arrives: no figure, never a zero.
+    setMachineOffers([], '');
+    expect(machineOf('VPS-3').eurMonth).toBeNaN();
+    setMachineOffers(MACHINES, PROVIDER_NAME);
   });
 });
 
@@ -443,8 +453,16 @@ describe('reading the room’s own answers', () => {
   const view: DeskView = { today: '2026-10-13', inForceId: 1, versions: [SEED], sizesInUse: [] };
 
   it('reads the GET answer, with or without a wallet', () => {
-    expect(readAnswer({ wallet: '0xabc', desk: view })).toEqual({ wallet: '0xabc', desk: view });
-    expect(readAnswer({ desk: { ...view, inForceId: null } })?.wallet).toBeNull();
+    const extra = { offers: MACHINES, provider: PROVIDER_NAME };
+    expect(readAnswer({ wallet: '0xabc', desk: view, ...extra })).toEqual({
+      wallet: '0xabc',
+      desk: view,
+      ...extra,
+    });
+    // Without the machines' catalog the room cannot work: no answer at all.
+    expect(readAnswer({ desk: view })).toBeNull();
+    expect(readAnswer({ desk: view, ...extra, offers: [] })).toBeNull();
+    expect(readAnswer({ desk: { ...view, inForceId: null }, ...extra })?.wallet).toBeNull();
   });
 
   it('refuses anything else', () => {

@@ -17,25 +17,19 @@ test('the updates have one door, the version: no «Novedades» in the panel', as
   // The panel's old address answers a permanent redirect to the public list.
   const response = await page.goto('/es/lap/updates/');
   expect(response?.url()).toMatch(/\/es\/updates\/$/);
-  await expect(page.locator('[data-updates] > li').first()).toBeVisible();
+  await expect(page.locator('#updates [data-id]').first()).toBeVisible();
   // The footer's version is the same door (the settings no longer carry an «about» card: cc357829).
   await expect(page.locator('footer a[href="/es/updates/"]').first()).toBeAttached();
 });
 
 test('what does not work yet says so: the rail mark and the page banner', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('numinia-lap-hidden', ''));
-  await page.goto('/es/lap/loot/');
-  for (const section of ['loot', 'portals']) {
-    await expect(row(page, section)).toHaveAttribute('data-building', '');
-    await expect(row(page, section)).toHaveAttribute('title', /En construcción/);
-  }
-  await expect(row(page, 'seasons')).not.toHaveAttribute('data-building', '');
-  await expect(page.locator('[data-lap-building]')).toContainText('Todavía no funciona');
-  await expect(page.locator('[data-metric="lap-loot-seasons"]')).toHaveAttribute(
-    'href',
-    '/es/lap/seasons/',
-  );
   await page.goto('/es/lap/portals/');
+  await expect(row(page, 'portals')).toHaveAttribute('data-building', '');
+  await expect(row(page, 'portals')).toHaveAttribute('title', /En construcción/);
+  for (const section of ['loot', 'seasons']) {
+    await expect(row(page, section)).not.toHaveAttribute('data-building', '');
+  }
   await expect(page.locator('[data-lap-building]')).toContainText('Fase 5');
 });
 
@@ -122,16 +116,25 @@ test('Estadísticas opens with the city, counted from the register, and «Ahora 
   page,
 }) => {
   await page.goto('/es/lap/stats/');
-  await expect(page.locator('h1')).toHaveText('Estadísticas de Numinia');
   await expect(page.locator('[data-stats-source]')).toContainText('no hace falta iniciar sesión');
-  const city = page.locator('[data-city-stats]');
-  await expect(city).toContainText('Comunidades');
-  await expect(city).toContainText('Encuentros próximos');
-  await expect(city).toContainText('Sedes abiertas');
-  await expect(city).toContainText('Objetos en el Bazar');
+  await expect(page.locator('[data-tab="communities"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-tab="worlds"]').click();
   // The fixture's /api/live answers every home with 0.
-  await expect(page.locator('[data-inside-total]')).toHaveText('0');
-  // The city first, the archive below it.
-  const headings = await page.locator('article h2').allTextContents();
-  expect(headings).toEqual(['La ciudad', 'El archivo']);
+  await expect(page.locator('[data-group="city"] [data-inside-total]')).toHaveText('0');
+});
+
+test('folded pages answer a temporary redirect to the screen that holds them', async ({
+  page,
+  request,
+}) => {
+  for (const [from, to] of [
+    ['/es/lap/loot/', '/es/lap/character/?filter=won'],
+    ['/es/telemetry/', '/es/updates/'],
+  ] as const) {
+    const answer = await request.get(from, { maxRedirects: 0 });
+    expect(answer.status(), from).toBe(302);
+    expect(answer.headers()['location'], from).toBe(to);
+  }
+  await page.goto('/es/lap/loot/');
+  await expect(page).toHaveURL(/\/es\/lap\/character\/\?filter=won/);
 });

@@ -12,7 +12,6 @@ import {
   DEFAULT_SERVER,
   ENGINES,
   ENGINE_NAMES,
-  FLEET_MACHINES,
   WORLD_ZONES,
   addressOwner,
   applyNames,
@@ -65,6 +64,7 @@ import {
   machineChoices,
   machineEngines,
   machineHost,
+  setMachineHosts,
   nameOwner,
   orderProblems,
   ownTitle,
@@ -97,6 +97,10 @@ import {
   type WorldOrder,
   type WorldRow,
 } from '../worlds';
+import { FLEET_MACHINES, MACHINE_HOSTS } from '../machines-private';
+
+// The room learns the host names from the protected answer; the tests stand in for it.
+setMachineHosts(MACHINE_HOSTS);
 
 const VALID: WorldOrder = {
   id: 'example-world',

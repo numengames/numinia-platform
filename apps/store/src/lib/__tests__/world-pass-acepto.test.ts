@@ -6,7 +6,7 @@
  */
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSessionToken } from '@numinia/auth';
+import { registeredToken } from './registered-token';
 import type { AccountDesk, Asker } from '../accounts';
 import { LEGAL_CORPUS_VERSION } from '../legal';
 import {
@@ -218,8 +218,8 @@ describe('sessionAcceptedTerms (real session tokens)', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
-  const token = (terms: string | undefined, secret = SESSION_SECRET, exp = EPOCH + 3_600) =>
-    createSessionToken(
+  const token = (terms: string | undefined, secret = SESSION_SECRET, exp = EPOCH + 3_540) =>
+    registeredToken(
       {
         sub: WALLET,
         rank: 'nomad',

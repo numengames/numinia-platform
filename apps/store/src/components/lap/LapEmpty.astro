@@ -10,15 +10,14 @@ import LapShell from './LapShell.astro';
 
 interface Props {
   locale: SupportedLocale;
-  section: LapSection & ('portals' | 'loot' | 'seasons');
+  section: LapSection & ('portals' | 'seasons');
 }
 
 const { locale, section } = Astro.props;
 const t = LAP_UI[locale];
-const prefix = locale === 'en' ? '' : `/${locale}`;
-const PHRASES = { portals: t.emptyPortals, loot: t.emptyLoot, seasons: t.emptySeasons } as const;
+const PHRASES = { portals: t.emptyPortals, seasons: t.emptySeasons } as const;
 /** §7.1: light weight is the illustrative one, from 48px up. */
-const ICONS = { portals: 'globe-light', loot: 'sword-light', seasons: 'flame-light' } as const;
+const ICONS = { portals: 'globe-light', seasons: 'flame-light' } as const;
 /** What does not work yet, and where the working part lives meanwhile. */
 interface Building {
   readonly text: string;
@@ -26,10 +25,6 @@ interface Building {
 }
 const BUILDING: Readonly<Record<typeof section, Building | undefined>> = {
   portals: { text: t.building.portals, link: undefined },
-  loot: {
-    text: t.building.loot,
-    link: { href: `${prefix}/lap/seasons/`, label: t.building.lootLink, metric: 'lap-loot-seasons' },
-  },
   seasons: undefined,
 };
 const building = isUnderConstruction(section) ? BUILDING[section] : undefined;

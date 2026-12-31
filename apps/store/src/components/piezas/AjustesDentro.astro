@@ -1,0 +1,61 @@
+---
+/** One section of AjustesLista, shown while the address carries its `#id`. */
+import type { SupportedLocale } from '@numinia/domain';
+import { PIEZAS_UI } from '../../i18n/piezas';
+import Icon from '../chrome/Icon.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  id: string;
+  title: string;
+  line: string;
+  icon: Parameters<typeof Icon>[0]['name'];
+}
+const { locale, id, title, line, icon } = Astro.props;
+---
+
+<section class="ajustes-dentro" id={id} aria-labelledby={`${id}-titulo`}>
+  <a class="ajustes-volver" href="#" data-metric="settings-back">‹ {PIEZAS_UI[locale].back}</a>
+  <header>
+    <span class="ajustes-emblema" aria-hidden="true"><Icon name={icon} size={32} /></span>
+    <h2 id={`${id}-titulo`}>{title}</h2>
+    <p>{line}</p>
+  </header>
+  <slot />
+</section>
+
+<style>
+  .ajustes-dentro:not(:target) {
+    display: none;
+  }
+  .ajustes-volver {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    border-bottom: 1px solid var(--linea-f);
+  }
+  header {
+    display: grid;
+    justify-items: center;
+    gap: var(--s2);
+    padding-block: var(--s6);
+    text-align: center;
+  }
+  .ajustes-emblema {
+    display: grid;
+    place-items: center;
+    width: 84px;
+    height: 84px;
+    border: 1px dashed var(--linea-f);
+    border-radius: 50%;
+    color: var(--texto-2);
+  }
+  h2,
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  p {
+    color: var(--texto-2);
+  }
+</style>

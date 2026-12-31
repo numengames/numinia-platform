@@ -1,5 +1,9 @@
 ---
-import SaldoPage from '../../../../components/saldo/SaldoPage.astro';
----
+// What was spent is in the one balance screen; the query goes along.
+import { localeHref } from '../../../../lib/app-nav';
+import { goTo } from '../../../../lib/retired-doors';
 
-<SaldoPage locale="pt-br" face="consumo" />
+export const prerender = false;
+
+return goTo(`${localeHref('pt-br', '/saldo/')}${Astro.url.search}`);
+---

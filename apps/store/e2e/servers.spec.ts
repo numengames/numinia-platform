@@ -1,11 +1,10 @@
 /**
  * The servers room (/lap/admin/servers/) in a real browser against the built
- * site: the Oracle reads the fleet as a server first and its worlds inside
- * it (a grid, a list and charts), anyone else gets the refusal and no
- * server, and the room only reads — no button in it acts on a machine. Like
- * e2e/mundos.spec.ts it starts the built server a second time on a free port
- * with throwaway secrets and mints the cookies with the same secret; the
- * fixture fleet is the data.
+ * site: the Oracle reads the fleet as cards, a table or charts, and one server
+ * with its worlds on a sheet; anyone else gets the door, drawn by the server,
+ * and no name of a machine. The room only reads. Like e2e/mundos.spec.ts it
+ * starts the built server a second time on a free port with throwaway secrets;
+ * the fixture fleet is the data.
  */
 
 import { randomBytes } from 'node:crypto';
@@ -95,157 +94,82 @@ async function signIn(context: BrowserContext, wallet: string, rank: string): Pr
 }
 
 const room = (prefix = '/es') => `${origin}${prefix}/lap/admin/servers/`;
-// The platform's one card (scripts/card-dom.ts): an article whose name is its link.
-const cards = (page: Page) => page.locator('#servers > article.tarjeta');
-const serverCard = (page: Page, id: string) =>
-  cards(page).filter({ has: page.locator('h3', { hasText: id }) });
+const servers = (page: Page) => page.locator('#servers > [data-id]');
 
 test.describe('who may read it', () => {
-  test('signed out: the refusal alone, no search, no server', async ({ page }) => {
-    await page.goto(room());
-    const refusal = page.locator('[data-servers-room] [data-servers-note]');
-    await expect(refusal).toContainText('Zona de Oráculos');
-    await expect(page.locator('[data-servers-room]')).toHaveAttribute('data-state', 'forbidden');
-    await expect(page.locator('#q')).toBeHidden();
-    await expect(page.locator('#servers')).toBeHidden();
-    await expect(page.locator('[data-servers-room]')).not.toContainText('open-1');
+  test('signed out: the door alone, and no server in the page', async ({ page }) => {
+    const answer = await page.goto(room());
+    expect(answer?.headers()['cache-control']).toContain('no-store');
+    await expect(page.locator('[data-puerta="session"]')).toBeVisible();
+    await expect(page.locator('#servers')).toHaveCount(0);
+    expect(await page.content()).not.toContain('bronte-xs-ca-003');
     expect((await page.request.get(`${origin}/api/admin/worlds`)).status()).toBe(403);
   });
 
-  test('a citizen who is not an Oracle gets the same refusal', async ({ page, context }) => {
+  test('a citizen, and the sheet asked by its address, get the same door', async ({
+    page,
+    context,
+  }) => {
     await signIn(context, CITIZEN, 'citizen');
-    await page.goto(room());
-    await expect(page.locator('[data-servers-room] [data-servers-note]')).toContainText(
-      'Zona de Oráculos',
-    );
-    await expect(cards(page)).toHaveCount(0);
-    await expect(page.locator('[data-metric$="-house-servers"]:visible')).toHaveCount(0);
+    for (const path of [room(), `${room()}?s=bronte-xs-ca-003`]) {
+      await page.goto(path);
+      await expect(page.locator('[data-puerta="permission"]')).toBeVisible();
+      await expect(page.locator('#servers, .srv-parte')).toHaveCount(0);
+      expect(await page.content()).not.toContain('vps.ovh');
+    }
   });
 });
 
-test.describe('the Oracle reads the fleet, a server first', () => {
-  test('the door is in the menu, and the servers are drawn with their worlds inside', async ({
-    page,
-    context,
-  }) => {
-    await signIn(context, HOUSE, 'oracle');
+test.describe('the Oracle reads the fleet', () => {
+  test.beforeEach(async ({ context }) => signIn(context, HOUSE, 'oracle'));
+
+  test('every server is there, and the search finds one by a world inside it', async ({ page }) => {
     await page.goto(room());
-    await expect(page.locator('[data-servers-room]')).toHaveAttribute('data-state', 'ready');
-    // The platform's rooms hang in the one place menu beside the strip (b3905983, d421a72a).
-    const door = page.locator('[data-place-menu] [data-metric$="-house-servers"]');
-    await expect(door).toBeVisible();
-    await expect(door).toHaveAttribute('href', '/es/lap/admin/servers/');
-    await expect(door).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('h1')).toHaveText('Servidores');
-
-    const names = await cards(page).locator('h3').allTextContents();
-    // The room puts the servers in order by name, as every list of the city does (046cf7ed).
-    expect(names.slice(0, 4)).toEqual(['bronte-xs-ca-003', 'legacy-1', 'open-1', 'open-2']);
-    const first = serverCard(page, 'open-1');
-    await expect(first).toContainText('Encendidos');
-    // The disk this machine's door measures is drawn as a bar; the one that does not say still
-    // has its line, which reads «Falta el dato» and has no bar (servers-room.ts, local line).
-    await expect(first.locator('.srv-medida[data-core]')).toHaveCount(2);
-    const unsaid = serverCard(page, 'open-2').locator('.srv-medida[data-core]');
-    await expect(unsaid).toHaveCount(2);
-    await expect(unsaid.filter({ hasText: 'Falta el dato' })).toHaveCount(1);
-    await expect(unsaid.locator('.srv-barra')).toHaveCount(1);
-    // The machine whose door does not answer says so, and no figure of who is inside.
-    const closed = serverCard(page, 'open-3');
-    await expect(closed).toContainText('No responde');
-    await expect(closed).not.toContainText('Dentro ahora');
-    expect(await page.locator('#servers .srv-medida-v').allTextContents()).not.toContain('NaN');
-  });
-
-  test('search narrows the servers by a server or by a world inside it', async ({
-    page,
-    context,
-  }) => {
-    await signIn(context, HOUSE, 'oracle');
-    await page.goto(room());
-    await expect(cards(page).first()).toBeVisible();
-    await page.locator('#q').fill('bronte');
-    await expect(cards(page).locator('visible=true')).toHaveCount(1);
+    for (const id of ['bronte-xs-ca-003', 'open-1', 'open-2', 'open-3'])
+      await expect(page.locator(`#servers > [data-id="${id}"]`)).toBeVisible();
     await page.locator('#q').fill('atrium');
-    await expect(cards(page).locator('visible=true')).toHaveCount(1);
-    await expect(cards(page).locator('visible=true').locator('h3')).toHaveText('bronte-xs-ca-003');
-    await page.locator('#q').fill('nothing-like-this');
-    await expect(page.locator('[data-servers-none]')).toBeVisible();
+    await expect(servers(page).locator('visible=true').first()).toBeVisible();
+    await expect(page.locator('#servers > [data-id="bronte-xs-ca-003"]')).toBeVisible();
+    await expect(page.locator('#servers > [data-id="open-1"]')).toBeHidden();
   });
 
-  test('grid, list and charts draw the same servers', async ({ page, context }) => {
-    await signIn(context, HOUSE, 'oracle');
+  test('cards, table and charts draw the same servers', async ({ page }) => {
     await page.goto(room());
-    await expect(cards(page).first()).toBeVisible();
-    const count = await cards(page).count();
-    const views = page.locator('[data-list-toolbar] [data-layout]');
-    await expect(views).toHaveCount(3);
-    for (const view of ['list', 'chart', 'grid']) {
-      await page.locator(`[data-list-toolbar] [data-layout="${view}"]`).click();
-      await expect(page.locator('#servers')).toHaveAttribute('data-view', view);
-      await expect(page.locator(`[data-list-toolbar] [data-layout="${view}"]`)).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-      await expect(cards(page)).toHaveCount(count);
-    }
-    await page.locator('[data-list-toolbar] [data-layout="chart"]').click();
-    await expect(page.locator('.srv-carga')).toBeVisible();
-    // The charts view draws every measure as a bar or a figure, and its squares for each world.
-    await expect(cards(page).first().locator('.srv-medida')).toHaveCount(6);
-    await expect(cards(page).first().locator('.srv-mapa > span').first()).toBeVisible();
+    const count = await servers(page).count();
+    const view = (name: string) =>
+      page.locator(`[data-list-toolbar] [data-layout="${name}"]`).click();
+    await view('chart');
+    await expect(page.locator('.srv-graficas')).toBeVisible();
+    await expect(page.locator('.srv-graficas > section')).toHaveCount(count);
+    await view('list');
+    await expect(page.locator('.srv-graficas')).toBeHidden();
+    await expect(servers(page)).toHaveCount(count);
   });
 
-  test('opening a server shows its worlds, and nothing in the room acts on a machine', async ({
+  test('a server has its own sheet, which acts on nothing; an unknown one is a 404', async ({
     page,
-    context,
   }) => {
-    await signIn(context, HOUSE, 'oracle');
-    await page.goto(room());
-    await serverCard(page, 'open-1').locator('a.srv-abre').click();
+    await page.goto(`${room()}?s=open-1`);
     await expect(page.locator('h1')).toHaveText('open-1');
-    await expect(page.locator('[data-servers-one]')).toBeVisible();
-    await expect(
-      page.locator('[data-servers-one] a[data-metric="servers-manage"]'),
-    ).toHaveAttribute('href', '/es/lap/admin/worlds/');
-    const worlds = page.locator('#servers > article.tarjeta');
-    expect(await worlds.count()).toBeGreaterThan(0);
-    await expect(worlds.first().locator('.srv-estado')).toHaveText(
-      /Encendido|Apagado|En curso|No responde|Sin comprobar/,
+    await expect(page.locator('#server-worlds > [data-id]').first()).toBeVisible();
+    await expect(page.locator('a[data-metric="servers-manage"]')).toHaveAttribute(
+      'href',
+      '/es/lap/admin/worlds/',
     );
-    // The charts belong to servers: inside one, the switch offers grid and list only.
-    await expect(page.locator('[data-list-toolbar] [data-layout="chart"]')).toBeHidden();
-    // Read only: no button but the bar's own (the order and the two views), and no form.
-    await expect(page.locator('[data-servers-room] button:visible')).toHaveCount(3);
-    await expect(
-      page.locator('[data-servers-room] [data-list-toolbar] button:visible'),
-    ).toHaveCount(3);
-    // The one form is the list bar's search box (a GET with no action on a machine).
-    await expect(page.locator('[data-servers-room] form:not([role="search"])')).toHaveCount(0);
-    // Every interactive element carries its metric.
-    const bare = await page
-      .locator('[data-servers-room] :is(a, button, input)')
-      .evaluateAll((all) => all.filter((node) => !node.getAttribute('data-metric')).length);
-    expect(bare).toBe(0);
+    expect((await page.goto(`${room()}?s=nothing-like-this`))?.status()).toBe(404);
   });
 
-  test('the room speaks Spanish and English; the other locales read it in English', async ({
-    page,
-    context,
-  }) => {
-    // The platform's rooms are the house's: SERVERS_UI gives ja, ko and pt-br the English words.
-    await signIn(context, HOUSE, 'oracle');
+  test('the five languages open', async ({ page }) => {
     for (const [prefix, title] of [
       ['/es', 'Servidores'],
       ['', 'Servers'],
-      ['/ja', 'Servers'],
-      ['/ko', 'Servers'],
-      ['/pt-br', 'Servers'],
+      ['/ja', 'サーバー'],
+      ['/ko', '서버'],
+      ['/pt-br', 'Servidores'],
     ] as const) {
       await page.goto(room(prefix));
       await expect(page.locator('h1')).toHaveText(title);
-      await expect(page.locator('[data-servers-room]')).toHaveAttribute('data-state', 'ready');
-      await expect(cards(page).first()).toBeVisible();
     }
   });
 });

@@ -57,7 +57,11 @@ export async function signAct(
   }
   const account = wallet?.getAccount();
   if (!wallet || !account) return { ok: false, problem: 'no-wallet' };
-  if (sessionWallet !== null && account.address.toLowerCase() !== sessionWallet.toLowerCase()) {
+  // Whose wallets a `per_` person holds is the server's to say: it refuses any other.
+  if (
+    sessionWallet?.startsWith('0x') &&
+    account.address.toLowerCase() !== sessionWallet.toLowerCase()
+  ) {
     return { ok: false, problem: 'other-wallet' };
   }
 

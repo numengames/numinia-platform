@@ -1,5 +1,9 @@
 ---
-import SaldoPage from '../../../../components/saldo/SaldoPage.astro';
----
+// Stripe comes back here: its whole query goes on to the balance, which asks the till about the payment.
+import { localeHref } from '../../../../lib/app-nav';
+import { goTo } from '../../../../lib/retired-doors';
 
-<SaldoPage locale="ja" face="vuelta" />
+export const prerender = false;
+
+return goTo(`${localeHref('ja', '/saldo/')}${Astro.url.search}`);
+---

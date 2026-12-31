@@ -11,7 +11,8 @@ import { strict as assert } from 'node:assert';
 import { readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { Then } from '@cucumber/cucumber';
+import { AfterAll, Then } from '@cucumber/cucumber';
+import { startFixtureStore } from '../support/store.mjs';
 import { readFile } from './served-pages.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -20,6 +21,11 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const LOCALES = [
   {
     prefix: '',
+    own: ['This month', 'The balance is running low', 'Where it goes', 'Download'],
+    rules: [
+      'Rules in sight',
+      'It is your personal account: only you top it up and see these figures.',
+    ],
     saldo: [
       'This month',
       'Low-balance warning',
@@ -33,6 +39,8 @@ const LOCALES = [
   },
   {
     prefix: 'es',
+    own: ['Este mes', 'Queda poco saldo', 'En qué se va', 'Descargar'],
+    rules: ['Las reglas, a la vista', 'Es tu cuenta personal: solo tú recargas y ves estos datos.'],
     saldo: [
       'Este mes',
       'Aviso de saldo bajo',
@@ -46,6 +54,11 @@ const LOCALES = [
   },
   {
     prefix: 'ja',
+    own: ['今月', '残高が少なくなっています', '使いみち', 'ダウンロード'],
+    rules: [
+      'ルールを見える形で',
+      'あなたの個人アカウントです。チャージできるのも、この数字を見られるのもあなただけです。',
+    ],
     saldo: [
       '今月',
       '残高不足のお知らせ',
@@ -59,6 +72,8 @@ const LOCALES = [
   },
   {
     prefix: 'ko',
+    own: ['이번 달', '잔액이 얼마 남지 않았습니다', '쓰이는 곳', '다운로드'],
+    rules: ['한눈에 보는 규칙', '내 개인 계정입니다. 충전하고 이 내역을 보는 사람은 나뿐입니다.'],
     saldo: [
       '이번 달',
       '잔액 부족 알림',
@@ -72,6 +87,8 @@ const LOCALES = [
   },
   {
     prefix: 'pt-br',
+    own: ['Este mês', 'Resta pouco saldo', 'Para onde vai', 'Baixar'],
+    rules: ['As regras, à vista', 'É a sua conta pessoal: só você recarrega e vê estes dados.'],
     saldo: [
       'Este mês',
       'Aviso de saldo baixo',
@@ -103,6 +120,26 @@ const unescaped = (html) =>
     .replace(/&gt;/g, '>')
     .replace(/&amp;/g, '&');
 
+const WALLETS = { Oracle: `0x${'99'.repeat(20)}`, member: `0x${'ab'.repeat(20)}` };
+let store;
+
+AfterAll(async function () {
+  await (await store)?.stop();
+});
+
+/** Your own balance as someone who is in: its figures and words are drawn only for a session. */
+async function ownBalance(address) {
+  store ??= startFixtureStore(WALLETS);
+  const { origin, cookieOf } = await store;
+  const answer = await fetch(`${origin}${address}`, {
+    headers: { cookie: cookieOf('member') },
+    redirect: 'manual',
+  });
+  assert.equal(answer.status, 200, `${address}: ${answer.status}`);
+  assert.equal(answer.headers.get('cache-control'), 'private, no-store', `${address}: stored`);
+  return unescaped(await answer.text());
+}
+
 /** The money's pages of a locale: Saldo, the panel's Saldo y consumo and its Resumen. */
 async function* moneyPages(distDir) {
   for (const locale of LOCALES) {
@@ -124,12 +161,28 @@ async function* moneyPages(distDir) {
 
 Then(
   'every Saldo page and every panel Saldo page carries the words of its cards, its chart, its movements and its rules',
+  { timeout: 60_000 },
   async function () {
     for await (const { locale, kind, where, html } of moneyPages(this.distDir)) {
-      if (kind === 'summary') continue;
+      if (kind !== 'panel-saldo') continue;
       for (const words of locale.saldo) {
         assert.ok(html.includes(words), `${where}: the island is not handed «${words}»`);
       }
+    }
+    for (const { prefix, own, rules, eventMode } of LOCALES) {
+      const where = `${base(prefix)}/saldo/`;
+      const list = await ownBalance(where);
+      for (const words of own) {
+        assert.ok(list.includes(words), `${where}: the screen does not say «${words}»`);
+      }
+      for (const marker of ['data-balance-sheet', 'data-charts', 'data-balance-download']) {
+        assert.ok(list.includes(marker), `${where}: no «${marker}»`);
+      }
+      const cost = await ownBalance(`${where}?ver=tarifa`);
+      for (const words of rules) {
+        assert.ok(cost.includes(words), `${where}?ver=tarifa: does not say «${words}»`);
+      }
+      assert.ok(!eventMode.test(list + cost), `${where}: speaks of an event mode`);
     }
   },
 );
@@ -144,7 +197,13 @@ Then(
   'no Saldo page, panel Saldo page or panel Resumen carries a card of figures in its built HTML',
   async function () {
     for await (const { where, html } of moneyPages(this.distDir)) {
-      for (const marker of ['data-saldo-kpis', 'data-summary-cards', 'data-saldo-balance']) {
+      for (const marker of [
+        'data-saldo-kpis',
+        'data-summary-cards',
+        'data-saldo-balance',
+        'data-balance-sheet',
+        'data-charts',
+      ]) {
         assert.ok(!html.includes(marker), `${where}: «${marker}» is in the built HTML`);
       }
     }

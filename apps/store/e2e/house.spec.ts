@@ -200,7 +200,7 @@ test('the panel’s Balance lists them too, and shows the statement of one the O
   await page.setViewportSize(PHONE);
   await signIn(context, ORACLE, 'oracle');
   await page.goto(`${origin}/es/saldo/`);
-  await expect(page.locator('[data-saldo-balance]')).toBeVisible();
+  await expect(page.locator('[data-balance]')).toBeVisible();
   await expect(page.locator('#saldo-cuenta')).toHaveCount(0);
   await page.goto(`${origin}/es/panel/saldo/`);
   const picker = page.getByLabel('Panel de');

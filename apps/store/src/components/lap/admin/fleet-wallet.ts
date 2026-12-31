@@ -30,7 +30,11 @@ export async function signWithWallet(
     return { ok: false, problem: 'no-wallet', wallet: null };
   }
   if (!account) return { ok: false, problem: 'no-wallet', wallet: null };
-  if (sessionWallet !== null && account.address.toLowerCase() !== sessionWallet.toLowerCase()) {
+  // A `per_` person's wallets are not known here: the machine checks its signed list.
+  if (
+    sessionWallet?.startsWith('0x') &&
+    account.address.toLowerCase() !== sessionWallet.toLowerCase()
+  ) {
     return { ok: false, problem: 'other-wallet', wallet: account.address };
   }
   try {

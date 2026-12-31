@@ -1,5 +1,9 @@
 ---
-import SaldoPage from '../../../components/saldo/SaldoPage.astro';
+import SaldoPantalla from '../../../components/saldo/SaldoPantalla.astro';
+
+// Read for each session, on the server.
+export const prerender = false;
+Astro.response.headers.set('cache-control', 'private, no-store');
 ---
 
-<SaldoPage locale="ja" face="saldo" />
+<SaldoPantalla locale="ja" />

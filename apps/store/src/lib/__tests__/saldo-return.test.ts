@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { backTarget, isAsk, noteMessage, readNote, VOLVER_ASK, volverParam } from '../saldo-return';
+import {
+  backTarget,
+  isAsk,
+  noteMessage,
+  readNote,
+  returnWithoutPayment,
+  VOLVER_ASK,
+  volverParam,
+} from '../saldo-return';
+
+describe('a return with no payment to ask about', () => {
+  it('says cancelled for the till’s cancel address, and nothing for any other', () => {
+    expect(returnWithoutPayment(true)).toBe('cancelled');
+    expect(returnWithoutPayment(false)).toBe('unsure');
+  });
+});
 
 describe('volverParam', () => {
   it('keeps a path of this site', () => {

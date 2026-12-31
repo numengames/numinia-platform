@@ -1,5 +1,6 @@
 ---
-import TelemetryPage from "../../../components/telemetry/TelemetryPage.astro";
----
+import { redirectOf } from '../../../lib/redirects';
 
-<TelemetryPage locale="pt-br" />
+export const prerender = false;
+return Astro.redirect(redirectOf('/pt-br/telemetry/') ?? '/', 302);
+---

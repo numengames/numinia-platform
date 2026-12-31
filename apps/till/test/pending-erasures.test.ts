@@ -49,14 +49,30 @@ describe('the nightly run finishes what people asked for', () => {
     expect(await kvClosureLog(kv).list()).toHaveLength(1);
   });
 
-  it('touches nothing without the closure log, and says so', async () => {
-    const { env, desk, waiting, sqlite } = till(false);
+  it('keeps the door closed without the closure log: nothing recorded, nothing deleted', async () => {
+    const { desk, waiting, sqlite } = till(false);
     await desk.overview(a);
-    await handleScheduled(night, env); // nobody asked: a quiet night
-    await desk.requestErasure(a);
-    await expect(handleScheduled(night, env)).rejects.toThrow('1 erasure(s) unfinished');
+    await desk.signedIn(a);
+    await desk.setProfile(a, { name: 'Kept', avatar: null });
+    expect(await desk.erasureOpen()).toBe(false);
+    expect(await desk.requestErasure(a)).toEqual({ ok: false });
+    expect(waiting()).toEqual([]);
+    for (const table of ['wallet_profiles', 'wallet_sign_ins', 'account_wallets'])
+      expect(sqlite.prepare(`SELECT wallet FROM ${table}`).all(), table).toEqual([{ wallet: a }]);
+    expect(await till().desk.erasureOpen()).toBe(true);
+  });
+
+  it('a request left from before waits through quiet nights until the log is bound', async () => {
+    const { env, desk, waiting, sqlite, kv } = till(false);
+    await desk.overview(a);
+    sqlite
+      .prepare('INSERT INTO personal_erasure_requests(wallet,requested_at) VALUES (?,?)')
+      .run(a, at);
+    await expect(handleScheduled(night, env)).resolves.toBeDefined();
     expect(waiting()).toEqual([a]);
     expect(sqlite.prepare('SELECT wallet FROM account_wallets').all()).toEqual([{ wallet: a }]);
+    await handleScheduled(night, { ...env, CLOSURES: kv });
+    expect(waiting()).toEqual([]);
   });
 
   it('never wipes an account with money, and tells the person what it waits for', async () => {

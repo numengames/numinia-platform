@@ -211,3 +211,35 @@ describe('answerGrant', () => {
     ).rejects.toThrow('boom');
   });
 });
+
+describe('a person number on the census', () => {
+  const PERSON = `per_${'0f'.repeat(16)}`;
+
+  it('is granted a rank, in a file of its own name', async () => {
+    const { deps, write } = desk();
+    const res = await answerGrant(deps, archon, { wallet: PERSON, rank: 'vernacular' }, null);
+    expect(res.status).toBe(201);
+    expect(write).toHaveBeenCalledWith(
+      `census/${PERSON}.json`,
+      expect.objectContaining({ wallet: PERSON, rank: 'vernacular', actor: ARCHON }),
+      expect.anything(),
+    );
+  });
+
+  it('counts among the Oracles when it is one', async () => {
+    const records = Object.fromEntries(
+      [PERSON, w(3), w(4)].map((id) => [id, { rank: 'oracle' as Rank, appointedBy: OWNER }]),
+    );
+    const { deps, write } = desk({ records });
+    const res = await answerGrant(deps, owner, { wallet: TARGET, rank: 'oracle' }, null);
+    expect(res.status).toBe(409);
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it('is refused when it is not one', async () => {
+    for (const bad of [`per_${'0F'.repeat(16)}`, `per_${'0'.repeat(31)}`, 'per_../x']) {
+      const res = await answerGrant(desk().deps, owner, { wallet: bad, rank: 'archon' }, null);
+      expect(res.status, bad).toBe(400);
+    }
+  });
+});

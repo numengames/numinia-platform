@@ -1,0 +1,91 @@
+---
+/**
+ * The shared section head (chrome/SectionHeader.astro) in the house's rooms, «Cabecera de sección V1»
+ * on the third level of administration. One piece for the seven rooms of lib/place-menu.ts:
+ * house-lab, house-assets, house-prices, house-servers, house-census and
+ * house-settings. The section id is the room's own menu id.
+ *
+ *  · the sections are the place menu's own rooms (placeOf), only the ones the viewer's rank may see:
+ *    a room open to archons lists only the rooms open to archons. The whole head waits, hidden, for
+ *    the session to say the rank (data-session-ranks, as the place's strip does); the visitor
+ *    without it keeps the room's name as a screen-reader title and the room's own refusal.
+ *  · the phrase is the room's (i18n/house-header.ts): one sentence, no figures, no repeat of the name.
+ *  · no sphere: the rooms' things come from a gated endpoint, never from the page.
+ *  · the head alone, with no bar: each room keeps its own search, filter, views and scripts.
+ *  · the hologram's picture is not drawn here (no `visual`): another piece connects the geometries,
+ *    so the head wears the section's icon until then.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { HOUSE_HEADER_UI, HOUSE_ROOMS, type HouseRoom } from '../../i18n/house-header';
+import { localeHref } from '../../lib/app-nav';
+import { placeOf } from '../../lib/place-menu';
+import SectionHeader, { type HeaderSection } from '../chrome/SectionHeader.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  current: HouseRoom;
+  /** In a room that already scrolls a frame (the laboratory): the head does not stick and does not fold. */
+  still?: boolean;
+}
+
+const { locale, current, still = false } = Astro.props;
+const words = HOUSE_HEADER_UI[locale];
+const rooms = placeOf(locale, '/lap/admin/').items.filter((item) => (HOUSE_ROOMS as readonly string[]).includes(item.id));
+const here = rooms.find((item) => item.id === current);
+const ranks = (here?.ranks ?? 'oracle').split(' ');
+// Only the rooms this room's ranks may all see: signage never shows a name the reader's rank cannot open.
+const sections: HeaderSection[] = rooms
+  .filter((item) => (item.ranks ?? 'oracle').split(' ').every((rank) => ranks.includes(rank)))
+  .map((item) => ({
+    id: item.id,
+    name: item.label,
+    href: localeHref(locale, item.path),
+    // The head's own icon names are five; the house's rooms draw theirs from the same Phosphor set.
+    icon: item.icon as HeaderSection['icon'],
+  }));
+const title = here?.label ?? '';
+---
+
+<div class="casa-cab" data-house-header={current} data-session-ranks={here?.ranks ?? 'oracle'} data-head-wait hidden>
+  <SectionHeader
+    locale={locale}
+    sections={sections}
+    current={current}
+    title={title}
+    phrase={words.phrase[current]}
+    items={[]}
+    orbLabel=""
+    orbOpen=""
+    metric="house-head"
+    uid="casa"
+    still={still}
+  />
+</div>
+<h1 class="sr-solo casa-cab-titulo" data-house-title>{title}</h1>
+
+<script>
+  import { pageSession } from '../../lib/session-client';
+
+  // Once the session is known the head is either shown or gone: its held place is freed.
+  pageSession().subscribe(() => {
+    document.querySelectorAll('[data-head-wait]').forEach((head) => head.removeAttribute('data-head-wait'));
+  });
+</script>
+
+<style>
+  /* Until the session answers, the head keeps its room unseen, so the list below does not jump. */
+  @media (scripting: enabled) {
+    .casa-cab[hidden][data-head-wait] {
+      display: contents !important;
+      visibility: hidden;
+    }
+  }
+  /* The wrapper must not box the head: a sticky head sticks inside its parent, so the parent takes no box. */
+  .casa-cab:not([hidden]) {
+    display: contents;
+  }
+  /* Whoever the head is shown to reads its own h1; the plain title is for the rest. */
+  .casa-cab:not([hidden]) ~ .casa-cab-titulo {
+    display: none;
+  }
+</style>

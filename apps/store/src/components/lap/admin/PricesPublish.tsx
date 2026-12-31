@@ -153,9 +153,9 @@ export function PublishSection({
         </div>
         <div className="campo">
           <label htmlFor="precios-nota">{words.note}</label>
-          <input
+          <textarea
             id="precios-nota"
-            type="text"
+            rows={3}
             maxLength={NOTE_MAX}
             value={note}
             placeholder={words.notePlaceholder}
