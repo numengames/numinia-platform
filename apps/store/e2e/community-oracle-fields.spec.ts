@@ -160,7 +160,8 @@ test.describe('the Oracle renames a community’s card and fills in its summary'
     page,
     context,
   }) => {
-    await signIn(context, HOUSE, 'oracle');
+    // The first public face of a community needs an owner.
+    await holdForTheTimeBeing(context, 'trgcon', 'TRGCON');
     await page.goto(communityPage('trgcon'));
     const edit = page.locator('[data-face-edit]');
     await expect(edit).toBeVisible();

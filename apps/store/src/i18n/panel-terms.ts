@@ -70,6 +70,7 @@ export interface PanelTermsMessages {
     readonly empty: string;
     readonly inForce: string;
     /** `{count}`. */
+    readonly point: string;
     readonly points: string;
   };
 }
@@ -126,6 +127,7 @@ export const PANEL_TERMS_UI: Readonly<Record<SupportedLocale, PanelTermsMessages
       title: 'Versiones publicadas',
       empty: 'Todavía no hay ninguna.',
       inForce: 'en vigor',
+      point: '{count} punto',
       points: '{count} puntos',
     },
   },
@@ -180,6 +182,7 @@ export const PANEL_TERMS_UI: Readonly<Record<SupportedLocale, PanelTermsMessages
       title: 'Published versions',
       empty: 'There are none yet.',
       inForce: 'in force',
+      point: '{count} point',
       points: '{count} points',
     },
   },
@@ -235,6 +238,7 @@ export const PANEL_TERMS_UI: Readonly<Record<SupportedLocale, PanelTermsMessages
       title: '公開済みのバージョン',
       empty: 'まだありません。',
       inForce: '有効',
+      point: '{count} 項目',
       points: '{count} 項目',
     },
   },
@@ -288,6 +292,7 @@ export const PANEL_TERMS_UI: Readonly<Record<SupportedLocale, PanelTermsMessages
       title: '게시된 버전',
       empty: '아직 없습니다.',
       inForce: '시행 중',
+      point: '{count}개 항목',
       points: '{count}개 항목',
     },
   },
@@ -342,6 +347,7 @@ export const PANEL_TERMS_UI: Readonly<Record<SupportedLocale, PanelTermsMessages
       title: 'Versões publicadas',
       empty: 'Ainda não há nenhuma.',
       inForce: 'em vigor',
+      point: '{count} ponto',
       points: '{count} pontos',
     },
   },

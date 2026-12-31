@@ -67,6 +67,7 @@ const ICONS = {
     <p class="busca-nota" data-search-note data-hint={t.hint} data-none={t.none} data-failed={t.failed} role="status">
       {t.hint}
     </p>
+    <p class="sr-solo" role="status" data-search-count data-one={t.foundOne} data-many={t.found}></p>
     <div id="busca-lista" role="listbox" aria-label={t.title} data-search-list></div>
   </div>
   <p class="busca-pie" aria-hidden="true">{t.keys}</p>
@@ -80,18 +81,29 @@ const ICONS = {
 </dialog>
 
 <script>
-  /* The dialog's behaviour is fetched on the first opening (scripts/search-dialog.ts). */
+  /* The dialog opens at once and the keyboard lands in the box; its behaviour
+     is fetched on the first opening (scripts/search-dialog.ts). */
   const dialog = document.querySelector<HTMLDialogElement>('[data-search-dialog]');
+  const box = dialog?.querySelector<HTMLInputElement>('[data-search-box]');
 
-  if (dialog) {
+  if (dialog && box) {
     document.addEventListener('click', (event) => {
       const door = event.target instanceof Element ? event.target.closest('[data-search-open]') : null;
       if (!door || event.defaultPrevented) return;
       if (event instanceof MouseEvent && (event.ctrlKey || event.metaKey || event.shiftKey)) return;
       event.preventDefault();
-      void import('../../scripts/search-dialog').then((search) => {
-        search.openSearch(dialog);
-      });
+      if (!dialog.open) dialog.showModal();
+      box.value = '';
+      box.focus();
+      import('../../scripts/search-dialog')
+        .then(({ openSearch }) => {
+          openSearch(dialog);
+        })
+        .catch(() => {
+          /* The file did not arrive: the door is still a plain link. */
+          dialog.close();
+          if (door instanceof HTMLAnchorElement) window.location.assign(door.href);
+        });
     });
   }
 </script>

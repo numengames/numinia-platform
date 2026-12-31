@@ -13,6 +13,7 @@ import calendarBlank from '../../../../../packages/ui/src/icons/calendar-blank.s
 import caretDown from '../../../../../packages/ui/src/icons/caret-down.svg?raw';
 import coins from '../../../../../packages/ui/src/icons/coins.svg?raw';
 import craneTower from '../../../../../packages/ui/src/icons/crane-tower.svg?raw';
+import flask from '../../../../../packages/ui/src/icons/flask.svg?raw';
 import gear from '../../../../../packages/ui/src/icons/gear.svg?raw';
 import house from '../../../../../packages/ui/src/icons/house.svg?raw';
 import moon from '../../../../../packages/ui/src/icons/moon.svg?raw';
@@ -54,6 +55,11 @@ import prohibit from '../../../../../packages/ui/src/icons/prohibit.svg?raw';
 import question from '../../../../../packages/ui/src/icons/question.svg?raw';
 import terminalWindow from '../../../../../packages/ui/src/icons/terminal-window.svg?raw';
 import warning from '../../../../../packages/ui/src/icons/warning.svg?raw';
+import bell from '../../../../../packages/ui/src/icons/bell.svg?raw';
+import signOut from '../../../../../packages/ui/src/icons/sign-out.svg?raw';
+import userPlus from '../../../../../packages/ui/src/icons/user-plus.svg?raw';
+import userCircle from '../../../../../packages/ui/src/icons/user-circle.svg?raw';
+import eye from '../../../../../packages/ui/src/icons/eye.svg?raw';
 import type { PieceIcon } from '../../lib/panel';
 
 const GLYPHS: Readonly<
@@ -92,7 +98,12 @@ const GLYPHS: Readonly<
     | 'plugs-connected'
     | 'plus'
     | 'sparkle'
-    | 'trash',
+    | 'trash'
+    | 'eye'
+    | 'user-circle'
+    | 'user-plus'
+    | 'sign-out'
+    | 'bell',
     string
   >
 > = {
@@ -100,6 +111,7 @@ const GLYPHS: Readonly<
   buildings,
   'calendar-blank': calendarBlank,
   'chart-bar': chartBar,
+  flask,
   'users-three': usersThree,
   'shield-check': shieldCheck,
   'squares-four': squaresFour,
@@ -143,6 +155,11 @@ const GLYPHS: Readonly<
   question: question,
   'terminal-window': terminalWindow,
   warning: warning,
+  bell: bell,
+  'sign-out': signOut,
+  'user-plus': userPlus,
+  'user-circle': userCircle,
+  eye: eye,
 };
 
 export function PanelGlyph({

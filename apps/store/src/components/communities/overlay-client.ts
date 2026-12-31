@@ -19,8 +19,10 @@
  */
 
 import { monogram } from '../../lib/communities';
+import { jsonOf } from '../../lib/json-body';
 import { renameMenu } from './menu-name';
 import { paintLogo } from './sphere-logo';
+import { clonarCarta, esCarta, pintarCarta } from './community-carta-client';
 import {
   cardDoes,
   cardPlacesLine,
@@ -74,8 +76,25 @@ function setLogo(el: HTMLElement, card: OverlayCard): void {
   if (card.logo !== null) paintLogo(el, card.logo, card.name);
 }
 
+/** The Carta V1 of a community: the same words go to its faces, its row and its logo. */
+function applyCarta(card: OverlayCard, root: HTMLElement, mount: Mount): void {
+  const d = root.dataset;
+  pintarCarta(root, {
+    name: card.name,
+    kind: cardText(card.kind, d['langKind']),
+    summary: cardText(card.summary, d['langSummary']),
+    does: cardDoes(card.does, d['langDoes'], ''),
+    places: cardPlacesLine(card, mount.locale),
+    logo: card.logo ?? undefined,
+  });
+}
+
 /** Writes a card over what the scope draws of that community. */
 function apply(card: OverlayCard, scope: ParentNode, mount: Mount): void {
+  if (scope instanceof HTMLElement && esCarta(scope)) {
+    applyCarta(card, scope, mount);
+    return;
+  }
   for (const el of marked(scope, 'name')) el.textContent = card.name;
   for (const el of marked(scope, 'monogram')) el.textContent = monogram(card.name);
   for (const el of marked(scope, 'kind')) {
@@ -104,9 +123,10 @@ function overlayPage(card: OverlayCard, mount: Mount): void {
 /** The card for a community only the till has: a clone of the template the index carries. */
 function newCard(card: OverlayCard, mount: Mount): HTMLElement | null {
   const template = document.querySelector<HTMLTemplateElement>('template[data-born-card]');
-  const clone = template?.content.firstElementChild?.cloneNode(true);
-  if (!(clone instanceof HTMLAnchorElement)) return null;
-  clone.href = `${mount.prefix}/communities/${card.id}/`;
+  if (template === null) return null;
+  const clone = clonarCarta(template, card.id);
+  if (clone === null) return null;
+  pintarCarta(clone, { href: `${mount.prefix}/communities/${card.id}/` });
   clone.dataset['community'] = card.id;
   return clone;
 }
@@ -115,9 +135,13 @@ function newCard(card: OverlayCard, mount: Mount): HTMLElement | null {
 function place(grid: HTMLElement, created: HTMLElement, name: string): void {
   const next = Array.from(grid.querySelectorAll<HTMLElement>('[data-community]')).find(
     (other) =>
-      (other.querySelector('[data-card="name"]')?.textContent ?? '').localeCompare(name, 'es') > 0,
+      (
+        other.dataset['sortName'] ??
+        other.querySelector('[data-card="name"]')?.textContent ??
+        ''
+      ).localeCompare(name, 'es') > 0,
   );
-  grid.insertBefore(created, next?.closest('.celda-tuya') ?? next ?? null);
+  grid.insertBefore(created, next ?? null);
 }
 
 /** The index: each card over its community's, and a new card for each community only the till has. */
@@ -148,7 +172,6 @@ function overlayIndex(cards: readonly OverlayCard[], mount: Mount): void {
   for (const el of grid.querySelectorAll<HTMLElement>('[data-community]')) {
     for (const [field, key] of [
       ['name', 'sortName'],
-      ['kind', 'sortKind'],
       ['places', 'sortPlace'],
     ] as const) {
       const value = marked(el, field)[0]?.textContent;
@@ -169,8 +192,8 @@ async function run(): Promise<void> {
   let json: unknown;
   try {
     const response = await fetch(CARDS_API, { headers: { accept: 'application/json' } });
-    if (!response.ok) return;
-    json = await response.json();
+    json = await jsonOf(response);
+    if (json === null) return;
   } catch {
     return; // The page stays as it was built.
   }

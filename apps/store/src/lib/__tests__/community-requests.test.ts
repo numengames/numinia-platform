@@ -8,7 +8,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DESK_METHODS, NOT_IMPLEMENTED, type AccountDesk, type Asker } from '../accounts';
 import { boundAccounts } from '../accounts-source';
-import type { Community } from '../communities';
+import { communityAccountId, type Community } from '../communities';
 import {
   NOTE_MAX,
   REQUEST_PROBLEMS,
@@ -28,7 +28,7 @@ const PABLO: Asker = { wallet: `0x${'AB'.repeat(20)}`, house: false };
 const ID = `req_${'0'.repeat(31)}1`;
 
 const register = [
-  { id: 'numen-games', name: 'Numen Games' },
+  { id: 'example-community', name: 'Example Community' },
   { id: 'reset', name: 'Reset' },
 ] as unknown as readonly Community[];
 
@@ -57,7 +57,10 @@ const entry = { ...request, name: 'Pablo', avatar: null };
 
 const deskWith = (methods: Partial<Record<keyof AccountDesk, () => Promise<unknown>>>) =>
   Object.fromEntries(
-    Object.entries(methods).map(([name, answer]) => [name, vi.fn(answer)]),
+    Object.entries({
+      communityRequests: async () => ({ ok: true, requests: [entry] }),
+      ...methods,
+    }).map(([name, answer]) => [name, vi.fn(answer)]),
   ) as unknown as AccountDesk;
 
 const older = (method: string): AccountDesk =>
@@ -207,9 +210,56 @@ describe('POST /api/community-request', () => {
     const odd = deskWith({ requestCommunity: async () => ({ ok: true }) });
     expect((await answerRequestCommunity(odd, PABLO, register, body(), quiet)).status).toBe(502);
   });
+
+  it('negative: one not public answers a stranger as one that does not exist', async () => {
+    const desk = deskWith({
+      requestCommunity: async () => ({ ok: true, request }),
+      overview: async () => ({ accounts: [] }),
+    });
+    const hidden = register.map((entry) => ({ ...entry, id: 'hidden' }));
+    const ask = async (asker: Asker, community: string) => {
+      const body = post({ community, kind: 'claim' });
+      const reply = await answerRequestCommunity(desk, asker, register, body, quiet, hidden);
+      return [reply.status, await json(reply)];
+    };
+    expect(await ask(PABLO, 'hidden')).toEqual(await ask(PABLO, 'missing'));
+    expect(await ask(PABLO, 'hidden')).toEqual([404, { error: 'no-community' }]);
+    expect(desk.requestCommunity).not.toHaveBeenCalled();
+    expect((await ask({ ...PABLO, house: true }, 'hidden'))[0]).toBe(200);
+  });
+
+  it('negative: whoever is of it already does not ask to join again', async () => {
+    const account = await communityAccountId('reset');
+    const desk = deskWith({
+      requestCommunity: async () => ({ ok: true, request }),
+      overview: async () => ({
+        accounts: [{ id: account, kind: 'team', name: 'R', role: 'owner', balanceCents: 0 }],
+      }),
+    });
+    const body = post({ community: 'reset', kind: 'join' });
+    const reply = await answerRequestCommunity(desk, PABLO, register, body, quiet);
+    expect(reply.status).toBe(409);
+    expect(await json(reply)).toEqual({ error: 'refused', problems: [REQUEST_PROBLEMS.member] });
+    expect(desk.requestCommunity).not.toHaveBeenCalled();
+  });
 });
 
 describe('GET /api/community-request', () => {
+  it('negative: does not tell a stranger whether one that is not public has an owner', async () => {
+    const standing = { member: false, hasOwner: true, heldByStandIn: true };
+    const desk = deskWith({
+      myCommunityRequests: async () => ({ ok: true, requests: [], standing }),
+    });
+    const reply = async (asker: Asker) =>
+      json(await answerMyRequests(desk, asker, url('?comunidad=reset'), quiet, register));
+    expect(await reply(PABLO)).toEqual({
+      ok: true,
+      requests: [],
+      standing: { member: false, hasOwner: false, heldByStandIn: false },
+    });
+    expect(await reply({ ...PABLO, house: true })).toMatchObject({ standing });
+  });
+
   it('lists the signed-in wallet’s own, for one community or all', async () => {
     const standing = { member: false, hasOwner: true };
     const desk = deskWith({
@@ -282,6 +332,31 @@ describe('POST /api/admin/community-request/decide', () => {
     decidedAt: request.createdAt,
     decidedBy: HOUSE.wallet,
   };
+
+  it('does not decide when the open list fails or permission was withdrawn', async () => {
+    for (const [desk, expected] of [
+      [older('communityRequests'), 503],
+      [
+        deskWith({
+          communityRequests: async () => ({ ok: false, problems: [REQUEST_PROBLEMS.notAllowed] }),
+        }),
+        403,
+      ],
+    ] as const) {
+      const body = post({ request: ID, accept: true, community: 'reset' });
+      expect((await answerDecide(desk, HOUSE, register, body, quiet)).status).toBe(expected);
+    }
+  });
+
+  it('binds an open request to the selected community before deciding', async () => {
+    const body = post({ request: ID, accept: true, community: 'reset' });
+    const desk = deskWith({
+      communityRequests: async () => ({ ok: true, requests: [{ ...entry, communityId: 'other' }] }),
+      decideCommunityRequest: async () => ({ ok: true, request: decided }),
+    });
+    expect((await answerDecide(desk, HOUSE, register, body, quiet)).status).toBe(404);
+    expect(desk.decideCommunityRequest).not.toHaveBeenCalled();
+  });
 
   it('passes the decision and the register’s name of the community to the till', async () => {
     const desk = deskWith({ decideCommunityRequest: async () => ({ ok: true, request: decided }) });

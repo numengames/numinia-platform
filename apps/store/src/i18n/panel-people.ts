@@ -41,6 +41,8 @@ export interface PeopleMessages {
     readonly count: Plural;
     /** `{q}`: what was searched. */
     readonly none: string;
+    /** Nobody left by the filters alone: there is no search to quote. */
+    readonly noneFiltered: string;
     readonly add: string;
     readonly addLabel: string;
     readonly addSave: string;
@@ -72,6 +74,10 @@ export interface PeopleMessages {
     readonly copied: string;
     /** `{wallet}`. */
     readonly copyFailed: string;
+    /** The same three for a person number, which is no wallet; `{wallet}` is the number. */
+    readonly copyNumber: string;
+    readonly copiedNumber: string;
+    readonly copyNumberFailed: string;
   };
   /** Roles: the editor. */
   readonly roles: {
@@ -133,6 +139,7 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
       search: 'Buscar por cartera o nombre',
       count: { one: '{n} miembro', other: '{n} miembros' },
       none: 'Nadie coincide con «{q}».',
+      noneFiltered: 'Nadie coincide con esos filtros.',
       add: 'Añadir miembro',
       addLabel: 'Cartera de la persona (0x…)',
       addSave: 'Añadir',
@@ -160,6 +167,9 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
       copy: 'Copiar la cartera',
       copied: 'Cartera copiada.',
       copyFailed: 'No se ha podido copiar. La cartera es {wallet}.',
+      copyNumber: 'Copiar el número',
+      copiedNumber: 'Número copiado.',
+      copyNumberFailed: 'No se ha podido copiar. El número es {wallet}.',
     },
     roles: {
       owners: 'Superadministradores',
@@ -246,6 +256,7 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
       search: 'Search by wallet or name',
       count: { one: '{n} member', other: '{n} members' },
       none: 'Nobody matches “{q}”.',
+      noneFiltered: 'Nobody matches those filters.',
       add: 'Add member',
       addLabel: 'The person’s wallet (0x…)',
       addSave: 'Add',
@@ -273,6 +284,9 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
       copy: 'Copy the wallet',
       copied: 'Wallet copied.',
       copyFailed: 'It could not be copied. The wallet is {wallet}.',
+      copyNumber: 'Copy the number',
+      copiedNumber: 'Number copied.',
+      copyNumberFailed: 'It could not be copied. The number is {wallet}.',
     },
     roles: {
       owners: 'Owners',
@@ -360,6 +374,7 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
       search: 'ウォレットか名前で検索',
       count: { one: 'メンバー{n}人', other: 'メンバー{n}人' },
       none: '「{q}」に一致する人はいません。',
+      noneFiltered: 'この絞り込みに一致する人はいません。',
       add: 'メンバーを追加',
       addLabel: 'その人のウォレット（0x…）',
       addSave: '追加',
@@ -386,6 +401,9 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
       copy: 'ウォレットをコピー',
       copied: 'ウォレットをコピーしました。',
       copyFailed: 'コピーできませんでした。ウォレットは {wallet} です。',
+      copyNumber: '番号をコピー',
+      copiedNumber: '番号をコピーしました。',
+      copyNumberFailed: 'コピーできませんでした。番号は {wallet} です。',
     },
     roles: {
       owners: 'オーナー',
@@ -472,6 +490,7 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
       search: '지갑 또는 이름으로 검색',
       count: { one: '구성원 {n}명', other: '구성원 {n}명' },
       none: '“{q}”와(과) 일치하는 사람이 없습니다.',
+      noneFiltered: '이 필터와 일치하는 사람이 없습니다.',
       add: '구성원 추가',
       addLabel: '그 사람의 지갑 (0x…)',
       addSave: '추가',
@@ -498,6 +517,9 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
       copy: '지갑 복사',
       copied: '지갑을 복사했습니다.',
       copyFailed: '복사하지 못했습니다. 지갑은 {wallet}입니다.',
+      copyNumber: '번호 복사',
+      copiedNumber: '번호를 복사했습니다.',
+      copyNumberFailed: '복사하지 못했습니다. 번호는 {wallet}입니다.',
     },
     roles: {
       owners: '소유자',
@@ -584,6 +606,7 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
       search: 'Buscar por carteira ou nome',
       count: { one: '{n} membro', other: '{n} membros' },
       none: 'Ninguém corresponde a “{q}”.',
+      noneFiltered: 'Ninguém corresponde a esses filtros.',
       add: 'Adicionar membro',
       addLabel: 'Carteira da pessoa (0x…)',
       addSave: 'Adicionar',
@@ -611,6 +634,9 @@ export const PEOPLE_UI: Readonly<Record<SupportedLocale, PeopleMessages>> = {
       copy: 'Copiar a carteira',
       copied: 'Carteira copiada.',
       copyFailed: 'Não foi possível copiar. A carteira é {wallet}.',
+      copyNumber: 'Copiar o número',
+      copiedNumber: 'Número copiado.',
+      copyNumberFailed: 'Não foi possível copiar. O número é {wallet}.',
     },
     roles: {
       owners: 'Titulares',

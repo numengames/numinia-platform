@@ -1,40 +1,43 @@
 ---
-/** Both community lists use the same cards. The overlay supplies late additions;
- * the account script wraps the visitor's cards with a role and an action strip. */
+/** The communities, all or yours (`?tuyas=1`), on the shared list pieces. The overlay supplies late
+ * additions; the account script says which are the visitor's and their part in each. */
 import { AGORA_PLAZA, type SupportedLocale } from '@numinia/domain';
 import { discoverWords } from '../../i18n/discover';
 import { COMMUNITIES_UI } from '../../i18n/communities';
 import { HOW_IT_WORKS } from '../../i18n/how-it-works';
 import { YOU_UI } from '../../i18n/you';
-import { CREATE_ITEMS, PANEL_PATH, localeHref, signInHref } from '../../lib/app-nav';
+import { CREATE_ITEMS, PANEL_PATH, localeHref } from '../../lib/app-nav';
 import { belongFacts } from '../../lib/belong';
+import { listedCommunities } from '../../lib/community-directory';
 import { communityAccountId } from '../../lib/community-teams';
 import ListShell from '../chrome/ListShell.astro';
-import { FOLLOWS_KEY, PLACE_IDS, pick, placeShort, ritualsOf, searchText } from '../../lib/communities';
+import { PLACE_IDS, pick, placeShort, searchText } from '../../lib/communities';
 import { communityFromCard } from '../../lib/community-cards';
-import { COMMUNITIES, rituals } from './register';
-import Discover, { type DiscoverItem } from '../chrome/Discover.astro';
+import { COMMUNITIES as BUILT, rituals } from './register';
+import type { DiscoverItem } from '../chrome/Discover.astro';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import { headSections } from '../encuentros/encounters-head';
+import { SECTION_HEADER_UI } from '../../i18n/section-header';
 import Icon from '../chrome/Icon.astro';
 import ListToolbar from '../chrome/ListToolbar.astro';
-import ListFigures from '../chrome/ListFigures.astro';
-import { LIST_FIGURES_UI } from '../../i18n/list-figures';
-import ListHead from '../chrome/ListHead.astro';
+import Filas from '../piezas/Filas.astro';
 import { LIST_HEAD_UI } from '../../i18n/list-head';
 import CommunityCard from './CommunityCard.astro';
 import CommunityOverlay from './CommunityOverlay.astro';
 import Countdown from './Countdown.astro';
+import type { Community } from '../../lib/communities';
 import '../../styles/communities.css';
 
 interface Props {
   locale: SupportedLocale;
-  mine?: boolean;
+  /** Those public now, from a page rendered on demand; else the build's. */
+  communities?: readonly Community[];
 }
-const RITUALS = rituals();
-const { locale, mine = false } = Astro.props;
+const { locale, communities: COMMUNITIES = BUILT } = Astro.props;
+const RITUALS = rituals(new Date(), COMMUNITIES);
 const ui = COMMUNITIES_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
-const house = COMMUNITIES.find((community) => community.state === 'founder');
-const listed = mine ? COMMUNITIES : COMMUNITIES.filter((community) => community !== house);
+const listed = listedCommunities(COMMUNITIES);
 const dw = discoverWords(locale);
 const discover: DiscoverItem[] = listed.map((community) => ({
   id: community.id,
@@ -42,123 +45,68 @@ const discover: DiscoverItem[] = listed.map((community) => ({
   href: `${prefix}/communities/${community.id}/`,
   image: community.image ? { src: community.image.src, alt: pick(community.image.alt, locale) } : undefined,
 }));
-const lf = LIST_FIGURES_UI[locale];
-const places = new Set(listed.flatMap((community) => community.places.filter((place) => place !== 'tba')));
-const comingCount = RITUALS.filter((ritual) => Date.parse(ritual.start) > Date.now()).length;
-const comingOf = Object.fromEntries(
-  listed.map((community) => [
-    community.id,
-    ritualsOf(community.id, RITUALS).filter((ritual) => Date.parse(ritual.start) > Date.now()).length,
-  ]),
-);
+const sh = SECTION_HEADER_UI[locale];
+// The seal reports publication, not whether a 3D server is running.
+const [openTip, closedTip] = {
+  es: ['Comunidad abierta · Pública', 'Comunidad cerrada · Privada'],
+  en: ['Open community · Public', 'Closed community · Private'],
+  ja: ['公開コミュニティ', '非公開コミュニティ'],
+  ko: ['공개 커뮤니티', '비공개 커뮤니티'],
+  'pt-br': ['Comunidade aberta · Pública', 'Comunidade fechada · Privada'],
+}[locale];
 const you = YOU_UI[locale];
 const lh = LIST_HEAD_UI[locale];
 const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
 const facts = await belongFacts(COMMUNITIES, RITUALS, locale, prefix, commons, communityAccountId);
-const ownWords = {
-  roles: you.overview.roles,
-  manage: you.own.manage,
-  leave: you.belong.leave,
-  leaveSure: you.belong.leaveSure,
-  leaveFailed: you.belong.leaveFailed,
-  unfollow: ui.unfollow,
-  failed: ui.followFailed,
-  panelDoor: localeHref(locale, PANEL_PATH),
-  followsKey: FOLLOWS_KEY,
-};
+const ownWords = { roles: you.overview.roles, panelDoor: localeHref(locale, PANEL_PATH) };
 const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
 const openDoor = CREATE_ITEMS.find((item) => item.id === 'community');
 const openPath = openDoor?.path ?? '/communities/';
 const openOracleHref = openDoor?.oraclePath === undefined ? undefined : localeHref(locale, openDoor.oraclePath);
 const communityDoor = HOW_IT_WORKS[locale];
-const title = mine ? ui.belongTitle : ui.indexTitle;
-const lead = mine ? ui.belongLead : ui.indexLead;
 const columns = [
-  { key: 'name', label: lh.name, alphabetical: true },
-  { key: 'kind', label: lh.kind },
+  { key: 'name', label: lh.community, alphabetical: true },
   { key: 'place', label: lh.place },
   { key: 'next', label: lh.next, numeric: true },
+  { key: 'held', label: lh.heldCount, numeric: true },
+  { key: 'access', label: lh.access },
 ];
 ---
 
-<ListShell locale={locale} title={`${title} — Numinia`} description={lead} own={mine ? 'your-communities' : undefined}>
-  <div class="lista-cab">
-    <div class="cabeza">
-      <h1 class="display-m entrada-1">{title}</h1>
-      <p class="desc entrada-2">{lead}</p>
-      {/* Only the Oracle gets a create action. Everyone else can request a home. */}
-      <a class="community-request" href={localeHref(locale, openPath)} data-metric="communities-request">{communityDoor.openTitle}</a>
-    </div>
-    <div class="lista-cab-lado">
-      <Discover label={dw.community} open={dw.openCommunity} items={discover} metric="communities-discover" wait={mine} />
-    </div>
-  </div>
-  {mine && (
-    <div class="vacio puerta" data-session-out>
-      <Icon name="users-three" size={24} />
-      <span>{ui.memberDoor}</span>
-      <a class="btn btn-primario btn-sm" href={signInHref(locale, '/belong/')} data-metric="belong-sign-in">
-        <Icon name="sign-in" size={16} />{ui.signIn}
-      </a>
-    </div>
-  )}
-  <div class="lista-cuerpo" data-session-in={mine ? '' : undefined} hidden={mine}>
-    <ListFigures
-      listId="communities" label={lf.label.replace('{list}', title)} metric="communities-figure"
-      figures={[
-        { n: mine ? '–' : listed.length, label: lf.communities, filter: '', key: 'communities' },
-        { n: mine ? '–' : places.size, label: lf.places, key: 'places' },
-        { n: mine ? '–' : comingCount, label: lf.comingEncounters, key: 'coming' },
-      ]}
-    />
+<ListShell locale={locale} title={`${ui.indexTitle} — Numinia`} description={ui.indexLead}>
+  <div class="com-encuadre">
+  <SectionHeader locale={locale} sections={headSections(locale)} current="communities"
+    title={ui.indexTitle} phrase={sh.communities} items={discover}
+    orbLabel={dw.community} orbOpen={dw.openCommunity} metric="communities-head">
     <ListToolbar
-      listId="communities" locale={locale} metric="communities" columns={columns}
-      search={{ id: 'q', label: ui.searchLabel, placeholder: ui.searchPlaceholder, selector: '.nombre, .tipo, .dato' }}
-      own={{ label: you.own.switchLabel, words: { all: you.own.allCommunities, mine: you.own.mineCommunities }, all: `${prefix}/communities/`, mine: `${prefix}/belong/`, current: mine ? 'mine' : 'all' }}
+      slot="toolbar" listId="communities" locale={locale} metric="communities" columns={columns} scope
+      search={{ id: 'q', label: ui.searchLabel, placeholder: ui.searchPlaceholder, selector: '[data-f]' }}
       groups={[
         { label: lh.place, options: PLACE_IDS.map((id) => ({ id, label: placeShort(id, locale) })) },
         { label: you.own.roleFilter, session: true, options: (['admin', 'member', 'follow'] as const).map((id) => ({ id, label: you.overview.roles[id] })) },
       ]}
       create={{ href: openOracleHref ?? '', label: communityDoor.createCommunity, allowed: !!openOracleHref, rank: 'oracle' }}
     />
-    <noscript>
-      {!mine && <form action={`${prefix}/communities/`} method="get" role="search">
-        <input type="search" name="q" aria-label={ui.searchLabel} placeholder={ui.searchPlaceholder} data-metric="communities-search" />
-      </form>}
-    </noscript>
-    <ListHead rows="#communities" label={lh.label} sortBy={lh.sortBy} metric="communities-sort"
-      template="minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.6fr)" columns={columns} />
-    <div class="rejilla" id="communities" data-own={mine ? 'mine' : 'all'}>
-      {listed.map((community) => (
-        <CommunityCard community={community} rituals={RITUALS} locale={locale} prefix={prefix} ui={ui}
-          searchText={searchText(community, RITUALS, locale)} />
-      ))}
-    </div>
-    <p class="vacio nada" id="none" hidden data-template={ui.noResults}>
-      <Icon name="magnifying-glass" size={24} />
-      <span><span data-none-text></span> <a href={`${prefix}/communities/`} data-metric="communities-explore">{ui.noResultsCta}</a></span>
-    </p>
-    {mine && (
-      <p class="vacio nada" data-own-empty hidden>
-        <Icon name="users-three" size={24} />
-        <span>
-          {you.own.emptyCommunities}{' '}
-          <a href={`${prefix}/communities/`} data-metric="belong-explore">{you.own.seeAllCommunities}</a>
-          {' · '}
-          <a
-            href={localeHref(locale, openPath)}
-            data-oracle-href={openOracleHref}
-            data-metric="belong-open-home"
-          >
-            <span data-oracle-copy={communityDoor.createCommunity}>{communityDoor.openTitle}</span>
-          </a>
-        </span>
-      </p>
-    )}
-  </div>
+  </SectionHeader>
+  <noscript>
+    <form action={`${prefix}/communities/`} method="get" role="search">
+      <input type="search" name="q" aria-label={ui.searchLabel} placeholder={ui.searchPlaceholder} data-metric="communities-search" />
+    </form>
+  </noscript>
+  <template data-access-icon>
+    <span role="img" data-privacy="public" data-bj-ayuda={openTip} aria-label={openTip} tabindex="0"><Icon name="globe" size={16} /></span>
+    <span role="img" data-privacy="private" data-bj-ayuda={closedTip} aria-label={closedTip} tabindex="0"><Icon name="lock-key" size={16} /></span>
+  </template>
+  <Filas listId="communities" locale={locale} metric="communities" lastIn minePending
+    columns={[...columns, { key: 'role', label: lh.role, fixed: true }]}
+    mineReturn="/communities/?tuyas=1" mineEmpty={you.own.emptyCommunities}>
+    {COMMUNITIES.map((community) => (
+      <CommunityCard community={community} rituals={RITUALS} locale={locale} prefix={prefix} ui={ui}
+        searchText={searchText(community, RITUALS, locale)} />
+    ))}
+  </Filas>
   <script is:inline type="application/json" data-own-facts set:html={json(facts)} />
   <script is:inline type="application/json" data-own-words set:html={json(ownWords)} />
-  <script is:inline type="application/json" data-own-coming set:html={json(comingOf)} />
   <template data-born-card>
     <CommunityCard
       community={communityFromCard({
@@ -170,6 +118,8 @@ const columns = [
   </template>
   <CommunityOverlay locale={locale} />
   <Countdown ui={ui} />
+  <a class="community-request" href={localeHref(locale, openPath)} data-metric="communities-request">{communityDoor.openTitle}</a>
+  </div>
   <script>
     import '../../scripts/own-communities';
     import { mountCommunityList } from './community-list';
@@ -178,91 +128,23 @@ const columns = [
 </ListShell>
 
 <style>
+  .com-encuadre {
+    max-width: 85rem;
+    margin-inline: auto;
+    min-width: 0;
+  }
+  .com-encuadre :global(#communities [data-privacy]) {
+    position: relative;
+    z-index: 2;
+    cursor: help;
+    width: 36px;
+    height: 28px;
+    justify-content: center;
+    display: inline-flex;
+    vertical-align: middle;
+    align-items: center;
+  }
   :global(body:has([data-metric="communities-create"]:not([hidden]))) .community-request {
     display: none;
-  }
-  :global(.lista-cabecera:not(:has(~ [data-view='list']))) {
-    display: none;
-  }
-  :global(#communities > [hidden]),
-  :global(#communities[data-own='mine'] > :not(.celda-tuya)) {
-    display: none !important;
-  }
-  :global(.rejilla[data-view='list']) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    border-top: 1px solid var(--linea);
-  }
-  :global(.rejilla[data-view='list'] .tarjeta.com) {
-    display: block;
-    border: 0;
-    border-bottom: 1px solid var(--linea);
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    transform: none;
-  }
-  :global(.rejilla[data-view='list'] .tarjeta.com:hover) {
-    background: color-mix(in srgb, var(--enlace) 7%, transparent);
-  }
-  :global(.rejilla[data-view='list'] .tarjeta.com > :not(.cuerpo)),
-  :global(.rejilla[data-view='list'] .cuerpo > .desc),
-  :global(.rejilla[data-view='list'] .cuerpo > .marcas) {
-    display: none;
-  }
-  :global(.rejilla[data-view='list'] .cuerpo) {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.6fr);
-    align-items: center;
-    gap: var(--s4);
-    min-height: 56px;
-    padding: var(--s2) var(--s3);
-  }
-  :global(.rejilla[data-view='list'] .cuerpo > h3) {
-    order: -1;
-    margin: 0;
-    font-size: 1rem;
-  }
-  :global(.rejilla[data-view='list'] .cuerpo > .pie) {
-    margin: 0;
-    padding: 0;
-    align-items: center;
-  }
-  :global(.rejilla[data-view='list'] .cuerpo > .pie .icono) {
-    flex: none;
-    margin: 0;
-  }
-  @media (max-width: 767px) {
-    :global(.rejilla[data-view='list'] .cuerpo) {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 2px;
-      padding: var(--s3) var(--s2);
-    }
-    :global(.rejilla[data-view='list'] .cuerpo > .tipo) {
-      display: none;
-    }
-  }
-  :global(.rejilla[data-view='list'] > .celda-tuya) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    border-bottom: 1px solid var(--linea);
-  }
-  :global(.rejilla[data-view='list'] > .celda-tuya > .tarjeta.com) {
-    border-bottom: 0;
-  }
-  :global(.rejilla[data-view='list'] .franja-tuya) {
-    border: 0;
-    background: none;
-  }
-  .lista-cuerpo[hidden] {
-    display: none;
-  }
-  .nada {
-    margin-top: var(--s4);
-    justify-content: center;
-  }
-  #communities {
-    margin-bottom: var(--s8);
   }
 </style>

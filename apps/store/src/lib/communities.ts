@@ -202,7 +202,19 @@ export interface Community {
    * page lists no one.
    */
   readonly team: string | undefined;
+  /**
+   * The day it joined the platform, YYYY-MM-DD: its anniversary comes back on
+   * that day every year (D-142). Every file in the register carries it
+   * (`requireJoined`); a community born in the till carries the day its card
+   * was first saved (migration 0041), or none from an older till.
+   */
+  readonly joined?: string;
+  /** Where its anniversary shows: its own page, calendar and panel, or the city's too. */
+  readonly anniversary?: CommunityAnniversary;
 }
+
+/** `own` (the default): the community's surfaces only; `city`: the city's calendar as well. */
+export type CommunityAnniversary = 'own' | 'city';
 
 export type RitualMode = 'in-person' | 'online' | 'mixed';
 
@@ -234,7 +246,12 @@ export interface Ritual {
   readonly note: Localized | undefined;
   readonly source: RitualSource | undefined;
   readonly image: CommunityImage | undefined;
+  /** Filed once, held every year: once an edition is over, the next one is the ritual. */
+  readonly every?: RitualEvery;
 }
+
+/** The rhythm a ritual repeats at; a ritual without one happens once. */
+export type RitualEvery = 'year';
 
 // ---------------------------------------------------------------------------
 // Parsing: hand guards, strict, with the file named in every error (fail
@@ -471,6 +488,11 @@ export function parseCommunity(id: string, frontmatter: unknown): Community {
       when: localized(item['when'], `${where}.weekly[${index}].when`),
     };
   });
+  const joined = optJoined(raw, where);
+  const anniversary =
+    raw['anniversary'] === undefined
+      ? undefined
+      : oneOf<CommunityAnniversary>(raw, 'anniversary', ['own', 'city'], undefined, where);
   return {
     id,
     name: str(raw, 'name', where),
@@ -497,7 +519,58 @@ export function parseCommunity(id: string, frontmatter: unknown): Community {
     archiveItems: archiveItemsOf(raw, where),
     people: optLocalized(raw, 'people', where),
     team: optTeam(raw, where),
+    ...(joined === undefined ? {} : { joined }),
+    ...(anniversary === undefined ? {} : { anniversary }),
   };
+}
+
+/**
+ * The day a community joined, when its file gives it: a real day, never a
+ * 29 February (its anniversary would have no day of its own most years).
+ */
+function optJoined(raw: Raw, where: string): string | undefined {
+  if (raw['joined'] === undefined) return undefined;
+  // YAML reads an unquoted 2026-10-14 as a date: take it back as its day.
+  // Astro hands a page's front matter over as JSON, where that date is already its midnight in UTC.
+  const said = raw['joined'] instanceof Date ? raw['joined'].toISOString() : raw['joined'];
+  const value = typeof said === 'string' ? said.replace(/T00:00:00(\.000)?Z$/, '') : said;
+  if (typeof value !== 'string')
+    throw new Error(`${where}.joined: expected a real day as YYYY-MM-DD`);
+  validDate(value, `${where}.joined`);
+  if (value.slice(5) === '02-29')
+    throw new Error(`${where}: a community cannot join on 29 February (no yearly anniversary)`);
+  return value;
+}
+
+/**
+ * Reads the files of a register one by one. While a build runs (`strict`) the first bad one stops it.
+ * On a running server one bad file costs its own page, never the whole site: it is left out and named
+ * to `skipped`.
+ */
+export function readEach<File, Entry>(
+  files: readonly File[],
+  read: (file: File) => Entry,
+  strict: boolean,
+  skipped: (problem: string) => void,
+): readonly Entry[] {
+  return files.flatMap((file) => {
+    try {
+      return [read(file)];
+    } catch (error) {
+      if (strict) throw error;
+      skipped(error instanceof Error ? error.message : String(error));
+      return [];
+    }
+  });
+}
+
+/**
+ * The day a community created now joins, YYYY-MM-DD in UTC. One created on a
+ * 29 February joins on 1 March: its anniversary needs a day every year has.
+ */
+export function joinedToday(now: Date): string {
+  const day = now.toISOString().slice(0, 10);
+  return day.slice(5) === '02-29' ? `${day.slice(0, 5)}03-01` : day;
 }
 
 /** Parses one ritual file's front matter; throws naming the file. */
@@ -528,6 +601,14 @@ export function parseRitual(id: string, frontmatter: unknown): Ritual {
     };
   }
   const modeRaw = raw['mode'];
+  const every =
+    raw['every'] === undefined
+      ? undefined
+      : oneOf<RitualEvery>(raw, 'every', ['year'], undefined, where);
+  // A 29 February has no day of its own in most years: no yearly ritual starts there.
+  if (every === 'year' && start.slice(5, 10) === '02-29') {
+    throw new Error(`${where}: a yearly ritual cannot start on 29 February`);
+  }
   return {
     id,
     community: str(raw, 'community', where),
@@ -546,6 +627,7 @@ export function parseRitual(id: string, frontmatter: unknown): Ritual {
     note: optLocalized(raw, 'note', where),
     source,
     image: optImage(raw, where),
+    ...(every === undefined ? {} : { every }),
   };
 }
 
@@ -574,14 +656,110 @@ export function byStart(a: Ritual, b: Ritual): number {
  * calendar does not, so nothing over is ever offered as still to come. The
  * pages are built ahead, so the reader's browser repeats this check between
  * deploys (Countdown.astro hides whatever carries `data-until` once it ends).
+ * A yearly ritual keeps its past editions as held and adds the next one.
  */
 export function settle(rituals: readonly Ritual[], now: Date): readonly Ritual[] {
   const at = now.getTime();
-  return rituals.map((ritual) =>
-    ritual.status === 'upcoming' && ritualEndMs(ritual) <= at
-      ? { ...ritual, status: 'held' }
-      : ritual,
-  );
+  const seen = new Set(rituals.map(({ id }) => id));
+  return rituals.flatMap((ritual) => {
+    if (ritual.status !== 'upcoming' || ritualEndMs(ritual) > at) return [ritual];
+    const held: Ritual = { ...ritual, status: 'held' };
+    return ritual.every === 'year' ? [held, ...laterEditions(ritual, at, seen)] : [held];
+  });
+}
+
+/** A date or an instant moved by whole years; the text keeps its own shape. */
+function plusYears(value: string, years: number): string {
+  return `${String(Number(value.slice(0, 4)) + years).padStart(4, '0')}${value.slice(4)}`;
+}
+
+/** An edition's id: the filed id with its closing year replaced, or the year added. */
+export function editionId(id: string, year: string): string {
+  return /-\d{4}$/.test(id) ? `${id.slice(0, -4)}${year}` : `${id}-${year}`;
+}
+
+/**
+ * The editions of a yearly ritual after the filed one, up to the first still
+ * not over at `at`: the same days and hours, whole years later, each with its
+ * own id (and so its own page). Parsing keeps 29 February out, so every
+ * edition falls on a real day. An id already taken (a filed ritual, or an
+ * edition another file produced) is left to its owner.
+ */
+function laterEditions(ritual: Ritual, at: number, seen: Set<string>): readonly Ritual[] {
+  const editions: Ritual[] = [];
+  for (let years = 1; ; years += 1) {
+    const start = plusYears(ritual.start, years);
+    const edition: Ritual = {
+      ...ritual,
+      id: editionId(ritual.id, start.slice(0, 4)),
+      start,
+      end: plusYears(ritual.end, years),
+    };
+    const over = ritualEndMs(edition) <= at;
+    if (!seen.has(edition.id)) {
+      seen.add(edition.id);
+      editions.push(over ? { ...edition, status: 'held' } : edition);
+    }
+    if (!over) return editions;
+  }
+}
+
+/** The anniversary's words, in the five content languages; the name is the community's own. */
+function anniversaryTitle(name: string): Localized {
+  return {
+    en: `${name}'s anniversary on Numinia`,
+    es: `Aniversario de ${name} en Numinia`,
+    ja: `${name} の Numinia 記念日`,
+    ko: `${name}의 Numinia 기념일`,
+    'pt-br': `Aniversário de ${name} na Numinia`,
+  };
+}
+
+/**
+ * A community's first anniversary, a year after it joined, filed as a
+ * yearly ritual: `settle` then keeps each past edition as held and offers the
+ * next one (D-142). The day it joined is never itself an edition. None for a
+ * community that does not say when it joined.
+ */
+export function anniversaryOf(community: Community): Ritual | undefined {
+  if (community.joined === undefined) return undefined;
+  const day = plusYears(community.joined, 1);
+  return {
+    id: `${community.id}-anniversary-${day.slice(0, 4)}`,
+    community: community.id,
+    title: anniversaryTitle(community.name),
+    start: day,
+    end: day,
+    allDay: true,
+    mode: 'online',
+    status: 'upcoming',
+    city: false,
+    where: { en: 'Online', es: 'En línea' },
+    programme: undefined,
+    note: undefined,
+    source: undefined,
+    image: undefined,
+    every: 'year',
+  };
+}
+
+/**
+ * The filed rituals with the anniversaries of `communities` beside them:
+ * on the city's surfaces (`city`) only those a community publishes there, on
+ * its own (`own`) all of them. A filed ritual with an anniversary's id is the
+ * house's own word for that edition and stands in its place.
+ */
+export function withAnniversaries(
+  filed: readonly Ritual[],
+  communities: readonly Community[],
+  scope: 'city' | 'own',
+): readonly Ritual[] {
+  const taken = new Set(filed.map(({ id }) => id));
+  const seeds = communities
+    .filter((community) => scope === 'own' || community.anniversary === 'city')
+    .map(anniversaryOf)
+    .filter((seed): seed is Ritual => seed !== undefined && !taken.has(seed.id));
+  return [...filed, ...seeds].sort(byStart);
 }
 
 /** Upcoming rituals, the nearest first. */
@@ -1203,6 +1381,22 @@ export interface FeedOptions {
   readonly stamp: number;
 }
 
+/** What an English calendar file says for a place that is online. */
+export const ONLINE_LOCATION = 'Online';
+
+/**
+ * A ritual's LOCATION in the file's language. An online ritual whose place was
+ * filed in one language only (the English text identical to the Spanish) reads
+ * the fixed word in English instead of the other language's text. Every other
+ * place is the register's own text.
+ */
+export function locationOf(ritual: Ritual, locale: string): string {
+  const untranslated = ritual.where.en === ritual.where.es;
+  return locale === 'en' && ritual.mode === 'online' && untranslated
+    ? ONLINE_LOCATION
+    : pick(ritual.where, locale);
+}
+
 /** The feed, one VEVENT per ritual, CRLF-terminated. */
 export function icsFeed(
   rituals: readonly Ritual[],
@@ -1236,7 +1430,7 @@ export function icsFeed(
       lines.push(`DTEND:${icsInstant(ritualEndMs(ritual))}`);
     }
     lines.push(`SUMMARY:${icsText(`${pick(ritual.title, options.locale)} · ${who}`)}`);
-    lines.push(`LOCATION:${icsText(pick(ritual.where, options.locale))}`);
+    lines.push(`LOCATION:${icsText(locationOf(ritual, options.locale))}`);
     lines.push(`DESCRIPTION:${icsText(description)}`);
     lines.push(`URL:${options.site}/rituals/${ritual.id}/`);
     lines.push('END:VEVENT');

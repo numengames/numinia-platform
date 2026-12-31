@@ -1,14 +1,15 @@
 /**
  * «Una comunidad ES una organización» (cut 6) in the fixture desk: the house
  * opens the till account of a community the first time it uses it. The id is
- * derived from the community's, the account has no member, it is opened
+ * derived from the community's, the account has no owner, it is opened
  * once whoever asks first, and the house reaches it like any organization.
  * It is a fake of the till (apps/till), pinned here the way the till pins its own.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as domain from '@numinia/domain';
 import deskSeed from '../../../fixtures/accounts/desk.json';
-import { OWN_ROLES, type AccountDesk, type DeskLogAnswer } from '../accounts';
+import { NO_ADMIN_ROLE, OWN_ROLES, type AccountDesk, type DeskLogAnswer } from '../accounts';
 import { createAccountsFixtureDesk, type AccountsSeed } from '../accounts-fixture';
 import { communityAccountId } from '../community-teams';
 
@@ -50,7 +51,7 @@ describe('opening a community’s account', () => {
     });
   });
 
-  it('writes one line in the log, the house’s, only the first time', async () => {
+  it('writes the creation line once, as the house', async () => {
     const d = desk();
     const id = await communityAccountId('merge');
     await d.ensureCommunityTeam(HOUSE, true, 'merge', 'Merge');
@@ -59,6 +60,50 @@ describe('opening a community’s account', () => {
     expect(
       written.filter((line) => line.act === 'organization-created').map((line) => line.asHouse),
     ).toEqual([true]);
+  });
+
+  it('keeps the original creation detail for each community across retries', async () => {
+    const d = desk();
+    for (const [community, name] of [
+      ['reed-7', 'Moon Bridge'],
+      ['sand-3', 'Cloud Forest'],
+    ] as const) {
+      const id = await communityAccountId(community);
+      const open = (label: string) => d.ensureCommunityTeam(HOUSE, true, community, label);
+      expect(await open(`  ${name}  `)).toStrictEqual({
+        ok: true,
+        account: { id, name, created: true },
+      });
+      const before = lines(await d.log(HOUSE, id, false));
+      expect(await open('Different name')).toStrictEqual({
+        ok: true,
+        account: { id, name, created: false },
+      });
+      expect(lines(await d.log(HOUSE, id, false))).toStrictEqual(before);
+      const created = before.filter((line) => line.act === 'organization-created');
+      expect(created.map((line) => line.detail)).toStrictEqual([
+        { name, template: 'team', community },
+      ]);
+    }
+  });
+
+  it('keeps creation detail within the existing log and summary audiences', async () => {
+    const d = desk();
+    const community = 'cloud-9';
+    const name = 'Amber Hill';
+    const id = await communityAccountId(community);
+    expect((await d.ensureCommunityTeam(HOUSE, true, community, name)).ok).toBe(true);
+    expect((await d.setMember(HOUSE, id, ME, 'member', true)).ok).toBe(true);
+    const refusal = { ok: false, problems: [expect.any(String)] };
+    expect(await d.log(NEWCOMER, id, false)).toStrictEqual(refusal);
+    expect(await d.happenings(NEWCOMER, id, null, false)).toStrictEqual(refusal);
+    expect(await d.log(ME, id, false)).toStrictEqual(refusal);
+    const page = await d.happenings(ME, id, null, false);
+    if (!page.ok) throw new Error(page.problems.join());
+    const created = page.lines.filter((line) => line.act === 'organization-created');
+    expect(created.map((line) => line.detail)).toStrictEqual([
+      { name, template: 'team', community },
+    ]);
   });
 
   it('makes the house a member of it, an administrator, and no one else', async () => {
@@ -75,12 +120,24 @@ describe('opening a community’s account', () => {
     ]);
   });
 
-  it('adds the house to an account already open that it was not in, once, with no new log line', async () => {
+  it('records each house identity joining once, with its own administrator grant', async () => {
     const d = desk();
     const id = await communityAccountId('merge');
     await d.ensureCommunityTeam(HOUSE, true, 'merge', 'Merge');
+    const audit = async () =>
+      lines(await d.log(HOUSE, id, true)).filter((l) => l.act !== 'house-read');
+    const view = await d.roles(HOUSE, id, true);
+    if (!view.ok) throw new Error('roles');
+    const admin = view.roles.find((role) => role.permissions.includes('administrator'));
+    if (!admin) throw new Error('administrator');
+    const pair = (actor: string) => [
+      { actor, asHouse: true, subject: actor, act: 'role-given', detail: { role: admin.id } },
+      { actor, asHouse: true, subject: actor, act: 'member-added', detail: null },
+    ];
+    const first = await audit();
     const again = await d.ensureCommunityTeam(OTHER_HOUSE, true, 'merge', 'Merge');
     expect(again).toMatchObject({ ok: true, account: { created: false } });
+    const joined = await audit();
     const twice = await d.ensureCommunityTeam(OTHER_HOUSE, true, 'merge', 'Merge');
     expect(twice).toEqual(again);
     const members = await d.members(HOUSE, id, true);
@@ -89,9 +146,94 @@ describe('opening a community’s account', () => {
       HOUSE,
       OTHER_HOUSE,
     ]);
-    expect(lines(await d.log(HOUSE, id, true)).filter((l) => l.act !== 'house-read')).toHaveLength(
-      1,
+    expect(await audit()).toStrictEqual(joined);
+    expect(joined).toMatchObject([...pair(OTHER_HOUSE), ...first]);
+    expect(first).toMatchObject([
+      ...pair(HOUSE),
+      { act: 'organization-created', actor: HOUSE, asHouse: true },
+    ]);
+  });
+
+  it.each(['single', 'batch', 'self'] as const)(
+    'refuses a new %s join without an assignable administrator role before writing anything',
+    async (path) => {
+      const d = desk();
+      const id = await communityAccountId('merge');
+      expect((await d.appointStandIn(HOUSE, true, 'merge', ME, 'Merge')).ok).toBe(true);
+      const view = await d.roles(ME, id, false);
+      if (!view.ok) throw new Error('roles');
+      const admin = view.roles.find((role) => role.permissions.includes('administrator'));
+      if (!admin) throw new Error('administrator');
+      expect((await d.deleteRole(ME, id, admin.id, false)).ok).toBe(true);
+      const members = await d.roles(ME, id, false);
+      const before = lines(await d.log(ME, id, false));
+      const attempts = {
+        single: () => d.ensureCommunityTeam(OTHER_HOUSE, true, 'merge', 'Merge'),
+        batch: () => d.openAllCommunities(OTHER_HOUSE, true, [{ id: 'merge', name: 'Merge' }]),
+        self: () => d.setMember(OTHER_HOUSE, id, OTHER_HOUSE, 'member', true),
+      };
+      for (let retry = 0; retry < 2; retry++) {
+        expect(await attempts[path]()).toStrictEqual({ ok: false, problems: [NO_ADMIN_ROLE] });
+        expect(await d.roles(ME, id, false)).toStrictEqual(members);
+        expect(lines(await d.log(ME, id, false))).toStrictEqual(before);
+      }
+      // A member already present needs neither a new role nor a second join.
+      expect((await d.ensureCommunityTeam(HOUSE, true, 'merge', 'Merge')).ok).toBe(true);
+      expect(await d.roles(ME, id, false)).toStrictEqual(members);
+      expect(lines(await d.log(ME, id, false))).toStrictEqual(before);
+    },
+  );
+
+  it('keeps an implicit opening pending when the template lacks an administrator', async () => {
+    const d = desk();
+    const invite = await d.inviteOwner(HOUSE, true, 'reed', 'Reed');
+    const claim = await d.requestCommunity(ME, 'fern', 'claim');
+    if (!invite.ok || !claim.ok) throw new Error('setup');
+    const before = await d.directory(HOUSE, true);
+    const accept = () => d.acceptInvitation(ME, invite.token);
+    const decide = () => d.decideCommunityRequest(HOUSE, claim.request.id, true, true, 'Fern');
+    const appoint = () => d.appointStandIn(HOUSE, true, 'moss', ME, 'Moss');
+    const refusal = { ok: false, problems: [NO_ADMIN_ROLE] };
+    const template = domain.rolesFromTemplate;
+    const missing = vi
+      .spyOn(domain, 'rolesFromTemplate')
+      .mockImplementation((...args) =>
+        template(...args).filter((role) => !role.permissions.includes('administrator')),
+      );
+    try {
+      expect(await accept()).toStrictEqual(refusal);
+      expect(await decide()).toStrictEqual(refusal);
+      expect(await appoint()).toStrictEqual(refusal);
+      expect(await d.directory(HOUSE, true)).toStrictEqual(before);
+    } finally {
+      missing.mockRestore();
+    }
+    expect((await accept()).ok).toBe(true);
+    expect((await decide()).ok).toBe(true);
+    expect((await appoint()).ok).toBe(true);
+  });
+
+  it('removes the second identity’s effective grant and keeps its history', async () => {
+    const d = desk();
+    const id = await communityAccountId('merge');
+    expect((await d.appointStandIn(HOUSE, true, 'merge', ME, 'Merge')).ok).toBe(true);
+    const access = () => d.access(OTHER_HOUSE, id, false);
+    expect((await access()).ok).toBe(false);
+    expect((await d.ensureCommunityTeam(OTHER_HOUSE, true, 'merge', 'Merge')).ok).toBe(true);
+    const granted = await access();
+    if (!granted.ok) throw new Error(granted.problems.join());
+    expect(granted.permissions).toContain('administrator');
+    expect(granted.permissions).not.toContain('manage-owners');
+    expect((await d.removeMember(ME, id, OTHER_HOUSE, false)).ok).toBe(true);
+    expect((await access()).ok).toBe(false);
+    const history = lines(await d.log(ME, id, false)).filter(
+      (line) => line.subject === OTHER_HOUSE,
     );
+    expect(history.map(({ act, actor, asHouse }) => [act, actor, asHouse])).toEqual([
+      ['member-removed', ME, false],
+      ['role-given', OTHER_HOUSE, true],
+      ['member-added', OTHER_HOUSE, true],
+    ]);
   });
 
   it('is shared by every wallet’s copy: the house lists it from any, a stranger does not enter it', async () => {
@@ -256,6 +398,39 @@ describe('opening every community at once', () => {
       const members = await d.members(HOUSE, await communityAccountId(id), true);
       expect('members' in members && members.members.map((m) => m.wallet)).toEqual([HOUSE]);
     }
+  });
+
+  it('preserves the first creation detail when the next community refuses a batch twice', async () => {
+    const d = desk();
+    const first = { id: 'moss-4', name: 'Tin Harbor' };
+    const second = { id: 'fern-8', name: 'Cedar Dawn' };
+    const a = await communityAccountId(first.id);
+    const b = await communityAccountId(second.id);
+    const owner = await d.appointStandIn(HOUSE, true, second.id, ME, second.name);
+    expect(owner.ok).toBe(true);
+    const view = await d.roles(ME, b, false);
+    if (!view.ok) throw new Error('roles');
+    const admin = view.roles.find((role) => role.permissions.includes('administrator'));
+    if (!admin) throw new Error('administrator');
+    expect((await d.deleteRole(ME, b, admin.id, false)).ok).toBe(true);
+    const before = lines(await d.log(ME, b, false));
+    const open = () => d.openAllCommunities(OTHER_HOUSE, true, [first, second]);
+    const refusal = { ok: false, problems: [NO_ADMIN_ROLE] };
+    expect(await open()).toStrictEqual(refusal);
+    const after = lines(await d.log(OTHER_HOUSE, a, false));
+    expect(await open()).toStrictEqual(refusal);
+    expect(lines(await d.log(OTHER_HOUSE, a, false))).toStrictEqual(after);
+    expect(lines(await d.log(ME, b, false))).toStrictEqual(before);
+    expect(after.map((line) => line.act)).toEqual([
+      'role-given',
+      'member-added',
+      'organization-created',
+    ]);
+    expect(after.at(-1)?.detail).toStrictEqual({
+      name: first.name,
+      template: 'team',
+      community: first.id,
+    });
   });
 
   it('is repeatable: the second time opens nothing new', async () => {

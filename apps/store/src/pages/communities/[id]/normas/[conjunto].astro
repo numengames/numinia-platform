@@ -1,0 +1,22 @@
+---
+/** One set of a community's rules, read whole. Same reading and same doors as its list (../normas.astro). */
+import { closedRoom } from '../../../../components/communities/room-load';
+import CommunityTermsReading from '../../../../components/communities/CommunityTermsReading.astro';
+import { loadTermsPage } from '../../../../components/communities/terms-load';
+import { OWN_SET } from '../../../../components/communities/terms-sets';
+
+export const prerender = false;
+
+if (Astro.params.conjunto !== OWN_SET) return new Response(null, { status: 404 });
+const closed = await closedRoom(Astro.params.id, Astro.request);
+if (closed !== undefined) return closed;
+
+const loaded = await loadTermsPage(Astro.params.id, Astro.request);
+if (loaded.status === 404) {
+  return new Response(null, { status: 404 });
+}
+Astro.response.status = loaded.status;
+Astro.response.headers.set('cache-control', loaded.cache);
+---
+
+<CommunityTermsReading locale="en" community={loaded.community} doc={loaded.doc} />

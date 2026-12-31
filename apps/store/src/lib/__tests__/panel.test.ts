@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { DeskRole, DeskRoles } from '../accounts';
+import { PANEL_UI } from '../../i18n/panel';
 import { PANEL_PATH, localeHref } from '../app-nav';
 import {
   ORG_PARAM,
@@ -19,6 +20,8 @@ import {
   orgFromSearch,
   ownCommunitiesHref,
   pieceHref,
+  railHref,
+  runsCommunity,
   searchWithOrg,
   standingIn,
   type Piece,
@@ -27,7 +30,7 @@ import {
 const piece = (id: string): Piece => [...PIECES, ...ROOMS].find((entry) => entry.id === id)!;
 
 describe('the pieces of the panel', () => {
-  it('are eleven, in the order of the prototype: the working ones are drawn among the rest', () => {
+  it('are twelve, in the order of the prototype: the working ones are drawn among the rest', () => {
     expect(PIECES.map((entry) => entry.id)).toEqual([
       'summary',
       'venues',
@@ -39,11 +42,12 @@ describe('the pieces of the panel', () => {
       'memory',
       'bazaar',
       'balance',
+      'lab',
       'settings',
     ]);
   });
 
-  it('nine are built, and each has its own address under /panel/ (Spanish slugs, like Saldo)', () => {
+  it('ten are built, and each has its own address under /panel/ (Spanish slugs, like Saldo)', () => {
     const built = PIECES.filter((entry) => entry.kind === 'built');
     expect(built.map((entry) => [entry.id, entry.path])).toEqual([
       ['summary', '/panel/'],
@@ -54,6 +58,7 @@ describe('the pieces of the panel', () => {
       ['gente', '/panel/gente/'],
       ['agents', '/panel/agentes/'],
       ['balance', '/panel/saldo/'],
+      ['lab', '/panel/lab/'],
       ['settings', '/panel/ajustes/'],
     ]);
     expect(PANEL_PATH).toBe('/panel/');
@@ -71,12 +76,11 @@ describe('the pieces of the panel', () => {
     for (const entry of soon) expect(entry.path).toBeNull();
   });
 
-  it("the Oracle's four rooms are the LAP's own rooms, not copies", () => {
+  it("the Oracle's three rooms are the LAP's own rooms, not copies", () => {
     expect(ROOMS.map((entry) => [entry.id, entry.kind, entry.path])).toEqual([
       ['census', 'room', '/lap/admin/census/'],
-      ['worlds', 'room', '/lap/admin/worlds/'],
+      ['worlds', 'room', '/mundos/?flota=1'],
       ['prices', 'room', '/lap/admin/prices/'],
-      ['assets', 'room', '/lap/admin/assets/'],
     ]);
   });
 
@@ -96,6 +100,7 @@ describe('the pieces of the panel', () => {
         'gear',
         'users',
         'planet',
+        'flask',
       ]),
     );
   });
@@ -124,7 +129,7 @@ describe('where a piece leads', () => {
 
   it('leads to the LAP room as it is: a room belongs to the city, not to one organization', () => {
     expect(pieceHref('es', piece('census'), 'acc_t_1')).toBe('/es/lap/admin/census/');
-    expect(pieceHref('en', piece('worlds'), null)).toBe('/lap/admin/worlds/');
+    expect(pieceHref('en', piece('worlds'), null)).toBe('/mundos/?flota=1');
   });
 
   it('leads nowhere when the piece is not built: never a link that fails', () => {
@@ -140,6 +145,20 @@ describe('where a piece leads', () => {
         localeHref(locale, '/lap/admin/census/'),
       );
     }
+  });
+});
+
+describe('the rail before the organization is known', () => {
+  it('sends a folded page’s line to the list its door opens, never through the door', () => {
+    expect(railHref('es', piece('summary'), null)).toBe('/es/communities/?tuyas=1');
+    expect(railHref('en', piece('gente'), null)).toBe('/communities/?tuyas=1');
+    expect(railHref('ja', piece('agents'), null)).toBe('/ja/communities/?tuyas=1');
+    expect(railHref('ko', piece('gatherings'), null)).toBe('/ko/calendar/?tuyas=1');
+  });
+  it('is the piece’s own address for every other line, and for all once it is known', () => {
+    expect(railHref('es', piece('settings'), null)).toBe('/es/panel/ajustes/');
+    expect(railHref('es', piece('summary'), 'acc_t_1')).toBe('/es/panel/?org=acc_t_1');
+    expect(railHref('es', piece('memory'), null)).toBeNull();
   });
 });
 
@@ -200,17 +219,17 @@ describe('which organization the panel shows', () => {
   });
 
   it('sends whoever asked for a community that is not theirs to their own list, under their locale', () => {
-    expect(ownCommunitiesHref('en')).toBe('/belong/');
-    expect(ownCommunitiesHref('es')).toBe('/es/belong/');
-    expect(ownCommunitiesHref('pt-br')).toBe('/pt-br/belong/');
-    expect(ownCommunitiesHref('ja')).toBe(localeHref('ja', '/belong/'));
+    expect(ownCommunitiesHref('en')).toBe('/communities/?tuyas=1');
+    expect(ownCommunitiesHref('es')).toBe('/es/communities/?tuyas=1');
+    expect(ownCommunitiesHref('pt-br')).toBe('/pt-br/communities/?tuyas=1');
+    expect(ownCommunitiesHref('ja')).toBe(localeHref('ja', '/communities/?tuyas=1'));
   });
 });
 
 describe('the avatar letters of an organization', () => {
   it('are the first letters of its first two words, in capitals', () => {
-    expect(initialsOf('Numen Games')).toBe('NG');
-    expect(initialsOf('Active Inference Institute')).toBe('AI');
+    expect(initialsOf('Example Community')).toBe('EC');
+    expect(initialsOf('Example Institute')).toBe('EI');
     expect(initialsOf('  la   tarugo ')).toBe('LT');
   });
 
@@ -300,7 +319,7 @@ describe('what the person is in an organization', () => {
   });
 });
 
-describe('the management’s seven lines', () => {
+describe('the management’s eight lines', () => {
   it('lists the people once and keeps the roles under the settings', () => {
     expect(RAIL.map((entry) => entry.id)).toEqual([
       'summary',
@@ -309,10 +328,26 @@ describe('the management’s seven lines', () => {
       'venues',
       'agents',
       'balance',
+      'lab',
       'settings',
     ]);
     expect(railOf('members')).toBe('gente');
     expect(railOf('roles')).toBe('settings');
     expect(railOf('balance')).toBe('balance');
+  });
+});
+
+describe('who runs a community', () => {
+  it('is an administrator or the owner, never a member', () => {
+    expect(runsCommunity('admin')).toBe(true);
+    expect(runsCommunity('owner')).toBe(true);
+    expect(runsCommunity('member')).toBe(false);
+    expect(runsCommunity('')).toBe(false);
+  });
+});
+
+describe('the people screen keeps one name', () => {
+  it('titles /panel/gente/ as the Portuguese «Members» line, not in Spanish', () => {
+    expect(PANEL_UI['pt-br'].names.gente).toBe(PANEL_UI['pt-br'].names.members);
   });
 });

@@ -174,7 +174,7 @@ test.describe('the «Tú» place menu', () => {
     await expect(lines.nth(0)).toHaveText('Resumen');
     await expect(lines.nth(0)).toHaveAttribute('href', '/es/lap/');
     await expect(lines.nth(1)).toHaveText('Tus comunidades');
-    await expect(lines.nth(1)).toHaveAttribute('href', '/es/belong/');
+    await expect(lines.nth(1)).toHaveAttribute('href', '/es/communities/?tuyas=1');
     await expect(lines.nth(2)).toHaveText('Tu agenda');
     await expect(lines.nth(2)).toHaveAttribute('href', '/es/agenda/');
     await expect(lines.nth(3)).toHaveText('Tus mundos');

@@ -44,7 +44,7 @@ const compraLinea = [
   .filter(Boolean)
   .join(' · ');
 const garantiaLinea = largo(txt(propia, 'garantia'));
-const papeles = (house.papeles ?? []).filter((p) => p.objeto === pieza.id);
+const papeles = house.papeles?.filter((p) => p.objeto === pieza.id);
 const escribible = writableHome(community.id);
 
 const specs: readonly [string, string][] = Array.isArray(r['specs']) ? (r['specs'] as [string, string][]) : [];
@@ -98,7 +98,7 @@ const chips: DetalleChip[] = [
 
 const enSoftware = (row: HouseRow) => {
   const e = elementoDeFila(elementos, row);
-  return e ? `${base}/software/${e.id}/` : `${base}/software/`;
+  return e ? `${base}/software/${e.id}/` : `${base}/bazar/?filter=software`;
 };
 const grupos: DetalleGrupo[] = [
   {
@@ -130,7 +130,7 @@ const grupos: DetalleGrupo[] = [
     lines: rel.decisiones.map((row) => ({
       name: `${txt(row, 'id')} · ${txt(row, 't')}`,
       fact: txt(row, 'dec'),
-      href: `${base}/archivo/decisiones/${txt(row, 'id')}/`,
+      href: `${base}/archivo/decision/${txt(row, 'id')}/`,
       chip: { label: txt(row, 'estado'), tono: tonoEstado(txt(row, 'estado')) },
     })),
   },
@@ -140,7 +140,7 @@ const grupos: DetalleGrupo[] = [
     icon: 'key',
     lines: rel.llaves.map((row) => {
       const l = llaveDeFila(llaves, row);
-      return { name: txt(row, 's'), fact: txt(row, 'trabajo'), href: l ? `${base}/llaves/${l.id}/` : `${base}/llaves/` };
+      return { name: txt(row, 's'), fact: txt(row, 'trabajo'), href: l ? `${base}/llaves/${l.id}/` : `${base}/bazar/?filter=key` };
     }),
   },
   {
@@ -150,7 +150,7 @@ const grupos: DetalleGrupo[] = [
     lines: rel.compras.map((row) => ({
       name: txt(row, 'concepto'),
       fact: typeof row['coste'] === 'number' ? euros.format(row['coste']) : 'sin precio',
-      href: `${base}/inventario/`,
+      href: `${base}/bazar/?filter=object`,
       chip: { label: txt(row, 'prioridad'), tono: tonoPrioridad(txt(row, 'prioridad')) },
     })),
   },
@@ -159,7 +159,7 @@ const grupos: DetalleGrupo[] = [
 
 <CasaDetalle
   community={community}
-  room={{ name: 'Inventario', href: `${base}/inventario/` }}
+  room={{ name: 'Inventario', href: `${base}/bazar/?filter=object` }}
   kind={kind}
   id={pieza.id}
   title={pieza.name}

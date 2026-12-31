@@ -105,6 +105,14 @@ export const HOUSE_ACCOUNTS: Readonly<Record<string, string>> = Object.fromEntri
   ),
 );
 
+/** The same, of the given communities only: a page anyone reads names no home that is not public. */
+export function houseAccountsOf(
+  communities: readonly { readonly id: string }[],
+): Readonly<Record<string, string>> {
+  const shown = new Set(communities.map(({ id }) => id));
+  return Object.fromEntries(Object.entries(HOUSE_ACCOUNTS).filter(([, id]) => shown.has(id)));
+}
+
 /** Who opened a home and its till account: the one a door without sign-in lets in. */
 export function houseOwner(
   id: string,

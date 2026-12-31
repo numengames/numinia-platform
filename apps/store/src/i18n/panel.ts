@@ -55,6 +55,15 @@ export interface PanelMessages {
   readonly leads: Readonly<Record<BuiltPiece, string>>;
   /** What a piece still to be built will do, on its card. */
   readonly notes: Readonly<Record<SoonPiece, string>>;
+  /** The laboratory face: an honest «not open yet» state, no action until a copy exists. */
+  readonly labRoom: {
+    readonly state: string;
+    readonly title: string;
+    readonly text: string;
+    readonly note: string;
+    /** Said to a member who does not run the community: the page is not theirs. */
+    readonly denied: string;
+  };
   /** The Oracle's rooms, as the LAP calls them. */
   readonly rooms: Readonly<Record<RoomPiece, { readonly name: string; readonly note: string }>>;
   /** «Tu lugar aquí»: what the person is in the organization and the roles held in it. */
@@ -121,6 +130,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       failed: 'No se ha podido encender. Inténtalo otra vez.',
     },
     names: {
+      lab: 'Laboratorio',
       summary: shared('es').summary,
       venues: 'Mundos',
       gatherings: 'Encuentros',
@@ -134,6 +144,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       settings: 'Ajustes',
     },
     leads: {
+      lab: 'Una copia de pruebas de tu comunidad, aparte de la real.',
       gatherings:
         'Los encuentros de la comunidad: los próximos y los ya celebrados, cada uno con su página.',
       agents:
@@ -152,6 +163,14 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
     notes: {
       memory: 'El archivo de la comunidad: sus ficheros, en su repositorio.',
       bazaar: 'Los objetos que la comunidad sube al Bazar.',
+    },
+    labRoom: {
+      state: 'Por abrir',
+      title: 'Copia de pruebas de tu comunidad',
+      text: 'Aquí probarás cambios sobre una copia, sin tocar a tu gente, tu saldo ni tus mundos. Todavía no hay ninguna copia preparada.',
+      note: 'Cuando exista, aparecerá en esta página con su acceso. Mientras tanto no hay nada que abrir.',
+      denied:
+        'Solo quienes llevan la comunidad pueden usar su laboratorio. Pídeselo a una administradora o a un administrador.',
     },
     rooms: shared('es').rooms,
     standing: {
@@ -199,6 +218,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       failed: 'It could not be turned on. Try again.',
     },
     names: {
+      lab: 'Laboratory',
       summary: shared('en').summary,
       venues: 'Homes',
       gatherings: 'Gatherings',
@@ -212,6 +232,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       settings: 'Settings',
     },
     leads: {
+      lab: 'A test copy of your community, apart from the real one.',
       gatherings:
         'The community’s gatherings: the coming ones and those already held, each with its page.',
       agents:
@@ -232,6 +253,13 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
     notes: {
       memory: "The organization's archive: its files, in its own repository.",
       bazaar: 'The items the organization puts in the Bazaar.',
+    },
+    labRoom: {
+      state: 'Not open yet',
+      title: 'Your community’s test copy',
+      text: 'Here you will try changes on a copy, without touching your people, your balance or your worlds. No copy is ready yet.',
+      note: 'Once it exists, it will appear on this page with its entrance. Until then there is nothing to open.',
+      denied: 'Only those who run the community can use its laboratory. Ask an administrator.',
     },
     rooms: shared('en').rooms,
     standing: {
@@ -279,6 +307,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       failed: 'オンにできませんでした。もう一度お試しください。',
     },
     names: {
+      lab: 'ラボ',
       summary: shared('ja').summary,
       venues: '拠点',
       gatherings: '集まり',
@@ -292,6 +321,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       settings: '設定',
     },
     leads: {
+      lab: '本物とは別の、コミュニティのテスト用コピー。',
       gatherings: 'コミュニティの集まり：これからのものと開催済みのもの、それぞれのページへ。',
       agents: 'コミュニティの人たちが連れてきたAI：どのAIがいて、オンになっているか。',
       summary: 'この組織のパネルにあるものを、ひと目で。',
@@ -308,6 +338,13 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
     notes: {
       memory: '組織のアーカイブ：そのファイルを、組織自身のリポジトリで。',
       bazaar: '組織がバザールに出すアイテム。',
+    },
+    labRoom: {
+      state: '準備中',
+      title: 'コミュニティのテスト用コピー',
+      text: 'ここではコピーの上で変更を試せます。メンバー、残高、ワールドには影響しません。まだコピーは用意されていません。',
+      note: '用意できたら、入口とともにこのページに表示されます。それまで開くものはありません。',
+      denied: 'コミュニティのラボは、運営する人だけが使えます。管理者に頼んでください。',
     },
     rooms: shared('ja').rooms,
     standing: {
@@ -355,6 +392,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       failed: '켜지 못했습니다. 다시 시도해 주세요.',
     },
     names: {
+      lab: '실험실',
       summary: shared('ko').summary,
       venues: '거점',
       gatherings: '모임',
@@ -368,6 +406,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       settings: '설정',
     },
     leads: {
+      lab: '실제와 분리된 커뮤니티의 테스트용 사본.',
       gatherings: '커뮤니티의 모임: 다가오는 모임과 이미 열린 모임, 각각의 페이지로.',
       agents: '커뮤니티 사람들이 데려온 AI: 어떤 AI가 있고 켜져 있는지.',
       summary: '이 조직의 패널에 있는 것을 한눈에.',
@@ -384,6 +423,14 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
     notes: {
       memory: '조직의 아카이브: 조직 자신의 저장소에 있는 파일들.',
       bazaar: '조직이 바자르에 올리는 아이템.',
+    },
+    labRoom: {
+      state: '준비 중',
+      title: '커뮤니티의 테스트용 사본',
+      text: '여기서는 사본 위에서 변경을 시험해 볼 수 있으며, 사람들, 잔액, 월드에는 영향을 주지 않습니다. 아직 준비된 사본이 없습니다.',
+      note: '사본이 생기면 입구와 함께 이 페이지에 나타납니다. 그 전에는 열 것이 없습니다.',
+      denied:
+        '커뮤니티의 실험실은 커뮤니티를 운영하는 사람만 쓸 수 있습니다. 관리자에게 요청하세요.',
     },
     rooms: shared('ko').rooms,
     standing: {
@@ -431,6 +478,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       failed: 'Não foi possível ligar. Tente de novo.',
     },
     names: {
+      lab: 'Laboratório',
       summary: shared('pt-br').summary,
       venues: 'Sedes',
       gatherings: 'Encontros',
@@ -444,6 +492,7 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
       settings: 'Configurações',
     },
     leads: {
+      lab: 'Uma cópia de testes da sua comunidade, separada da real.',
       gatherings:
         'Os encontros da comunidade: os próximos e os já realizados, cada um com a sua página.',
       agents:
@@ -463,6 +512,13 @@ export const PANEL_UI: Readonly<Record<SupportedLocale, PanelMessages>> = {
     notes: {
       memory: 'O arquivo da organização: seus arquivos, no seu repositório.',
       bazaar: 'Os objetos que a organização publica no Bazar.',
+    },
+    labRoom: {
+      state: 'Por abrir',
+      title: 'Cópia de testes da sua comunidade',
+      text: 'Aqui você testará mudanças numa cópia, sem tocar nas suas pessoas, no seu saldo nem nos seus mundos. Ainda não há nenhuma cópia pronta.',
+      note: 'Quando existir, ela aparecerá nesta página com a sua entrada. Até lá, não há nada para abrir.',
+      denied: 'Só quem dirige a comunidade pode usar o seu laboratório. Peça a um administrador.',
     },
     rooms: shared('pt-br').rooms,
     standing: {

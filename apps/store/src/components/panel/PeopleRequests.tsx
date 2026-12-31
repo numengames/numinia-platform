@@ -21,7 +21,7 @@ import {
   withWho,
   type OpenSheet,
 } from '../../lib/community-requests-client';
-import { LunaEspera } from '../chrome/LunaEspera';
+import { Esqueleto } from '../chrome/Esqueleto';
 import { PeopleGlyph } from './PeopleGlyph';
 
 type Sheet = { readonly at: 'loading' } | OpenSheet;
@@ -169,11 +169,7 @@ export function PeopleRequests({
           </p>
         )}
       </div>
-      {sheet.at === 'loading' && (
-        <div className="saldo-estado" role="status">
-          <LunaEspera /> {words.loading}
-        </div>
-      )}
+      {sheet.at === 'loading' && <Esqueleto forma="filas" label={words.loading} />}
       {sheet.at === 'failed' && (
         <p className="saldo-nota" role="alert">
           {words.failed}{' '}

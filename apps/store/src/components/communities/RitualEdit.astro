@@ -1,0 +1,124 @@
+---
+/**
+ * The edit block of an encounter published from the site: title and time (PATCH /api/ritual).
+ * Drawn only for those offered «cancel»; the till checks them again. A timed one is typed in the
+ * visitor's zone and stored in UTC. What cannot be saved yet is drawn off.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { COMMUNITY_FACE_UI } from '../../i18n/community-face';
+import { CREAR_ENCUENTRO_UI } from '../../i18n/crear-encuentro';
+import { ENCOUNTER_PAGE_UI } from '../../i18n/ficha-encuentro';
+import type { DeskRitualEdit } from '../../lib/accounts';
+import { TITLE_MAX } from '../../lib/crear-encuentro';
+import Proximamente from '../piezas/Proximamente.astro';
+
+type Props = DeskRitualEdit & { locale: SupportedLocale };
+const { locale, ritualId, communityId, title, start, end } = Astro.props;
+const ui = CREAR_ENCUENTRO_UI[locale];
+const actions = COMMUNITY_FACE_UI[locale];
+const t = ENCOUNTER_PAGE_UI[locale];
+const timed = start.includes('T');
+// A timed one published with no end is stored ending as it starts: the field stays empty.
+const shownEnd = timed && end === start ? '' : end;
+const kind = timed ? 'datetime-local' : 'date';
+---
+
+<div class="editor" data-ritual-editor>
+  <Proximamente locale={locale} metric="ritual-edit-tell">{t.tellIt}</Proximamente>
+  <form data-community={communityId} data-ritual={ritualId}>
+    <label for="edit-title">{ui.titleField}</label>
+    <input id="edit-title" name="title" type="text" value={title} maxlength={TITLE_MAX} required
+      data-metric="ritual-edit-title" />
+    <label for="edit-start">{ui.day}{timed && ` · ${ui.time}`}</label>
+    <input id="edit-start" name="start" type={kind} step="any" required data-iso={start}
+      data-metric="ritual-edit-start" />
+    <label for="edit-end">{ui.endDay}{timed && ` · ${ui.endTime}`}</label>
+    <input id="edit-end" name="end" type={kind} step="any" required={shownEnd !== ''} data-iso={shownEnd}
+      data-metric="ritual-edit-end" />
+    {timed && <span class="small texto-2" data-edit-zone></span>}
+    <p role="alert" hidden>{actions.failed}</p>
+    <div class="actions">
+      <button type="button" class="btn btn-fantasma" data-edit-close data-metric="ritual-edit-close">
+        {t.discard}
+      </button>
+      <button type="submit" class="btn btn-primario" data-metric="ritual-edit-save">
+        {actions.save}
+      </button>
+    </div>
+  </form>
+  <p class="small texto-2">{t.otherFields}</p>
+  <div class="pendientes">
+    {t.fields.map((field) => (
+      <Proximamente locale={locale} metric="ritual-edit-soon">{field}</Proximamente>
+    ))}
+  </div>
+  <button type="button" class="btn btn-fantasma cancelar" data-ritual-cancel data-confirm-open="ritual-cancel"
+    data-metric="ritual-cancel">
+    {ui.cancel}
+  </button>
+</div>
+
+<script>
+  import { counterBeside } from '../counter-dom';
+  import { editTime, storedTime } from '../../lib/ritual-edit-time';
+
+  const editor = document.querySelector<HTMLElement>('[data-ritual-editor]');
+  if (editor) {
+    const form = editor.querySelector('form')!;
+    const title = form.querySelector<HTMLInputElement>('[name="title"]')!;
+    const start = form.querySelector<HTMLInputElement>('[name="start"]')!;
+    const end = form.querySelector<HTMLInputElement>('[name="end"]')!;
+    const save = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
+    const problem = form.querySelector<HTMLElement>('[role="alert"]')!;
+    const zone = form.querySelector<HTMLElement>('[data-edit-zone]');
+    if (zone) zone.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const count = counterBeside(title, title.maxLength, form.querySelector('label')!);
+    for (const field of [start, end]) field.defaultValue = editTime(field.dataset['iso']!);
+    form.querySelector('[data-edit-close]')!.addEventListener('click', () => {
+      form.reset();
+      count();
+      problem.hidden = true;
+      const pencil = document.querySelector<HTMLButtonElement>('[data-record-edit]');
+      pencil?.click();
+      pencil?.focus();
+    });
+    form.addEventListener('input', () => { problem.hidden = true; });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (save.disabled) return;
+      const first = storedTime(start.value, start.dataset['iso']!);
+      const last = end.value === '' && !end.required ? first : storedTime(end.value, end.dataset['iso']!);
+      if (!first || !last || first > last || !title.value.trim()) {
+        problem.hidden = false;
+        return;
+      }
+      save.disabled = true;
+      const result = await fetch('/api/ritual', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          ritualId: form.dataset['ritual'],
+          communityId: form.dataset['community'],
+          title: title.value,
+          start: first,
+          end: last,
+        }),
+      }).catch(() => null);
+      if (result?.ok) {
+        location.reload();
+        return;
+      }
+      problem.hidden = false;
+      save.disabled = false;
+    });
+  }
+</script>
+
+<style>
+  .editor { display: grid; gap: var(--s4); justify-items: start; max-width: 34rem; margin-inline: auto; width: 100%; }
+  form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); width: 100%; }
+  input { min-width: 0; min-height: 44px; padding: var(--s2); font: inherit; }
+  .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+  .pendientes { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .cancelar { min-height: 44px; }
+</style>

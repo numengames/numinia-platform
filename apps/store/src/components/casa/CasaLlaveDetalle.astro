@@ -72,7 +72,7 @@ const grupos: DetalleGrupo[] = [
     lines: rel.decisiones.map((row) => ({
       name: `${txt(row, 'id')} · ${txt(row, 't')}`,
       fact: txt(row, 'dec'),
-      href: `${base}/archivo/decisiones/${txt(row, 'id')}/`,
+      href: `${base}/archivo/decision/${txt(row, 'id')}/`,
       chip: { label: txt(row, 'estado'), tono: tonoEstado(txt(row, 'estado')) },
     })),
   },
@@ -81,7 +81,7 @@ const grupos: DetalleGrupo[] = [
 
 <CasaDetalle
   community={community}
-  room={{ name: 'Llaves', href: `${base}/llaves/` }}
+  room={{ name: 'Llaves', href: `${base}/bazar/?filter=key` }}
   kind="Llave"
   id={llave.id}
   title={llave.name}

@@ -1,0 +1,6 @@
+- NEW — A community's rooms are read live: members, encounters, worlds, bazaar and rules show what is published now.
+- NEW — Your agenda can show the public encounters of the communities you choose, next to your own.
+- NEW — A calendar can open an .ics file only on your screen; the file is never uploaded.
+- NEW — Whoever runs an encounter can change its title and its times from its page.
+- UPD — A community's calendar and its .ics feed include its own anniversaries.
+- UPD — A community's menu hides the sections it turned off, for visitors too.

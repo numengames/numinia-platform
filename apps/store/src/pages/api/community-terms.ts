@@ -3,21 +3,27 @@
  * answers the version in force and the history of a public community's terms,
  * as JSON, with no session and no author. See lib/public-terms.ts for the
  * shape — the page of the community, world-copying (w4) and the AIs read it.
+ * Public means public now, those born on the site included; a 404 is not kept.
  */
 
 import type { APIRoute } from 'astro';
-import { COMMUNITIES } from '../../components/communities/register';
-import { accountsFrom } from '../../lib/accounts-source';
+import { communityDesk, publicCommunities } from '../../components/communities/catalogue';
+import { readCommunityId } from '../../lib/community-teams';
 import { answerPublicTerms } from '../../lib/public-terms';
-import { runtimeBinding } from '../../lib/runtime-env';
 
 export const prerender = false;
 
-const PUBLIC = new Set(COMMUNITIES.map((community) => community.id));
-
-export const GET: APIRoute = ({ url }) =>
-  answerPublicTerms(
-    accountsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE }),
-    url,
-    (id) => PUBLIC.has(id),
-  );
+export const GET: APIRoute = async ({ url }) => {
+  const desk = communityDesk();
+  // Not an id: a 400 that needs no list of communities.
+  if (readCommunityId(url.searchParams.get('comunidad')) === undefined) {
+    return answerPublicTerms(desk, url, () => false);
+  }
+  const read = await publicCommunities(desk);
+  if (!read.ok) return read.response;
+  const known = new Set(read.communities.map(({ id }) => id));
+  const response = await answerPublicTerms(desk, url, (id) => known.has(id));
+  // A community can be published, withdrawn or closed at any time.
+  if (response.status === 404) response.headers.set('cache-control', 'no-store');
+  return response;
+};

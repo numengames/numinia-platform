@@ -207,3 +207,96 @@ describe('where the door’s close button leads', () => {
     expect(closeTarget('/es/lap/sessions-log/', HOME)).toBe('/es/lap/sessions-log/');
   });
 });
+
+describe('open redirect attempts on the way back', () => {
+  it.each([
+    '/a/..//away.invalid/',
+    '/.//away.invalid/',
+    '/a/%2e%2e//away.invalid/',
+    '/a/%2E%2E//away.invalid/',
+    '/..//away.invalid',
+    '/\\away.invalid/',
+    '/a\\..\\away.invalid/',
+    '/%2F%2Faway.invalid/',
+    '/%2faway.invalid/',
+    '/%5Caway.invalid/',
+    '/a/..%2f..%2f/away.invalid/',
+    '/\t/away.invalid/',
+    '/\n/away.invalid/',
+    '/\r/away.invalid/',
+    '/a/.\t.//away.invalid/',
+    '/es/\u0000',
+    '/es/\u001f',
+    '/es/\u007f',
+    '/es/\u0085',
+    ' //away.invalid/',
+    '%2F%2Faway.invalid/',
+  ])('refuses %j', (value) => {
+    expect(safeReturnPath(value)).toBeNull();
+    expect(doorParams(`?vuelta=${encodeURIComponent(value)}`).returnTo).toBeNull();
+  });
+
+  it('keeps encoded slashes that are only data, in the query or the anchor', () => {
+    expect(safeReturnPath('/es/search/?q=a%2Fb%5C#c%2F')).toBe('/es/search/?q=a%2Fb%5C#c%2F');
+  });
+});
+
+describe('where a sign-in from an encounter goes back to', () => {
+  const PROFILE = '/es/lap/';
+  const LISTED = ['/es/rituals/demo/', '/numen-games/lab/'];
+  const landing = (path: string): string =>
+    landingAfterSignIn(doorParams(`?vuelta=${encodeURIComponent(path)}`).returnTo, PROFILE, LISTED);
+
+  it('returns to a listed encounter or lab, and to a live encounter in any locale', () => {
+    const live = SUPPORTED_LOCALES.map(
+      (locale) => `${locale === 'en' ? '' : `/${locale}`}/rituals/rit_0123456789abcdef/`,
+    );
+    for (const path of [...LISTED, ...live]) expect(landing(path), path).toBe(path);
+  });
+
+  it('refuses lookalikes and anything off the list', () => {
+    for (const path of [
+      'https://away.invalid/es/rituals/demo/',
+      '//away.invalid/',
+      '/a/..//away.invalid/',
+      '/es/rituals/missing/',
+      '/es/rituals/demo/?next=//away.invalid',
+      '/es/rituals/demo/#other',
+      '/api/rituals/',
+      '/api/lab/',
+      '/numen-games/lab/other/',
+      '/rituals/rit_0123456789abcdef/extra/',
+      '/rituals/rit_0123/',
+      '/xx/rituals/rit_0123456789abcdef/',
+    ]) {
+      expect(landing(path), path).toBe(PROFILE);
+    }
+  });
+});
+
+describe('coming back from the door', () => {
+  const profile = '/es/lap/profile/';
+  it('returns to an invitation, and only to it, on this site', () => {
+    for (const path of ['/invitacion/?t=abc', '/es/invitacion/?t=abc'])
+      expect(landingAfterSignIn(path, profile)).toBe(path);
+    for (const path of ['/invitacion/', '/invitacion/otra/?t=a', '/es/rituals/?v=/invitacion/?t=a'])
+      expect(landingAfterSignIn(path, profile)).toBe(profile);
+  });
+  it('reads the route decoded: no spelling of the sign-in page gets past', () => {
+    const disguised = '/es/lap/%73ession/?salir=1';
+    expect(landingAfterSignIn(disguised, profile)).toBe(profile);
+    expect(closeTarget(disguised, '/es/')).toBe('/es/');
+  });
+  it('refuses destinations outside the site', () => {
+    for (const value of [
+      'https://evil.example/invitacion/?t=a',
+      '//evil.example/invitacion/?t=a',
+      '/%2F%2Fevil.example',
+      '/%5Cevil.example',
+      '/invitacion/%0d%0a?t=a',
+      '/%E0%A4%A',
+      'javascript:alert(1)',
+    ])
+      expect(safeReturnPath(value)).toBeNull();
+  });
+});

@@ -1,11 +1,10 @@
 /**
- * Step definitions for «La esfera y la casa» (features/house.feature, v3 cut
- * B): the built pages of /communities/ and of Numen Games in the five
- * locales. Kept in their own file so the shared acceptance.steps.mjs stays
- * as it is.
+ * Step definitions for «The house among the communities» (features/house.feature):
+ * the built pages of /communities/ and of Numen Games in the five locales. Kept
+ * in their own file so the shared acceptance.steps.mjs stays as it is.
  */
 import { strict as assert } from 'node:assert';
-import { readFile } from 'node:fs/promises';
+import { readFile, redirectOf } from './served-pages.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,48 +33,89 @@ function blockFrom(html, marker, end) {
   return html.slice(start, html.indexOf(end, start));
 }
 
+/** A built page of a locale, without the data and templates a script reads. */
+async function page(distDir, prefix, ...segments) {
+  const html = await readFile(path.join(distDir, prefix, ...segments, 'index.html'), 'utf8');
+  return html.replace(/<(script|template)\b[\s\S]*?<\/\1[^>]*>/gi, ' ');
+}
+
+/** Both footers (the menu's foot and the page's) sign with the door to the house. */
+function assertSignature(html, prefix, where) {
+  const links = html.match(/<a\b[^>]*data-metric="footer-numen-signature"[^>]*>/g) ?? [];
+  assert.equal(links.length, 2, `${where}: ${links.length} signatures`);
+  const href = `${prefix ? `/${prefix}` : ''}/communities/${HOUSE}/`;
+  for (const link of links)
+    assert.ok(link.includes(`href="${href}"`), `${where}: the signature does not lead to ${href}`);
+}
+
 Then(
-  'the communities index in every locale lists the other communities in its grid and leaves the house to the footer',
+  'the communities index in every locale lists every community, the house among them, and the footer leads to it',
   async function () {
     const others = otherCommunities();
+    assert.ok(others.length > 0, 'no other communities');
     for (const prefix of PREFIXES) {
       const where = prefix || 'en';
-      const html = await readFile(
-        path.join(this.distDir, prefix, 'communities', 'index.html'),
-        'utf8',
-      );
+      const html = await page(this.distDir, prefix, 'communities');
       const grid = blockFrom(html, 'id="communities"', 'id="none"');
-      assert.ok(!grid.includes(`/communities/${HOUSE}/`), `${where}: the house is in the grid`);
-      for (const id of others) {
-        assert.ok(grid.includes(`/communities/${id}/`), `${where}: ${id} is not in the grid`);
+      const base = prefix ? `/${prefix}` : '';
+      for (const id of [...others, HOUSE]) {
+        assert.ok(
+          grid.includes(`href="${base}/communities/${id}/"`),
+          `${where}: ${id} is not in the grid`,
+        );
       }
-      // The local line retired the sphere: the house is one click away in the footer's signature.
       assert.ok(!html.includes('data-house-sphere'), `${where}: the sphere is still drawn`);
-      const signature = /<a\b[^>]*data-metric="footer-numen-signature"[^>]*>/.exec(html);
-      assert.ok(
-        signature?.[0].includes(`/communities/${HOUSE}/`),
-        `${where}: the footer's signature does not lead to the house`,
-      );
+      assertSignature(html, prefix, where);
     }
   },
 );
 
 Then(
-  'the page of Numen Games in every locale is a community page of the founder that closes on the epitaph',
+  'the page of Numen Games in every locale is a community page like any other, with nothing to claim',
   async function () {
     for (const prefix of PREFIXES) {
       const where = prefix || 'en';
-      const html = await readFile(
-        path.join(this.distDir, prefix, 'communities', HOUSE, 'index.html'),
-        'utf8',
+      const base = prefix ? `/${prefix}` : '';
+      const html = await page(this.distDir, prefix, 'communities', HOUSE);
+      const main = blockFrom(html, '<main', '</main>');
+      assert.equal(
+        (main.match(/<h1\b[^>]*>\s*Numen Games\s*<\/h1>/g) ?? []).length,
+        1,
+        `${where}: not headed by its name`,
       );
-      assert.equal((html.match(/<h1[\s>]/g) ?? []).length, 1, `${where}: one h1`);
-      assert.ok(html.includes('class="chip ambar"'), `${where}: the founder is not marked`);
-      assert.ok(!html.includes('data-house-sphere'), `${where}: still a sphere page`);
-      assert.ok(html.includes('id="encuentros"'), `${where}: no gatherings`);
-      assert.ok(html.includes('data-people="numen-games"'), `${where}: no people`);
+      assert.ok(!main.includes('data-house-sphere'), `${where}: still a sphere page`);
+      assert.ok(!main.includes('data-claim-strip'), `${where}: the house asks to be claimed`);
+      assert.ok(!main.includes('data-claim-ask'), `${where}: the house offers a way to ask in`);
+      // Its rooms, one menu per community.
+      for (const room of ['miembros', 'encuentros', 'mundos', 'bazar', 'archivo', 'normas']) {
+        assert.ok(
+          html.includes(`href="${base}/communities/${HOUSE}/${room}/"`),
+          `${where}: no door to ${room}`,
+        );
+      }
+      // Its gatherings, its world and its archive, on the cover's list.
+      for (const kind of ['encounter', 'world', 'document']) {
+        assert.ok(
+          new RegExp(`data-filters="[^"]*\\b${kind}\\b`).test(main),
+          `${where}: no ${kind} on the cover`,
+        );
+      }
       assert.ok(html.includes('They dreamed and experimented life'), `${where}: no epitaph`);
-      assert.ok(html.includes('#i-khepri'), `${where}: no Khepri`);
+    }
+  },
+);
+
+Then(
+  'its worlds page lets a visitor enter and its old inventory address leads to the Bazar',
+  async function () {
+    for (const prefix of PREFIXES) {
+      const base = prefix ? `/${prefix}` : '';
+      const worlds = await page(this.distDir, prefix, 'communities', HOUSE, 'mundos');
+      assert.ok(/data-metric="worlds-card-enter"/.test(worlds), `${base}: no way into its world`);
+      const inventory = await redirectOf(
+        path.join(this.distDir, prefix, 'communities', HOUSE, 'inventario', 'index.html'),
+      );
+      assert.equal(inventory, `${base}/communities/${HOUSE}/bazar/`, `${base}: not the Bazar`);
     }
   },
 );

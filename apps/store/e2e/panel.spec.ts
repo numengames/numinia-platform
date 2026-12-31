@@ -180,6 +180,7 @@ const BUILT = [
   'venues',
   'agents',
   'balance',
+  'lab',
   'settings',
 ] as const;
 
@@ -401,7 +402,10 @@ test.describe('the organization in the address', () => {
     await expect(page.locator('[data-org-elsewhere]')).toContainText(
       'no está entre las que llevas',
     );
-    await expect(page.locator('[data-org-elsewhere] a')).toHaveAttribute('href', '/es/belong/');
+    await expect(page.locator('[data-org-elsewhere] a')).toHaveAttribute(
+      'href',
+      '/es/communities/?tuyas=1',
+    );
     await expect(panel(page)).toHaveAttribute('data-state', 'elsewhere');
     await expect(page.locator('[data-org-name]')).toHaveCount(0);
 
@@ -506,19 +510,19 @@ test.describe('Resumen', () => {
 });
 
 test.describe('the pieces of the rail', () => {
-  test('seven lines, in the menu’s order, each a link keeping the organization', async ({
+  test('eight lines, in the menu’s order, each a link keeping the organization', async ({
     page,
   }) => {
     await signedIn(page, 'nomad');
     await page.goto('/es/panel/');
     await ready(page);
-    await expect(rail(page).locator('.etiqueta').first()).toHaveText('Piezas · 7');
+    await expect(rail(page).locator('.etiqueta').first()).toHaveText('Piezas · 8');
     expect(
       await rail(page)
         .locator('[data-piece-list] > li')
         .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-piece'))),
     ).toEqual(BUILT);
-    await expect(rail(page).locator('[data-piece-list] a')).toHaveCount(7);
+    await expect(rail(page).locator('[data-piece-list] a')).toHaveCount(8);
     // The people are one line («Miembros»); the roles are a tab of the settings; the rooms are the city's.
     await expect(rail(page).locator('a[data-metric="panel-nav-gente"]')).toHaveText('Miembros');
     await expect(rail(page).locator('a[data-metric="panel-nav-gatherings"]')).toHaveText(

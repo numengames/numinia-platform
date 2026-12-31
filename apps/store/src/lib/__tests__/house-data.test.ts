@@ -72,6 +72,13 @@ describe('house-data', () => {
     expect(Object.values(mod.HOUSE_ACCOUNTS)).not.toContain('zz-test-d');
   });
 
+  it('names the till accounts of the given communities only', () => {
+    expect(mod.houseAccountsOf([{ id: 'zz-test-a' }, { id: 'zz-test-d' }])).toEqual({
+      'acc-a': 'zz-test-a',
+    });
+    expect(mod.houseAccountsOf([])).toEqual({});
+  });
+
   it('says who opened a home: the named owner, else the first member, else nobody', () => {
     expect(mod.houseOwner('zz-test-a')).toEqual({ wallet: '0xabc', account: 'acc-a' });
     expect(mod.houseOwner('zz-test-b')).toEqual({ wallet: '0xaaa', account: 'acc-b' });

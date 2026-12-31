@@ -23,6 +23,7 @@ import { z } from 'zod';
 import type { AccountDesk, Asker, DeskRequestKind } from './accounts';
 import type { Community } from './communities';
 import { readCommunityId } from './community-teams';
+import { homeStanding } from './home-standing';
 import { logEvent } from './telemetry';
 import { answer, ask, bodyOf, forbidden, lowercase, notBound, type Log } from './worlds-homes';
 
@@ -161,6 +162,9 @@ function communityParam(url: URL): string | null | undefined {
  * POST /api/community-request: the signed-in person claims a community or
  * asks to join it. 401 with no session; 404 for a community the register
  * lacks; 400 for a body out of shape; the till's refusals with their status.
+ * One in `preparing` answers as one the register lacks to anyone who is neither
+ * the house nor of it: asking must not tell that it exists. Whoever is of the
+ * community already (lib/home-standing.ts) has nothing to join: 409.
  */
 export async function answerRequestCommunity(
   desk: AccountDesk | null,
@@ -168,16 +172,23 @@ export async function answerRequestCommunity(
   register: readonly Community[],
   request: Request,
   log: Log = logEvent,
+  preparing: readonly Community[] = [],
 ): Promise<Response> {
   if (asker === null) return answer({ error: 'sign-in' }, 401);
   const body = await bodyOf(request);
   if (!body.ok) return body.response;
   const read = readRequestBody(body.json);
   if (read === null) return answer({ error: 'body: { community, kind, note? }' }, 400);
-  if (!register.some((community) => community.id === read.community)) {
+  const named = (list: readonly Community[]) => list.find(({ id }) => id === read.community);
+  const listed = named(register);
+  const community = listed ?? named(preparing);
+  if (community === undefined) return answer({ error: 'no-community' }, 404);
+  const { member } = await homeStanding(desk, asker.wallet, community);
+  if (listed === undefined && !asker.house && !member) {
     return answer({ error: 'no-community' }, 404);
   }
   if (desk === null) return notBound();
+  if (member && read.kind === 'join') return refused([REQUEST_PROBLEMS.member]);
   const asked = await ask(
     log,
     'requestCommunity',
@@ -190,12 +201,16 @@ export async function answerRequestCommunity(
   return answer({ ok: true, request: asked.value.request });
 }
 
-/** GET /api/community-request?comunidad=: the signed-in person's own requests, newest first. */
+/**
+ * GET /api/community-request?comunidad=: the signed-in person's own requests, newest first.
+ * Of one in `preparing` nobody but the house and its own people hear whether it has an owner.
+ */
 export async function answerMyRequests(
   desk: AccountDesk | null,
   asker: Asker | null,
   url: URL,
   log: Log = logEvent,
+  preparing: readonly Community[] = [],
 ): Promise<Response> {
   if (asker === null) return answer({ error: 'sign-in' }, 401);
   const community = communityParam(url);
@@ -210,7 +225,12 @@ export async function answerMyRequests(
   if (!asked.ok) return asked.response;
   if ('problems' in asked.value) return refused(asked.value.problems);
   const { requests, standing } = asked.value;
-  return answer({ ok: true, requests, ...(standing === undefined ? {} : { standing }) });
+  const stranger = !asker.house && standing?.member === false;
+  const said =
+    stranger && preparing.some(({ id }) => id === community)
+      ? { member: false, hasOwner: false, heldByStandIn: false }
+      : standing;
+  return answer({ ok: true, requests, ...(said === undefined ? {} : { standing: said }) });
 }
 
 /**
@@ -263,6 +283,24 @@ export async function answerDecide(
   const community = register.find((entry) => entry.id === read.community);
   if (community === undefined) return answer({ error: 'no-community' }, 404);
   if (desk === null) return notBound();
+  // The write RPC takes only the request id and a display name. Verify the
+  // pair before writing, even for an actor administering both communities.
+  const pending = await ask(
+    log,
+    'communityRequests',
+    () => desk.communityRequests(lowercase(asker), asker.house, community.id),
+    SHAPES.open,
+  );
+  if (!pending.ok) return pending.response;
+  if ('problems' in pending.value) return refused(pending.value.problems);
+  if (
+    !pending.value.requests.some(
+      (entry) =>
+        entry.id === read.request && entry.communityId === community.id && entry.state === 'open',
+    )
+  ) {
+    return refused([REQUEST_PROBLEMS.noSuchRequest]);
+  }
   const asked = await ask(
     log,
     'decideCommunityRequest',

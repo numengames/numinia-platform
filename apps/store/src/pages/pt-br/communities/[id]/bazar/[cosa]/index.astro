@@ -1,0 +1,14 @@
+---
+import { communityPaths } from '../../../../../../components/bazar/paths';
+import { loadRoom } from '../../../../../../components/communities/room-load';
+import CasaCosa from '../../../../../../components/objeto/CasaCosa.astro';
+import { loadThing } from '../../../../../../components/objeto/cosa-page';
+
+export const prerender = false;
+
+const found = await loadRoom(Astro, communityPaths);
+if (found instanceof Response) return found;
+const thing = await loadThing(Astro, 'pt-br', found.community);
+---
+
+<CasaCosa locale="pt-br" community={found.community} thing={thing} />

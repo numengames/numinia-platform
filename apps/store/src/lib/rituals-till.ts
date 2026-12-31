@@ -17,10 +17,12 @@
 
 import { z } from 'zod';
 import {
+  MEANWHILE,
   type AccountDesk,
   type Asker,
   type DeskRitual,
   type DeskRitualDraft,
+  type DeskRitualEdit,
   type DeskRitualMode,
 } from './accounts';
 import {
@@ -59,6 +61,7 @@ export const RITUAL_PROBLEMS = {
   noSuchRitual: 'no such encounter',
   cancelled: 'that encounter is cancelled already',
   noOrganization: 'the organization of that community is not open: nobody runs it yet',
+  edit: 'edit: { communityId, ritualId, title, start, end }',
 } as const;
 
 /**
@@ -316,6 +319,108 @@ export async function answerCreateRitual(
   return answer({ ok: true, ritual: asked.value.ritual });
 }
 
+/**
+ * The rows as `asker` may read them. An encounter in a world keeps that world's id and, as its
+ * place, its name: where the asker may not be shown the world (lib/world-owner.ts), the row says
+ * whose encounter it is instead of where. A world the till says nothing about counts as private.
+ */
+export async function withShownPlaces(
+  desk: AccountDesk,
+  rows: readonly DeskRitual[],
+  communities: readonly Community[],
+  asker: Asker | null = null,
+): Promise<readonly DeskRitual[]> {
+  const worlds = [...new Set(rows.flatMap(({ worldId }) => worldId ?? []))];
+  if (worlds.length === 0) return rows;
+  const rules = await ownerRules(communities, communityAccountId);
+  const seen = await Promise.all(
+    worlds.map(async (id) => maySee(await sightOf(desk, id, asker, rules))),
+  );
+  const closed = new Set(worlds.filter((_, index) => seen[index] !== true));
+  return rows.map((row) =>
+    row.worldId === null || !closed.has(row.worldId)
+      ? row
+      : {
+          ...row,
+          worldId: null,
+          where: communities.find(({ id }) => id === row.communityId)?.name ?? '',
+        },
+  );
+}
+
+/**
+ * A change as a browser sends it — exactly `{ communityId, ritualId, title,
+ * start, end }`, with dates the calendar has — or null.
+ */
+export function readRitualEdit(json: unknown): DeskRitualEdit | null {
+  if (typeof json !== 'object' || json === null || Array.isArray(json)) return null;
+  const record = json as Readonly<Record<string, unknown>>;
+  const ritualId = readTillRitualId(record.ritualId);
+  const communityId = readCommunityId(record.communityId);
+  const title = readText(record.title, RITUAL_TITLE_MAX);
+  const when = readWhen(record.start, record.end);
+  if (!ritualId || !communityId || !title || !when?.end || Object.keys(record).length !== 5) {
+    return null;
+  }
+  const { start, end } = when;
+  // «31 February» parses as a day of March: it must read back as it was written.
+  if ([start, end].some((iso) => new Date(iso).toISOString().slice(0, iso.length) !== iso)) {
+    return null;
+  }
+  return { communityId, ritualId, title, start, end };
+}
+
+/**
+ * PATCH /api/ritual: title and time of a published encounter, by the same
+ * people who may cancel it (the till says who), and only while the community
+ * takes writing (`withdrawn`). A reply that is not the
+ * change asked is not reported as saved.
+ */
+export async function answerEditRitual(
+  desk: AccountDesk | null,
+  asker: Asker | null,
+  register: readonly Community[],
+  request: Request,
+  log: Log = logEvent,
+): Promise<Response> {
+  if (asker === null) return answer({ error: 'sign-in' }, 401);
+  const body = await bodyOf(request);
+  if (!body.ok) return body.response;
+  const edit = readRitualEdit(body.json);
+  if (edit === null) return answer({ error: RITUAL_PROBLEMS.edit }, 400);
+  if (desk === null) return notBound();
+  // The till refuses an encounter of another community, so this id is the one to ask about.
+  const shut = await withdrawn(desk, register, edit.communityId, log);
+  if (shut !== null) return shut;
+  const asked = await ask(
+    log,
+    'editRitual',
+    () => desk.editRitual(lowercase(asker), edit, asker.house),
+    SHAPES.one,
+  );
+  if (!asked.ok) return asked.response;
+  if ('problems' in asked.value) {
+    const { problems } = asked.value;
+    return problems.includes(MEANWHILE)
+      ? answer({ error: 'refused', problems }, 409)
+      : refused(problems);
+  }
+  const row = asked.value.ritual;
+  if (
+    row.id !== edit.ritualId ||
+    row.communityId !== edit.communityId ||
+    row.title !== edit.title ||
+    row.start !== edit.start ||
+    row.end !== edit.end ||
+    row.allDay !== DAY.test(edit.start) ||
+    row.cancelledAt !== null
+  ) {
+    return answer({ error: 'unexpected-encounter' }, 502);
+  }
+  log({ level: 'info', kind: 'ritual', action: 'edited', community: edit.communityId });
+  return answer({ ok: true, ritual: row });
+}
+
 /** POST /api/ritual/cancel `{ ritualId }`: the same people cancel; once. */
 export async function answerCancelRitual(
   desk: AccountDesk | null,
@@ -350,35 +455,6 @@ export async function answerCancelRitual(
     community: asked.value.ritual.communityId,
   });
   return answer({ ok: true, ritual: asked.value.ritual });
-}
-
-/**
- * The rows as `asker` may read them. An encounter in a world keeps that world's id and, as its
- * place, its name: where the asker may not be shown the world (lib/world-owner.ts), the row says
- * whose encounter it is instead of where. A world the till says nothing about counts as private.
- */
-export async function withShownPlaces(
-  desk: AccountDesk,
-  rows: readonly DeskRitual[],
-  communities: readonly Community[],
-  asker: Asker | null = null,
-): Promise<readonly DeskRitual[]> {
-  const worlds = [...new Set(rows.flatMap(({ worldId }) => worldId ?? []))];
-  if (worlds.length === 0) return rows;
-  const rules = await ownerRules(communities, communityAccountId);
-  const seen = await Promise.all(
-    worlds.map(async (id) => maySee(await sightOf(desk, id, asker, rules))),
-  );
-  const closed = new Set(worlds.filter((_, index) => seen[index] !== true));
-  return rows.map((row) =>
-    row.worldId === null || !closed.has(row.worldId)
-      ? row
-      : {
-          ...row,
-          worldId: null,
-          where: communities.find(({ id }) => id === row.communityId)?.name ?? '',
-        },
-  );
 }
 
 /** The public list is the same for everyone: a minute in any cache. */

@@ -156,7 +156,9 @@ test.describe('a claim, from the strip to the Titular', () => {
     const strip = page.locator('[data-claim-strip]');
     await expect(strip.locator('[data-claim-ask="claim"]')).toBeVisible();
     await expect(strip.locator('[data-claim-signin]')).toBeHidden();
-    await expect(strip).toContainText('¿Es tu comunidad?');
+    await expect(strip.locator('[data-claim-ask="claim"]')).toHaveText(
+      '¿Llevas esta comunidad? Escríbenos',
+    );
     await ask(page, 'claim', 'Soy Pablo, llevo Merge desde 2019');
     await expect(strip.locator('[data-claim-face="sent"]')).toHaveText(
       'Pedido. Te avisaremos cuando la casa lo confirme.',

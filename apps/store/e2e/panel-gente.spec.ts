@@ -318,12 +318,12 @@ test.beforeEach(async ({ context }, testInfo) => {
 });
 
 test.describe('the rail', () => {
-  test('seven pieces: the people are one line («Miembros»); it stays lit and Roles is a tab of Ajustes', async ({
+  test('eight pieces: the people are one line («Miembros»); it stays lit and Roles is a tab of Ajustes', async ({
     page,
   }) => {
     await signedIn(page);
     await members(page);
-    await expect(rail(page).locator('.etiqueta').first()).toHaveText('Piezas · 7');
+    await expect(rail(page).locator('.etiqueta').first()).toHaveText('Piezas · 8');
     const ids = await rail(page)
       .locator('[data-piece-list] > li')
       .evaluateAll((rows) => rows.map((li) => li.getAttribute('data-piece')));
@@ -334,6 +334,7 @@ test.describe('the rail', () => {
       'venues',
       'agents',
       'balance',
+      'lab',
       'settings',
     ]);
     const people = rail(page).locator('a[data-metric="panel-nav-gente"]');

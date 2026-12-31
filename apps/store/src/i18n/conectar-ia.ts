@@ -30,6 +30,12 @@ export type ConsentRefusalKey =
   | 'signed-out'
   | 'forbidden';
 
+/** One step of the guide: its heading and what it says. */
+export interface GuideStep {
+  readonly title: string;
+  readonly body: string;
+}
+
 export interface ConectarIaMessages {
   readonly title: string;
   /** The page's description (meta). */
@@ -43,6 +49,13 @@ export interface ConectarIaMessages {
   readonly returnsTo: string;
   /** Only when the host is this computer (localhost). */
   readonly loopback: string;
+  /** The page opened with no link at all: how to connect an AI, in three steps. */
+  readonly guide: {
+    readonly title: string;
+    readonly lead: string;
+    readonly urlLabel: string;
+    readonly steps: readonly [GuideStep, GuideStep, GuideStep];
+  };
   /** The link is missing something, or is not one: no form at all. */
   readonly badTitle: string;
   readonly badLead: string;
@@ -115,6 +128,25 @@ const ES: ConectarIaMessages = {
   asks: '{app} quiere entrar en los mundos de tu comunidad.',
   returnsTo: 'Al terminar volverás a',
   loopback: 'Esta IA corre en un ordenador (localhost). Conéctala solo si acabas de pedirlo tú.',
+  guide: {
+    title: 'Conecta tu IA a Numinia',
+    lead: 'Tres pasos para que una IA entre en los espacios 3D de tu comunidad.',
+    urlLabel: 'Dirección para pegar en tu IA',
+    steps: [
+      {
+        title: 'Pega esta dirección en tu IA',
+        body: 'Vale cualquier cliente MCP (Claude, ChatGPT, Hermes…). Añade un conector remoto con esta dirección y se abrirá una pantalla de Numinia para que confirmes.',
+      },
+      {
+        title: 'Alguien de tu comunidad la enciende',
+        body: 'Quien gestiona los roles de la comunidad elige o crea la IA en esa pantalla y le da un rol con permiso para entrar en los espacios 3D. Después la ve, la apaga o la desconecta en Panel › Agentes.',
+      },
+      {
+        title: 'Qué hace dentro y sus límites',
+        body: 'Entra como un participante más y los demás la ven con «· IA» tras su nombre. Se rige por las mismas reglas que una persona: nunca puede más que quien responde de ella. Hasta 3 IAs a la vez por comunidad dentro de los espacios 3D.',
+      },
+    ],
+  },
   badTitle: 'Este enlace no sirve',
   badLead:
     'Le falta algo o no es un enlace para conectar una IA. Vuelve a tu IA y pide conectar otra vez.',
@@ -209,6 +241,25 @@ const EN: ConectarIaMessages = {
   asks: '{app} wants to enter your community’s worlds.',
   returnsTo: 'When you finish you will go back to',
   loopback: 'This AI runs on a computer (localhost). Connect it only if you just asked for this.',
+  guide: {
+    title: 'Connect your AI to Numinia',
+    lead: 'Three steps to let an AI into your community’s 3D spaces.',
+    urlLabel: 'Address to paste in your AI',
+    steps: [
+      {
+        title: 'Paste this address in your AI',
+        body: 'Any MCP client works (Claude, ChatGPT, Hermes…). Add a remote connector with this address and a Numinia screen opens for you to confirm.',
+      },
+      {
+        title: 'Someone in your community switches it on',
+        body: 'Whoever manages the community’s roles picks or creates the AI on that screen and gives it a role that may enter the 3D spaces. Afterwards they see it, switch it off or disconnect it in Panel › Agents.',
+      },
+      {
+        title: 'What it does inside, and its limits',
+        body: 'It enters as one more participant and others see «· IA» after its name. The same rules as a person apply: it can never do more than the person who answers for it. Up to 3 AIs at a time per community inside the 3D spaces.',
+      },
+    ],
+  },
   badTitle: 'This link does not work',
   badLead:
     'Something is missing, or it is not a link to connect an AI. Go back to your AI and ask to connect again.',
@@ -300,6 +351,25 @@ const JA: ConectarIaMessages = {
   returnsTo: '完了すると次の場所に戻ります',
   loopback:
     'このAIはパソコン上で動いています（localhost）。今あなたが依頼した場合のみ接続してください。',
+  guide: {
+    title: 'AIをNuminiaに接続',
+    lead: 'AIをコミュニティの3Dスペースに入れるための3ステップ。',
+    urlLabel: 'AIに貼り付けるアドレス',
+    steps: [
+      {
+        title: 'このアドレスをAIに貼り付ける',
+        body: 'MCPクライアントならどれでも使えます（Claude、ChatGPT、Hermesなど）。このアドレスでリモートコネクタを追加すると、確認用のNuminiaの画面が開きます。',
+      },
+      {
+        title: 'コミュニティの誰かがオンにする',
+        body: 'コミュニティのロールを管理できる人が、その画面でAIを選ぶか作成し、3Dスペースに入る権限のあるロールを与えます。その後はパネル › エージェントで確認、オフ、切断ができます。',
+      },
+      {
+        title: '中でできることと制限',
+        body: '参加者の一人として入り、名前の後ろに「· IA」が付いて他の人から見えます。人と同じルールが適用され、責任を持つ人以上のことはできません。3Dスペースに同時に入れるAIはコミュニティごとに最大3つです。',
+      },
+    ],
+  },
   badTitle: 'このリンクは使えません',
   badLead:
     '何かが足りないか、AIを接続するためのリンクではありません。AIに戻って、もう一度接続を依頼してください。',
@@ -389,6 +459,25 @@ const KO: ConectarIaMessages = {
   asks: '{app} 이(가) 내 커뮤니티의 월드에 들어가려고 합니다.',
   returnsTo: '완료하면 다음으로 돌아갑니다',
   loopback: '이 AI는 컴퓨터에서 실행됩니다(localhost). 방금 직접 요청한 경우에만 연결하세요.',
+  guide: {
+    title: 'AI를 Numinia에 연결',
+    lead: 'AI가 내 커뮤니티의 3D 공간에 들어가기 위한 3단계.',
+    urlLabel: 'AI에 붙여넣을 주소',
+    steps: [
+      {
+        title: '이 주소를 AI에 붙여넣기',
+        body: 'MCP 클라이언트라면 무엇이든 됩니다(Claude, ChatGPT, Hermes 등). 이 주소로 원격 커넥터를 추가하면 확인할 Numinia 화면이 열립니다.',
+      },
+      {
+        title: '커뮤니티의 누군가가 켭니다',
+        body: '커뮤니티의 역할을 관리하는 사람이 그 화면에서 AI를 고르거나 만들고, 3D 공간에 들어갈 권한이 있는 역할을 줍니다. 이후 패널 › 에이전트에서 확인하고 끄거나 연결을 끊을 수 있습니다.',
+      },
+      {
+        title: '안에서 하는 일과 한계',
+        body: '참가자 한 명으로 들어가며, 다른 사람들에게는 이름 뒤에 «· IA»가 붙어 보입니다. 사람과 같은 규칙이 적용되며, 책임지는 사람보다 더 많은 일을 할 수 없습니다. 3D 공간에는 커뮤니티당 동시에 최대 3개의 AI가 들어갈 수 있습니다.',
+      },
+    ],
+  },
   badTitle: '이 링크는 사용할 수 없습니다',
   badLead: '무언가 빠졌거나 AI를 연결하는 링크가 아닙니다. AI로 돌아가 다시 연결을 요청하세요.',
   signedOutLead:
@@ -477,6 +566,25 @@ const PT_BR: ConectarIaMessages = {
   returnsTo: 'Ao terminar, você volta para',
   loopback:
     'Esta IA roda em um computador (localhost). Conecte só se foi você que acabou de pedir.',
+  guide: {
+    title: 'Conecte sua IA ao Numinia',
+    lead: 'Três passos para uma IA entrar nos espaços 3D da sua comunidade.',
+    urlLabel: 'Endereço para colar na sua IA',
+    steps: [
+      {
+        title: 'Cole este endereço na sua IA',
+        body: 'Qualquer cliente MCP serve (Claude, ChatGPT, Hermes…). Adicione um conector remoto com este endereço e uma tela do Numinia abrirá para você confirmar.',
+      },
+      {
+        title: 'Alguém da sua comunidade a liga',
+        body: 'Quem gerencia os papéis da comunidade escolhe ou cria a IA nessa tela e dá a ela um papel com permissão para entrar nos espaços 3D. Depois vê, desliga ou desconecta a IA em Painel › Agentes.',
+      },
+      {
+        title: 'O que ela faz lá dentro e seus limites',
+        body: 'Ela entra como mais um participante e os outros veem «· IA» depois do nome. Valem as mesmas regras de uma pessoa: nunca pode mais do que quem responde por ela. Até 3 IAs ao mesmo tempo por comunidade nos espaços 3D.',
+      },
+    ],
+  },
   badTitle: 'Este link não funciona',
   badLead:
     'Falta alguma coisa, ou não é um link para conectar uma IA. Volte à sua IA e peça para conectar de novo.',

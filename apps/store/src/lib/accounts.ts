@@ -993,6 +993,10 @@ export interface AccountDesk {
     oracleWallet: string,
     communityName?: string | null,
   ): Promise<DeskStandInAnswer>;
+  /** Only the sections turned off, no session: what a public community's menu leaves out. */
+  piecesOff(accountId: string): Promise<{ ok: true; off: readonly string[] } | DeskRefusal>;
+  /** The same people change its title and time while it stands. Logged (optional). */
+  editRitual(wallet: string, edit: DeskRitualEdit, house?: boolean): Promise<DeskRitualAnswer>;
 }
 
 /** Where an invitation stands: open, used, withdrawn, or past its seven days. */
@@ -1059,6 +1063,15 @@ export type DeskClosuresAnswer = { ok: true; closures: DeskClosure[] } | DeskRef
 
 /** «Crear → Un encuentro»: an encounter as the till keeps it. */
 export type DeskRitualMode = 'in-person' | 'online' | 'mixed';
+
+/** What can change once published: the title and the time, both ends said. */
+export interface DeskRitualEdit {
+  communityId: string;
+  ritualId: string;
+  title: string;
+  start: string;
+  end: string;
+}
 
 export interface DeskRitual {
   id: string;
@@ -1183,6 +1196,7 @@ export const DESK_METHODS = [
   'setWorldPrivacy',
   'ensureCommunityTeam',
   'settings',
+  'piecesOff',
   'changeSettings',
   'happenings',
   'openAllCommunities',
@@ -1200,6 +1214,7 @@ export const DESK_METHODS = [
   'decideCommunityRequest',
   'createRitual',
   'cancelRitual',
+  'editRitual',
   'ritualsOf',
   'ritual',
   'editCommunityFields',
@@ -1271,6 +1286,7 @@ export const OPTIONAL_DESK_METHODS: readonly (typeof DESK_METHODS)[number][] = [
   'setWorldPrivacy',
   'ensureCommunityTeam',
   'settings',
+  'piecesOff',
   'changeSettings',
   'happenings',
   'openAllCommunities',
@@ -1288,6 +1304,7 @@ export const OPTIONAL_DESK_METHODS: readonly (typeof DESK_METHODS)[number][] = [
   'decideCommunityRequest',
   'createRitual',
   'cancelRitual',
+  'editRitual',
   'ritualsOf',
   'ritual',
   'editCommunityFields',
@@ -2144,12 +2161,14 @@ export interface DeskCommunityCard {
   readonly logo?: string | null | undefined;
   readonly editedBy: string;
   readonly editedAt: string;
+  /** The day it joined, YYYY-MM-DD, kept from its first save (D-142); absent in a till older than migration 0041. */
+  readonly joined?: string | undefined;
 }
 
 /** A card as the house sends it: the till adds who wrote it and when. */
 export type DeskCommunityCardInput = Omit<
   DeskCommunityCard,
-  'editedBy' | 'editedAt' | 'does' | 'logo'
+  'editedBy' | 'editedAt' | 'does' | 'logo' | 'joined'
 >;
 
 /** The face as whoever runs a community sends it (see `editCommunityFace`). */

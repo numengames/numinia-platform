@@ -249,7 +249,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
   import { readBelongOrgs } from '../../lib/belong-orgs';
   import { SWITCHED_LINES, linesOff } from '../../lib/menu-pieces';
   import { orgFromSearch } from '../../lib/org-param';
-  import { readSaldoOnce } from '../../lib/saldo-once';
+  import { readSaldoOnce, saldoBody } from '../../lib/saldo-once';
   import { pageSession } from '../../lib/session-client';
 
   const menu = document.querySelector<HTMLElement>('[data-place-menu]');
@@ -289,6 +289,8 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
    * (`numinia:community-pieces`), so nothing waits for the page to load again.
    */
   let homeRooms = false;
+  /** The organization's own settings have spoken: the public reading no longer applies. */
+  let own = false;
   const applyPieces = (off: readonly string[]): void => {
     const gone = linesOff(off, homeRooms);
     for (const line of SWITCHED_LINES) {
@@ -308,11 +310,28 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
       })
       .then((json: unknown) => {
         const settings = (json as { settings?: { off?: unknown } } | null)?.settings;
-        const off = Array.isArray(settings?.off) ? settings.off.filter((piece) => typeof piece === 'string') : [];
-        applyPieces(off);
+        if (!Array.isArray(settings?.off)) return;
+        own = true;
+        applyPieces(settings.off.filter((piece) => typeof piece === 'string'));
       })
       .catch(() => undefined);
   };
+  // Visitors too: on a community's pages the server says which sections are off, and no more.
+  const shown = data['community'];
+  if (shown && !managing) {
+    void fetch(`/api/community-pieces?comunidad=${encodeURIComponent(shown)}`, { headers: { accept: 'application/json' } })
+      .then(async (response) => {
+        const text = await response.text();
+        return response.ok ? (JSON.parse(text) as unknown) : null;
+      })
+      .then((json: unknown) => {
+        const off = (json as { off?: unknown } | null)?.off;
+        if (own || !Array.isArray(off)) return;
+        homeRooms = homes.includes(shown);
+        applyPieces(off.filter((piece) => typeof piece === 'string'));
+      })
+      .catch(() => undefined);
+  }
   document.addEventListener('numinia:community-pieces', (event) => {
     const off = (event as CustomEvent<unknown>).detail;
     if (Array.isArray(off)) applyPieces(off.filter((piece) => typeof piece === 'string'));
@@ -333,7 +352,7 @@ const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.fil
 
   pageSession().subscribe(async (session) => {
     if (!menu || session.status !== 'in') return;
-    const mine = readBelongOrgs(await readSaldoOnce((input, init) => fetch(input, init))) ?? [];
+    const mine = readBelongOrgs(saldoBody(await readSaldoOnce((input, init) => fetch(input, init)))) ?? [];
     if (managing) {
       // An organization with no community in the register: its own name.
       const org = asked ?? mine[0]?.id;

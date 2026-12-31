@@ -232,6 +232,8 @@ export function worldCards(input: {
   readonly given?: ReadonlyMap<string, string>;
   /** Where each world is served (a self-hosted install's own engine); absent: `https://<domain>`. */
   readonly originOf?: OriginOf;
+  /** Where a person is sent for a domain, when that is not `<origin>/` (a dev page on its own port); LOCAL_WORLD_PAGES. */
+  readonly pageOf?: OriginOf;
 }): readonly WorldCard[] {
   const originOf = input.originOf ?? publicOrigin;
   const seen = new Set<string>();
@@ -259,7 +261,12 @@ export function worldCards(input: {
       inside,
       ais: inside !== null && typeof aisCounted === 'number' ? aisCounted : null,
       cover: face.image ?? community.image ?? null,
-      url: entry.domain === null ? null : `${originOf(entry.domain)}/`,
+      url:
+        entry.domain === null
+          ? null
+          : input.pageOf !== undefined
+            ? input.pageOf(entry.domain)
+            : `${originOf(entry.domain)}/`,
       community: { id: community.id, name: community.name },
       city: community.founder,
       private: owner.private === true,

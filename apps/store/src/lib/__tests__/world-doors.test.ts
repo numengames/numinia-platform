@@ -86,7 +86,6 @@ vi.mock('../../components/communities/register', async () => {
   return {
     REGISTER,
     COMMUNITIES,
-    ROOM_COMMUNITIES: COMMUNITIES,
     SOLO_COMMUNITY: null,
     LEGACY_GONE_ACCOUNTS: Promise.resolve(new Set<string>()),
     rituals: () => [],

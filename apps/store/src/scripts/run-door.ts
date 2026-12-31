@@ -7,7 +7,7 @@
  */
 import { runsOneOf } from '../lib/crear-encuentro';
 import { pageSessionClient } from '../lib/island-session';
-import { readSaldoOnce } from '../lib/saldo-once';
+import { readSaldoOnce, saldoBody } from '../lib/saldo-once';
 
 export function watchRunDoors(): void {
   const doors = [...document.querySelectorAll<HTMLElement>('[data-runs]')];
@@ -19,7 +19,7 @@ export function watchRunDoors(): void {
       const mine = ++turn;
       doors.forEach((door) => delete door.dataset['run']);
       if (session.status !== 'in') return;
-      const overview = await readSaldoOnce((input, init) => fetch(input, init));
+      const overview = saldoBody(await readSaldoOnce((input, init) => fetch(input, init)));
       if (mine !== turn) return;
       doors.forEach((door) => {
         door.toggleAttribute(

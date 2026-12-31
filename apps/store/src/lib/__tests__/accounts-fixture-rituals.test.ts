@@ -116,6 +116,71 @@ describe('publishing', () => {
   });
 });
 
+describe('editing', () => {
+  it('changes title and time for whoever may cancel, once per change, and logs it', async () => {
+    const d = desk();
+    const ritual = ritualOf(await d.createRitual(PABLO, DRAFT));
+    const edit = {
+      ritualId: ritual.id,
+      communityId: 'numen-games',
+      title: 'Updated',
+      start: '2031-02-01T18:00:00.000Z',
+      end: '2031-02-01T20:00:00.000Z',
+    };
+    const changes = async () =>
+      acts(await d.log(PABLO, await communityAccountId('numen-games'))).filter(
+        (act) => act === 'settings-changed',
+      ).length;
+    const before = await changes();
+    const edited = ritualOf(await d.editRitual(PABLO, edit));
+    expect(edited).toEqual({
+      ...ritual,
+      title: 'Updated',
+      start: edit.start,
+      end: edit.end,
+      allDay: false,
+    });
+    // The same change again writes nothing.
+    ritualOf(await d.editRitual(PABLO, edit));
+    expect(await changes()).toBe(before + 1);
+  });
+
+  it('refuses what it cannot read, another community, a plain member and a cancelled one', async () => {
+    const d = desk();
+    await d.ensureCommunityTeam(HOUSE, true, 'merge', 'MERGE');
+    await d.setMember(HOUSE, await communityAccountId('merge'), MARIA, 'member', true);
+    const ritual = ritualOf(await d.createRitual(HOUSE, { ...DRAFT, communityId: 'merge' }, true));
+    const edit = {
+      ritualId: ritual.id,
+      communityId: 'merge',
+      title: 'Updated',
+      start: '2031-02-01',
+      end: '2031-02-01',
+    };
+    expect(await d.editRitual('x', edit)).toEqual({
+      ok: false,
+      problems: ['wallet must be a lowercase 0x address'],
+    });
+    expect(await d.editRitual(HOUSE, { ...edit, end: null }, true)).toEqual({
+      ok: false,
+      problems: [RITUAL_PROBLEMS.edit],
+    });
+    expect(await d.editRitual(PABLO, { ...edit, communityId: 'numen-games' })).toEqual({
+      ok: false,
+      problems: [RITUAL_PROBLEMS.noSuchRitual],
+    });
+    expect(await d.editRitual(MARIA, edit)).toEqual({
+      ok: false,
+      problems: [RITUAL_PROBLEMS.notAllowed],
+    });
+    ritualOf(await d.cancelRitual(HOUSE, ritual.id, true));
+    expect(await d.editRitual(HOUSE, edit, true)).toEqual({
+      ok: false,
+      problems: [RITUAL_PROBLEMS.cancelled],
+    });
+  });
+});
+
 describe('listing and cancelling', () => {
   it('lists the not cancelled ones by community or all, upcoming or every one, soonest first', async () => {
     const d = desk();

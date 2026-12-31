@@ -269,6 +269,8 @@ function closingRow(
  * Appends the zone to `host` when the session may write the register; `room` is where
  * «Retirar del registro» leaves the Oracle (the house's communities), `locale` the language of
  * the dates. Closing, recovering and the visibility redraw the zone in place.
+ * `closed` is the communities list's form, for a community with no page of its own: the zone is
+ * drawn only while it is closed, and `closed` runs after the act instead of redrawing.
  */
 export async function drawDangerZone(
   host: HTMLElement,
@@ -276,9 +278,11 @@ export async function drawDangerZone(
   words: CommunityFaceWords,
   room: string,
   locale = 'es',
+  closed?: () => void,
 ): Promise<void> {
   const found = await card(community);
   if (found === null || !host.isConnected) return;
+  if (closed !== undefined && found.closure === null) return;
   const zone = make('section', 'zona-delicada');
   zone.dataset['dangerZone'] = '';
   zone.setAttribute('aria-labelledby', 'zona-delicada-titulo');
@@ -321,6 +325,7 @@ export async function drawDangerZone(
 
   // Closing: the trash, the erasing and the books; or its state.
   const redraw = (): void => {
+    if (closed !== undefined) return closed();
     zone.remove();
     void drawDangerZone(host, community, words, room, locale);
   };

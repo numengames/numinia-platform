@@ -38,7 +38,12 @@ async function scene(): Promise<{ desk: AccountDesk; account: string }> {
   const desk = createAccountsFixtureDesk(seed, () => NOW);
   const opened = await desk.ensureCommunityTeam(HOUSE, true, 'vic', 'Vic');
   if (!opened.ok) throw new Error('team');
-  await desk.setMember(HOUSE, opened.account.id, OWNER, 'admin', true);
+  const invite = await desk.inviteOwner(HOUSE, true, 'vic', 'Vic');
+  if (!invite.ok) throw new Error('invitation');
+  expect(await desk.acceptInvitation(OWNER, invite.token)).toMatchObject({
+    ok: true,
+    accountId: opened.account.id,
+  });
   await desk.setMember(HOUSE, opened.account.id, MEMBER, 'member', true);
   return { desk, account: opened.account.id };
 }
@@ -50,9 +55,11 @@ describe('the seeded test administrator of TRGCON', () => {
 
   it('may write TRGCON’s face from the seed alone, and a wallet with no team may not', async () => {
     const desk = createAccountsFixtureDesk(seed, () => NOW);
-    expect(
-      await desk.editCommunityFace(ADMIN, false, TRGCON, face({ communityId: 'trgcon' })),
-    ).toMatchObject({ ok: true, card: { editedBy: ADMIN } });
+    const hidden = face({ communityId: 'trgcon', base: { published: false } });
+    expect(await desk.editCommunityFace(ADMIN, false, TRGCON, hidden)).toMatchObject({
+      ok: true,
+      card: { editedBy: ADMIN },
+    });
     expect(
       await desk.editCommunityFace(NO_TEAM, false, TRGCON, face({ communityId: 'trgcon' })),
     ).toMatchObject({ ok: false });

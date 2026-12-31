@@ -6,6 +6,7 @@
  * the token that goes to the relay and never to the browser.
  */
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import deskSeed from '../../../fixtures/accounts/desk.json';
 import { NOT_IMPLEMENTED, type AccountDesk, type Asker, type DeskAgents } from '../accounts';
@@ -16,9 +17,12 @@ import {
   COMMUNITIES_PATH,
   CONSENT_API,
   CONSENT_PATH,
+  GUIDE_MCP_URL,
+  GUIDE_SEATS,
   answerConsent,
   consentChoices,
   consentHref,
+  consentMode,
   hostLabels,
   readConsentAsk,
 } from '../conectar-ia-page';
@@ -62,7 +66,8 @@ describe('the page’s query, fail closed', () => {
   });
 
   it('cuts a long app name to the 40 characters the consent shows', () => {
-    expect(readConsentAsk(query({ app: 'a'.repeat(120) }))?.app).toBe('a'.repeat(40));
+    expect(readConsentAsk(query({ app: 'a'.repeat(120) }))?.app).toBe(`${'a'.repeat(39)}…`);
+    expect(readConsentAsk(query({ app: 'Claude\u202Etxt' }))?.app).toBe('Claudetxt');
   });
 
   it('shows no form when any of the three is missing or wrong', () => {
@@ -108,7 +113,7 @@ describe('the machine it goes back to, in pieces that never break inside', () =>
   });
 
   it('names where the no-community and Listo pages send people', () => {
-    expect(COMMUNITIES_PATH).toBe('/belong/');
+    expect(COMMUNITIES_PATH).toBe('/communities/?tuyas=1');
     expect(AGENTS_PANEL_PATH).toBe('/panel/agentes/');
   });
 });
@@ -162,6 +167,60 @@ function choicesDesk(
   const methods = { overview: vi.fn(overview), agents: vi.fn(agents) };
   return { desk: methods as unknown as AccountDesk, methods };
 }
+
+describe('what the chosen role opens (ORG-011)', () => {
+  const role = (id: string, position: number, permissions: string[]) => ({
+    id,
+    position,
+    permissions,
+  });
+  const read = async (view: DeskAgents, roles: unknown) => {
+    const { desk } = choicesDesk(async (_wallet, accountId) =>
+      accountId === ORG ? view : { ok: false, problems: ['x'] },
+    );
+    const asked = { ...desk, roles: async () => roles } as unknown as AccountDesk;
+    const choices = await consentChoices(asked, asker(), quiet);
+    return choices.ok ? choices.orgs[0] : undefined;
+  };
+  const told = (...roles: unknown[]) => ({ ok: true, roles });
+
+  it('names the roles that let an AI into the worlds, and whether each AI enters', async () => {
+    const org = await read(
+      agentsView(),
+      told(
+        role('role_base', 0, []),
+        role('role_build', 2, ['enter-worlds']),
+        role('role_admin', 9, ['administrator']),
+      ),
+    );
+    expect(org?.entry).toEqual({ base: false, roleIds: ['role_build', 'role_admin'] });
+    expect(org?.again).toMatchObject([{ id: 'claude-de-ana', enters: true }]);
+  });
+
+  it('an AI without such a role enters only when everyone does', async () => {
+    const guide = role('role_guide', 3, ['enter-worlds']);
+    const closed = await read(agentsView(), told(role('role_base', 0, []), guide));
+    expect(closed?.again).toMatchObject([{ enters: false }]);
+    const open = await read(agentsView(), told(role('role_base', 0, ['enter-worlds'])));
+    expect(open?.entry?.base).toBe(true);
+    expect(open?.again).toMatchObject([{ enters: true }]);
+  });
+
+  it('negative: it never opens more than the person has, and says nothing the till did not', async () => {
+    const all = told(
+      role('role_base', 0, ['enter-worlds']),
+      role('role_build', 2, ['administrator']),
+    );
+    const mine = await read({ ...agentsView(), permissions: [] } as DeskAgents, all);
+    expect(mine?.entry).toEqual({ base: false, roleIds: [] });
+    expect(mine?.again).toMatchObject([{ enters: false }]);
+    const able = await read({ ...agentsView(), permissions: ['enter-worlds'] } as DeskAgents, all);
+    expect(able?.entry).toEqual({ base: true, roleIds: ['role_base', 'role_build'] });
+    const refused = await read(agentsView(), { ok: false, problems: ['x'] });
+    expect(refused).not.toHaveProperty('entry');
+    expect(refused?.again[0]).not.toHaveProperty('enters');
+  });
+});
 
 describe('the communities and roles on offer', () => {
   it('asks nothing without a session, and says unavailable without a till', async () => {
@@ -677,5 +736,46 @@ describe('the POST: connecting', () => {
     } as unknown as AccountDesk;
     const failed = await answerConsent(down, asker(), post(body()), same, relay, quiet, draw);
     expect([failed.status, (await failed.json()).refusal]).toEqual([502, 'failed']);
+  });
+});
+
+describe('the page opened with no link: a guide, not an error', () => {
+  it('is a guide when none of the three link parameters is there', () => {
+    expect(consentMode('')).toBe('guide');
+    expect(consentMode('?')).toBe('guide');
+    expect(consentMode('?utm_source=news&casa=x')).toBe('guide');
+  });
+
+  it('is the consent when the link is whole', () => {
+    expect(consentMode(`?${query()}`)).toBe('ask');
+  });
+
+  it('stays «bad» (fail closed) when the link has some parameters but is not whole or valid', () => {
+    expect(consentMode(new URLSearchParams({ app: 'Claude' }).toString())).toBe('bad');
+    expect(consentMode(new URLSearchParams({ host: 'claude.ai', req: REQ }).toString())).toBe(
+      'bad',
+    );
+    expect(consentMode(query({ req: 'short' }))).toBe('bad');
+    expect(consentMode(query({ host: 'https://evil' }))).toBe('bad');
+    expect(consentMode('?req=')).toBe('bad');
+  });
+
+  it('writes the relay address and the seat limit the code really has', () => {
+    expect(GUIDE_MCP_URL).toBe('https://mcp.numinia.com/mcp');
+    const relay = readFileSync(new URL('../../../../mcp/src/plazas.ts', import.meta.url), 'utf8');
+    expect(relay).toMatch(new RegExp(`export const MAX_BODIES = ${GUIDE_SEATS};`));
+    const config = readFileSync(new URL('../../../../mcp/src/config.ts', import.meta.url), 'utf8');
+    expect(config).toContain(`ORIGIN = '${GUIDE_MCP_URL.replace(/\/mcp$/, '')}'`);
+  });
+});
+
+describe('what each role really gives', () => {
+  it('says which choice lets the new AI into the worlds', async () => {
+    const choices = await consentChoices(fixture(), asker(), quiet);
+    const org = choices.ok ? choices.orgs.find((held) => held.accountId === ORG) : undefined;
+    // The Team template: the base role gives no «enter-worlds», «Member» does, «Finance» does not.
+    expect(org?.entry?.base).toBe(false);
+    expect(org?.entry?.roleIds).toContain(MEMBER_ROLE);
+    expect(org?.entry?.roleIds).not.toContain(`role_${(2).toString(16).padStart(16, '0')}`);
   });
 });

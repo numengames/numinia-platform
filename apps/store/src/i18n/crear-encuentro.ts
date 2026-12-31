@@ -8,6 +8,9 @@
 import type { SupportedLocale } from '@numinia/domain';
 
 export interface CrearEncuentroMessages {
+  readonly steps: readonly [string, string, string];
+  readonly intro: string;
+  readonly next: string;
   readonly title: string;
   readonly lead: string;
   /** Signed out: what the page is for, and the door. */
@@ -64,6 +67,9 @@ export interface CrearEncuentroMessages {
 }
 
 const ES: CrearEncuentroMessages = {
+  steps: ['Crear encuentro', 'Fecha y lugar', 'Revisa los datos'],
+  intro: 'Elige la comunidad que convoca y pon nombre al encuentro.',
+  next: 'Continuar',
   title: 'Un encuentro',
   lead: 'Para una comunidad que llevas: día, sitio, en persona o en su mundo. Al publicarlo entra en el calendario de la ciudad.',
   signedOutLead: 'Publica un encuentro de una comunidad que llevas. Entra para hacerlo.',
@@ -119,6 +125,9 @@ const ES: CrearEncuentroMessages = {
 };
 
 const EN: CrearEncuentroMessages = {
+  steps: ['Create a gathering', 'Date and place', 'Review the details'],
+  intro: 'Choose the host community and name the gathering.',
+  next: 'Continue',
   title: 'A gathering',
   lead: 'For a community you run: day, place, in person or in its world. Once published it is in the city’s calendar.',
   signedOutLead: 'Publish a gathering of a community you run. Sign in to do it.',
@@ -174,6 +183,9 @@ const EN: CrearEncuentroMessages = {
 };
 
 const JA: CrearEncuentroMessages = {
+  steps: ['集まりを作成', '日時と場所', '内容を確認'],
+  intro: '主催するコミュニティを選び、集まりの名前を入力してください。',
+  next: '次へ',
   title: '集まり',
   lead: 'あなたが運営するコミュニティのために：日付、場所、対面かそのワールドで。公開すると街のカレンダーに載ります。',
   signedOutLead: '運営するコミュニティの集まりを公開します。サインインしてください。',
@@ -227,6 +239,9 @@ const JA: CrearEncuentroMessages = {
 };
 
 const KO: CrearEncuentroMessages = {
+  steps: ['모임 만들기', '날짜와 장소', '정보 확인'],
+  intro: '주최 커뮤니티를 선택하고 모임 이름을 입력하세요.',
+  next: '계속',
   title: '모임',
   lead: '내가 운영하는 커뮤니티를 위해: 날짜, 장소, 대면 또는 그 월드에서. 게시하면 도시 달력에 오릅니다.',
   signedOutLead: '운영하는 커뮤니티의 모임을 게시합니다. 로그인하세요.',
@@ -281,6 +296,9 @@ const KO: CrearEncuentroMessages = {
 };
 
 const PT_BR: CrearEncuentroMessages = {
+  steps: ['Criar encontro', 'Data e local', 'Confira os dados'],
+  intro: 'Escolha a comunidade organizadora e dê um nome ao encontro.',
+  next: 'Continuar',
   title: 'Um encontro',
   lead: 'Para uma comunidade que você lidera: dia, lugar, presencial ou no mundo dela. Ao publicar, entra no calendário da cidade.',
   signedOutLead: 'Publique um encontro de uma comunidade que você lidera. Entre para fazer isso.',

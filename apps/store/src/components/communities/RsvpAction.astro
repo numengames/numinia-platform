@@ -13,6 +13,8 @@
  * the page's session client through the window (lib/island-session.ts), so
  * the front page keeps its promise of no external JavaScript.
  */
+import TxAviso from '../chrome/TxAviso.astro';
+import TxEspera from '../chrome/TxEspera.astro';
 import type { SupportedLocale } from '@numinia/domain';
 import { AGENDA_UI } from '../../i18n/agenda';
 import Icon from '../chrome/Icon.astro';
@@ -42,6 +44,8 @@ const carried = {
   personGoing: words.personGoing,
 };
 ---
+<TxAviso />
+<TxEspera />
 
 <a
   class:list={['btn btn-primario', { 'btn-grande': large }]}
@@ -119,22 +123,18 @@ const carried = {
     }
   };
 
-  let toast: HTMLElement | null = null;
-  let hide = 0;
+  // The notice is TxAviso's (rises in 220 ms, stays 4 s, fades in 160 ms); the bare element below is only
+  // for a page that does not carry it.
   const say = (text: string, tone: 'exito' | 'aviso'): void => {
-    if (!toast) {
-      toast = document.createElement('p');
-      toast.className = 'aviso';
-      toast.setAttribute('role', 'status');
-      document.body.append(toast);
-    }
-    toast.dataset.tono = tone;
-    toast.textContent = text;
-    toast.hidden = false;
-    clearTimeout(hide);
-    hide = window.setTimeout(() => {
-      if (toast) toast.hidden = true;
-    }, 4000);
+    const notice = (window as Window & { numiniaAviso?: (text: string, tone: string) => void }).numiniaAviso;
+    if (notice) return void notice(text, tone);
+    const bare = document.createElement('p');
+    bare.className = 'aviso';
+    bare.setAttribute('role', 'status');
+    bare.dataset.tono = tone;
+    bare.textContent = text;
+    document.body.append(bare);
+    window.setTimeout(() => bare.remove(), 4000);
   };
 
   const read = async (response: Response): Promise<View | null> =>
@@ -154,9 +154,11 @@ const carried = {
     });
     for (const button of buttons) {
       button.addEventListener('click', () => {
+        // aria-disabled, not `disabled`: a disabled button drops the keyboard focus to the page.
+        if (button.getAttribute('aria-disabled') === 'true') return;
         const on = button.getAttribute('aria-pressed') !== 'true';
         const w = words(button);
-        button.disabled = true;
+        button.setAttribute('aria-disabled', 'true');
         void fetch('/api/rsvp', {
           method: 'POST',
           headers: { 'content-type': 'application/json', accept: 'application/json' },
@@ -173,7 +175,7 @@ const carried = {
           })
           .catch(() => say(w.failed ?? '', 'aviso'))
           .finally(() => {
-            button.disabled = false;
+            button.removeAttribute('aria-disabled');
           });
       });
     }

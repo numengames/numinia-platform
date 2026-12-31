@@ -15,8 +15,8 @@
  *
  * Since cut O (2026-10-18) an encounter published from the city (cut M, a
  * `rit_` id in the till's own table) takes «Me apunto» too: the store never
- * keeps a static set of those ids — it lets a well-formed `rit_` id through
- * and trusts the till, which answers «no such encounter» (→ 404) for one it
+ * keeps a static set of those ids — it checks the current public calendar
+ * and asks the till, which answers «no such encounter» (→ 404) for one it
  * does not have or has cancelled. The fixture desk asks the fixture
  * accounts desk the same question, so a fixture build behaves alike.
  */
@@ -134,9 +134,9 @@ export const RSVP_IDS_MAX = 100;
 
 const RITUAL_ID = /^[a-z0-9-]{1,100}$/;
 
-/** A file slug the register knows, or a well-formed id of the till's own table (the till vouches for those). */
+/** A well-formed id present in this request's public calendar. */
 export function isRsvpRitualId(id: string, known: ReadonlySet<string>): boolean {
-  return (RITUAL_ID.test(id) && known.has(id)) || isTillRitualId(id);
+  return (RITUAL_ID.test(id) || isTillRitualId(id)) && known.has(id);
 }
 
 /** `?ids=a,b,c`: the ritual ids to count, each a slug the register knows or a till id; null when any is not. */
@@ -193,7 +193,7 @@ interface RsvpView {
 
 async function viewOf(
   desk: RsvpDesk,
-  wallet: string,
+  known: ReadonlySet<string>,
   ids: readonly string[],
   log: Log,
   mineCall: () => Promise<unknown>,
@@ -209,7 +209,10 @@ async function viewOf(
   const counted = await ask(log, 'rsvpCounts', () => desk.rsvpCounts(ids), SHAPES.counts);
   if (!counted.ok) return counted.response;
   if ('problems' in counted.value) return refused(counted.value.problems);
-  const view: RsvpView = { mine: mine.value.ritualIds, counts: counted.value.counts };
+  const view: RsvpView = {
+    mine: mine.value.ritualIds.filter((id) => known.has(id)),
+    counts: counted.value.counts,
+  };
   return answer(view);
 }
 
@@ -232,7 +235,7 @@ export async function answerRsvps(
   if (ids === null)
     return answer({ error: 'ids must name encounters of the register or the till' }, 400);
   const wallet = asker.wallet.toLowerCase();
-  return viewOf(desk, wallet, ids, log, () => desk.myRsvps(wallet));
+  return viewOf(desk, known, ids, log, () => desk.myRsvps(wallet));
 }
 
 /**
@@ -257,7 +260,7 @@ export async function answerRsvpChange(
   if (change === null) return answer({ error: 'body must be { ritualId, on }' }, 400);
   if (!isRsvpRitualId(change.ritualId, known)) return unknownRitual();
   const wallet = asker.wallet.toLowerCase();
-  return viewOf(desk, wallet, [change.ritualId], log, () =>
+  return viewOf(desk, known, [change.ritualId], log, () =>
     change.on ? desk.rsvp(wallet, change.ritualId) : desk.unrsvp(wallet, change.ritualId),
   );
 }

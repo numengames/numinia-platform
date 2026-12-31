@@ -40,7 +40,11 @@ const templates = {
     var at = now.getTime();
     document.querySelectorAll('[data-until]').forEach(function (el) {
       var until = Number(el.getAttribute('data-until'));
-      if (until && at >= until) el.setAttribute('data-over', '');
+      if (until && at >= until) {
+        el.setAttribute('data-over', '');
+        // The toolbar counts direct children before syncing the list and calendar.
+        el.closest('[data-enc-cards] > [data-enc-row]')?.remove();
+      }
     });
     document.querySelectorAll('[data-countdown]').forEach(function (el) {
       var start = el.getAttribute('data-countdown');

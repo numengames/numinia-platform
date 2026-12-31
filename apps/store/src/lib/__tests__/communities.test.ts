@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 import {
+  readEach,
   byName,
   byStart,
   calendarMonth,
@@ -1172,5 +1173,41 @@ describe('countForm', () => {
     expect(countForm(FORMS, 3, 1)).toBe(FORMS.manyOne);
     expect(countForm(FORMS, 3, 2)).toBe(FORMS.manyMany);
     expect(countForm(FORMS, 0, 0)).toBe(FORMS.manyMany);
+  });
+});
+
+describe('a community founded today', () => {
+  // YAML reads a bare day as a date, and Astro hands it over as JSON.
+  const minimal = {
+    name: 'New',
+    kind: { en: 'Group', es: 'Grupo' },
+    places: ['online'],
+    summary: { en: 'A.', es: 'Una.' },
+    links: [],
+  };
+
+  it('reads the day it joined however YAML and Astro hand it over', () => {
+    for (const joined of [
+      '2026-12-24',
+      new Date('2026-12-24T00:00:00Z'),
+      '2026-12-24T00:00:00.000Z',
+    ]) {
+      expect(parseCommunity('new', { ...minimal, joined }).joined).toBe('2026-12-24');
+    }
+    expect(() => parseCommunity('new', { ...minimal, joined: 'never' })).toThrow();
+    expect(() => parseCommunity('new', { ...minimal, joined: 5 })).toThrow();
+  });
+
+  it('one bad file is left out on a running server and stops a build', () => {
+    const skipped: string[] = [];
+    const read = (file: string): string => {
+      if (file === 'bad') throw new Error('bad.md: no name');
+      if (file === 'odd') throw 'odd';
+      return file;
+    };
+    const say = (problem: string) => void skipped.push(problem);
+    expect(readEach(['a', 'bad', 'odd', 'b'], read, false, say)).toEqual(['a', 'b']);
+    expect(skipped).toEqual(['bad.md: no name', 'odd']);
+    expect(() => readEach(['a', 'bad'], read, true, say)).toThrow('bad.md');
   });
 });

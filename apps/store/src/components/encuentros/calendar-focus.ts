@@ -1,4 +1,5 @@
 import { bindPeriod } from './calendar-period';
+import { bindFile } from './calendar-file';
 import { readCalendarState } from '../../lib/calendar-state';
 import { localDay, localSpan } from '../../lib/calendar-local';
 import { spokenName } from '../../lib/spoken-name';
@@ -192,6 +193,10 @@ export function bindCalendar(root: HTMLElement): void {
   };
   previous.addEventListener('click', () => advance(-1));
   next.addEventListener('click', () => advance(1));
+  bindFile(root, days, (day) => {
+    selected = day;
+    draw();
+  });
   picker.addEventListener('change', () => jump(picker.selectedIndex));
   today.addEventListener('click', () => {
     if (current) {
@@ -199,6 +204,11 @@ export function bindCalendar(root: HTMLElement): void {
       draw();
     }
   });
+  const files = root.querySelector<HTMLElement>('[data-file-controls]');
+  if (files) {
+    root.append(files);
+    files.hidden = false;
+  }
   function refresh(move: boolean): void {
     const sources = new Set<string>();
     for (const link of root.querySelectorAll<HTMLElement>('td .ev')) {

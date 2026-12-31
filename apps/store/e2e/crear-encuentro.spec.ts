@@ -175,6 +175,8 @@ test('an administrator fills the form, publishes, and lands on the page with the
   await expect(page.locator('[data-ritual-toast]')).toHaveText(
     'Publicado. Ya está en el calendario de la ciudad.',
   );
+  // Cancelling lives behind the pencil, with the rest of the editing.
+  await page.locator('[data-record-edit]').click();
   await expect(page.locator('[data-ritual-cancel]')).toBeVisible();
   await expect(page.locator('[data-ritual-cancelled]')).toHaveCount(0);
 });
@@ -195,8 +197,11 @@ test('the encounter appears in the calendar at once, and on «Ahora» through th
   );
   await page.goto(`${origin}/es/`);
   await expect(page.locator(`[data-rituals-live-row="${published}"]`)).toBeVisible();
-  await page.goto(`${origin}/es/communities/numen-games/`);
-  await expect(page.locator(`[data-rituals-live-row="${published}"]`)).toBeVisible();
+  // The community's cover names only its next encounter; its own calendar has them all.
+  await page.goto(`${origin}/es/communities/numen-games/encuentros/`);
+  await page.locator('[data-layout="list"]').click();
+  await expect(row).toBeVisible();
+  await expect(row.locator('.pz-fila')).toContainText('Taller de Hyperfy');
   const ics = await page.request.get(`${origin}/rituals/${published}.ics`);
   expect(ics.status()).toBe(200);
   expect(await ics.text()).toContain('Taller de Hyperfy');
@@ -208,6 +213,7 @@ test('its creator cancels it through the dialog; the page says so and the lists 
 }) => {
   await signIn(context, PABLO);
   await page.goto(`${origin}/es/rituals/${published}/`);
+  await page.locator('[data-record-edit]').click();
   await page.locator('[data-ritual-cancel]').click();
   const dialog = page.locator('#ritual-cancel');
   await expect(dialog).toBeVisible();

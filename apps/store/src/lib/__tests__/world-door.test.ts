@@ -9,6 +9,7 @@ import {
   askPass,
   createDoor,
   createPassKeeper,
+  freeAgentId,
   isAgentKey,
   nameProblem,
   newAgentCommand,
@@ -447,5 +448,15 @@ describe('createDoor functions', () => {
       failure: 'unreachable',
       detail: null,
     });
+  });
+});
+
+describe('freeAgentId', () => {
+  it('gives names without Latin letters different ids, and the same name the same one', () => {
+    const held = [{ id: 'ia', name: '日本語' }];
+    expect(freeAgentId('東京', held)).toBe('ia-2');
+    expect(freeAgentId('日本語', held)).toBe('ia');
+    expect(freeAgentId('서울', [...held, { id: 'ia-2', name: '東京' }])).toBe('ia-3');
+    expect(freeAgentId('Hermes', held)).toBe('hermes');
   });
 });

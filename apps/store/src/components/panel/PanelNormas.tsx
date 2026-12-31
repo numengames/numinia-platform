@@ -32,7 +32,7 @@ import {
   type TermsVersion,
 } from '../../lib/panel-terms';
 import { loadTerms, publishTerms } from '../../lib/panel-terms-client';
-import { LunaEspera } from '../chrome/LunaEspera';
+import { Esqueleto } from '../chrome/Esqueleto';
 import { PanelGlyph } from './PanelGlyph';
 
 /** The most points a version may hold (the domain's rule). */
@@ -426,7 +426,9 @@ function History({
               <b>v{past.version}</b>
               <span>{dateOf(past.publishedAt, locale)}</span>
               <span className="saldo-nota">
-                {fill(ui.history.points, { count: past.puntos.length })}
+                {fill(past.puntos.length === 1 ? ui.history.point : ui.history.points, {
+                  count: past.puntos.length,
+                })}
                 {index === 0 ? ` · ${ui.history.inForce}` : ''}
               </span>
             </li>
@@ -479,11 +481,7 @@ export function PanelNormas({
 
       <NuminiaFixed ui={ui} locale={locale} termsVersion={termsVersion} />
 
-      {read.at === 'loading' && (
-        <p className="saldo-estado" role="status">
-          <LunaEspera /> {ui.loading}
-        </p>
-      )}
+      {read.at === 'loading' && <Esqueleto forma="texto" n={10} label={ui.loading} />}
       {(read.at === 'failed' || (read.at === 'ready' && page === null)) && (
         <div className="saldo-fallo" role="alert" data-terms-failed>
           <p>{ui.failed}</p>

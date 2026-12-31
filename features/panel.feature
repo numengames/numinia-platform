@@ -14,7 +14,7 @@ Feature: The organization panel
     Given the store application has been built
     Then every locale has the panel, its homes, its members, its roles and its balance, each titled in its own words
 
-  Scenario: The rail draws the seven lines of a community's management, and nothing else
+  Scenario: The rail draws the eight lines of a community's management, and nothing else
     Given the store application has been built
     Then every panel page draws the rail of pieces the same way in every locale
 

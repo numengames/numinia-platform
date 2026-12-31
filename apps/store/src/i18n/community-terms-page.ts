@@ -28,6 +28,10 @@ export interface CommunityTermsPageMessages {
     /** `{version}`, `{date}`. */
     readonly inForce: string;
     readonly none: string;
+    readonly template: string;
+    readonly welcome: string;
+    readonly guidelines: readonly string[];
+    readonly thanks: string;
     readonly mandatory: string;
     readonly optional: string;
     readonly norm: string;
@@ -73,6 +77,14 @@ export const COMMUNITY_TERMS_PAGE_UI: Readonly<
       label: 'Las de esta comunidad',
       inForce: 'En vigor: versión {version} · publicada el {date}',
       none: 'Esta comunidad no añade normas propias: valen las de Numinia.',
+      template: 'Normas generales · Plantilla orientativa',
+      welcome: '¡Hola! 👋 Te damos la bienvenida a {x}.',
+      guidelines: [
+        'Trata a los demás con respeto, incluso cuando no estés de acuerdo.',
+        'Pide permiso antes de compartir fotos, mensajes o datos de otras personas.',
+        'Evita el spam y deja espacio para que los demás participen.',
+      ],
+      thanks: '¡Gracias por formar parte de esta comunidad! 🙏',
       mandatory: 'Obligatoria',
       optional: 'Opcional',
       norm: 'Norma',
@@ -112,6 +124,14 @@ export const COMMUNITY_TERMS_PAGE_UI: Readonly<
       label: 'This community’s own',
       inForce: 'In force: version {version} · published {date}',
       none: 'This community adds no rules of its own: Numinia’s rules apply.',
+      template: 'General rules · Sample guidelines',
+      welcome: 'Hello! 👋 Welcome to {x}.',
+      guidelines: [
+        'Treat others with respect, even when you disagree.',
+        'Ask before sharing someone else’s photos, messages or personal information.',
+        'Avoid spam and give others room to join in.',
+      ],
+      thanks: 'Thank you for being part of this community! 🙏',
       mandatory: 'Required',
       optional: 'Optional',
       norm: 'Rule',
@@ -152,6 +172,14 @@ export const COMMUNITY_TERMS_PAGE_UI: Readonly<
       label: 'このコミュニティ独自のルール',
       inForce: '有効: バージョン {version} · {date} 公開',
       none: 'このコミュニティ独自のルールはありません。Numiniaのルールが適用されます。',
+      template: '一般的なルールの例',
+      welcome: 'こんにちは！👋 {x}へようこそ。',
+      guidelines: [
+        '意見が違っても、相手を尊重しましょう。',
+        '他の人の写真やメッセージ、個人情報を共有する前に、本人の許可を得ましょう。',
+        'スパム投稿は控え、他の人も会話に参加できるようにしましょう。',
+      ],
+      thanks: 'このコミュニティに参加してくださってありがとうございます！🙏',
       mandatory: '必須',
       optional: '任意',
       norm: 'ルール',
@@ -191,6 +219,14 @@ export const COMMUNITY_TERMS_PAGE_UI: Readonly<
       label: '이 커뮤니티의 규칙',
       inForce: '시행 중: 버전 {version} · {date} 게시',
       none: '이 커뮤니티는 자체 규칙을 추가하지 않습니다. Numinia의 규칙이 적용됩니다.',
+      template: '일반 커뮤니티 규칙 예시',
+      welcome: '안녕하세요! 👋 {x}에 오신 것을 환영합니다.',
+      guidelines: [
+        '의견이 달라도 서로 존중해 주세요.',
+        '다른 사람의 사진이나 메시지, 개인 정보를 공유하기 전에 당사자의 허락을 받으세요.',
+        '스팸을 올리지 말고 다른 사람도 대화에 참여할 수 있도록 배려해 주세요.',
+      ],
+      thanks: '이 커뮤니티에 함께해 주셔서 감사합니다! 🙏',
       mandatory: '필수',
       optional: '선택',
       norm: '규칙',
@@ -230,6 +266,14 @@ export const COMMUNITY_TERMS_PAGE_UI: Readonly<
       label: 'As desta comunidade',
       inForce: 'Em vigor: versão {version} · publicada em {date}',
       none: 'Esta comunidade não acrescenta regras próprias: valem as da Numinia.',
+      template: 'Regras gerais · Modelo de referência',
+      welcome: 'Olá! 👋 Boas-vindas à comunidade {x}!',
+      guidelines: [
+        'Trate as outras pessoas com respeito, mesmo quando discordar delas.',
+        'Peça permissão antes de compartilhar fotos, mensagens ou dados de outras pessoas.',
+        'Evite spam e dê espaço para que todos participem.',
+      ],
+      thanks: 'Agradecemos por fazer parte desta comunidade! 🙏',
       mandatory: 'Obrigatória',
       optional: 'Opcional',
       norm: 'Regra',

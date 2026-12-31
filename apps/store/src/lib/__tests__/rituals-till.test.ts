@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DESK_METHODS,
+  MEANWHILE,
   NOT_IMPLEMENTED,
   type AccountDesk,
   type Asker,
@@ -26,6 +27,7 @@ import {
   allRituals,
   answerCancelRitual,
   answerCreateRitual,
+  answerEditRitual,
   answerRituals,
   isTillRitualId,
   lookUpRitual,
@@ -456,6 +458,116 @@ describe('a community born on the site', () => {
   });
 });
 
+describe('PATCH /api/ritual', () => {
+  const edit = {
+    ritualId: ID,
+    communityId: row.communityId,
+    title: 'Updated',
+    start: '2031-02-01',
+    end: '2031-02-02',
+  };
+  const updated = { ...row, title: edit.title, start: edit.start, end: edit.end };
+  const patch = (body: unknown, type = 'application/json') =>
+    new Request('https://numinia.test/api/ritual', {
+      method: 'PATCH',
+      headers: { 'content-type': type },
+      body: JSON.stringify(body),
+    });
+  const submit = (desk: AccountDesk | null, body: unknown = edit) =>
+    answerEditRitual(desk, PABLO, register, patch(body), quiet);
+
+  it('edits as the session’s wallet, never creates, and logs the community', async () => {
+    const log = vi.fn();
+    const desk = deskWith({
+      editRitual: async () => ({ ok: true, ritual: updated }),
+      createRitual: async () => ({ ok: true, ritual: updated }),
+    });
+    const response = await answerEditRitual(
+      desk,
+      PABLO,
+      register,
+      patch({ ...edit, title: ' Updated ' }),
+      log,
+    );
+    expect(await json(response)).toEqual({ ok: true, ritual: updated });
+    expect(desk.editRitual).toHaveBeenCalledWith(PABLO.wallet.toLowerCase(), edit, false);
+    expect(desk.createRitual).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledWith({
+      level: 'info',
+      kind: 'ritual',
+      action: 'edited',
+      community: 'example-community',
+    });
+  });
+
+  it('asks for a session, the five fields in shape, and a till that can edit', async () => {
+    const desk = deskWith({ editRitual: async () => ({ ok: true, ritual: updated }) });
+    expect((await answerEditRitual(desk, null, register, patch(edit), quiet)).status).toBe(401);
+    expect(
+      (await answerEditRitual(desk, PABLO, register, patch(edit, 'text/plain'), quiet)).status,
+    ).toBe(415);
+    for (const body of [
+      null,
+      [],
+      { ...edit, ritualId: 'trg26' },
+      { ...edit, communityId: '-' },
+      { ...edit, house: true },
+      { ...edit, title: ' ' },
+      { ...edit, end: null },
+      { ...edit, end: '2031-02-31' },
+      { ...edit, start: '2031-02-03' },
+      { ...edit, start: '2031-02-31T12:00:00.000Z', end: '2031-03-04T12:00:00.000Z' },
+      // Hour 24 parses as the next day, so it does not read back as it was written.
+      { ...edit, start: '2031-02-01T24:00:00.000Z', end: '2031-02-04T12:00:00.000Z' },
+    ]) {
+      const response = await submit(desk, body);
+      expect(response.status, JSON.stringify(body)).toBe(400);
+      expect(await json(response)).toEqual({ error: RITUAL_PROBLEMS.edit });
+    }
+    expect(desk.editRitual).not.toHaveBeenCalled();
+    expect((await submit(null)).status).toBe(503);
+    expect((await submit(older('editRitual'))).status).toBe(503);
+  });
+
+  it('turns the till’s refusals into statuses; a reply that is not the change asked is 502', async () => {
+    const answering = (answer: unknown) => deskWith({ editRitual: async () => answer });
+    for (const [problem, status] of [
+      [RITUAL_PROBLEMS.notAllowed, 403],
+      [RITUAL_PROBLEMS.noSuchRitual, 404],
+      [RITUAL_PROBLEMS.cancelled, 409],
+      [MEANWHILE, 409],
+    ] as const) {
+      const response = await submit(answering({ ok: false, problems: [problem] }));
+      expect(response.status).toBe(status);
+      expect(await json(response)).toEqual({ error: 'refused', problems: [problem] });
+    }
+    for (const mismatch of [
+      { id: 'rit_00000000000000aa' },
+      { communityId: 'reset' },
+      { cancelledAt: '2026-10-18T10:00:00.000Z' },
+      { title: 'Other' },
+      { start: row.start },
+      { end: row.end },
+      { allDay: false },
+    ]) {
+      const ritual = { ...updated, ...mismatch };
+      expect((await submit(answering({ ok: true, ritual }))).status).toBe(502);
+    }
+    expect((await submit(answering({ ok: true }))).status).toBe(502);
+  });
+
+  it('a till older than editing refuses it and one that has it gets the call', async () => {
+    const without = boundAccounts({ ...oldBinding(), editRitual: undefined });
+    expect(without).not.toBeNull();
+    await expect(without?.editRitual(PABLO.wallet, edit, false)).rejects.toThrow(
+      /does not implement/,
+    );
+    const editRitual = vi.fn(async () => ({ ok: true, ritual: updated }));
+    await boundAccounts({ ...oldBinding(), editRitual })?.editRitual(PABLO.wallet, edit, true);
+    expect(editRitual).toHaveBeenCalledWith(PABLO.wallet, edit, true);
+  });
+});
+
 describe('POST /api/ritual/cancel', () => {
   it('asks for a session, `{ ritualId }` alone, and a till', async () => {
     expect((await answerCancelRitual(null, null, post({ ritualId: ID }), quiet)).status).toBe(401);
@@ -724,32 +836,48 @@ describe('a retired or closed community of the file register', () => {
   const tillOf = (methods: Partial<Record<keyof AccountDesk, () => Promise<unknown>>>) =>
     deskWith({
       createRitual: async () => ({ ok: true, ritual: row }),
+      editRitual: async () => ({ ok: true, ritual: row }),
       ...methods,
+    });
+  const edit = {
+    communityId: 'example-community',
+    ritualId: ID,
+    title: row.title,
+    start: row.start,
+    end: '2026-11-04',
+  };
+  const change = (body: unknown = edit): Request =>
+    new Request('https://numinia.test/api/ritual', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
     });
   const both = async (desk: AccountDesk, asker: Asker = PABLO): Promise<number[]> => [
     (await answerCreateRitual(desk, asker, register, post(DRAFT), quiet)).status,
+    (await answerEditRitual(desk, asker, register, change(), quiet)).status,
   ];
   const untouched = (desk: AccountDesk) => {
     expect(desk.createRitual).not.toHaveBeenCalled();
+    expect(desk.editRitual).not.toHaveBeenCalled();
   };
 
-  it('gets no new encounter once its card withdraws it, whoever asks', async () => {
+  it('gets no new encounter and no change once its card withdraws it, whoever asks', async () => {
     for (const asker of [PABLO, HOUSE]) {
       const desk = tillOf({ communityCards: cardsFiled(card('example-community', false)) });
-      expect(await both(desk, asker)).toEqual([404]);
+      expect(await both(desk, asker)).toEqual([404, 404]);
       untouched(desk);
     }
   });
 
   it('gets none once closed', async () => {
     const desk = tillOf({ closures: closures('example-community') });
-    expect(await both(desk)).toEqual([404]);
+    expect(await both(desk)).toEqual([404, 404]);
     untouched(desk);
   });
 
   it('writes again once restored', async () => {
     const desk = tillOf({ closures: closures('example-community', 'restored') });
-    expect(await both(desk)).toEqual([200]);
+    expect(await both(desk)).toEqual([200, 200]);
   });
 
   it('keeps the owner’s rules for one still in preparation, but not once closed', async () => {
@@ -783,7 +911,7 @@ describe('a retired or closed community of the file register', () => {
         throw new Error('down');
       },
     });
-    expect(await both(desk)).toEqual([502]);
+    expect(await both(desk)).toEqual([502, 502]);
     untouched(desk);
   });
 });

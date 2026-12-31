@@ -138,6 +138,8 @@ function buildSchemas() {
           publicKey: z.string().optional(),
           tokenPrefix: z.string().optional(),
           tokenCreatedAt: z.string().optional(),
+          // How it came (`panel`, `mcp:<host>`): the list says it and offers to disconnect.
+          via: z.string().optional(),
           enabled: z.boolean(),
           state: z.enum(AGENT_STATES),
           // A till that has not run migration 0023 yet says nothing: it hears nothing.

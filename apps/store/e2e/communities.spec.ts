@@ -36,18 +36,20 @@ test('the communities list has the shared bar: search, filter and the grid-or-li
   await page.goto('/es/communities/');
   const bar = page.locator('[data-list-toolbar]');
   await expect(bar.locator('input[type="search"]')).toBeVisible();
-  const cards = page.locator('#communities [data-search]');
+  // The city's own community is in the page but only shown on «Yours»: the list is what is in sight.
+  const cards = page.locator('#communities [data-search]:visible');
+  await expect(page.locator('#communities > [data-mine-only]')).toBeHidden();
   const all = await cards.count();
   expect(all).toBeGreaterThan(1);
 
   // The search narrows the cards and the count follows.
-  const first = (await cards.first().locator('h3').innerText()).trim();
+  const first = ((await cards.first().locator('[data-f="name"]').textContent()) ?? '').trim();
   await bar.locator('input[type="search"]').fill(first);
   const found = await page.locator('#communities [data-search]:visible').count();
   expect(found).toBeGreaterThan(0);
   expect(found).toBeLessThanOrEqual(all);
   await bar.locator('input[type="search"]').fill('zzzz-nothing-called-this');
-  await expect(page.locator('#none')).toBeVisible();
+  await expect(page.locator('[data-list-state="communities"][data-when="results"]')).toBeVisible();
   await bar.locator('input[type="search"]').fill('');
   await expect(page.locator('#communities [data-search]:visible')).toHaveCount(all);
 
@@ -87,8 +89,8 @@ test('the communities rows are put in order from their head, and a second press 
   await page.locator('[data-layout="list"]').click();
   await expect(head).toBeVisible();
   const names = async (): Promise<string[]> =>
-    (await page.locator('#communities [data-search]:visible h3').allInnerTexts()).map((n) =>
-      n.trim(),
+    (await page.locator('#communities [data-search]:visible [data-f="name"]').allInnerTexts()).map(
+      (n) => n.trim(),
     );
   const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
@@ -112,8 +114,8 @@ test('without a session, «Sigues» is empty and the browser list is not read', 
   await page.evaluate(() => localStorage.setItem('numinia-follows', '["trgcon"]'));
   await page.reload();
   await page.waitForLoadState('networkidle');
-  await expect(page.locator('.lista-cuerpo')).toBeHidden();
-  await expect(page.locator('#communities .celda-tuya')).toHaveCount(0);
+  await expect(page.locator('#communities [data-search]:visible')).toHaveCount(0);
+  await expect(page.locator('#communities [data-mine]')).toHaveCount(0);
   // Not carried over either: that takes a session.
   expect(await page.evaluate(() => localStorage.getItem('numinia-follows'))).toBe('["trgcon"]');
   await page.evaluate(() => localStorage.removeItem('numinia-follows'));
@@ -124,12 +126,12 @@ test('without a session, «Perteneces a» is a door to sign in that comes back h
 }) => {
   await page.goto('/belong/');
   await page.waitForLoadState('networkidle');
-  await expect(page.locator('[data-metric="belong-sign-in"]')).toHaveAttribute(
-    'href',
-    '/lap/session/?vuelta=%2Fbelong%2F',
-  );
-  await expect(page.locator('.lista-cuerpo')).toBeHidden();
-  await expect(page.locator('[data-session-out] [data-metric="belong-sign-in"]')).toBeVisible();
+  // The old address is the communities' list opened on yours.
+  await expect(page).toHaveURL('/communities/?tuyas=1');
+  const door = page.locator('[data-metric="communities-sign-in"]');
+  await expect(door).toBeVisible();
+  await expect(door).toHaveAttribute('href', '/lap/session/?vuelta=%2Fcommunities%2F%3Ftuyas%3D1');
+  await expect(page.locator('#communities [data-search]:visible')).toHaveCount(0);
 });
 
 test('the retired city addresses open «Cómo funciona» in their own locale', async ({ page }) => {

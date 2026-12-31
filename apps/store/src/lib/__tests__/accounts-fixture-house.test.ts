@@ -219,8 +219,7 @@ describe('entering as the house', () => {
     expect(roles(await d.editRole(ME, INSTITUTE, role, { hoist: true }, true)).as).toBe('house');
     expect(roles(await d.moveRole(ME, INSTITUTE, role, 2, true)).as).toBe('house');
     expect(roles(await d.deleteRole(ME, INSTITUTE, role, true)).as).toBe('house');
-    // Members: it adds a member and sends them away again. In this fake an «admin» is an owner (see
-    // ADMIN_ROLE), and the house stands below the owners: it neither demotes nor sends one away.
+    // The house can remove an administrator, but cannot demote or remove an owner.
     const added = await d.setMember(ME, INSTITUTE, NEWCOMER, 'member', true);
     expect('members' in added && added.members?.map((member) => member.wallet)).toEqual([
       INSTITUTE_OWNER,
@@ -235,12 +234,18 @@ describe('entering as the house', () => {
     expect(await d.setMember(ME, INSTITUTE, INSTITUTE_PLAIN, 'admin', true)).toMatchObject({
       ok: true,
     });
-    for (const owner of [INSTITUTE_OWNER, INSTITUTE_PLAIN]) {
+    expect(await d.removeMember(ME, INSTITUTE, INSTITUTE_PLAIN, true)).toMatchObject({ ok: true });
+    const appointment = await d.appointStandIn(ME, true, 'quartz', INSTITUTE_PLAIN, 'Quartz');
+    if (!appointment.ok) throw new Error('stand-in');
+    for (const [account, owner] of [
+      [INSTITUTE, INSTITUTE_OWNER],
+      [appointment.accountId, INSTITUTE_PLAIN],
+    ] as const) {
       const refusal = { ok: false, problems: [OWNER_ONLY] };
-      expect(await d.removeMember(ME, INSTITUTE, owner, true)).toEqual(refusal);
-      expect(await d.setMember(ME, INSTITUTE, owner, 'member', true)).toEqual(refusal);
+      expect(await d.removeMember(ME, account, owner, true)).toEqual(refusal);
+      expect(await d.setMember(ME, account, owner, 'member', true)).toEqual(refusal);
       // Naming an owner what it already is changes nothing.
-      expect(await d.setMember(ME, INSTITUTE, owner, 'admin', true)).toMatchObject({ ok: true });
+      expect(await d.setMember(ME, account, owner, 'admin', true)).toMatchObject({ ok: true });
     }
     expect(
       await d.startTopup(ME, TARUGO, '10', 'http://localhost:4321/es/saldo/vuelta/', true),
@@ -313,17 +318,24 @@ describe('the house is written down (ORG-009)', () => {
 
   it('writes down an owner’s own acts as no one’s house, even when the house flag is on', async () => {
     const d = desk();
-    // An owner of Numen Games who is also the house: it demotes the other owner, names it back and leaves.
-    await d.setMember(ME, NUMEN, NUMEN_OWNER, 'member', true);
-    await d.setMember(ME, NUMEN, NUMEN_OWNER, 'admin', true);
+    // An owner cannot demote another owner. Change an actual administrator and leave.
+    expect(await d.setMember(ME, NUMEN, NUMEN_OWNER, 'member', true)).toEqual({
+      ok: false,
+      problems: [OWNER_ONLY],
+    });
+    const admin = '0x00000000000000000000000000000000000000b2';
+    expect((await d.setMember(ME, NUMEN, admin, 'admin', true)).ok).toBe(true);
+    expect((await d.setMember(ME, NUMEN, admin, 'member', true)).ok).toBe(true);
+    expect((await d.setMember(ME, NUMEN, admin, 'admin', true)).ok).toBe(true);
     await d.removeMember(ME, NUMEN, ME, true);
     // Once out, the wallet enters Numen Games as the house like any other, and its read is written.
     const written = lines(await d.log(ME, NUMEN, true));
     expect(written.map((line) => [line.act, line.asHouse, line.subject])).toEqual([
       ['house-read', true, null],
       ['member-left', false, ME],
-      ['role-given', false, NUMEN_OWNER],
-      ['role-taken', false, NUMEN_OWNER],
+      ['role-given', false, admin],
+      ['role-taken', false, admin],
+      ['role-given', false, admin],
     ]);
   });
 });

@@ -88,11 +88,14 @@ export function cityItems(withBazaar: boolean): readonly Place<CityId>[] {
 
 export const CITY_ITEMS: readonly Place<CityId>[] = cityItems(BAZAAR_VISIBLE);
 
+/** The list of communities with «Yours» on; /belong/ sends here. */
+export const OWN_COMMUNITIES_PATH = '/communities/?tuyas=1';
+
 export const YOU_ITEMS: readonly Place<YouId>[] = [
   { id: 'notices', path: NOTIFICATIONS_PATH, icon: 'bell', sections: [NOTIFICATIONS_PATH] },
   {
     id: 'your-communities',
-    path: '/belong/',
+    path: OWN_COMMUNITIES_PATH,
     icon: 'users-three',
     sections: ['/belong/', PANEL_PATH],
   },

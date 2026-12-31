@@ -16,7 +16,7 @@ import { allRituals, readTillRituals } from '../../lib/rituals-till';
 import { runtimeBinding } from '../../lib/runtime-env';
 import { shownCommunities } from '../../lib/world-owner';
 import { loadWorldIndexFor } from '../mundos/world-index-data';
-import { COMMUNITIES, REGISTER, rituals, SOLO_COMMUNITY } from './register';
+import { COMMUNITIES, communityRituals, REGISTER, rituals, SOLO_COMMUNITY } from './register';
 
 export function communityDesk(): AccountDesk | null {
   return accountsFrom({
@@ -129,7 +129,7 @@ export type FiledEncounter =
   | { readonly status: 404 | 502 };
 
 /**
- * The page of an encounter kept in a file: only of a
+ * The page of an encounter kept in a file, anniversaries included: only of a
  * community public now. 502 when the till cannot say which ones are.
  */
 export async function filedEncounter(
@@ -138,7 +138,7 @@ export async function filedEncounter(
 ): Promise<FiledEncounter> {
   const read = await requestCommunities(request);
   if (!read.ok) return { status: 502 };
-  const ritual = rituals(new Date(), read.communities).find((entry) => entry.id === id);
+  const ritual = communityRituals(new Date(), read.communities).find((entry) => entry.id === id);
   const community = read.communities.find((entry) => entry.id === ritual?.community);
   return ritual && community ? { status: 200, ritual, community } : { status: 404 };
 }

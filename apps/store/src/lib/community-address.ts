@@ -1,5 +1,5 @@
 /**
- * A new community from its name alone (2026-12-09). The house types
+ * A new community from its name alone (Pablo, 2026-12-09). The house types
  * only the name; the id — the community's address, `/communities/<id>/` —
  * comes from it and never changes after, so a link to it never breaks (the
  * name may change later; the address does not). Lowercase, no accents,

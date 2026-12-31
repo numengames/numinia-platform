@@ -1,0 +1,180 @@
+---
+/**
+ * The Bazaar, one screen for both addresses: the general one gathers what is
+ * public, a community's one lists only its own. «What it is» is a filter.
+ * A home's things arrive in `house` only when the server let this visitor in.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { BAZAR_UI } from '../../i18n/bazar';
+import { PIECES_UI } from '../../i18n/lista-ficha';
+import { BAZAAR_MESSAGES } from '../../i18n/messages';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { localeHref } from '../../lib/app-nav';
+import { loadArchive } from '../../lib/archive';
+import { loadBazaarItems } from '../../lib/bazaar';
+import type { Community } from '../../lib/communities';
+import type { HouseData } from '../../lib/house-data';
+import { FAMILIAS } from '../../lib/inventario';
+import CasaAlta from '../casa/CasaAlta.astro';
+import CasaAltaMascota from '../casa/CasaAltaMascota.astro';
+import CasaAltaVehiculo from '../casa/CasaAltaVehiculo.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import CommunitySectionHeader from '../communities/CommunitySectionHeader.astro';
+import { headSections } from '../encuentros/encounters-head';
+import Conversacion from '../piezas/Conversacion.astro';
+import Filas from '../piezas/Filas.astro';
+import Proximamente from '../piezas/Proximamente.astro';
+import { archiveItems, houseItems, KINDS } from './bazar-items';
+import '../../styles/communities.css';
+import '../../styles/casa.css';
+
+interface Props {
+  locale: SupportedLocale;
+  community?: Community | undefined;
+  house?: HouseData | undefined;
+  /** This visitor may add to the home's own file on this machine. */
+  writable?: boolean;
+}
+const { locale, community, house, writable = false } = Astro.props;
+const t = BAZAR_UI[locale];
+const home = community ? localeHref(locale, `/communities/${community.id}/`) : '';
+const general = localeHref(locale, '/bazaar/');
+
+// The public archive belongs to the founding community.
+const assets = !community || community.state === 'founder' ? await loadBazaarItems(locale) : [];
+const layers = [
+  ['r2Url', 'R2'], ['ipfsCid', 'IPFS'], ['arweaveTx', 'Arweave'], ['githubRawUrl', 'GitHub'],
+] as const;
+// Where each public file is kept: the Oracle's own filter.
+const kept = new Map(
+  (assets.length ? await loadArchive() : []).map(({ asset }) => [
+    asset.id,
+    layers.filter(([key]) => asset.storage[key]).map(([, name]) => `at-${name}`),
+  ]),
+);
+const items = [
+  ...archiveItems(assets, locale).map((item) => ({
+    ...item,
+    filters: [...(item.filters ?? []), ...(kept.get(item.id) ?? [])],
+  })),
+  ...(community && house ? houseItems(house, home, locale) : []),
+];
+
+const has = new Set(items.flatMap((item) => item.filters ?? []));
+const options = (all: readonly (readonly [string, string])[]) =>
+  all.filter(([id]) => has.has(id)).map(([id, label]) => ({ id, label }));
+const groups = [
+  { label: t.what, options: options(KINDS.map((k, at) => [k.id, t.k[at]!] as const)) },
+  { label: t.exists, options: options([['virtual', t.virtual], ['real', t.real]]) },
+  { label: t.format, options: options([...new Set(assets.map((a) => a.format))].map((f) => [`f-${f}`, f.toUpperCase()] as const)) },
+  { label: t.weight, options: options([['light', t.light], ['normal', t.normal], ['heavy', t.heavy]]) },
+  { label: t.license, options: options([['cc0', 'CC0'], ['other', t.other]]) },
+  ...(house ? [{ label: t.seen, options: options([['everyone', t.everyone], ['members', t.members]]) }] : []),
+  { label: t.stored, rank: 'oracle' as const, options: options(layers.map(([, name]) => [`at-${name}`, name] as const)) },
+].filter((group) => group.options.length > 0);
+const columns = [
+  { key: 'name', label: t.name, alphabetical: true },
+  { key: 'kind', label: t.what },
+  { key: 'format', label: t.format },
+  { key: 'weight', label: t.weight, numeric: true },
+  { key: 'license', label: t.license },
+  ...(house ? [{ key: 'seen', label: t.seen }] : []),
+];
+const discover = items.map((item) => ({
+  id: item.id,
+  name: item.name,
+  href: item.href ?? general,
+  image: item.image ? { src: item.image.src, alt: item.name } : undefined,
+}));
+const sections = [
+  ...headSections(locale),
+  { id: 'bazaar', name: t.title, href: general, icon: 'storefront' as const },
+];
+const payload = JSON.stringify({
+  locale,
+  labels: BAZAAR_MESSAGES[locale],
+  files: assets.filter((asset) => asset.url),
+}).replace(/</g, '\\u003c');
+---
+
+<BaseLayout locale={locale} title={`${t.title} — ${community?.name ?? 'Numinia'}`} description={community ? t.community : t.general}>
+  <div class="columna bazar">
+    {community ? (
+      <CommunitySectionHeader locale={locale} community={community} current="bazaar" title={t.title} />
+    ) : null}
+    <div class="bazar-lista">
+      {community ? (
+        <ListToolbar listId="bazar" locale={locale} metric="bazar" columns={columns} groups={groups}
+          search={{ id: 'q', label: t.search, placeholder: t.search, selector: '[data-pz-name]' }}
+          create={{ href: '#anadir', label: t.add, allowed: writable }} />
+      ) : (
+        <SectionHeader locale={locale} sections={sections} current="bazaar" title={t.title} phrase={t.general}
+          items={discover} orbLabel={t.orb} orbOpen={t.open} metric="bazar-head">
+          <ListToolbar slot="toolbar" listId="bazar" locale={locale} metric="bazar" columns={columns} groups={groups} scope scopeLabels={PIECES_UI[locale].things} doors={[{ label: t.add, rank: 'oracle' }]}
+            search={{ id: 'q', label: t.search, placeholder: t.search, selector: '[data-pz-name]' }} />
+        </SectionHeader>
+      )}
+      <Filas listId="bazar" locale={locale} metric="bazar" columns={columns} items={items} pick
+        mineReturn={community ? undefined : '/bazaar/?tuyas=1'} mineEmpty={t.mine} seeAll={PIECES_UI[locale].things.see}
+        empty={community ? { text: t.empty, action: { href: general, label: t.toGeneral } } : { text: t.emptyGeneral }}>
+        <Fragment slot="picked">
+          <span data-bazar-weight></span>
+          <button type="button" class="btn btn-primario btn-sm" data-bazar-download data-metric="bazar-download" disabled>{t.download}</button>
+          <span data-bazar-state role="status"></span>
+        </Fragment>
+      </Filas>
+    </div>
+    {writable && community && (
+      <section id="anadir" class="bazar-anadir" aria-labelledby="bazar-anadir-t">
+        <h2 id="bazar-anadir-t">{t.add}</h2>
+        <Conversacion locale={locale} question={t.question} cancelHref="#" submitLabel={t.save} acceptLabel={t.save}
+          story={{ name: 'story', label: t.story }}
+          fields={[
+            { name: 'kind', label: t.what, type: 'select', required: true,
+              options: [
+                { value: 'object', label: t.k[0]! },
+                { value: 'pet', label: t.k[6]! },
+                { value: 'vehicle', label: t.k[7]! },
+              ] },
+            { name: 'name', label: t.name, required: true, maxlength: 80 },
+          ]} />
+        <p>{t.seen}: {t.members}</p>
+        <div class="bazar-puertas">
+          <Proximamente locale={locale} metric="bazar-add-file">{t.upload}</Proximamente>
+          {[t.k[1], t.k[3], t.k[5], t.k[8], t.k[9]].map((label, at) => (
+            <Proximamente locale={locale} metric={`bazar-add-soon-${at}`}>{label}</Proximamente>
+          ))}
+        </div>
+        <CasaAlta community={community} familias={FAMILIAS} />
+        <CasaAltaMascota community={community} />
+        <CasaAltaVehiculo community={community} />
+      </section>
+    )}
+  </div>
+  <script is:inline type="application/json" data-bazar-files set:html={payload} />
+  <script>
+    import './bazar-client';
+  </script>
+</BaseLayout>
+
+<style>
+  .bazar {
+    min-width: 0;
+  }
+  .bazar-anadir {
+    display: none;
+  }
+  .bazar-anadir:target {
+    display: grid;
+    gap: var(--s4);
+  }
+  .bazar:has(.bazar-anadir:target) .bazar-lista {
+    display: none;
+  }
+  .bazar-puertas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3);
+  }
+</style>

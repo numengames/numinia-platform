@@ -87,6 +87,20 @@ describe('the fixture desk: settings', () => {
     });
   });
 
+  it('tells a visitor only which pieces are off, and nothing off for an account it lacks', async () => {
+    const desk = fresh();
+    expect(await desk.piecesOff(NUMEN)).toEqual({ ok: true, off: [] });
+    await desk.changeSettings(ME, NUMEN, { off: ['roles', 'venues'] });
+    expect(await desk.piecesOff(NUMEN)).toEqual({ ok: true, off: ['venues', 'roles'] });
+    expect(await desk.piecesOff('acc_nope')).toEqual({ ok: true, off: [] });
+  });
+
+  it('asks a till for the pieces off, and says so when the till is older than that', async () => {
+    const { piecesOff: _piecesOff, ...older } = fresh();
+    await expect(boundAccounts(older)?.piecesOff(NUMEN)).rejects.toThrow(/does not implement/);
+    expect(await boundAccounts(fresh())?.piecesOff(NUMEN)).toEqual({ ok: true, off: [] });
+  });
+
   it('writes nothing when nothing changes', async () => {
     const desk = fresh();
     await desk.changeSettings(ME, NUMEN, { vocabulary: 'numinia' });

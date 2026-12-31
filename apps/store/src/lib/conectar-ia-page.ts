@@ -67,6 +67,7 @@ import {
   type ConnectOutcome,
 } from './conectar-ia';
 import type { Relay } from './relay-handoff';
+import { RELAY_URL } from './panel-agentes';
 import { logEvent } from './telemetry';
 
 /** The page, without its locale prefix. */
@@ -76,9 +77,9 @@ export const CONSENT_PATH = '/conectar-ia/';
 export const CONSENT_API = '/api/conectar-ia';
 
 /** Where the page sends a person with no community to add an AI in («Tus comunidades»). */
-export const COMMUNITIES_PATH = '/belong/';
+export const COMMUNITIES_PATH = '/communities/?tuyas=1';
 
-/** Where the connected AIs are listed and switched off (Panel › Agentes). */
+/** Where the connected AIs are listed and switched off: it opens the person's own community. */
 export const AGENTS_PANEL_PATH = '/panel/agentes/';
 
 /**
@@ -90,6 +91,16 @@ export const AGENTS_PANEL_PATH = '/panel/agentes/';
 export function hostLabels(host: string): string[] {
   return host.split(/(?<=\.)/);
 }
+
+/** The address the guide tells a person to paste in their AI (the relay's MCP endpoint). */
+export const GUIDE_MCP_URL = RELAY_URL;
+
+/**
+ * Bodies of one community's AIs inside worlds at once, as the guide says it. The
+ * relay owns the number (apps/mcp/src/plazas.ts `MAX_BODIES`); a test reads that
+ * file and fails if the two drift apart.
+ */
+export const GUIDE_SEATS = 3;
 
 const REQUEST_ID = /^[A-Za-z0-9_-]{16,128}$/;
 
@@ -134,6 +145,7 @@ function buildShapes() {
     z.object({
       ok: z.literal(true),
       mayCreate: z.boolean(),
+      permissions: z.array(z.string()).optional(),
       assignableRoles: z.array(z.object({ id: z.string(), name: z.string() })),
       agents: z.array(
         z.object({
@@ -150,7 +162,16 @@ function buildShapes() {
     }),
     refusal,
   ]);
-  return { query, body, overview, directory, agents };
+  const roles = z.union([
+    z.object({
+      ok: z.literal(true),
+      roles: z.array(
+        z.object({ id: z.string(), position: z.number(), permissions: z.array(z.string()) }),
+      ),
+    }),
+    refusal,
+  ]);
+  return { query, body, overview, directory, agents, roles };
 }
 
 const shapes = (): ReturnType<typeof buildShapes> => (built ??= buildShapes());
@@ -188,6 +209,21 @@ export function readConsentAsk(search: string): ConsentAsk | null {
   };
 }
 
+/** What the page shows: the guide (no link at all), the consent (a whole link) or the refusal. */
+export type ConsentMode = 'guide' | 'ask' | 'bad';
+
+/**
+ * `guide` when none of `app`, `host`, `req` is in the address (someone opened the
+ * page by hand: it teaches how to connect an AI); `ask` when the three are there
+ * and valid; `bad` when some are there but the link is not whole or not valid
+ * (fail closed: no form, only «go back to your AI»).
+ */
+export function consentMode(search: string): ConsentMode {
+  const params = new URLSearchParams(search);
+  if (!['app', 'host', 'req'].some((key) => params.has(key))) return 'guide';
+  return readConsentAsk(search) === null ? 'bad' : 'ask';
+}
+
 /** The page's own address with its ask, for the sign-in door to come back to. */
 export const consentHref = (ask: ConsentAsk): string =>
   `${CONSENT_PATH}?${new URLSearchParams({ app: ask.app, host: ask.host, req: ask.req }).toString()}`;
@@ -206,6 +242,8 @@ export interface ConsentAgain {
   readonly name: string;
   /** The roles that may be given to it now (beyond the ones it keeps). */
   readonly roles: readonly ConsentRole[];
+  /** It may enter already, with the roles it keeps. */
+  readonly enters?: boolean;
 }
 
 /** One organization where the person may add an AI, or reconnect one. */
@@ -230,6 +268,13 @@ export interface ConsentOrg {
    * read them all. An unloaded one is only a name until it is picked.
    */
   readonly loaded: boolean;
+  /** Who gets «enter-worlds» here; absent when the till did not say. */
+  readonly entry?: {
+    /** With no role at all (the base role). */
+    readonly base: boolean;
+    /** The roles that give it. */
+    readonly roleIds: readonly string[];
+  };
 }
 
 export type ConsentChoices =
@@ -278,6 +323,19 @@ export async function consentChoices(
     );
     if (!asked.ok || !asked.value.ok) return null;
     const view = asked.value;
+    // What each role lets it do: the screen says what the chosen one really gives.
+    const held = await ask(log, 'consent-roles', () => desk.roles(you, id, house), shapes().roles);
+    const told = held.ok && held.value.ok ? held.value.roles : undefined;
+    // The person answers for a new AI, and it never goes beyond them (ORG-011).
+    const mine =
+      view.permissions?.some((key) => key === 'enter-worlds' || key === 'administrator') ?? true;
+    const opens = (mine ? (told ?? []) : []).filter((role) =>
+      role.permissions.some((key) => key === 'enter-worlds' || key === 'administrator'),
+    );
+    const entry = told && {
+      base: opens.some((role) => role.position === 0),
+      roleIds: opens.map((role) => role.id),
+    };
     const roles = view.assignableRoles.map(({ id: roleId, name: roleName }) => ({
       id: roleId,
       name: roleName,
@@ -288,9 +346,13 @@ export async function consentChoices(
       roles: roles.filter(
         (role) => agent.assignable.includes(role.id) && !agent.roleIds.includes(role.id),
       ),
+      ...(entry && {
+        enters: entry.base || agent.roleIds.some((roleId) => entry.roleIds.includes(roleId)),
+      }),
     }));
     if (!view.mayCreate && again.length === 0) return null;
-    return { accountId: id, name, mayCreate: view.mayCreate, roles, again, house, loaded: true };
+    const offered = { accountId: id, name, mayCreate: view.mayCreate, roles, again, house };
+    return { ...offered, loaded: true, ...(entry && { entry }) };
   };
   const own = (
     await Promise.all(teams.map((team) => read(team.id, team.name ?? team.id, false)))

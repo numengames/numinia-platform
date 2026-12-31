@@ -8,7 +8,11 @@
 import type { ComponentProps } from 'astro/types';
 import type { Community } from '../../lib/communities';
 import Icon from '../chrome/Icon.astro';
-import CasaPage from './CasaPage.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import type { Ficha as Sheet, SupportedLocale } from '@numinia/domain';
+import { Ficha } from '../ficha';
+import '../../styles/communities.css';
+import '../../styles/casa.css';
 import type { Tono } from './tonos';
 
 type IconName = ComponentProps<typeof Icon>['name'];
@@ -26,6 +30,7 @@ export interface DetalleLinea {
 }
 
 export interface DetalleGrupo {
+  readonly sourceLanguage?: SupportedLocale;
   readonly id: string;
   readonly title: string;
   readonly icon: IconName;
@@ -33,6 +38,7 @@ export interface DetalleGrupo {
 }
 
 interface Props {
+  locale?: SupportedLocale;
   community: Community;
   /** The room it belongs to: the eyebrow and the way back. */
   room: { readonly name: string; readonly href: string };
@@ -52,18 +58,28 @@ interface Props {
 }
 
 const { community, room, kind, id, title, desc, chips = [], door, ficha, nota, grupos, solo } = Astro.props;
+const { locale = 'es' } = Astro.props;
 const lineas = ficha.filter(([, v]) => v !== '');
 const conAlgo = grupos.filter((g) => g.lines.length > 0);
+const family = room.href.endsWith('/agentes/') ? 'agents'
+  : room.href.endsWith('?filter=software') ? 'pieces-software' : 'objects';
+const sheet: Sheet = {
+  family, type: kind, id, name: title, summary: desc ?? '', aliases: [], status: '',
+  owner: community.name, authorship: '', digitalSourceType: 'human', updated: '', version: '',
+  licence: { spdx: 'NOASSERTION', holder: '', permission: 'pending' },
+  epistemic: nota ?? '', pragmatic: '', audience: [], relations: [], previewKind: 'none',
+  ownRows: lineas.map(([label, value]) => ({
+    label: { es: label, en: label, ja: label, ko: label, 'pt-br': label }, value,
+  })),
+};
 ---
 
-<CasaPage
-  community={community}
-  eyebrow={`${room.name} · ${kind}`}
-  title={title}
-  desc={desc ?? ''}
-  back={{ href: room.href, label: room.name }}
->
-  <div class="detalle" data-detalle={id}>
+<BaseLayout locale={locale} title={`${title} · ${family === 'agents' ? `${room.name} · ` : ''}${community.name}`} description={desc ?? title}>
+  <Ficha ficha={sheet} locale={locale} listUrl={room.href} listLabel={room.name} typeLabel={kind} metricPrefix="community-detail">
+    <div slot="preview" class="detail-mark">
+      <slot name="portrait"><Icon name="monitor" size={48} /></slot>
+    </div>
+    <div slot="type-block" class="detalle" data-detalle={id}>
     {
       (chips.length > 0 || door) && (
         <p class="detalle-datos">
@@ -82,25 +98,6 @@ const conAlgo = grupos.filter((g) => g.lines.length > 0);
       )
     }
 
-    {
-      (lineas.length > 0 || nota) && (
-        <section class="tarjeta detalle-ficha" aria-labelledby="detalle-ficha-t">
-          <h2 id="detalle-ficha-t">Ficha</h2>
-          {lineas.length > 0 && (
-            <dl>
-              {lineas.map(([k, v]) => (
-                <div>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {nota && <p class="detalle-nota">{nota}</p>}
-        </section>
-      )
-    }
-
     <slot />
 
     {
@@ -114,7 +111,7 @@ const conAlgo = grupos.filter((g) => g.lines.length > 0);
               {g.title}
               <span class="detalle-n">{g.lines.length}</span>
             </h2>
-            <ul>
+            <ul lang={g.sourceLanguage}>
               {g.lines.map((l) => (
                 <li>
                   {l.href ? (
@@ -141,7 +138,8 @@ const conAlgo = grupos.filter((g) => g.lines.length > 0);
       )
     }
   </div>
-</CasaPage>
+  </Ficha>
+</BaseLayout>
 
 <style>
   .detalle {
@@ -162,47 +160,13 @@ const conAlgo = grupos.filter((g) => g.lines.length > 0);
     gap: var(--s1);
     margin-left: auto;
   }
-  .detalle-ficha {
-    padding: var(--s4) var(--s5);
-  }
+  .detail-mark { display: grid; place-items: center; padding: var(--s5); }
   .detalle h2 {
     display: flex;
     align-items: center;
     gap: var(--s2);
     font-size: 1.1rem;
     margin: 0 0 var(--s3);
-  }
-  dl {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
-    gap: var(--s3) var(--s5);
-    margin: 0;
-  }
-  dt {
-    color: var(--texto-2);
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-  dd {
-    margin: var(--s1) 0 0;
-    line-height: 1.45;
-    overflow-wrap: anywhere;
-  }
-  .detalle-nota {
-    margin: var(--s4) 0 0;
-    padding-top: var(--s3);
-    border-top: 1px solid var(--linea);
-    color: var(--texto-2);
-    line-height: 1.55;
-  }
-  dl + .detalle-nota {
-    margin-top: var(--s4);
-  }
-  .detalle-ficha h2 + .detalle-nota {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
   }
   .detalle-n {
     color: var(--texto-2);

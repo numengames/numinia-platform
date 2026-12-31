@@ -264,6 +264,7 @@ test('cancelled, it leaves the grid and the live feed, and «Me apunto» goes fr
 }) => {
   await signIn(context, PABLO);
   await page.goto(`${origin}/es/rituals/${published}/`);
+  await page.locator('[data-record-edit]').click();
   await page.locator('[data-ritual-cancel]').click();
   await page.locator('#ritual-cancel [data-confirm-yes]').click();
   await expect(page.locator('[data-ritual-cancelled]')).toContainText('Cancelado');

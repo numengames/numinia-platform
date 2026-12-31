@@ -1,0 +1,11 @@
+---
+import { loadRoom } from '../../../components/communities/room-load';
+import MiembrosRuta from '../../../components/miembros/MiembrosRuta.astro';
+
+export const prerender = false;
+
+const found = await loadRoom(Astro, (communities) => communities.map(({ id }) => ({ params: { id }, props: {} })));
+if (found instanceof Response) return found;
+---
+
+<MiembrosRuta locale="en" community={found.community} />

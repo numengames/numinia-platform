@@ -121,7 +121,8 @@ async function settled(page: Page): Promise<void> {
       document
         .getAnimations()
         .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity))
-        .map((a) => a.finished),
+        // One taken away half-way rejects, and is as over as one that ended.
+        .map((a) => a.finished.catch(() => undefined)),
     ),
   );
 }

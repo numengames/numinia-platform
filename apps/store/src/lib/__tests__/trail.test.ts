@@ -18,11 +18,11 @@ describe('a page inside a tab', () => {
     });
   });
 
-  it('keeps the tab of a line that lives on the cover', () => {
+  it('links encounters to the community calendar without a cover detour', () => {
     const v = { ...view('/communities/trgcon/'), current: 'encounters' };
     expect(trailOf('en', v, 'TRGCON', 'A dinner')?.tab).toEqual({
       label: 'Encuentros',
-      href: '/communities/trgcon/#encuentros',
+      href: '/communities/trgcon/encuentros/',
     });
   });
 

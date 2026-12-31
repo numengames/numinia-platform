@@ -152,19 +152,22 @@ test.describe('«Editar» on a community’s cover', () => {
     await page.locator('[data-metric="community-face-cancel"]').click();
     await expect(page.locator('[data-face-control]')).toHaveCount(0);
     await expect(editButton(page)).toBeVisible();
+    await expect(editButton(page)).toBeFocused();
     await expect(kind).toHaveText(before ?? '');
   });
 
-  test('a save shows on the cover at once', async ({ page, context }) => {
+  test('a community with no owner yet is told so, and its fields stay open', async ({
+    page,
+    context,
+  }) => {
     await signIn(context, ORACLE, 'oracle');
     await openCover(page, true);
     await editButton(page).click();
     const does = page.locator('[data-face-control="does-es"]');
     await does.fill('Hacemos mundos que se pueden habitar juntos.');
     await page.locator('[data-metric="community-face-save"]').click();
-    await expect(page.locator('[data-face-control]')).toHaveCount(0);
-    await expect(page.locator('[data-community-field="does"]')).toHaveText(
-      'Hacemos mundos que se pueden habitar juntos.',
-    );
+    // Nothing is written without an owner: never a save that a reload would undo.
+    await expect(page.locator('[data-face-form] [role="status"]')).not.toBeEmpty();
+    await expect(does).toHaveValue('Hacemos mundos que se pueden habitar juntos.');
   });
 });

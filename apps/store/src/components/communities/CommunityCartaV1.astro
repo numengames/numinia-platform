@@ -1,0 +1,140 @@
+---
+/**
+ * Carta V1 de una comunidad: reutiliza `CartaBaraja` (que usa `RibeteCarta`) sin tocarla y solo le pone datos
+ * reales (community-carta.ts). La misma carta en «Todas» y en «Tuyas», en la portada y en las plantillas
+ * dinámicas. El logo PROPIO de la comunidad va centrado en el dibujo, con sus proporciones (`contain`, sin recorte);
+ * sin logo, sus iniciales: nunca el logo de otra. El nombre y el centro llevan a la comunidad; el giro es de los remaches.
+ * En la vista de lista (`.pz-lista[data-view='list']`) la carta se sustituye por su fila, con los mismos datos.
+ * El ancho y el alto (63 × 88 mm) los fija CartaBaraja.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { LIST_HEAD_UI } from '../../i18n/list-head';
+import CartaBaraja from '../lap/admin/CartaBaraja.astro';
+import { cartaDeComunidad, type CommunityCartaInput } from './community-carta';
+import '../../styles/piezas.css';
+
+type Props = CommunityCartaInput;
+const { carta, href, meta, logo, logoGround, iniciales, fila, access, accessWords } = cartaDeComunidad(Astro.props);
+const lh = LIST_HEAD_UI[Astro.props.locale as SupportedLocale] ?? LIST_HEAD_UI.en;
+const cells = [
+  { key: 'place', label: lh.place, text: fila.place || '—' },
+  { key: 'next', label: lh.next, text: fila.next },
+  { key: 'held', label: lh.heldCount, text: fila.held },
+  { key: 'access', label: lh.access, text: accessWords[access] },
+  { key: 'role', label: lh.role, text: '—' },
+];
+const estilo = JSON.stringify({
+  '--com-ini': `"${iniciales.replace(/[^\p{L}\p{N}·]/gu, '')}"`,
+  ...(logo ? { '--com-logo': `url('${logo}')` } : {}),
+});
+---
+
+<div
+  class="com-v1"
+  data-com-carta
+  data-access-public={accessWords.public}
+  data-access-house={accessWords.house}
+  data-com-href={href}
+  data-ground={logoGround}
+  data-sin-logo={logo ? undefined : ''}
+  data-style={estilo}
+  {...meta}
+>
+  <CartaBaraja carta={carta} rarity="comun" sharedMark coveredArt inheritMetric locale={Astro.props.locale} />
+  <div class="pz-fila">
+    <span class="pz-mini com-mini" aria-hidden="true"></span>
+    <span class="pz-celda pz-titulo"><a href={href} data-com-fila data-metric="community-row"><span data-f="name">{fila.name}</span></a></span>
+    {cells.map(({ key, label, text }) => (
+      <span class="pz-celda" data-f={key} data-label={label} data-empty={text === '—' ? '' : undefined}>{text}</span>
+    ))}
+  </div>
+</div>
+
+<style is:global>
+  .com-v1 {
+    width: 63mm;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+  /* Nothing on these cards is underlined, at rest, under the pointer or with focus (the focus ring stays): the name
+     of CartaBaraja underlines itself on hover and a link of the list could too. The same for the cloned cards. */
+  .com-v1,
+  .com-v1 *,
+  .com-v1 *:hover,
+  .com-v1 *:focus,
+  .com-v1 *:focus-visible,
+  .com-v1 *::before,
+  .com-v1 *::after {
+    text-decoration: none !important;
+  }
+  /* El logo propio, centrado en el dibujo del anverso; el sello de la baraja queda debajo, oculto. */
+  .com-v1 .bj-anverso .bj-arte {
+    background: var(--bj-ink);
+  }
+  .com-v1[data-ground='light'] .bj-anverso .bj-arte {
+    background: var(--bj-paper);
+  }
+  .com-v1 .bj-anverso .bj-arte > .bj-dibujo {
+    visibility: hidden;
+  }
+  .com-v1 .bj-anverso .bj-arte::after {
+    content: '';
+    position: absolute;
+    inset: 2.5mm;
+    background: var(--com-logo) center / contain no-repeat;
+    pointer-events: none;
+  }
+  .com-v1 .bj-anverso .bj-num {
+    z-index: 1;
+  }
+  .com-v1[data-sin-logo] .bj-anverso .bj-arte::after {
+    content: var(--com-ini);
+    display: grid;
+    place-items: center;
+    background: none;
+    font: 700 13mm/1 'Alegreya', serif;
+    letter-spacing: 0.04em;
+    color: var(--bj-paper);
+  }
+  .com-v1[data-sin-logo][data-ground='light'] .bj-anverso .bj-arte::after {
+    color: var(--bj-ink);
+  }
+
+  /* Lista: la fila compartida (styles/piezas.css), con el mismo logo en pequeño. */
+  .pz-lista[data-view='list'] > .com-v1 {
+    width: auto;
+    max-width: none;
+    margin: 0;
+  }
+  .pz-lista[data-view='list'] .com-v1 .bj-carta,
+  .pz-lista[data-view='list'] > .com-v1 > .bj-carta {
+    display: none;
+  }
+  .com-mini {
+    background: #14100c var(--com-logo, none) center / contain no-repeat;
+  }
+  .com-v1[data-ground='light'] .com-mini {
+    background-color: #f4efe4;
+  }
+  .com-v1[data-sin-logo] .com-mini::after {
+    content: var(--com-ini);
+    font: 700 14px/1 'Alegreya', serif;
+    color: #fff;
+  }
+</style>
+
+<script>
+  /* El nombre de la carta es un botón de CartaBaraja (abre la ficha del catálogo): aquí abre la comunidad. */
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!(t instanceof Element) || t.closest('[data-bj-girar]')) return;
+    const dest = t.closest<HTMLElement>('[data-cat-abrir]');
+    const raiz = dest?.closest<HTMLElement>('[data-com-carta]');
+    const href = raiz?.dataset.comHref;
+    /* En el catálogo de componentes la carta se mira y se gira: no navega. */
+    if (!dest || !href || dest.closest('[data-catalogo-componentes]')) return;
+    e.preventDefault();
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) window.open(href, '_blank', 'noopener');
+    else window.location.assign(href);
+  });
+</script>

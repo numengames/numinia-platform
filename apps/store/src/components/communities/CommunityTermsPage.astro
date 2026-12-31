@@ -1,25 +1,28 @@
 ---
 /**
- * «Normas de la comunidad» (condiciones/w3): the public page, no session.
- * First the fixed line — Numinia's terms come first, with their link —; then
- * each point of the community with its title, its text, whether it is
- * mandatory or optional and whether it is a rule or a permission over data;
- * below, the versions published (number and date). Nothing says who
- * published. A community with nothing published says Numinia's terms are the
- * only ones.
+ * «Normas» of a community, the public list: each set of rules is a card. Today there are two — the
+ * community's own (or, with none published, the sample guidelines) and Numinia's terms — and each
+ * earlier version the community published, by its number and date (its text is not kept in public).
+ * Nothing says who published. The words of the rules are read inside (CommunityTermsReading.astro).
  */
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { fill } from '../../i18n/communities';
 import { COMMUNITY_TERMS_PAGE_UI } from '../../i18n/community-terms-page';
+import { LIST_HEAD_UI } from '../../i18n/list-head';
+import { NORMAS_UI } from '../../i18n/normas';
+import { localeHref } from '../../lib/app-nav';
 import { LEGAL_DOC_VERSION } from '../../lib/legal';
-import {
-  PUBLIC_TERMS_API,
-  numiniaTermsPath,
-  type PublicTermsDoc,
-} from '../../lib/public-terms';
+import { PUBLIC_TERMS_API, numiniaTermsPath, type PublicTermsDoc } from '../../lib/public-terms';
 import type { Community } from '../../lib/communities';
+import { communityAccountId } from '../../lib/community-teams';
 import Icon from '../chrome/Icon.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import Filas from '../piezas/Filas.astro';
+import Proximamente from '../piezas/Proximamente.astro';
+import type { ListItem } from '../piezas/tipos';
+import CommunitySectionHeader from './CommunitySectionHeader.astro';
+import { OWN_SET } from './terms-sets';
 import '../../styles/communities.css';
 
 interface Props {
@@ -31,178 +34,101 @@ interface Props {
 
 const { locale, community, doc } = Astro.props;
 const ui = COMMUNITY_TERMS_PAGE_UI[locale];
-const prefix = locale === 'en' ? '' : `/${locale}`;
-const home = `${prefix}/communities/${community.id}/`;
+const t = NORMAS_UI[locale];
 const tag = locale === 'pt-br' ? 'pt-BR' : locale;
-const day = new Intl.DateTimeFormat(tag, { dateStyle: 'long', timeZone: 'UTC' });
-const dayOf = (iso: string): string => day.format(new Date(iso));
-const current = doc?.current ?? null;
-const history = doc?.history ?? [];
+const day = new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeZone: 'UTC' });
 const title = fill(ui.title, { x: community.name });
+const path = `/communities/${community.id}/normas/`;
+const own = localeHref(locale, `${path}${OWN_SET}/`);
+const org = community.team ?? (await communityAccountId(community.id));
+const columns = [
+  { key: 'name', label: t.kind, alphabetical: true },
+  { key: 'whose', label: t.whose },
+  { key: 'state', label: t.validity },
+  { key: 'version', label: t.version },
+  { key: 'since', label: t.since },
+];
+const facts = (version: string | undefined, since: string | undefined): NonNullable<ListItem['bottom']> => [
+  { icono: 'check', etiqueta: t.version, lectura: version ?? '—' },
+  { icono: 'calendar-blank', etiqueta: t.since, lectura: since ?? '—' },
+];
+const setOf = (version: string | undefined, publishedAt: string | undefined, earlier: boolean): ListItem => {
+  const since = publishedAt && day.format(new Date(publishedAt));
+  const whose = version === undefined ? t.fromNuminia : t.fromCommunity;
+  return {
+    id: earlier ? `${OWN_SET}-${version}` : OWN_SET,
+    name: earlier ? `${t.set} · v${version}` : t.set,
+    kind: t.kind,
+    icon: 'scroll',
+    href: earlier ? `${own}#historia` : own,
+    text: t.setText,
+    ...(earlier ? { mark: t.earlier } : version === undefined ? { mark: t.sample } : {}),
+    bottom: facts(version, since),
+    cells: {
+      whose,
+      state: earlier ? t.earlier : t.inForce,
+      version,
+      since: since ? { text: since, sort: publishedAt } : undefined,
+    },
+    filters: [earlier ? 'earlier' : 'in-force', version === undefined ? 'numinia' : 'community'],
+  };
+};
+const current = doc?.current ?? null;
+const items: ListItem[] = [
+  ...(doc === null ? [] : [setOf(current?.version, current?.publishedAt, false)]),
+  {
+    id: 'numinia-terms',
+    name: t.contract,
+    kind: t.kind,
+    icon: 'scroll',
+    href: numiniaTermsPath(locale),
+    text: t.contractText,
+    bottom: facts(LEGAL_DOC_VERSION.terms, undefined),
+    cells: { whose: t.fromNuminia, state: t.inForce, version: LEGAL_DOC_VERSION.terms },
+    filters: ['in-force', 'numinia'],
+    // Whoever has a session accepted them to open their account.
+    mine: true,
+  },
+  ...[...(doc?.history ?? [])]
+    .reverse()
+    .filter((entry) => entry.version !== current?.version)
+    .map((entry) => setOf(entry.version, entry.publishedAt, true)),
+];
+const discover = items
+  .filter((item) => item.filters?.includes('in-force'))
+  .map((item) => ({ id: item.id, name: item.name, href: item.href ?? own, seed: item.id }));
 ---
 
-<BaseLayout
-  locale={locale}
-  title={`${title} — Numinia`}
-  description={fill(ui.description, { x: community.name })}
->
-  <div class="columna terms-public">
-    <div class="cabeza">
-      <span class="etiqueta">{ui.eyebrow}</span>
-      <h1 class="display-m">{title}</h1>
-      <p class="desc"><a href={home}>{fill(ui.back, { x: community.name })}</a></p>
-    </div>
-
-    {
-      doc === null ? (
-        <p class="vacio" role="status" data-terms-unavailable>
-          <Icon name="info" size={24} />
-          <span>{ui.unavailable}</span>
-        </p>
-      ) : (
-        <>
-          <section class="tarjeta terms-fixed" data-terms-fixed>
-            <span class="chip ambar">{ui.fixed.label}</span>
-            <p class="u-m-t-s3">{ui.fixed.text}</p>
-            <p class="u-m-t-s3">
-              <a href={numiniaTermsPath(locale)}>{fill(ui.fixed.link, { version: LEGAL_DOC_VERSION.terms })}</a>
-            </p>
-          </section>
-
-          <section class="tarjeta" aria-labelledby="terms-own" data-terms-own>
-            <h2 class="card-h2" id="terms-own"><Icon name="scroll" size={20} />{ui.own.label}</h2>
-            {
-              current === null ? (
-                <p class="vacio" data-terms-none>
-                  <Icon name="info" size={24} />
-                  <span>{ui.own.none}</span>
-                </p>
-              ) : (
-                <>
-                  <p class="small texto-2 u-m-b-s4" data-terms-in-force>
-                    {fill(ui.own.inForce, { version: current.version, date: dayOf(current.publishedAt) })}
-                  </p>
-                  <ol class="terms-points">
-                    {current.puntos.map((point, index) => (
-                      <li class="terms-point" data-terms-point={point.id} data-tipo={point.tipo}>
-                        <div class="fila terms-chips">
-                          <span class="etiqueta">{fill(ui.own.point, { n: index + 1 })}</span>
-                          <span class={point.obligatorio ? 'chip ambar' : 'chip'}>
-                            {point.obligatorio ? ui.own.mandatory : ui.own.optional}
-                          </span>
-                          <span class={point.tipo === 'datos' ? 'chip turquesa' : 'chip'}>
-                            {point.tipo === 'datos' ? ui.own.data : ui.own.norm}
-                          </span>
-                        </div>
-                        <h3>{point.titulo}</h3>
-                        <p class="terms-text">{point.texto}</p>
-                        {point.tipo === 'datos' && <p class="small texto-2 terms-note">{ui.own.dataNote}</p>}
-                      </li>
-                    ))}
-                  </ol>
-                </>
-              )
-            }
-          </section>
-
-          {
-            history.length > 0 && (
-              <section class="tarjeta" aria-labelledby="terms-history" data-terms-history>
-                <h2 class="card-h2" id="terms-history"><Icon name="archive" size={20} />{ui.history.title}</h2>
-                <table class="terms-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{ui.history.version}</th>
-                      <th scope="col">{ui.history.date}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...history].reverse().map((entry) => (
-                      <tr data-terms-version={entry.version}>
-                        <th scope="row">
-                          v{entry.version}
-                          {entry.version === current?.version && <span class="chip vivo">{ui.history.inForce}</span>}
-                        </th>
-                        <td><time datetime={entry.publishedAt}>{dayOf(entry.publishedAt)}</time></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </section>
-            )
-          }
-
-          <p class="small texto-2" data-terms-json>
-            {ui.machine.text}{' '}
-            <a href={`${PUBLIC_TERMS_API}?comunidad=${community.id}`} rel="alternate" type="application/json">{ui.machine.link}</a>
-          </p>
-        </>
-      )
-    }
+<BaseLayout locale={locale} title={`${title} — Numinia`} description={fill(ui.description, { x: community.name })}>
+  <CommunitySectionHeader locale={locale} community={community} current="terms" title={title} phrase={t.phrase}
+    discover={{ items: discover, label: t.orb, open: t.orbOpen }} />
+  <ListToolbar
+    listId="terms" locale={locale} metric="terms" columns={columns} scope
+    search={{ id: 'q', label: t.search, placeholder: LIST_HEAD_UI[locale].search, selector: '[data-col]' }}
+    groups={[
+      { label: t.validity, options: [{ id: 'in-force', label: t.inForce }, { id: 'earlier', label: t.earlier }] },
+      { label: t.whose, options: [{ id: 'numinia', label: t.fromNuminia }, { id: 'community', label: t.fromCommunity }] },
+    ]}
+    doors={[{ label: t.add, href: `${localeHref(locale, '/panel/ajustes/')}?org=${org}#normas`, runs: [org] }]}
+  />
+  {doc === null && (
+    <p class="vacio" role="status" data-terms-unavailable>
+      <Icon name="info" size={24} />
+      <span>{ui.unavailable}</span>
+    </p>
+  )}
+  <Filas listId="terms" locale={locale} metric="terms" columns={columns} items={items} mineReturn={`${path}?tuyas=1`} />
+  <div class="terms-accept" data-session-in hidden>
+    <Proximamente locale={locale} metric="terms-accept" class="btn btn-primario">{t.accept}</Proximamente>
   </div>
+  {doc !== null && (
+    <p class="small texto-2" data-terms-json>
+      {current !== null && `${ui.machine.text} `}
+      <a data-metric="terms-json" href={`${PUBLIC_TERMS_API}?comunidad=${community.id}`} rel="alternate" type="application/json">{ui.machine.link}</a>
+    </p>
+  )}
 </BaseLayout>
 
 <style>
-  .terms-public {
-    display: grid;
-    gap: var(--s5);
-    padding-bottom: var(--s8);
-  }
-  .terms-points {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: var(--s4);
-  }
-  .terms-point {
-    border-top: 1px solid var(--linea-f);
-    padding-top: var(--s4);
-    min-width: 0;
-  }
-  .terms-point:first-child {
-    border-top: 0;
-    padding-top: 0;
-  }
-  .terms-point h3 {
-    margin: var(--s3) 0 0;
-    overflow-wrap: anywhere;
-  }
-  .terms-chips {
-    flex-wrap: wrap;
-    gap: var(--s2);
-  }
-  .terms-text {
-    margin: var(--s2) 0 0;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-  }
-  .terms-note {
-    margin: var(--s2) 0 0;
-  }
-  .terms-table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-  .terms-table th,
-  .terms-table td {
-    text-align: left;
-    padding: var(--s2) 0;
-    border-top: 1px solid var(--linea-f);
-    font-weight: 400;
-  }
-  .terms-table thead th {
-    border-top: 0;
-    font-family: var(--mono);
-    font-size: 0.7rem;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--texto-2);
-  }
-  .terms-table tbody th {
-    font-family: var(--mono);
-  }
-  .terms-table tbody th .chip {
-    margin-left: var(--s2);
-  }
+  .terms-accept { margin-block: var(--s5); text-align: center; }
 </style>

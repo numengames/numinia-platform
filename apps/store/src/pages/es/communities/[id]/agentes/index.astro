@@ -1,17 +1,8 @@
 ---
-import AgentesLista from '../../../../../components/agentes/AgentesLista.astro';
-import { agentesDeComunidad } from '../../../../../components/agentes/agentes-source';
-import { COMMUNITIES } from '../../../../../components/communities/register';
+// Folded into another screen: agents are among its members.
+import { roomDoor } from '../../../../../lib/retired-doors';
 
-// A room of every community: one whose archive has no agents shows it empty.
-export function getStaticPaths() {
-  return COMMUNITIES.map((community) => ({
-    params: { id: community.id },
-    props: { community, agentes: agentesDeComunidad(community.id) },
-  }));
-}
+export const prerender = false;
 
-const { community, agentes } = Astro.props;
+return roomDoor('es', Astro.params.id, 'miembros/?filter=agent');
 ---
-
-<AgentesLista community={community} agentes={agentes} />

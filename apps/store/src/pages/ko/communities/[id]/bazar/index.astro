@@ -1,0 +1,14 @@
+---
+import CommunityBazar from '../../../../../components/bazar/CommunityBazar.astro';
+import { loadRoom } from '../../../../../components/communities/room-load';
+import { communityPaths } from '../../../../../components/bazar/paths';
+
+export const prerender = false;
+
+const found = await loadRoom(Astro, communityPaths);
+if (found instanceof Response) return found;
+// A home's own things are in this page for its own people: never a shared copy.
+Astro.response.headers.set('cache-control', 'private, no-store');
+---
+
+<CommunityBazar locale="ko" community={found.community} />

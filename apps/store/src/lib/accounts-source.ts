@@ -195,6 +195,8 @@ export function boundAccounts(binding: unknown): AccountDesk | null {
       typeof desk.settings === 'function'
         ? stub.settings(wallet, accountId, house)
         : absent('settings'),
+    piecesOff: (accountId) =>
+      typeof desk.piecesOff === 'function' ? stub.piecesOff(accountId) : absent('piecesOff'),
     changeSettings: (wallet, accountId, change, house) =>
       typeof desk.changeSettings === 'function'
         ? stub.changeSettings(wallet, accountId, change, house)
@@ -308,6 +310,10 @@ export function boundAccounts(binding: unknown): AccountDesk | null {
       typeof desk.createRitual === 'function'
         ? stub.createRitual(wallet, draft, house)
         : absent('createRitual'),
+    editRitual: (wallet, edit, house) =>
+      typeof desk.editRitual === 'function'
+        ? stub.editRitual(wallet, edit, house)
+        : absent('editRitual'),
     cancelRitual: (wallet, ritualId, house) =>
       typeof desk.cancelRitual === 'function'
         ? stub.cancelRitual(wallet, ritualId, house)

@@ -29,18 +29,22 @@
  * (apps/till).
  */
 
+import { houseCommunity } from './house-community';
+import { joinedToday } from './communities';
 import {
   BASE_ROLE_POSITION,
   MAX_ORGANIZATION_ROLES,
   ORGANIZATION_PERMISSIONS,
   OWNER_ACTS,
   accessOf,
+  canActOnMember,
   canAssignRole,
   canCreateRole,
   canDeleteRole,
   canEditRole,
   canMoveRole,
   currentCommunityTerms,
+  isStoredPersonId,
   placeForNewRole,
   publishCommunityTerms,
   rolesFromTemplate,
@@ -61,6 +65,7 @@ import {
   NOT_HOUSE,
   NOT_HOUSE_CENSUS,
   NOT_MEMBER,
+  NO_ADMIN_ROLE,
   OWNERS_ONLY,
   OWNER_ONLY,
   OWN_ROLES,
@@ -162,7 +167,6 @@ import {
 import { communityAccountId, readCommunityId } from './community-teams';
 import {
   BOOKS_KEPT_YEARS,
-  FOUNDER_COMMUNITY,
   TRASH_DAYS,
   closingOfEntry,
   plusYears,
@@ -184,7 +188,7 @@ import {
   readInvitationId,
   readInvitationToken,
 } from './community-invitations';
-import { RITUAL_PROBLEMS, readRitualDraft, readTillRitualId } from './rituals-till';
+import { RITUAL_PROBLEMS, readRitualDraft, readRitualEdit, readTillRitualId } from './rituals-till';
 import {
   DEFAULT_AI_MODEL,
   DEFAULT_AI_TRIAL_CAP_CENTS,
@@ -213,6 +217,8 @@ import {
  */
 const SEEDED_TEAM_OVERRIDES: Readonly<Record<string, string>> = {
   'numen-games': 'acc_t_2e2dd18c880ba974da1512dc7cde2431',
+  // Seeded under the till's derived account too: its manager runs what /api/saldo says.
+  trgcon: 'acc_t_5e256854e4bd0fe5f8820971f9d8a888',
 };
 function seededTeamOf(community: string): string {
   return SEEDED_TEAM_OVERRIDES[community] ?? `acc_team_${community.replace(/-/g, '_')}`;
@@ -300,13 +306,8 @@ const TOPUP_AT_MS = 10 * 3_600_000;
 const VAT_RATE = 0.21;
 const LAST_LINES = 100;
 
-/**
- * The fixture's two roles, in the till's words: «admin» is an owner (every
- * act), «member» holds only what the base role gives in the Alpha template.
- */
+/** Default role name in legacy refusal messages. */
 const ADMIN_ROLE = 'Administration';
-const BASE_ROLE = '@everyone';
-const BASE_ACTS: readonly OrganizationAccess[] = ['enter-worlds', 'top-up', 'view-balance'];
 
 /** The till's refusals about a repository's link, as it words them (apps/till `REPOSITORY_PROBLEMS`). */
 const REPOSITORY_LINK_SHAPE =
@@ -336,12 +337,17 @@ const needs = (act: OrganizationAccess): string =>
 /** The way back must be this site: production, or a local server. */
 const RETURN_BASES = ['https://numinia.com/', 'http://localhost', 'http://127.0.0.1'];
 
+/** The balance screen's role is a projection, never proof of ownership. */
+interface BookMember extends Omit<DeskMember, 'role'> {
+  owner: boolean;
+}
+
 interface Book {
   id: string;
   kind: 'personal' | 'team';
   name: string | null;
   lines: DeskLine[];
-  members: DeskMember[];
+  members: BookMember[];
   /** An organization's roles, the base role included (the Team template); none for a personal account. */
   roles: OrganizationRole[];
   /** The roles each member holds besides the base role. */
@@ -559,7 +565,8 @@ const CENSUS_PAGE = 200;
 const CENSUS_QUERY_MAX = 100;
 const CENSUS_QUERY = `query must be text of ${CENSUS_QUERY_MAX} characters at most, none of them a control character`;
 const CENSUS_CURSOR = 'cursor must be one this list gave';
-const CURSOR = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)~(0x[0-9a-f]{40})$/;
+/** `<instant>~<person number>`; the number is checked apart. */
+const CURSOR = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)~(.+)$/;
 
 /** The instant `days` before `now`, to the millisecond. */
 function daysBefore(now: Date, days: number): string {
@@ -578,7 +585,9 @@ function readSearch(value: unknown): string | undefined {
 function readCursor(value: unknown): { last: string; wallet: string } | null | undefined {
   if (value === undefined || value === null) return null;
   const match = typeof value === 'string' ? CURSOR.exec(value) : null;
-  return match === null ? undefined : { last: match[1] as string, wallet: match[2] as string };
+  return match === null || !isStoredPersonId(match[2] as string)
+    ? undefined
+    : { last: match[1] as string, wallet: match[2] as string };
 }
 
 function lineOf(seed: SeedLine, now: Date): DeskLine {
@@ -780,7 +789,8 @@ function booksFor(seed: AccountsSeed, wallet: string, now: Date): Book[] {
     lines: team.lines.map((line) => lineOf(line, now)).sort(byTime),
     members: team.members.map((member) => ({
       wallet: member.wallet === 'self' ? wallet : member.wallet,
-      role: member.role,
+      // Only the original seed uses this spelling for its founding owners.
+      owner: member.role === 'admin',
       addedAt: new Date(dayStart(now, member.addedDaysAgo)).toISOString(),
     })),
     roles: birthRoles(Object.entries(SEEDED_TEAM_OVERRIDES).find(([, id]) => id === team.id)?.[0]),
@@ -929,9 +939,14 @@ export function createAccountsFixtureDesk(
     return books;
   };
 
+  const balanceRole = (book: Book, wallet: string): MemberRole =>
+    accessIn(book, wallet).permissions.has('administrator') ? 'admin' : 'member';
+
   const roleIn = (book: Book, wallet: string): DeskAccount['role'] | null => {
     if (book.kind === 'personal') return 'owner';
-    return book.members.find((member) => member.wallet === wallet)?.role ?? null;
+    return book.members.some((member) => member.wallet === wallet)
+      ? balanceRole(book, wallet)
+      : null;
   };
 
   /**
@@ -942,10 +957,10 @@ export function createAccountsFixtureDesk(
    */
   const standing = (book: Book, wallet: string, house: boolean): Standing | null => {
     if (book.kind === 'personal') return 'owner';
-    const role = roleIn(book, wallet);
-    if (role === 'admin') return 'owner';
+    const member = book.members.find((entry) => entry.wallet === wallet);
+    if (member?.owner) return 'owner';
     if (house) return 'house';
-    return role === null ? null : 'member';
+    return member === undefined ? null : 'member';
   };
 
   /** The account as the one who entered it sees it: the house is an admin, as the till answers. */
@@ -987,8 +1002,7 @@ export function createAccountsFixtureDesk(
     const found = find(wallet, accountId, house);
     if ('ok' in found) return found;
     if (found.book.kind !== 'team') return refuse('not an organization');
-    // The owners and the house hold every act; a member only what the base role gives.
-    if (found.as === 'member' && !BASE_ACTS.includes(act)) return refuse(needs(act));
+    if (!accessIn(found.book, found.who, found.as).permissions.has(act)) return refuse(needs(act));
     return found;
   };
 
@@ -1025,7 +1039,7 @@ export function createAccountsFixtureDesk(
   const memberOf = (book: Book, wallet: string): OrganizationMember => ({
     personId: wallet,
     kind: 'human',
-    isOwner: book.members.find((member) => member.wallet === wallet)?.role === 'admin',
+    isOwner: book.members.some((member) => member.wallet === wallet && member.owner),
     roleIds: heldBy(book, wallet),
   });
 
@@ -1077,12 +1091,12 @@ export function createAccountsFixtureDesk(
         };
       }),
       members: [...book.members]
-        .sort((a, b) => Number(b.role === 'admin') - Number(a.role === 'admin'))
+        .sort((a, b) => Number(b.owner) - Number(a.owner))
         .map((member): DeskMemberDetail => {
           const target = accessIn(book, member.wallet);
           return {
             wallet: member.wallet,
-            owner: member.role === 'admin',
+            owner: member.owner,
             addedAt: member.addedAt,
             roleIds: [...heldBy(book, member.wallet)],
             assignable: book.roles
@@ -1119,34 +1133,47 @@ export function createAccountsFixtureDesk(
 
   /**
    * The wallet becomes a member of the organization holding the administrator
-   * role (not an owner): a no-op when it is a member already.
+   * role (not an owner): a no-op when it is a member already. On a first
+   * opening, validate the grant before recording even the creation line.
    */
-  const joinAsAdministrator = (book: Book, wallet: string): boolean => {
-    if (book.members.some((member) => member.wallet === wallet)) return false;
-    book.members.push({ wallet, role: 'member', addedAt: now().toISOString() });
-    const role = administratorOf(book);
-    book.held.set(wallet, role === undefined ? [] : [role.id]);
-    return true;
+  const joinAsAdministrator = (
+    book: Book,
+    wallet: string,
+    openingCommunity?: string,
+  ): DeskRefusal | null => {
+    if (book.members.some((member) => member.wallet === wallet)) return null;
+    const role = aboveBase(book).find((candidate) =>
+      candidate.permissions.includes('administrator'),
+    );
+    if (role === undefined) return refuse(NO_ADMIN_ROLE);
+    const entry: Entry = { book, who: wallet, as: 'house' };
+    if (openingCommunity !== undefined)
+      record(entry, 'organization-created', null, {
+        name: nameOf(book),
+        template: 'team',
+        community: openingCommunity,
+      });
+    book.members.push({ wallet, owner: false, addedAt: now().toISOString() });
+    book.held.set(wallet, [role.id]);
+    record(entry, 'member-added', wallet, null);
+    record(entry, 'role-given', wallet, { role: role.id });
+    return null;
   };
 
   /**
    * Opens a community's account once, under the id derived from the
    * community's, and makes the house's wallet an administrator of it — also
-   * when the account was already open and the house was not in it. Only the
-   * first opening writes a line in the log.
+   * when the account was already open and the house was not in it. Creation
+   * is recorded once per account, membership and grant once per join.
    */
   const ensureOne = async (
     who: string,
     community: string,
     name: string,
-  ): Promise<{ id: string; name: string; created: boolean }> => {
+  ): Promise<DeskEnsureAnswer> => {
     const id = await communityAccountId(community);
     const found = communityBooks.get(id);
-    if (found !== undefined) {
-      joinAsAdministrator(found, who);
-      return { id, name: nameOf(found), created: false };
-    }
-    const book: Book = {
+    const book: Book = found ?? {
       id,
       kind: 'team',
       name,
@@ -1156,11 +1183,14 @@ export function createAccountsFixtureDesk(
       held: new Map(),
       changes: [],
     };
-    joinAsAdministrator(book, who);
-    communityBooks.set(id, book);
-    for (const books of wallets.values()) books.push(book);
-    record({ book, who, as: 'house' }, 'organization-created', null, { name });
-    return { id, name, created: true };
+    const created = found === undefined;
+    const refused = joinAsAdministrator(book, who, created ? community : undefined);
+    if (refused !== null) return refused;
+    if (created) {
+      communityBooks.set(id, book);
+      for (const books of wallets.values()) books.push(book);
+    }
+    return { ok: true, account: { id, name: nameOf(book), created } };
   };
 
   /** Writes down what the house reads (ORG-009); an owner's or a member's own reads leave no line. */
@@ -1177,8 +1207,8 @@ export function createAccountsFixtureDesk(
     [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
 
   /**
-   * Who decides on a community's requests: the house, or an owner of its
-   * organization (the fixture's «admin» holds the administrator role). With
+   * Who decides on a community's requests: the house, an owner or a holder
+   * of the administrator permission in its organization. With
    * the organization not open yet, the house alone; `book` is null then.
    */
   const deciderFor = async (
@@ -1191,7 +1221,9 @@ export function createAccountsFixtureDesk(
       return house ? { book: null, as: 'house' } : refuse(REQUEST_PROBLEMS.notAllowed);
     }
     const as = standing(book, who, house);
-    if (as === null || as === 'member') return refuse(REQUEST_PROBLEMS.notAllowed);
+    if (as === null || !accessIn(book, who, as).permissions.has('administrator')) {
+      return refuse(REQUEST_PROBLEMS.notAllowed);
+    }
     return { book, as };
   };
 
@@ -1207,8 +1239,12 @@ export function createAccountsFixtureDesk(
   const standIns = new Set<string>();
 
   const isStandIn = (book: Book, wallet: string): boolean => standIns.has(`${book.id}|${wallet}`);
-  const ownersOf = (book: Book): DeskMember[] =>
-    book.members.filter((member) => member.role === 'admin');
+  const ownersOf = (book: Book): BookMember[] => book.members.filter((member) => member.owner);
+  /** Whether the community's organization has an owner: what publishing its card asks. */
+  const isOwned = async (community: string): Promise<boolean> => {
+    const book = communityBooks.get(await communityAccountId(community));
+    return book !== undefined && ownersOf(book).length > 0;
+  };
   /** An owner that is not a stand-in: the community is run already. */
   const hasRealOwner = (book: Book | undefined): boolean =>
     book !== undefined && ownersOf(book).some((member) => !isStandIn(book, member.wallet));
@@ -1229,10 +1265,10 @@ export function createAccountsFixtureDesk(
     const { book } = entry;
     const existing = book.members.find((member) => member.wallet === wallet);
     if (existing === undefined) {
-      book.members.push({ wallet, role: 'admin', addedAt: now().toISOString() });
+      book.members.push({ wallet, owner: true, addedAt: now().toISOString() });
       record(entry, 'member-added', wallet, { owner: 'yes' });
     } else {
-      existing.role = 'admin';
+      existing.owner = true;
     }
     if (standIn) standIns.add(`${book.id}|${wallet}`);
     else standIns.delete(`${book.id}|${wallet}`);
@@ -1245,7 +1281,7 @@ export function createAccountsFixtureDesk(
     if (standIn) return;
     for (const member of ownersOf(book)) {
       if (member.wallet !== wallet && isStandIn(book, member.wallet)) {
-        member.role = 'member';
+        member.owner = false;
         standIns.delete(`${book.id}|${member.wallet}`);
       }
     }
@@ -1269,8 +1305,8 @@ export function createAccountsFixtureDesk(
   let ritualSeq = 0;
 
   /**
-   * Who runs a community's encounters: an owner («admin» in the seed, which
-   * holds the administrator role) of its organization, or the house. The
+   * Who runs a community's encounters: an owner, an administrator or the
+   * house, according to their current permissions in the organization. The
    * organization is the one the house opened under the derived id or, in
    * the seed, the team named `acc_team_<community>` (the register's `team`).
    */
@@ -1285,7 +1321,9 @@ export function createAccountsFixtureDesk(
       booksOf(who).find((candidate) => candidate.kind === 'team' && candidate.id === seeded);
     if (book === undefined) return refuse(RITUAL_PROBLEMS.noOrganization);
     const as = standing(book, who, house);
-    if (as === null || as === 'member') return refuse(RITUAL_PROBLEMS.notAllowed);
+    if (as === null || !accessIn(book, who, as).permissions.has('administrator')) {
+      return refuse(RITUAL_PROBLEMS.notAllowed);
+    }
     return { who, book, as };
   };
 
@@ -1332,18 +1370,23 @@ export function createAccountsFixtureDesk(
     if (role === undefined) return refuse(NO_SUCH_ROLE);
     const allowed = canAssignRole(accessIn(book, who, as), accessIn(book, target.wallet), role);
     if (!allowed.ok) return refusalOf(allowed.refusal, 'manage-roles', book);
-    const ids = heldBy(book, target.wallet).filter((id) => id !== role.id);
-    book.held.set(target.wallet, give ? [...ids, role.id] : ids);
-    record(found, give ? 'role-given' : 'role-taken', target.wallet, {
-      role: role.id,
-      name: role.name,
-    });
+    const ids = heldBy(book, target.wallet);
+    if (ids.includes(role.id) === give) return viewOf(found);
+    book.held.set(target.wallet, give ? [...ids, role.id] : ids.filter((id) => id !== role.id));
+    record(found, give ? 'role-given' : 'role-taken', target.wallet, { role: role.id });
     return viewOf(found);
   };
 
+  const balanceMembers = (book: Book): DeskMember[] =>
+    book.members.map(({ wallet, addedAt }) => ({
+      wallet,
+      addedAt,
+      role: balanceRole(book, wallet),
+    }));
+
   const membersAnswer = (book: Book): DeskMembersAnswer => ({
     ok: true,
-    members: copy(book.members),
+    members: balanceMembers(book),
   });
 
   // ---- «Ajustes de la comunidad»: shared by every wallet's copy, as the till's organization_settings ----
@@ -1519,7 +1562,7 @@ export function createAccountsFixtureDesk(
         ...(community === undefined ? ['communityId must be a community id'] : []),
       );
     }
-    if (community === FOUNDER_COMMUNITY) return refuse(CLOSURE_PROBLEMS.founder);
+    if (community === houseCommunity()) return refuse(CLOSURE_PROBLEMS.founder);
     const book = await accountBookOf(asking.who, community);
     const as =
       book === null ? (asking.house ? 'house' : null) : standing(book, asking.who, asking.house);
@@ -1595,7 +1638,7 @@ export function createAccountsFixtureDesk(
         kind: 'team',
         name: clean,
         lines: [],
-        members: [{ wallet: who, role: 'admin', addedAt: now().toISOString() }],
+        members: [{ wallet: who, owner: true, addedAt: now().toISOString() }],
         roles: birthRoles(),
         held: new Map(),
         changes: [],
@@ -1635,7 +1678,7 @@ export function createAccountsFixtureDesk(
         pace: paceOf(book.lines, now()),
       };
       if (seed.tariff !== undefined) statement.tariff = tariffOf(seed.tariff, book.lines, now());
-      if (book.kind === 'team') statement.members = copy(book.members);
+      if (book.kind === 'team') statement.members = balanceMembers(book);
       return statement;
     },
 
@@ -1653,23 +1696,21 @@ export function createAccountsFixtureDesk(
       if (found.book.kind !== 'team') return refuse('not an organization');
       houseRead(found, 'access');
       const acts = [...ORGANIZATION_PERMISSIONS, ...OWNER_ACTS];
-      const permissions = {
-        owner: acts,
-        // The house holds every permission of the organization, none of the owners' own acts.
-        house: [...ORGANIZATION_PERMISSIONS],
-        member: [...BASE_ACTS],
-      }[found.as];
+      const { permissions } = accessIn(found.book, found.who, found.as);
+      const roles = topDown(found.book.roles);
       const access: DeskAccess = {
         as: found.as,
-        permissions,
+        permissions: acts.filter((act) => permissions.has(act)),
         holders: Object.fromEntries(
           acts.map((act) => [
             act,
             (OWNER_ACTS as readonly string[]).includes(act)
               ? []
-              : BASE_ACTS.includes(act)
-                ? [ADMIN_ROLE, BASE_ROLE]
-                : [ADMIN_ROLE],
+              : roles
+                  .filter((role) =>
+                    role.permissions.some((p) => p === act || p === 'administrator'),
+                  )
+                  .map((role) => role.name),
           ]),
         ),
       };
@@ -1699,25 +1740,48 @@ export function createAccountsFixtureDesk(
       if (member === found.who) {
         if (found.as !== 'house') return refuse(OWN_ROLES);
         if (current === undefined) {
-          joinAsAdministrator(found.book, member);
-          record(found, 'member-added', member, null);
-          record(found, 'role-given', member, { role: administratorOf(found.book)?.id ?? '' });
-          return membersAnswer(found.book);
+          return joinAsAdministrator(found.book, member) ?? membersAnswer(found.book);
         }
-        const admin = administratorOf(found.book);
-        const holds = admin !== undefined && heldBy(found.book, member).includes(admin.id);
-        return holds || current.role === 'admin' ? membersAnswer(found.book) : refuse(OWN_ROLES);
+        return balanceRole(found.book, member) === 'admin'
+          ? membersAnswer(found.book)
+          : refuse(OWN_ROLES);
       }
-      // The house stands below the owners (ORG-007): it names none and demotes none.
-      if (found.as === 'house' && current?.role === 'admin') {
+      // No balance-screen role change may make or demote an owner.
+      if (current?.owner) {
         return role === 'admin' ? membersAnswer(found.book) : refuse(OWNER_ONLY);
       }
+      const { book } = found;
+      const actor = accessIn(book, found.who, found.as);
+      const target = accessIn(book, member);
+      const ids = heldBy(book, member);
+      const changed: OrganizationRole[] = [];
+      if (balanceRole(book, member) !== role) {
+        const admins = topDown(book.roles).filter((r) => r.permissions.includes('administrator'));
+        if (role === 'admin') {
+          const eligible = admins.filter((r) => r.position > BASE_ROLE_POSITION);
+          if (!eligible.length) return refuse('no role of the organization carries administrator');
+          const grant = eligible.find((r) => r.position < actor.height);
+          if (!grant) return refuse(NOT_BELOW);
+          changed.push(grant);
+        } else {
+          changed.push(
+            ...admins.filter((r) => r.position === BASE_ROLE_POSITION || ids.includes(r.id)),
+          );
+        }
+      }
+      // Check every assignment before adding a member or changing the log.
+      for (const change of changed) {
+        const verdict = canAssignRole(actor, target, change);
+        if (!verdict.ok) return refusalOf(verdict.refusal, 'manage-roles', book);
+      }
       if (current === undefined) {
-        members.push({ wallet: member, role, addedAt: now().toISOString() });
+        members.push({ wallet: member, owner: false, addedAt: now().toISOString() });
         record(found, 'member-added', member, null);
-      } else if (current.role !== role) {
-        current.role = role;
-        record(found, role === 'admin' ? 'role-given' : 'role-taken', member, { role });
+      }
+      for (const { id } of changed) {
+        const held = heldBy(book, member);
+        book.held.set(member, role === 'admin' ? [...held, id] : held.filter((key) => key !== id));
+        record(found, role === 'admin' ? 'role-given' : 'role-taken', member, { role: id });
       }
       return membersAnswer(found.book);
     },
@@ -1728,18 +1792,27 @@ export function createAccountsFixtureDesk(
       if (found.book.kind !== 'team') return refuse('not an organization');
       const member = typeof memberWallet === 'string' ? walletOf(memberWallet) : null;
       const { members } = found.book;
-      const index = members.findIndex((entry) => entry.wallet === member);
-      if (index === -1) return refuse('that wallet is not a member of the organization');
+      const target = members.find((entry) => entry.wallet === member);
+      if (!target) return refuse(NO_SUCH_MEMBER);
       const leaving = member === found.who;
       if (!leaving) {
         const allowed = managed(wallet, accountId, 'remove-members', house);
         if ('ok' in allowed) return allowed;
-        // The house sends no owner away (ORG-007).
-        if (found.as === 'house' && members[index]?.role === 'admin') return refuse(OWNER_ONLY);
+        if (target.owner) {
+          if (found.as !== 'owner') return refuse(OWNER_ONLY);
+        } else {
+          const verdict = canActOnMember(
+            accessIn(found.book, found.who, found.as),
+            accessIn(found.book, target.wallet),
+            'remove',
+          );
+          if (!verdict.ok) return refusalOf(verdict.refusal, 'remove-members', found.book);
+        }
       }
-      const owners = members.filter((entry) => entry.role === 'admin').length;
-      if (members[index]?.role === 'admin' && owners === 1) return refuse(LAST_OWNER);
-      members.splice(index, 1);
+      if (target.owner && ownersOf(found.book).length === 1) return refuse(LAST_OWNER);
+      members.splice(members.indexOf(target), 1);
+      found.book.held.delete(target.wallet);
+      standIns.delete(`${found.book.id}|${target.wallet}`);
       record(found, leaving ? 'member-left' : 'member-removed', member, null);
       return membersAnswer(found.book);
     },
@@ -2210,7 +2283,7 @@ export function createAccountsFixtureDesk(
         );
       }
       if (!asking.house) return refuse(ONLY_HOUSE_OPENS);
-      return { ok: true, account: await ensureOne(asking.who, community, clean) };
+      return ensureOne(asking.who, community, clean);
     },
 
     // ---- Cut 7: the house opens every community at once, and becomes an administrator of each ----
@@ -2235,7 +2308,9 @@ export function createAccountsFixtureDesk(
       }
       const accounts: { id: string; name: string; created: boolean }[] = [];
       for (const { community, name } of asked) {
-        accounts.push(await ensureOne(asking.who, community as string, name as string));
+        const opened = await ensureOne(asking.who, community as string, name as string);
+        if (!opened.ok) return opened;
+        accounts.push(opened.account);
       }
       return { ok: true, accounts };
     },
@@ -2247,6 +2322,14 @@ export function createAccountsFixtureDesk(
       if ('ok' in found) return found;
       houseRead(found, 'settings');
       return settingsView(found);
+    },
+
+    piecesOff: async (accountId) => {
+      // A community the house opened is one shared book; a seeded one, a copy per wallet.
+      const copies = [...wallets.values()].flat().filter((book) => book.id === accountId);
+      const book =
+        communityBooks.get(accountId) ?? copies.find((entry) => settings.has(entry)) ?? copies[0];
+      return { ok: true, off: book === undefined ? [] : copy(settingsOf(book).off) };
     },
 
     changeSettings: async (wallet, accountId, change, house): Promise<DeskSettingsAnswer> => {
@@ -2503,8 +2586,9 @@ export function createAccountsFixtureDesk(
         if (clean === null) {
           return refuse(REQUEST_PROBLEMS.noOrganization, 'name must be 1 to 60 characters');
         }
-        const { id } = await ensureOne(asking.who, request.communityId, clean);
-        decider = { book: communityBooks.get(id) as Book, as: 'house' };
+        const opened = await ensureOne(asking.who, request.communityId, clean);
+        if (!opened.ok) return opened;
+        decider = { book: communityBooks.get(opened.account.id) as Book, as: 'house' };
       }
       request.state = accept ? 'accepted' : 'declined';
       request.decidedAt = now().toISOString();
@@ -2518,7 +2602,7 @@ export function createAccountsFixtureDesk(
           if (already === undefined) {
             book.members.push({
               wallet: request.wallet,
-              role: 'member',
+              owner: false,
               addedAt: request.decidedAt,
             });
             book.held.set(request.wallet, []);
@@ -2655,7 +2739,12 @@ export function createAccountsFixtureDesk(
       const id = await communityAccountId(invitation.communityId);
       // Opened as an accepted claim opens it: by the house, the Oracle who invited.
       if (!communityBooks.has(id)) {
-        await ensureOne(invitation.createdBy, invitation.communityId, invitation.communityName);
+        const opened = await ensureOne(
+          invitation.createdBy,
+          invitation.communityId,
+          invitation.communityName,
+        );
+        if (!opened.ok) return opened;
       }
       const book = communityBooks.get(id) as Book;
       if (hasRealOwner(book)) return refuse(INVITATION_PROBLEMS.hasOwner);
@@ -2697,7 +2786,8 @@ export function createAccountsFixtureDesk(
         if (clean === null) {
           return refuse(INVITATION_PROBLEMS.noOrganization, 'name must be 1 to 60 characters');
         }
-        await ensureOne(asking.who, community, clean);
+        const opened = await ensureOne(asking.who, community, clean);
+        if (!opened.ok) return opened;
       }
       const book = communityBooks.get(id) as Book;
       if (hasRealOwner(book)) return refuse(INVITATION_PROBLEMS.hasOwner);
@@ -2734,6 +2824,26 @@ export function createAccountsFixtureDesk(
       };
       rituals.push(ritual);
       record(runner, 'ritual-created', ritual.id, { title: ritual.title });
+      return { ok: true, ritual: copy(ritual) };
+    },
+
+    editRitual: async (wallet, change, house): Promise<DeskRitualAnswer> => {
+      const asking = asker(wallet, house ?? false);
+      if ('ok' in asking) return asking;
+      const edit = readRitualEdit(change);
+      if (edit === null) return refuse(RITUAL_PROBLEMS.edit);
+      const { communityId, ritualId, title, start, end } = edit;
+      const runner = await runnerFor(asking.who, asking.house, communityId);
+      if ('ok' in runner) return runner;
+      const ritual = rituals.find((candidate) => candidate.id === ritualId);
+      if (ritual === undefined || ritual.communityId !== communityId) {
+        return refuse(RITUAL_PROBLEMS.noSuchRitual);
+      }
+      if (ritual.cancelledAt !== null) return refuse(RITUAL_PROBLEMS.cancelled);
+      if (ritual.title !== title || ritual.start !== start || ritual.end !== end) {
+        Object.assign(ritual, { title, start, end, allDay: !start.includes('T') });
+        record(runner, 'settings-changed', ritualId, { ritual: 'edited', title, start, end });
+      }
       return { ok: true, ritual: copy(ritual) };
     },
 
@@ -2810,7 +2920,7 @@ export function createAccountsFixtureDesk(
         return refuse(COMMUNITY_FIELDS_PROBLEMS.nothing);
       }
       const book = communityBooks.get(await communityAccountId(community));
-      if (book !== undefined && book.members.some((member) => member.role === 'admin')) {
+      if (book !== undefined && ownersOf(book).length > 0) {
         return refuse(COMMUNITY_FIELDS_PROBLEMS.hasOwner);
       }
       const previous = communityFieldOverrides.get(community);
@@ -2834,14 +2944,19 @@ export function createAccountsFixtureDesk(
 
     // ---- House community cards (2026-12-01): the till's cards over the register ----
 
-    communityCards: async (house): Promise<DeskCommunityCardsAnswer> => ({
-      ok: true,
-      cards: copy(
-        [...communityCards.values()]
-          .filter((card) => house === true || card.published)
-          .sort((a, b) => a.communityId.localeCompare(b.communityId)),
-      ),
-    }),
+    communityCards: async (house): Promise<DeskCommunityCardsAnswer> => {
+      await seeded();
+      return {
+        ok: true,
+        cards: copy(
+          [...communityCards.values()]
+            .filter(
+              (card) => house === true || (card.published && !standingClosing(card.communityId)),
+            )
+            .sort((a, b) => a.communityId.localeCompare(b.communityId)),
+        ),
+      };
+    },
 
     putCommunityCard: async (wallet, house, card): Promise<DeskCommunityCardAnswer> => {
       const asking = asker(wallet, house);
@@ -2849,13 +2964,16 @@ export function createAccountsFixtureDesk(
       if (!asking.house) return refuse(COMMUNITY_CARD_PROBLEMS.notHouse);
       const read = readCardInput(card);
       if (!read.ok) return refuse(...read.problems);
+      if (read.card.published && !(await isOwned(read.card.communityId))) return refuse('owner');
+      // A card the house saves whole leaves the face its community wrote alone,
+      // and the day it joined: written on the first save, never moved (D-142).
+      const before = communityCards.get(read.card.communityId);
       const written: DeskCommunityCard = {
         ...copy(read.card),
         editedBy: asking.who,
         editedAt: now().toISOString(),
+        joined: before?.joined ?? joinedToday(now()),
       };
-      // A card the house saves whole leaves the face its community wrote alone.
-      const before = communityCards.get(written.communityId);
       const kept = { ...written, does: before?.does, logo: before?.logo };
       communityCards.set(written.communityId, kept);
       return { ok: true, card: copy(kept) };
@@ -2871,12 +2989,17 @@ export function createAccountsFixtureDesk(
         return refuse(NO_SUCH_LOGO);
       }
       const before = communityCards.get(communityId);
+      const published = before?.published ?? base.published;
+      // As the till: a first card that would be public needs an owner, or nothing is written.
+      if (before === undefined && published && !(await isOwned(communityId))) {
+        return refuse('owner');
+      }
       const written: DeskCommunityCard = {
         communityId,
         // The name and the cities are the face's; a card that exists keeps its publication.
         name,
         places: [...places],
-        published: before?.published ?? base.published,
+        published,
         kind,
         summary,
         links,
@@ -2884,6 +3007,7 @@ export function createAccountsFixtureDesk(
         logo,
         editedBy: mayWrite.who,
         editedAt: now().toISOString(),
+        joined: before?.joined ?? joinedToday(now()),
       };
       communityCards.set(communityId, copy(written));
       // Saving drops the community's other pictures, as the till does.
@@ -2935,11 +3059,12 @@ export function createAccountsFixtureDesk(
       const topups = (door.book?.lines ?? [])
         .filter((line) => line.kind === 'topup')
         .reduce((sum, line) => sum + line.amountCents, 0);
+      const requested = now();
       const closing: FixtureClosing = {
         communityId: door.community,
         accountId: door.book?.id ?? null,
-        requestedAt: now().toISOString(),
-        restoreUntil: new Date(now().getTime() + trashMs).toISOString(),
+        requestedAt: requested.toISOString(),
+        restoreUntil: new Date(requested.getTime() + trashMs).toISOString(),
         restoredAt: null,
         // An estimate: what the account holds, up to what was paid in. The till works it out lot by lot.
         refundCents: door.book === null ? 0 : Math.max(0, Math.min(balanceOf(door.book), topups)),

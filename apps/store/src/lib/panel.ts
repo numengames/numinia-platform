@@ -40,7 +40,8 @@ export type PieceIcon =
   | 'gear'
   | 'users'
   | 'planet'
-  | 'chart-bar';
+  | 'chart-bar'
+  | 'flask';
 
 /** A screen of the panel, one of the rooms of the LAP, or a piece still to be built. */
 type PieceKind = 'built' | 'soon' | 'room';
@@ -55,6 +56,7 @@ export type BuiltPiece =
   | 'roles'
   | 'agents'
   | 'balance'
+  | 'lab'
   | 'settings';
 /** The pieces still to be built: drawn under construction, never a link. */
 export type SoonPiece = 'memory' | 'bazaar';
@@ -103,12 +105,13 @@ export const PIECES: readonly OrgEntry[] = [
   { id: 'memory', kind: 'soon', path: null, icon: 'scroll' },
   { id: 'bazaar', kind: 'soon', path: null, icon: 'package' },
   { id: 'balance', kind: 'built', path: `${ROOT}saldo/`, icon: 'coins' },
+  { id: 'lab', kind: 'built', path: `${ROOT}lab/`, icon: 'flask' },
   { id: 'settings', kind: 'built', path: `${ROOT}ajustes/`, icon: 'gear' },
 ];
 
 /**
  * The lines of a community's management, in the menu's order (lib/place-menu.ts says the
- * same seven): the people are one screen — «Gente» —, and the roles are settings, so
+ * same eight): the people are one screen — «Gente» —, and the roles are settings, so
  * «Miembros» and «Roles» keep their addresses with no line of their own.
  */
 const RAIL_ORDER: readonly BuiltPiece[] = [
@@ -118,6 +121,7 @@ const RAIL_ORDER: readonly BuiltPiece[] = [
   'venues',
   'agents',
   'balance',
+  'lab',
   'settings',
 ];
 export const RAIL: readonly OrgEntry[] = RAIL_ORDER.flatMap((id) =>
@@ -137,9 +141,8 @@ export function railOf(face: BuiltPiece): BuiltPiece {
  */
 export const ROOMS: readonly RoomEntry[] = [
   { id: 'census', kind: 'room', path: '/lap/admin/census/', icon: 'users' },
-  { id: 'worlds', kind: 'room', path: '/lap/admin/worlds/', icon: 'planet' },
+  { id: 'worlds', kind: 'room', path: '/mundos/?flota=1', icon: 'planet' },
   { id: 'prices', kind: 'room', path: '/lap/admin/prices/', icon: 'coins' },
-  { id: 'assets', kind: 'room', path: '/lap/admin/assets/', icon: 'package' },
 ];
 
 /** The address names the organization here. */
@@ -178,6 +181,20 @@ export function pieceHref(
     : href;
 }
 
+/** The pages of the panel folded into a community's own, and the list each opens with no organization. */
+const FOLDED: Partial<Record<PieceId, string>> = {
+  summary: '/communities/?tuyas=1',
+  gente: '/communities/?tuyas=1',
+  agents: '/communities/?tuyas=1',
+  gatherings: '/calendar/?tuyas=1',
+};
+
+/** A line of the rail: until the organization is known, a folded page's line goes where its door would send. */
+export function railHref(locale: SupportedLocale, piece: Piece, org: string | null): string | null {
+  const list = org === null ? FOLDED[piece.id] : undefined;
+  return list === undefined ? pieceHref(locale, piece, org) : localized(locale, list);
+}
+
 /**
  * The organization to show. An address that names one gets that one or nothing: when it is
  * not among the person's the panel says so, it never shows another community's data under
@@ -192,7 +209,7 @@ export function chooseTeam<T extends { readonly id: string }>(
 }
 
 /** The list of the person's communities, where the panel sends whoever asked for one that is not theirs. */
-const OWN_COMMUNITIES = '/belong/';
+const OWN_COMMUNITIES = '/communities/?tuyas=1';
 
 /** The way out of «that community is not among yours», under the visitor's locale. */
 export function ownCommunitiesHref(locale: SupportedLocale): string {
@@ -224,4 +241,12 @@ export function standingIn(view: DeskRoles, you: string | null): Standing {
     roles:
       member === undefined ? [] : view.roles.filter((role) => member.roleIds.includes(role.id)),
   };
+}
+
+/**
+ * Whether a role in a community is one that runs it: the laboratory (a test copy) is theirs
+ * alone. Signage only — the till and the server are the lock.
+ */
+export function runsCommunity(role: string): boolean {
+  return role === 'admin' || role === 'owner';
 }

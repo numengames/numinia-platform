@@ -1,0 +1,22 @@
+---
+/**
+ * A community's Bazaar. The home's own things are private to this machine: they
+ * are read only for whoever is of the home (the same rule as writing them), so
+ * a visit's HTML never carries them.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import type { Community } from '../../lib/communities';
+import { inventoryOf, writableHome, type HouseData } from '../../lib/house-data';
+import { entersHome } from '../communities/home-door';
+import Bazar from './Bazar.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  community: Community;
+}
+const { locale, community } = Astro.props;
+const inside = await entersHome(Astro.cookies, community);
+const house: HouseData | undefined = inside ? inventoryOf(community.id) : undefined;
+---
+
+<Bazar locale={locale} community={community} house={house} writable={inside && writableHome(community.id)} />

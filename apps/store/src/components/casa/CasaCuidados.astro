@@ -31,7 +31,8 @@ interface Props {
   name: string;
   /** The row its own fields live on. */
   row: HouseRow;
-  papeles: readonly Papel[];
+  /** Undefined: whoever asks may not know of them, and the section is not drawn. */
+  papeles: readonly Papel[] | undefined;
   escribible: boolean;
   /** Said when it has no care yet (what care means for this kind of thing). */
   vacio?: string;
@@ -47,7 +48,7 @@ const {
   vacio = 'Nada apuntado todavía. Una limpieza de la tela, la revisión de la caldera, deshollinar la chimenea: lo que pida, cada cuánto, y cae solo en el calendario.',
 } = Astro.props;
 const hoy = hoyIso();
-const archivo = `/es/communities/${community.id}/archivo/papeles/`;
+const archivo = `/es/communities/${community.id}/archivo/papel/`;
 const TONO: Readonly<Record<EstadoCuidado, Tono>> = { vencido: 'terracota', pronto: 'ocre', 'al-dia': 'salvia', 'sin-fecha': 'azul' };
 const fecha = (iso: string | null | undefined): string =>
   iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
@@ -212,6 +213,7 @@ const comun = { comunidad: community.id, objeto };
   }
 </section>
 
+{papeles && (
 <section class="tarjeta casa-cuidados" id="papeles" aria-labelledby="papeles-t">
   <h2 id="papeles-t"><Icon name="file-text" size={18} />Papeles <span class="detalle-n">{papeles.length}</span></h2>
   {
@@ -222,7 +224,7 @@ const comun = { comunidad: community.id, objeto };
         {papeles.map((p) => (
           <li>
             <div class="casa-cuid-cabeza">
-              <a href={`${archivo}#papel-${p.id}`}>
+              <a href={`${archivo}${p.id}/`}>
                 <b>{p.t}</b>
               </a>
               <span class="casa-chip">{tipoPapel(p.tipo)}</span>
@@ -274,6 +276,7 @@ const comun = { comunidad: community.id, objeto };
     )
   }
 </section>
+)}
 
 <script>
   import { cablearFormularios } from './casa-escribir';

@@ -103,8 +103,8 @@ describe('the fixture desk', () => {
     expect(owner).toMatchObject({ ok: true, accountId: team, as: 'owner' });
     expect('permissions' in owner && owner.permissions).toContain('manage-roles');
     expect('permissions' in owner && owner.permissions).toContain('delete-world');
-    expect('holders' in owner && owner.holders['manage-roles']).toEqual(['Administration']);
-    expect('holders' in owner && owner.holders['top-up']).toEqual(['Administration', '@everyone']);
+    expect('holders' in owner && owner.holders['manage-roles']).toEqual(['Oráculos']);
+    expect('holders' in owner && owner.holders['top-up']).toEqual(['Oráculos', '@todos']);
     expect('holders' in owner && owner.holders['delete-world']).toEqual([]);
     expect(await d.access(ME, 'acc_personal')).toEqual({
       ok: false,
@@ -117,7 +117,7 @@ describe('the fixture desk', () => {
       teams: seed.teams.map((t) => ({
         ...t,
         members: t.members.map((m) =>
-          m.wallet === 'self' ? { ...m, role: 'member' as const } : m,
+          m.wallet === 'self' ? { ...m, role: 'member' as const, roles: [] } : m,
         ),
       })),
     };
@@ -126,7 +126,30 @@ describe('the fixture desk', () => {
     expect(member).toMatchObject({
       ok: true,
       as: 'member',
-      permissions: ['enter-worlds', 'top-up', 'view-balance'],
+      permissions: ['view-balance', 'top-up'],
+    });
+    // The seeded Member role adds world access on top of the base permissions.
+    const active = loose(
+      createAccountsFixtureDesk({
+        ...plain,
+        teams: plain.teams.map((t) => ({
+          ...t,
+          members: t.members.map((entry) =>
+            entry.wallet === 'self' ? { ...entry, roles: [3] } : entry,
+          ),
+        })),
+      }),
+    );
+    expect(await active.access(ME, team)).toMatchObject({
+      ok: true,
+      as: 'member',
+      permissions: [
+        'enter-worlds',
+        'build-in-worlds',
+        'start-stop-worlds',
+        'view-balance',
+        'top-up',
+      ],
     });
     // The words a refusal gets are the ones the till would write.
     const refused = await m.setMember(ME, team, OTHER, 'member');

@@ -70,6 +70,7 @@ describe('GET /api/saldo/agents', () => {
         publicKey: BOT.publicKey,
         enabled: true,
         state: 'activa',
+        via: 'panel',
         hears: false,
         presence: DEFAULT_AGENT_PRESENCE,
         worlds: { todos: true },
@@ -566,5 +567,28 @@ describe('the bound till', () => {
     }
     expect((await answerAgents(bound, asker(), url(`cuenta=${NUMEN}`), quiet)).status).toBe(503);
     expect(accountsFrom({ binding: older, dataSource: 'live' })).not.toBeNull();
+  });
+});
+
+describe('how an agent came', () => {
+  it('keeps `via` in the answer: the list says it and offers to disconnect', async () => {
+    const desk = fresh();
+    const made = await desk.createAgent(
+      ME,
+      NUMEN,
+      {
+        id: 'claude',
+        name: 'Claude',
+        auth: 'token',
+        tokenHash: 'f'.repeat(64),
+        tokenPrefix: 'abcdefgh',
+        roleIds: [],
+        via: 'mcp:claude.ai',
+      },
+      false,
+    );
+    const listed = await json(await answerAgents(desk, asker(), url(`cuenta=${NUMEN}`), quiet));
+    expect(made).toEqual(expect.objectContaining({ ok: true }));
+    expect(listed.agents.agents[0]?.via).toBe('mcp:claude.ai');
   });
 });

@@ -29,6 +29,7 @@
     "@numinia/ui": "*",
     "@pixiv/three-vrm": "^3.6.1",
     "astro": "^7.5.2",
+    "ical.js": "2.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "thirdweb": "^5.122.1",

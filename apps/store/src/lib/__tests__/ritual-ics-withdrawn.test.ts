@@ -33,7 +33,8 @@ vi.mock('../../components/communities/register', async () => {
     REGISTER: [filed],
     COMMUNITIES: [filed],
     SOLO_COMMUNITY: null,
-    rituals: (_now?: Date, among: readonly { id: string }[] = [filed]) =>
+    rituals: () => [],
+    communityRituals: (_now?: Date, among: readonly { id: string }[] = [filed]) =>
       among.some((community) => community.id === 'vic') ? [night] : [],
   };
 });

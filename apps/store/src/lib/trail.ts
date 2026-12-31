@@ -37,7 +37,8 @@ export function trailOf(
   crumb: string | undefined,
   tab?: TrailStep,
 ): Trail | null {
-  const home = view.items[0];
+  // A place's home is its first line; yours is your sheet, whatever opens its menu.
+  const home = view.items.find((entry) => entry.id === 'sheet') ?? view.items[0];
   if (crumb === undefined || crumb === '' || view.managing || home === undefined) return null;
   const lit = view.items.find((entry) => entry.id === view.current);
   // A tab that names the page itself is the page, not a step above it.

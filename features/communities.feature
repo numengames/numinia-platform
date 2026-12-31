@@ -50,7 +50,7 @@ Feature: Communities (phase 0 of the communities platform)
 
   Scenario: A community can have its own 3D home, and Live shows the open ones
     Given the store application has been built
-    Then a community with a home opens it and counts who is inside
+    Then a community with a home leads from its cover into it
     And Live lists the open homes with their doors
 
   Scenario: The Oracle edits the register from the site
@@ -61,15 +61,15 @@ Feature: Communities (phase 0 of the communities platform)
     Given the store application has been built
     Then the home's encounters ride a strip with arrows and the Bazar is not on the home
 
-  Scenario: A community's page opens its encounters and its home under its figures
+  Scenario: A community's cover shows what it has, in one list
     Given the store application has been built
-    Then every community page opens its encounters, its home and its figures
-    And every home is entered by its own address and counted where it is in the fleet
+    Then every community cover lists what it has, with no figures of people
+    And the covers lead where the register says, and nothing unbuilt is promised
 
   Scenario: On screen they are «encuentros», not «rituales»
     Given the store application has been built
     Then the pages of the communities say «encuentro», never «ritual»
 
-  Scenario: A community lists its people only where its file links an organization, and the built page names no one
+  Scenario: A community lists its people on its members page, and the built page names no one
     Given the store application has been built
-    Then the pages of communities with an organization carry a hidden slot for its people, and the others carry none
+    Then every community has a members page that names no person and counts none at build

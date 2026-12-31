@@ -74,7 +74,10 @@ export function mountListToolbar(root: HTMLElement): void {
   const keys = orders
     .map((button) => button.dataset.order as string)
     .filter((key) => key && !key.startsWith('-'));
+  // A page whose search names people keeps it out of the address and the history.
+  const privateQuery = body?.hasAttribute('data-private-query') ?? false;
   const params = new URLSearchParams(location.search);
+  if (privateQuery) params.delete('q');
   const state = readList(params, groups, keys);
   // «All | Yours» on the page itself, and the views drawn apart from the rows (a calendar, charts).
   const scopes = buttons('[data-scope]');
@@ -85,7 +88,9 @@ export function mountListToolbar(root: HTMLElement): void {
     ...document.querySelectorAll<HTMLElement>(`[data-list-${name}="${CSS.escape(listId)}"]`),
   ];
   const panels = listFor('panel');
-  const states = scopes.length > 0 ? listFor('state') : [];
+  const states = listFor('state');
+  const signedOut = (): boolean => document.documentElement.dataset.session === 'out';
+  const picks = document.querySelector<HTMLElement>(`[data-pick-bar="${CSS.escape(listId)}"]`);
   box.value = state.query;
   const phone = matchMedia('(max-width: 767px)');
   const placeholder = box.placeholder;
@@ -97,7 +102,7 @@ export function mountListToolbar(root: HTMLElement): void {
 
   function save(): void {
     const url = new URL(location.href);
-    writeList(url.searchParams, state);
+    writeList(url.searchParams, privateQuery ? { ...state, query: '' } : state);
     if (mine) url.searchParams.set('tuyas', '1');
     else if (scopes.length > 0) url.searchParams.delete('tuyas');
     if (calendar) {
@@ -147,7 +152,14 @@ export function mountListToolbar(root: HTMLElement): void {
     if (empty) empty.hidden = rows.length === 0 || result.shown > 0;
     for (const button of scopes)
       button.setAttribute('aria-pressed', String((button.dataset.scope === 'mine') === mine));
-    const when = result.shown > 0 ? '' : pool.length === 0 ? 'mine' : 'results';
+    // Your own rows may still be on their way: say nothing until they are here.
+    const pending = mine && (body?.hasAttribute('data-mine-pending') ?? false);
+    const drawn = (name: string): boolean => states.some((box) => box.dataset.when === name);
+    let when = 'results';
+    if (mine && signedOut() && drawn('door')) when = 'door';
+    else if (result.shown > 0 || pending) when = '';
+    else if (rows.length === 0 && drawn('none')) when = 'none';
+    else if (pool.length === 0) when = 'mine';
     for (const state of states) state.hidden = state.dataset.when !== when;
     summary.textContent = (summary.dataset.recount as string)
       .replace('{n}', String(result.shown))
@@ -190,16 +202,27 @@ export function mountListToolbar(root: HTMLElement): void {
       return [...state.filters];
     },
   };
-  clear.addEventListener('click', () => {
+  function wipe(): void {
     box.value = '';
     applyFilters([]);
     box.focus();
-  });
+  }
+  function setScope(next: boolean): void {
+    mine = next;
+    render(state.filters);
+    save();
+  }
+  clear.addEventListener('click', wipe);
   for (const button of scopes)
-    button.addEventListener('click', () => {
-      mine = button.dataset.scope === 'mine';
-      render(state.filters);
-      save();
+    button.addEventListener('click', () => setScope(button.dataset.scope === 'mine'));
+  for (const box of states) {
+    box.querySelector('[data-list-clear]')?.addEventListener('click', wipe);
+    box.querySelector('[data-list-all]')?.addEventListener('click', () => setScope(false));
+  }
+  if (scopes.length > 0)
+    new MutationObserver(() => render(state.filters)).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-session'],
     });
   for (const chip of chips)
     chip.addEventListener('click', () => {
@@ -262,6 +285,7 @@ export function mountListToolbar(root: HTMLElement): void {
   }
   // Late account data changes the default ranking, never an explicit order.
   body?.addEventListener('list:rank', () => {
+    if (scopes.length > 0) render(state.filters);
     if (!state.sort) order('');
   });
   const layouts = buttons('[data-layout]');
@@ -314,6 +338,50 @@ export function mountListToolbar(root: HTMLElement): void {
     notify();
   });
 
+  /* Choosing several: only what is in sight can be chosen, and the bar says how many. */
+  function pick(): void {
+    if (!body || !picks) return;
+    const ids: string[] = [];
+    for (const row of rows) {
+      const input = row.querySelector<HTMLInputElement>('input[data-pick]');
+      if (!input) continue;
+      if (row.hidden) input.checked = false;
+      row.toggleAttribute('data-picked', input.checked);
+      if (input.checked) ids.push(input.value);
+    }
+    picks.hidden = ids.length === 0;
+    const count = picks.querySelector<HTMLElement>('[data-pick-count]');
+    if (count)
+      count.textContent = (
+        (ids.length === 1 ? count.dataset.one : count.dataset.many) ?? ''
+      ).replace('{n}', String(ids.length));
+    body.dispatchEvent(new CustomEvent<string[]>('list:pick', { bubbles: true, detail: ids }));
+  }
+  if (picks) {
+    body?.addEventListener('change', (event) => {
+      if (event.target instanceof Element && event.target.matches('[data-pick]')) pick();
+    });
+    body?.addEventListener('list:render', pick);
+    picks.querySelector('[data-pick-none]')?.addEventListener('click', () => {
+      for (const input of body?.querySelectorAll<HTMLInputElement>('input[data-pick]') ?? [])
+        input.checked = false;
+      pick();
+    });
+  }
+
+  const plus = root.querySelector<HTMLButtonElement>('[data-create-open]');
+  const doors = root.querySelector<HTMLElement>('[data-create-menu]');
+  function showDoors(open: boolean): void {
+    if (!plus || !doors) return;
+    doors.hidden = !open;
+    plus.setAttribute('aria-expanded', String(open));
+  }
+  plus?.addEventListener('click', () => {
+    dialog?.close();
+    showMenu(false);
+    showDoors(Boolean(doors?.hidden));
+  });
+
   if (dialog && filter) {
     const checked = (): string[] =>
       options.filter((input) => input.checked).map((input) => input.value);
@@ -350,12 +418,17 @@ export function mountListToolbar(root: HTMLElement): void {
   }
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Node)) return;
+    if (!plus?.contains(event.target) && !doors?.contains(event.target)) showDoors(false);
     if (!sort.contains(event.target) && !menu.contains(event.target)) showMenu(false);
     if (dialog?.open && !filter?.contains(event.target) && !dialog.contains(event.target))
       dialog.close();
   });
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
+    if (doors && !doors.hidden) {
+      showDoors(false);
+      plus?.focus();
+    }
     if (!menu.hidden) {
       showMenu(false);
       sort.focus();

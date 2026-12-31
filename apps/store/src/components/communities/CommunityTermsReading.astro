@@ -1,0 +1,111 @@
+---
+/**
+ * A community's own set of rules on the shared reading page: each point as the community wrote it, with
+ * whether it is mandatory and whether it is a rule or a permission over data; with nothing published,
+ * the sample guidelines. Below, its history: the versions published, by number and date.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { fill } from '../../i18n/communities';
+import { COMMUNITY_TERMS_PAGE_UI } from '../../i18n/community-terms-page';
+import { NORMAS_UI } from '../../i18n/normas';
+import { localeHref } from '../../lib/app-nav';
+import type { Community } from '../../lib/communities';
+import type { PublicTermsDoc } from '../../lib/public-terms';
+import HoloComunidad from '../chrome/HoloComunidad.astro';
+import Lectura from '../piezas/Lectura.astro';
+import '../../styles/communities.css';
+
+interface Props {
+  locale: SupportedLocale;
+  community: Community;
+  /** Null when the till could not be read. */
+  doc: PublicTermsDoc | null;
+}
+
+const { locale, community, doc } = Astro.props;
+const ui = COMMUNITY_TERMS_PAGE_UI[locale];
+const t = NORMAS_UI[locale];
+const day = new Intl.DateTimeFormat(locale === 'pt-br' ? 'pt-BR' : locale, { dateStyle: 'long', timeZone: 'UTC' });
+const dayOf = (iso: string): string => day.format(new Date(iso));
+const current = doc?.current ?? null;
+const history = [...(doc?.history ?? [])].reverse();
+const points = current?.puntos ?? [];
+const data =
+  doc === null
+    ? []
+    : current === null
+      ? [ui.own.template]
+      : [fill(ui.own.inForce, { version: current.version, date: dayOf(current.publishedAt) })];
+---
+
+<BaseLayout locale={locale} title={`${t.set} · ${community.name} — Numinia`}
+  description={fill(ui.description, { x: community.name })} listen={false}>
+  <Lectura
+    locale={locale} title={t.set} data={data} back={localeHref(locale, `/communities/${community.id}/normas/`)}
+    toc={points.length > 1 ? points.map((point, index) => ({ id: `terms-item-${index + 1}`, label: point.titulo })) : undefined}
+    details={history.length > 0 ? '#historia' : undefined}
+  >
+    <span class="terms-holo" slot="emblema" aria-hidden="true"><HoloComunidad seccion="terms" /></span>
+    {
+      doc === null ? (
+        <p role="status" data-terms-unavailable>{ui.unavailable}</p>
+      ) : current === null ? (
+        <div data-terms-template>
+          <p><strong>{fill(ui.own.welcome, { x: community.name })}</strong></p>
+          <p data-terms-none>{ui.own.none}</p>
+          <ol>{ui.own.guidelines.map((line) => <li>{line}</li>)}</ol>
+          <p>{ui.own.thanks}</p>
+        </div>
+      ) : (
+        <ol class="terms-points" data-terms-own>
+          {points.map((point, index) => (
+            <li id={`terms-item-${index + 1}`} data-terms-point={point.id} data-tipo={point.tipo}>
+              <h2>{point.titulo}</h2>
+              <p class="terms-text">{point.texto}</p>
+              <p class="terms-note">
+                {[point.obligatorio ? ui.own.mandatory : ui.own.optional, point.tipo === 'datos' ? ui.own.data : ui.own.norm].join(' · ')}
+                {point.tipo === 'datos' && <><br />{ui.own.dataNote}</>}
+              </p>
+            </li>
+          ))}
+        </ol>
+      )
+    }
+    {
+      history.length > 0 && (
+        <section slot="despues" id="historia" class="terms-history" aria-labelledby="terms-history" data-terms-history>
+          <h2 id="terms-history">{fill(t.historyOf, { x: t.set })}</h2>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{t.since}</th>
+                <th scope="col">{t.version}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {history.map((entry) => (
+                <tr data-terms-version={entry.version}>
+                  <td><time datetime={entry.publishedAt}>{dayOf(entry.publishedAt)}</time></td>
+                  <td>v{entry.version}{entry.version === current?.version && ` · ${ui.history.inForce}`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )
+    }
+  </Lectura>
+</BaseLayout>
+
+<style>
+  .terms-holo { position: relative; display: block; width: 6rem; height: 6rem; margin-inline: auto; }
+  .terms-points { padding-inline-start: 1.5em; }
+  .terms-points li { scroll-margin-block-start: 8rem; overflow-wrap: anywhere; }
+  .terms-points h2 { margin-top: 0; font-size: 1.2em; }
+  .terms-text { white-space: pre-line; }
+  .terms-note { color: var(--texto-2); font: 0.875rem/1.5 var(--sans); }
+  .terms-history { scroll-margin-block-start: 8rem; margin-top: var(--s6); }
+  .terms-history table { width: 100%; border-collapse: collapse; }
+  .terms-history :is(th, td) { padding: var(--s3); border-bottom: 1px solid var(--linea-f); text-align: start; }
+</style>

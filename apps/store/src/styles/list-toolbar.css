@@ -281,6 +281,33 @@
   }
 }
 
+.list-toolbar .lt-soon {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.lt-doors > :is(a, span) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--s2);
+  border-radius: var(--radio-control);
+  color: var(--texto);
+  text-decoration: none;
+}
+.lt-doors > a:hover {
+  background: color-mix(in srgb, var(--enlace) 12%, var(--superficie));
+}
+.lt-doors > span {
+  color: var(--texto-2);
+}
+/* «+» with nothing behind it for whoever looks is not drawn. */
+.lt-anchor:has(> [data-create-menu]):not(
+    :has(.lt-doors > :not([hidden], [data-runs]:not([data-run])))
+  ),
+.lt-doors > a[data-runs]:not([data-run]) {
+  display: none;
+}
+
 /* A create door for organizers only (scripts/run-door.ts): its place is kept, so nothing moves when it shows. */
 .list-toolbar a[data-runs]:not([data-run]) {
   visibility: hidden;

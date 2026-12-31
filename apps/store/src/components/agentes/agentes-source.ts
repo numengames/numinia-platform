@@ -72,6 +72,9 @@ export function agentesDeComunidad(community: string): readonly Agente[] {
   return agentesDe(files);
 }
 
+/** A document, never an agent record. Only routed for empty directories. */
+export const GUIDE_ID = 'guia-numinia';
+
 /** The agent's portrait (a local copy until the Bazar holds it), or undefined. */
 export function retratoDe(community: string, id: string): string | undefined {
   for (const ext of ['jpg', 'png', 'webp']) {

@@ -1,6 +1,8 @@
 ---
-// Folded into the community's own calendar.
+// Folded into another screen: its days are in its calendar.
+import { roomDoor } from '../../../../lib/retired-doors';
+
 export const prerender = false;
 
-return Astro.redirect(`/ko/communities/${encodeURIComponent(Astro.params.id ?? '')}/encuentros/${Astro.url.search}`, 302);
+return roomDoor('ko', Astro.params.id, 'encuentros/');
 ---

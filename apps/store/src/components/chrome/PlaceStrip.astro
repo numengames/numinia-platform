@@ -110,7 +110,7 @@ const panelHref = localeHref(locale, '/panel/');
      lives in strip-sort.ts, fetched only once someone is signed in. */
   import { readBelongOrgs } from '../../lib/belong-orgs';
   import { initialsOf, orgFromSearch } from '../../lib/org-param';
-  import { readSaldoOnce } from '../../lib/saldo-once';
+  import { readSaldoOnce, saldoBody } from '../../lib/saldo-once';
   import { pageSession } from '../../lib/session-client';
 
   interface Square {
@@ -163,7 +163,7 @@ const panelHref = localeHref(locale, '/panel/');
   }
 
   async function squares(oracle: boolean): Promise<Square[]> {
-    const mine = readBelongOrgs(await readSaldoOnce((input, init) => fetch(input, init))) ?? [];
+    const mine = readBelongOrgs(saldoBody(await readSaldoOnce((input, init) => fetch(input, init)))) ?? [];
     const opened = new Set(mine.map((org) => org.id));
     const own: Square[] = mine.map((org) => ({ account: org.id, name: org.name, community: null, opened: true }));
     if (!oracle) return own;
