@@ -354,8 +354,8 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
     {
       chrome ? (
         <div class="app" data-place={place}>
-          <PlaceStrip locale={locale} basePath={basePath} place={place} community={view.community} />
-          <PlaceMenu locale={locale} basePath={basePath} view={view} communityName={shown?.name ?? null} />
+          <PlaceStrip locale={locale} basePath={basePath} place={place} community={view.community} shown={shown} />
+          <PlaceMenu locale={locale} basePath={basePath} view={view} shown={shown} />
           <div class="app-centro">
             {listen && <ScreenListen locale={locale} title={title.split(' — ')[0] ?? title} {...(listen === true ? {} : listen)} />}
             <YouRail locale={locale} basePath={basePath} />

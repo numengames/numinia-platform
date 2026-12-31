@@ -13,12 +13,12 @@ import { APP_SHELL_UI } from '../../i18n/app-shell';
 import { CHROME_MESSAGES } from '../../i18n/messages';
 import { HOW_IT_WORKS } from '../../i18n/how-it-works';
 import { HOW_PATH, NOTIFICATIONS_PATH, SEARCH_PATH, localeHref, signInHref, signOutHref } from '../../lib/app-nav';
-import { communityAccountId } from '../../lib/communities';
+import { communityAccountId, type Community } from '../../lib/communities';
 import { communityOfAccount } from '../../lib/community-accounts';
 import { HOUSE_ID, placeName, placeWords, type MenuItem, type PlaceView } from '../../lib/place-menu';
 import { homeRoomIds, isHomeRoom } from '../../lib/menu-pieces';
 import { HOUSE_IDS } from '../../lib/house-data';
-import { COMMUNITIES } from '../communities/register';
+import { chromeCommunities } from '../communities/catalogue';
 import Icon from './Icon.astro';
 import { symbolId } from '../../lib/svg-sprite';
 import LanguageFold from './LanguageFold.astro';
@@ -29,15 +29,19 @@ interface Props {
   basePath: string;
   view: PlaceView;
   /** The page's community, when whoever looks may know of it. */
-  communityName: string | null;
+  shown: Community | null;
 }
 
-const { locale, basePath, view, communityName } = Astro.props;
+const { locale, basePath, view, shown } = Astro.props;
 const ui = APP_SHELL_UI[locale];
 const t = CHROME_MESSAGES[locale];
 const w = placeWords(locale);
 const communityDoor = HOW_IT_WORKS[locale];
-const name = placeName(locale, view, communityName);
+// Written on every page, so only the public ones, and the page's own for whoever may know of it.
+// Whoever runs another one sees, elsewhere, the name the till gives it.
+const known = await chromeCommunities(Astro.request, Astro.isPrerendered);
+const communities = shown === null || known.some((entry) => entry.id === shown.id) ? known : [...known, shown];
+const name = placeName(locale, view, shown?.name ?? null);
 const sub =
   view.kind === 'city'
     ? 'Numinia'
@@ -49,12 +53,11 @@ const sub =
           ? w.platform
           : w.community;
 // Which community each organization of the till is of, and each community's name:
-// the panel's address names an account, the menu names the community. Only the public ones: this
-// is written on every page. Whoever runs another one sees the name the till gives it.
-const accounts = JSON.stringify(await communityOfAccount(COMMUNITIES));
-const names = JSON.stringify(Object.fromEntries(COMMUNITIES.map((entry) => [entry.id, entry.name])));
+// the panel's address names an account, the menu names the community.
+const accounts = JSON.stringify(await communityOfAccount(communities));
+const names = JSON.stringify(Object.fromEntries(communities.map((entry) => [entry.id, entry.name])));
 // The communities that have a home's rooms; the panel shows them only for these.
-const homes = JSON.stringify(homeRoomIds(COMMUNITIES, HOUSE_IDS));
+const homes = JSON.stringify(homeRoomIds(communities, HOUSE_IDS));
 const ownAccount = view.community === null ? '' : await communityAccountId(view.community);
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const groups = (group: MenuItem['group']): readonly MenuItem[] => view.items.filter((entry) => entry.group === group);
