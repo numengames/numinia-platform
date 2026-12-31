@@ -889,7 +889,7 @@ Then(
         assert.ok(html, `missing ${slug} for ${prefix || 'en'}`);
         assert.equal(
           // A closed dialog's heading is not the page's.
-          (html.replace(/<dialog\b[\s\S]*?<\/dialog>/g, '').match(/<h1[\s>]/g) ?? []).length,
+          (html.replace(/<dialog\b[\s\S]*?<\/dialog[^>]*>/gi, ' ').match(/<h1[\s>]/g) ?? []).length,
           1,
           `${prefix || 'en'}/${slug}: one h1`,
         );
@@ -1025,7 +1025,7 @@ Then('the agenda page is rendered on demand under every locale prefix', async fu
 });
 
 /** A cover as a visit sees it: what only some see waits in templates, out of the page. */
-const seenByAll = (html) => html.replace(/<template\b[\s\S]*?<\/template>/g, '');
+const seenByAll = (html) => html.replace(/<template\b[\s\S]*?<\/template[^>]*>/gi, ' ');
 
 /** The cards of a cover's list: id → where it leads. */
 function coverItems(html) {

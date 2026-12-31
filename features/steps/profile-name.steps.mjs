@@ -50,7 +50,9 @@ async function sheetAs(who, prefix) {
   return {
     status: response.status,
     cache: response.headers.get('cache-control'),
-    html: html.replace(/<(script|template)\b[\s\S]*?<\/\1>/g, ''),
+    html: html
+      .replace(/<script\b[\s\S]*?<\/script[^>]*>/gi, ' ')
+      .replace(/<template\b[\s\S]*?<\/template[^>]*>/gi, ' '),
   };
 }
 
