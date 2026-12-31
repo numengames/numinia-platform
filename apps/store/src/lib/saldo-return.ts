@@ -53,6 +53,15 @@ export function readNote(data: unknown): VolverNote | null {
 }
 
 /**
+ * What a return with no payment to ask about may say. The till sends
+ * `?cancelled=1`, with no session, to whoever leaves Stripe without paying;
+ * any other bare address proves nothing.
+ */
+export function returnWithoutPayment(cancelled: boolean): 'cancelled' | 'unsure' {
+  return cancelled ? 'cancelled' : 'unsure';
+}
+
+/**
  * Where the way back leads: the organization's balance when the payment was
  * its own (the account Stripe confirmed matches the note, or none is known
  * yet), otherwise the personal Saldo.

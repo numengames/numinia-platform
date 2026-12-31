@@ -1,7 +1,7 @@
 /**
- * Session introspection (MISSION-002 Step 0 spike).
- * GET → { address, rank } for a valid session cookie; 401 otherwise.
- * Verification is pure @numinia/auth (HMAC + zod), no vendor involved.
+ * Session introspection (MISSION-002, gate D14).
+ * GET → { address, rank, mark } for a valid session cookie; 401 otherwise.
+ * Verification checks the signed cookie and its live device registration.
  *
  * Never cached: the answer is about this browser at this moment, and the
  * chrome asks it on every page (lib/session-client.ts).
@@ -13,6 +13,13 @@ import { authConfigured, SESSION_COOKIE, verifySession } from '../../../lib/auth
 export const prerender = false;
 
 const NO_STORE = { 'Cache-Control': 'no-store' } as const;
+
+async function sessionMark(sid: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`mark:${sid}`));
+  return Array.from(new Uint8Array(digest).slice(0, 8), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
+}
 
 export const GET: APIRoute = async ({ cookies }) => {
   // Fail closed: unconfigured auth can never yield a session.
@@ -30,8 +37,10 @@ export const GET: APIRoute = async ({ cookies }) => {
       { status: 401, headers: NO_STORE },
     );
   }
+  const { sub, rank, sid } = result.payload;
   return Response.json(
-    { address: result.payload.sub, rank: result.payload.rank },
+    // The mark tells one session from another in the browser; it is a digest, never the id.
+    { address: sub, rank, ...(sid ? { mark: await sessionMark(sid) } : {}) },
     { headers: NO_STORE },
   );
 };

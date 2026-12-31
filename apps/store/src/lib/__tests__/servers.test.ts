@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  SERVER_FACTS,
-  SERVER_SORTS,
-  serverCards,
-  serverSearch,
-  sortServers,
-  worldsThatFit,
-} from '../servers';
+import { SERVER_SORTS, serverCards, serverSearch, sortServers, worldsThatFit } from '../servers';
+import { SERVER_FACTS } from '../machines-private';
 import type { MachineSummary, WorldRow } from '../worlds';
 
 const machine = (alias: string, over: Partial<MachineSummary> = {}): MachineSummary =>
@@ -120,7 +114,7 @@ describe('what a server says of itself and what is written of it', () => {
   });
 
   it('knows who rents out each of the house servers, and guesses no renewal day', () => {
-    const [card] = serverCards([machine('open-1')], []);
+    const [card] = serverCards([machine('open-1')], [], SERVER_FACTS);
     expect(card?.facts).toEqual(SERVER_FACTS['open-1']);
     expect(card?.facts.provider).toBe('OVH');
     expect(card?.facts.eurMonth).toBe(3.81);

@@ -18,6 +18,7 @@
 
 import { z } from 'zod';
 import deskSeed from '../../fixtures/prices/desk.json';
+import { PROVIDER_NAME, RENT_OFFERS } from './machines-private';
 import { createFixtureDesk, type FixtureSeed } from './prices-fixture';
 import type { DeskDraft, DeskSchedule, OracleDesk } from './prices';
 import { logEvent } from './telemetry';
@@ -200,7 +201,7 @@ export async function answerRead(
   }
   const view = shapes().view.safeParse(raw);
   if (!view.success) return failed(log, 'read', 'answer-shape');
-  return answer({ wallet, desk: view.data });
+  return answer({ wallet, desk: view.data, offers: RENT_OFFERS, provider: PROVIDER_NAME });
 }
 
 /** POST: check a draft with the desk, or schedule it as the session's wallet. */

@@ -16,7 +16,6 @@ import {
   FLEET_SIZES,
   FULL_COPIES_HELD,
   INCREMENTAL_HELD,
-  MACHINES,
   MACHINE_SELF,
   READ_ON,
   S3_USD_PER_GB_MONTH,
@@ -29,6 +28,7 @@ import {
   type MachineOffer,
   type SizeSpec,
 } from './prices-data';
+import { isPersonId } from '@numinia/domain';
 
 // ---- The contract with the till's desk (copied exactly) --------------------
 
@@ -132,6 +132,9 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
 export interface PricesAnswer {
   readonly wallet: string | null;
   readonly desk: DeskView;
+  /** The machines' catalog and who rents them out: only this answer carries them. */
+  readonly offers: readonly MachineOffer[];
+  readonly provider: string;
 }
 
 /**
@@ -146,6 +149,9 @@ export function readAnswer(json: unknown): PricesAnswer | null {
     typeof desk['today'] !== 'string' ||
     !Array.isArray(desk['versions']) ||
     !Array.isArray(desk['sizesInUse']) ||
+    !Array.isArray(json['offers']) ||
+    json['offers'].length === 0 ||
+    typeof json['provider'] !== 'string' ||
     !(desk['inForceId'] === null || typeof desk['inForceId'] === 'number')
   ) {
     return null;
@@ -153,6 +159,8 @@ export function readAnswer(json: unknown): PricesAnswer | null {
   return {
     wallet: typeof json['wallet'] === 'string' ? json['wallet'] : null,
     desk: desk as unknown as DeskView,
+    offers: json['offers'] as unknown as readonly MachineOffer[],
+    provider: json['provider'],
   };
 }
 
@@ -397,9 +405,9 @@ export function shortWallet(wallet: string): string {
   return wallet.length > 12 ? `${wallet.slice(0, 6)}…${wallet.slice(-4)}` : wallet;
 }
 
-/** True when `by` is a wallet (the seed's text is not). */
+/** True when `by` is a person, by wallet or person number (the seed's text is not). */
 export function isWallet(text: string): boolean {
-  return /^0x[0-9a-fA-F]{40}$/.test(text);
+  return isPersonId(text);
 }
 
 /** `{name}` placeholders filled from `values`; unknown ones stay as they are. */
@@ -434,9 +442,32 @@ export interface Assumptions {
   readonly fleet: Readonly<Record<string, FleetEntry>>;
 }
 
+/** The machines the fleet can rent and who rents them, as the protected API gave them: none until then. */
+let offers: readonly MachineOffer[] = [];
+let provider = '';
+
+export function setMachineOffers(list: readonly MachineOffer[], name: string): void {
+  offers = list;
+  provider = name;
+}
+
+export const machineOffers = (): readonly MachineOffer[] => offers;
+export const providerName = (): string => provider;
+
+/** What a machine reads as before the answer arrives: no figure, never a zero. */
+const NO_OFFER: MachineOffer = {
+  key: '',
+  vcores: NaN,
+  ramGb: NaN,
+  diskGb: NaN,
+  eurMonth: NaN,
+  readOn: '',
+  source: '',
+};
+
 /** The machine an assumption names; the VPS-3 when it names none the room knows. */
 export function machineOf(key: string): MachineOffer {
-  return MACHINES.find((machine) => machine.key === key) ?? (MACHINES[1] as MachineOffer);
+  return offers.find((machine) => machine.key === key) ?? offers[1] ?? NO_OFFER;
 }
 
 export function sizeSpec(key: string): SizeSpec | undefined {
@@ -663,7 +694,7 @@ export function assumptionsFrom(json: unknown, base: Assumptions): Assumptions {
   const topup = json['topupEur'];
   return {
     machine:
-      typeof machine === 'string' && MACHINES.some((offer) => offer.key === machine)
+      typeof machine === 'string' && offers.some((offer) => offer.key === machine)
         ? machine
         : base.machine,
     occupancyPct: numberIn(

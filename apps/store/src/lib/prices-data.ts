@@ -1,6 +1,6 @@
 /**
  * The figures behind the price room's calculator (MIS-184), each with the
- * day it was read and where: the machines from OVH's public order catalog,
+ * day it was read and where: the machines (server side, lib/machines-private.ts),
  * the nightly copies from AWS S3 at the ECB's dollar rate, Stripe's fees,
  * the size catalog (the product the Oracle approved on 2026-10-13: a world
  * is sold by the people it holds at once) and what the market charges.
@@ -32,7 +32,7 @@ export interface Figure extends Reading {
   readonly value: number;
 }
 
-/** A machine the fleet can rent: OVH VPS, monthly, without commitment, net of VAT. */
+/** A machine the fleet can rent: monthly, without commitment, net of VAT. */
 export interface MachineOffer extends Reading {
   readonly key: string;
   readonly vcores: number;
@@ -40,38 +40,6 @@ export interface MachineOffer extends Reading {
   readonly diskGb: number;
   readonly eurMonth: number;
 }
-
-const OVH_CATALOG = 'https://api.ovh.com/1.0/order/catalog/public/vps?ovhSubsidiary=ES';
-
-export const MACHINES: readonly MachineOffer[] = [
-  {
-    key: 'VPS-2',
-    vcores: 4,
-    ramGb: 8,
-    diskGb: 75,
-    eurMonth: 8.49,
-    readOn: READ_ON,
-    source: OVH_CATALOG,
-  },
-  {
-    key: 'VPS-3',
-    vcores: 6,
-    ramGb: 12,
-    diskGb: 100,
-    eurMonth: 12.24,
-    readOn: READ_ON,
-    source: OVH_CATALOG,
-  },
-  {
-    key: 'VPS-4',
-    vcores: 8,
-    ramGb: 24,
-    diskGb: 200,
-    eurMonth: 23.49,
-    readOn: READ_ON,
-    source: OVH_CATALOG,
-  },
-];
 
 /** What a machine keeps for itself (system, Docker, Caddy, its door): judgement until measured. */
 export const MACHINE_SELF: Reading & {

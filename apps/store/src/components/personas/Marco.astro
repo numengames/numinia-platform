@@ -1,0 +1,21 @@
+---
+/**
+ * The frame of a record page with faces (Cara.astro): while one is open the record steps aside. The
+ * record goes in the default slot and its faces in `caras`.
+ */
+---
+
+<div class="ficha-marco" id="ficha">
+  <div class="ficha-frente"><slot /></div>
+  <slot name="caras" />
+</div>
+
+<style is:global>
+  .ficha-marco { min-width: 0; scroll-margin-top: 6rem; }
+  .ficha-marco:has(> [data-cara]:target) > .ficha-frente { display: none; }
+  /* What it is and where; its own line goes under. */
+  .ficha-frente .cab-texto { white-space: pre-line; overflow-wrap: anywhere; }
+  .ficha-aviso { max-width: 48rem; margin: 0 auto var(--s4); text-align: center; }
+  /* The row says it in its own column already. */
+  .ficha-frente .pz-marca-fila { display: none; }
+</style>

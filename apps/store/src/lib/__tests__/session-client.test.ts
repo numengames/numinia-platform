@@ -47,6 +47,13 @@ describe('the endpoint body', () => {
     expect(sessionFromBody({ address: WALLET, rank: 'oracle' })).toEqual(IN);
   });
 
+  it('keeps the mark that tells one session from another', () => {
+    expect(sessionFromBody({ address: WALLET, rank: 'oracle', mark: 'ab12' })).toEqual({
+      ...IN,
+      mark: 'ab12',
+    });
+  });
+
   it('reads anything else as signed out', () => {
     for (const body of [null, 'x', 7, {}, { address: WALLET }, { rank: 'oracle' }]) {
       expect(sessionFromBody(body)).toBe(SIGNED_OUT);

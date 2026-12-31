@@ -5,12 +5,13 @@
  * register is stubbed (its Markdown is read by the build alone).
  */
 
-import { createSessionToken } from '@numinia/auth';
 import { describe, expect, it, vi } from 'vitest';
+import { memoryRegistry } from '../auth/registry';
 import { SESSION_COOKIE } from '../auth/server';
 import { sessionWallet } from '../auth/session-wallet';
 import { primeRuntimeEnv } from '../runtime-env';
 import { GET } from '../../pages/api/community-encounters';
+import { registeredToken } from './registered-token';
 
 vi.mock('../../components/communities/register', () => {
   const prepared = { id: 'fictitious-prepared', name: 'Fictitious Prepared', visibility: 'house' };
@@ -27,6 +28,7 @@ primeRuntimeEnv({
   THIRDWEB_SECRET_KEY: 'x'.repeat(40),
   AUTH_SESSION_SECRET: SECRET,
   ADMIN_WALLET_ADDRESSES: `0x${'ab'.repeat(20)}`,
+  TILL_ACCOUNTS: memoryRegistry(),
 });
 
 async function ask(rank?: 'nomad' | 'oracle'): Promise<Response> {
@@ -36,8 +38,8 @@ async function ask(rank?: 'nomad' | 'oracle'): Promise<Response> {
   const token =
     rank === undefined
       ? undefined
-      : await createSessionToken(
-          { sub, rank, iat: now - 60, exp: now + 3_600, terms: 'terms@1.0.0+privacy@1.0.0' },
+      : await registeredToken(
+          { sub, rank, iat: now - 60, exp: now + 3_000, terms: 'terms@1.0.0+privacy@1.0.0' },
           SECRET,
         );
   // A live session: a 404 below is about who asks, not about a rejected cookie.

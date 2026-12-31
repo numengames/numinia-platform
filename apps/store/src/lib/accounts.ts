@@ -15,6 +15,7 @@
 
 import {
   ORGANIZATION_PERMISSIONS,
+  isPersonId,
   needsFreshSignature,
   type AgentPresence,
   type AgentPresenceChange,
@@ -1399,13 +1400,12 @@ const NEEDS =
 
 // ---- Small shared checks ---------------------------------------------------
 
-const WALLET = /^0x[0-9a-fA-F]{40}$/;
-
+/** A person's number: a wallet address or `per_…`. */
 export function isWallet(text: string): boolean {
-  return WALLET.test(text);
+  return isPersonId(text);
 }
 
-/** A typed wallet as the till wants it (lowercase), or null when it is not one. */
+/** A wallet or person number as the till wants it (lowercase), or null when it is neither. */
 export function walletOf(text: string): string | null {
   const trimmed = text.trim();
   return isWallet(trimmed) ? trimmed.toLowerCase() : null;
@@ -1803,6 +1803,12 @@ export function readResult(json: unknown): PostResult | null {
     return { ok: false, problems: (result['problems'] as unknown[]).map(String) };
   }
   return null;
+}
+
+/** The balance a confirmed top-up carries, or null when the till did not tell it. */
+export function confirmedBalance(result: Readonly<Record<string, unknown>>): number | null {
+  const cents = result['balanceCents'];
+  return typeof cents === 'number' ? cents : null;
 }
 
 // ---- Members and roles: reading the API's answers, and the little rules the screen needs ----

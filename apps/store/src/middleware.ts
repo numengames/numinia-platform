@@ -10,9 +10,12 @@ import { applyHashes, loadInlineHashes } from './lib/csp-inline';
 import type { AssetFetcher } from './lib/csp-inline';
 import { doorman } from './lib/rate-limit';
 import { openDoorSession } from './lib/auth/open-door';
+import { privateJson, sessionCookieOptions } from './lib/auth/http';
+import { SESSION_TTL_SECONDS } from './lib/auth/registry';
 import { SESSION_COOKIE } from './lib/auth/server';
 import { accountsFrom } from './lib/accounts-source';
 import { allowLocalImages } from './lib/local-cover';
+import { keepQuery } from './lib/retired-doors';
 import { primeFromWorkerd, runtimeBinding, runtimeEnv } from './lib/runtime-env';
 import { capMessage, logEvent } from './lib/telemetry';
 
@@ -147,7 +150,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
     logEvent({ level: 'warn', kind: 'throttled', path: pathname, rule: verdict.rule });
     return Response.json(
       { error: 'Too many requests — the doorman asks for a pause' },
-      { status: 429, headers: { 'retry-after': String(verdict.retryAfterS) } },
+      {
+        status: 429,
+        headers: { 'retry-after': String(verdict.retryAfterS), 'cache-control': 'no-store' },
+      },
     );
   }
   try {
@@ -163,18 +169,24 @@ export const onRequest = defineMiddleware(async (context, next) => {
     ).catch(() => null);
     if (opened !== null) {
       context.cookies.set(SESSION_COOKIE, opened, {
-        httpOnly: true,
-        sameSite: 'strict',
-        secure: !import.meta.env.DEV,
-        path: '/',
-        maxAge: 60 * 60,
+        ...sessionCookieOptions(context.url),
+        maxAge: SESSION_TTL_SECONDS,
       });
     }
-    const response = await next();
+    const response = keepQuery(await next(), context.url.search);
     const contentType = response.headers.get('content-type');
     const hashes: InlineHashes = contentType?.includes('text/html')
       ? await currentInlineHashes(context.url.origin)
       : { scripts: null, styles: null };
+    // A page rendered for somebody signed in is theirs: no shared cache keeps it. Set here because
+    // a header set from a component is lost once the page has started to be sent.
+    if (
+      contentType?.includes('text/html') &&
+      !context.isPrerendered &&
+      context.cookies.get(SESSION_COOKIE) !== undefined
+    ) {
+      response.headers.set('cache-control', 'private, no-store');
+    }
     for (const [name, value] of Object.entries(
       securityHeaders(pathname, contentType, hashes.scripts, hashes.styles),
     )) {
@@ -208,6 +220,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
     });
     // §9.7 would demand cause+exit for humans; an API caller gets the honest
     // minimum and the cause lives in the log line above.
-    return Response.json({ error: 'Internal error — logged' }, { status: 500 });
+    return privateJson({ error: 'Internal error — logged' }, 500);
   }
 });

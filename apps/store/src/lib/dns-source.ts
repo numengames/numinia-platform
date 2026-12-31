@@ -14,7 +14,7 @@
  * rules, so CI and screenshots walk the whole flow without Cloudflare.
  */
 
-import { machineHost } from './worlds';
+import { MACHINE_HOSTS, privateMachineHost } from './machines-private';
 import { logEvent } from './telemetry';
 
 /** The desk's answers, as the till gives them (apps/till/src/lib/fleet-dns.ts). */
@@ -63,10 +63,9 @@ export function boundDnsDesk(binding: unknown): DnsDeskApi | null {
 // ---- The fixture desk --------------------------------------------------------
 
 /** Where the fixture's machines are: documentation addresses (RFC 5737), never real ones. */
-const FIXTURE_IPS: Readonly<Record<string, string>> = {
-  'vps-39c7f315.vps.ovh.net': '192.0.2.10',
-  'vps-1e2f105f.vps.ovh.ca': '192.0.2.20',
-};
+const FIXTURE_IPS: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.values(MACHINE_HOSTS).map((host, index) => [host, `192.0.2.${(index + 1) * 10}`]),
+);
 
 interface FixtureRecord {
   readonly ip: string;
@@ -163,7 +162,7 @@ function readPlace(
 ): { readonly domain: string; readonly machine: string; readonly host: string } | string {
   if (typeof domain !== 'string' || !DOMAIN.test(domain)) return 'domain';
   if (typeof machine !== 'string') return 'machine';
-  const host = machineHost(machine);
+  const host = privateMachineHost(machine);
   return host === null ? 'machine' : { domain, machine, host };
 }
 

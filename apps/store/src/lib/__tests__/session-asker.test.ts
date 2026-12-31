@@ -1,14 +1,14 @@
 /**
  * Who is asking the till's desk (QA 2026-10-15, «la casa entra»): the
  * session's wallet and whether it is the house's staff — an Oracle, and only
- * an Oracle. It is read once per request from our own signed cookie. These
+ * an Oracle. The signed rank is a ceiling on current authority. These
  * tests run the real session code with real tokens: nothing of it is faked,
  * so a rank that slipped into «the house» would turn them red.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RANKS, type Rank } from '@numinia/domain';
-import { createSessionToken } from '@numinia/auth';
+import { registeredToken } from './registered-token';
 
 const SECRET = 'y'.repeat(40);
 const ORACLE = '0x42e62e421bEdf2469826879Ec1a0574d7D3ccA26';
@@ -31,8 +31,8 @@ function tokenOf(
   over: { iat?: number; exp?: number } = {},
   secret = SECRET,
 ) {
-  return createSessionToken(
-    { sub, rank, iat: NOW - 60, exp: NOW + 3_600, terms: 'terms@1.0.0+privacy@1.0.0', ...over },
+  return registeredToken(
+    { sub, rank, iat: NOW - 60, exp: NOW + 3_540, terms: 'terms@1.0.0+privacy@1.0.0', ...over },
     secret,
   );
 }
@@ -43,16 +43,19 @@ async function asker(token: string | undefined) {
 }
 
 describe('the house is the Oracle rank, read from the verified session', () => {
-  it('is the house for an Oracle session and for no other rank, whatever the wallet', async () => {
+  it('requires both an Oracle session and current Oracle authority for the house', async () => {
     for (const rank of RANKS) {
       for (const wallet of [ORACLE, CITIZEN]) {
         const who = await asker(await tokenOf(wallet, rank));
-        expect(who).toEqual({ wallet: wallet.toLowerCase(), house: rank === 'oracle' });
+        expect(who).toEqual({
+          wallet: wallet.toLowerCase(),
+          house: wallet === ORACLE && rank === 'oracle',
+        });
       }
     }
   });
 
-  it('counts the rank the session was signed with, not the allowlist again: a Nomad session of a listed wallet is no house', async () => {
+  it('never promotes an existing session of a newly listed wallet', async () => {
     expect(await asker(await tokenOf(ORACLE, 'nomad'))).toEqual({
       wallet: ORACLE.toLowerCase(),
       house: false,

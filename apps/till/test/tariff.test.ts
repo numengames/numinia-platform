@@ -132,26 +132,21 @@ describe('the tariff a statement shows', () => {
   const v2 = version({ id: 2, startsOn: '2026-10-20', sizes, rules });
   const versions = [SEED_TARIFF, v2];
 
-  it('is the version in force that day, for the sizes in use, with the two rules a person reads', () => {
-    expect(statementTariff(versions, '2026-10-14', ['2g', '2g'])).toEqual({
+  it('is the version in force that day, every size it prices, with the two rules a person reads', () => {
+    expect(statementTariff(versions, '2026-10-14')).toEqual({
       startsOn: '2026-10-13',
       sizes: { '2g': { runningCentsPerDay: 60, stoppedCentsPerDay: 5 } },
       rules: { keepDaysAtZero: 90, noticeDaysForRise: 30 },
     });
-    expect(statementTariff(versions, '2026-10-21', ['4g', '1g', 'gone'])).toEqual({
+    expect(statementTariff(versions, '2026-10-21')).toEqual({
       startsOn: '2026-10-20',
-      sizes: { '1g': sizes['1g'], '4g': sizes['4g'] },
+      sizes,
       rules: { keepDaysAtZero: 60, noticeDaysForRise: 45 },
     });
   });
 
-  it('prices every size when the account uses none it prices', () => {
-    expect(statementTariff(versions, '2026-10-21', [])?.sizes).toEqual(sizes);
-    expect(statementTariff(versions, '2026-10-21', ['gone'])?.sizes).toEqual(sizes);
-  });
-
   it('is absent while no version is in force', () => {
-    expect(statementTariff(versions, '2026-10-12', ['2g'])).toBeUndefined();
+    expect(statementTariff(versions, '2026-10-12')).toBeUndefined();
   });
 });
 

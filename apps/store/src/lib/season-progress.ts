@@ -28,6 +28,14 @@ export interface Holdings {
 
 export const NOBODY: Holdings = { held: new Set(), hasPass: false };
 
+/** What several wallets of one person hold between them. */
+export function together(each: readonly Holdings[]): Holdings {
+  return {
+    held: new Set(each.flatMap(({ held }) => [...held])),
+    hasPass: each.some(({ hasPass }) => hasPass),
+  };
+}
+
 /**
  * The addresses of doors behind the pass. Server-only: this module is never
  * imported by a page that renders HTML, and the API gives the address to pass

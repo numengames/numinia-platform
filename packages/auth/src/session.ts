@@ -21,6 +21,8 @@ const VERSION = 'v1';
 export interface SessionPayload {
   /** Wallet address (embedded or external). Never forwarded to analytics. */
   readonly sub: string;
+  /** The registered device session, required by the site: revoking it ends the token. */
+  readonly sid?: string | undefined;
   readonly rank: Rank;
   readonly iat: number;
   readonly exp: number;
@@ -35,6 +37,10 @@ export interface SessionPayload {
 
 const payloadSchema = z.strictObject({
   sub: z.string().min(1),
+  sid: z
+    .string()
+    .regex(/^[0-9a-f]{40}$/)
+    .optional(),
   rank: z.enum(RANKS),
   iat: z.number().int().nonnegative(),
   exp: z.number().int().nonnegative(),

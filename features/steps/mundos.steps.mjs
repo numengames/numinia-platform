@@ -9,16 +9,12 @@
  */
 import { strict as assert } from 'node:assert';
 import { Buffer } from 'node:buffer';
-import { spawn } from 'node:child_process';
-import { createPublicKey, generateKeyPairSync, randomBytes, verify } from 'node:crypto';
-import { once } from 'node:events';
+import { createPublicKey, generateKeyPairSync, verify } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:net';
 import path from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { AfterAll, Given, Then, When } from '@cucumber/cucumber';
-import { createSessionToken } from '@numinia/auth';
+import { startFixtureStore } from '../support/store.mjs';
 
 const storeRoot = fileURLToPath(new URL('../../apps/store/', import.meta.url));
 const repoRoot = path.resolve(storeRoot, '..', '..');
@@ -28,89 +24,33 @@ const MEMBER = `0x${'ab'.repeat(20)}`;
 /** Signed in, and in no organization at all. */
 const STRANGER = `0x${'ee'.repeat(20)}`;
 
-const SESSIONS = {
-  Oracle: { wallet: ORACLE, rank: 'oracle' },
-  member: { wallet: MEMBER, rank: 'nomad' },
-  stranger: { wallet: STRANGER, rank: 'nomad' },
-};
+const WALLETS = { Oracle: ORACLE, member: MEMBER, stranger: STRANGER };
 
 /** The one server of the run, started by the first scenario that needs it. */
 let running = null;
 
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.once('error', reject);
-    probe.listen(0, '127.0.0.1', () => {
-      const address = probe.address();
-      probe.close(() =>
-        resolve(typeof address === 'object' && address !== null ? address.port : 0),
-      );
-    });
-  });
-}
-
 async function startStore() {
   if (running !== null) return running;
-  const port = await freePort();
-  const origin = `http://127.0.0.1:${port}`;
-  const secret = randomBytes(32).toString('hex');
   // A throwaway world-pass key: the server signs with it, the scenario verifies with what it publishes.
   const passKey = generateKeyPairSync('ed25519').privateKey;
-  const child = spawn(process.execPath, ['dist/server/entry.mjs'], {
-    cwd: storeRoot,
-    env: {
-      ...process.env,
-      HOST: '127.0.0.1',
-      PORT: String(port),
-      DATA_SOURCE: 'fixture',
-      AUTH_SESSION_SECRET: secret,
-      THIRDWEB_SECRET_KEY: randomBytes(32).toString('hex'),
-      ADMIN_WALLET_ADDRESSES: ORACLE,
-      WORLD_PASS_PRIVATE_KEY: passKey.export({ format: 'der', type: 'pkcs8' }).toString('base64'),
-    },
-    stdio: ['ignore', 'ignore', 'pipe'],
-  });
-  let stderr = '';
-  child.stderr.on('data', (chunk) => {
-    stderr += String(chunk);
-  });
-  const until = Date.now() + 30_000;
-  for (;;) {
-    const answered = await fetch(`${origin}/api/auth/session`).then(
-      (response) => response.text().then(() => true),
-      () => false,
-    );
-    if (answered) break;
-    assert.ok(Date.now() < until, `the built store never answered at ${origin}: ${stderr}`);
-    await sleep(200);
-  }
-  running = { origin, secret, child, ids: new Map(), unplaced: null };
+  const store = await startFixtureStore(
+    WALLETS,
+    passKey.export({ format: 'der', type: 'pkcs8' }).toString('base64'),
+  );
+  running = { ...store, unplaced: null };
   return running;
 }
 
 AfterAll(async function () {
-  if (running === null) return;
-  const { child } = running;
+  const store = running;
   running = null;
-  child.kill();
-  await once(child, 'exit');
+  await store?.stop();
 });
-
-async function cookieOf(store, who) {
-  const { wallet, rank } = SESSIONS[who];
-  const now = Math.floor(Date.now() / 1000);
-  const token = await createSessionToken(
-    { sub: wallet, rank, iat: now, exp: now + 3_600, terms: 'terms@1.0.0+privacy@1.0.0' },
-    store.secret,
-  );
-  return `numinia_session=${token}`;
-}
 
 /** One request as `who` (nobody: no cookie); the reply is kept on the scenario's world. */
 async function ask(world, who, pathname, init = {}) {
   const headers = { ...init.headers };
-  if (who !== null) headers.cookie = await cookieOf(world.store, who);
+  if (who !== null) headers.cookie = world.store.cookieOf(who);
   const response = await fetch(`${world.store.origin}${pathname}`, { ...init, headers });
   const text = await response.text();
   let json;

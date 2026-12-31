@@ -280,6 +280,8 @@ const hrefs = JSON.stringify({
     published: boolean;
     founder: boolean;
     image: string | null;
+    /** The version of the card this page read (the local register's files say it). */
+    revision?: string;
   }
   interface Register {
     places: { id: string; label: string }[];
@@ -988,6 +990,7 @@ const hrefs = JSON.stringify({
       summary: { es: field<HTMLTextAreaElement>('summaryEs').value, en: field<HTMLTextAreaElement>('summaryEn').value },
       links,
       published: field<HTMLInputElement>('published').checked,
+      ...(entry.revision === undefined ? {} : { revision: entry.revision }),
     };
     // An Oracle chosen is put in charge first: the till publishes a card only once somebody runs the community.
     const placed = await placeOwner(body.id, body.name);

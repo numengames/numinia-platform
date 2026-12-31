@@ -1,0 +1,268 @@
+/* The one balance screen (SaldoPantalla.astro): what the shared pieces do not draw. */
+.saldo-hoja {
+  max-width: 85rem;
+  margin-inline: auto;
+  min-width: 0;
+}
+/* The amount on its own line, over how long it lasts. */
+.saldo-hoja .cab-texto {
+  white-space: pre-line;
+}
+.saldo-hoja .cab-texto::first-line {
+  font-weight: 700;
+}
+.saldo-quien {
+  margin: 0 auto var(--s4);
+  max-width: 48rem;
+  color: var(--texto-2);
+  text-align: center;
+}
+.saldo-aviso {
+  display: grid;
+  justify-items: start;
+  gap: var(--s1);
+  margin-bottom: var(--s4);
+  padding: var(--s4);
+  border: 1px solid var(--linea-f);
+  border-radius: var(--radio-marco);
+  background: var(--superficie);
+}
+.saldo-aviso[data-low] {
+  border-color: var(--ambar);
+}
+.saldo-aviso :is(h2, p) {
+  margin: 0;
+}
+.saldo-aviso h2 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.saldo-aviso p:empty {
+  display: none;
+}
+.saldo-aviso .btn {
+  min-height: 44px;
+  margin-top: var(--s2);
+}
+.saldo-aviso .btn[hidden],
+.saldo-anadir .btn[hidden] {
+  display: none;
+}
+
+/* ---- The table: five columns of seven, the ones that say something ---- */
+.saldo-hoja .pz-marco {
+  --saldo-columnas: 40px minmax(0, 1fr) minmax(0, 1.8fr) repeat(3, minmax(0, 1fr));
+}
+.saldo-hoja .pz-marco > .lista-cabecera,
+.saldo-hoja .pz-lista[data-view='list'] > .pz-item {
+  grid-template-columns: var(--saldo-columnas);
+}
+/* In the head: the icon, name, detail, invoice, date, VAT, amount, balance. */
+.saldo-hoja .pz-marco:not([data-topups]) > .lista-cabecera > :is(:nth-child(4), :nth-child(6)),
+.saldo-hoja .pz-marco:not([data-topups]) .pz-celda:is([data-col='invoice'], [data-col='vat']),
+.saldo-hoja .pz-marco[data-topups] > .lista-cabecera > :is(:nth-child(3), :nth-child(8)),
+.saldo-hoja .pz-marco[data-topups] .pz-celda:is([data-col='detail'], [data-col='after']) {
+  display: none;
+}
+.saldo-hoja
+  .pz-celda:is([data-col='date'], [data-col='vat'], [data-col='amount'], [data-col='after']) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- The charts ---- */
+.saldo-graficas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4);
+  margin-bottom: var(--s6);
+}
+[data-list-panel][aria-busy='true'] > .saldo-graficas {
+  opacity: 0.55;
+}
+.saldo-graficas .saldo-marco h2 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.saldo-parte p {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+  overflow-wrap: anywhere;
+}
+.saldo-parte svg {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: var(--s1);
+  border-radius: 4px;
+}
+.saldo-parte .saldo-carril {
+  fill: var(--elevada);
+}
+.saldo-parte .saldo-encendida {
+  fill: color-mix(in srgb, var(--verdemar) 70%, transparent);
+}
+.saldo-vistazo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s3);
+  margin: 0;
+  padding-block: var(--s3);
+  border-block: 1px solid var(--linea-f);
+}
+.saldo-vistazo dt {
+  color: var(--texto-2);
+}
+.saldo-vistazo dd {
+  margin: var(--s1) 0 0;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+/* ---- The foot: the file and the tariff ---- */
+.saldo-pie-hoja {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--s5);
+  margin-bottom: var(--s6);
+}
+.saldo-pie-hoja :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--enlace);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---- Inside: one movement, the tariff, adding balance ---- */
+.saldo-emblema {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  color: var(--texto-2);
+  background: var(--superficie);
+}
+.saldo-hoja .lectura-cuerpo .saldo-ficha {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+}
+.saldo-ficha :is(th, td) {
+  width: 50%;
+  padding: var(--s3);
+  border-bottom: 1px solid var(--linea-f);
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.saldo-ficha thead th {
+  background: var(--elevada);
+  font-weight: 700;
+}
+/* The page already says the name. */
+.saldo-tarifa .saldo-cabeza-texto {
+  display: none;
+}
+.saldo-tarifa .saldo-reglas {
+  grid-template-columns: minmax(0, 1fr);
+}
+.saldo-hoja[data-view='add'] .lectura-cuerpo {
+  max-width: 54rem;
+}
+.saldo-anadir {
+  display: grid;
+  justify-items: center;
+  gap: var(--s4);
+  text-align: center;
+}
+.saldo-anadir > p {
+  margin: 0;
+  max-width: 38rem;
+}
+.saldo-anadir > p:empty {
+  display: none;
+}
+.saldo-anadir > .btn {
+  min-height: 44px;
+}
+.saldo-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s5);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.saldo-opcion {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--s1);
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  cursor: pointer;
+}
+.saldo-opcion:has(:checked) {
+  border-color: var(--ambar);
+}
+.saldo-opcion:has(:focus-visible) {
+  outline: 2px solid var(--enlace);
+  outline-offset: 2px;
+}
+.saldo-opcion input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.saldo-opcion-carta .pz-carta {
+  width: 63mm;
+}
+.saldo-opcion-pie {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+}
+.saldo-opcion-pie > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.saldo-opcion:has(:checked) [data-no],
+.saldo-opcion:not(:has(:checked)) [data-yes] {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .saldo-hoja .pz-lista[data-view='list'] > .pz-item {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .saldo-graficas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .saldo-opciones {
+    gap: var(--s2);
+  }
+  /* Two cards to a row: the shared card is drawn in millimetres, so it is scaled whole. */
+  .saldo-opcion {
+    padding: 3px;
+  }
+  .saldo-opcion-carta {
+    zoom: 0.66;
+  }
+}

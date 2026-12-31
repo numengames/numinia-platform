@@ -23,7 +23,9 @@ import {
   formatShare,
   grossCents,
   isWallet,
+  machineOffers,
   marginOf,
+  providerName,
   newestFirst,
   parseEuros,
   scheduledVersions,
@@ -43,7 +45,6 @@ import {
 } from '../../../lib/prices';
 import {
   CPU_PROMISED_RANGE,
-  MACHINES,
   MARKET,
   OCCUPANCY_RANGE,
   READ_ON,
@@ -211,11 +212,14 @@ export function InForce({
 // ---- Calculadora ----------------------------------------------------------
 
 export function Controls({
+  part,
   assumptions,
   room,
   lang,
   onChange,
 }: {
+  /** `main`: the machine, how full it is and the support; `rest`: every other assumption. */
+  readonly part: 'main' | 'rest';
   readonly assumptions: Assumptions;
   readonly room: PricesRoomMessages;
   readonly lang: Lang;
@@ -224,138 +228,145 @@ export function Controls({
   const words = room.calculator;
   return (
     <div className="controles-calc">
-      <label className="control">
-        <span>{words.machine}</span>
-        <select
-          value={assumptions.machine}
-          onChange={(event) => onChange({ machine: event.currentTarget.value })}
-          data-metric="prices-machine"
-        >
-          {MACHINES.map((machine) => (
-            <option key={machine.key} value={machine.key}>
-              {fill(words.machineOption, {
-                m: machine.key,
-                c: machine.vcores,
-                r: machine.ramGb,
-                e: formatMoney(machine.eurMonth, lang),
-              })}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="control">
-        <span>{words.occupancy}</span>
-        <span className="deslizador">
-          <input
-            type="range"
-            min={OCCUPANCY_RANGE.min}
-            max={OCCUPANCY_RANGE.max}
-            step={OCCUPANCY_RANGE.step}
-            value={assumptions.occupancyPct}
-            onChange={(event) => onChange({ occupancyPct: Number(event.currentTarget.value) })}
-            data-metric="prices-occupancy"
-          />
-          <output className="mono" data-occupancy>
-            {formatShare(assumptions.occupancyPct / 100, lang)}
-          </output>
-        </span>
-      </label>
-      <label className="control">
-        <span>{words.cpu}</span>
-        <span className="deslizador">
-          <input
-            type="range"
-            min={CPU_PROMISED_RANGE.min}
-            max={CPU_PROMISED_RANGE.max}
-            step={CPU_PROMISED_RANGE.step}
-            value={assumptions.cpuPromised}
-            onChange={(event) => onChange({ cpuPromised: Number(event.currentTarget.value) })}
-            data-metric="prices-cpu"
-          />
-          <output className="mono">×{formatNumber(assumptions.cpuPromised, lang)}</output>
-        </span>
-      </label>
-      <label className="control">
-        <span>{words.copies}</span>
-        <select
-          value={assumptions.copies}
-          onChange={(event) =>
-            onChange({
-              copies: event.currentTarget.value === 'incremental' ? 'incremental' : 'full',
-            })
-          }
-          data-metric="prices-copies"
-        >
-          <option value="full">{words.copiesFull}</option>
-          <option value="incremental">{words.copiesIncremental}</option>
-        </select>
-      </label>
-      <label className="control">
-        <span>{words.topup}</span>
-        <select
-          value={assumptions.topupEur}
-          onChange={(event) => onChange({ topupEur: Number(event.currentTarget.value) })}
-          data-metric="prices-topup"
-        >
-          {TOPUPS_EUR.map((amount) => (
-            <option key={amount} value={amount}>
-              {formatMoney(amount, lang, 0)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="control">
-        <span>{words.seller}</span>
-        <select
-          value={assumptions.seller}
-          onChange={(event) =>
-            onChange({ seller: event.currentTarget.value === 'numen' ? 'numen' : 'stripe' })
-          }
-          data-metric="prices-seller"
-        >
-          <option value="stripe">{words.sellerStripe}</option>
-          <option value="numen">{words.sellerNumen}</option>
-        </select>
-      </label>
-      <label className="control">
-        <span>{words.hour}</span>
-        <NumberField
-          value={assumptions.teamHourEur}
-          min={0}
-          max={10_000}
-          step={5}
-          metric="prices-hour"
-          onValue={(value) => onChange({ teamHourEur: value })}
-        />
-      </label>
-      <div className="control">
-        <span>{words.support}</span>
-        <span className="par">
-          <NumberField
-            value={assumptions.supportMinutes.medium}
-            min={0}
-            max={10_000}
-            step={1}
-            label={words.supportMedium}
-            metric="prices-support-medium"
-            onValue={(value) =>
-              onChange({ supportMinutes: { ...assumptions.supportMinutes, medium: value } })
-            }
-          />
-          <span aria-hidden="true">/</span>
-          <NumberField
-            value={assumptions.supportMinutes.large}
-            min={0}
-            max={10_000}
-            step={1}
-            label={words.supportLarge}
-            metric="prices-support-large"
-            onValue={(value) =>
-              onChange({ supportMinutes: { ...assumptions.supportMinutes, large: value } })
-            }
-          />
-        </span>
-      </div>
+      {part === 'main' ? (
+        <>
+          <label className="control">
+            <span>{words.machine}</span>
+            <select
+              value={assumptions.machine}
+              onChange={(event) => onChange({ machine: event.currentTarget.value })}
+              data-metric="prices-machine"
+            >
+              {machineOffers().map((machine) => (
+                <option key={machine.key} value={machine.key}>
+                  {fill(words.machineOption, {
+                    m: machine.key,
+                    c: machine.vcores,
+                    r: machine.ramGb,
+                    e: formatMoney(machine.eurMonth, lang),
+                  })}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="control">
+            <span>{words.occupancy}</span>
+            <span className="deslizador">
+              <input
+                type="range"
+                min={OCCUPANCY_RANGE.min}
+                max={OCCUPANCY_RANGE.max}
+                step={OCCUPANCY_RANGE.step}
+                value={assumptions.occupancyPct}
+                onChange={(event) => onChange({ occupancyPct: Number(event.currentTarget.value) })}
+                data-metric="prices-occupancy"
+              />
+              <output className="mono" data-occupancy>
+                {formatShare(assumptions.occupancyPct / 100, lang)}
+              </output>
+            </span>
+          </label>
+          <div className="control">
+            <span>{words.support}</span>
+            <span className="par">
+              <NumberField
+                value={assumptions.supportMinutes.medium}
+                min={0}
+                max={10_000}
+                step={1}
+                label={words.supportMedium}
+                metric="prices-support-medium"
+                onValue={(value) =>
+                  onChange({ supportMinutes: { ...assumptions.supportMinutes, medium: value } })
+                }
+              />
+              <span aria-hidden="true">/</span>
+              <NumberField
+                value={assumptions.supportMinutes.large}
+                min={0}
+                max={10_000}
+                step={1}
+                label={words.supportLarge}
+                metric="prices-support-large"
+                onValue={(value) =>
+                  onChange({ supportMinutes: { ...assumptions.supportMinutes, large: value } })
+                }
+              />
+            </span>
+          </div>
+        </>
+      ) : (
+        <>
+          <label className="control">
+            <span>{words.cpu}</span>
+            <span className="deslizador">
+              <input
+                type="range"
+                min={CPU_PROMISED_RANGE.min}
+                max={CPU_PROMISED_RANGE.max}
+                step={CPU_PROMISED_RANGE.step}
+                value={assumptions.cpuPromised}
+                onChange={(event) => onChange({ cpuPromised: Number(event.currentTarget.value) })}
+                data-metric="prices-cpu"
+              />
+              <output className="mono">×{formatNumber(assumptions.cpuPromised, lang)}</output>
+            </span>
+          </label>
+          <label className="control">
+            <span>{words.copies}</span>
+            <select
+              value={assumptions.copies}
+              onChange={(event) =>
+                onChange({
+                  copies: event.currentTarget.value === 'incremental' ? 'incremental' : 'full',
+                })
+              }
+              data-metric="prices-copies"
+            >
+              <option value="full">{words.copiesFull}</option>
+              <option value="incremental">{words.copiesIncremental}</option>
+            </select>
+          </label>
+          <label className="control">
+            <span>{words.topup}</span>
+            <select
+              value={assumptions.topupEur}
+              onChange={(event) => onChange({ topupEur: Number(event.currentTarget.value) })}
+              data-metric="prices-topup"
+            >
+              {TOPUPS_EUR.map((amount) => (
+                <option key={amount} value={amount}>
+                  {formatMoney(amount, lang, 0)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="control">
+            <span>{words.seller}</span>
+            <select
+              value={assumptions.seller}
+              onChange={(event) =>
+                onChange({ seller: event.currentTarget.value === 'numen' ? 'numen' : 'stripe' })
+              }
+              data-metric="prices-seller"
+            >
+              <option value="stripe">{words.sellerStripe}</option>
+              <option value="numen">{words.sellerNumen}</option>
+            </select>
+          </label>
+          <label className="control">
+            <span>{words.hour}</span>
+            <NumberField
+              value={assumptions.teamHourEur}
+              min={0}
+              max={10_000}
+              step={5}
+              metric="prices-hour"
+              onValue={(value) => onChange({ teamHourEur: value })}
+            />
+          </label>
+        </>
+      )}
     </div>
   );
 }
@@ -548,7 +559,6 @@ export function Calculator({
   assumptions,
   sizesInUse,
   topupCents,
-  loaded,
   room,
   lang,
   onAssumptions,
@@ -559,29 +569,26 @@ export function Calculator({
   readonly assumptions: Assumptions;
   readonly sizesInUse: readonly string[];
   readonly topupCents: number | null;
-  /** The version just taken to the calculator, if any. */
-  readonly loaded: number | null;
   readonly room: PricesRoomMessages;
   readonly lang: Lang;
   readonly onAssumptions: (patch: Partial<Assumptions>) => void;
   readonly onSize: (key: string, patch: Partial<SizeForm>) => void;
 }) {
   return (
-    <section
-      className="seccion calculadora"
-      id="precios-calculadora"
-      aria-labelledby="precios-calc"
-    >
+    <section className="seccion calculadora" aria-labelledby="precios-calc">
       <h2 id="precios-calc" className="etiqueta">
         {room.calculator.title}
       </h2>
-      <p className="nota">{fill(room.calculator.intro, { d: formatDay(READ_ON, lang) })}</p>
-      {loaded !== null && (
-        <p className="estado llevada" role="status" data-loaded={loaded}>
-          {fill(room.history.loaded, { n: loaded })}
-        </p>
-      )}
-      <Controls assumptions={assumptions} room={room} lang={lang} onChange={onAssumptions} />
+      <p className="nota">
+        {fill(room.calculator.intro, { d: formatDay(READ_ON, lang), p: providerName() })}
+      </p>
+      <Controls
+        part="rest"
+        assumptions={assumptions}
+        room={room}
+        lang={lang}
+        onChange={onAssumptions}
+      />
       <div className="tamanos">
         {sizeOrder(Object.keys(form.sizes)).map((key) => {
           const size = form.sizes[key];
@@ -827,7 +834,9 @@ export function Market({
       <h2 id="precios-mercado" className="etiqueta">
         {room.market.title}
       </h2>
-      <p className="nota">{fill(room.market.intro, { d: formatDay(READ_ON, lang) })}</p>
+      <p className="nota">
+        {fill(room.market.intro, { d: formatDay(READ_ON, lang), p: providerName() })}
+      </p>
       <div className="tabla-envoltura">
         <table className="tabla-mercado">
           <thead>

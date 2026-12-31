@@ -1,5 +1,10 @@
 ---
-import CrearPage from '../../../components/chrome/CrearPage.astro';
+import CreateHub from '../../../components/crear/CreateHub.astro';
+import { createAccess } from '../../../components/crear/create-access';
+
+// It reads the session, so it is rendered on demand.
+export const prerender = false;
+const access = await createAccess(Astro);
 ---
 
-<CrearPage locale="ja" />
+<CreateHub locale="ja" access={access} />

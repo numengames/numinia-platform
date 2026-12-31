@@ -1,5 +1,9 @@
 ---
-import AdminPricesPage from "../../../../../components/lap/admin/AdminPricesPage.astro";
+import AdminPricesPage from '../../../../../components/lap/admin/AdminPricesPage.astro';
+
+// Read for each session, on the server.
+export const prerender = false;
+Astro.response.headers.set('cache-control', 'private, no-store');
 ---
 
 <AdminPricesPage locale="pt-br" />

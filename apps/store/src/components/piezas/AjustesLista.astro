@@ -1,0 +1,72 @@
+---
+/**
+ * Settings as cards, one per section, that open inside the same page. The address
+ * keeps the section (`#id`) and `:target` does the switching: no script and no
+ * reload. The panels are AjustesDentro children in the default slot.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import type Icon from '../chrome/Icon.astro';
+import AjusteCarta from './AjusteCarta.astro';
+
+interface Item {
+  /** The panel's id; the card opens `#id`. */
+  id: string;
+  name: string;
+  /** Today's value, or what the section is for. */
+  line: string;
+  icon: Parameters<typeof Icon>[0]['name'];
+  /** A section that lives on another page: the card goes there instead. */
+  href?: string | undefined;
+}
+interface Props {
+  locale: SupportedLocale;
+  groups: readonly { title?: string | undefined; items: readonly Item[] }[];
+}
+const { locale, groups } = Astro.props;
+---
+
+<div class="ajustes">
+  <div class="ajustes-lista">
+    <slot name="cabecera" />
+    {
+      groups.map((group) => (
+        <section>
+          {group.title && <h2>{group.title}</h2>}
+          <ul class="pz-lista">
+            {group.items.map((item) => (
+              <li class="pz-item">
+                <AjusteCarta locale={locale} id={item.id} name={item.name} line={item.line} icon={item.icon} href={item.href ?? `#${item.id}`} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+  <slot />
+</div>
+
+<style is:global>
+  .ajustes {
+    width: 100%;
+    max-width: 85rem;
+    margin: 0 auto;
+    padding-bottom: var(--s8);
+  }
+  .ajustes > .ajustes-dentro {
+    max-width: 40rem;
+    margin-inline: auto;
+  }
+  .ajustes:has(> .ajustes-dentro:target) > .ajustes-lista {
+    display: none;
+  }
+  .ajustes-lista h2 {
+    font-size: 1rem;
+    margin: var(--s6) 0 var(--s3);
+  }
+  .ajustes-lista ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+</style>

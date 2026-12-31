@@ -3,12 +3,23 @@
  * The Oracle's asset table (MISSION-011). The page itself is static; the
  * DATA is not — it arrives from a session-gated endpoint, so what a visitor
  * without rank receives is a refusal, never a leak.
+ *
+ * Clicking a row opens the asset's data sheet.
  */
 import type { SupportedLocale } from '@numinia/domain';
-import { ADMIN_ASSETS_MESSAGES } from '../../../i18n/admin-assets';
+import {
+  ADMIN_ASSETS_MESSAGES,
+  ASSET_FICHA_MESSAGES,
+  ASSET_FAMILY_MESSAGES,
+} from '../../../i18n/admin-assets';
 import { LAP_UI } from '../../../i18n/lap';
 import { BAZAAR_MESSAGES } from '../../../i18n/messages';
+import { VIEWER_MESSAGES } from '../../../i18n/viewer';
+import '../../../styles/ficha.css';
+import HouseHeader from '../HouseHeader.astro';
 import LapShell from '../LapShell.astro';
+import CartaBaraja from './CartaBaraja.astro';
+import type { Carta } from './baraja-datos';
 import { AdminAssets } from './AdminAssets';
 
 interface Props {
@@ -17,6 +28,18 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = LAP_UI[locale];
+const f = ASSET_FICHA_MESSAGES[locale];
+// Only the empty frame is public. The authorized island fills both faces.
+const carta: Carta = {
+  id: 'asset', abre: '', familia: 'archivo', tipo: '', numero: '', nombre: '',
+  icono: 'file-text', arte: 'plano', texto: '',
+  tira: { tipo: 'iconos', items: [
+    { icono: 'file-text', etiqueta: f.format }, { icono: 'download-simple', etiqueta: f.size },
+  ] },
+  pie: [{ icono: 'scroll', etiqueta: f.licence }, { icono: 'calendar-blank', etiqueta: f.created }],
+  reverso: { titulo: '', arte: 'diario', frase: [], datos: [] },
+  ficha: { resumen: '', secciones: [] },
+};
 ---
 
 <LapShell
@@ -26,300 +49,101 @@ const t = LAP_UI[locale];
   title={`${t.admin.assets} — LAP — Numinia`}
   description={t.admin.assetsIntro}
 >
-  <header class="cabecera">
-    <h1>{t.admin.assets}</h1>
-    <p class="intro">{t.admin.assetsIntro}</p>
-  </header>
+  <div class="asset-head">
+    <HouseHeader locale={locale} current="house-assets" />
+  </div>
+  <template data-asset-card><CartaBaraja carta={carta} rarity="comun" /></template>
   <AdminAssets
     client:load
+    locale={locale}
     labels={t.admin}
     edit={ADMIN_ASSETS_MESSAGES[locale]}
     kinds={BAZAAR_MESSAGES[locale].kinds}
+    ficha={ASSET_FICHA_MESSAGES[locale]}
+    families={ASSET_FAMILY_MESSAGES[locale]}
+    viewer={VIEWER_MESSAGES[locale]}
   />
 </LapShell>
 
-<style>
-  .cabecera {
-    margin-bottom: var(--s5);
-  }
-  h1 {
-    font-size: 2.074rem;
-    font-weight: 400;
-    letter-spacing: -0.025em;
-    margin: 0 0 var(--s2);
-  }
-  .intro {
-    color: var(--texto-2);
-    max-width: 65ch;
-    line-height: 1.55;
-    margin: 0;
-  }
-</style>
+<script>
+  // The card's own script is inert inside the template.
+  import './carta-giro';
+</script>
 
 <style is:global>
-  /* §13.11 platform table: amber etiqueta header, 40px rows, Mono measures,
-     the whole thing scrolling inside its own box on narrow screens. */
-  [data-admin-assets] .controles {
+  .asset-head { display: contents; }
+  .asset-head:has(~ astro-island [data-admin-assets]:is([data-state='ficha'], [data-state='missing'])) { display: none; }
+  .asset-head [data-cab-orb] { min-height: var(--cab-bola); align-items: center; }
+  .asset-head .asset-discover {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: var(--s3);
-    margin-bottom: var(--s4);
-  }
-  [data-admin-assets] input[type='search'] {
-    flex: 1 1 16rem;
-    min-height: 44px;
-    padding: 10px var(--s4);
-    font: inherit;
-    color: inherit;
-    background: var(--fondo);
-    border: 1px solid var(--linea-f);
-    border-radius: var(--radio-control);
-  }
-  [data-admin-assets] .filtros {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-  }
-  [data-admin-assets] .filtros button {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.05em;
-    min-height: 32px;
-    padding: 4px var(--s3);
-    color: var(--texto-2);
-    background: transparent;
-    border: 1px solid var(--linea-f);
-    border-radius: var(--radio-control);
-    cursor: pointer;
-    transition:
-      background 120ms var(--ciclo),
-      color 120ms var(--ciclo);
-  }
-  [data-admin-assets] .filtros button[aria-pressed='true'] {
-    background: var(--texto);
-    border-color: var(--texto);
-    color: var(--fondo);
-  }
-  [data-admin-assets] .cuenta {
-    margin: 0 0 0 auto;
-    color: var(--texto-3);
-    font-size: 0.875rem;
-  }
-  [data-admin-assets] .tabla-envoltura {
-    /* Positioned: the rows' visually hidden «opens GitHub» words (absolute)
-       stay inside the scroll box instead of widening the page. */
-    position: relative;
-    overflow-x: auto;
-    border: 1px solid var(--linea);
-    border-radius: var(--radio-marco);
-    background: var(--superficie);
-  }
-  [data-admin-assets] table {
+    justify-content: center;
     width: 100%;
-    border-collapse: collapse;
+    max-width: 13rem;
   }
-  [data-admin-assets] th {
-    text-align: left;
-    padding: var(--s2) var(--s4);
-    border-bottom: 1px solid var(--linea-f);
-    white-space: nowrap;
+  .asset-head .asset-discover button {
+    border: none; background: none; color: inherit; font: inherit;
+    min-height: 44px; cursor: pointer; min-width: 0;
   }
-  [data-admin-assets] th button {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ambar);
-    background: transparent;
-    border: none;
-    padding: 0;
-    cursor: pointer;
+  .asset-head .asset-discover button:not(#asset-pick) { flex: 0 0 44px; font-size: 1.5rem; }
+  .asset-head #asset-pick { font-size: .9rem; font-weight: 600; color: var(--enlace); overflow-wrap: anywhere; }
+  .asset-head #asset-pick span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .asset-head #asset-pick:hover { text-decoration: underline; }
+  @media (max-width: 767px) {
+    .asset-head .asset-discover { flex-wrap: wrap; }
+    .asset-head #asset-pick { order: -1; flex-basis: 100%; }
   }
-  [data-admin-assets] th:not(:has(button)) {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ambar);
-  }
-  [data-admin-assets] td {
-    padding: var(--s2) var(--s4);
-    height: 40px;
-    border-bottom: 1px solid var(--linea);
-    vertical-align: middle;
-  }
-  [data-admin-assets] tbody tr {
-    transition: background 120ms var(--ciclo);
-  }
-  [data-admin-assets] tbody tr:hover {
-    background: var(--elevada);
-  }
-  [data-admin-assets] .nombre {
-    display: block;
-    color: var(--texto);
-    font-weight: 500;
-  }
-  [data-admin-assets] .id {
-    display: block;
-    font-size: 0.75rem;
-    color: var(--texto-3);
+  [data-admin-assets] {
+    min-width: 0;
     overflow-wrap: anywhere;
-  }
-  [data-admin-assets] .secundario {
-    color: var(--texto-2);
-    font-size: 0.875rem;
-  }
-  [data-admin-assets] .formato {
-    color: var(--turquesa);
-    font-size: 0.75rem;
-  }
-  [data-admin-assets] .capas {
-    display: inline-flex;
-    gap: var(--s2);
-    font-size: 0.7rem;
-    letter-spacing: 0.06em;
-  }
-  [data-admin-assets] .capas [data-on='yes'] {
-    color: var(--verdemar);
-  }
-  [data-admin-assets] .capas [data-on='no'] {
-    color: var(--texto-3);
-    opacity: 0.5;
-  }
-  [data-admin-assets] .nota,
-  [data-admin-assets] .estado {
-    margin-top: var(--s4);
-    color: var(--texto-2);
-    font-size: 0.875rem;
-  }
-  [data-admin-assets] .refuso {
-    max-width: 46rem;
-    border-left: 2px solid var(--ambar);
-  }
-  [data-admin-assets] .refuso p {
-    margin: 0 0 var(--s2);
-    color: var(--texto-2);
-  }
-  [data-admin-assets] .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-
-  /* v0.89.0 — the room edits through GitHub: «Añadir» (the one primary)
-     unfolds the kinds; the publish line beside it; per row two quiet links. */
-  [data-admin-assets] .editar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: var(--s3) var(--s4);
-    margin-bottom: var(--s4);
-  }
-  [data-admin-assets] .anadir > summary {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    list-style: none;
-    cursor: pointer;
-  }
-  [data-admin-assets] .anadir > summary::-webkit-details-marker {
-    display: none;
-  }
-  [data-admin-assets] .anadir-menu {
-    max-width: 36rem;
-    margin-top: var(--s2);
-    padding: var(--s4);
-  }
-  [data-admin-assets] .anadir-menu p {
-    margin: 0 0 var(--s3);
-    color: var(--texto-2);
-    font-size: 0.875rem;
-    line-height: 1.5;
-  }
-  [data-admin-assets] .anadir-menu ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  [data-admin-assets] .anadir-menu .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s1);
-    min-height: 44px;
-    padding-inline: var(--s4);
-    text-decoration: none;
-  }
-  [data-admin-assets] .publica {
-    flex: 1 1 18rem;
-    align-self: center;
-    margin: 0;
-    color: var(--texto-2);
-    font-size: 0.875rem;
-  }
-  [data-admin-assets] .acciones {
-    display: inline-flex;
-    gap: var(--s1);
-    white-space: nowrap;
-  }
-  [data-admin-assets] .acciones .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    min-height: 36px;
-    padding: 4px var(--s2);
-    font-size: 0.875rem;
-    text-decoration: none;
-  }
-  [data-admin-assets] .acciones .borrar {
-    color: var(--texto-2);
-  }
-  [data-admin-assets] .acciones .borrar:hover {
-    color: var(--texto);
-  }
-  [data-admin-assets] .fuera {
-    font-size: 0.75em;
-    opacity: 0.7;
-  }
-  @media (max-width: 40rem) {
-    [data-admin-assets] .acciones .btn {
-      min-height: 44px;
+    & .asset-icon { display: grid; place-items: center; color: var(--texto-2); }
+    & .asset-icon svg { width: 4rem; height: auto; fill: currentColor; }
+    & .asset-row {
+      border: none; background: none; color: inherit; font: inherit; min-height: 44px; cursor: pointer;
     }
-  }
-
-  /* While the table loads («tarda un poquito»): a still skeleton of it. */
-  [data-admin-assets] .esqueleto {
-    margin-top: var(--s3);
-  }
-  [data-admin-assets] .fila-esqueleto {
-    display: grid;
-    grid-template-columns: 3fr 1fr 2fr 1fr;
-    gap: var(--s4);
-    align-items: center;
-    height: 48px;
-    padding: 0 var(--s4);
-    border-bottom: 1px solid var(--linea);
-  }
-  [data-admin-assets] .fila-esqueleto .barra {
-    display: block;
-    height: 10px;
-    border-radius: 6px;
-    background: var(--elevada);
-  }
-  [data-admin-assets] .fila-esqueleto .larga {
-    width: 80%;
-  }
-  [data-admin-assets] .fila-esqueleto .media {
-    width: 60%;
-  }
-  [data-admin-assets] .fila-esqueleto .corta {
-    width: 45%;
+    & .asset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(63mm, 100%), 1fr));
+      gap: var(--s5) var(--s4);
+      justify-items: center;
+      margin-bottom: var(--s4);
+    }
+    & .bj-arte img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--bj-paper); }
+    & .asset-placeholder { background: var(--superficie); }
+    & .asset-placeholder { display: grid; place-items: center; align-content: center; gap: var(--s4); width: 100%; height: 100%; padding: var(--s4); text-align: center; grid-template-columns: minmax(0,1fr); }
+    & .ficha-preview { grid-template-rows: minmax(0,1fr); }
+    & .ficha-preview :is(img,video) { object-fit: contain; }
+    & .ficha-preview audio { width: 100%; }
+    & .ficha-preview:has(.asset-model) { aspect-ratio: auto; }
+    & .asset-model { width: 100%; text-align: center; }
+    & .asset-model button { margin: var(--s3) auto; background: var(--texto); color: var(--fondo); }
+    & .asset-model button::before { content: '+'; margin-inline-end: var(--s2); }
+    & .asset-model button[aria-expanded=true]::before { content: '−'; }
+    & .ficha-actions [download] { background: var(--texto); color: var(--fondo); }
+    & .ficha-actions [download]:hover { background: var(--texto-2); }
+    & .ficha-tech { grid-column: 1 / -1; }
+    & .ficha-tech-toggle { list-style: disclosure-closed inside; display: list-item; }
+    & .ficha-tech[open] .ficha-tech-toggle { list-style: disclosure-open; }
+    & .ficha-tech dd { margin: 0 0 var(--s3); font-family: var(--mono); }
+    & table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-block-end: var(--s4); }
+    & th, & td { padding: var(--s2); text-align: left; border-bottom: 1px solid var(--linea-f); }
+    & th:first-child { width: 36%; }
+    & .lista-orden {
+      padding: 0; min-height: 44px; cursor: pointer; border: 0; background: none;
+      font: 600 .875rem/1.3 var(--sans); color: var(--texto); text-align: left;
+    }
+    & th[aria-sort='ascending'] button::after { content: ' ↑'; }
+    & th[aria-sort='descending'] button::after { content: ' ↓'; }
+    & tbody tr { cursor: pointer; }
+    & tbody tr:hover { background: var(--superficie); }
+    & .asset-row { padding: 0; text-align: left; font-weight: 600; overflow-wrap: anywhere; }
+    & td small { display: block; color: var(--texto-2); font-family: var(--mono); }
+    & :focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; }
+    @media (max-width: 60rem) {
+      & :is(td,th):nth-child(n+4) { display: none; }
+      & :is(td,th) { padding-inline: var(--s1); }
+      & th:first-child { width: 42%; }
+      & td small { display: none; }
+    }
   }
 </style>

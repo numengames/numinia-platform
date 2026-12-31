@@ -1,69 +1,158 @@
 ---
 /**
- * «Updates» (/updates/): the shared head and list bar over the record, the
- * latest version first. The page is static; the bar searches and filters it.
+ * «Novedades» (/updates/): every change of the record as a card or a row, the
+ * latest first, a page at a time (`?n=`). `?cambio=` reads one inside.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { UPDATES_MESSAGES } from '../../i18n/messages';
 import { UPDATE_CARDS } from '../../i18n/novedades-cartas';
 import { localeHref } from '../../lib/app-nav';
-import { loadUpdates } from '../../lib/updates';
+import { COMMIT_SHA, COMMIT_URL, REPO_URL, VERSION } from '../../lib/build-info';
+import { mergeUrl } from '../../lib/update-merges';
+import { loadRoadmap, loadUpdates } from '../../lib/updates';
 import ListToolbar from '../chrome/ListToolbar.astro';
+import { placeSections } from '../chrome/place-head';
 import SectionHeader from '../chrome/SectionHeader.astro';
-import UpdatesList from './UpdatesList.astro';
+import Filas from '../piezas/Filas.astro';
+import Lectura from '../piezas/Lectura.astro';
+import type { ListItem } from '../piezas/tipos';
 
 interface Props {
   locale: SupportedLocale;
 }
 
+const PAGE = 24;
 const { locale } = Astro.props;
 const t = UPDATES_MESSAGES[locale];
 const u = UPDATE_CARDS[locale];
 const here = localeHref(locale, '/updates/');
-const newest = (await loadUpdates())[0];
+const updates = await loadUpdates();
+const month = new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const when = (date: string) => {
+  const at = new Date(`${date.slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(at.getTime()) ? date : month.format(at);
+};
+const title = (text: string) => {
+  const first = text.split(/(?<=[.:;])\s/)[0]?.replace(/[.:;]$/, '') ?? text;
+  return first.length > 60 ? `${first.slice(0, 58).trimEnd()}…` : first;
+};
+const changes = updates.flatMap((update) =>
+  update.entries.map((entry, index) => ({
+    id: `${update.version}-${index}`,
+    update,
+    entry,
+  })),
+);
+const soon = (await loadRoadmap()).map((entry, index) => ({ id: `soon-${index}`, entry }));
+
+const asked = Astro.url.searchParams.get('cambio') ?? '';
+const change = changes.find((one) => one.id === asked);
+const pending = soon.find((one) => one.id === asked);
+const reading = change !== undefined || pending !== undefined;
+const shown = Math.min(Math.max(PAGE, Math.floor(Number(Astro.url.searchParams.get('n')) || PAGE)), changes.length);
+
+const columns = [
+  { key: 'name', label: u.name, alphabetical: true },
+  { key: 'kind', label: u.what },
+  { key: 'date', label: u.date, numeric: true },
+  { key: 'version', label: u.version },
+];
+const read = { icono: 'book-open', valor: u.read, etiqueta: u.read } as const;
+const items: ListItem[] = [
+  ...changes.slice(0, shown).map(({ id, update, entry, }): ListItem => ({
+    id,
+    name: title(entry.text),
+    lang: locale === 'en' ? undefined : 'en',
+    href: `${here}?cambio=${id}`,
+    kind: t.typeLabels[entry.type],
+    icon: entry.type === 'NEW' ? 'sparkle' : entry.type === 'FIX' ? 'check' : 'package',
+    text: entry.text,
+    top: [{ icono: 'calendar-blank', valor: when(update.date), etiqueta: when(update.date) }],
+    bottom: [read],
+    filters: [entry.type.toLowerCase(), 'done'],
+    cells: { kind: t.typeLabels[entry.type], date: { text: when(update.date), sort: Date.parse(update.date.slice(0, 10)) || 0 }, version: update.version },
+  })),
+  ...soon.map(({ id, entry }): ListItem => ({
+    id,
+    name: title(entry.item),
+    href: `${here}?cambio=${id}`,
+    kind: u.soon,
+    icon: 'hourglass',
+    text: entry.item,
+    top: [{ icono: 'calendar-blank', valor: u.noDate, etiqueta: u.noDate }],
+    bottom: [read],
+    filters: ['soon'],
+    cells: { kind: u.soon },
+  })),
+];
+const newest = changes[0];
 const orb = newest
-  ? { id: 'latest', name: u.latest, href: '#updates' }
+  ? { id: 'latest', name: u.latest, href: `${here}?cambio=${newest.id}` }
   : { id: 'home', name: u.home, href: localeHref(locale, '/') };
+const record = COMMIT_URL ?? `${REPO_URL}/commits/main`;
+const detail = change ? mergeUrl(change.update.version, change.update.source) : null;
 ---
 
-<BaseLayout locale={locale} title={`${t.updatesTitle} — Numinia`} description={t.updatesIntro}>
-  <SectionHeader
-    locale={locale}
-    sections={[{ id: 'updates', name: t.updatesTitle, href: here, icon: 'broadcast' }]}
-    current="updates"
-    title={t.updatesTitle}
-    phrase={newest ? u.phrase : u.empty}
-    items={[orb]}
-    orbLabel={orb.name}
-    orbOpen={orb.name}
-    metric="updates-head"
-  >
-    <ListToolbar
-      slot="toolbar"
-      listId="updates"
-      locale={locale}
-      metric="updates"
-      views={['list']}
-      columns={[{ key: 'date', label: u.date, numeric: true }]}
-      search={{ id: 'q', label: u.search, placeholder: u.search, selector: 'h2, ul' }}
-      groups={[
-        {
-          label: u.what,
-          options: (['NEW', 'UPD', 'FIX'] as const).map((type) => ({ id: type.toLowerCase(), label: t.typeLabels[type] })),
-        },
-      ]}
-    />
-  </SectionHeader>
-  {locale !== 'en' && <p class="note">{t.techNote}</p>}
-
-  {/* The list itself, each version with its merge on GitHub. */}
-  <UpdatesList locale={locale} />
+<BaseLayout locale={locale} title={`${t.updatesTitle} — Numinia`} description={t.updatesIntro} listen={!reading}>
+  {
+    change ? (
+      <Lectura locale={locale} title={title(change.entry.text)} data={[t.typeLabels[change.entry.type], when(change.update.date), change.update.version]} back={here} textLocale="en">
+        <p>{change.entry.text}</p>
+        {detail && <p><a class="btn btn-fantasma" href={detail} target="_blank" rel="noopener noreferrer" data-metric="updates-detail">{u.detail}</a></p>}
+      </Lectura>
+    ) : pending ? (
+      <Lectura locale={locale} title={title(pending.entry.item)} data={[u.soon, u.noDate]} back={here} textLocale="en">
+        <p>{pending.entry.item}</p>
+      </Lectura>
+    ) : (
+      <SectionHeader
+        locale={locale} sections={placeSections(locale, 'updates', t.updatesTitle, '/updates/')} current="updates"
+        title={t.updatesTitle} phrase={newest ? u.phrase : u.empty} items={[orb]}
+        orbLabel={orb.name} orbOpen={orb.name} metric="updates-head"
+      >
+        <span slot="orb" data-orb-words aria-hidden="true">{orb.name}</span>
+        {items.length > 0 && (
+          <ListToolbar
+            slot="toolbar" listId="updates" locale={locale} metric="updates" columns={columns}
+            search={{ id: 'q', label: u.search, placeholder: u.search, selector: '.pz-titulo' }}
+            groups={[
+              { label: u.what, options: (['NEW', 'UPD', 'FIX'] as const).map((type) => ({ id: type.toLowerCase(), label: t.typeLabels[type] })) },
+              { label: u.date, options: [{ id: 'done', label: t.latestLabel }, ...(soon.length ? [{ id: 'soon', label: u.soon }] : [])] },
+            ]}
+          />
+        )}
+      </SectionHeader>
+    )
+  }
+  {!reading && items.length > 0 && <Filas listId="updates" locale={locale} metric="updates" columns={columns} items={items} />}
+  {!reading && shown < changes.length && (
+    <p class="updates-more"><a class="btn btn-fantasma" href={`${here}?n=${shown + PAGE}`} data-metric="updates-more">{u.more}</a></p>
+  )}
+  {!reading && (
+    <p class="updates-foot">
+      <span data-version={VERSION}>{u.version} {VERSION} · {COMMIT_SHA}</span>
+      <a href={record} target="_blank" rel="noopener noreferrer" data-metric="updates-record">{u.record}</a>
+    </p>
+  )}
 </BaseLayout>
 
 <style>
-  .note {
-    color: var(--texto-2);
-    font-size: 0.85rem;
+  .updates-more {
+    text-align: center;
+  }
+  .updates-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--s3);
+    color: var(--texto-3);
+    font-size: 0.8125rem;
+  }
+  .updates-foot a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 </style>

@@ -26,7 +26,7 @@ import { LIST_FIGURES_UI } from '../../../i18n/list-figures';
 import type { SupportedLocale } from '@numinia/domain';
 import type { PlacementMessages } from '../../../i18n/mundos';
 import type { ServersWords } from '../../../i18n/servers';
-import { serverCards } from '../../../lib/servers';
+import { serverCards, type ServerFacts } from '../../../lib/servers';
 import type { WorldsRoomMessages } from '../../../i18n/worlds';
 import {
   LAST_INSTALL_LINE,
@@ -72,6 +72,7 @@ import {
   machineEngines,
   readEngineRelease,
   rowPlace,
+  setMachineHosts,
   slot,
   versionsMax,
   type EngineRelease,
@@ -125,6 +126,8 @@ interface Fleet {
   readonly history: readonly DoorLogEntry[];
   /** The Numinia Engine's newest published build; null while there is none. */
   readonly engine: EngineRelease | null;
+  /** What is known of each server, only ever in the oracle's answer. */
+  readonly facts: Readonly<Record<string, ServerFacts>>;
 }
 
 type Panel =
@@ -800,6 +803,7 @@ export function WorldsPanel({
         if (response.status === 403) return setPanel({ at: 'forbidden' });
         const data = (await response.json().catch(() => ({}))) as Partial<Fleet> & {
           status?: number;
+          hosts?: Readonly<Record<string, string>>;
         };
         if (!response.ok)
           return setPanel({ at: 'error', detail: `${response.status}/${data.status ?? '?'}` });
@@ -812,7 +816,9 @@ export function WorldsPanel({
           history: data.history ?? [],
           // Checked again here: only a build of the exact shape is ever signed for.
           engine: readEngineRelease(data.engine),
+          facts: data.facts ?? {},
         };
+        setMachineHosts(data.hosts ?? {});
         if (alive) setPanel({ at: 'ready', fleet });
       })
       .catch((error: unknown) => {
@@ -1382,7 +1388,7 @@ export function WorldsPanel({
     covers,
   };
   // The servers as the servers room counts them: who is inside each world, and the charts.
-  const cards = serverCards(fleet.machines, rows);
+  const cards = serverCards(fleet.machines, rows, fleet.facts);
   const inside = new Map<string, number | null>(
     cards.flatMap((card) =>
       card.worlds.map((world) => [world.id, world.status === 'running' ? world.people : null]),
@@ -1642,7 +1648,7 @@ export function WorldsPanel({
       {view === 'chart' && (
         <div data-worlds-charts id="admin-worlds" data-view={view}>
           <WorldCharts
-            cards={serverCards(fleet.machines, model.shown)}
+            cards={serverCards(fleet.machines, model.shown, fleet.facts)}
             figures={fleetStats(model.shown)}
             list={list}
             room={room}

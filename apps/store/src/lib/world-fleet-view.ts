@@ -5,8 +5,16 @@
  * /api/admin/worlds.
  */
 
-/** The worlds room: the whole fleet, and where a world is created. */
+/** The worlds room: the whole fleet. */
 export const FLEET_ROOM = '/lap/admin/worlds/';
+
+/** The page that creates one world; the fleet's own tools stay in the room. */
+export const NEW_WORLD_PAGE = '/crear/mundo/';
+
+/** That page in a locale, for a community when one is named. */
+export function newWorldHref(page: string, community?: string | null): string {
+  return community ? `${page}?${new URLSearchParams({ comunidad: community }).toString()}` : page;
+}
 
 export const FLEET_FILTERS = ['fleet:published', 'fleet:off', 'fleet:private'] as const;
 export type FleetFilter = (typeof FLEET_FILTERS)[number];

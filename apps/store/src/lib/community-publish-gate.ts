@@ -1,5 +1,5 @@
 /**
- * D-133 (Pablo, 2026-12-09): a community stays «Preparada» — `visibility:
+ * D-133 (2026-12-09): a community stays «Preparada» — `visibility:
  * house`, not in the city — until it has its owner. The owner is the person an
  * invitation made one, or an Oracle the house named for the time being; both
  * are owners in the till, so the gate asks the till whether the community's
@@ -21,7 +21,7 @@ export async function ownerStateOf(
   if (desk === null) return 'unknown';
   try {
     const asked = await desk.myCommunityRequests(wallet.toLowerCase(), communityId);
-    if (!asked.ok || asked.standing === undefined) return 'unknown';
+    if (asked.ok !== true || typeof asked.standing?.hasOwner !== 'boolean') return 'unknown';
     return asked.standing.hasOwner ? 'owned' : 'unowned';
   } catch {
     return 'unknown';

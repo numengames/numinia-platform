@@ -1,0 +1,40 @@
+---
+/** A server's measures as bars. Without a whole to compare with there is a dash and an empty bar. */
+import type { Gauge } from './servers-page';
+
+interface Props {
+  gauges: readonly Gauge[];
+}
+const { gauges } = Astro.props;
+---
+
+<dl class="srv-medidas">
+  {gauges.map(({ label, text, share }) => (
+    <div>
+      <dt>{label}</dt>
+      <dd>{text}</dd>
+      <progress max="100" value={Math.round((share ?? 0) * 100)} data-warn={share !== null && share > 0.85 ? '' : undefined} aria-hidden="true"></progress>
+    </div>
+  ))}
+</dl>
+
+<style>
+  .srv-medidas { display: grid; gap: var(--s3); margin: 0; }
+  .srv-medidas > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px var(--s3); }
+  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  progress {
+    grid-column: 1 / -1;
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--texto) 12%, transparent);
+    color: var(--enlace);
+  }
+  progress[data-warn] { color: var(--numinia-color-danger); }
+  progress::-webkit-progress-bar { background: transparent; }
+  progress::-webkit-progress-value { border-radius: 999px; background: currentColor; }
+  progress::-moz-progress-bar { border-radius: 999px; background: currentColor; }
+</style>

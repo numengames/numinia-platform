@@ -1,5 +1,6 @@
 ---
-import LapEmpty from "../../../../components/lap/LapEmpty.astro";
----
+import { redirectOf } from '../../../../lib/redirects';
 
-<LapEmpty locale="ja" section="loot" />
+export const prerender = false;
+return Astro.redirect(redirectOf('/ja/lap/loot/') ?? '/', 302);
+---

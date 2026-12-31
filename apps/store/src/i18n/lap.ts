@@ -28,8 +28,6 @@ export interface LapMessages {
       what does not work yet and when it comes. */
   readonly building: {
     readonly label: string;
-    readonly loot: string;
-    readonly lootLink: string;
     readonly portals: string;
   };
   readonly adminGroup: string;
@@ -231,7 +229,6 @@ export interface LapMessages {
   readonly sheet: SheetLabels;
   readonly emptyTitle: string;
   readonly emptyPortals: string;
-  readonly emptyLoot: string;
   readonly emptySeasons: string;
   readonly season: {
     readonly intro: string;
@@ -402,8 +399,6 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     yoursGroup: 'Lo tuyo',
     building: {
       label: 'En construcción',
-      loot: 'Aquí verás lo que ganes al cruzar las puertas de la Temporada I. Todavía no funciona: llegará cuando abra la temporada, y sus fechas aún no están fijadas. Mientras tanto, las puertas y sus premios se ven en Temporadas.',
-      lootLink: 'Ver Temporadas',
       portals:
         'Este mapa es un boceto: los portales que ya existen abren su mundo y los que dicen «Próximamente» aún no se han construido. El mapa de verdad de la ciudad llega más adelante, con la Fase 5 del plan, que todavía no tiene fecha.',
     },
@@ -524,7 +519,6 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     emptyTitle: 'Aún no hay nada aquí',
     emptyPortals:
       'Los portales se cartografían con la Fase 5. El mapa llegará antes que la niebla.',
-    emptyLoot: 'El botín llega con las Temporadas (Fase 3). Lo que ganes, será tuyo.',
     emptySeasons: 'Temporada I: ocho puertas abiertas a todos y un pase con el botín premium.',
     board: {
       eyebrow: 'Videojuego',
@@ -728,8 +722,6 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     yoursGroup: 'Yours',
     building: {
       label: 'Under construction',
-      loot: 'Here you will see what you win by crossing the doors of Season I. It does not work yet: it arrives when the season opens, and its dates are not set yet. Meanwhile, the doors and their rewards are on Seasons.',
-      lootLink: 'See Seasons',
       portals:
         'This map is a sketch: the portals that already exist open their world, and the ones marked “Coming soon” are not built yet. The real map of the city comes later, with Phase 5 of the plan, which has no date yet.',
     },
@@ -848,7 +840,6 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     },
     emptyTitle: 'Nothing here yet',
     emptyPortals: 'Portals are charted in Phase 5. The map arrives before the fog.',
-    emptyLoot: 'Loot arrives with the Seasons (Phase 3). What you earn will be yours.',
     emptySeasons: 'Season I: eight doors open to all, and a pass with the premium rewards.',
     board: {
       eyebrow: 'Video game',
@@ -1052,8 +1043,6 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     yoursGroup: 'あなたのもの',
     building: {
       label: '準備中',
-      loot: 'シーズンIの扉をくぐって手に入れたものが、ここに表示されます。まだ動いていません。シーズンが始まるときに届きますが、日程はまだ決まっていません。それまでは、扉と報酬を「シーズン」で見られます。',
-      lootLink: 'シーズンを見る',
       portals:
         'この地図はまだ下書きです。すでにあるポータルはワールドを開き、「近日公開」のものはまだ建てられていません。本当の都市の地図は、計画のフェーズ5で届きます。日程はまだありません。',
     },
@@ -1168,7 +1157,6 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     },
     emptyTitle: 'まだ何もありません',
     emptyPortals: 'ポータルはフェーズ5で地図化されます。',
-    emptyLoot: '戦利品はシーズン(フェーズ3)とともに届きます。',
     emptySeasons: 'シーズンI:誰にでも開かれた8つの扉と、プレミアム報酬付きのパス。',
     board: {
       eyebrow: 'ビデオゲーム',
@@ -1366,8 +1354,6 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     yoursGroup: '내 것',
     building: {
       label: '준비 중',
-      loot: '시즌 I의 문을 지나며 얻은 것이 여기에 표시됩니다. 아직 작동하지 않습니다. 시즌이 열릴 때 함께 오며, 일정은 아직 정해지지 않았습니다. 그동안 문과 보상은 «시즌»에서 볼 수 있습니다.',
-      lootLink: '시즌 보기',
       portals:
         '이 지도는 아직 초안입니다. 이미 있는 포털은 월드를 열고, «공개 예정»인 것은 아직 지어지지 않았습니다. 도시의 진짜 지도는 나중에 계획의 5단계와 함께 오며, 아직 날짜가 없습니다.',
     },
@@ -1479,7 +1465,6 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     },
     emptyTitle: '아직 아무것도 없습니다',
     emptyPortals: '포털은 5단계에서 지도화됩니다.',
-    emptyLoot: '전리품은 시즌(3단계)과 함께 옵니다.',
     emptySeasons: '시즌 I: 누구에게나 열린 여덟 개의 문과 프리미엄 보상이 담긴 패스.',
     board: {
       eyebrow: '비디오 게임',
@@ -1714,8 +1699,6 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     yoursGroup: 'O seu',
     building: {
       label: 'Em construção',
-      loot: 'Aqui você verá o que ganhar ao atravessar as portas da Temporada I. Ainda não funciona: chega quando a temporada abrir, e as datas ainda não foram definidas. Enquanto isso, as portas e suas recompensas estão em Temporadas.',
-      lootLink: 'Ver Temporadas',
       portals:
         'Este mapa é um esboço: os portais que já existem abrem seu mundo, e os marcados como «Em breve» ainda não foram construídos. O mapa de verdade da cidade chega mais adiante, com a Fase 5 do plano, que ainda não tem data.',
     },
@@ -1833,7 +1816,6 @@ export const LAP_UI: Readonly<Record<SupportedLocale, LapMessages>> = {
     },
     emptyTitle: 'Ainda não há nada aqui',
     emptyPortals: 'Os portais são cartografados na Fase 5.',
-    emptyLoot: 'O espólio chega com as Temporadas (Fase 3). O que você ganhar será seu.',
     emptySeasons: 'Temporada I: oito portas abertas a todos e um passe com as recompensas premium.',
     board: {
       eyebrow: 'Videogame',

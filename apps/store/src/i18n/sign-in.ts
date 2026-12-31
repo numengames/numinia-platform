@@ -54,6 +54,8 @@ export interface SignInMessages {
   readonly continue: string;
   readonly signOut: string;
   readonly signingOut: string;
+  /** The server did not confirm the way out. */
+  readonly logoutFailed: string;
   readonly legal: LegalLineCopy;
 }
 
@@ -83,6 +85,7 @@ export const SIGN_IN_UI: Readonly<Record<SupportedLocale, SignInMessages>> = {
     continue: 'Continuar',
     signOut: 'Salir',
     signingOut: 'Saliendo…',
+    logoutFailed: 'No se ha podido confirmar el cierre. La sesión podría seguir abierta.',
     legal: {
       lead: 'Al continuar, aceptas los ',
       terms: 'Términos',
@@ -107,6 +110,7 @@ export const SIGN_IN_UI: Readonly<Record<SupportedLocale, SignInMessages>> = {
     continue: 'Continue',
     signOut: 'Sign out',
     signingOut: 'Signing out…',
+    logoutFailed: 'We could not confirm sign-out. You may still be signed in.',
     legal: {
       lead: "By continuing, you accept Numen Games' ",
       terms: 'Terms',
@@ -131,6 +135,7 @@ export const SIGN_IN_UI: Readonly<Record<SupportedLocale, SignInMessages>> = {
     continue: '続ける',
     signOut: 'ログアウト',
     signingOut: 'ログアウトしています…',
+    logoutFailed: 'ログアウトを確認できませんでした。まだログイン中の可能性があります。',
     legal: {
       lead: '続行すると、Numen Games の',
       terms: '利用規約',
@@ -155,6 +160,7 @@ export const SIGN_IN_UI: Readonly<Record<SupportedLocale, SignInMessages>> = {
     continue: '계속',
     signOut: '로그아웃',
     signingOut: '로그아웃하는 중…',
+    logoutFailed: '로그아웃을 확인할 수 없습니다. 로그인 상태가 유지되고 있을 수 있습니다.',
     legal: {
       lead: '계속하면 Numen Games의 ',
       terms: '이용약관',
@@ -179,6 +185,7 @@ export const SIGN_IN_UI: Readonly<Record<SupportedLocale, SignInMessages>> = {
     continue: 'Continuar',
     signOut: 'Sair',
     signingOut: 'Saindo…',
+    logoutFailed: 'Não foi possível confirmar o encerramento. A sessão pode continuar aberta.',
     legal: {
       lead: 'Ao continuar, você aceita os ',
       terms: 'Termos',

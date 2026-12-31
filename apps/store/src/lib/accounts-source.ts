@@ -38,6 +38,7 @@ import { z } from 'zod';
 import {
   ORGANIZATION_PERMISSIONS,
   ORGANIZATION_PERMISSION_LABELS,
+  PERSON_ID,
   SUPPORTED_LOCALES,
   TERMS_POINT_TYPES,
   type OrganizationPermission,
@@ -431,6 +432,11 @@ export function fixtureAccounts(): AccountDesk {
   return fixture;
 }
 
+/** Fixture only: whether the seed already has data of this wallet, who then keeps it as their number. */
+export function fixtureKnows(wallet: string): boolean {
+  return JSON.stringify([deskSeed, HOUSE_TEAMS]).toLowerCase().includes(`"${wallet}"`);
+}
+
 /**
  * Fixture only: makes the live closure of a community run out now, as if its trash term had
  * passed and the nightly close had run. False when the fixture desk is not in use or the
@@ -491,10 +497,10 @@ const SIGNATURE_MAX = 6_000;
 
 function buildSchemas() {
   const id = z.string().min(1).max(ID_MAX);
-  // A wallet in the browser's own case; the till wants it lowercase.
+  // A person's number: a wallet in the browser's own case (the till wants it lowercase) or `per_…`.
   const wallet = z
     .string()
-    .regex(/^0x[0-9a-fA-F]{40}$/, 'a wallet is 0x and 40 hex digits')
+    .regex(PERSON_ID, 'a wallet is 0x and 40 hex digits, a person number per_ and 32')
     .transform((text) => text.toLowerCase());
   const role = z.enum(['admin', 'member']);
   // The name's real rule (1 to 60 characters, trimmed) is the till's to judge.

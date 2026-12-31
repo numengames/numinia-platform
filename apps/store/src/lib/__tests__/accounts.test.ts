@@ -51,6 +51,7 @@ import {
   readSign,
   type DeskRole,
   readResult,
+  confirmedBalance,
   readStatement,
   readYou,
   shortWallet,
@@ -739,6 +740,12 @@ describe('reading the API in the browser', () => {
     expect(readResult({ result: { ok: false } })).toBeNull();
     expect(readResult({ result: 'x' })).toBeNull();
     expect(readResult(null)).toBeNull();
+  });
+
+  it('reads a confirmation’s balance, or none when the till kept it', () => {
+    expect(confirmedBalance({ ok: true, balanceCents: 900 })).toBe(900);
+    expect(confirmedBalance({ ok: true, balanceCents: 0 })).toBe(0);
+    expect(confirmedBalance({ ok: true })).toBeNull();
   });
 });
 

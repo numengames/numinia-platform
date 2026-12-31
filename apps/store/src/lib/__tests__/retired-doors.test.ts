@@ -14,10 +14,12 @@ describe('the doors of the folded screens', () => {
   });
 
   it('a room of a community opens in the screen that took it in', () => {
-    expect(to(roomDoor('en', 'numen-games', 'miembros/?filter=agent'))).toBe(
-      '/communities/numen-games/miembros/?filter=agent',
+    expect(to(roomDoor('en', 'example-community', 'miembros/?filter=agent'))).toBe(
+      '/communities/example-community/miembros/?filter=agent',
     );
-    expect(to(roomDoor('ja', 'numen-games', 'bazar/'))).toBe('/ja/communities/numen-games/bazar/');
+    expect(to(roomDoor('ja', 'example-community', 'bazar/'))).toBe(
+      '/ja/communities/example-community/bazar/',
+    );
   });
 
   it('an id out of shape stays inside the path of the communities', () => {
@@ -26,8 +28,8 @@ describe('the doors of the folded screens', () => {
   });
 
   it('a page of the panel goes to its community, to the list, or answers itself', () => {
-    expect(to(panelDoor('es', 'acc_t_1', 'numen-games', 'encuentros/', '/calendar/'))).toBe(
-      '/es/communities/numen-games/encuentros/',
+    expect(to(panelDoor('es', 'acc_t_1', 'example-community', 'encuentros/', '/calendar/'))).toBe(
+      '/es/communities/example-community/encuentros/',
     );
     expect(to(panelDoor('ko', null, null, 'encuentros/', '/calendar/?tuyas=1'))).toBe(
       '/ko/calendar/?tuyas=1',

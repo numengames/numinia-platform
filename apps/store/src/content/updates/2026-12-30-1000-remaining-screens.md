@@ -1,0 +1,4 @@
+- UPD — Novedades is one list with a reader: search it, filter it and open each change on its own address.
+- UPD — The statistics show the city's own figures, and «—» where nothing is counted yet.
+- UPD — Your character reads as cards, and what you win is a filter there instead of an empty page.
+- FIX — The empty telemetry page is gone; its address leads to the updates.

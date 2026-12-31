@@ -23,6 +23,11 @@ import {
   readFaces,
   writeDns,
 } from '../worlds-source';
+import { MACHINE_HOSTS } from '../machines-private';
+import { setMachineHosts } from '../worlds';
+
+// The room learns the host names from the protected answer; the tests stand in for it.
+setMachineHosts(MACHINE_HOSTS);
 
 const ORDER: WorldOrder = {
   id: 'agora',

@@ -201,10 +201,12 @@ const ERASURES_PER_RUN = 50;
 /**
  * The nightly run: delivers what an earlier night left in the queue, then
  * finishes every request that waits for nothing, oldest first. One that fails
- * stops no other. It throws when something needs a hand (no log, a failure),
- * never with an address in the words; a request that waits is not a failure.
+ * stops no other. It throws when a delivery fails, never with an address in the
+ * words; a request that waits is not a failure. Without a closure log the door
+ * is closed: the night leaves everything as it is and does not fail.
  */
 export async function finishDueErasures(db: TillDatabase, log: ClosureLog): Promise<void> {
+  if (!log.enabled) return;
   const [queue, due] = await db.batch<Row>([
     db
       .prepare('SELECT wallet_hash,at FROM erasure_outbox ORDER BY at LIMIT ?1')
@@ -229,8 +231,6 @@ export async function finishDueErasures(db: TillDatabase, log: ClosureLog): Prom
     }),
     ...due.results.map((row) => async () => (await finishErasure(db, row['wallet'], log)).ok),
   ];
-  if (jobs.length === 0) return;
-  if (!log.enabled) throw new Error(`${jobs.length} erasure(s) unfinished: no closure log`);
   let unfinished = 0;
   for (const job of jobs) if (!(await job().catch(() => false))) unfinished++;
   if (unfinished > 0)
@@ -239,9 +239,16 @@ export async function finishDueErasures(db: TillDatabase, log: ClosureLog): Prom
 
 // One atomic first stage. No owner transfer, grant revocation or financial
 // write here. Requests must stay pending until all remaining stores agree.
-export async function startErasure(db: TillDatabase, identity: unknown, now: Date) {
+// Without a closure log a restored copy would bring the account back, so the
+// door is closed: nothing is recorded and nothing is deleted.
+export async function startErasure(
+  db: TillDatabase,
+  identity: unknown,
+  log: ClosureLog,
+  now: Date,
+) {
   const wallet = readPerson(identity);
-  if (!wallet) return { ok: false } as const;
+  if (!wallet || !log.enabled) return { ok: false } as const;
   await db.batch([
     db
       .prepare(

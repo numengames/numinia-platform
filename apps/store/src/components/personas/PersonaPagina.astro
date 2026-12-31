@@ -1,0 +1,36 @@
+---
+/**
+ * The page of a person, or why it is not shown. Without a session the door says the same whatever
+ * the address, and neither it nor «not available» names anyone.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { COMMUNITIES_UI } from '../../i18n/communities';
+import { SHEET_UI } from '../../i18n/persona-agente';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { localeHref } from '../../lib/app-nav';
+import Ficha from '../piezas/Ficha.astro';
+import Puerta from '../piezas/Puerta.astro';
+import type { loadPerson } from './persona-datos';
+import PersonaFicha from './PersonaFicha.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  answer: Exclude<Awaited<ReturnType<typeof loadPerson>>, Response>;
+}
+const { locale, answer } = Astro.props;
+const t = SHEET_UI[locale];
+const ui = COMMUNITIES_UI[locale];
+const community = answer.kind === 'door' ? undefined : (answer.community ?? undefined);
+const back = community
+  ? { href: localeHref(locale, `/communities/${community.id}/miembros/`), label: t.members }
+  : { href: localeHref(locale, '/communities/'), label: t.communities };
+---
+
+<BaseLayout
+  locale={locale} title={ui.members} description={ui.peopleLabel}
+  {...(community ? { within: community.id, tab: 'members' } : answer.kind === 'person' ? { place: 'you' as const } : {})}
+>
+  {answer.kind === 'person' && <PersonaFicha locale={locale} sheet={answer} />}
+  {answer.kind === 'door' && <Puerta locale={locale} title={t.personDoor} phrase={t.personDoorText} reason="session" list={back} />}
+  {answer.kind === 'absent' && <Ficha locale={locale} name="" metric="person" icon="user" available={false} back={back} />}
+</BaseLayout>

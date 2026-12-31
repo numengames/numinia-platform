@@ -80,6 +80,8 @@ export interface DoormanRule {
    that matches decides. */
 export const RATE_RULES: readonly DoormanRule[] = [
   { methods: ['POST'], path: '/api/auth/login', key: 'login', limit: 20 },
+  { methods: ['GET'], path: '/api/auth/sessions', key: 'device-read', limit: 60 },
+  { methods: ['POST'], path: '/api/auth/sessions', key: 'device-write', limit: 20 },
   { methods: ['POST'], path: '/api/admin/census', key: 'census-write', limit: 20 },
   // The price room checks each draft with the till as the Oracle types
   // (debounced) and schedules versions: generous, but metered like any write.

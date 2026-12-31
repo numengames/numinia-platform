@@ -125,19 +125,32 @@ for (const width of [390, 1440]) {
           'data-session',
           role === 'visitor' ? 'out' : 'in',
         );
-        const door = page.locator(`a[data-metric="${metric}"]`);
+        const chooser = metric === 'create-community';
+        // «Crear» draws the community as a card: its name is the button that opens `data-href`.
+        const card = page.locator('[data-create-door="community"] [data-pz-carta]');
+        const door = chooser
+          ? card.locator('[data-bj-lado="anverso"] .bj-nombre')
+          : page.locator(`a[data-metric="${metric}"]`);
         await expect(door).toBeVisible();
-        await expect(door).toHaveAccessibleName(new RegExp(`^${label}`));
-        await expect(door).toHaveAttribute('href', href);
-        if (metric === 'create-community') {
-          await expect(door).toContainText(role === 'oracle' ? 'formulario' : 'se hace por correo');
+        if (chooser) {
+          await expect(card).toHaveCount(1);
+          await expect(card).toHaveAttribute('data-href', href);
+          await expect(card.locator('[data-bj-lado="reverso"]')).toHaveAttribute('inert', '');
+          await expect(door).toHaveAccessibleName(/^Comunidad/);
+          await expect(card.locator('[data-bj-lado="anverso"] .bj-pie')).toContainText(
+            role === 'oracle' ? 'Crear' : 'Escríbenos',
+          );
           if (width === 1440) {
             const rail = page.locator('[data-metric="menu-create-community"]');
             await expect(rail).toBeVisible();
             await expect(rail).toHaveAccessibleName(label);
             await expect(rail).toHaveAttribute('href', href);
           }
-        } else if (width === 390) {
+        } else {
+          await expect(door).toHaveAccessibleName(new RegExp(`^${label}`));
+          await expect(door).toHaveAttribute('href', href);
+        }
+        if (!chooser && width === 390) {
           await page.locator('[data-metric="tab-you"]').click({ timeout: 5000 });
           const menuDoor = page.locator('[data-metric="sheet-create-community"]');
           await expect(menuDoor).toBeVisible();

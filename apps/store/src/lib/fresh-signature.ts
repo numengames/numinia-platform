@@ -65,6 +65,8 @@ type VerifyWalletSignature = (check: SignatureCheck) => Promise<boolean>;
 export interface FreshDeps {
   readonly secret: string;
   readonly verify: VerifyWalletSignature;
+  /** The wallets that sign for a person (lib/auth/persons.ts); absent, only their own number does. */
+  readonly signers?: (person: string) => Promise<readonly string[]>;
   readonly now: () => number;
 }
 
@@ -131,7 +133,7 @@ export async function readFreshToken(secret: string, token: string): Promise<Fre
   return parsed.success ? parsed.data : null;
 }
 
-/** Whether the proof is the session wallet's signature, in time, for this very act. */
+/** Whether the proof is the signature of a wallet of this person, in time, for this very act. */
 export async function checkFresh(
   deps: FreshDeps,
   wallet: string,
@@ -142,18 +144,15 @@ export async function checkFresh(
   if (claims === null) return 'mismatch';
   if (deps.now() > claims.expiresAt) return 'expired';
   if (claims.wallet !== wallet || claims.act !== (await actDigest(act))) return 'mismatch';
-  let signed: boolean;
+  const { message, chainId } = claims;
   try {
-    signed = await deps.verify({
-      message: claims.message,
-      signature: proof.signature,
-      address: wallet,
-      chainId: claims.chainId,
-    });
+    for (const address of (await deps.signers?.(wallet)) ?? [wallet]) {
+      if (await deps.verify({ message, signature: proof.signature, address, chainId })) return 'ok';
+    }
   } catch {
-    signed = false;
+    // Whose the signature is cannot be said: it is nobody's.
   }
-  return signed ? 'ok' : 'mismatch';
+  return 'mismatch';
 }
 
 // ---- The lines the wallet signs --------------------------------------------

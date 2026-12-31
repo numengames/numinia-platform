@@ -1,0 +1,25 @@
+---
+/**
+ * Another face of a record page: hidden until its id is in the address (`#id`), and then the only
+ * thing on the page (the rule is in Marco.astro). «Back» goes to the record itself; no script.
+ */
+interface Props {
+  id: string;
+  title: string;
+  back: string;
+}
+const { id, title, back } = Astro.props;
+---
+
+<section class="ficha-cara" id={id} data-cara aria-labelledby={`${id}-titulo`}>
+  <a class="ficha-volver" href="#ficha" data-metric="record-face-back">‹ {back}</a>
+  <h2 id={`${id}-titulo`}>{title}</h2>
+  <slot />
+</section>
+
+<style>
+  .ficha-cara { display: none; min-width: 0; padding-block: var(--s3) var(--s8); scroll-margin-top: 6rem; }
+  .ficha-cara:target { display: block; }
+  .ficha-volver { display: inline-flex; align-items: center; min-height: 44px; color: var(--enlace); text-underline-offset: 0.2em; }
+  .ficha-cara > h2 { margin: var(--s4) 0 var(--s5); text-align: center; font-size: 1.5rem; overflow-wrap: anywhere; }
+</style>

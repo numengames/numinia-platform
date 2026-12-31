@@ -1,0 +1,111 @@
+---
+/** One server: how it is doing, the worlds on it and what is known of the machine. Nothing here changes it. */
+import type { SupportedLocale } from '@numinia/domain';
+import { PIEZAS_UI } from '../../../i18n/piezas';
+import { SERVER_ROOM_UI } from '../../../i18n/salas-casa';
+import { localeHref } from '../../../lib/app-nav';
+import type { ServerCard } from '../../../lib/servers';
+import { FLEET_ROOM } from '../../../lib/world-fleet-view';
+import type { WorldCard } from '../../../lib/world-index';
+import Ficha from '../../piezas/Ficha.astro';
+import Filas from '../../piezas/Filas.astro';
+import type { ListItem } from '../../piezas/tipos';
+import ServerGauges from './ServerGauges.astro';
+import { serverWords } from './servers-page';
+
+interface Props {
+  locale: SupportedLocale;
+  server: ServerCard;
+  known: ReadonlyMap<string, WorldCard>;
+}
+const { locale, server, known } = Astro.props;
+const t = SERVER_ROOM_UI[locale];
+const said = serverWords(server, t, locale);
+const { providerUrl } = server.facts;
+const status = { running: t.worldOn, stopped: t.worldOff, changing: t.worldChanging, unreachable: t.silent, unknown: '—' };
+const order = Object.keys(status);
+const columns = [
+  { key: 'name', label: t.world, alphabetical: true },
+  { key: 'state', label: t.state, numeric: true },
+  { key: 'inside', label: t.inside, numeric: true },
+  { key: 'community', label: t.community },
+];
+const items = server.worlds
+  .map((world): ListItem & { at: number } => {
+    const card = known.get(world.id);
+    const at = order.indexOf(world.status);
+    return {
+      at,
+      id: world.id,
+      name: world.title,
+      kind: t.world,
+      icon: 'planet',
+      href: card && card.page !== false ? localeHref(locale, `/mundos/${world.id}/`) : `https://${world.domain}/`,
+      image: card?.cover ? { src: card.cover } : undefined,
+      cells: { state: { text: status[world.status], sort: at }, inside: world.people ?? undefined, community: card?.community.name },
+    };
+  })
+  .sort((a, b) => a.at - b.at || a.name.localeCompare(b.name));
+const machine = [
+  [t.provider, said.provider],
+  [t.model, said.model],
+  [t.month, said.month],
+  [t.renews, said.renews],
+] as const;
+---
+
+<a class="srv-volver" href={localeHref(locale, '/lap/admin/servers/')} data-metric="servers-back">‹ {PIEZAS_UI[locale].back}</a>
+<Ficha
+  locale={locale} name={server.id} metric="server" icon="monitor" holo="house-servers"
+  phrase={[t.server, said.state, server.reason ?? (server.state === 'hand' ? t.handNote : null)].filter(Boolean).join(' · ')}
+>
+  <a slot="actions" class="btn btn-fantasma" href={localeHref(locale, FLEET_ROOM)} data-metric="servers-manage">{t.manage}</a>
+  <dl class="srv-cifras">
+    <div><dt>{t.running}</dt><dd>{said.running}</dd></div>
+    <div><dt>{t.insideNow}</dt><dd>{server.people}</dd></div>
+    <div><dt>{t.fits}</dt><dd>{said.fits}</dd></div>
+  </dl>
+  {server.fits !== null && server.running > server.fits && <p class="ficha-aviso">{t.overNote}</p>}
+  <section class="srv-parte">
+    <h2>{t.how}</h2>
+    <ServerGauges gauges={said.gauges} />
+    <p>{t.loadNote}</p>
+  </section>
+  <section class="srv-parte">
+    <h2>{t.worlds}</h2>
+    <Filas listId="server-worlds" locale={locale} metric="server-worlds" columns={columns} items={items} cards={false} empty={{ text: t.noWorlds }} />
+  </section>
+  <section class="srv-parte">
+    <h2>{t.machine}</h2>
+    <table>
+      <thead><tr><th scope="col">{t.datum}</th><th scope="col">{t.value}</th></tr></thead>
+      <tbody>
+        {machine.map(([label, value]) => (
+          <tr>
+            <th scope="row">{label}</th>
+            <td>{label === t.provider && providerUrl ? <a href={providerUrl} target="_blank" rel="noopener" data-metric="servers-provider">{value}</a> : value}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+</Ficha>
+
+<style>
+  .srv-volver { display: inline-flex; align-items: center; min-height: 44px; color: var(--enlace); text-underline-offset: 0.2em; }
+  /* The sticky header climbs by this much (section-header.css). */
+  .srv-volver { margin-bottom: var(--s4); }
+  @media (min-width: 768px) { .srv-volver { margin-bottom: var(--s5); } }
+  .srv-cifras, .srv-parte { max-width: 70rem; margin: 0 auto var(--s6); }
+  .srv-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: var(--s4); border-block: 1px solid var(--linea); }
+  .srv-cifras > div { padding-inline: var(--s3); }
+  .srv-cifras > div + div { border-left: 1px solid var(--linea); }
+  .srv-cifras dt { color: var(--texto-2); font-size: 0.875rem; }
+  .srv-cifras dd { margin: 0; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .srv-parte h2 { margin: 0 0 var(--s3); font-size: 1.15rem; }
+  .srv-parte > p { margin: var(--s3) 0 0; color: var(--texto-2); font-size: 0.875rem; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { width: 50%; padding: var(--s3); text-align: left; font-weight: 400; border-bottom: 1px solid var(--linea); overflow-wrap: anywhere; }
+  thead th { color: var(--texto-2); font-size: 0.875rem; }
+  td a { display: inline-flex; align-items: center; min-height: 44px; color: var(--enlace); }
+</style>

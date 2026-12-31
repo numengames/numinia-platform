@@ -5,10 +5,9 @@
  *
  * The asker is the session's wallet, lowercased as the till wants it, and
  * whether the session is the house's (STD-051 ORG-007): during the alpha
- * the house is the Oracles, so the Oracle rank — and no other — that the
- * session was signed with at sign-in (`resolveRank`, which only the
- * ADMIN_WALLET_ADDRESSES allowlist can make an Oracle). It is decided here,
- * once per request, from the verified token; nothing the browser sends
+ * the house is the Oracles. The session must have been signed at that rank
+ * and the wallet must still hold it. `verifySession` enforces both on each
+ * request; nothing the browser sends
  * (a body, a query, a header) can make it true.
  */
 

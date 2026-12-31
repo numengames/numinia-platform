@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { cityStats, insideTotal } from '../city-stats';
+import { cityStats, insideTotal, joinedMonths } from '../city-stats';
 import { parseCommunity, parseRitual, type Community, type Ritual } from '../communities';
 
 const BASE = {
@@ -46,6 +46,16 @@ describe('the city, counted from the register', () => {
 
   it('counts only what the site shows: published communities, their coming encounters, their homes', () => {
     expect(cityStats(register, rituals)).toEqual({ communities: 2, upcoming: 2, sedes: 1 });
+  });
+
+  it('says the month each published community joined, and leaves out the ones that do not say', () => {
+    const dated = [
+      community('early', { joined: '2026-03-09' }),
+      community('silent'),
+      community('late', { joined: '2026-10-22' }),
+      community('hidden', { joined: '2026-05-01', visibility: 'house' }),
+    ];
+    expect(joinedMonths(dated)).toEqual(['2026-03', '2026-10']);
   });
 
   it('says zero, not nothing, for an empty register', () => {

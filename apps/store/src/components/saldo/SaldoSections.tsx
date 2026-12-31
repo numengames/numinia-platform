@@ -494,7 +494,7 @@ function duration(ui: SaldoMessages, minutes: number): string {
 }
 
 /** What a line says beside its kind: a world and its minutes, a top-up's VAT, a correction's reason. */
-function lineDetail(ui: SaldoMessages, line: DeskLine, lang: string): string {
+export function lineDetail(ui: SaldoMessages, line: DeskLine, lang: string): string {
   if (line.kind === 'world_day' && line.worldId) {
     const where = line.size
       ? fill(ui.lines.world, { world: line.worldId, size: line.size })

@@ -642,8 +642,10 @@ test.describe('the screens that already exist, inside the panel', () => {
     page,
   }) => {
     await signedIn(page, 'nomad');
+    // The server draws the figures for its own session only (panel-dinero.spec.ts); this one lives
+    // in the browser's stub, so what is checked here is that no community shows.
     await page.goto('/es/saldo/');
-    await expect(page.locator('[data-saldo-balance]')).toHaveText(/4,20\s€/);
+    await expect(page.locator('h1')).toHaveText('Saldo');
     await expect(page.locator('#saldo-cuenta')).toHaveCount(0);
     await expect(page.locator('[data-metric="saldo-new-team"]')).toHaveCount(0);
     await expect(page.locator('[data-org-panel]')).toHaveCount(0);

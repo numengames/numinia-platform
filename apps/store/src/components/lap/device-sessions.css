@@ -1,0 +1,38 @@
+.device-sessions {
+  margin-top: var(--s4);
+  overflow-wrap: anywhere;
+}
+.device-sessions h3 {
+  font-size: 1rem;
+  margin: 0 0 var(--s2);
+}
+.device-sessions p,
+.device-sessions li {
+  color: var(--texto-2);
+  line-height: 1.55;
+}
+.device-sessions strong {
+  color: var(--texto);
+}
+.device-sessions ul {
+  padding: 0;
+  list-style: none;
+}
+.device-sessions li,
+.device-sessions .device-actions {
+  display: flex;
+  gap: var(--s3);
+  flex-wrap: wrap;
+  align-items: center;
+}
+.device-sessions li {
+  border-top: 1px solid var(--linea);
+  padding-block: var(--s3);
+  justify-content: space-between;
+  font-size: 0.875rem;
+}
+.device-sessions .btn {
+  white-space: normal;
+  min-height: 44px;
+  max-width: 100%;
+}

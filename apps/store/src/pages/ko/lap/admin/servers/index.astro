@@ -1,5 +1,9 @@
 ---
-import AdminServersPage from "../../../../../components/lap/admin/AdminServersPage.astro";
+import AdminServersPage from '../../../../../components/lap/admin/AdminServersPage.astro';
+import { loadServersPage } from '../../../../../components/lap/admin/servers-page';
+
+// Who asks is read on the server: nobody else receives a name.
+export const prerender = false;
 ---
 
-<AdminServersPage locale="ko" />
+<AdminServersPage locale="ko" page={await loadServersPage(Astro)} />

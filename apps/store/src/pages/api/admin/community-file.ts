@@ -30,6 +30,16 @@
 
 import type { APIRoute } from 'astro';
 import { OrgRepoError } from '@numinia/org-repo';
+import { answerPutCommunityCard, cardsOf, mergeRegister } from '../../../lib/community-cards';
+import {
+  assertInside,
+  communitiesFolder,
+  plainFile,
+  RefusedPath,
+  revisionOf,
+  sameOrigin,
+  writeSafely,
+} from '../../../lib/register-files';
 import { readForm, type CommunityForm } from '../../../lib/community-form';
 import { accountsFrom, expireFixtureClosure } from '../../../lib/accounts-source';
 import { ArchiveForgeConfigError } from '../../../lib/archive-forge';
@@ -69,6 +79,8 @@ interface Card {
   readonly published: boolean;
   /** The form picked at founding (lib/community-form.ts), written beside `kind`. */
   readonly form: CommunityForm | null;
+  /** The version of the file the editor read, when it says. */
+  readonly revision: string | null;
 }
 
 const text = (value: unknown, max: number): string | null =>
@@ -113,22 +125,31 @@ function readCard(body: unknown): Card | string {
     links,
     published: raw['published'] !== false,
     form: readForm(raw['form']),
+    revision: typeof raw['revision'] === 'string' ? raw['revision'] : null,
   };
 }
 
 async function disk() {
-  const [{ readFile, readdir, writeFile }, { join }, YAML] = await Promise.all([
+  const [{ readFile, readdir }, { join }, YAML] = await Promise.all([
     import('node:fs/promises'),
     import('node:path'),
     import('yaml'),
   ]);
-  const dir = join(process.cwd(), 'src/content/communities');
+  const dir = communitiesFolder();
+  const root = dir;
+  const has = (id: string): boolean => plainFile(join(dir, `${id}.md`));
+  /** A card's text replaces the file only if it still reads as that community. */
+  const write = (id: string, text: string): void =>
+    writeSafely(root, join(dir, `${id}.md`), text, (next) => {
+      parseCommunity(id, YAML.parse(/^---\n([\s\S]*?)\n---/.exec(next)?.[1] ?? ''));
+    });
   const read = async (id: string) => {
+    if (!has(id)) throw new RefusedPath(`${id}.md is not there`);
     const file = await readFile(join(dir, `${id}.md`), 'utf8');
     const match = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(file);
     if (match === null) throw new Error(`${id}.md has no front matter`);
     const source = match[1] ?? '';
-    return { source, doc: YAML.parseDocument(source), rest: match[2] ?? '' };
+    return { source, doc: YAML.parseDocument(source), rest: match[2] ?? '', text: file };
   };
   /** The register writes lists and links on one line each: `[madrid]`, `{ label, href }`. */
   const flowValue = <T extends Parameters<typeof YAML.visit>[0]>(one: T): T => {
@@ -188,7 +209,7 @@ async function disk() {
       .sort((a, b) => b.start - a.start)
       .reduce((out, cut) => out.slice(0, cut.start) + cut.text + out.slice(cut.end), source);
   };
-  return { dir, readdir, writeFile, join, YAML, read, edit, flowValue };
+  return { dir, root, readdir, join, YAML, has, read, write, edit, flowValue };
 }
 
 /**
@@ -222,6 +243,38 @@ async function houseAsker(cookie: string | undefined): Promise<Asker | Response>
   return asker?.house === true ? asker : json({ ok: false }, 403);
 }
 
+/** The end of the last write asked for: the next one waits for it. */
+let queue: Promise<unknown> = Promise.resolve();
+
+/**
+ * A write: an Oracle's, from this origin, one at a time.
+ * A file that cannot be safely written answers 409 and stays as it was.
+ */
+function writing(handle: (asker: Asker, body: unknown) => Promise<Response>): APIRoute {
+  return async ({ cookies, request, url }) => {
+    const asker = await houseAsker(cookies.get(SESSION_COOKIE)?.value);
+    if (asker instanceof Response) return asker;
+    if (!sameOrigin(request, url)) return json({ ok: false, problem: 'origin' }, 403);
+    const body: unknown = await request.json().catch(() => null);
+    const turn = queue.then(async () => {
+      try {
+        return await handle(asker, body);
+      } catch (error) {
+        if (!(error instanceof RefusedPath)) throw error;
+        logEvent({
+          level: 'error',
+          kind: 'community-register',
+          action: 'refuse',
+          message: error.message,
+        });
+        return json({ ok: false, problem: 'link' }, 409);
+      }
+    });
+    queue = turn.catch(() => undefined);
+    return turn;
+  };
+}
+
 /** D-133 (2026-12-09): a community is published only once it has its owner — an invited person or an Oracle named for the time being. */
 async function mayPublishNow(asker: Asker, id: string): Promise<boolean> {
   return mayPublish(await ownerStateOf(desk(), asker.wallet, id));
@@ -230,10 +283,13 @@ async function mayPublishNow(asker: Asker, id: string): Promise<boolean> {
 /** The encounter files of a community: `rituals/<file>.md` whose `community:` names it. */
 async function encountersOf(io: Awaited<ReturnType<typeof disk>>, id: string): Promise<string[]> {
   const dir = io.join(io.dir, 'rituals');
-  const files = (await io.readdir(dir)).filter((file) => file.endsWith('.md'));
-  const { readFile } = await import('node:fs/promises');
+  const { lstat, readFile } = await import('node:fs/promises');
+  // A folder of communities with no encounters yet may have no `rituals/`.
+  const names = await io.readdir(dir).catch(() => [] as string[]);
+  if (names.length > 0) assertInside(io.root, dir);
   const own = await Promise.all(
-    files.map(async (file) => {
+    names.map(async (file) => {
+      if (!file.endsWith('.md') || !(await lstat(io.join(dir, file))).isFile()) return null;
       const head = /^---\n([\s\S]*?)\n---/.exec(await readFile(io.join(dir, file), 'utf8'));
       const data = (head ? io.YAML.parse(head[1] ?? '') : null) as { community?: unknown } | null;
       return data?.community === id ? file : null;
@@ -252,8 +308,7 @@ async function encountersOf(io: Awaited<ReturnType<typeof disk>>, id: string): P
 async function one(id: string, asker: Asker): Promise<Response> {
   if (!ID.test(id)) return json({ ok: false, problem: 'id' }, 400);
   const io = await disk();
-  if (!(await io.readdir(io.dir)).includes(`${id}.md`))
-    return json({ ok: false, problem: 'unknown' }, 404);
+  if (!io.has(id)) return json({ ok: false, problem: 'unknown' }, 404);
   const community = parseCommunity(id, (await io.read(id)).doc.toJS());
   const closure = await closureOf(desk(), asker.house, id, logEvent);
   return json({
@@ -268,6 +323,36 @@ async function one(id: string, asker: Asker): Promise<Response> {
   });
 }
 
+/** The till's cards over the files, as the community's own editor left them. */
+async function tillCards() {
+  const till = desk();
+  if (till === null) return [];
+  const read = await cardsOf(till, true, logEvent);
+  return read.ok ? read.cards : [];
+}
+
+type TillCards = Awaited<ReturnType<typeof tillCards>>;
+
+/** What an editor read: the file, and the card the till holds over it. */
+const versionOf = (text: string, id: string, cards: TillCards): string =>
+  revisionOf(`${text}${JSON.stringify(cards.find((card) => card.communityId === id) ?? null)}`);
+
+/** The community of one file, or null when the file is linked, broken or no community. */
+async function listed(io: Awaited<ReturnType<typeof disk>>, id: string) {
+  try {
+    const { doc, text } = await io.read(id);
+    return { community: parseCommunity(id, doc.toJS()), text };
+  } catch (error) {
+    logEvent({
+      level: 'error',
+      kind: 'community-register',
+      action: 'skip',
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
+}
+
 export const GET: APIRoute = async ({ cookies, url }) => {
   const asker = await houseAsker(cookies.get(SESSION_COOKIE)?.value);
   if (asker instanceof Response) return asker;
@@ -275,25 +360,28 @@ export const GET: APIRoute = async ({ cookies, url }) => {
   if (wanted !== null) return one(wanted, asker);
   const io = await disk();
   const ids = (await io.readdir(io.dir))
-    .filter((file) => file.endsWith('.md'))
+    .filter((file) => file.endsWith('.md') && !file.startsWith('.'))
     .map((file) => file.slice(0, -3));
-  const communities = await Promise.all(
-    ids.map(async (id) => {
-      const { doc } = await io.read(id);
-      const community = parseCommunity(id, doc.toJS());
-      return {
-        id,
-        name: community.name,
-        kind: community.kind,
-        places: community.places,
-        summary: community.summary,
-        links: community.links,
-        published: community.visibility === 'public',
-        founder: community.state === 'founder',
-        image: community.image?.src ?? null,
-      };
-    }),
+  const filed = (await Promise.all(ids.map((id) => listed(io, id)))).filter(
+    (found) => found !== null,
   );
+  const texts = new Map(filed.map((found) => [found.community.id, found.text]));
+  const cards = await tillCards();
+  const register = filed.map((found) => found.community);
+  const communities = mergeRegister(register, cards)
+    .filter((community) => texts.has(community.id))
+    .map((community) => ({
+      id: community.id,
+      name: community.name,
+      kind: community.kind,
+      places: community.places,
+      summary: community.summary,
+      links: community.links,
+      published: community.visibility === 'public',
+      founder: community.state === 'founder',
+      image: community.image?.src ?? null,
+      revision: versionOf(texts.get(community.id) ?? '', community.id, cards),
+    }));
   communities.sort(
     (a, b) => Number(b.founder) - Number(a.founder) || a.name.localeCompare(b.name, 'es'),
   );
@@ -301,23 +389,59 @@ export const GET: APIRoute = async ({ cookies, url }) => {
   return json({ places, communities });
 };
 
-export const POST: APIRoute = async ({ cookies, request }) => {
-  const asker = await houseAsker(cookies.get(SESSION_COOKIE)?.value);
-  if (asker instanceof Response) return asker;
-  const card = readCard(await request.json().catch(() => null));
+/** A card the till holds over the file takes the same fields, or it would go on showing the old ones. */
+async function writeTillCard(
+  asker: Asker,
+  card: Pick<Card, 'id' | 'name' | 'kind' | 'places' | 'summary' | 'links' | 'published'>,
+): Promise<boolean> {
+  const till = desk();
+  if (till === null || !(await tillCards()).some((filed) => filed.communityId === card.id)) {
+    return true;
+  }
+  const answered = await answerPutCommunityCard(
+    till,
+    asker,
+    [],
+    new Request('http://localhost/', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        id: card.id,
+        create: false,
+        name: card.name,
+        kind: card.kind,
+        places: card.places,
+        summary: card.summary,
+        links: card.links,
+        published: card.published,
+      }),
+    }),
+  );
+  return answered.ok;
+}
+
+export const POST = writing(async (asker, body) => {
+  const card = readCard(body);
   if (typeof card === 'string') return json({ ok: false, problem: card }, 400);
   const io = await disk();
-  const exists = (await io.readdir(io.dir)).includes(`${card.id}.md`);
+  const exists = io.has(card.id);
   if (card.create === exists)
     return json({ ok: false, problem: card.create ? 'taken' : 'unknown' }, 409);
+  const current = exists ? await io.read(card.id) : null;
+  if (
+    current !== null &&
+    card.revision !== null &&
+    card.revision !== versionOf(current.text, card.id, await tillCards())
+  ) {
+    return json({ ok: false, problem: 'changed' }, 409);
+  }
   // D-133: a card is written published only when its community has an owner.
-  const wasPublished = exists
-    ? parseCommunity(card.id, (await io.read(card.id)).doc.toJS()).visibility === 'public'
-    : false;
+  const wasPublished =
+    current !== null && parseCommunity(card.id, current.doc.toJS()).visibility === 'public';
   if (card.published && !wasPublished && !(await mayPublishNow(asker, card.id))) {
     return json({ ok: false, problem: 'owner' }, 409);
   }
-  if (!exists) {
+  if (current === null) {
     const fresh = {
       name: card.name,
       kind: { en: card.kind.en, es: card.kind.es },
@@ -332,17 +456,18 @@ export const POST: APIRoute = async ({ cookies, request }) => {
     } catch {
       return json({ ok: false, problem: 'the community card is not valid' }, 400);
     }
-    const body = io
-      .flowValue(new io.YAML.Document(fresh))
+    const document = new io.YAML.Document(fresh);
+    const text = io
+      .flowValue(document)
       .toString({ lineWidth: 76, minContentWidth: 0, flowCollectionPadding: false })
       .replace(/\{([^{}\n]*)\}/g, '{ $1 }');
-    await io.writeFile(io.join(io.dir, `${card.id}.md`), `---\n${body}---\n`);
+    io.write(card.id, `---\n${text}---\n`);
     return json({ ok: true, id: card.id, archive: await makeArchive(card.id, card.name) });
   }
 
   // Only what changed is rewritten, in place: the rest of the file keeps its
   // own layout and comments, so the next PR's diff shows the edit alone.
-  const { source, doc, rest } = await io.read(card.id);
+  const { source, doc, rest } = current;
   const before = (doc.toJS() ?? {}) as Record<string, unknown>;
   const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
   const edits: { path: readonly string[]; value: unknown }[] = [];
@@ -367,7 +492,10 @@ export const POST: APIRoute = async ({ cookies, request }) => {
     edits.push({ path: ['visibility'], value: undefined });
   if (!card.published && before['visibility'] !== 'house')
     edits.push({ path: ['visibility'], value: 'house' });
-  if (edits.length === 0) return json({ ok: true, id: card.id, unchanged: true });
+  if (edits.length === 0) {
+    if (!(await writeTillCard(asker, card))) return json({ ok: false, problem: 'till' }, 502);
+    return json({ ok: true, id: card.id, unchanged: true });
+  }
 
   const next = io.edit(source, doc, edits);
   try {
@@ -375,12 +503,10 @@ export const POST: APIRoute = async ({ cookies, request }) => {
   } catch {
     return json({ ok: false, problem: 'the community card is not valid' }, 400);
   }
-  await io.writeFile(
-    io.join(io.dir, `${card.id}.md`),
-    `---\n${next.endsWith('\n') ? next : `${next}\n`}---\n${rest}`,
-  );
+  io.write(card.id, `---\n${next.endsWith('\n') ? next : `${next}\n`}---\n${rest}`);
+  if (!(await writeTillCard(asker, card))) return json({ ok: false, problem: 'till' }, 502);
   return json({ ok: true, id: card.id });
-};
+});
 
 /** Reads `{ id }` of a known community, or the answer that refuses it. */
 async function known(
@@ -392,17 +518,17 @@ async function known(
   const id = typeof raw['id'] === 'string' && ID.test(raw['id']) ? raw['id'] : null;
   if (id === null) return json({ ok: false, problem: 'id' }, 400);
   const io = await disk();
-  if (!(await io.readdir(io.dir)).includes(`${id}.md`))
-    return json({ ok: false, problem: 'unknown' }, 404);
+  if (!io.has(id)) return json({ ok: false, problem: 'unknown' }, 404);
   return { id, raw, io };
 }
 
 /** Publishes the card (no `visibility:` line) or puts it back to prepared (`visibility: house`), touching only that line. */
 async function setVisibility(
   io: Awaited<ReturnType<typeof disk>>,
+  asker: Asker,
   id: string,
   published: boolean,
-): Promise<void> {
+): Promise<boolean> {
   const { source, doc, rest } = await io.read(id);
   const before = (doc.toJS() ?? {}) as Record<string, unknown>;
   const next = published
@@ -410,10 +536,20 @@ async function setVisibility(
     : before['visibility'] === 'house'
       ? source
       : io.edit(source, doc, [{ path: ['visibility'], value: 'house' }]);
-  await io.writeFile(
-    io.join(io.dir, `${id}.md`),
-    `---\n${next.endsWith('\n') ? next : `${next}\n`}---\n${rest}`,
-  );
+  io.write(id, `---\n${next.endsWith('\n') ? next : `${next}\n`}---\n${rest}`);
+  // A card in the till says what shows, over the file: it has to say the same.
+  const held = (await tillCards()).find((card) => card.communityId === id);
+  if (held === undefined) return true;
+  const { name, kind, places, summary, links } = held;
+  return writeTillCard(asker, {
+    id,
+    name,
+    kind,
+    places: places as Card['places'],
+    summary,
+    links: [...links],
+    published,
+  });
 }
 
 /** The refusal of a call to the till, as the editor reads it. */
@@ -428,10 +564,8 @@ const tillRefused = (outcome: { status: number; problems: readonly string[] }): 
  * and sets its visibility back to what it was; `{ id, action: 'expire' }` makes a closure run
  * out at once, on the fixture desk only.
  */
-export const PATCH: APIRoute = async ({ cookies, request }) => {
-  const asker = await houseAsker(cookies.get(SESSION_COOKIE)?.value);
-  if (asker instanceof Response) return asker;
-  const found = await known(await request.json().catch(() => null));
+export const PATCH = writing(async (asker, body) => {
+  const found = await known(body);
   if (found instanceof Response) return found;
   const { id, raw, io } = found;
   if (raw['action'] === 'expire') {
@@ -454,7 +588,7 @@ export const PATCH: APIRoute = async ({ cookies, request }) => {
     if (!restored.ok) return tillRefused(restored);
     const all = await readClosedFile(io.dir);
     const published = all[id]?.published ?? false;
-    await setVisibility(io, id, published);
+    await setVisibility(io, asker, id, published);
     delete all[id];
     await writeClosedFile(io.dir, all);
     return json({ ok: true, id, published });
@@ -468,9 +602,11 @@ export const PATCH: APIRoute = async ({ cookies, request }) => {
   if (raw['published'] && !(await mayPublishNow(asker, id))) {
     return json({ ok: false, problem: 'owner' }, 409);
   }
-  await setVisibility(io, id, raw['published']);
+  if (!(await setVisibility(io, asker, id, raw['published']))) {
+    return json({ ok: false, problem: 'till' }, 502);
+  }
   return json({ ok: true, id, published: raw['published'] });
-};
+});
 
 /**
  * The «zona delicada», closing: DELETE `{ id, confirm }`, with `confirm` the community's id
@@ -484,10 +620,8 @@ export const PATCH: APIRoute = async ({ cookies, request }) => {
  * refuses an encounter whose community is not on file). Its archive repository in the forge
  * is not touched, and the till keeps the purged closure, so no list shows the account.
  */
-export const DELETE: APIRoute = async ({ cookies, request }) => {
-  const asker = await houseAsker(cookies.get(SESSION_COOKIE)?.value);
-  if (asker instanceof Response) return asker;
-  const found = await known(await request.json().catch(() => null));
+export const DELETE = writing(async (asker, body) => {
+  const found = await known(body);
   if (found instanceof Response) return found;
   const { id, raw, io } = found;
   if (raw['confirm'] !== id) return json({ ok: false, problem: 'confirm' }, 400);
@@ -517,6 +651,6 @@ export const DELETE: APIRoute = async ({ cookies, request }) => {
     accountId: closed.value.accountId,
   };
   await writeClosedFile(io.dir, all);
-  await setVisibility(io, id, false);
+  await setVisibility(io, asker, id, false);
   return json({ ok: true, id, closure: closureCard(closed.value) });
-};
+});

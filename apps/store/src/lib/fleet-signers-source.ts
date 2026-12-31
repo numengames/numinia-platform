@@ -22,6 +22,8 @@
  */
 
 import { CensusRecordSchema, censusPath, type GitStateStore } from '@numinia/state';
+import { isStoredPersonId } from '@numinia/domain';
+import { keysOf, rankedWallets, rankNamesOf } from './auth/persons';
 import { rankFromRecord } from './census-rules';
 import { logEvent } from './telemetry';
 
@@ -97,7 +99,7 @@ export interface SignersSources {
   readonly census: Pick<GitStateStore, 'list' | 'read'> | null;
 }
 
-const CENSUS_FILE = /^(0x[0-9a-f]{40})\.json$/;
+const CENSUS_FILE = /^(.+)\.json$/;
 const WALLET = /^0x[0-9a-f]{40}$/;
 const SIGNATURE = /^0x[0-9a-f]{130}$/;
 /** The most census files read for one list (the contents API lists a thousand at most). */
@@ -108,7 +110,9 @@ export const CENSUS_READ_MS = 8_000;
 /**
  * The wallets (lower case) the census holds with rank `archon`, plus the
  * Oracles an owner appointed from the census desk (STD-003 RNK-009), who sign
- * for the fleet like any Oracle; throws if any read fails.
+ * for the fleet like any Oracle; throws if any read fails. A file under a
+ * wallet lists that wallet, while it is its holder's and says their rank; a
+ * file under a `per_` number lists the wallets that person holds now.
  */
 export async function archonsOf(
   census: SignersSources['census'],
@@ -122,16 +126,29 @@ export async function archonsOf(
   });
   const read = async (): Promise<string[]> => {
     const names = (await census.list('census')).slice(0, CENSUS_READ_MAX);
-    const wallets = names.flatMap((name) => CENSUS_FILE.exec(name)?.[1] ?? []);
+    const files = names
+      .flatMap((name) => CENSUS_FILE.exec(name)?.[1] ?? [])
+      .filter(isStoredPersonId);
     const found = await Promise.all(
-      wallets.map(async (wallet) => {
+      files.map(async (wallet) => {
         const record = await census.read(censusPath(wallet), CensusRecordSchema);
         if (record === null) return [];
         const rank = rankFromRecord(record.record, owners);
         return rank === 'archon' || rank === 'oracle' ? [wallet] : [];
       }),
     );
-    return found.flat();
+    const held = found.flat();
+    const keyed = await keysOf(held);
+    const kept = new Set(files);
+    const rankNames = await rankNamesOf(
+      [...keyed.values()].flatMap(({ person }) => person ?? []),
+      { owners, has: async (name) => kept.has(name) },
+    );
+    return [...keyed.values()].flatMap((keys) => {
+      const { name, person } = keys;
+      if (person === null || rankNames.get(person) !== name) return [];
+      return name.startsWith('per_') ? rankedWallets(keys) : [name];
+    });
   };
   return Promise.race([read(), late]).finally(() => clearTimeout(timer));
 }

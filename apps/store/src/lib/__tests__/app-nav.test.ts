@@ -71,7 +71,7 @@ describe('the places', () => {
       ['agenda', '/agenda/', false],
       ['worlds', '/mis-mundos/', false],
       ['balance', '/saldo/', true],
-      ['loot', '/lap/loot/', false],
+      ['loot', '/lap/character/?filter=won', false],
     ]);
   });
 

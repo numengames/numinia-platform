@@ -1,5 +1,9 @@
 ---
-import SaldoPage from '../../../../components/saldo/SaldoPage.astro';
----
+// The invoices are the top-ups of the one balance screen.
+import { localeHref } from '../../../../lib/app-nav';
+import { goTo } from '../../../../lib/retired-doors';
 
-<SaldoPage locale="es" face="facturas" />
+export const prerender = false;
+
+return goTo(localeHref('es', '/saldo/?filter=topup'));
+---

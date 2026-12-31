@@ -93,7 +93,7 @@ const BUDGETS: readonly Budget[] = [
   // JS 40→42 on 2026-12-29 (one tooltip for the menu, the strip and the list bar): measured 41KB.
   // Raised on 2026-12-29 (the common pieces, see «/» above): measured 44KB of script and 336KB in all.
   // +1KB of script on 2026-12-30 (communities inside, see «/» above): measured 45KB.
-  // +2KB: the community menu (measured 338KB).
+  // +2KB: the community menu, the balance and the administration (measured 338KB).
   { path: '/lap/', totalKB: 339, jsKB: 45, imgKB: 10 },
   // The book plane pays for its paper: four self-hosted Alegreya faces +
   // Geist + the grain put the cover at ~706KB (measured 2026-08-18), all
@@ -143,7 +143,12 @@ const BUDGETS: readonly Budget[] = [
   // Raised 535→542 on 2026-12-09 (sorting the strip, see /lap/portals/): measured 539.3KB.
   // Raised 542→550 on 2026-12-09 (the search dialog, see /lap/portals/): measured 550KB.
   // Raised on 2026-12-29 (the common pieces, see «/» above): measured 581KB in all.
-  { path: '/lap/character/', totalKB: 582, jsKB: 300, imgKB: 10 },
+  // JS 300→367 on 2026-12-30 (the character as cards): the page now carries the shared head,
+  // list bar and cards, as the Codex front page does; measured 367KB of script
+  // and 883KB in all, of which the Alegreya face is 158KB and the page's HTML 128KB.
+  // JS 367→372 and total 883→888 on 2026-12-30 (with communities, see «/» above): the shared list
+  // also draws the communities' cards (~4KB); measured 372KB and 888KB.
+  { path: '/lap/character/', totalKB: 888, jsKB: 372, imgKB: 10 },
   // The login page carries the wallet vendor — the one sanctioned heavy page,
   // still under the 1MB line. It grows past it only with a written reason.
   // Written reason (2026-10-14): the app shell above, measured 1028KB; the

@@ -9,7 +9,8 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSessionToken } from '@numinia/auth';
+import { registeredToken } from './registered-token';
+import { memoryRegistry } from '../auth/registry';
 import type { Rank } from '@numinia/domain';
 import { resetFixtureAccountsForTests } from '../accounts-source';
 import { SESSION_COOKIE } from '../auth/server';
@@ -22,11 +23,16 @@ const HOUSE = `0x${'99'.repeat(20)}`;
 const ADMIN = `0x${'ab'.repeat(20)}`;
 const NOW = Math.floor(Date.now() / 1000);
 
-primeRuntimeEnv({ AUTH_SESSION_SECRET: SECRET, THIRDWEB_SECRET_KEY: 'x'.repeat(40) });
+primeRuntimeEnv({
+  ADMIN_WALLET_ADDRESSES: HOUSE,
+  AUTH_SESSION_SECRET: SECRET,
+  THIRDWEB_SECRET_KEY: 'x'.repeat(40),
+  TILL_ACCOUNTS: memoryRegistry(),
+});
 
 const tokenOf = (wallet: string, rank: Rank): Promise<string> =>
-  createSessionToken(
-    { sub: wallet, rank, iat: NOW - 60, exp: NOW + 3_600, terms: 'terms@1.0.0+privacy@1.0.0' },
+  registeredToken(
+    { sub: wallet, rank, iat: NOW - 60, exp: NOW + 3_540, terms: 'terms@1.0.0+privacy@1.0.0' },
     SECRET,
   );
 

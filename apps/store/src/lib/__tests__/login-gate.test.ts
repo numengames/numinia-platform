@@ -21,7 +21,7 @@ async function postLogin(body: unknown): Promise<Response> {
   const url = new URL('https://numinia.com/api/auth/login');
   const request = new Request(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', origin: url.origin },
     body: JSON.stringify(body),
   });
   // Astro hands the route a context; only these three are read here.

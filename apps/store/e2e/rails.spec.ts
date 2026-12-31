@@ -218,7 +218,10 @@ test.describe('desktop', () => {
 
   test('the appearance is a segmented control in Settings that remembers', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
-    await page.goto('/es/lap/settings/');
+    await page.route('**/api/auth/session', (route) =>
+      route.fulfill({ json: { address: `0x${'ab'.repeat(20)}`, rank: 'nomad' } }),
+    );
+    await page.goto('/es/lap/settings/#aspecto');
     await page.locator('[data-metric="settings-mode-day"]').click();
     await expect(page.locator('html')).toHaveAttribute('data-modo', 'diurno');
     await expect(page.locator('[data-metric="settings-mode-day"]')).toHaveAttribute(

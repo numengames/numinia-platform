@@ -315,20 +315,25 @@ Then('the updates page exists under every locale prefix', async function () {
   }
 });
 
+// The page shows one card per change, the latest first and a page at a time: asked
+// for the whole list, each version answers with the address of its first change.
+const wholeTimeline = () => readAddress('/updates/?n=100000');
+const listed = (html, version) => html.includes(`href="/updates/?cambio=${version}-0"`);
+
 Then(
   'the updates page lists every version from {string} to {string}',
   async function (first, last) {
-    const html = await readFile(path.join(this.distDir, 'updates', 'index.html'), 'utf8');
+    const html = await wholeTimeline();
     for (let minor = Number(first); minor <= Number(last); minor += 1) {
-      assert.ok(html.includes(`data-version="v0.${minor}.0"`), `missing v0.${minor}.0`);
+      assert.ok(listed(html, `v0.${minor}.0`), `missing v0.${minor}.0`);
     }
   },
 );
 
 Then('the updates page lists version {string} and {string}', async function (a, b) {
-  const html = await readFile(path.join(this.distDir, 'updates', 'index.html'), 'utf8');
+  const html = await wholeTimeline();
   for (const version of [a, b]) {
-    assert.ok(html.includes(`data-version="${version}"`), `missing ${version}`);
+    assert.ok(listed(html, version), `missing ${version}`);
   }
 });
 
@@ -505,7 +510,8 @@ Then('the Codex links the four legal texts and the cookie choice', async functio
 
 Then('the updates page shows the incoming roadmap', async function () {
   const html = await readFile(path.join(this.distDir, 'updates', 'index.html'), 'utf8');
-  assert.ok(html.includes('data-roadmap'), 'roadmap section missing');
+  // What is coming is part of the one list, each with its own address.
+  assert.match(html, /<a\b[^>]*href="\/updates\/\?cambio=soon-\d+"/, 'roadmap entries missing');
   assert.ok(html.includes('Radicle.xyz'), 'roadmap items missing');
 });
 

@@ -7,10 +7,10 @@
  * acceptance.steps.mjs stays untouched.
  */
 import { strict as assert } from 'node:assert';
-import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Then } from '@cucumber/cucumber';
+import { readFile, redirectOf } from './served-pages.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -406,19 +406,23 @@ Then(
 );
 
 Then(
-  "Saldo's tabs are balance, usage and invoices, and none leads to members in every locale",
+  "every locale's Saldo is one screen with no tabs, and its old addresses send to it",
   async function () {
     for (const locale of LOCALES) {
       const prefix = base(locale.prefix);
       const html = await read(this.distDir, locale.prefix, 'saldo', 'index.html');
-      const tabs = /<nav class="saldo-pestanas"[\s\S]*?<\/nav>/.exec(html);
-      assert.ok(tabs, `${prefix}/saldo/: no tabs`);
-      const links = [...tabs[0].matchAll(/<a\b[^>]*>/g)].map((match) => attr(match[0], 'href'));
-      assert.deepEqual(
-        links,
-        [`${prefix}/saldo/`, `${prefix}/saldo/consumo/`, `${prefix}/saldo/facturas/`],
-        `${prefix}/saldo/: the tabs lead elsewhere`,
+      assert.ok(!html.includes('saldo-pestanas'), `${prefix}/saldo/: the retired tabs are back`);
+      assert.ok(
+        !html.includes(`href="${prefix}/saldo/miembros/"`),
+        `${prefix}/saldo/: links members`,
       );
+      for (const [old, to] of [
+        ['consumo', '/saldo/'],
+        ['facturas', '/saldo/?filter=topup'],
+      ]) {
+        const file = path.join(this.distDir, locale.prefix, 'saldo', old, 'index.html');
+        assert.equal(await redirectOf(file), `${prefix}${to}`, `${prefix}/saldo/${old}/`);
+      }
     }
   },
 );

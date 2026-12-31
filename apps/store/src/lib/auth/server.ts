@@ -12,7 +12,7 @@
 import { createThirdwebClient, defineChain } from 'thirdweb';
 import { createAuth, verifyEOASignature, verifySignature } from 'thirdweb/auth';
 import { z } from 'zod';
-import type { Rank } from '@numinia/domain';
+import { rankLevel, type Rank } from '@numinia/domain';
 import {
   createSessionToken,
   issueSignedNonce,
@@ -25,6 +25,8 @@ import {
 import type { FreshDeps, SignatureCheck } from '../fresh-signature';
 import { rankFromRecord } from '../census-rules';
 import { runtimeEnv } from '../runtime-env';
+import { rankBook, rankNameOf, signersOf } from './persons';
+import { browserFixture, NONCE_TTL_MS, registry, SESSION_TTL_SECONDS } from './registry';
 
 const envSchema = z.object({
   THIRDWEB_SECRET_KEY: z.string().min(32, 'THIRDWEB_SECRET_KEY looks truncated'),
@@ -110,9 +112,6 @@ export function resolveAuthDomain(host: string, dev: boolean = import.meta.env.D
   throw new AuthDomainError(host);
 }
 
-const SESSION_TTL_SECONDS = 60 * 60;
-const NONCE_TTL_MS = 5 * 60 * 1000;
-
 export const SESSION_COOKIE = 'numinia_session';
 
 /**
@@ -122,11 +121,9 @@ export const SESSION_COOKIE = 'numinia_session';
  * carries its expiry under an HMAC of the session secret, so any instance
  * can check it (@numinia/auth `issueSignedNonce`).
  *
- * Known gap, written down on purpose: with no shared store a signed login
- * message could be replayed inside its 5-minute window by someone who
- * already holds that exact signed message. Binding the nonce to the browser
- * (a cookie, listed in the cookie policy first) or a single-use store is
- * the identity ADR's call (MIS-157), not this change's.
+ * That check says the nonce is ours and still fresh. The login route then
+ * spends it, once, in the shared registry (./registry.ts `spendLoginNonce`),
+ * so a captured login message cannot be presented again.
  */
 
 const authInstances = new Map<string, ReturnType<typeof createAuth>>();
@@ -174,47 +171,123 @@ export function oracleWallets(): string[] {
  * public census remembers what the city granted. Fail closed in privilege
  * terms — a census outage or absent record grants nothing above Nomad, and
  * a census Oracle counts only while an owner of the env allowlist stands
- * behind it (STD-003 RNK-009).
+ * behind it (STD-003 RNK-009). A `per_` person holds the rank of a wallet that
+ * is theirs now (./persons.ts); if the till cannot say which, none.
  */
-export async function resolveRank(address: string): Promise<Rank> {
-  if (rankForAddress(address) === 'oracle') return 'oracle';
+export async function resolveRank(person: string): Promise<Rank> {
+  if (rankForAddress(person) === 'oracle') return 'oracle';
   const { getStateStore } = await import('../state/server');
   const store = getStateStore();
-  if (!store) return 'nomad';
+  const owners = new Set(oracleWallets());
   try {
+    const name = await rankNameOf(person.toLowerCase(), rankBook(owners, store));
+    if (owners.has(name)) return 'oracle';
+    if (!store) return 'nomad';
     const { censusPath, CensusRecordSchema } = await import('@numinia/state');
-    const found = await store.read(censusPath(address.toLowerCase()), CensusRecordSchema);
-    if (!found) return 'nomad';
+    const found = await store.read(censusPath(name), CensusRecordSchema);
+    if (!found || found.record.wallet !== name) return 'nomad';
     // An Oracle of the census counts only while its appointing owner is one (RNK-009).
-    return rankFromRecord(found.record, new Set(oracleWallets()));
+    return rankFromRecord(found.record, owners);
   } catch {
     return 'nomad';
   }
 }
 
 /**
- * Issues our own vendor-independent session after thirdweb verified the
- * address. `terms` is the legal corpus the citizen accepted at the door
+ * Issues our own vendor-independent session for a person, by their number:
+ * the till's `per_…`, or the address of whoever was here before. It is
+ * registered in the till first; null when the till refuses (a blocked
+ * account). `terms` is the legal corpus the citizen accepted at the door
  * (MIS-086): it travels inside the signed payload, so an acceptance can be
  * proven later without a database.
  */
-export async function issueSession(address: string, terms: string): Promise<string> {
-  const iat = Math.floor(Date.now() / 1000);
+export async function issueSession(
+  person: string,
+  terms: string,
+  device = 'Browser',
+  iat = Math.floor(Date.now() / 1000),
+): Promise<string | null> {
+  const { sessionSecret } = requireConfig();
+  const exp = iat + SESSION_TTL_SECONDS;
+  const sid = await registry().openDeviceSession(person.toLowerCase(), device, iat, exp);
+  if (sid === null) return null;
+  if (typeof sid !== 'string' || !/^[0-9a-f]{40}$/.test(sid)) throw new Error('Invalid session id');
   const payload: SessionPayload = {
-    sub: address,
-    rank: await resolveRank(address),
+    sub: person,
+    sid,
+    rank: await resolveRank(person),
     iat,
-    exp: iat + SESSION_TTL_SECONDS,
+    exp,
     terms,
   };
-  return createSessionToken(payload, requireConfig().sessionSecret);
+  return createSessionToken(payload, sessionSecret);
+}
+
+/** Local checks only. No caller may use these claims to authorize access. */
+async function verifyCookie(token: string): Promise<VerifyResult> {
+  const config = requireConfig();
+  const now = Math.floor(Date.now() / 1000);
+  const result = await verifySessionTokenWithRotation(
+    token,
+    config.sessionSecret,
+    config.previousSecret,
+    () => now,
+  );
+  if (!result.valid) return result;
+  const { iat, exp } = result.payload;
+  if (iat > now || exp - iat > SESSION_TTL_SECONDS) return { valid: false, reason: 'payload' };
+  return result;
+}
+
+/** Unlike access checks, logout must distinguish confirmed absence from an outage. */
+export async function closeSession(token: string): Promise<'closed' | 'invalid' | 'unavailable'> {
+  const result = await verifyCookie(token);
+  // A cookie signed with a foreign or retired secret opens nothing here: there is no session
+  // to revoke, and keeping it would only leave it in the browser.
+  if (!result.valid) {
+    return result.reason === 'expired' || result.reason === 'signature' ? 'closed' : 'invalid';
+  }
+  const { sub, sid } = result.payload;
+  if (!sid) return 'closed';
+  const wallet = sub.toLowerCase();
+  const desk = registry();
+  const live = await desk.validDeviceSession(wallet, sid);
+  if (live === false) return 'closed';
+  if (live !== true) return 'unavailable';
+  const revoked = await desk.revokeDeviceSession(wallet, sid, 'current');
+  if (revoked === true) return 'closed';
+  // Another request may have closed it between the read and the delete.
+  return (await desk.validDeviceSession(wallet, sid)) === false ? 'closed' : 'unavailable';
 }
 
 export async function verifySession(token: string): Promise<VerifyResult> {
-  const config = requireConfig();
-  return verifySessionTokenWithRotation(token, config.sessionSecret, config.previousSecret, () =>
-    Math.floor(Date.now() / 1000),
-  );
+  const result = await checkSession(token);
+  return result === 'unavailable' ? { valid: false, reason: 'expired' } : result;
+}
+
+/** `verifySession` that tells an outage of the registry from a session that is over. */
+export async function checkSession(token: string): Promise<VerifyResult | 'unavailable'> {
+  const result = await verifyCookie(token);
+  if (!result.valid) return result;
+  const { sub, sid, exp, rank } = result.payload;
+  try {
+    if (!sid) return browserFixture() ? result : { valid: false, reason: 'expired' };
+    // The signed rank is a ceiling. Recheck grants on every request, then
+    // check revocation and expiry after the potentially slow census read.
+    const current = rank === 'nomad' ? rank : await resolveRank(sub);
+    const live = await registry().validDeviceSession(sub.toLowerCase(), sid);
+    if (live !== true && live !== false) return 'unavailable';
+    if (live && Math.floor(Date.now() / 1000) < exp) {
+      if (rankLevel(current) < rankLevel(rank)) {
+        return { valid: true, payload: { ...result.payload, rank: current } };
+      }
+      return result;
+    }
+  } catch {
+    // Missing or unavailable registry: a signed cookie alone is never enough.
+    return 'unavailable';
+  }
+  return { valid: false, reason: 'expired' };
 }
 
 /**
@@ -236,9 +309,14 @@ export async function verifyWalletSignature(check: SignatureCheck): Promise<bool
   });
 }
 
-/** What the fresh signature needs from the Worker: the session secret, the check and the clock; null when auth is not configured. */
+/** What the fresh signature needs from the Worker: the session secret, the check, whose wallets sign and the clock; null when auth is not configured. */
 export function freshSignatureDeps(): FreshDeps | null {
   const config = loadConfig();
   if (!config) return null;
-  return { secret: config.sessionSecret, verify: verifyWalletSignature, now: () => Date.now() };
+  return {
+    secret: config.sessionSecret,
+    verify: verifyWalletSignature,
+    signers: signersOf,
+    now: () => Date.now(),
+  };
 }

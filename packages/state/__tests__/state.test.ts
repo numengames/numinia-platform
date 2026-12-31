@@ -429,3 +429,21 @@ describe('list — the files of a directory, one call', () => {
     ).rejects.toThrowError(/not a directory/);
   });
 });
+
+describe('records — a person number', () => {
+  const person = `per_${'0f'.repeat(16)}`;
+
+  it('is a census and a moderation record, with a file of its own name', () => {
+    const record = { ...CENSUS, wallet: person, actor: person, appointedBy: CENSUS.wallet };
+    expect(CensusRecordSchema.parse(record)).toEqual(record);
+    const act = { wallet: person, action: 'ban', reason: 'x', at: CENSUS.since, actor: person };
+    expect(ModerationRecordSchema.parse(act)).toEqual(act);
+    expect(censusPath(person)).toBe(`census/${person}.json`);
+  });
+
+  it('is refused in any other spelling', () => {
+    for (const bad of [`per_${'0F'.repeat(16)}`, `per_${'0'.repeat(31)}`, 'per_../../x']) {
+      expect(() => CensusRecordSchema.parse({ ...CENSUS, wallet: bad }), bad).toThrow();
+    }
+  });
+});

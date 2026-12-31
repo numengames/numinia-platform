@@ -13,6 +13,7 @@
  * Its versions last as long as the server process.
  */
 
+import { isStoredPersonId } from '@numinia/domain';
 import {
   BASIS_PROBLEM,
   BY_PROBLEM,
@@ -38,7 +39,6 @@ export interface FixtureSeed {
 }
 
 const SIZE_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
-const WALLET = /^0x[0-9a-f]{40}$/;
 const BASIS_MAX_BYTES = 16_384;
 
 const WHOLE_RULES = [
@@ -185,7 +185,7 @@ export function createFixtureDesk(
       const at = now();
       const check = checkDraft(versions, draft, utcDay(at), sizesInUse);
       const problems = [...check.problems];
-      if (!WALLET.test(by)) problems.push(BY_PROBLEM);
+      if (!isStoredPersonId(by)) problems.push(BY_PROBLEM);
       if (problems.length > 0) return { ok: false, problems };
       const version: DeskVersion = {
         id: check.nextId,

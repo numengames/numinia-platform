@@ -1,0 +1,89 @@
+---
+/**
+ * «Which role?»: a face of a record page with one card per choice, what changes said before saving,
+ * and the save itself (eleccion-cliente.ts). It draws only what the server found this person may do;
+ * the server decides again on every write. Slot: more ways beside «Save».
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { SHEET_UI } from '../../i18n/persona-agente';
+import Carta from '../piezas/Carta.astro';
+import Confirmar from '../piezas/Confirmar.astro';
+import type { PieceIcon } from '../piezas/tipos';
+import Cara from './Cara.astro';
+import { actWords, type ActTarget } from './eleccion-palabras';
+
+export interface Choice {
+  /** Empty: none of the others. */
+  readonly id: string;
+  readonly name: string;
+  readonly text: string;
+  readonly icon: PieceIcon;
+  /** How many people hold it. */
+  readonly count?: number | undefined;
+  readonly held: boolean;
+  /** Held or not, this person may not change it. */
+  readonly fixed?: boolean | undefined;
+  /** Why it may not be given, under its button. */
+  readonly why?: string | undefined;
+}
+interface Props {
+  id: string;
+  locale: SupportedLocale;
+  title: string;
+  metric: string;
+  choices: readonly Choice[];
+  target: ActTarget;
+  /** Several at once (roles) or one (a rank). */
+  several?: boolean;
+  /** Said instead of saving: the choice cannot be written now. */
+  closed?: string | undefined;
+}
+const { id, locale, title, metric, choices, target, several = false, closed } = Astro.props;
+const t = SHEET_UI[locale];
+---
+
+<Cara id={id} title={title} back={t.cancel}>
+  <div
+    data-eleccion={several ? 'several' : 'one'} data-target={JSON.stringify(target)}
+    data-words={JSON.stringify(actWords(locale))} data-locale={locale}
+  >
+    <ul class="eleccion-cartas">
+      {choices.map((choice) => (
+        <li data-choice={choice.id} data-name={choice.name} data-held={choice.held ? '' : undefined}>
+          <Carta
+            locale={locale} metric={metric}
+            item={{
+              id: `${id}-${choice.id || 'none'}`, name: choice.name, kind: t.role, icon: choice.icon, text: choice.text,
+              top: choice.count === undefined ? [] : [{ icono: 'user', etiqueta: t.people, valor: String(choice.count) }],
+            }}
+          />
+          <button type="button" class="btn btn-fantasma" aria-pressed={choice.held ? 'true' : 'false'} disabled={choice.fixed || closed !== undefined}
+            aria-label={`${choice.name}: ${choice.held ? t.holds : t.give}`} data-choice-press data-metric={`${metric}-choose`}>{choice.held ? t.holds : t.give}</button>
+          {choice.why && <p class="eleccion-nota">{choice.why}</p>}
+        </li>
+      ))}
+    </ul>
+    {closed && <p class="eleccion-nota">{closed}</p>}
+    <p class="eleccion-nota" role="alert" data-choice-problem hidden></p>
+    <Confirmar id={`${id}-guardar`} locale={locale} title={t.saveAsk} text="" confirm={t.saveYes} back={t.leaveIt} metric={`${metric}-save`} />
+    <div class="eleccion-pie">
+      <button type="button" class="btn btn-primario" disabled data-choice-save data-confirm-open={`${id}-guardar`} data-metric={`${metric}-save`}>{t.save}</button>
+      <slot />
+    </div>
+  </div>
+</Cara>
+
+<style>
+  .eleccion-cartas { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s5); margin: 0 0 var(--s5); padding: 0; list-style: none; }
+  .eleccion-cartas li { display: grid; justify-items: center; align-content: start; gap: var(--s3); width: 63mm; max-width: 100%; }
+  .eleccion-cartas li > button { min-height: 44px; }
+  .eleccion-cartas li > button[aria-pressed='true'] { border-color: var(--enlace); color: var(--enlace); font-weight: 600; }
+  .eleccion-nota { max-width: 48rem; margin: 0 auto var(--s4); text-align: center; color: var(--texto-2); }
+  .eleccion-nota[role='alert'] { color: var(--texto); }
+  .eleccion-pie { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s4); }
+  .eleccion-pie :global(.btn) { min-height: 44px; }
+</style>
+
+<script>
+  import './eleccion-cliente';
+</script>

@@ -1,0 +1,240 @@
+---
+/**
+ * A person's page: the shared record with what is theirs in cards. Its faces (Cara.astro): editing
+ * your own, giving a role and giving a rank; each is drawn only for whoever may do it, and the server
+ * decides again on every write. What persona-datos.ts did not read for this reader is not here.
+ */
+import { ORGANIZATION_PERMISSION_LABELS, RANK_DEFINITIONS, type SupportedLocale } from '@numinia/domain';
+import { PEOPLE_UI } from '../../i18n/panel-people';
+import { SHEET_UI } from '../../i18n/persona-agente';
+import { rankWhy } from '../../i18n/rank-why';
+import { refusedAll } from '../../lib/census-rules';
+import { YOU_UI } from '../../i18n/you';
+import { formatEuros } from '../../lib/accounts';
+import { localeHref } from '../../lib/app-nav';
+import { pick, whenShort } from '../../lib/communities';
+import Icon from '../chrome/Icon.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import ProfileNameSection from '../lap/ProfileNameSection.astro';
+import Confirmar from '../piezas/Confirmar.astro';
+import Ficha from '../piezas/Ficha.astro';
+import Filas from '../piezas/Filas.astro';
+import Proximamente from '../piezas/Proximamente.astro';
+import type { ListItem } from '../piezas/tipos';
+import Cara from './Cara.astro';
+import Eleccion, { type Choice } from './Eleccion.astro';
+import { actWords, type ActTarget, type RecordAct } from './eleccion-palabras';
+import Marco from './Marco.astro';
+import type { PersonSheet } from './persona-datos';
+
+interface Props {
+  locale: SupportedLocale;
+  sheet: PersonSheet;
+}
+const { locale, sheet } = Astro.props;
+const { community, own, manage, rankDesk } = sheet;
+const t = SHEET_UI[locale];
+const you = YOU_UI[locale].overview;
+const columns = [
+  { key: 'name', label: t.what, alphabetical: true },
+  { key: 'kind', label: t.kind },
+  { key: 'fact', label: t.fact },
+];
+const card = (item: Pick<ListItem, 'id' | 'name' | 'kind' | 'icon'> & Partial<ListItem>, fact: string, filter: string): ListItem => ({
+  ...item,
+  mark: fact,
+  cells: { kind: item.kind, fact },
+  filters: [filter],
+});
+// The rest of your page is yours alone: nobody else is told about it.
+const seal = { icon: 'lock-key' as const, label: t.onlyYou };
+const partOf = { runs: own ? t.youRun : t.runs, member: t.member, follows: t.youFollow };
+const now = Date.now();
+const items: ListItem[] = [
+  ...sheet.communities.map(({ community: it, part, roles }) =>
+    card(
+      {
+        id: `community-${it.id}`,
+        name: it.name,
+        kind: t.community,
+        icon: 'users-three',
+        href: localeHref(locale, `/communities/${it.id}/`),
+        text: pick(it.summary, locale),
+        image: it.logo ? { src: it.logo, fit: 'contain', ground: it.logoGround } : it.image && { src: it.image.src },
+        ...(part === 'follows' ? { seal } : {}),
+        ...(roles ? { bottom: [{ icono: 'user' as const, etiqueta: t.role, lectura: roles }] } : {}),
+      },
+      roles || partOf[part],
+      'community',
+    ),
+  ),
+  ...(own?.unlisted ?? []).map((it) =>
+    card({ id: `org-${it.id}`, name: it.name, kind: t.community, icon: 'users-three', seal }, it.runs ? t.youRun : t.member, 'community'),
+  ),
+  ...(own?.worlds ?? []).map(({ card: it, own: mine }) =>
+    card(
+      {
+        id: `world-${it.id}`,
+        name: it.name,
+        kind: t.world,
+        icon: 'planet',
+        href: it.page === false ? undefined : localeHref(locale, `/mundos/${it.id}/`),
+        image: it.cover ? { src: it.cover } : undefined,
+        seal,
+      },
+      mine ? t.yours : t.ofCommunity,
+      'world',
+    ),
+  ),
+  ...(own?.gatherings ?? []).map((it) =>
+    card(
+      {
+        id: `gathering-${it.id}`,
+        name: pick(it.title, locale),
+        kind: t.gathering,
+        icon: 'calendar-blank',
+        href: localeHref(locale, `/rituals/${it.id}/`),
+        text: whenShort(it, locale),
+        image: it.image && { src: it.image.src },
+        seal,
+      },
+      Date.parse(it.end) + (it.allDay ? 86_400_000 : 0) < now ? t.went : t.going,
+      'gathering',
+    ),
+  ),
+];
+const kinds = (['community', 'world', 'gathering'] as const).filter((kind) => items.some((item) => item.filters?.includes(kind)));
+const first = items.find((item) => item.href && item.id !== `community-${community?.id}`) ?? items.find((item) => item.href);
+const orb = first?.href
+  ? { item: { id: first.id, name: first.name, href: first.href, seed: first.id, image: first.image && { src: first.image.src, alt: '' } }, label: t.discover, open: t.open }
+  : undefined;
+
+const target: ActTarget | null = manage && { kind: 'member', org: manage.org, wallet: manage.wallet, you: manage.you };
+const roles: Choice[] = (manage?.view.roles ?? []).flatMap((role) => {
+  const held = manage?.member.roleIds.includes(role.id) === true;
+  const free = manage?.member.assignable.includes(role.id) === true;
+  if (!held && !free) return [];
+  const admin = role.permissions.includes('administrator');
+  const does = role.permissions.map((act) => PEOPLE_UI[locale].roles.labels[act] ?? ORGANIZATION_PERMISSION_LABELS[act][locale]);
+  return [{
+    id: role.id, name: role.name, icon: admin ? 'shield-check' : 'users', count: role.members, held, fixed: !free,
+    text: admin ? t.adminText : does.join(', ') || t.noRoleText,
+  }];
+});
+if (manage && roles.length > 0) {
+  roles.push({ id: '', name: t.noRole, text: t.noRoleText, icon: 'user', held: manage.member.roleIds.length === 0, fixed: manage.member.assignable.length === 0 });
+}
+const everyRank = rankWhy(rankDesk ? refusedAll(rankDesk.refused) : undefined, locale);
+const ranks: Choice[] = RANK_DEFINITIONS.filter(({ id }) => id !== 'oracle' || rankDesk?.owner || rankDesk?.rank === 'oracle').map((rank) => ({
+  id: rank.id, name: rank.name[locale], text: rank.description[locale], icon: rank.id === 'oracle' ? 'shield-check' : 'user',
+  held: rankDesk?.rank === rank.id, fixed: rankDesk?.refused[rank.id] !== undefined,
+  why: rankDesk?.connected && !everyRank ? rankWhy(rankDesk.refused[rank.id], locale) : undefined,
+}));
+const removal: RecordAct | null = target && community && {
+  target, locale, words: actWords(locale), next: localeHref(locale, `/communities/${community.id}/miembros/`),
+};
+const myRank = RANK_DEFINITIONS.findIndex(({ id }) => id === own?.rank);
+const level = (at: number) => you.level.replace('{n}', String(at)).replace('{max}', String(RANK_DEFINITIONS.length - 1));
+---
+
+<Marco>
+  <Ficha
+    locale={locale} name={sheet.name} phrase={own ? [t.seen, ...(items.some((item) => item.seal) ? [t.sealed] : [])].join('\n') : `${t.role} · ${sheet.role || partOf[sheet.communities.find((it) => it.community.id === community?.id)?.part ?? 'member']}`}
+    metric="person" icon="user" image={sheet.face ? { src: sheet.face } : undefined} share={community !== null} orb={orb}
+  >
+    <Fragment slot="icons">
+      {own && <a href="#editar" aria-label={t.editOwn} data-ayuda={t.editOwn} data-metric="person-edit"><Icon name="pencil-simple" size={20} /></a>}
+      {/* Nothing to give or take, but they may be taken out: the question alone. */}
+      {manage?.mayRemove && roles.length === 0 && <button type="button" data-confirm-open="quitar" aria-label={t.remove} data-ayuda={t.remove} data-metric="person-remove"><Icon name="sign-out" size={20} /></button>}
+      {manage && roles.length > 0 && <a href="#papel" aria-label={t.changeRole} data-ayuda={t.changeRole} data-metric="person-role"><Icon name="pencil-simple" size={20} /></a>}
+      {rankDesk && <a href="#rango" aria-label={t.changeRank} data-ayuda={t.changeRank} data-metric="person-rank"><Icon name="shield-check" size={20} /></a>}
+    </Fragment>
+    <Fragment slot="orb">{orb && t.discover}</Fragment>
+    <ListToolbar
+      slot="toolbar" listId="theirs" locale={locale} metric="person" columns={columns} views={['grid', 'list']}
+      search={{ id: 'q', label: t.search, placeholder: t.search, selector: '[data-col]' }}
+      groups={kinds.length > 0 ? [{ label: t.kind, options: kinds.map((kind) => ({ id: kind, label: t[kind] })) }] : []}
+    />
+    <Fragment slot="confirm">
+      <p class="ficha-aviso" role="alert" data-record-said hidden></p>
+      {manage?.mayRemove && removal && (
+        <div data-act-on="quitar" data-record-act={JSON.stringify(removal)}>
+          <Confirmar id="quitar" locale={locale} title={t.removeAsk} text={t.removeText} confirm={t.removeYes} back={t.leaveIt} metric="person-remove">
+            <Proximamente locale={locale} metric="person-ban">{t.ban}</Proximamente>
+          </Confirmar>
+        </div>
+      )}
+    </Fragment>
+    {own?.partly && <p class="ficha-aviso" role="status">{t.partly}</p>}
+    <Filas listId="theirs" locale={locale} metric="person" columns={columns} items={items} empty={{ text: t.empty }} />
+    {own && (
+      <section class="persona-tuyo" aria-labelledby="persona-tuyo-t">
+        <h2 id="persona-tuyo-t"><Icon name="lock-key" size={18} />{t.onlyYou}</h2>
+        <dl>
+          <div><dt>{you.rankTitle}</dt><dd>{RANK_DEFINITIONS[myRank]?.name[locale] ?? '—'}{myRank >= 0 && <small>{level(myRank)}</small>}</dd></div>
+          <div><dt>{you.numbers.balance}</dt><dd><a href={localeHref(locale, '/saldo/')} data-metric="person-balance">{own.balanceCents === null ? '—' : formatEuros(own.balanceCents, locale)}</a></dd></div>
+          <div><dt>{YOU_UI[locale].character.title}</dt><dd><a href={localeHref(locale, '/lap/character/')} data-metric="person-character">{YOU_UI[locale].character.door}</a></dd></div>
+        </dl>
+        <details>
+          <summary data-metric="person-ranks">{you.ladder}</summary>
+          <ol>{RANK_DEFINITIONS.map((rank) => <li aria-current={rank.id === own.rank ? 'true' : undefined}><b>{rank.name[locale]}</b> {rank.description[locale]}</li>)}</ol>
+        </details>
+      </section>
+    )}
+  </Ficha>
+  <Fragment slot="caras">
+    {own && (
+      <Cara id="editar" title={t.yourSheet} back={t.cancel}>
+        <div class="persona-editar">
+          <ProfileNameSection locale={locale} />
+          <div class="persona-pronto">
+            <Proximamente locale={locale} metric="person-line">{t.line}</Proximamente>
+            <Proximamente locale={locale} metric="person-shown">{t.shown}</Proximamente>
+          </div>
+        </div>
+      </Cara>
+    )}
+    {manage && target && roles.length > 0 && (
+      <Eleccion id="papel" locale={locale} title={t.whichRole} metric="person-role" choices={roles} target={target} several>
+        {manage.mayRemove && <a class="persona-quitar" href="#ficha" data-confirm-open="quitar" data-metric="person-remove">{t.remove}</a>}
+      </Eleccion>
+    )}
+    {rankDesk && (
+      <Eleccion id="rango" locale={locale} title={t.whichRank} metric="person-rank" choices={ranks} target={{ kind: 'rank', wallet: rankDesk.wallet }} closed={rankDesk.connected ? everyRank : t.censusOff} />
+    )}
+  </Fragment>
+</Marco>
+
+<style>
+  .persona-tuyo { max-width: 48rem; margin: var(--s8) auto var(--s5); padding-top: var(--s4); border-top: 1px solid var(--linea); }
+  .persona-tuyo h2 { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s4); font-size: 1rem; color: var(--texto-2); }
+  .persona-tuyo dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: var(--s4); margin: 0; }
+  .persona-tuyo dt { color: var(--texto-2); font-size: 0.875rem; }
+  .persona-tuyo dd { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+  .persona-tuyo dd small { display: block; color: var(--texto-2); font-size: 0.8rem; }
+  .persona-tuyo a { display: inline-flex; align-items: center; min-height: 44px; color: var(--enlace); }
+  .persona-tuyo summary { display: flex; align-items: center; min-height: 44px; color: var(--enlace); cursor: pointer; }
+  .persona-tuyo ol { display: grid; gap: var(--s2); margin: 0; padding-left: 1.4rem; color: var(--texto-2); }
+  .persona-tuyo li b { color: var(--texto); }
+  .persona-tuyo li[aria-current] { color: var(--texto); }
+  .persona-editar { max-width: 46rem; margin-inline: auto; }
+  .persona-pronto { display: flex; flex-wrap: wrap; gap: var(--s4); margin-top: var(--s5); }
+  .persona-quitar { display: inline-flex; align-items: center; min-height: 44px; color: var(--enlace); text-underline-offset: 0.2em; }
+</style>
+
+<script>
+  import './eleccion-cliente';
+
+  // A name or a face saved in the edit face: the record is read again on the way back.
+  const edit = document.querySelector<HTMLElement>('.persona-editar');
+  let changed = false;
+  edit?.addEventListener('submit', () => {
+    changed = true;
+  });
+  edit?.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('[data-profile-remove-yes]')) changed = true;
+  });
+  addEventListener('hashchange', () => {
+    if (changed && location.hash !== '#editar') location.reload();
+  });
+</script>

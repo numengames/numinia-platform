@@ -1,112 +1,159 @@
 ---
 /**
- * «Ajustes de la plataforma»: the platform's own pieces, apart from a community's
- * (its panel) and an account's (yours). Today the door: whether the platform asks to
- * sign in. Off, on a machine that runs one community, whoever opens it there is its
- * owner. The page is static; the endpoint behind it answers an Oracle only.
+ * «Ajustes de la plataforma»: the platform's own settings, apart from a community's
+ * and an account's (yours). A list of sections that open inside the same page. Today
+ * the door: whether the platform asks to sign in. It is fixed on the open platform;
+ * on a machine that runs one community it can be changed, and off means whoever opens
+ * it there is its owner. The server gives the page to an Oracle only, and the endpoint
+ * that changes it checks the same again.
  */
 import type { SupportedLocale } from '@numinia/domain';
-import LapShell from '../LapShell.astro';
-import '../../panel/panel.css';
+import { PLATFORM_SETTINGS_UI } from '../../../i18n/ajustes-plataforma';
+import { PRICES_UI } from '../../../i18n/prices';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { accountsFrom } from '../../../lib/accounts-source';
+import { localeHref } from '../../../lib/app-nav';
+import { doorOf } from '../../../lib/auth/open-door';
+import { SESSION_COOKIE, verifySession } from '../../../lib/auth/server';
+import { placeOf } from '../../../lib/place-menu';
+import { runtimeBinding } from '../../../lib/runtime-env';
+import SectionHeader, { type HeaderSection } from '../../chrome/SectionHeader.astro';
+import AjustesDentro from '../../piezas/AjustesDentro.astro';
+import AjustesLista from '../../piezas/AjustesLista.astro';
+import Puerta from '../../piezas/Puerta.astro';
+import Vacio from '../../piezas/Vacio.astro';
 
 interface Props {
   locale: SupportedLocale;
 }
 
 const { locale } = Astro.props;
+const t = PLATFORM_SETTINGS_UI[locale];
+const token = Astro.cookies.get(SESSION_COOKIE)?.value;
+const session = token ? await verifySession(token) : undefined;
+const signedIn = session?.valid === true;
+const oracle = session?.valid === true && session.payload.rank === 'oracle';
+const door = oracle
+  ? await doorOf(
+      accountsFrom({ binding: runtimeBinding('TILL_ACCOUNTS'), dataSource: process.env.DATA_SOURCE }),
+    ).catch(() => null)
+  : null;
+
+const rooms = placeOf(locale, '/lap/admin/settings/').items;
+const title = rooms.find((item) => item.id === 'house-settings')?.label ?? '';
+const sections: HeaderSection[] = rooms.map((item) => ({
+  id: item.id,
+  name: item.label,
+  href: localeHref(locale, item.path),
+  icon: item.icon as HeaderSection['icon'],
+}));
+const fixed = door?.solo === null;
+const line = door === null ? '' : [door.signIn ? t.on : t.off, ...(fixed ? [t.fixed] : [])].join(' · ');
+const login = { id: 'entrar-con-cuenta', name: t.login, line, icon: 'lock-key' as const };
 ---
 
-<LapShell locale={locale} current="admin-settings" title="Ajustes de la plataforma — Numinia" description="Las piezas de la plataforma entera.">
-  <header class="cabecera">
-    <h1>Ajustes de la plataforma</h1>
-    <p class="intro">
-      Las piezas de la plataforma entera. Las de cada comunidad están en los ajustes de la comunidad; las tuyas, en los
-      de tu cuenta.
-    </p>
-  </header>
-  <p class="aviso" data-platform-refused hidden>Solo el Oráculo ve y cambia los ajustes de la plataforma.</p>
-  <section class="tarjeta ajustes-tarjeta" aria-labelledby="platform-pieces-t" data-platform-settings hidden>
-    <h2 class="ajustes-h2" id="platform-pieces-t">Piezas de la plataforma</h2>
-    <ul class="ajustes-piezas">
-      <li class="ajustes-pieza" data-settings-piece="login" data-on="true">
-        <span class="ajustes-pieza-cuerpo">
-          <b>Entrar con cuenta</b>
-          <span data-door-says>Encendida: hay que entrar para operar.</span>
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked="true"
-          aria-label="Entrar con cuenta"
-          class="gente-interruptor"
-          data-door-switch
-          data-metric="platform-settings-login"></button>
-      </li>
-    </ul>
-  </section>
-</LapShell>
+<BaseLayout locale={locale} title={`${title} — Numinia`} description={t.phrase} wide listen={door !== null}>
+  {!oracle && (
+    <Puerta
+      locale={locale}
+      title={title}
+      phrase={t.refused}
+      reason={signedIn ? 'permission' : 'session'}
+      list={{ href: localeHref(locale, '/'), label: t.goNow }}
+    />
+  )}
+  {oracle && door === null && (
+    <Vacio
+      kind="none"
+      locale={locale}
+      metric="platform-settings"
+      text={t.failed}
+      action={{ href: Astro.url.pathname, label: PRICES_UI[locale].retry }}
+    />
+  )}
+  {door !== null && (
+    <article class="plataforma" data-platform-settings>
+      <div class="plataforma-cabeza">
+        <SectionHeader
+          locale={locale}
+          sections={sections}
+          current="house-settings"
+          title={title}
+          phrase={t.phrase}
+          items={[{ id: login.id, name: login.name, href: `#${login.id}` }]}
+          orbLabel={t.discover}
+          orbOpen={t.discover}
+          metric="platform-settings-head"
+        />
+      </div>
+      <AjustesLista locale={locale} groups={[{ items: [login] }]}>
+        <AjustesDentro locale={locale} id={login.id} title={login.name} line={login.line} icon={login.icon}>
+          <div class="plataforma-ajuste">
+            <p>{door.signIn ? t.onText : t.offText}</p>
+            {!fixed && (
+              <button
+                type="button"
+                class="btn btn-primario"
+                data-door-change={String(!door.signIn)}
+                data-failed={t.changeFailed}
+                data-metric="platform-settings-login"
+              >
+                {t.change}
+              </button>
+            )}
+            <p role="status" data-door-status></p>
+          </div>
+        </AjustesDentro>
+      </AjustesLista>
+    </article>
+  )}
+</BaseLayout>
 
 <script>
-  const card = document.querySelector<HTMLElement>('[data-platform-settings]');
-  const refused = document.querySelector<HTMLElement>('[data-platform-refused]');
-  const row = card?.querySelector<HTMLElement>('[data-settings-piece="login"]');
-  const button = card?.querySelector<HTMLButtonElement>('[data-door-switch]');
-  const says = card?.querySelector<HTMLElement>('[data-door-says]');
-  interface Door {
-    solo: string | null;
-    signIn: boolean;
-  }
-  const draw = (door: Door) => {
-    if (!card || !row || !button || !says) return;
-    card.hidden = false;
-    row.dataset['on'] = String(door.signIn);
-    button.setAttribute('aria-checked', String(door.signIn));
-    button.disabled = door.solo === null;
-    says.textContent =
-      door.solo === null
-        ? 'Siempre encendida: la plataforma abierta a todos pide entrar.'
-        : door.signIn
-          ? 'Encendida: hay que entrar para operar.'
-          : 'Apagada: quien abre la plataforma en este ordenador entra ya como su dueño.';
-  };
-  fetch('/api/admin/platform-settings', { headers: { accept: 'application/json' } })
-    .then((response) => (response.ok ? (response.json() as Promise<Door>) : null))
-    .then((door) => {
-      if (door) draw(door);
-      else if (refused) refused.hidden = false;
-    })
-    .catch(() => undefined);
+  const button = document.querySelector<HTMLButtonElement>('[data-door-change]');
+  const status = document.querySelector<HTMLElement>('[data-door-status]');
   button?.addEventListener('click', () => {
-    const signIn = button.getAttribute('aria-checked') !== 'true';
     button.disabled = true;
+    if (status) status.textContent = '';
     fetch('/api/admin/platform-settings', {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ signIn }),
+      body: JSON.stringify({ signIn: button.dataset['doorChange'] === 'true' }),
     })
-      .then((response) => (response.ok ? (response.json() as Promise<Door>) : null))
-      .then((door) => {
-        if (door) draw(door);
-        else button.disabled = false;
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        // The page says what the server has now, not what was asked for.
+        location.reload();
       })
-      .catch(() => (button.disabled = false));
+      .catch(() => {
+        button.disabled = false;
+        if (status) status.textContent = button.dataset['failed'] ?? '';
+      });
   });
 </script>
 
 <style>
-  .cabecera {
-    margin-bottom: var(--s5);
+  .plataforma {
+    max-width: 85rem;
+    margin-inline: auto;
+    min-width: 0;
   }
-  h1 {
-    font-size: 2.074rem;
-    font-weight: 400;
-    letter-spacing: -0.025em;
-    margin: 0 0 var(--s2);
+  .plataforma:has(:global(.ajustes-dentro:target)) .plataforma-cabeza {
+    display: none;
   }
-  .intro {
-    color: var(--texto-2);
-    max-width: 65ch;
-    line-height: 1.55;
+  .plataforma-ajuste {
+    display: grid;
+    justify-items: center;
+    gap: var(--s4);
+    text-align: center;
+  }
+  .plataforma-ajuste p {
     margin: 0;
+  }
+  .plataforma-ajuste [data-door-status]:empty {
+    display: none;
+  }
+  .plataforma-ajuste .btn {
+    min-height: 44px;
   }
 </style>

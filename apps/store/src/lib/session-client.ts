@@ -32,6 +32,8 @@ export type SessionView =
       readonly short: string;
       /** Lowercase, for comparing with a connected wallet; never written to the DOM. */
       readonly address: string;
+      /** Tells one session from another; never the session id. */
+      readonly mark?: string;
     }
   | { readonly status: 'out' };
 
@@ -59,11 +61,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** The session endpoint's body, checked by hand. Anything odd reads as out. */
 export function sessionFromBody(body: unknown): SessionView {
   if (!isRecord(body)) return SIGNED_OUT;
-  const { address, rank } = body;
+  const { address, rank, mark } = body;
   if (typeof address !== 'string' || typeof rank !== 'string' || !address || !rank) {
     return SIGNED_OUT;
   }
-  return { status: 'in', rank, short: shortAddress(address), address: address.toLowerCase() };
+  return {
+    status: 'in',
+    rank,
+    short: shortAddress(address),
+    address: address.toLowerCase(),
+    ...(typeof mark === 'string' && mark ? { mark } : {}),
+  };
 }
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;

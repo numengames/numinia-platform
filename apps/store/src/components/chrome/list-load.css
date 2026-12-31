@@ -1,0 +1,98 @@
+[data-list-load] {
+  position: relative;
+  min-width: 0;
+  color: var(--texto);
+  & [data-reserve] {
+    /* ListToolbar and its count line; controls wrap at its phone breakpoint. */
+    padding-block-start: 6.125rem;
+    @media (max-width: 767px) {
+      padding-block-start: 9.5rem;
+    }
+  }
+  & [data-reserve] > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(63mm, 100%), 1fr));
+    justify-items: center;
+    gap: var(--s5, 1.5rem) var(--s4);
+    height: 88mm;
+    overflow: hidden;
+  }
+  & [data-slot] {
+    width: min(63mm, 100%);
+    height: 88mm;
+    border-radius: var(--radio, 8px);
+    background: color-mix(in srgb, currentColor 7%, transparent);
+  }
+  &[data-rows] [data-reserve] > div {
+    grid-template-columns: 1fr;
+    gap: var(--s2);
+  }
+  &[data-rows] [data-slot] {
+    width: 100%;
+    height: 3rem;
+  }
+  & .list-load-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--s3);
+    position: absolute;
+    inset: 0 0 auto;
+    min-height: 6rem;
+    text-align: center;
+    background: var(--fondo);
+    border-radius: var(--radio, 8px);
+  }
+  & button {
+    min-height: 44px;
+    &[aria-disabled='true'] {
+      cursor: wait;
+      opacity: 0.7;
+    }
+  }
+  &[data-list-load='loading']:not(:focus-within) {
+    animation:
+      list-load-show 0s var(--tx-espera-umbral, 300ms) backwards,
+      list-load-fade var(--tx-lista-esqueleto, 150ms) var(--ciclo, cubic-bezier(0.2, 0, 0, 1))
+        var(--tx-espera-umbral, 300ms) backwards;
+  }
+  &:not([data-list-load='loading']) [data-reserve] {
+    visibility: hidden;
+  }
+  &[data-inline] [data-reserve] {
+    padding: 0;
+  }
+  &[data-inline] .list-load-actions {
+    top: var(--s3);
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    padding: var(--s3);
+    min-height: 0;
+  }
+}
+@keyframes list-load-show {
+  from {
+    opacity: 0;
+    pointer-events: none;
+  }
+  to {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@keyframes list-load-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-list-load='loading']:not(:focus-within) {
+    animation-duration: 0s, var(--tx-pantalla-quieta, 100ms) !important;
+  }
+}
+/* Preserve the toolbar track, but do not offer counts from a pending query. */
+[data-citizens-list][data-reading] :is([data-recount], [data-count], [data-filter-open]) {
+  visibility: hidden;
+}

@@ -8,11 +8,13 @@ import { SUPPORTED_LOCALES } from '@numinia/domain';
 import { describe, expect, it } from 'vitest';
 import {
   DOCS_HOME,
+  FOLDED,
   REDIRECTS,
   RETIRED_CITY,
   RETIRED_DOCS,
   RETIRED_DOORS,
   RETIRED_LAP,
+  TEMPORARY_REDIRECTS,
   redirectOf,
 } from '../redirects';
 
@@ -50,6 +52,19 @@ describe('REDIRECTS', () => {
     expect(Object.keys(REDIRECTS)).toHaveLength(
       prefixes.length *
         (RETIRED_DOORS.length + RETIRED_DOCS.length + RETIRED_CITY.length + RETIRED_LAP.length),
+    );
+  });
+
+  it('sends each folded page, in every locale, to the screen that holds it now', () => {
+    for (const prefix of prefixes) {
+      for (const [from, to] of Object.entries(FOLDED)) {
+        expect(redirectOf(`${prefix}${from}`)).toBe(`${prefix}${to}`);
+        expect(REDIRECTS).not.toHaveProperty([`${prefix}${from}`]);
+        expect(redirectOf(new URL(to, 'https://numinia.invalid').pathname)).toBeNull();
+      }
+    }
+    expect(Object.keys(TEMPORARY_REDIRECTS)).toHaveLength(
+      prefixes.length * Object.keys(FOLDED).length,
     );
   });
 

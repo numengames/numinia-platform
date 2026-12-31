@@ -1,0 +1,6 @@
+- NEW — Creating a world has its own page, and Create opens on a card for each thing you may make.
+- NEW — The price room follows the approved design: what is in force, a change step by step, and its history.
+- UPD — Servers opens as cards, a table or charts, and each server has a sheet with its worlds.
+- UPD — The platform's settings are cards, and an asset of the collection opens its own sheet.
+- FIX — The machines' host names, provider and cost no longer reach a visitor's browser.
+- FIX — The local register editor refuses writes from another site and never writes half a file.

@@ -8,7 +8,8 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSessionToken } from '@numinia/auth';
+import { registeredToken } from './registered-token';
+import { memoryRegistry } from '../auth/registry';
 import type { AccountDesk } from '../accounts';
 import { NOT_MEMBER } from '../accounts';
 import { accountsFrom, answerPeople, resetFixtureAccountsForTests } from '../accounts-source';
@@ -29,21 +30,22 @@ const NUMEN = 'acc_t_2e2dd18c880ba974da1512dc7cde2431';
 
 /** The desk the routes find bound, per test; undefined leaves the fixture desk. */
 let bound: AccountDesk | undefined;
+const sessions = memoryRegistry();
 primeRuntimeEnv({
   AUTH_SESSION_SECRET: SECRET,
   THIRDWEB_SECRET_KEY: 'x'.repeat(40),
   get TILL_ACCOUNTS() {
-    return bound;
+    return { ...bound, ...sessions };
   },
 });
 
 const tokenOf = (wallet: string): Promise<string> =>
-  createSessionToken(
+  registeredToken(
     {
       sub: wallet,
       rank: 'nomad',
       iat: NOW - 60,
-      exp: NOW + 3_600,
+      exp: NOW + 3_540,
       terms: 'terms@1.0.0+privacy@1.0.0',
     },
     SECRET,

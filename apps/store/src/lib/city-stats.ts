@@ -32,6 +32,13 @@ export function cityStats(register: readonly Community[], rituals: readonly Ritu
   };
 }
 
+/** The month (YYYY-MM) each published community joined; one that does not say is left out. */
+export function joinedMonths(register: readonly Community[]): string[] {
+  return published(register).flatMap(({ joined }) =>
+    joined === undefined ? [] : [joined.slice(0, 7)],
+  );
+}
+
 /**
  * Everyone inside the homes right now, from /api/live's `inside` map (a
  * number per home, null when a home did not answer). A home that did not

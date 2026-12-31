@@ -15,6 +15,7 @@ import type { SupportedLocale } from '@numinia/domain';
 import { APP_SHELL_UI } from '../i18n/app-shell';
 import { LAP_UI } from '../i18n/lap';
 import { CREATE_COMMUNITY_ORACLE_PATH, CREATE_COMMUNITY_PATH } from './app-nav';
+import { NEW_WORLD_PAGE } from './world-fleet-view';
 
 export type PlaceKind = 'city' | 'you' | 'org' | 'create' | 'platform';
 export type MenuGroup = 'main' | 'own' | 'game' | 'house' | 'foot';
@@ -548,7 +549,7 @@ function createItems(w: Words): readonly MenuItem[] {
       oraclePath: CREATE_COMMUNITY_ORACLE_PATH,
     }),
     item('encounter', '/crear/encuentro/', 'calendar-plus', w.anEncounter),
-    item('world', '/lap/admin/worlds/', 'planet', w.aWorld),
+    item('world', NEW_WORLD_PAGE, 'planet', w.aWorld),
   ];
 }
 

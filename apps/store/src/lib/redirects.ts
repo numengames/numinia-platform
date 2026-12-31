@@ -71,6 +71,25 @@ function buildRedirects(): Readonly<Record<string, string>> {
   return map;
 }
 
+/**
+ * Pages folded into another screen, some with a filter on. Temporary, so no
+ * browser remembers them: each has a page under src/pages that answers the 302.
+ */
+export const FOLDED: Readonly<Record<string, string>> = {
+  '/lap/loot/': '/lap/character/?filter=won',
+  '/telemetry/': '/updates/',
+};
+
+/** Source path → destination, every locale, answered with a 302. */
+export const TEMPORARY_REDIRECTS: Readonly<Record<string, string>> = Object.fromEntries(
+  SUPPORTED_LOCALES.flatMap((locale) =>
+    Object.entries(FOLDED).map(([from, to]) => [
+      `${prefixOf(locale)}${from}`,
+      `${prefixOf(locale)}${to}`,
+    ]),
+  ),
+);
+
 /** Source path (with its trailing slash) → destination, every locale. */
 export const REDIRECTS: Readonly<Record<string, string>> = buildRedirects();
 
@@ -78,5 +97,5 @@ export const REDIRECTS: Readonly<Record<string, string>> = buildRedirects();
 export function redirectOf(path: string): string | null {
   // Every key ends in '/', so no lookup can land on an Object.prototype name.
   const withSlash = path.endsWith('/') ? path : `${path}/`;
-  return REDIRECTS[withSlash] ?? null;
+  return REDIRECTS[withSlash] ?? TEMPORARY_REDIRECTS[withSlash] ?? null;
 }
