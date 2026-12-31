@@ -1,2 +1,4 @@
 - NEW — The front page is one list of what is happening now: encounters, open worlds, communities and news, with search and filters.
 - UPD — Your notices are that same list, filtered to what is yours; the old address leads there.
+- UPD — «How it works» gathers the guide, the questions and the ways to get help in one list; the help page's address leads there.
+- UPD — «Back Numinia» shows the coffee, the sponsorships and the public accounts as cards. Whoever comes back from the payment page lands there, on a notice that does not claim a payment it cannot confirm.

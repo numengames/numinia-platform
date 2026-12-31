@@ -18,7 +18,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const PAGES = ['/es/', '/es/communities/', '/support/'];
+const PAGES = ['/es/', '/es/communities/', '/back/'];
 const MODES = [
   { name: 'diurno', colorScheme: 'light' as const },
   { name: 'nocturno', colorScheme: 'dark' as const },

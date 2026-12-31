@@ -1,156 +1,126 @@
 ---
 /**
- * «Cómo funciona» (/how-it-works/, the app shell v0.83.0): what the front
- * door used to explain and the old /city/ page told at length, in one page —
- * what Numinia is in a line, four steps each with its door, the six
- * templates a community can open its home from (and how to ask for one),
- * and why a city, in three lines of its canon with the way to the Archive.
- * No price block: there is no public tariff yet. The steps, the templates
- * and the questions were the front door's visitor face (v0.86.0); since v3
- * the front page is «Ahora» and they live here.
+ * «Cómo funciona» (/how-it-works/): the guide, the questions and the ways to get
+ * help, as one list. `?leer=` reads one inside; `?pedir=1` asks for a community.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { HOW_IT_WORKS } from '../../i18n/how-it-works';
+import { HOW_CARDS } from '../../i18n/como-funciona-cartas';
 import { FRONT_DOOR } from '../../i18n/front-door';
-import Icon from '../chrome/Icon.astro';
-import HowSteps from './HowSteps.astro';
-import HowTemplates from './HowTemplates.astro';
-import '../../styles/communities.css';
+import { DISCORD_INVITE, HELLO_EMAIL, HELP_UI } from '../../i18n/help';
+import { HOW_IT_WORKS } from '../../i18n/how-it-works';
+import { BAZAAR_VISIBLE, CREATE_COMMUNITY_ORACLE_PATH, localeHref } from '../../lib/app-nav';
+import type { Community } from '../../lib/communities';
+import { LEGAL_EMAIL } from '../../lib/legal';
+import { HOW_IT_WORKS_PATH } from '../../lib/place-menu';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import { placeSections } from '../chrome/place-head';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import Elemento from '../piezas/Elemento.astro';
+import Filas from '../piezas/Filas.astro';
+import Lectura from '../piezas/Lectura.astro';
+import type { ListItem, PieceIcon } from '../piezas/tipos';
 
 interface Props {
   locale: SupportedLocale;
+  /** Those public now: the first card counts them. */
+  communities: readonly Community[];
 }
 
-const { locale } = Astro.props;
+const { locale, communities } = Astro.props;
 const t = HOW_IT_WORKS[locale];
-const door = FRONT_DOOR[locale];
+const c = HOW_CARDS[locale];
+const faq = FRONT_DOOR[locale].faq;
+const channels = HELP_UI[locale].channels;
+const here = localeHref(locale, HOW_IT_WORKS_PATH);
+const params = Astro.url.searchParams;
+const asking = params.get('pedir') === '1';
+const chosen = t.templates[Number(params.get('plantilla') ?? -1)];
+const leer = params.get('leer') ?? '';
+const question = faq[Number(leer.startsWith('faq-') ? leer.slice(4) : -1)];
+const why = leer === 'why';
+
+const columns = [
+  { key: 'name', label: c.name, alphabetical: true },
+  { key: 'kind', label: c.what },
+];
+function card(id: string, kind: 'guide' | 'question' | 'help', name: string, icon: PieceIcon, text: string, href: string, action: string, fact?: string): ListItem {
+  return {
+    id, name, href, icon, text, kind: c[kind], filters: [kind],
+    ...(fact ? { top: [{ icono: 'check', valor: fact, etiqueta: fact }] } : {}),
+    bottom: [{ icono: 'compass', valor: action, etiqueta: action }],
+    cells: { name, kind: c[kind] },
+  };
+}
+const step = (index: number) => t.steps[index] ?? t.steps[0];
+const guide = (index: number, id: string, icon: PieceIcon, path: string, fact: string) =>
+  card(id, 'guide', step(index).title, icon, c.lines[index] ?? '', localeHref(locale, path), c.open, fact);
+const channel = (id: string) => channels.find((entry) => entry.id === id);
+const items: ListItem[] = [
+  guide(0, 'communities', 'users-three', '/communities/', c.count.replace('{n}', String(communities.length))),
+  guide(1, 'live', 'planet', '/live/', c.facts[0] ?? ''),
+  guide(2, 'calendar', 'calendar-blank', '/calendar/', c.facts[1] ?? ''),
+  ...(BAZAAR_VISIBLE ? [guide(3, 'bazaar', 'cube', '/bazaar/', c.facts[2] ?? '')] : []),
+  card('why', 'guide', c.why, 'book-open', c.lines[4] ?? '', `${here}?leer=why`, c.read, c.facts[3]),
+  card('discord', 'help', channel('discord')?.title ?? 'Discord', 'users', channel('discord')?.text ?? '', DISCORD_INVITE, c.open, channel('discord')?.status),
+  card('email', 'help', channel('email')?.title ?? 'Email', 'file-text', channel('email')?.text ?? '', `mailto:${HELLO_EMAIL}`, c.write, channel('email')?.status),
+  card('data', 'help', c.data, 'lock-key', c.dataLine, `mailto:${LEGAL_EMAIL}`, c.write, c.private),
+  ...faq.map((entry, index) => card(`faq-${index}`, 'question', entry.q, 'scroll', entry.a, `${here}?leer=faq-${index}`, c.read)),
+];
+const count = (kind: string) => items.filter((item) => item.filters?.includes(kind)).length;
+const templates: ListItem[] = t.templates.map((template, index) => {
+  const state = chosen === template ? c.chosen : c.choose;
+  return {
+    id: `template-${index}`,
+    name: template.name,
+    kind: c.template,
+    icon: 'cube',
+    text: template.text,
+    href: `${here}?pedir=1&plantilla=${index}`,
+    bottom: [{ icono: 'check', valor: state, etiqueta: state }],
+  };
+});
+const mail = `mailto:${HELLO_EMAIL}${chosen ? `?subject=${encodeURIComponent(`${c.request}: ${chosen.name}`)}` : ''}`;
+const reading = asking || why || question !== undefined;
 ---
 
-<BaseLayout locale={locale} title={t.title} description={t.description}>
-  <header class="titulo-vista">
-    <p class="etiqueta entrada">{t.eyebrow}</p>
-    <h1 class="display-m entrada-1">{t.heading}</h1>
-    <p class="lead entrada-2">{t.lead}</p>
-  </header>
-
-  <HowSteps locale={locale} heading="h2" metric="how-step" />
-
-  <section class="bloque" id="open">
-    <div class="cabecera-bloque">
-      <div>
-        <p class="etiqueta">{t.openEyebrow}</p>
-        <h2 class="titulo-m">{t.openTitle}</h2>
-        <p class="ayuda">{t.openHelp} {t.requestNext}</p>
-      </div>
-      <a class="btn btn-primario" href="mailto:hola@numengames.com" data-metric="how-write">
-        <Icon name="house" size={18} />
-        {t.write}
-      </a>
-    </div>
-    <HowTemplates locale={locale} />
-  </section>
-
-  <section class="bloque" id="why">
-    <div class="cabecera-bloque">
-      <div>
-        <p class="etiqueta">{t.whyEyebrow}</p>
-        <h2 class="titulo-m">{t.whyTitle}</h2>
-      </div>
-    </div>
-    <div class="historia">
-      <div class="relato">
+<BaseLayout locale={locale} title={t.title} description={t.description} listen={!reading}>
+  {
+    asking ? (
+      <Lectura locale={locale} title={c.request} data={[c.requestLead]} back={here}>
+        <div class="pz-lista" data-view="grid">
+          {templates.map((item) => <Elemento item={item} locale={locale} columns={columns} metric="how-template" />)}
+        </div>
+        <p><a class="btn btn-primario" href={mail} data-metric="how-write">{c.mail}</a></p>
+        <p>{c.reply}</p>
+      </Lectura>
+    ) : why ? (
+      <Lectura locale={locale} title={c.why} data={[c.lines[4] ?? '']} back={here}>
         {t.story.map((line) => <p>{line}</p>)}
-        <a href="https://numinia.org" target="_blank" rel="noopener noreferrer" data-metric="how-archive">
-          {t.readArchive}
-          <Icon name="arrow-square-out" size={16} />
-        </a>
-      </div>
-      <img
-        src="/images/art/genesis.webp"
-        alt={t.storyImageAlt}
-        width="887"
-        height="960"
-        loading="lazy"
-        decoding="async"
-      />
-    </div>
-  </section>
-
-  {/* The front door's questions (v0.86.0) moved here with v3: the front page is «Ahora». */}
-  <section class="bloque" id="faq">
-    <p class="etiqueta">{door.faqEyebrow}</p>
-    <h2 class="titulo-m">{door.faqTitle}</h2>
-    <div class="preguntas">
-      {
-        door.faq.map((entry) => (
-          <details>
-            <summary data-metric="how-faq">{entry.q}</summary>
-            <p>{entry.a}</p>
-          </details>
-        ))
-      }
-    </div>
-  </section>
+        <p><a href="https://numinia.org" target="_blank" rel="noopener noreferrer" data-metric="how-archive">{t.readArchive}</a></p>
+      </Lectura>
+    ) : question ? (
+      <Lectura locale={locale} title={question.q} data={[c.question]} back={here}>
+        <p>{question.a}</p>
+      </Lectura>
+    ) : (
+      <SectionHeader
+        locale={locale} sections={placeSections(locale, 'how', t.title, HOW_IT_WORKS_PATH)} current="how"
+        title={t.heading} phrase={c.phrase} items={[{ id: 'request', name: c.request, href: `${here}?pedir=1` }]}
+        orbLabel={c.request} orbOpen={c.request} metric="how-head"
+      >
+        <span slot="orb" data-orb-words aria-hidden="true">{c.request}</span>
+        <ListToolbar
+          slot="toolbar" listId="how" locale={locale} metric="how" columns={columns}
+          search={{ id: 'q', label: c.search, placeholder: c.search, selector: '.pz-titulo' }}
+          groups={[{
+            label: c.what,
+            options: (['guide', 'question', 'help'] as const).map((id) => ({ id, label: `${c[id]} ${count(id)}` })),
+          }]}
+          create={{ href: localeHref(locale, CREATE_COMMUNITY_ORACLE_PATH), label: c.create, allowed: false, rank: 'oracle' }}
+        />
+      </SectionHeader>
+    )
+  }
+  {!reading && <Filas listId="how" locale={locale} metric="how" columns={columns} items={items} />}
 </BaseLayout>
-
-<style>
-  .preguntas {
-    max-width: 760px;
-    margin-top: var(--s5);
-  }
-  .preguntas details {
-    border-bottom: 1px solid var(--linea);
-    padding: var(--s3) 0;
-  }
-  .preguntas summary {
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 1.05rem;
-    min-height: 32px;
-  }
-  @media (pointer: coarse) {
-    .preguntas summary {
-      min-height: 44px;
-    }
-  }
-  .preguntas p {
-    color: var(--texto-2);
-    margin: var(--s2) 0 0;
-  }
-  .historia {
-    display: grid;
-    gap: var(--s6);
-    grid-template-columns: 1fr;
-    align-items: start;
-  }
-  @media (min-width: 56.25rem) {
-    .historia {
-      grid-template-columns: 1.2fr 0.8fr;
-    }
-  }
-  .historia > * {
-    min-width: 0;
-  }
-  .relato p {
-    font-size: 1.05rem;
-    line-height: 1.6;
-    color: var(--texto-2);
-    max-width: 62ch;
-    margin: 0 0 var(--s4);
-  }
-  .relato a {
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-  }
-  .historia img {
-    width: 100%;
-    max-width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    border-radius: var(--radio-marco);
-    border: 1px solid var(--linea);
-  }
-</style>

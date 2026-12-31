@@ -20,4 +20,4 @@ Feature: SEO plumbing
 
   Scenario: A thanks page is reached by paying, never by search (STD-044 CEL-010)
     Given the store application has been built
-    Then every thanks page asks not to be indexed and stays out of the sitemap
+    Then a payment returns to the page it left from, which confirms nothing, and no thanks page is in the sitemap

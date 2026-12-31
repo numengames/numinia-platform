@@ -98,7 +98,7 @@ describe('the places', () => {
     expect(CREATE_ITEMS).toEqual([
       {
         id: 'community',
-        path: '/how-it-works/#open',
+        path: '/how-it-works/?pedir=1',
         icon: 'house',
         oraclePath: '/lap/admin/communities/#nueva',
       },

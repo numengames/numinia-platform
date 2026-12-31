@@ -1,5 +1,13 @@
 ---
 import LivePage from '../../../components/communities/LivePage.astro';
+import { pageCommunities } from '../../../components/communities/catalogue';
+
+// On demand: what is retired or closed leaves this list without a deploy.
+export const prerender = false;
+
+const communities = await pageCommunities(Astro.request);
+if (communities instanceof Response) return communities;
+Astro.response.headers.set('cache-control', 'no-store');
 ---
 
-<LivePage locale="pt-br" />
+<LivePage locale="pt-br" communities={communities} />

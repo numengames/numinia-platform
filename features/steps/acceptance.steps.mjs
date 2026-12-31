@@ -829,14 +829,12 @@ Then('the questions of the old visitor face are on how it works', async function
       path.join(this.distDir, prefix, 'how-it-works', 'index.html'),
       'utf8',
     );
-    const faq = html.slice(html.indexOf('id="faq"'));
-    const section = faq.slice(0, faq.indexOf('</section>'));
-    assert.ok(html.includes('id="faq"'), `${prefix || 'en'}: no questions`);
-    assert.equal(
-      (section.match(/<details\b/g) ?? []).length,
-      5,
-      `${prefix || 'en'}: five questions`,
-    );
+    // The questions are cards of the guides' list, each with its own reading.
+    const questions = [...html.matchAll(/class="pz-item[^"]*" data-id="faq-\d+"/g)];
+    assert.equal(questions.length, 5, `${prefix || 'en'}: five questions`);
+    for (const n of questions.keys()) {
+      assert.ok(html.includes(`how-it-works/?leer=faq-${n}"`), `${prefix || 'en'}: faq-${n}`);
+    }
   }
 });
 
@@ -855,7 +853,7 @@ Then(
   async function (first, second, third) {
     const slugs = [first, second, third];
     const markers = {
-      'how-it-works': ['id="open"', 'mailto:hola@numengames.com'],
+      'how-it-works': ['data-id="email"', 'mailto:hola@numengames.com'],
       live: ['id="now"', 'id="next"', 'data-countdown='],
     };
     for (const prefix of LOCALE_PREFIXES) {
@@ -1403,28 +1401,37 @@ Then('every external link opens in a new tab', async function () {
   );
 });
 
-// STD-044 CEL-010, CEL-009: a thanks page exists in every locale, carries
-// noindex, is out of the sitemap, and keeps nothing about the buyer.
-Then('every thanks page asks not to be indexed and stays out of the sitemap', async function () {
-  const sitemap = await readFile(path.join(this.distDir, 'sitemap-0.xml'), 'utf8');
-  assert.ok(!sitemap.includes('/back/thanks/'), 'sitemap lists a thanks page');
-  assert.ok(!sitemap.includes('/support/thanks/'), 'sitemap lists a thanks redirect stub');
-  for (const prefix of ['', 'es/', 'ja/', 'ko/', 'pt-br/']) {
-    const html = await readFile(
-      path.join(this.distDir, `${prefix}back/thanks/backer/index.html`),
-      'utf8',
-    );
-    assert.match(
-      html,
-      /<meta name="robots" content="noindex"/,
-      `${prefix}back/thanks/backer has no noindex`,
-    );
-    assert.ok(
-      !/location\.search|URLSearchParams/.test(html),
-      `${prefix}back/thanks/backer reads its address`,
-    );
-  }
-});
+// STD-044 CEL-010, CEL-009: whoever comes back from the payment page lands on the page it left
+// from, in their language; the return addresses are out of the sitemap and keep nothing.
+Then(
+  'a payment returns to the page it left from, which confirms nothing, and no thanks page is in the sitemap',
+  async function () {
+    const sitemap = await readFile(path.join(this.distDir, 'sitemap-0.xml'), 'utf8');
+    assert.ok(!sitemap.includes('/back/thanks/'), 'sitemap lists a thanks page');
+    assert.ok(!sitemap.includes('/support/thanks/'), 'sitemap lists a thanks redirect stub');
+    for (const prefix of ['', 'es/', 'ja/', 'ko/', 'pt-br/']) {
+      // No page of its own to index: the payment returns to the page it left from.
+      const to = await redirectOf(
+        path.join(this.distDir, `${prefix}back/thanks/backer/index.html`),
+      );
+      assert.equal(to, `/${prefix}back/#returned`, `${prefix}back/thanks/backer`);
+      const html = await readFile(path.join(this.distDir, `${prefix}back/index.html`), 'utf8');
+      // Its notice claims nothing the server has not confirmed, and the address decides nothing.
+      assert.match(
+        html,
+        /<section\b(?=[^>]*\sid="returned")(?=[^>]*\sdata-unconfirmed)/,
+        `${prefix}back/: no notice for whoever returns`,
+      );
+      assert.ok(!/\sdata-outcome=/.test(html), `${prefix}back/ says how the payment went`);
+      // Every page's head keeps the address when it changes the language; nothing else may read it.
+      const kept = /location\.replace\([^;{}]*\+\s*location\.search\s*\+\s*location\.hash\)/g;
+      assert.ok(
+        !/location\.search|URLSearchParams/.test(html.replace(kept, '')),
+        `${prefix}back/ reads its address`,
+      );
+    }
+  },
+);
 
 Then(
   'every community has a members page that names no person and counts none at build',

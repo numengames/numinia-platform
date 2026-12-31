@@ -126,7 +126,7 @@ export interface CreateItem {
  * «Solicitar una sede»: the request instructions for everyone who cannot
  * open a community directly.
  */
-export const CREATE_COMMUNITY_PATH = '/how-it-works/#open';
+export const CREATE_COMMUNITY_PATH = '/how-it-works/?pedir=1';
 
 /** «Crear comunidad» for an Oracle: the house room's form, opened at once. */
 export const CREATE_COMMUNITY_ORACLE_PATH = '/lap/admin/communities/#nueva';

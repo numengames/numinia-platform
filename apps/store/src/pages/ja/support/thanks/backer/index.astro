@@ -1,7 +1,9 @@
 ---
-// The Stripe test payment link still returns here; the Oracle moves it to
-// /back/thanks/backer/ later. Until then this stub forwards the Backer.
-import RedirectStub from "../../../../../components/RedirectStub.astro";
----
+// The payment link still returns here: the page it came from says what follows.
+import { localeHref } from '../../../../../lib/app-nav';
+import { goTo } from '../../../../../lib/retired-doors';
 
-<RedirectStub to="/ja/back/thanks/backer/" />
+export const prerender = false;
+
+return goTo(localeHref('ja', '/back/#returned'));
+---

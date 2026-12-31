@@ -137,8 +137,10 @@ export default defineConfig({
     notFoundDelivery({ onDemand: process.env.DEPLOY_TARGET !== 'cloudflare' }),
     sitemap({
       // Rendered on demand, so the integration does not see them.
-      customPages: ['', 'es/', 'ja/', 'ko/', 'pt-br/'].map(
-        (locale) => new URL(`/${locale}updates/`, env.publicSiteUrl).href,
+      customPages: ['', 'es/', 'ja/', 'ko/', 'pt-br/'].flatMap((locale) =>
+        ['updates', 'how-it-works', 'live'].map(
+          (page) => new URL(`/${locale}${page}/`, env.publicSiteUrl).href,
+        ),
       ),
       // Internal pages stay out of the index (robots.txt disallows them too).
       // Internal pages and redirect stubs stay out of the index.
@@ -147,7 +149,7 @@ export default defineConfig({
         !/\/city\//.test(page) &&
         !/\/legal\/notice\/$/.test(page) &&
         // STD-044 CEL-010: a thanks page is reached by paying, never by search.
-        // /support/thanks/ holds the redirect stubs to /back/thanks/ (v0.70.0).
+        // Both addresses send on to /back/.
         !/\/(back|support)\/thanks\//.test(page) &&
         // Saldo's old members tab only sends to the panel's Miembros now.
         !/\/saldo\/miembros\//.test(page) &&
