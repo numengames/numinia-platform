@@ -76,6 +76,7 @@ function buildRedirects(): Readonly<Record<string, string>> {
  * browser remembers them: each has a page under src/pages that answers the 302.
  */
 export const FOLDED: Readonly<Record<string, string>> = {
+  '/notifications/': '/?avisos=1',
   '/lap/loot/': '/lap/character/?filter=won',
   '/telemetry/': '/updates/',
 };

@@ -39,8 +39,8 @@ export interface Place<Id extends string> {
   readonly signedInOnly?: boolean;
 }
 
-/** The notifications page: «Avisos» in the right rail. */
-export const NOTIFICATIONS_PATH = '/notifications/';
+/** Your notices: «Now» with only what is for you. */
+export const NOTIFICATIONS_PATH = '/?avisos=1';
 
 /** The organization panel (the face menu's «Paneles»): «Tus comunidades»' section. */
 export const PANEL_PATH = '/panel/';
@@ -92,7 +92,7 @@ export const CITY_ITEMS: readonly Place<CityId>[] = cityItems(BAZAAR_VISIBLE);
 export const OWN_COMMUNITIES_PATH = '/communities/?tuyas=1';
 
 export const YOU_ITEMS: readonly Place<YouId>[] = [
-  { id: 'notices', path: NOTIFICATIONS_PATH, icon: 'bell', sections: [NOTIFICATIONS_PATH] },
+  { id: 'notices', path: NOTIFICATIONS_PATH, icon: 'bell', sections: [] },
   {
     id: 'your-communities',
     path: OWN_COMMUNITIES_PATH,
@@ -189,7 +189,6 @@ export function navIcon(item: Place<string>, state: NavState): PlaceIcon | `${Pl
 
 /** The pages that are yours: the phone marks «Tú» current on them. */
 const PERSONAL_PATHS: readonly string[] = [
-  NOTIFICATIONS_PATH,
   '/belong/',
   AGENDA_PATH,
   MY_WORLDS_PATH,

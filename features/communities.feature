@@ -22,12 +22,12 @@ Feature: Communities (phase 0 of the communities platform)
 
   Scenario: The home acts instead of explaining, and does not show the Bazar
     Given the store application has been built
-    Then the home carries no explanation heading and opens on the featured card
+    Then the home carries no explanation heading and opens on what is coming
     And the home does not show the Bazar
 
   Scenario: The home is «Ahora», the same for everyone, and its questions live in how it works
     Given the store application has been built
-    Then the home is «Ahora» in every locale: one face, the featured frame first, then encounters and communities, with the Bazar hidden
+    Then the home is «Ahora» in every locale: one face, one list with encounters first, then worlds and communities, with the Bazar hidden
     And the questions of the old visitor face are on how it works
 
   Scenario: The app shell pages exist in every locale
@@ -57,9 +57,9 @@ Feature: Communities (phase 0 of the communities platform)
     Given the store application has been built
     Then the Oracle alone sees how to edit a community and its rituals
 
-  Scenario: The home's encounters ride a strip, and the Bazar is not on the home
+  Scenario: The home's encounters ride its one list, and the Bazar is not on the home
     Given the store application has been built
-    Then the home's encounters ride a strip with arrows and the Bazar is not on the home
+    Then the home's encounters ride its one list and the Bazar is not on the home
 
   Scenario: A community's cover shows what it has, in one list
     Given the store application has been built

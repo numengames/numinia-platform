@@ -187,13 +187,10 @@ test('it is in /agenda/ with its calendar file, and in «Avisos» as the same no
   expect(await ics.text()).toContain(`SUMMARY:${TITLE}`);
 
   await page.goto(`${origin}/es/notifications/`);
-  const row = page.locator(
-    `[data-notices-list] [data-notice][data-notice-id="encounter:${published}"]`,
-  );
+  const row = page.locator(`#now > [data-id="encounter:${published}"]`);
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(TITLE);
-  await expect(row).toContainText('empieza en 3 días. Vas.');
-  await expect(row.locator('[data-metric="notifications-calendar"]')).toHaveAttribute(
+  await expect(row.locator('[data-metric="now-calendar"]')).toHaveAttribute(
     'href',
     `/rituals/${published}.ics`,
   );

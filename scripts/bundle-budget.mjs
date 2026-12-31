@@ -1,14 +1,15 @@
 /**
  * Bundle budgets — the 60KB-zod regression class, caught automatically.
  *
- * Budgets are enforced against the store build output. Landing pages must stay
- * effectively JS-free (inline metrics only); heavy 3D chunks may only ever
- * load behind a client:visible island.
+ * Budgets are enforced against the store build output. The landing loads only
+ * the site's own small bundles, under a gzipped cap; heavy 3D chunks may only
+ * ever load behind a client:visible island.
  *
  * Usage: node scripts/bundle-budget.mjs   (requires apps/store/dist to exist)
  */
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { landingJs } from './landing-js.mjs';
 
 const DIST = path.join('apps', 'store', 'dist', 'client');
 
@@ -176,6 +177,11 @@ const BUDGETS = {
       with their five-locale words and ten more Phosphor symbols in the
       sprite (~15KB). Still no external JS. Landing sits at ~139.6KB. */
   landingHtmlBytes: 142_000,
+  /** Script files of the landing, gzipped, static imports included. Until
+      2026-12-22 the landing could load none; the content security policy
+      moved its scripts out of the page into files, and the Oracle ruled: the
+      site's own bundles only, at most 24 kB. Landing sits at ~20.7kB. */
+  landingScriptGzipBytes: 24_000,
 };
 
 const failures = [];
@@ -190,11 +196,18 @@ const inlineBytes = [...landing.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
 if (inlineBytes > BUDGETS.landingInlineScriptBytes) {
   failures.push(`landing inline scripts ${inlineBytes}B > ${BUDGETS.landingInlineScriptBytes}B`);
 }
-if (/<script[^>]*\ssrc=/.test(landing)) {
-  failures.push('landing loads external JS — it must ship inline metrics only');
-}
 
 const astroDir = path.join(DIST, '_astro');
+const landingScripts = await landingJs(landing, (name) => readFile(path.join(astroDir, name)));
+for (const source of landingScripts.foreign) {
+  failures.push(`landing loads a script that is not the site's own bundle: ${source}`);
+}
+if (landingScripts.gzip > BUDGETS.landingScriptGzipBytes) {
+  failures.push(
+    `landing script files ${landingScripts.gzip}B gzip > ${BUDGETS.landingScriptGzipBytes}B`,
+  );
+}
+
 let chunks = [];
 try {
   chunks = (await readdir(astroDir)).filter((file) => file.endsWith('.js'));

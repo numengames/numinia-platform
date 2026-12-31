@@ -1,0 +1,2 @@
+- NEW — The front page is one list of what is happening now: encounters, open worlds, communities and news, with search and filters.
+- UPD — Your notices are that same list, filtered to what is yours; the old address leads there.

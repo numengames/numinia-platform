@@ -225,7 +225,7 @@ test.describe('signed in', () => {
     expect(missing.status()).toBe(404);
   });
 
-  test('a held encounter offers neither «Me apunto» nor the calendar; the front page offers «Me apunto»', async ({
+  test('a held encounter offers neither «Me apunto» nor the calendar', async ({
     page,
     context,
   }) => {
@@ -233,15 +233,6 @@ test.describe('signed in', () => {
     await page.goto(ritualPage(HELD));
     await expect(page.locator('button[data-rsvp]')).toHaveCount(0);
     await expect(page.locator('[data-metric="ritual-add-calendar"]')).toHaveCount(0);
-
-    await page.goto(`${origin}/es/`);
-    // The featured frame has one slide per encounter; the first is the one shown.
-    const featured = page.locator('[data-metric="home-featured-rsvp"]').first();
-    await expect(featured).toBeVisible();
-    await expect(featured).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('[data-metric="home-featured-calendar"]').first()).toHaveText(
-      /Solo este encuentro en mi calendario/,
-    );
   });
 
   test('speaks every language', async ({ page, context }) => {

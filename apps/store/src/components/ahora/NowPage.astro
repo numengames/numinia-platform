@@ -1,0 +1,154 @@
+---
+/**
+ * «Ahora en Numinia», the front page: one list of what is happening, with the city's head and
+ * toolbar, and what concerns you in the same page (`?avisos=1`). The public items come from
+ * /api/now; your notices only from /api/notices, with a session: none of them is in this HTML.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { NOW_LIST_UI } from '../../i18n/ahora-lista';
+import { discoverWords } from '../../i18n/discover';
+import { CHROME_MESSAGES } from '../../i18n/messages';
+import { NOTIFICATIONS_UI } from '../../i18n/notifications';
+import { PIECES_UI } from '../../i18n/lista-ficha';
+import { SETTINGS_PATH, localeHref, signInHref } from '../../lib/app-nav';
+import { pick } from '../../lib/communities';
+import { listedCommunities } from '../../lib/community-directory';
+import { HOW_IT_WORKS_PATH } from '../../lib/place-menu';
+import type { DiscoverItem } from '../chrome/Discover.astro';
+import Icon from '../chrome/Icon.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import SectionHeader, { type HeaderSection } from '../chrome/SectionHeader.astro';
+import { COMMUNITIES } from '../communities/register';
+import { headSections } from '../encuentros/encounters-head';
+import Elemento from '../piezas/Elemento.astro';
+import Filas from '../piezas/Filas.astro';
+import type { ListItem, PieceIcon } from '../piezas/tipos';
+
+interface Props {
+  locale: SupportedLocale;
+}
+const { locale } = Astro.props;
+const t = NOW_LIST_UI[locale];
+const n = NOTIFICATIONS_UI[locale];
+const prefix = locale === 'en' ? '' : `/${locale}`;
+const dw = discoverWords(locale);
+const discover: DiscoverItem[] = listedCommunities(COMMUNITIES).map((community) => ({
+  id: community.id,
+  name: community.name,
+  href: `${prefix}/communities/${community.id}/`,
+  image: community.image
+    ? { src: community.image.src, alt: pick(community.image.alt, locale) }
+    : undefined,
+}));
+const sections: HeaderSection[] = [
+  { id: 'now', name: 'Numinia', href: `${prefix}/`, icon: 'broadcast' },
+  ...headSections(locale),
+];
+const columns = [
+  { key: 'name', label: t.item, alphabetical: true },
+  { key: 'kind', label: t.what },
+  { key: 'date', label: t.date, numeric: true },
+];
+const welcome: ListItem = {
+  id: 'welcome',
+  name: t.first,
+  kind: t.welcome,
+  icon: 'compass',
+  href: `${prefix}${HOW_IT_WORKS_PATH}`,
+  text: t.welcomeText,
+  cells: { kind: t.welcome },
+  filters: [],
+  actions: [{ id: 'view', label: t.view, href: `${prefix}${HOW_IT_WORKS_PATH}` }],
+};
+const kinds: readonly { id: string; label: string; icon: PieceIcon }[] = [
+  { id: 'encounter', label: t.encounter, icon: 'calendar-blank' },
+  { id: 'world', label: t.world, icon: 'planet' },
+  { id: 'community', label: t.community, icon: 'users-three' },
+  { id: 'request', label: t.request, icon: 'user' },
+  { id: 'news', label: t.news, icon: 'scroll' },
+];
+const json = JSON.stringify({
+  ...t,
+  calendar: n.actions.calendar,
+  accept: n.actions.accept,
+  later: n.actions.later,
+  accepted: n.acceptedNow,
+  acceptFailed: n.acceptFailed,
+}).replace(/</g, '\\u003c');
+---
+
+<BaseLayout locale={locale} title="Numinia" description={CHROME_MESSAGES[locale].footerTagline}>
+  <slot name="intro" slot="intro" />
+  <div class="now" data-now data-locale={locale} data-prefix={prefix}>
+    <SectionHeader
+      locale={locale} sections={sections} current="now" title="Numinia" phrase={t.phrase}
+      items={discover} orbLabel={dw.community} orbOpen={dw.openCommunity} metric="now-head"
+    >
+      <ListToolbar
+        slot="toolbar" listId="now" locale={locale} metric="now" columns={columns}
+        search={{ id: 'q', label: t.search, placeholder: t.search, selector: '.pz-titulo' }}
+        groups={[
+          { label: t.who, session: true, options: [{ id: 'for-you', label: t.forYou }] },
+          {
+            label: t.what,
+            options: kinds.filter((kind) => kind.id !== 'request').map(({ id, label }) => ({ id, label })),
+          },
+        ]}
+      />
+    </SectionHeader>
+
+    <div class="now-door" data-now-door hidden>
+      <p>{n.signedOut}</p>
+      <a class="btn btn-primario" href={signInHref(locale, '/?avisos=1')} data-metric="now-sign-in">
+        {PIECES_UI[locale].signIn}
+      </a>
+    </div>
+
+    <div data-now-body>
+      <p class="now-settings" data-now-settings hidden>
+        <a class="btn btn-fantasma btn-sm" href={localeHref(locale, SETTINGS_PATH) + '#s-notices'} data-metric="now-notice-settings">
+          <Icon name="gear" size={16} /> {t.settings}
+        </a>
+      </p>
+      <p role="status" data-now-status></p>
+      <div class="now-note" data-now-failed hidden>
+        <p>{n.failed}</p>
+        <button type="button" class="btn btn-fantasma btn-sm" data-now-retry data-metric="now-retry">{n.retry}</button>
+      </div>
+      <p class="now-note" data-now-quiet hidden>{t.quiet}</p>
+      <div class="now-note" data-now-done hidden>
+        <p>{t.done}</p>
+        <a class="btn btn-fantasma btn-sm" href={`${prefix}/`} data-metric="now-see-all">{t.all}</a>
+      </div>
+      <Filas listId="now" locale={locale} metric="now" columns={columns} items={[welcome]} />
+    </div>
+
+    <!-- One mould for every kind: the browser writes each item's kind and icon over it. -->
+    <template data-now-mould data-for-you={t.forYou}>
+      <Elemento
+        locale={locale} columns={columns} metric="now" actions
+        item={{ id: 'mould', name: '·', href: '#', text: '·', kind: kinds[0]!.label, icon: kinds[0]!.icon }}
+      />
+      {kinds.map((kind) => <span data-pz-icon={kind.icon}><Icon name={kind.icon} /></span>)}
+    </template>
+    <script is:inline type="application/json" data-now-words set:html={json} />
+  </div>
+</BaseLayout>
+
+<script>
+  import { afterLoad } from '../../scripts/after-load';
+
+  // What it adds comes from the network anyway: the page is drawn first.
+  afterLoad(() => void import('./now-client'));
+</script>
+
+<style>
+  .now { max-width: 85rem; margin-inline: auto; min-width: 0; }
+  .now-door, .now-note { display: grid; justify-items: center; gap: var(--s3); text-align: center; padding: var(--s4); }
+  .now-door[hidden], .now-note[hidden] { display: none; }
+  .now-settings { display: flex; justify-content: flex-end; }
+  .now-settings[hidden] { display: none; }
+  .now :global(.pz-acciones .btn) { min-height: 44px; }
+  .now :global(.now-said) { display: block; }
+</style>

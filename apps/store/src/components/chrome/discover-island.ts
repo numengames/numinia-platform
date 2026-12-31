@@ -96,6 +96,12 @@ export function artPicture(svg: SVGSVGElement | null): Promise<HTMLImageElement 
   });
 }
 
+/** A picture of this site, already here: the sphere wears that one instead of asking for it again. */
+const ownPicture = (image: HTMLImageElement): boolean =>
+  image.complete &&
+  image.naturalWidth > 0 &&
+  new URL(image.currentSrc || image.src, location.href).origin === location.origin;
+
 const ease = (t: number): number => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 /** Wake a corner; does nothing when the browser cannot draw the sphere. */
@@ -119,14 +125,16 @@ export function mountDiscover(stage: DiscoverStage): void {
     const loading =
       source === null || source === undefined
         ? artPicture(items[index]?.querySelector<SVGSVGElement>('.arte svg') ?? null)
-        : new Promise<HTMLImageElement | null>((resolve) => {
-            const image = new Image();
-            // A world's own picture may come from the world's server: without its leave it stays flat.
-            image.crossOrigin = 'anonymous';
-            image.onload = () => resolve(image);
-            image.onerror = () => resolve(null);
-            image.src = source.currentSrc || source.src;
-          });
+        : ownPicture(source)
+          ? Promise.resolve(source)
+          : new Promise<HTMLImageElement | null>((resolve) => {
+              const image = new Image();
+              // A world's own picture may come from the world's server: without its leave it stays flat.
+              image.crossOrigin = 'anonymous';
+              image.onload = () => resolve(image);
+              image.onerror = () => resolve(null);
+              image.src = source.currentSrc || source.src;
+            });
     pictures.set(index, loading);
     return loading;
   };

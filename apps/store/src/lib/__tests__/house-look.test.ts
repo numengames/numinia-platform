@@ -33,7 +33,6 @@ const SPRITE = `${CHROME}/ChromeSprite.astro`;
 const SHELL = 'apps/store/src/styles/shell.css';
 const LAYOUT = 'apps/store/src/layouts/BaseLayout.astro';
 const STARFIELD = `${CHROME}/Starfield.astro`;
-const LANDING = 'apps/store/src/components/Landing.astro';
 const PLATFORM = 'packages/ui/src/platform.css';
 const CODEX = 'apps/store/src/styles/codex.css';
 
@@ -339,14 +338,10 @@ describe('the page', () => {
     expect(sky).toMatch(/html\[data-modo='diurno'\]\) #starfield[^{]*\{\s*display:\s*none/);
   });
 
-  it('opens with the entrance: label, headline, line, 600 ms, 100 ms apart', async () => {
+  it('the entrance rises 24 px in 600 ms', async () => {
     const css = await read(PLATFORM);
     expect(css).toMatch(/@keyframes entrada\s*\{[\s\S]*?translateY\(24px\)/);
     expect(css).toMatch(/entrada 600ms var\(--ciclo\)/);
-    const landing = await read(LANDING);
-    expect(landing).toMatch(/class="[^"]*\bentrada\b/);
-    expect(landing).toContain('entrada-1');
-    expect(landing).toContain('entrada-2');
   });
 
   it('headlines are Geist 400 at -0.025em', async () => {

@@ -46,8 +46,12 @@ const BUDGETS: readonly Budget[] = [
   // Raised 720→1020 with the community rooms: the cover draws encounters and communities with
   // the deck card, which brings its two faces (~325KB). Measured 1013KB; lighter faces would
   // bring it back.
-  { path: '/', totalKB: 1020, jsKB: 40, imgKB: 450 },
-  { path: '/es/', totalKB: 1020, jsKB: 40, imgKB: 450 },
+  // JS 40→139 and total 1020→1150 on 2026-12-31 («Ahora», the front page as one list): it now
+  // carries the shared head, list bar and cards, as /mundos/ (107KB of script) and /legal/ (95KB)
+  // do, plus the list's own reader, fetched after the page has loaded. The sphere shows a picture
+  // drawn at random, so a visit weighs up to 1130KB, 190 to 330KB of it images.
+  { path: '/', totalKB: 1150, jsKB: 139, imgKB: 335 },
+  { path: '/es/', totalKB: 1150, jsKB: 139, imgKB: 335 },
   // The Bazaar (v0.83.0) — the one door to the goods; the Archive's index
   // and the Gallery (zero-JS pages, 620/450KB) went out with it. It is the
   // Finder's island rethought: React and the island (~211KB, the 3D viewer
