@@ -2,19 +2,26 @@
 /**
  * «Mundos» intro (feat/intro-mundos-portada): a few skippable seconds on the
  * home page that build up a short phrase about worlds before the page
- * underneath — Landing.astro's Featured and the rest — is free to show.
+ * underneath — the list of what is happening — is free to show.
  *
  * Isolated on purpose: this file owns the whole sequence; index.astro only
- * mounts it above <Landing />, never inside it, so Landing's own markup and
- * logic stay untouched. The overlay is `position: fixed`, so removing it
- * once finished causes no layout shift to anything below.
+ * hands it to the layout's `intro` slot, inside <body> and outside the page
+ * area. Written before <html> it opened an implicit body: the head's sheets
+ * stopped holding the paint and the screen change was lost. The overlay is
+ * `position: fixed`, so removing it once finished causes no layout shift to
+ * anything below.
+ *
+ * Played once: a return to the front page from inside the site (a link, Back
+ * or Forward) carries <html data-intro-seen>, set by BaseLayout's head script
+ * before the first paint, and never shows it again over the page that has
+ * just faded in.
  *
  * Progressive build-up: three lines fade in one after another (CSS
  * animation-delay, no JS timers needed for that part), then the whole
  * overlay fades out on its own — gone well under 3s even if nobody skips it.
  * Any click, tap or key ends it immediately. `prefers-reduced-motion:
  * reduce` is honored twice, per the house convention (Starfield.astro,
- * Landing.astro's strip script): the CSS media query hides the overlay
+ * the strips' script): the CSS media query hides the overlay
  * outright, and the inline script checks `matchMedia` before starting any
  * timer, so a reduced-motion visitor never sees it animate at all.
  *
@@ -34,7 +41,7 @@
   const overlay = document.getElementById('worlds-intro');
   if (overlay) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
+    if (reduced || 'introSeen' in document.documentElement.dataset) {
       // No animation at all: straight to the page underneath.
       overlay.remove();
     } else {
@@ -71,6 +78,9 @@
     padding: var(--s5, 1.5rem);
     cursor: pointer;
     animation: wi-fuera 0.5s ease-in 1.3s forwards;
+  }
+  :global(html[data-intro-seen]) #worlds-intro {
+    display: none;
   }
   .wi-linea {
     margin: 0;

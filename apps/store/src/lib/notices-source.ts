@@ -36,6 +36,8 @@ export interface NoticePorts {
 
 export interface NoticeRegister {
   readonly communities: readonly Community[];
+  /** Those in preparation: only their requests and decisions are told, to whoever they are for. */
+  readonly preparing?: readonly Community[];
   readonly rituals: readonly Ritual[];
   /** `{ accountId: communityId }` for every organization tied to a community (lib/community-accounts.ts). */
   readonly accountToCommunity: Readonly<Record<string, string>>;
@@ -116,7 +118,9 @@ export async function gatherNotices(
   log: Log,
 ): Promise<readonly Notice[]> {
   const wallet = asker.wallet.toLowerCase();
-  const names = Object.fromEntries(register.communities.map((c) => [c.id, c.name]));
+  const names = Object.fromEntries(
+    [...(register.preparing ?? []), ...register.communities].map((c) => [c.id, c.name]),
+  );
   const [rsvps, overview, mine, inside] = await Promise.all([
     source(log, 'myRsvps', () => ports.myRsvps(wallet), SHAPES.rsvps),
     source(log, 'overview', () => ports.overview(wallet), SHAPES.overview),
@@ -151,7 +155,10 @@ export async function gatherNotices(
           ),
         ),
       );
-  const open = openLists.flatMap((list) => list?.requests ?? []);
+  // A request about a community withdrawn or closed is not told: its page is not there.
+  const listed = (entry: { readonly communityId: string }) =>
+    Object.hasOwn(names, entry.communityId);
+  const open = openLists.flatMap((list) => list?.requests ?? []).filter(listed);
   return sortNotices([
     ...encounterNotices(rsvps?.ritualIds ?? [], {
       rituals: register.rituals,
@@ -163,7 +170,7 @@ export async function gatherNotices(
     }),
     ...worldNotices(inside?.inside ?? {}, myCommunities, register.communities, locale, now, words),
     ...requestNotices(open, names, words),
-    ...decisionNotices(mine?.requests ?? [], names, words),
+    ...decisionNotices((mine?.requests ?? []).filter(listed), names, words),
   ]);
 }
 

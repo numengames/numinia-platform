@@ -1109,6 +1109,27 @@ test.describe('the world’s page is a record like every other', () => {
     await expect(pencil).toBeFocused();
   });
 
+  test('one of the community reads what the world spends and weighs; a stranger does not', async ({
+    page,
+    context,
+    browser,
+  }) => {
+    await signIn(context, ADMIN, 'nomad');
+    await page.goto(worldPage('agora-plaza'));
+    const charts = page.locator('[data-world-charts]');
+    await charts.scrollIntoViewIfNeeded();
+    await expect(charts.getByRole('heading')).toHaveCount(2);
+    await expect(charts.locator('[data-metric="world-top-up"]')).toHaveAttribute(
+      'href',
+      '/es/saldo/',
+    );
+    const stranger = await (await browser.newContext()).newPage();
+    await stranger.goto(worldPage('agora-plaza'));
+    await expect(stranger.locator('[data-world-page]')).toBeVisible();
+    await expect(stranger.locator('[data-world-charts]')).toHaveCount(0);
+    await stranger.context().close();
+  });
+
   test('signed in, the sphere opens into the world in this same tab', async ({ page, context }) => {
     await signIn(context, ADMIN, 'nomad');
     await page.route('**/api/mundos/agora-plaza/pass', async (route) => {

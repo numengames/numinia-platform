@@ -235,6 +235,9 @@ test('the old glossary and identities addresses lead to the list, filtered', asy
   await page.goto('/es/lap/codex/identities/');
   await expect(page.locator('#codex [data-filters~="identity"]').first()).toBeVisible();
   await expect(page.locator('#codex [data-filters~="term"]').first()).toBeHidden();
+  const sheet = await request.get('/es/lap/codex/introduccion/ficha/', { maxRedirects: 0 });
+  expect(sheet.status()).toBe(302);
+  expect(sheet.headers()['location']).toBe('/es/lap/codex/introduccion/');
   const missing = await request.get('/es/lap/codex/no-such-page/');
   expect(missing.status()).toBe(404);
 });

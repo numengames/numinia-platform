@@ -1,6 +1,6 @@
 /**
  * v3 «Ahora y Mundos» (cut C): the front page as «Ahora» in five locales,
- * its featured frame that moves only with its arrows, the index of worlds
+ * one list of what is happening, the index of worlds
  * and its filters, and the Bazar's shelves per community (never «· 0»).
  * Run against the fixture build: the fleet is fleet.json, the placements
  * homes.json (three worlds of Numen Games, one of Reset, one being deleted).
@@ -13,65 +13,53 @@ const HOMES = ['/', '/es/', '/ja/', '/ko/', '/pt-br/'];
 
 test.describe('Ahora, the front page', () => {
   for (const path of HOMES) {
-    test(`${path}: the frame, the encounters, the communities, the doors (the Bazar is hidden)`, async ({
-      page,
-    }) => {
+    test(`${path}: one list, encounters first, and no Bazar`, async ({ page }) => {
       await page.goto(path);
-      await expect(page.locator('#destacado')).toBeVisible();
-      await expect(page.locator('#destacado [data-featured-slide]:visible')).toHaveCount(1);
-      for (const id of ['#rituals', '#alive']) {
-        await expect(page.locator(id)).toBeVisible();
-      }
-      await expect(page.locator('#bazaar')).toHaveCount(0);
-      // Which communities have life ahead depends on the date (a ritual that
-      // ended is held): at least one, at most three, each a door to its community.
-      const alive = page.locator('#alive [data-com-carta]');
-      const found = await alive.count();
-      expect(found).toBeGreaterThanOrEqual(1);
-      expect(found).toBeLessThanOrEqual(3);
-      for (const card of await alive.all()) {
-        expect(await card.getAttribute('data-com-href')).toMatch(/\/communities\/[^/]+\/$/);
-        await expect(card.locator('.bj-anverso [data-cat-abrir]').first()).toBeVisible();
-      }
-      await expect(page.locator('section.final')).toBeVisible();
       await expect(page.locator('h1')).toHaveCount(1);
+      const cards = page.locator('#now > .pz-item');
+      await expect(page.locator('#now > [data-id^="encounter-"]').first()).toBeVisible();
+      // Signed out, the welcome opens the list and the nearest encounter follows it.
+      await expect(cards.nth(0)).toHaveAttribute('data-id', 'welcome');
+      await expect(cards.nth(1)).toHaveAttribute('data-id', /^encounter-/);
+      const alive = page.locator('#now > [data-id^="community-"]');
+      expect(await alive.count()).toBeGreaterThanOrEqual(1);
+      expect(await alive.count()).toBeLessThanOrEqual(3);
+      for (const card of await alive.all())
+        await expect(card.locator('a.pz-titulo, .pz-titulo a').first()).toHaveAttribute(
+          'href',
+          /\/communities\/[^/]+\/$/,
+        );
+      await expect(page.locator('#bazaar')).toHaveCount(0);
     });
   }
 
-  test('the arrows change the featured item, and nothing moves by itself', async ({ page }) => {
+  test('without the list the page says so and offers to retry', async ({ page }) => {
+    await page.route('**/api/now**', (route) => route.fulfill({ status: 503, json: {} }));
     await page.goto('/es/');
-    const frame = page.locator('#destacado');
-    const title = frame.locator('[data-featured-slide]:visible h2');
-    const first = await title.innerText();
-    const count = frame.locator('[data-featured-count]');
-    await expect(count).toHaveText(/^1 \/ \d$/);
-    // No autoplay (WCAG 2.2.2): the same slide after a while.
-    await page.waitForTimeout(4000);
-    await expect(title).toHaveText(first);
-    await frame.locator('[data-metric="home-featured-next"]').click();
-    await expect(title).not.toHaveText(first);
-    await expect(count).toHaveText(/^2 \/ \d$/);
-    await frame.locator('[data-metric="home-featured-prev"]').click();
-    await expect(title).toHaveText(first);
-    // Wrapping: back from the first is the last.
-    await frame.locator('[data-metric="home-featured-prev"]').click();
-    const total = (await count.innerText()).split(' / ')[1];
-    await expect(count).toHaveText(`${total} / ${total}`);
-    await expect(frame.locator('[data-featured-slide]:visible')).toHaveCount(1);
+    await expect(page.locator('[data-now-failed]')).toBeVisible();
+    await page.unroute('**/api/now**');
+    await page.locator('[data-metric="now-retry"]').click();
+    await expect(page.locator('#now > [data-id^="encounter-"]').first()).toBeVisible();
+    await expect(page.locator('[data-now-failed]')).toBeHidden();
   });
 
-  test('the encounters say the visitor’s time zone', async ({ page }) => {
+  test('an address that is not of the web never becomes a link', async ({ page }) => {
+    const item = { kind: 'world', of: 'x', id: 'world-x', name: 'X', cells: {} };
+    await page.route('**/api/now**', (route) =>
+      route.fulfill({
+        json: { ok: true, complete: true, items: [{ ...item, href: 'javascript:alert(1)' }] },
+      }),
+    );
     await page.goto('/es/');
-    await expect(page.locator('#rituals [data-tz]')).toHaveText(/^: .+\.$/);
+    await expect(page.locator('#now > [data-id="world-x"]')).toBeVisible();
+    await expect(page.locator('#now a[href^="javascript"]')).toHaveCount(0);
   });
 
-  test('on the phone, no list of worlds with people while nobody is inside', async ({ page }) => {
+  test('on the phone it fits 390', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/es/');
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator('.vivo-movil')).toBeHidden();
-    // The fixture's live count is zero everywhere: no world slide either.
-    await expect(page.locator('#destacado [data-live-slide]:visible')).toHaveCount(0);
+    await expect(page.locator('#now > [data-id^="encounter-"]').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 });
 

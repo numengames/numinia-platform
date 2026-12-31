@@ -1,0 +1,9 @@
+- NEW — The front page is one list of what is happening now: encounters, open worlds, communities and news, with search and filters.
+- UPD — Your notices are that same list, filtered to what is yours; the old address leads there.
+- UPD — «How it works» gathers the guide, the questions and the ways to get help in one list; the help page's address leads there.
+- UPD — «Back Numinia» shows the coffee, the sponsorships and the public accounts as cards. Whoever comes back from the payment page lands there, on a notice that does not claim a payment it cannot confirm.
+- NEW — Whoever runs a world sees on its page what it spends and what it weighs.
+- UPD — An audio file of the archive plays in the listening bar, as a text does. The character sheet of the Codex shows print and download first.
+- FIX — Two AIs whose names have no Latin letters no longer take the same place in a world.
+- FIX — The menu names only public communities, and search engines are told where the communities' pages are.
+- FIX — Buttons are at least 44 pixels tall on a phone, and show where the keyboard is.

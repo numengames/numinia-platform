@@ -46,8 +46,12 @@ const BUDGETS: readonly Budget[] = [
   // Raised 720→1020 with the community rooms: the cover draws encounters and communities with
   // the deck card, which brings its two faces (~325KB). Measured 1013KB; lighter faces would
   // bring it back.
-  { path: '/', totalKB: 1020, jsKB: 40, imgKB: 450 },
-  { path: '/es/', totalKB: 1020, jsKB: 40, imgKB: 450 },
+  // JS 40→139 and total 1020→1150 on 2026-12-31 («Ahora», the front page as one list): it now
+  // carries the shared head, list bar and cards, as /mundos/ (107KB of script) and /legal/ (95KB)
+  // do, plus the list's own reader, fetched after the page has loaded. The sphere shows a picture
+  // drawn at random, so a visit weighs up to 1130KB, 190 to 330KB of it images.
+  { path: '/', totalKB: 1150, jsKB: 139, imgKB: 335 },
+  { path: '/es/', totalKB: 1150, jsKB: 139, imgKB: 335 },
   // The Bazaar (v0.83.0) — the one door to the goods; the Archive's index
   // and the Gallery (zero-JS pages, 620/450KB) went out with it. It is the
   // Finder's island rethought: React and the island (~211KB, the 3D viewer
@@ -70,7 +74,10 @@ const BUDGETS: readonly Budget[] = [
   // 28→29 on 2026-12-29 (the shared list bar, see «/» above); measured 29KB.
   // Raised on 2026-12-29 (the common pieces, see «/» above): measured 32KB of script.
   // +1KB of script on 2026-12-30 (communities inside, see «/» above): measured 33KB.
-  { path: '/how-it-works/', totalKB: 420, jsKB: 33, imgKB: 160 },
+  // JS 33→104 and total 420→840 on 2026-12-31 (the guide, the questions and the help as one list):
+  // it now carries the shared head, list bar and cards, as /mundos/ and /legal/ do. Measured 104KB
+  // of script and 836KB in all, the same on six visits.
+  { path: '/how-it-works/', totalKB: 840, jsKB: 104, imgKB: 160 },
   // 260→270 on 2026-10-17 (v0.126.0, «Seguir»): the chrome's inline scripts
   // (counters, the bell's dot, follows) ride on every page; /lap/ measured 261KB.
   // 270→275 on 2026-12-09 (the opening screen): its head script (~2.4KB), its

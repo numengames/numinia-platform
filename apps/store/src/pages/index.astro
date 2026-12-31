@@ -1,7 +1,8 @@
 ---
-import Landing from '../components/Landing.astro';
+import NowPage from '../components/ahora/NowPage.astro';
 import WorldsIntro from '../components/WorldsIntro.astro';
 ---
 
-<WorldsIntro />
-<Landing locale="en" />
+<NowPage locale="en">
+  <WorldsIntro slot="intro" />
+</NowPage>

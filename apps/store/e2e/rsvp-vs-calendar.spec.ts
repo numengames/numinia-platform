@@ -1,6 +1,6 @@
 /**
  * «Me apunto» and the calendar file are two different acts (2026-12-12):
- * on the front page and on an encounter's page the file holds one event,
+ * on an encounter's page the file holds one event,
  * the door brings you back to the right place, and saving the date never
  * signs anyone up. Test data only: a throwaway server and a made-up wallet.
  */
@@ -122,28 +122,9 @@ for (const size of [
       ).toBe(true);
     });
 
-    test('the front page separates sign-in from its single-event file', async ({ page }) => {
-      await page.goto(`${origin}/es/`);
-      const card = page.locator('[data-metric="home-featured-calendar"]').first();
-      await expect(card).toBeVisible();
-      await expect(card).toHaveText('Solo este encuentro en mi calendario');
-      const article = card.locator('xpath=ancestor::article[1]');
-      const id = (await article.locator('button[data-rsvp]').getAttribute('data-rsvp')) ?? '';
-      expect(id).not.toBe('');
-      await expect(card).toHaveAttribute('href', `/rituals/${id}.ics`);
-      await singleEvent(page, id);
-      const door = article.locator('a[data-metric="home-featured-rsvp-sign-in"]');
-      await expect(door).toBeVisible();
-      await expect(door).toHaveText(/Me apunto/);
-      await expect(door).toHaveAttribute('href', /vuelta=%2Fes%2F/);
-    });
-
     test('signed in: saving the date does not sign you up; «Me apunto» does', async ({ page }) => {
       await signedIn(page, `0x${(size.width === 390 ? 'c1' : 'c2').repeat(20)}`);
-      await page.goto(`${origin}/es/`);
-      const button = page.locator('button[data-rsvp]:visible').first();
-      await expect(button).toBeVisible();
-      const id = (await button.getAttribute('data-rsvp')) ?? '';
+      const id = ahead[0]?.id ?? '';
       expect(id).not.toBe('');
       const posts: string[] = [];
       page.on('request', (request) => {
@@ -160,7 +141,8 @@ for (const size of [
       expect(posts).toEqual([]);
       const mine = await page.request.get(`${origin}/api/rsvp?ids=${id}`);
       expect(((await mine.json()) as { mine: string[] }).mine).toEqual([]);
-      await page.goto(`${origin}/es/`);
+      await page.goto(`${origin}/es/rituals/${id}/`);
+      const button = page.locator('button[data-rsvp]:visible').first();
       await expect(button).toHaveAttribute('data-rsvp', id);
       await expect(button).toHaveAttribute('aria-pressed', 'false');
       await expect(button).toHaveText(/Me apunto/);

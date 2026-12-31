@@ -1,5 +1,6 @@
 ---
-import NotificationsPage from '../../../components/notifications/NotificationsPage.astro';
----
+import { redirectOf } from '../../../lib/redirects';
 
-<NotificationsPage locale="ko" />
+export const prerender = false;
+return Astro.redirect(redirectOf('/ko/notifications/') ?? '/', 302);
+---

@@ -159,7 +159,7 @@ test.describe('the «Tú» place menu', () => {
     await expect(name).toHaveText('Tú');
     const bell = menu.locator('[data-metric="menu-you-notices"]');
     await expect(bell).toBeVisible();
-    await expect(bell).toHaveAttribute('href', '/es/notifications/');
+    await expect(bell).toHaveAttribute('href', '/es/?avisos=1');
     await expect(bell).toHaveAttribute('aria-label', 'Avisos');
     // Beside the name: the same row, to its right.
     const nameBox = await name.boundingBox();

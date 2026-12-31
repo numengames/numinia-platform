@@ -12,8 +12,8 @@ import { localeHref } from '../../lib/app-nav';
 import { symbolId } from '../../lib/svg-sprite';
 import Icon from './Icon.astro';
 import { communityOfAccount } from '../../lib/community-accounts';
-import { pick } from '../../lib/communities';
-import { REGISTER } from '../communities/register';
+import { pick, type Community } from '../../lib/communities';
+import { chromeCommunities } from '../communities/catalogue';
 
 interface Props {
   locale: SupportedLocale;
@@ -21,20 +21,25 @@ interface Props {
   place: 'city' | 'you' | 'org' | 'create' | 'platform';
   /** The community the page is of, when the address says it. */
   community: string | null;
+  /** That community, when whoever looks may know of it. */
+  shown: Community | null;
 }
 
-const { locale, place, community } = Astro.props;
+const { locale, place, community, shown } = Astro.props;
 const HOUSE = 'numen-games';
-const accounts = JSON.stringify(await communityOfAccount(REGISTER));
+// Written on every page, so only the public ones, and the page's own for whoever may know of it.
+const known = await chromeCommunities(Astro.request, Astro.isPrerendered);
+const communities = shown === null || known.some((entry) => entry.id === shown.id) ? known : [...known, shown];
+const accounts = JSON.stringify(await communityOfAccount(communities));
 // What each community is («Productora de eventos»), for the square's tooltip under its name.
-const kinds = JSON.stringify(Object.fromEntries(REGISTER.map((entry) => [entry.id, pick(entry.kind, locale)])));
+const kinds = JSON.stringify(Object.fromEntries(communities.map((entry) => [entry.id, pick(entry.kind, locale)])));
 // The communities that have a logo wear it in their square, instead of their initials (2026-12-04).
 const logos = JSON.stringify(
-  Object.fromEntries(REGISTER.flatMap((entry) => (entry.logo === undefined ? [] : [[entry.id, entry.logo]]))),
+  Object.fromEntries(communities.flatMap((entry) => (entry.logo === undefined ? [] : [[entry.id, entry.logo]]))),
 );
 // …on a light ground when the logo is drawn dark or in colour (`logoGround: light`).
 const logosLight = JSON.stringify(
-  REGISTER.filter((entry) => entry.logo !== undefined && entry.logoGround === 'light').map((entry) => entry.id),
+  communities.filter((entry) => entry.logo !== undefined && entry.logoGround === 'light').map((entry) => entry.id),
 );
 const ui = APP_SHELL_UI[locale];
 const panelHref = localeHref(locale, '/panel/');

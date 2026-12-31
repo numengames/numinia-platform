@@ -66,7 +66,7 @@ describe('the places', () => {
 
   it('yours: Avisos, Tus comunidades, Tu agenda, Tus mundos, Tu saldo (signed in only), Tu botín', () => {
     expect(YOU_ITEMS.map((item) => [item.id, item.path, item.signedInOnly === true])).toEqual([
-      ['notices', '/notifications/', false],
+      ['notices', '/?avisos=1', false],
       ['your-communities', '/communities/?tuyas=1', false],
       ['agenda', '/agenda/', false],
       ['worlds', '/mis-mundos/', false],
@@ -98,7 +98,7 @@ describe('the places', () => {
     expect(CREATE_ITEMS).toEqual([
       {
         id: 'community',
-        path: '/how-it-works/#open',
+        path: '/how-it-works/?pedir=1',
         icon: 'house',
         oraclePath: '/lap/admin/communities/#nueva',
       },
@@ -114,7 +114,7 @@ describe('the places', () => {
     expect(PANEL_PATH).toBe('/panel/');
     expect(PROFILE_PATH).toBe('/lap/');
     expect(HOW_PATH).toBe('/how-it-works/');
-    expect(NOTIFICATIONS_PATH).toBe('/notifications/');
+    expect(NOTIFICATIONS_PATH).toBe('/?avisos=1');
   });
 });
 
@@ -141,7 +141,6 @@ describe('which place a page lights', () => {
     for (const path of ['/panel/', '/panel/miembros/']) {
       expect(litYou(path), path).toBe('your-communities');
     }
-    expect(litYou('/notifications/')).toBe('notices');
     expect(litYou('/agenda/')).toBe('agenda');
     expect(litYou('/mis-mundos/')).toBe('worlds');
     expect(litYou('/saldo/')).toBe('balance');
@@ -158,7 +157,6 @@ describe('which place a page lights', () => {
 
   it('«Tú» is current on the pages that are yours', () => {
     for (const path of [
-      '/notifications/',
       '/belong/',
       '/agenda/',
       '/mis-mundos/',

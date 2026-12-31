@@ -23,6 +23,7 @@ import ObjetoFicha from '../objeto/ObjetoFicha.astro';
 import { ObjetoVisor } from '../objeto/ObjetoVisor';
 import Proximamente from '../piezas/Proximamente.astro';
 import type { PieceIcon } from '../piezas/tipos';
+import ListenButton from '../speech/ListenButton.astro';
 
 interface Props {
   entry: CatalogedAsset;
@@ -75,6 +76,7 @@ const facts: Fact[] = [
 ];
 const isImage = asset.format === 'png' || asset.format === 'jpg';
 const isModel = asset.format === 'glb' || asset.format === 'vrm';
+const isAudio = asset.format === 'mp3';
 ---
 
 <BaseLayout
@@ -96,8 +98,11 @@ const isModel = asset.format === 'glb' || asset.format === 'vrm';
     orb={url ? { name: download, href: url, image: picture } : undefined}
   >
     <Fragment slot="actions">
+      {isAudio && url && (
+        <ListenButton src={url} title={title} locale={locale} metric="archive-listen" class="btn btn-primario" />
+      )}
       {url ? (
-        <a href={url} download target="_blank" rel="noopener noreferrer" class="btn btn-primario" data-metric="archive-download">
+        <a href={url} download target="_blank" rel="noopener noreferrer" class:list={['btn', isAudio ? 'btn-fantasma' : 'btn-primario']} data-metric="archive-download">
           <Icon name="download-simple" size={16} />
           {download}
         </a>
@@ -140,7 +145,7 @@ const isModel = asset.format === 'glb' || asset.format === 'vrm';
       )}
     </Fragment>
 
-    {(isImage || isModel || ['mp3', 'mp4', 'hyp'].includes(asset.format)) && (
+    {(isImage || isModel || ['mp4', 'hyp'].includes(asset.format)) && (
       <div class="objeto-vista">
         {isModel ? (
           <ObjetoVisor client:visible url={url} kind={asset.format === 'vrm' ? 'vrm' : 'glb'} labels={VIEWER_MESSAGES[locale]} bytes={asset.sizeBytes} ask={t.view3d} />
@@ -150,8 +155,6 @@ const isModel = asset.format === 'glb' || asset.format === 'vrm';
           <p>{a.downloadUnavailable}</p>
         ) : isImage ? (
           <img src={url} alt={title} loading="lazy" decoding="async" />
-        ) : asset.format === 'mp3' ? (
-          <audio controls preload="none" src={url} aria-label={title}></audio>
         ) : (
           <video controls preload="none" src={url}></video>
         )}

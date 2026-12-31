@@ -62,7 +62,7 @@ const PAGES = [
   '/es/panel/roles/',
   '/es/panel/agentes/', // without a session: the door; signed in, in both modes: panel-agentes.spec.ts
   '/es/panel/saldo/',
-  '/support/', // the help page (v0.70.0)
+  '/how-it-works/?pedir=1', // asking for a community
 ];
 
 const MODES = [

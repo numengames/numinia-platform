@@ -24,7 +24,7 @@ import { SOLO_COMMUNITY } from '../components/communities/register';
 import '../styles/paletas.css';
 // Phone width: one media query, nothing changes from 641 px up.
 import '../styles/telefono.css';
-import { REGISTER } from '../components/communities/register';
+import { chromeCommunity } from '../components/communities/catalogue';
 import PlaceStrip from '../components/chrome/PlaceStrip.astro';
 import YouRail from '../components/chrome/YouRail.astro';
 import PhoneHeader from '../components/chrome/PhoneHeader.astro';
@@ -110,10 +110,12 @@ const urlFor = (target: SupportedLocale): string =>
 const lit = placeOf(locale, within === undefined ? basePath : `/communities/${within}/mundos/`);
 // A page of a community's that sits under another line than «Mundos» names it (`tab`).
 const current = tab === undefined ? lit : { ...lit, current: tab };
+// The page's community, for whoever may know of it: one that is not public names nothing.
+const shown = await chromeCommunity(Astro.request, Astro.isPrerendered, current.community);
 // A home's rooms (its software, inventory, keys, plans, animals and vehicles) are on the menu of a
 // home only; the panel does not know its community until the browser does, so it hides them there.
 const view =
-  current.community !== null && !current.managing && !homeRoomIds(REGISTER, HOUSE_IDS).includes(current.community)
+  current.community !== null && !current.managing && !homeRoomIds(shown === null ? [] : [shown], HOUSE_IDS).includes(current.community)
     ? { ...current, items: current.items.filter((entry) => !isHomeRoom(entry.id)) }
     : current;
 // A home brings its own colours (local trial «Tessera»): the city's shape, the home's skin.
@@ -125,7 +127,7 @@ const paleta =
       ? SOLO_COMMUNITY
       : undefined;
 const place = view.kind;
-const placeLabel = placeName(locale, view, REGISTER.find((entry) => entry.id === view.community)?.name ?? null);
+const placeLabel = placeName(locale, view, shown?.name ?? null);
 // The one trail (place › tab › page): only a page that names itself (`crumb`) sits inside a tab.
 const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
 ---
@@ -272,6 +274,9 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
         var vaVuelve = location.pathname === '/' && nv && nv.type === 'back_forward';
         if ((vaVuelve || (document.referrer && new URL(document.referrer).origin === location.origin)) && !va.dataset.apertura) {
           va.dataset.va = 'entra';
+          /* The front page's opening lines (WorldsIntro) play on arrival from outside only. Kept for
+             the life of the page: taken away with data-va, they would start over the page. */
+          va.dataset.introSeen = '';
           /* The arriving page is shown, and the change captures it, at the first paint the browser
              can make, which in a long page comes while the shell is still being read: the page
              area and the phone's bottom bar (after the page in the document) are then missing from
@@ -292,7 +297,10 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
              its shell had lost its names when it left: named again here, before the change
              captures it, its bars and page area meet those of the page leaving instead of fading
              in with the rest of the screen. */
-          else va.dataset.va = 'entra';
+          else {
+            va.dataset.va = 'entra';
+            va.dataset.introSeen = '';
+          }
           vt.finished.then(vaFuera, vaFuera);
         });
       } catch {}
@@ -328,6 +336,9 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
     <OpeningScreen locale={locale} />
     {/* The wait bar of the screen change: still until a click on a link has waited 300 ms. */}
     <div class="va-barra" aria-hidden="true"></div>
+    {/* What a page plays over itself on arrival (the front page's opening lines): in the body, outside
+        the page area the screen change names. */}
+    <slot name="intro" />
     {/* The first stop of the keyboard: straight past the sidebar to the page. */}
     {
       chrome && (
@@ -343,8 +354,8 @@ const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
     {
       chrome ? (
         <div class="app" data-place={place}>
-          <PlaceStrip locale={locale} basePath={basePath} place={place} community={view.community} />
-          <PlaceMenu locale={locale} basePath={basePath} view={view} />
+          <PlaceStrip locale={locale} basePath={basePath} place={place} community={view.community} shown={shown} />
+          <PlaceMenu locale={locale} basePath={basePath} view={view} shown={shown} />
           <div class="app-centro">
             {listen && <ScreenListen locale={locale} title={title.split(' — ')[0] ?? title} {...(listen === true ? {} : listen)} />}
             <YouRail locale={locale} basePath={basePath} />

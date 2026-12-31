@@ -1,5 +1,9 @@
 ---
-import HelpPage from "../../../components/support/HelpPage.astro";
----
+// Folded into «How it works».
+import { localeHref } from '../../../lib/app-nav';
+import { goTo } from '../../../lib/retired-doors';
 
-<HelpPage locale="pt-br" />
+export const prerender = false;
+
+return goTo(localeHref('pt-br', '/how-it-works/'));
+---

@@ -11,7 +11,7 @@ import { AGORA_PLAZA, type SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { COMMUNITIES_UI } from '../../i18n/communities';
 import { dayAndMonth, pick, ritualEndMs, sedeDomain, upcoming, worldOf } from '../../lib/communities';
-import { COMMUNITIES, rituals, communityOf } from './register';
+import { COMMUNITIES as BUILT, rituals, communityOf } from './register';
 import Card from '../chrome/Card.astro';
 import Icon from '../chrome/Icon.astro';
 import Cover from './Cover.astro';
@@ -20,15 +20,18 @@ import Countdown from './Countdown.astro';
 import InsideCount from './InsideCount.astro';
 import WorldDoors from '../mundos/WorldDoors.astro';
 
-/** Settled at render (register.ts): never at module scope. */
-const RITUALS = rituals();
+import type { Community } from '../../lib/communities';
 import '../../styles/communities.css';
 
 interface Props {
   locale: SupportedLocale;
+  /** Those public now, from a page rendered on demand; else the build's. */
+  communities?: readonly Community[];
 }
 
-const { locale } = Astro.props;
+const { locale, communities: COMMUNITIES = BUILT } = Astro.props;
+/** Settled at render (register.ts): never at module scope. */
+const RITUALS = rituals(new Date(), COMMUNITIES);
 const ui = COMMUNITIES_UI[locale];
 const prefix = locale === 'en' ? '' : `/${locale}`;
 const kindWorld = CARD_UI[locale].world;
@@ -162,7 +165,7 @@ const homes = COMMUNITIES.flatMap((community) => {
         <ul class="agenda-lista">
           {next.map((ritual) => {
             const date = dayAndMonth(ritual, locale);
-            const community = communityOf(ritual.community);
+            const community = communityOf(ritual.community, COMMUNITIES);
             return (
               <li data-until={ritualEndMs(ritual)}>
                 <span class="fecha">

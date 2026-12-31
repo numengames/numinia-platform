@@ -18,7 +18,7 @@ import { CENSUS_LIST_UI } from '../../../i18n/census-list';
 import { SALDO_UI } from '../../../i18n/saldo';
 import { COMMUNITY_REQUESTS_UI } from '../../../i18n/community-requests';
 import { communityNames } from '../../../lib/community-accounts';
-import { REGISTER } from '../../communities/register';
+import { COMMUNITIES } from '../../communities/register';
 import { CensusPanel } from './CensusPanel';
 import { CensusRequests } from './CensusRequests';
 import { CitizensList } from './CitizensList';
@@ -40,7 +40,8 @@ const ranks = RANK_DEFINITIONS.filter((rank) => rank.id !== 'oracle').map((rank)
 }));
 const listWords = CENSUS_LIST_UI[locale];
 const requestWords = COMMUNITY_REQUESTS_UI[locale].list;
-const names = communityNames(REGISTER);
+// This page is a file anyone can ask for: it carries the public names only.
+const names = communityNames(COMMUNITIES);
 const labels = {
   ...t.census,
   forbidden: t.admin.forbidden,

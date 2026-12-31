@@ -16,7 +16,7 @@ import type { Summary } from '../../lib/world-gestion';
 import {
   NAME_MAX,
   abilityOf,
-  agentIdFrom,
+  freeAgentId,
   isAgentKey,
   nameProblem,
   newAgentCommand,
@@ -26,7 +26,7 @@ import {
   type DoorFailure,
   type DoorResult,
 } from '../../lib/world-door';
-import { LunaEspera } from '../chrome/LunaEspera';
+import { Esqueleto } from '../chrome/Esqueleto';
 
 /** How often the list is read again while the tab is visible. */
 const POLL_MS = 15_000;
@@ -117,7 +117,7 @@ function InviteDialog({
     if (element && !element.open) element.showModal();
   }, []);
 
-  const id = agentIdFrom(draft.name);
+  const id = freeAgentId(draft.name, existing);
   const problem = nameProblem(draft.name);
   const taken = problem === null && existing.some((agent) => agent.id === id);
   const nameError =
@@ -438,7 +438,7 @@ export function AiSection({
   }, [refresh, stopped]);
 
   const add = async (draft: Draft): Promise<DoorResult<null>> => {
-    const id = agentIdFrom(draft.name);
+    const id = freeAgentId(draft.name, agents ?? []);
     const result = await door.add({ id, name: draft.name, key: draft.key, ability: draft.ability });
     if (result.ok) {
       setWaiting((held) => new Set([...held, id]));
@@ -468,9 +468,7 @@ export function AiSection({
       <h3 id="mundo-ia-t">{words.title}</h3>
       <p className="saldo-nota">{words.note}</p>
       {agents === null && failure === null && (
-        <p className="saldo-estado" role="status">
-          <LunaEspera /> {words.loading}
-        </p>
+        <Esqueleto forma="bloque" n={2} label={words.loading} />
       )}
       {failure !== null && (
         <div role="alert" data-world-ai-error={failure}>

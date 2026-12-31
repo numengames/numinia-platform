@@ -281,16 +281,18 @@ const ranks = RANK_DEFINITIONS.map((rank) => ({ id: rank.id, name: rank.name[loc
      one read of /api/notices with the moment last seen — the same key
      lib/notices-client.ts keeps, `numinia-notices-seen` — and something
      newer shows the dot on the face, its menu, the phone's sheet and the «Tú» tab;
-     never a number. On «Avisos» itself the page reads and marks seen, so
-     nothing is asked twice; its event hides the dot. */
+     never a number. On «Ahora» the page itself reads them, so nothing is
+     asked twice; its event says whether something is still new. */
   const SEEN = 'numinia-notices-seen';
   const dots = [...document.querySelectorAll<HTMLElement>('[data-notices-dot]')];
   const showDots = (on: boolean): void => dots.forEach((dot) => (dot.hidden = !on));
-  document.addEventListener('numinia:notices-seen', () => showDots(false));
+  document.addEventListener('numinia:notices-seen', (event) =>
+    showDots((event as CustomEvent<boolean>).detail === true),
+  );
   let noticesRead = false;
   const readDot = (): void => {
     const html = document.documentElement;
-    if (noticesRead || html.dataset['session'] !== 'in' || document.querySelector('[data-notices]')) {
+    if (noticesRead || html.dataset['session'] !== 'in' || document.querySelector('[data-now]')) {
       return;
     }
     noticesRead = true;

@@ -181,7 +181,7 @@ test('an administrator fills the form, publishes, and lands on the page with the
   await expect(page.locator('[data-ritual-cancelled]')).toHaveCount(0);
 });
 
-test('the encounter appears in the calendar at once, and on «Ahora» through the live slot', async ({
+test('the encounter appears in the calendar at once, and on «Ahora» among the next ones', async ({
   page,
 }) => {
   await page.goto(`${origin}/es/calendar/`);
@@ -196,7 +196,7 @@ test('the encounter appears in the calendar at once, and on «Ahora» through th
     `/es/rituals/${published}/`,
   );
   await page.goto(`${origin}/es/`);
-  await expect(page.locator(`[data-rituals-live-row="${published}"]`)).toBeVisible();
+  await expect(page.locator(`#now > [data-id="encounter-${published}"]`)).toBeVisible();
   // The community's cover names only its next encounter; its own calendar has them all.
   await page.goto(`${origin}/es/communities/numen-games/encuentros/`);
   await page.locator('[data-layout="list"]').click();

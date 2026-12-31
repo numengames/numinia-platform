@@ -7,13 +7,17 @@
  * the browser last saw; the bell's dot, never a number). `?locale=` picks
  * the words (es by default). 401 signed out; private, never stored. A
  * source that fails is skipped (lib/notices-source.ts). Under
- * DATA_SOURCE=fixture the list is the fixture's, one of every kind.
+ * DATA_SOURCE=fixture, with no till bound, the list is the fixture's, one of every kind.
  *
  * Since cut O the encounters published from the city (cut M, the till's
  * rows) count like the files: the register handed to the notices is the
  * merge of both, so an RSVP on a till encounter brings the same notice. A
  * fixture build keeps its canned list and adds, from its own fixture desks,
  * the notices of the till encounters the session said «voy» to.
+ *
+ * The communities are those public now (born on the site included, the
+ * card's name): nothing of one withdrawn or closed is told, and when the
+ * cards cannot be read the answer is 502, never an old list.
  */
 
 import type { APIRoute } from 'astro';
@@ -55,15 +59,14 @@ export const GET: APIRoute = async ({ cookies, url }) => {
   const now = new Date();
   const binding = runtimeBinding('TILL_ACCOUNTS');
   const desk = communityDesk();
-  // Only the communities public now, naming only the worlds this person may see.
   const read = await shownTo(cookies.get(SESSION_COOKIE)?.value, desk);
   if (!read.ok) return read.response;
-  const { communities } = read;
+  const { communities, preparing = [] } = read;
   const rsvps = rsvpsFrom({ binding, dataSource: process.env.DATA_SOURCE });
   const commons = { href: AGORA_PLAZA.worldUrl, name: AGORA_PLAZA.name[locale] };
   // The files and the till's rows, as every list shows them (cut M); the till not there leaves the files.
   const { events: rituals } = await cityEncounters(desk, communities, true, now.getTime());
-  if (process.env.DATA_SOURCE === 'fixture') {
+  if (process.env.DATA_SOURCE === 'fixture' && binding === undefined) {
     const mine = rsvps === null ? null : await rsvps.myRsvps(asker.wallet.toLowerCase());
     const tillIds =
       typeof mine === 'object' &&
@@ -90,8 +93,9 @@ export const GET: APIRoute = async ({ cookies, url }) => {
   };
   const register = {
     communities,
+    preparing,
     rituals,
-    accountToCommunity: await communityOfAccount(communities),
+    accountToCommunity: await communityOfAccount([...communities, ...preparing]),
     commons,
   };
   const notices = await gatherNotices(ports, asker, register, locale, words, now, logEvent);

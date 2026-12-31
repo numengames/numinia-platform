@@ -104,7 +104,7 @@ for (const width of [390, 1440]) {
 
       const label = role === 'oracle' ? 'Crear comunidad' : 'Solicitar una sede';
       const href =
-        role === 'oracle' ? '/es/lap/admin/communities/#nueva' : '/es/how-it-works/#open';
+        role === 'oracle' ? '/es/lap/admin/communities/#nueva' : '/es/how-it-works/?pedir=1';
       const fits = async () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       };
@@ -172,10 +172,10 @@ for (const width of [390, 1440]) {
           await expect(form).toBeVisible();
           await expect(form.getByRole('heading', { name: 'Nueva comunidad' })).toBeVisible();
         } else {
-          await expect(page).toHaveURL(new RegExp(`${href}$`));
-          const request = page.locator('section#open');
-          await expect(request.getByRole('heading', { name: label })).toBeVisible();
-          await expect(request).toContainText('por correo para hablar de los siguientes pasos');
+          await expect(page).toHaveURL(`${origin}${href}`);
+          const request = page.locator('main');
+          await expect(request.getByRole('heading', { name: 'Pedir una comunidad' })).toBeVisible();
+          await expect(request).toContainText('por correo con los siguientes pasos');
           const mail = request.getByRole('link', { name: 'Abrir correo' });
           await expect(mail).toBeVisible();
           await expect(mail).toHaveAttribute('href', 'mailto:hola@numengames.com');

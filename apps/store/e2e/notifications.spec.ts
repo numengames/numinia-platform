@@ -110,9 +110,10 @@ async function withNotices(
   return asked;
 }
 
-const rows = (page: Page) => page.locator('[data-notices-list] [data-notice]');
-const chip = (page: Page, id: string) => page.locator(`[data-metric="notifications-chip-${id}"]`);
-const visibleRows = (page: Page) => page.locator('[data-notices-list] [data-notice]:not([hidden])');
+const INBOX = '/es/?avisos=1';
+const row = (page: Page, id: string) => page.locator(`#now > [data-id="${id}"]`);
+const ANNIVERSARY = 'encounter:numinia-anniversary-2026';
+const mine = (page: Page) => page.locator('#now > [data-mine]:visible');
 
 test('your menu rings the bell for the notices, and nothing lists the updates', async ({
   page,
@@ -124,7 +125,7 @@ test('your menu rings the bell for the notices, and nothing lists the updates', 
   await expect.poll(() => asked.length).toBe(1);
   const bell = page.locator('[data-place-menu][data-kind="you"] [data-metric="menu-you-notices"]');
   await expect(bell).toBeVisible();
-  await expect(bell).toHaveAttribute('href', '/es/notifications/');
+  await expect(bell).toHaveAttribute('href', INBOX);
   await expect(bell).toHaveAttribute('aria-label', 'Avisos');
   await expect(page.locator('[data-metric="footer-updates"]')).toHaveCount(0);
   // The version opens its own small panel, and the panel leads to every change.
@@ -153,50 +154,43 @@ test('signed out, the city menu has no bell and nothing asks for the notices', a
   expect(asked).toEqual([]);
 });
 
-test('signed out, the page offers the door and comes back here', async ({ page }) => {
-  await page.goto('/es/notifications/');
-  await page.waitForLoadState('networkidle');
-  await expect(page.locator('h1')).toHaveText('Avisos');
-  await expect(page.getByText('Lo que te toca, y solo lo que elegiste.')).toBeVisible();
-  const door = page.locator('[data-metric="notifications-sign-in"]');
-  await expect(door).toBeVisible();
-  await expect(door).toHaveAttribute('href', '/es/lap/session/?vuelta=%2Fes%2Fnotifications%2F');
-  await expect(page.getByText('Entra para ver tus avisos')).toBeVisible();
-  await expect(page.locator('[data-notices]')).toBeHidden();
+test('the old address leads to your notices, in every language', async ({ request }) => {
+  for (const prefix of ['', '/es', '/ja', '/ko', '/pt-br']) {
+    const answer = await request.get(`${prefix}/notifications/`, { maxRedirects: 0 });
+    expect(answer.status()).toBe(302);
+    expect(answer.headers()['location']).toBe(`${prefix}/?avisos=1`);
+  }
 });
 
-test('signed in, one list of the four kinds, newest first, with the quiet actions; the page asks once', async ({
+test('signed out, your notices offer the door and come back here', async ({ page }) => {
+  await page.goto(INBOX);
+  const door = page.locator('[data-metric="now-sign-in"]');
+  await expect(door).toBeVisible();
+  await expect(door).toHaveAttribute('href', '/es/lap/session/?vuelta=%2Fes%2F%3Favisos%3D1');
+  await expect(page.locator('[data-now-body]')).toBeHidden();
+});
+
+test('signed in, only what is yours, newest first, with its actions; the page asks once', async ({
   page,
 }) => {
   await signedIn(page);
   const asked = await withNotices(page);
-  await page.goto('/es/notifications/');
-  await expect(rows(page)).toHaveCount(4);
-  await expect(rows(page).nth(0)).toContainText('Hay 5 personas en Vic.');
-  await expect(rows(page).nth(0).locator('b')).toHaveText('5 personas');
-  await expect(rows(page).nth(0).locator('time')).toHaveText('hace 3 min');
-  const enter = rows(page).nth(0).locator('[data-metric="notifications-enter"]');
-  await expect(enter).toHaveText('Entrar');
-  await expect(enter).toHaveAttribute('href', 'https://vic.numinia.com/');
-  await expect(rows(page).nth(1)).toContainText(
-    'Adigital te ha aceptado. Ya eres Superadministrador.',
+  await page.goto(INBOX);
+  await expect(mine(page)).toHaveCount(4);
+  await expect(page.locator('#now > :visible')).toHaveCount(4);
+  await expect(mine(page).nth(0)).toContainText('Hay 5 personas en Vic.');
+  await expect(row(page, 'world:vic').locator('[data-metric="now-enter"]')).toHaveAttribute(
+    'href',
+    'https://vic.numinia.com/',
   );
-  await expect(rows(page).nth(1).locator('[data-action]')).toHaveCount(0);
-  await expect(rows(page).nth(2)).toContainText('Lucía Vidal quiere entrar en Vic.');
-  await expect(rows(page).nth(2).locator('[data-metric="notifications-accept"]')).toHaveText(
-    'Aceptar',
+  await expect(mine(page).nth(1)).toContainText('Adigital te ha aceptado.');
+  await expect(mine(page).nth(2)).toContainText('Lucía Vidal quiere entrar en Vic.');
+  await expect(mine(page).nth(3)).toContainText('El Aniversario de Numinia');
+  // The calendar file has one route for every locale: no `/es` prefix.
+  await expect(row(page, ANNIVERSARY).locator('[data-metric="now-calendar"]')).toHaveAttribute(
+    'href',
+    '/rituals/numinia-anniversary-2026.ics',
   );
-  await expect(rows(page).nth(2).locator('[data-metric="notifications-later"]')).toHaveText(
-    'Ahora no',
-  );
-  await expect(rows(page).nth(3)).toContainText(
-    'El Aniversario de Numinia empieza en 3 días. Vas.',
-  );
-  const calendar = rows(page).nth(3).locator('[data-metric="notifications-calendar"]');
-  await expect(calendar).toHaveText('A mi calendario');
-  // The calendar file has one route for every locale: no `/es` prefix (cut O fixed the prefixed, dead link).
-  await expect(calendar).toHaveAttribute('href', '/rituals/numinia-anniversary-2026.ics');
-  await expect(page.locator('[data-notices-empty]')).toBeHidden();
   await page.waitForLoadState('networkidle');
   expect(asked).toHaveLength(1);
   expect(asked[0]).toContain('locale=es');
@@ -206,25 +200,14 @@ test('signed in, one list of the four kinds, newest first, with the quiet action
   );
 });
 
-test('each chip narrows the list without a reload', async ({ page }) => {
+test('what you search among your notices stays out of the address', async ({ page }) => {
   await signedIn(page);
   await withNotices(page);
-  await page.goto('/es/notifications/');
-  await expect(rows(page)).toHaveCount(4);
-  await expect(chip(page, 'all')).toHaveAttribute('aria-pressed', 'true');
-  for (const [id, count, text] of [
-    ['encounter', 1, 'El Aniversario de Numinia'],
-    ['world', 1, 'Hay 5 personas'],
-    ['community', 2, 'Adigital'],
-    ['all', 4, 'Hay 5 personas'],
-  ] as const) {
-    await chip(page, id).click();
-    await expect(chip(page, id)).toHaveAttribute('aria-pressed', 'true');
-    await expect(visibleRows(page)).toHaveCount(count);
-    await expect(visibleRows(page).first()).toContainText(text);
-  }
-  await expect(chip(page, 'world')).toHaveAttribute('aria-pressed', 'false');
-  expect(new URL(page.url()).pathname).toBe('/es/notifications/');
+  await page.goto(INBOX);
+  await expect(mine(page)).toHaveCount(4);
+  await page.locator('#q').fill('Lucía');
+  await expect(mine(page)).toHaveCount(1);
+  expect(new URL(page.url()).searchParams.has('q')).toBe(false);
 });
 
 test('«Aceptar» decides the request and the row leaves; «Ahora no» hides it for the visit', async ({
@@ -253,19 +236,19 @@ test('«Aceptar» decides the request and the row leaves; «Ahora no» hides it 
       },
     });
   });
-  await page.goto('/es/notifications/');
-  await rows(page).nth(2).locator('[data-metric="notifications-accept"]').click();
-  await expect(rows(page)).toHaveCount(3);
-  await expect(page.locator('[data-notices-status]')).toHaveText('Aceptada.');
+  await page.goto(INBOX);
+  await row(page, `request:${REQUEST}`).locator('[data-metric="now-accept"]').click();
+  await expect(mine(page)).toHaveCount(3);
+  await expect(page.locator('[data-now-status]')).toHaveText('Aceptada.');
   expect(decided).toEqual([{ request: REQUEST, accept: true, community: 'vic' }]);
 
   await page.reload();
-  await expect(rows(page)).toHaveCount(4);
-  await rows(page).nth(2).locator('[data-metric="notifications-later"]').click();
-  await expect(rows(page)).toHaveCount(3);
+  await expect(mine(page)).toHaveCount(4);
+  await row(page, `request:${REQUEST}`).locator('[data-metric="now-later"]').click();
+  await expect(mine(page)).toHaveCount(3);
   // «Ahora no» decided nothing.
   expect(decided).toHaveLength(1);
-  await expect(page.locator('[data-notices-list]')).not.toContainText('Lucía Vidal');
+  await expect(page.locator('#now')).not.toContainText('Lucía Vidal');
 });
 
 test('nothing to show says «Estás al día»; a list that cannot be read offers to retry', async ({
@@ -273,24 +256,21 @@ test('nothing to show says «Estás al día»; a list that cannot be read offers
 }) => {
   await signedIn(page);
   await withNotices(page, { ok: true, unseen: 0, notices: [] });
-  await page.goto('/es/notifications/');
-  const empty = page.locator('[data-notices-empty]');
-  await expect(empty).toBeVisible();
-  await expect(empty).toContainText('Estás al día');
-  await expect(empty).toContainText(
-    'Lo que te toque — un encuentro al que vas, gente en un mundo tuyo, una petición que decidir — aparecerá aquí.',
-  );
-  await expect(rows(page)).toHaveCount(0);
+  await page.goto(INBOX);
+  const done = page.locator('[data-now-done]');
+  await expect(done).toBeVisible();
+  await expect(done).toContainText('Estás al día');
+  await expect(mine(page)).toHaveCount(0);
 
   await page.unroute('**/api/notices**');
   await page.route('**/api/notices**', (route) => route.fulfill({ status: 503, json: {} }));
   await page.reload();
-  await expect(page.locator('[data-notices-failed]')).toBeVisible();
-  await expect(empty).toBeHidden();
+  await expect(page.locator('[data-now-failed]')).toBeVisible();
+  await expect(done).toBeHidden();
   await page.unroute('**/api/notices**');
   await withNotices(page);
-  await page.locator('[data-metric="notifications-retry"]').click();
-  await expect(rows(page)).toHaveCount(4);
+  await page.locator('[data-metric="now-retry"]').click();
+  await expect(mine(page)).toHaveCount(4);
 });
 
 test('the bell shows a dot when there is something new, and a visit makes it go', async ({
@@ -309,8 +289,8 @@ test('the bell shows a dot when there is something new, and a visit makes it go'
   await expect(bell).not.toContainText(/\d/);
 
   await bell.click();
-  await expect(page).toHaveURL(/\/es\/notifications\/$/);
-  await expect(rows(page)).toHaveCount(4);
+  await expect(page).toHaveURL(/\/es\/\?.*avisos=1/);
+  await expect(mine(page)).toHaveCount(4);
   await expect(page.locator('[data-notices-dot]:visible')).toHaveCount(0);
   // Only the page asked here; the chrome did not ask twice.
   expect(asked).toHaveLength(2);
@@ -332,12 +312,12 @@ test('on a phone the «Tú» tab and the sheet carry the dot too; the page fits 
   await page.locator('[data-metric="tab-you"]').click();
   const item = page.locator('#hoja-tu [data-metric="sheet-notices"]');
   await expect(item).toBeVisible();
-  await expect(item).toHaveAttribute('href', '/es/notifications/');
+  await expect(item).toHaveAttribute('href', INBOX);
   await expect(item.locator('[data-notices-dot]')).toBeVisible();
   await page.keyboard.press('Escape');
 
-  await page.goto('/es/notifications/');
-  await expect(rows(page)).toHaveCount(4);
+  await page.goto(INBOX);
+  await expect(mine(page)).toHaveCount(4);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
@@ -352,9 +332,8 @@ test('in English the page speaks English and axe stays clean on the desktop', as
   await signedIn(page);
   await withNotices(page);
   await page.goto('/notifications/');
-  await expect(page.locator('h1')).toHaveText('Notices');
-  await expect(chip(page, 'world')).toHaveText('Homes');
-  await expect(rows(page).nth(2).locator('[data-metric="notifications-accept"]')).toHaveText(
+  await expect(mine(page)).toHaveCount(4);
+  await expect(row(page, `request:${REQUEST}`).locator('[data-metric="now-accept"]')).toHaveText(
     'Accept',
   );
   const results = await new AxeBuilder({ page })
@@ -492,7 +471,7 @@ test.describe('GET /api/notices on the fixture', () => {
 
     // The page itself, on this server, paints the real fixture list.
     await page.goto(`${origin}/es/notifications/`);
-    await expect(rows(page)).toHaveCount(4);
-    await expect(rows(page).first()).toContainText('Hay 5 personas en');
+    await expect(mine(page)).toHaveCount(4);
+    await expect(mine(page).first()).toContainText('Hay 5 personas en');
   });
 });

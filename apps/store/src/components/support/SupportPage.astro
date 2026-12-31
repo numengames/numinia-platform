@@ -1,214 +1,131 @@
 ---
 /**
- * /back — the ways to back Numinia (was /support until v0.70.0). Reached
- * from the footer's coffee button (a quiet door, not a banner). One page: why we ask, the
- * Backer's coffee for 5 EUR, the three Sponsor levels, what whoever pays
- * gets, and where the money goes.
+ * «Apoya Numinia» (/back/): the coffee, the three sponsorships and the public
+ * accounts as cards. Prices and the payment link are SUPPORT_GOODS.
  *
- * Prices and links come from SUPPORT_GOODS (i18n/support.ts), which mirrors
- * the record OPS-014 in numinia-archive. No card number is ever typed here:
- * the button leaves for the processor's own page (STD-033 PAY-005). A good
- * without a link shows "Coming soon".
+ * `outcome` is what the server has confirmed about a return from the payment
+ * page. Nothing in the address decides it (CEL-008). No server confirmation of
+ * this payment exists yet, so no page passes it: whoever comes back lands on
+ * `#returned`, a notice that says neither that it was charged nor that it was not.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Icon from '../chrome/Icon.astro';
+import { BACK_CARDS } from '../../i18n/apoya-cartas';
 import { SUPPORT_GOODS, SUPPORT_UI } from '../../i18n/support';
+import { PROFILE_PATH, localeHref, signInHref } from '../../lib/app-nav';
+import { placeSections } from '../chrome/place-head';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import Filas from '../piezas/Filas.astro';
+import type { ListItem } from '../piezas/tipos';
 
 interface Props {
   locale: SupportedLocale;
+  outcome?: 'paid' | 'paid-no-account' | 'unpaid' | undefined;
 }
 
-const { locale } = Astro.props;
+const { locale, outcome } = Astro.props;
 const t = SUPPORT_UI[locale];
-const NUMBER_LOCALE: Record<SupportedLocale, string> = {
-  en: 'en-GB',
-  es: 'es-ES',
-  'pt-br': 'pt-BR',
-  ja: 'ja-JP',
-  ko: 'ko-KR',
-};
-const eur = (n: number): string =>
-  new Intl.NumberFormat(NUMBER_LOCALE[locale], {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  }).format(n);
+const b = BACK_CARDS[locale];
+const eur = (amount: number) =>
+  new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(amount);
+const backer = SUPPORT_GOODS.find((good) => good.id === 'backer');
+const link = backer?.link ?? null;
+const fact = (text: string) => [{ icono: 'coins', valor: text, etiqueta: text }] as const;
+const act = (text: string) => [{ icono: 'compass', valor: text, etiqueta: text }] as const;
 
-const backer = SUPPORT_GOODS.find((g) => g.id === 'backer');
-const sponsors = SUPPORT_GOODS.filter((g) => g.id !== 'backer');
+const accounts: ListItem = {
+  id: 'accounts',
+  name: b.accounts,
+  href: 'https://numinia.org/system/open-books/',
+  kind: b.accounts,
+  icon: 'file-text',
+  text: b.accountsLine,
+  top: fact(b.accountsFact),
+  bottom: act(b.see),
+};
+const goods: ListItem[] = link && backer
+  ? [
+      {
+        id: 'backer',
+        name: b.coffee,
+        href: link.href,
+        kind: t.backerKind,
+        icon: 'sparkle',
+        text: b.coffeeLine,
+        top: fact(b.once.replace('{p}', eur(backer.amount))),
+        bottom: act(b.give),
+      },
+      ...SUPPORT_GOODS.filter((good) => good.id !== 'backer').map((good): ListItem => ({
+        id: good.id,
+        name: t.levels[good.id as keyof typeof t.levels],
+        kind: b.sponsor,
+        icon: 'cube',
+        text: b.sponsorLine,
+        top: fact(eur(good.amount)),
+        bottom: [{ icono: 'hourglass', valor: t.soon, etiqueta: t.soon }],
+      })),
+    ]
+  : [];
+const orb = link
+  ? { id: 'coffee', name: b.invite, href: link.href }
+  : { id: 'home', name: b.home, href: localeHref(locale, '/') };
 ---
 
 <BaseLayout locale={locale} title={`${t.title} — Numinia`} description={t.description}>
-  <header class="cabeza">
-    <p class="etiqueta entrada"><Icon name="coffee" size={32} /></p>
-    <h1 class="entrada-1">{t.title}</h1>
-    <p class="lead entrada-2">{t.lead}</p>
-  </header>
-
-  {backer && (
-    <section class="tarjeta backer" aria-labelledby="sp-backer" data-good="backer">
-      <p class="etiqueta">{t.backerKind}</p>
-      <h2 id="sp-backer">{t.backerName}</h2>
-      <p class="linea">{t.backerLine}</p>
-      <p class="precio"><b>{eur(backer.amount)}</b> <span>{t.once}</span></p>
-      {backer.link ? (
-        <>
-          <a
-            href={backer.link.href}
-            class="btn btn-primario"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-metric="support-backer-pay"
-            data-support-pay
-          >
-            {t.pay}
+  <SectionHeader
+    locale={locale} sections={placeSections(locale, 'back', t.title, '/back/')} current="back" title={t.title}
+    phrase={link ? b.phrase : b.unavailable} items={[orb]} orbLabel={orb.name} orbOpen={orb.name} metric="support-head"
+  >
+    <span slot="orb" data-orb-words aria-hidden="true">{orb.name}</span>
+  </SectionHeader>
+  {
+    !outcome && (
+      <section class="back-outcome" id="returned" tabindex="-1" data-unconfirmed>
+        <h2>{b.returned}</h2>
+        <p>{b.returnedLine}</p>
+      </section>
+    )
+  }
+  {
+    outcome && (
+      <section class="back-outcome" role="status" data-outcome={outcome}>
+        <h2>{outcome === 'unpaid' ? b.unpaid : b.thanks}</h2>
+        <p>{outcome === 'unpaid' ? b.unpaidLine : outcome === 'paid' ? b.badge : b.noAccount}</p>
+        {outcome !== 'unpaid' && (
+          <a class="btn btn-primario" href={outcome === 'paid' ? localeHref(locale, PROFILE_PATH) : signInHref(locale, '/back/')} data-metric="thanks-backer-onward">
+            {outcome === 'paid' ? b.profile : b.signIn}
           </a>
-          {backer.link.test && <p class="nota" role="note">{t.testNote}</p>}
-        </>
-      ) : (
-        <button type="button" class="btn" disabled>{t.soon}</button>
-      )}
-    </section>
-  )}
-
-  <section class="sponsors" aria-labelledby="sp-sponsors">
-    <h2 id="sp-sponsors">{t.sponsorTitle}</h2>
-    <p class="sub">{t.sponsorLine}</p>
-    <ul>
-      {sponsors.map((g) => (
-        <li class="tarjeta" data-good={g.id}>
-          <span class="nivel">{t.levels[g.id as keyof typeof t.levels]}</span>
-          <b>{eur(g.amount)}</b>
-          {g.link ? (
-            <a href={g.link.href} class="btn" target="_blank" rel="noopener noreferrer" data-metric={`support-${g.id}-pay`}>
-              {t.pay}
-            </a>
-          ) : (
-            <span class="pronto">{t.soon}</span>
-          )}
-        </li>
-      ))}
-    </ul>
-    <p class="nota">{t.monthlySoon}</p>
-  </section>
-
-  <section class="texto" aria-labelledby="sp-why">
-    <h2 id="sp-why">{t.whyTitle}</h2>
-    {t.why.map((p) => <p>{p}</p>)}
-  </section>
-
-  <section class="texto" aria-labelledby="sp-gift">
-    <h2 id="sp-gift">{t.giftTitle}</h2>
-    {t.gift.map((p) => <p>{p}</p>)}
-  </section>
-
-  <section class="texto" aria-labelledby="sp-where">
-    <h2 id="sp-where">{t.whereTitle}</h2>
-    <p>
-      {t.where}{' '}
-      <a href="https://numinia.org/system/open-books/" target="_blank" rel="noopener noreferrer" data-metric="support-open-books">{t.whereLink}</a>
-    </p>
-  </section>
+        )}
+      </section>
+    )
+  }
+  <Filas listId="back" locale={locale} metric="support" columns={[{ key: 'name', label: t.title }]} items={[...goods, accounts]} />
+  {link?.test && <p class="back-note">{t.testNote}</p>}
+  <p class="back-note">{b.promise}</p>
 </BaseLayout>
 
 <style>
-  .cabeza {
+  .back-outcome,
+  .back-note {
     max-width: 46rem;
+    margin: var(--s5) auto;
+    text-align: center;
   }
-  .cabeza .etiqueta {
-    font-size: 1.5rem;
-    letter-spacing: 0;
-    margin: 0;
-  }
-  .lead {
-    color: var(--texto-2);
-  }
-  h2 {
-    font-weight: 400;
-    margin: 0 0 var(--s2);
-  }
-  .backer {
-    max-width: 30rem;
-    margin: var(--s6) 0;
+  .back-outcome {
     padding: var(--s5);
     border: 1px solid var(--linea-f);
     border-radius: 8px;
     background: var(--superficie);
   }
-  .backer .etiqueta {
-    margin: 0 0 var(--s1);
+  .back-outcome[data-unconfirmed]:not(:target) {
+    display: none;
   }
-  .linea {
+  /* Its anchor never hides the page's head. */
+  .back-outcome[data-unconfirmed] {
+    scroll-margin-top: 100vh;
+  }
+  .back-note {
     color: var(--texto-2);
-    margin: 0 0 var(--s4);
-  }
-  .precio {
-    margin: 0 0 var(--s4);
-    font-family: var(--mono);
-    color: var(--texto-3);
-  }
-  .precio b {
-    font-size: 2rem;
-    font-weight: 500;
-    color: var(--texto);
-  }
-  .nota {
-    margin: var(--s3) 0 0;
-    font-size: 0.8125rem;
-    color: var(--texto-3);
-    max-width: 46rem;
-  }
-  .sponsors {
-    margin: var(--s6) 0;
-  }
-  .sub {
-    color: var(--texto-2);
-    margin: 0 0 var(--s4);
-  }
-  .sponsors ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-    gap: var(--s3);
-  }
-  .sponsors li {
-    display: grid;
-    gap: var(--s2);
-    padding: var(--s4);
-    border: 1px solid var(--linea-f);
-    border-radius: 8px;
-    background: var(--superficie);
-  }
-  .nivel {
-    font-family: var(--mono);
-    font-size: 0.7rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--texto-3);
-  }
-  .sponsors b {
-    font-family: var(--mono);
-    font-size: 1.25rem;
-    font-weight: 500;
-    color: var(--texto);
-  }
-  .pronto {
-    font-size: 0.8125rem;
-    color: var(--texto-3);
-  }
-  .texto {
-    max-width: 46rem;
-    margin: var(--s6) 0 0;
-  }
-  .texto p {
-    color: var(--texto-2);
-  }
-  .texto a {
-    color: var(--enlace);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    font-size: 0.875rem;
   }
 </style>

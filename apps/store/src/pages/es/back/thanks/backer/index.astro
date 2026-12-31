@@ -1,5 +1,9 @@
 ---
-import ThanksPage from "../../../../../components/support/ThanksPage.astro";
----
+// Folded into the page the payment left from.
+import { localeHref } from '../../../../../lib/app-nav';
+import { goTo } from '../../../../../lib/retired-doors';
 
-<ThanksPage locale="es" />
+export const prerender = false;
+
+return goTo(localeHref('es', '/back/#returned'));
+---

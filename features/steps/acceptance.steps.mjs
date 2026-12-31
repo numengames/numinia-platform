@@ -717,18 +717,31 @@ Then('every public community has a page and every prepared one has none', async 
   assert.ok(prepared >= 4, `only ${prepared} prepared`);
 });
 
+/** What «Ahora» lists for a visit, as its page asks for it. */
+async function nowList(prefix) {
+  const answer = JSON.parse(await readAddress(`/api/now?locale=${prefix || 'en'}`));
+  assert.equal(answer.ok, true, `${prefix || 'en'}: the list of now does not answer`);
+  return answer.items;
+}
+
+/** The nearest encounters still ahead, at most four, are the ones the list carries. */
+async function assertNowEncounters(prefix, ahead) {
+  const shown = (await nowList(prefix)).filter((item) => item.kind === 'encounter');
+  assert.equal(shown.length, Math.min(4, ahead.length), `${prefix || 'en'}: encounters listed`);
+}
+
 Then('the home lists the upcoming rituals and the city feed is a calendar', async function () {
   const home = await readFile(path.join(this.distDir, 'index.html'), 'utf8');
-  const cards = (home.match(/data-metric="ritual-card"/g) ?? []).length;
+  assert.match(home, /<template data-now-mould/, 'home: no list to fill');
   // Which rituals are still ahead moves with the date: the register's files say.
   const ahead = await upcomingOnFile();
-  assert.equal(cards, ahead.length, `home shows ${cards} ritual cards, ${ahead.length} ahead`);
+  await assertNowEncounters('', ahead);
   // The «full calendar» button left the home with the app shell (v0.83.0):
   // the calendar is one click away in the shell itself.
   const feed = await readAddress('/calendar.ics');
   assert.ok(feed.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0'), 'city feed is not a calendar');
   const events = (feed.match(/BEGIN:VEVENT/g) ?? []).length;
-  assert.equal(events, cards, `feed has ${events} events, home ${cards} cards`);
+  assert.equal(events, ahead.length, `feed has ${events} events, ${ahead.length} ahead`);
   for (const line of feed.split('\r\n')) {
     assert.ok(Buffer.byteLength(line, 'utf8') <= 75, `feed line over 75 octets: ${line}`);
   }
@@ -755,7 +768,7 @@ function publishedCommunityIds() {
     .map((name) => name.replace(/\.md$/, ''));
 }
 
-Then('the home carries no explanation heading and opens on the featured card', async function () {
+Then('the home carries no explanation heading and opens on what is coming', async function () {
   for (const prefix of LOCALE_PREFIXES) {
     const html = await readFile(path.join(this.distDir, prefix, 'index.html'), 'utf8');
     const where = prefix || 'en';
@@ -768,18 +781,9 @@ Then('the home carries no explanation heading and opens on the featured card', a
         `${where}: the home still has ${metric}`,
       );
     }
-    // The encounters the build presents (a world's slide waits hidden for the live count).
-    const slides = [...html.matchAll(/<article\b[^>]*\bdata-featured-slide\b[^>]*>/g)].filter(
-      (match) => !match[0].includes('data-live-slide'),
-    ).length;
-    assert.ok(slides >= 1 && slides <= 3, `${where}: ${slides} featured slides`);
-    const featured = html.indexOf('data-featured-slide');
-    assert.ok(featured < html.indexOf('id="rituals"'), `${where}: the featured card is not first`);
+    assert.match(html, /<template data-now-mould/, `${where}: no list to fill`);
+    assert.equal((await nowList(prefix))[0]?.kind, 'encounter', `${where}: no encounter first`);
     assert.ok(!html.includes('id="bazaar"'), `${where}: the hidden Bazar's block is on the home`);
-    assert.ok(
-      html.indexOf('id="rituals"') < html.indexOf('class="final"'),
-      `${where}: block order`,
-    );
     assert.ok(
       html.includes(`href="${prefix ? `/${prefix}` : ''}/how-it-works/"`),
       `${where}: no door`,
@@ -788,8 +792,9 @@ Then('the home carries no explanation heading and opens on the featured card', a
 });
 
 Then(
-  'the home is «Ahora» in every locale: one face, the featured frame first, then encounters and communities, with the Bazar hidden',
+  'the home is «Ahora» in every locale: one face, one list with encounters first, then worlds and communities, with the Bazar hidden',
   async function () {
+    const order = ['encounter', 'world', 'community', 'news'];
     for (const prefix of LOCALE_PREFIXES) {
       const html = await readFile(path.join(this.distDir, prefix, 'index.html'), 'utf8');
       const where = prefix || 'en';
@@ -799,39 +804,17 @@ Then(
       // (Your face's menu, ahead of the page, keeps its own signed-in head: only the page is one.)
       assert.ok(!main.includes('<div data-session-in hidden'), `${where}: a hidden second face`);
       assert.equal((main.match(/<h1\b/g) ?? []).length, 1, `${where}: one h1`);
-      // Top to bottom: the frame, the encounters, the communities, the newest goods, the doors.
-      const order = ['id="destacado"', 'id="rituals"', 'id="alive"', 'class="final"'].map(
-        (marker) => [marker, html.indexOf(marker)],
+      assert.ok(!/autoplay/.test(main), `${where}: something plays on its own`);
+      const kinds = (await nowList(prefix)).map((item) => item.kind);
+      assert.ok(
+        kinds.includes('encounter') && kinds.includes('community'),
+        `${where}: the list lacks encounters or communities`,
       );
-      for (const [marker, at] of order) assert.ok(at !== -1, `${where}: no ${marker}`);
-      for (let i = 1; i < order.length; i += 1) {
-        assert.ok(
-          order[i - 1][1] < order[i][1],
-          `${where}: ${order[i][0]} before ${order[i - 1][0]}`,
-        );
-      }
-      // The frame: one big action per encounter, arrows that move it, no autoplay.
-      const frame = html.slice(html.indexOf('id="destacado"'), html.indexOf('id="rituals"'));
-      for (const step of ['-1', '1']) {
-        assert.match(
-          frame,
-          new RegExp(`data-featured-step="${step}"`),
-          `${where}: no arrow ${step}`,
-        );
-      }
-      assert.ok(frame.includes('data-metric="home-featured-calendar"'), `${where}: no «Me apunto»`);
-      assert.ok(!/autoplay|setInterval/.test(frame), `${where}: the frame moves on its own`);
-      // The worlds with people are not repeated as cards: on the phone a list
-      // that shows only once the live count says someone is inside.
-      const phone = /<section\b[^>]*class="vivo-movil"[^>]*>/.exec(html);
-      if (phone) {
-        assert.match(
-          phone[0],
-          /\bdata-inside-any\b/,
-          `${where}: the phone list is not tied to the count`,
-        );
-        assert.match(phone[0], /\bhidden\b/, `${where}: the phone list shows before the count`);
-      }
+      assert.deepEqual(
+        kinds,
+        [...kinds].sort((a, b) => order.indexOf(a) - order.indexOf(b)),
+        `${where}: the list is out of order`,
+      );
       assert.ok(
         !html.includes('data-metric="live-now-enter"'),
         `${where}: Live's cards on the home`,
@@ -846,14 +829,12 @@ Then('the questions of the old visitor face are on how it works', async function
       path.join(this.distDir, prefix, 'how-it-works', 'index.html'),
       'utf8',
     );
-    const faq = html.slice(html.indexOf('id="faq"'));
-    const section = faq.slice(0, faq.indexOf('</section>'));
-    assert.ok(html.includes('id="faq"'), `${prefix || 'en'}: no questions`);
-    assert.equal(
-      (section.match(/<details\b/g) ?? []).length,
-      5,
-      `${prefix || 'en'}: five questions`,
-    );
+    // The questions are cards of the guides' list, each with its own reading.
+    const questions = [...html.matchAll(/class="pz-item[^"]*" data-id="faq-\d+"/g)];
+    assert.equal(questions.length, 5, `${prefix || 'en'}: five questions`);
+    for (const n of questions.keys()) {
+      assert.ok(html.includes(`how-it-works/?leer=faq-${n}"`), `${prefix || 'en'}: faq-${n}`);
+    }
   }
 });
 
@@ -872,7 +853,7 @@ Then(
   async function (first, second, third) {
     const slugs = [first, second, third];
     const markers = {
-      'how-it-works': ['id="open"', 'mailto:hola@numengames.com'],
+      'how-it-works': ['data-id="email"', 'mailto:hola@numengames.com'],
       live: ['id="now"', 'id="next"', 'data-countdown='],
     };
     for (const prefix of LOCALE_PREFIXES) {
@@ -1212,32 +1193,23 @@ Then('the Oracle alone sees how to edit a community and its rituals', async func
 
 // --- the Oracle's video, 2026-10-14: the home's shelf, what a space uses, the word ---
 
-Then(
-  "the home's encounters ride a strip with arrows and the Bazar is not on the home",
-  async function () {
-    for (const prefix of LOCALE_PREFIXES) {
-      const where = prefix || 'en';
-      const html = await readFile(path.join(this.distDir, prefix, 'index.html'), 'utf8');
-      // The encounters ride a strip (.pista) with its two arrows.
-      const section = html.slice(html.indexOf('id="rituals"'), html.indexOf('id="alive"'));
-      const tag = /<div\b[^>]*\bclass="pista[^"]*"[^>]*\bid="rituales-pista"[^>]*>/.exec(section);
-      assert.ok(tag, `${where}: rituales-pista is not a strip`);
-      assert.match(tag[0], /\bdata-step-px="\d+"/, `${where}: rituales-pista has no step`);
-      for (const step of ['-1', '1']) {
-        assert.match(
-          section,
-          new RegExp(
-            `<button\\b[^>]*data-step="${step}"[^>]*aria-controls="rituales-pista"[^>]*data-metric=`,
-          ),
-          `${where}: rituales-pista lacks its ${step === '1' ? 'next' : 'previous'} arrow`,
-        );
-      }
-      // The Bazar is hidden: no block of new goods on the home.
-      assert.ok(!html.includes('id="bazaar"'), `${where}: the hidden Bazar's block is on the home`);
-      assert.ok(!html.includes('data-metric="home-good"'), `${where}: a good is on the home`);
-    }
-  },
-);
+Then("the home's encounters ride its one list and the Bazar is not on the home", async function () {
+  const ahead = await upcomingOnFile();
+  for (const prefix of LOCALE_PREFIXES) {
+    const where = prefix || 'en';
+    const html = await readFile(path.join(this.distDir, prefix, 'index.html'), 'utf8');
+    // The strip and its arrows are gone: the encounters are cards of the list.
+    assert.ok(!html.includes('rituales-pista'), `${where}: the strip is back`);
+    await assertNowEncounters(prefix, ahead);
+    // The Bazar is hidden: no block of new goods on the home, none in its list.
+    assert.ok(!html.includes('id="bazaar"'), `${where}: the hidden Bazar's block is on the home`);
+    assert.ok(!html.includes('data-metric="home-good"'), `${where}: a good is on the home`);
+    assert.ok(
+      (await nowList(prefix)).every((item) => !item.href?.includes('/baza')),
+      `${where}: the list leads to the Bazar`,
+    );
+  }
+});
 
 Then('every community cover lists what it has, with no figures of people', async function () {
   for (const id of publishedCommunityIds()) {
@@ -1429,28 +1401,37 @@ Then('every external link opens in a new tab', async function () {
   );
 });
 
-// STD-044 CEL-010, CEL-009: a thanks page exists in every locale, carries
-// noindex, is out of the sitemap, and keeps nothing about the buyer.
-Then('every thanks page asks not to be indexed and stays out of the sitemap', async function () {
-  const sitemap = await readFile(path.join(this.distDir, 'sitemap-0.xml'), 'utf8');
-  assert.ok(!sitemap.includes('/back/thanks/'), 'sitemap lists a thanks page');
-  assert.ok(!sitemap.includes('/support/thanks/'), 'sitemap lists a thanks redirect stub');
-  for (const prefix of ['', 'es/', 'ja/', 'ko/', 'pt-br/']) {
-    const html = await readFile(
-      path.join(this.distDir, `${prefix}back/thanks/backer/index.html`),
-      'utf8',
-    );
-    assert.match(
-      html,
-      /<meta name="robots" content="noindex"/,
-      `${prefix}back/thanks/backer has no noindex`,
-    );
-    assert.ok(
-      !/location\.search|URLSearchParams/.test(html),
-      `${prefix}back/thanks/backer reads its address`,
-    );
-  }
-});
+// STD-044 CEL-010, CEL-009: whoever comes back from the payment page lands on the page it left
+// from, in their language; the return addresses are out of the sitemap and keep nothing.
+Then(
+  'a payment returns to the page it left from, which confirms nothing, and no thanks page is in the sitemap',
+  async function () {
+    const sitemap = await readFile(path.join(this.distDir, 'sitemap-0.xml'), 'utf8');
+    assert.ok(!sitemap.includes('/back/thanks/'), 'sitemap lists a thanks page');
+    assert.ok(!sitemap.includes('/support/thanks/'), 'sitemap lists a thanks redirect stub');
+    for (const prefix of ['', 'es/', 'ja/', 'ko/', 'pt-br/']) {
+      // No page of its own to index: the payment returns to the page it left from.
+      const to = await redirectOf(
+        path.join(this.distDir, `${prefix}back/thanks/backer/index.html`),
+      );
+      assert.equal(to, `/${prefix}back/#returned`, `${prefix}back/thanks/backer`);
+      const html = await readFile(path.join(this.distDir, `${prefix}back/index.html`), 'utf8');
+      // Its notice claims nothing the server has not confirmed, and the address decides nothing.
+      assert.match(
+        html,
+        /<section\b(?=[^>]*\sid="returned")(?=[^>]*\sdata-unconfirmed)/,
+        `${prefix}back/: no notice for whoever returns`,
+      );
+      assert.ok(!/\sdata-outcome=/.test(html), `${prefix}back/ says how the payment went`);
+      // Every page's head keeps the address when it changes the language; nothing else may read it.
+      const kept = /location\.replace\([^;{}]*\+\s*location\.search\s*\+\s*location\.hash\)/g;
+      assert.ok(
+        !/location\.search|URLSearchParams/.test(html.replace(kept, '')),
+        `${prefix}back/ reads its address`,
+      );
+    }
+  },
+);
 
 Then(
   'every community has a members page that names no person and counts none at build',

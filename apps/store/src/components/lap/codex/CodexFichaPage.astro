@@ -3,7 +3,8 @@
  * Ficha imprimible (§4.9): the manual-annex character sheet, rendered from
  * the canonical transcription in numinia-archive (lore/codex/). Free
  * like the interactive sheet (D15): read it, print it (Diurno print
- * stylesheet), take the .md — and one door leads to the living sheet.
+ * stylesheet), take the .md — and one door leads to the living sheet. Those
+ * three come first: the sheet is long and they are what one comes for.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { CODEX_UI } from '../../../i18n/codex';
@@ -48,10 +49,6 @@ const sheetHref = lang === 'en' ? '/api/codex/ficha.en.md' : '/api/codex/ficha.m
       <span class="num">{ui.annex}</span>
       <h1>{t.name}</h1>
     </header>
-    <div class="pliego-int">
-      {/* sin-capitular: field labels are a form, not prose — no drop cap. */}
-      <div class="cuerpo sin-capitular" set:html={rendered.html} />
-    </div>
     <div class="acciones-ficha">
       <button class="cbtn" data-ficha-imprimir data-metric="codex-ficha-print">
         <span class="lbl">{t.print}</span>
@@ -68,6 +65,10 @@ const sheetHref = lang === 'en' ? '/api/codex/ficha.en.md' : '/api/codex/ficha.m
         <span class="lbl">{t.living}</span>
       </a>
     </div>
+    <div class="pliego-int">
+      {/* sin-capitular: field labels are a form, not prose — no drop cap. */}
+      <div class="cuerpo sin-capitular" set:html={rendered.html} />
+    </div>
     <nav class="pager" aria-label={ui.back}>
       <a href={`${prefix}/lap/codex/`} rel="up" data-metric="codex-index">{ui.backToCover}</a>
     </nav>
@@ -80,3 +81,10 @@ const sheetHref = lang === 'en' ? '/api/codex/ficha.en.md' : '/api/codex/ficha.m
     .querySelector('[data-ficha-imprimir]')
     ?.addEventListener('click', () => window.print());
 </script>
+
+<style>
+  .acciones-ficha {
+    flex-wrap: wrap;
+    margin-block: var(--s3);
+  }
+</style>
