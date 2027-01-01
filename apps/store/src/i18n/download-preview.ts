@@ -1,24 +1,39 @@
 /** The preview of downloading and updating (components/lap/admin/DownloadPreview.astro), in the five UI languages. */
 import type { SupportedLocale } from '@numinia/domain';
 
+export type PreviewSystem = 'linux' | 'windows';
+
 export interface PreviewStep {
+  /** Short name, on the step's button. */
+  readonly label: string;
   readonly title: string;
-  readonly text: string;
-  /** The label of the step's control, which is drawn disabled. */
-  readonly control: string;
+  /** One text, or one per system when they differ. */
+  readonly text: string | Readonly<Record<PreviewSystem, string>>;
 }
 
 export interface DownloadPreviewWords {
   readonly download: string;
   readonly status: string;
-  readonly notice: string;
-  readonly systems: string;
-  readonly notAvailable: string;
-  readonly downloadFor: string;
-  readonly needs: string;
-  readonly first: string;
+  readonly system: string;
+  readonly flow: string;
+  readonly install: string;
   readonly update: string;
-  readonly firstSteps: readonly PreviewStep[];
+  readonly previous: string;
+  readonly next: string;
+  /** The last step's button, the one after it, and what is said in between. */
+  readonly finish: string;
+  readonly again: string;
+  readonly done: string;
+  /** «{n}» and «{total}» are filled in by the component. */
+  readonly position: string;
+  readonly pack: string;
+  readonly who: string;
+  readonly data: string;
+  readonly confirm: string;
+  readonly systems: Readonly<
+    Record<PreviewSystem, { readonly pack: string; readonly who: string }>
+  >;
+  readonly installSteps: readonly PreviewStep[];
   readonly updateSteps: readonly PreviewStep[];
 }
 
@@ -26,260 +41,351 @@ export const DOWNLOAD_PREVIEW_UI: Readonly<Record<SupportedLocale, DownloadPrevi
   es: {
     download: 'Descargar Numinia',
     status: 'Vista previa · aún no disponible',
-    notice:
-      'Así será descargar, instalar y actualizar Numinia. Todavía no se puede descargar, instalar ni actualizar nada desde aquí.',
-    systems: 'Elige tu sistema',
-    notAvailable: 'Aún no disponible',
-    downloadFor: 'Descargar para',
-    needs: '64 bits (x64)',
-    first: 'Primera instalación',
-    update: 'Actualización',
-    firstSteps: [
+    system: 'Sistema',
+    flow: 'Recorrido',
+    install: 'Instalar',
+    update: 'Actualizar',
+    previous: 'Anterior',
+    next: 'Siguiente',
+    finish: 'Terminar simulación',
+    again: 'Repetir simulación',
+    done: 'Fin de la simulación: no se ha descargado, instalado ni reiniciado nada.',
+    position: 'Paso {n} de {total}',
+    pack: 'Paquete',
+    who: 'Se instala',
+    data: 'Tus datos',
+    confirm: 'Simulación: acepto el reinicio al actualizar',
+    systems: {
+      linux: { pack: 'AppImage de 64 bits (x64)', who: 'Para tu usuario, sin root' },
+      windows: { pack: 'Instalador .exe de 64 bits (x64)', who: 'Para tu usuario actual' },
+    },
+    installSteps: [
       {
-        title: 'Descargar',
-        text: 'Elegirás el paquete de tu sistema, Linux o Windows.',
-        control: 'Descargar',
+        label: 'Descargar',
+        title: 'Baja un solo archivo',
+        text: {
+          linux: 'El AppImage de Numinia para Linux.',
+          windows: 'El instalador de Numinia para Windows.',
+        },
       },
       {
-        title: 'Instalar',
-        text: 'Abrirás el instalador y seguirás sus indicaciones.',
-        control: 'Instalar',
+        label: 'Instalar',
+        title: 'Ábrelo con doble clic',
+        text: {
+          linux:
+            'Si hace falta, permite ejecutarlo en sus propiedades. Después elige «Instalar y abrir».',
+          windows: 'Sigue el asistente. Está en español.',
+        },
       },
       {
-        title: 'Abrir Numinia',
-        text: 'Al terminar, abrirás Numinia y completarás la configuración inicial.',
-        control: 'Abrir',
+        label: 'Abrir',
+        title: 'Numinia en tu navegador',
+        text: {
+          linux: 'Para volver, búscala en el menú de aplicaciones.',
+          windows: 'Para volver, usa el escritorio o el menú Inicio.',
+        },
       },
     ],
     updateSteps: [
       {
-        title: 'Aviso',
-        text: 'Cuando exista una versión nueva, se avisará aquí.',
-        control: 'Ver aviso',
+        label: 'Revisar',
+        title: 'Mira qué cambia',
+        text: 'Lees las novedades antes de cambiar nada.',
       },
       {
-        title: 'Revisar',
-        text: 'Antes de cambiar nada, podrás leer qué trae la versión nueva.',
-        control: 'Revisar cambios',
+        label: 'Copia',
+        title: 'Primero, la copia',
+        text: 'Se guardan tus datos y ajustes. Sin copia no hay actualización.',
       },
       {
-        title: 'Copia de seguridad',
-        text: 'Se hará una copia antes de actualizar.',
-        control: 'Crear copia',
+        label: 'Confirmar',
+        title: 'Tú decides cuándo',
+        text: 'Numinia se detiene un momento y arranca con la versión nueva.',
       },
       {
-        title: 'Confirmar el reinicio',
-        text: 'Numinia solo se reiniciará cuando lo confirmes.',
-        control: 'Reiniciar y actualizar',
-      },
-      {
-        title: 'Conservar tus datos',
-        text: 'Al volver, tus datos seguirán donde estaban.',
-        control: 'Comprobar datos',
+        label: 'Datos',
+        title: 'Tus datos se quedan',
+        text: 'La actualización no los cambia. Si la versión nueva no arranca, vuelve la anterior.',
       },
     ],
   },
   en: {
     download: 'Download Numinia',
     status: 'Preview · not available yet',
-    notice:
-      'This is how downloading, installing and updating Numinia will work. Nothing can be downloaded, installed or updated from here yet.',
-    systems: 'Choose your system',
-    notAvailable: 'Not available yet',
-    downloadFor: 'Download for',
-    needs: '64-bit (x64)',
-    first: 'First installation',
+    system: 'System',
+    flow: 'Walkthrough',
+    install: 'Install',
     update: 'Update',
-    firstSteps: [
+    previous: 'Previous',
+    next: 'Next',
+    finish: 'Finish simulation',
+    again: 'Run it again',
+    done: 'Simulation over: nothing was downloaded, installed or restarted.',
+    position: 'Step {n} of {total}',
+    pack: 'Package',
+    who: 'Installs',
+    data: 'Your data',
+    confirm: 'Simulation: I accept the restart when updating',
+    systems: {
+      linux: { pack: '64-bit (x64) AppImage', who: 'For your user, no root' },
+      windows: { pack: '64-bit (x64) .exe installer', who: 'For the current user' },
+    },
+    installSteps: [
       {
-        title: 'Download',
-        text: 'You will pick the package for your system, Linux or Windows.',
-        control: 'Download',
+        label: 'Download',
+        title: 'Get a single file',
+        text: {
+          linux: 'The Numinia AppImage for Linux.',
+          windows: 'The Numinia installer for Windows.',
+        },
       },
       {
-        title: 'Install',
-        text: 'You will open the installer and follow its instructions.',
-        control: 'Install',
+        label: 'Install',
+        title: 'Double-click it',
+        text: {
+          linux:
+            'If needed, allow it to run in its properties. Then choose “Instalar y abrir” (install and open).',
+          windows: 'Follow the wizard. It is in Spanish.',
+        },
       },
       {
-        title: 'Open Numinia',
-        text: 'When it finishes, you will open Numinia and complete the first setup.',
-        control: 'Open',
+        label: 'Open',
+        title: 'Numinia in your browser',
+        text: {
+          linux: 'To come back, find it in the applications menu.',
+          windows: 'To come back, use the desktop or the Start menu.',
+        },
       },
     ],
     updateSteps: [
       {
-        title: 'Notice',
-        text: 'When a new version exists, you will be told here.',
-        control: 'View notice',
+        label: 'Review',
+        title: 'See what changes',
+        text: 'You read what is new before anything changes.',
       },
       {
-        title: 'Review',
-        text: 'Before anything changes, you will be able to read what the new version brings.',
-        control: 'Review changes',
-      },
-      { title: 'Backup', text: 'A copy will be made before updating.', control: 'Make a copy' },
-      {
-        title: 'Confirm the restart',
-        text: 'Numinia will restart only when you confirm it.',
-        control: 'Restart and update',
+        label: 'Backup',
+        title: 'The copy comes first',
+        text: 'Your data and settings are saved. No copy, no update.',
       },
       {
-        title: 'Keep your data',
-        text: 'When it comes back, your data will be where it was.',
-        control: 'Check data',
+        label: 'Confirm',
+        title: 'You choose when',
+        text: 'Numinia stops for a moment and starts with the new version.',
+      },
+      {
+        label: 'Data',
+        title: 'Your data stays',
+        text: 'The update does not change it. If the new version does not start, the previous one comes back.',
       },
     ],
   },
   ja: {
     download: 'Numiniaをダウンロード',
     status: 'プレビュー・まだ利用できません',
-    notice:
-      'Numiniaのダウンロード、インストール、更新は今後このように行います。現在、ここからは何もダウンロード、インストール、更新できません。',
-    systems: 'システムを選ぶ',
-    notAvailable: 'まだ利用できません',
-    downloadFor: 'ダウンロード：',
-    needs: '64ビット（x64）',
-    first: '初めてのインストール',
+    system: 'システム',
+    flow: '手順の案内',
+    install: 'インストール',
     update: '更新',
-    firstSteps: [
+    previous: '前へ',
+    next: '次へ',
+    finish: 'シミュレーションを終了',
+    again: 'もう一度見る',
+    done: 'シミュレーション終了：ダウンロード、インストール、再起動は行われていません。',
+    position: 'ステップ {n}／{total}',
+    pack: 'パッケージ',
+    who: 'インストール先',
+    data: 'データ',
+    confirm: 'シミュレーション：更新時の再起動に同意する',
+    systems: {
+      linux: { pack: '64ビット（x64）AppImage', who: '自分のユーザーのみ（root不要）' },
+      windows: { pack: '64ビット（x64）.exeインストーラー', who: '現在のユーザーのみ' },
+    },
+    installSteps: [
       {
-        title: 'ダウンロード',
-        text: 'お使いのシステム（LinuxまたはWindows）用のパッケージを選びます。',
-        control: 'ダウンロード',
+        label: '入手',
+        title: 'ファイルは一つだけ',
+        text: {
+          linux: 'Linux用のNuminia AppImageです。',
+          windows: 'Windows用のNuminiaインストーラーです。',
+        },
       },
       {
-        title: 'インストール',
-        text: 'インストーラーを開き、指示に従います。',
-        control: 'インストール',
+        label: '導入',
+        title: 'ダブルクリックする',
+        text: {
+          linux:
+            '必要ならプロパティで実行を許可し、「Instalar y abrir」（インストールして開く）を選びます。',
+          windows: 'ウィザードに従います。表示はスペイン語です。',
+        },
       },
       {
-        title: 'Numiniaを開く',
-        text: '完了したらNuminiaを開き、初期設定を行います。',
-        control: '開く',
+        label: '起動',
+        title: 'ブラウザーでNuminiaを開く',
+        text: {
+          linux: '次回はアプリケーションメニューから開きます。',
+          windows: '次回はデスクトップかスタートメニューから開きます。',
+        },
       },
     ],
     updateSteps: [
+      { label: '確認', title: '変更点を見る', text: '何かが変わる前に、新しい内容を読みます。' },
       {
-        title: 'お知らせ',
-        text: '新しいバージョンが出たら、ここでお知らせします。',
-        control: 'お知らせを見る',
+        label: 'コピー',
+        title: 'まずバックアップ',
+        text: 'データと設定を保存します。コピーできなければ更新しません。',
       },
       {
-        title: '内容の確認',
-        text: '何かが変わる前に、新しいバージョンの内容を読めます。',
-        control: '変更点を確認',
-      },
-      { title: 'バックアップ', text: '更新の前にコピーを作成します。', control: 'コピーを作成' },
-      {
-        title: '再起動の確認',
-        text: '確認するまで、Numiniaは再起動しません。',
-        control: '再起動して更新',
+        label: '同意',
+        title: 'タイミングは自分で',
+        text: 'Numiniaは一度停止し、新しいバージョンで起動します。',
       },
       {
-        title: 'データの保持',
-        text: '再起動後も、データはそのまま残ります。',
-        control: 'データを確認',
+        label: 'データ',
+        title: 'データはそのまま',
+        text: '更新でデータは変わりません。新しい版が起動しない場合は前の版に戻ります。',
       },
     ],
   },
   ko: {
     download: 'Numinia 다운로드',
     status: '미리보기 · 아직 사용할 수 없음',
-    notice:
-      '앞으로 Numinia를 다운로드하고 설치하고 업데이트하는 과정입니다. 아직 여기에서는 아무것도 다운로드, 설치, 업데이트할 수 없습니다.',
-    systems: '시스템 선택',
-    notAvailable: '아직 사용할 수 없음',
-    downloadFor: '다운로드:',
-    needs: '64비트(x64)',
-    first: '처음 설치',
+    system: '시스템',
+    flow: '과정 안내',
+    install: '설치',
     update: '업데이트',
-    firstSteps: [
+    previous: '이전',
+    next: '다음',
+    finish: '시뮬레이션 끝내기',
+    again: '다시 보기',
+    done: '시뮬레이션 종료: 다운로드, 설치, 재시작된 것은 없습니다.',
+    position: '{total}단계 중 {n}단계',
+    pack: '패키지',
+    who: '설치 대상',
+    data: '내 데이터',
+    confirm: '시뮬레이션: 업데이트할 때의 재시작에 동의합니다',
+    systems: {
+      linux: { pack: '64비트(x64) AppImage', who: '내 사용자 계정, root 불필요' },
+      windows: { pack: '64비트(x64) .exe 설치 프로그램', who: '현재 사용자 계정' },
+    },
+    installSteps: [
       {
-        title: '다운로드',
-        text: '내 시스템(Linux 또는 Windows)에 맞는 패키지를 선택합니다.',
-        control: '다운로드',
+        label: '받기',
+        title: '파일 하나만 받기',
+        text: {
+          linux: 'Linux용 Numinia AppImage입니다.',
+          windows: 'Windows용 Numinia 설치 프로그램입니다.',
+        },
       },
-      { title: '설치', text: '설치 프로그램을 열고 안내를 따릅니다.', control: '설치' },
       {
-        title: 'Numinia 열기',
-        text: '완료되면 Numinia를 열고 초기 설정을 마칩니다.',
-        control: '열기',
+        label: '설치',
+        title: '두 번 클릭해 열기',
+        text: {
+          linux:
+            '필요하면 속성에서 실행을 허용한 뒤 «Instalar y abrir»(설치하고 열기)를 선택합니다.',
+          windows: '설치 마법사를 따릅니다. 스페인어로 표시됩니다.',
+        },
+      },
+      {
+        label: '열기',
+        title: '브라우저에서 Numinia 열기',
+        text: {
+          linux: '다음에는 애플리케이션 메뉴에서 엽니다.',
+          windows: '다음에는 바탕 화면이나 시작 메뉴에서 엽니다.',
+        },
       },
     ],
     updateSteps: [
-      { title: '알림', text: '새 버전이 나오면 여기에서 알려 드립니다.', control: '알림 보기' },
       {
-        title: '검토',
-        text: '변경하기 전에 새 버전의 내용을 읽을 수 있습니다.',
-        control: '변경 사항 검토',
-      },
-      { title: '백업', text: '업데이트하기 전에 복사본을 만듭니다.', control: '복사본 만들기' },
-      {
-        title: '다시 시작 확인',
-        text: '확인해야만 Numinia가 다시 시작됩니다.',
-        control: '다시 시작하고 업데이트',
+        label: '검토',
+        title: '바뀌는 내용 보기',
+        text: '무엇이든 바뀌기 전에 새 소식을 읽습니다.',
       },
       {
-        title: '데이터 유지',
-        text: '다시 시작한 뒤에도 데이터는 그대로 남습니다.',
-        control: '데이터 확인',
+        label: '백업',
+        title: '먼저 백업',
+        text: '데이터와 설정을 저장합니다. 복사본이 없으면 업데이트하지 않습니다.',
+      },
+      {
+        label: '확인',
+        title: '시점은 내가 결정',
+        text: 'Numinia가 잠시 멈춘 뒤 새 버전으로 시작합니다.',
+      },
+      {
+        label: '데이터',
+        title: '데이터는 그대로',
+        text: '업데이트는 데이터를 바꾸지 않습니다. 새 버전이 시작되지 않으면 이전 버전으로 돌아갑니다.',
       },
     ],
   },
   'pt-br': {
     download: 'Baixar Numinia',
     status: 'Prévia · ainda não disponível',
-    notice:
-      'É assim que será baixar, instalar e atualizar o Numinia. Ainda não é possível baixar, instalar nem atualizar nada por aqui.',
-    systems: 'Escolha seu sistema',
-    notAvailable: 'Ainda não disponível',
-    downloadFor: 'Baixar para',
-    needs: '64 bits (x64)',
-    first: 'Primeira instalação',
-    update: 'Atualização',
-    firstSteps: [
+    system: 'Sistema',
+    flow: 'Passo a passo',
+    install: 'Instalar',
+    update: 'Atualizar',
+    previous: 'Anterior',
+    next: 'Próximo',
+    finish: 'Encerrar simulação',
+    again: 'Repetir simulação',
+    done: 'Fim da simulação: nada foi baixado, instalado nem reiniciado.',
+    position: 'Passo {n} de {total}',
+    pack: 'Pacote',
+    who: 'Instalação',
+    data: 'Seus dados',
+    confirm: 'Simulação: aceito a reinicialização ao atualizar',
+    systems: {
+      linux: { pack: 'AppImage de 64 bits (x64)', who: 'Para o seu usuário, sem root' },
+      windows: { pack: 'Instalador .exe de 64 bits (x64)', who: 'Para o usuário atual' },
+    },
+    installSteps: [
       {
-        title: 'Baixar',
-        text: 'Você vai escolher o pacote do seu sistema, Linux ou Windows.',
-        control: 'Baixar',
+        label: 'Baixar',
+        title: 'Um único arquivo',
+        text: {
+          linux: 'O AppImage do Numinia para Linux.',
+          windows: 'O instalador do Numinia para Windows.',
+        },
       },
       {
-        title: 'Instalar',
-        text: 'Você vai abrir o instalador e seguir as instruções.',
-        control: 'Instalar',
+        label: 'Instalar',
+        title: 'Abra com dois cliques',
+        text: {
+          linux:
+            'Se preciso, permita a execução nas propriedades. Depois escolha “Instalar y abrir” (instalar e abrir).',
+          windows: 'Siga o assistente. Ele está em espanhol.',
+        },
       },
       {
-        title: 'Abrir o Numinia',
-        text: 'Ao terminar, você vai abrir o Numinia e concluir a configuração inicial.',
-        control: 'Abrir',
+        label: 'Abrir',
+        title: 'Numinia no navegador',
+        text: {
+          linux: 'Para voltar, procure no menu de aplicativos.',
+          windows: 'Para voltar, use a área de trabalho ou o menu Iniciar.',
+        },
       },
     ],
     updateSteps: [
       {
-        title: 'Aviso',
-        text: 'Quando houver uma versão nova, o aviso aparecerá aqui.',
-        control: 'Ver aviso',
+        label: 'Revisar',
+        title: 'Veja o que muda',
+        text: 'Você lê as novidades antes de qualquer mudança.',
       },
       {
-        title: 'Revisar',
-        text: 'Antes de qualquer mudança, você poderá ler o que a versão nova traz.',
-        control: 'Revisar mudanças',
+        label: 'Cópia',
+        title: 'Primeiro, a cópia',
+        text: 'Seus dados e ajustes são salvos. Sem cópia não há atualização.',
       },
       {
-        title: 'Cópia de segurança',
-        text: 'Uma cópia será feita antes de atualizar.',
-        control: 'Criar cópia',
+        label: 'Confirmar',
+        title: 'Você decide quando',
+        text: 'O Numinia para um instante e inicia com a versão nova.',
       },
       {
-        title: 'Confirmar o reinício',
-        text: 'O Numinia só reiniciará quando você confirmar.',
-        control: 'Reiniciar e atualizar',
-      },
-      {
-        title: 'Conservar seus dados',
-        text: 'Ao voltar, seus dados estarão onde estavam.',
-        control: 'Verificar dados',
+        label: 'Dados',
+        title: 'Seus dados ficam',
+        text: 'A atualização não os altera. Se a versão nova não iniciar, a anterior volta.',
       },
     ],
   },

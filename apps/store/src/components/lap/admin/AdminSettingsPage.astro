@@ -97,7 +97,14 @@ const download = {
         />
       </div>
       <AjustesLista locale={locale} groups={[{ items: [login, download] }]}>
-        <AjustesDentro locale={locale} id={login.id} title={login.name} line={login.line} icon={login.icon}>
+        <AjustesDentro
+          locale={locale}
+          id={login.id}
+          title={login.name}
+          line={login.line}
+          icon={login.icon}
+          compact
+        >
           <div class="plataforma-ajuste">
             <p>{door.signIn ? t.onText : t.offText}</p>
             {!fixed && (
@@ -120,6 +127,7 @@ const download = {
           title={download.name}
           line={download.line}
           icon={download.icon}
+          compact
         >
           <DownloadPreview locale={locale} />
         </AjustesDentro>
@@ -162,9 +170,8 @@ const download = {
   }
   .plataforma-ajuste {
     display: grid;
-    justify-items: center;
+    justify-items: start;
     gap: var(--s4);
-    text-align: center;
   }
   .plataforma-ajuste p {
     margin: 0;
@@ -174,5 +181,17 @@ const download = {
   }
   .plataforma-ajuste .btn {
     min-height: 44px;
+  }
+  /* Room for the two columns of the download preview. */
+  .plataforma :global(.ajustes > #descargar-numinia) {
+    max-width: 60rem;
+  }
+  /* DES-014: on the Platform the primary is ink on paper; colour only informs. */
+  .plataforma :global(.btn-primario:not(:disabled)) {
+    background: var(--texto);
+    color: var(--fondo);
+  }
+  .plataforma :global(.btn-primario:not(:disabled):hover) {
+    background: color-mix(in srgb, var(--texto) 85%, var(--fondo));
   }
 </style>
