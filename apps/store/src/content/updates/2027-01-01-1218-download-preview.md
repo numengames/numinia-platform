@@ -1,0 +1,1 @@
+- NEW — Platform settings show Oracles a preview of how downloading, installing and updating Numinia will work; nothing can be downloaded yet.

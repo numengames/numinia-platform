@@ -10,14 +10,16 @@ interface Props {
   title: string;
   line: string;
   icon: Parameters<typeof Icon>[0]['name'];
+  /** A working panel: one line of head (small icon, title, value) instead of the emblem. */
+  compact?: boolean;
 }
-const { locale, id, title, line, icon } = Astro.props;
+const { locale, id, title, line, icon, compact = false } = Astro.props;
 ---
 
-<section class="ajustes-dentro" id={id} aria-labelledby={`${id}-titulo`}>
+<section class:list={['ajustes-dentro', { compacto: compact }]} id={id} aria-labelledby={`${id}-titulo`}>
   <a class="ajustes-volver" href="#" data-metric="settings-back">‹ {PIEZAS_UI[locale].back}</a>
   <header>
-    <span class="ajustes-emblema" aria-hidden="true"><Icon name={icon} size={32} /></span>
+    <span class="ajustes-emblema" aria-hidden="true"><Icon name={icon} size={compact ? 24 : 32} /></span>
     <h2 id={`${id}-titulo`}>{title}</h2>
     <p>{line}</p>
   </header>
@@ -57,5 +59,32 @@ const { locale, id, title, line, icon } = Astro.props;
   }
   p {
     color: var(--texto-2);
+  }
+  /* Clears the phone's top bar when the address jumps to the panel. */
+  .compacto {
+    scroll-margin-top: 12rem;
+  }
+  .compacto header {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    gap: 0 var(--s3);
+    padding-block: var(--s3) var(--s4);
+    text-align: start;
+  }
+  .compacto .ajustes-emblema {
+    grid-row: span 2;
+    width: 44px;
+    height: 44px;
+    border-style: solid;
+    border-color: var(--linea);
+    border-radius: var(--radio-control);
+  }
+  .compacto h2 {
+    font-size: 1.25rem;
+    line-height: 1.3;
+  }
+  .compacto p {
+    font-size: 0.875rem;
   }
 </style>
