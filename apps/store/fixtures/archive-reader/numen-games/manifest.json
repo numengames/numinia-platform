@@ -20,7 +20,7 @@
     "assets": 11,
     "internalHrefs": 690,
     "githubLinks": 8,
-    "pageBytes": 554382,
+    "pageBytes": 551750,
     "assetBytes": 309442
   },
   "chromeScriptHashes": [
@@ -857,13 +857,7 @@
         "/_astro/map.FjdIkkUr.css",
         "/_astro/SpeechPlayer.GFPnXw_l.css"
       ],
-      "pageScripts": [
-        {
-          "type": "module",
-          "inline": true,
-          "bytes": 2567
-        }
-      ],
+      "pageScripts": [],
       "scriptsInMain": [
         "/_astro/SpeechPlayer.astro_astro_type_script_index_0_lang.hN7krtga.js",
         "inline:5202feabc0"
