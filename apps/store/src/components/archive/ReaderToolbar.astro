@@ -1,0 +1,222 @@
+---
+/**
+ * The reader's bar: the common list toolbar (search) over the text in
+ * [data-reader-body], plus the way back, a funnel that leads to the chapters
+ * and the page's one Play. Search marks the matches without touching the text;
+ * Enter walks them. No view switch and no sort.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { LIST_TOOLBAR_UI } from '../../i18n/list-toolbar';
+import { PIEZAS_UI } from '../../i18n/piezas';
+import { SPEECH_TAGS, screenListenStrings } from '../../lib/screen-listen';
+import Icon from '../chrome/Icon.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import SpeechPlayer from '../speech/SpeechPlayer.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  chapters: readonly { title: string; href: string }[];
+  back?: string | undefined;
+  title?: string | undefined;
+  textLocale?: SupportedLocale | undefined;
+  listen?: boolean | undefined;
+}
+const { locale, chapters, back, title, textLocale = locale, listen = true } = Astro.props;
+const t = LIST_TOOLBAR_UI[locale];
+const words = (
+  {
+    en: { search: 'Search this text', chapters: 'Chapters', none: 'No results', one: '1 match', many: '{n} matches' },
+    es: { search: 'Buscar en este texto', chapters: 'Capítulos', none: 'Sin resultados', one: '1 coincidencia', many: '{n} coincidencias' },
+    'pt-br': { search: 'Buscar neste texto', chapters: 'Capítulos', none: 'Sem resultados', one: '1 ocorrência', many: '{n} ocorrências' },
+    ja: { search: '本文を検索', chapters: '章', none: '結果なし', one: '1件一致', many: '{n}件一致' },
+    ko: { search: '본문 검색', chapters: '장', none: '결과 없음', one: '1건 일치', many: '{n}건 일치' },
+  } as const
+)[locale];
+const total = chapters.length ? t.count.replace('{n}', String(chapters.length)).replace('{total}', String(chapters.length)) : '';
+const path = Astro.url.pathname.replace(/\/$/, '');
+---
+
+<div class="reader-toolbar" data-reader-toolbar>
+  <ListToolbar
+    locale={locale}
+    listId="reader-text"
+    metric="reader"
+    search={{ id: 'reader-q', label: words.search, placeholder: words.search, selector: '[data-reader-body]' }}
+    groups={[]}
+    columns={[]}
+    views={['list']}
+  >
+    {back && (
+      <a class="lt-tool" slot="tools" href={back} aria-label={PIEZAS_UI[locale].back} data-ayuda={PIEZAS_UI[locale].back} data-metric="reading-back">
+        <Icon name="caret-left" />
+      </a>
+    )}
+    {chapters.length > 0 && (
+      <div class="lt-anchor" slot="tools">
+        <button type="button" class="lt-tool" data-chapters-open aria-expanded="false" aria-controls="reader-chapters"
+          aria-label={words.chapters} data-ayuda={words.chapters} data-metric="reader-chapters-open">
+          <Icon name="funnel" />
+        </button>
+        <nav id="reader-chapters" class="lt-filters reader-chapters" aria-label={words.chapters} hidden>
+          <ol>
+            {chapters.map((chapter) => (
+              <li>
+                <a href={chapter.href} aria-current={chapter.href.replace(/\/$/, '') === path ? 'page' : undefined} data-metric="reader-chapter">{chapter.title}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </div>
+    )}
+    {listen && (
+      <div class="lt-anchor" slot="tools">
+        <SpeechPlayer textSelector="[data-reader-body]" lang={SPEECH_TAGS[textLocale]} htmlLang={locale} title={title}
+          bar=".list-toolbar" toggleClass="lt-tool" t={screenListenStrings(locale)} iconOnly />
+      </div>
+    )}
+  </ListToolbar>
+  <span class="reader-count" role="status" data-total={total} data-none={words.none} data-one={words.one} data-many={words.many}>{total}</span>
+</div>
+
+<script>
+  /** Lower case without accents, remembering where each folded unit came from. */
+  function fold(text: string): { folded: string; from: number[] } {
+    let folded = '';
+    const from: number[] = [];
+    let at = 0;
+    for (const char of text) {
+      const plain = char.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      for (let unit = 0; unit < plain.length; unit++) from.push(at);
+      folded += plain;
+      at += char.length;
+    }
+    from.push(at);
+    return { folded, from };
+  }
+
+  function findMatches(body: HTMLElement, query: string): Range[] {
+    const needle = fold(query.trim()).folded;
+    if (!needle) return [];
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    const nodes: { node: Text; start: number }[] = [];
+    let text = '';
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.parentElement?.closest('script, style, template, [hidden]')) continue;
+      nodes.push({ node: node as Text, start: text.length });
+      text += node.textContent ?? '';
+    }
+    const { folded, from } = fold(text);
+    const point = (offset: number): [Text, number] => {
+      let low = 0;
+      let high = nodes.length - 1;
+      while (low < high) {
+        const middle = Math.ceil((low + high) / 2);
+        if (nodes[middle]!.start <= offset) low = middle;
+        else high = middle - 1;
+      }
+      return [nodes[low]!.node, offset - nodes[low]!.start];
+    };
+    const ranges: Range[] = [];
+    for (let at = folded.indexOf(needle); at !== -1; at = folded.indexOf(needle, at + needle.length)) {
+      const start = from[at]!;
+      const last = from[at + needle.length - 1]!;
+      const range = document.createRange();
+      range.setStart(...point(start));
+      const [node, offset] = point(last);
+      range.setEnd(node, Math.min(node.length, offset + 1));
+      ranges.push(range);
+    }
+    return ranges;
+  }
+
+  function mountReader(root: HTMLElement): void {
+    const bar = root.querySelector<HTMLElement>('[data-list-toolbar]');
+    const input = bar?.querySelector<HTMLInputElement>('input[type="search"]');
+    const count = root.querySelector<HTMLElement>('.reader-count');
+    if (!bar || !input || !count) return;
+    bar.querySelector('.lt-summary')?.prepend(count);
+
+    let matches: Range[] = [];
+    let current = -1;
+    const paint = (): void => {
+      if (!('highlights' in CSS)) return;
+      CSS.highlights.set('reader-search', new Highlight(...matches));
+      const here = matches[current];
+      CSS.highlights.set('reader-search-current', new Highlight(...(here ? [here] : [])));
+    };
+    const search = (query: string): void => {
+      const body = document.querySelector<HTMLElement>('[data-reader-body]');
+      matches = body ? findMatches(body, query) : [];
+      current = -1;
+      paint();
+      const { total = '', none = '', one = '', many = '' } = count.dataset;
+      count.textContent = !query.trim()
+        ? total
+        : matches.length === 0
+          ? none
+          : matches.length === 1
+            ? one
+            : many.replace('{n}', String(matches.length));
+    };
+    input.addEventListener('input', () => search(input.value));
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || event.isComposing || matches.length === 0) return;
+      event.preventDefault();
+      const step = event.shiftKey ? -1 : 1;
+      current = current < 0 && step < 0 ? matches.length - 1 : (current + step + matches.length) % matches.length;
+      paint();
+      matches[current]?.startContainer.parentElement?.scrollIntoView({ block: 'center' });
+    });
+    // «Clear all» empties the field without an input event.
+    bar.querySelector('[data-clear]')?.addEventListener('click', () => search(''));
+    // The address may bring a query; the toolbar reads it the same way.
+    const asked = input.value || (new URLSearchParams(location.search).get('q') ?? '');
+    if (asked) search(asked);
+
+    const open = bar.querySelector<HTMLButtonElement>('[data-chapters-open]');
+    const panel = bar.querySelector<HTMLElement>('.reader-chapters');
+    if (!open || !panel) return;
+    const show = (visible: boolean): void => {
+      panel.hidden = !visible;
+      open.setAttribute('aria-expanded', String(visible));
+    };
+    open.addEventListener('click', () => show(panel.hidden));
+    panel.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('a')) show(false);
+    });
+    document.addEventListener('click', (event) => {
+      if (!(event.target instanceof Node)) return;
+      if (!open.contains(event.target) && !panel.contains(event.target)) show(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || panel.hidden) return;
+      show(false);
+      open.focus();
+    });
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-reader-toolbar]')) mountReader(root);
+</script>
+
+<style>
+  .reader-toolbar { display: contents; }
+  /* One text has nothing to sort. */
+  .reader-toolbar :global(.lt-anchor:has(> [data-sort-open])) { display: none; }
+  /* The list's own «0 of 0» counts rows; the reader says its own. */
+  .reader-toolbar :global([data-recount]) { display: none; }
+  .reader-chapters { width: min(22rem, 100%); }
+  .reader-chapters ol { margin: 0; padding: 0; list-style-position: inside; }
+  .reader-chapters a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    overflow-wrap: anywhere;
+  }
+  .reader-chapters a[aria-current='page'] { font-weight: 700; }
+</style>
+
+<style is:global>
+  ::highlight(reader-search) { background: color-mix(in srgb, var(--enlace) 30%, transparent); }
+  ::highlight(reader-search-current) { background: var(--texto); color: var(--superficie); }
+</style>

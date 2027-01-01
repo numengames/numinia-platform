@@ -1,0 +1,1 @@
+- UPD — Prepared shared controls for chapter search, reading aloud and session bookmarks ahead of the archive reader rollout.

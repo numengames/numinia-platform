@@ -1,0 +1,334 @@
+---
+/**
+ * What a reader can do with the piece on screen: mark a passage and come back to
+ * it, share its address, copy or download its markdown, and see its source and licence. Each action
+ * but sharing shows only when the piece has what it needs. The marker lives in
+ * sessionStorage (one per address, a block number only) and ends with the tab.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { PIEZAS_UI } from '../../i18n/piezas';
+import Icon from '../chrome/Icon.astro';
+
+interface Props {
+  locale: SupportedLocale;
+  title: string;
+  markdown?: string | undefined;
+  /** An address (http(s) or site path) becomes a link; anything else is shown as text. */
+  source?: string | undefined;
+  license?: string | undefined;
+  /** False on a cover or an index: there is no passage to mark. */
+  markable?: boolean | undefined;
+}
+
+interface Words {
+  readonly group: string;
+  readonly mark: string;
+  readonly go: string;
+  readonly clear: string;
+  readonly passage: string;
+  readonly marked: string;
+  readonly cleared: string;
+  readonly hidden: string;
+  readonly unsaved: string;
+  readonly copy: string;
+  readonly copied: string;
+  readonly failed: string;
+  readonly download: string;
+  readonly source: string;
+  readonly license: string;
+}
+
+const WORDS: Readonly<Record<SupportedLocale, Words>> = {
+  es: {
+    group: 'Acciones de lectura',
+    mark: 'Marcar pasaje',
+    go: 'Volver a la marca',
+    clear: 'Quitar marca',
+    passage: 'Pasaje marcado',
+    marked: 'Marcado hasta que cierres la pestaña.',
+    cleared: 'Marca quitada.',
+    hidden: 'El pasaje marcado está oculto por el filtro.',
+    unsaved: 'Marcado solo mientras sigas en esta página.',
+    copy: 'Copiar MD',
+    copied: 'Copiado.',
+    failed: 'No se ha podido copiar.',
+    download: 'Descargar MD',
+    source: 'Fuente',
+    license: 'Licencia',
+  },
+  en: {
+    group: 'Reading actions',
+    mark: 'Mark passage',
+    go: 'Back to the mark',
+    clear: 'Remove mark',
+    passage: 'Marked passage',
+    marked: 'Marked until you close the tab.',
+    cleared: 'Mark removed.',
+    hidden: 'The marked passage is hidden by the filter.',
+    unsaved: 'Marked only while you stay on this page.',
+    copy: 'Copy MD',
+    copied: 'Copied.',
+    failed: 'Could not copy.',
+    download: 'Download MD',
+    source: 'Source',
+    license: 'Licence',
+  },
+  ja: {
+    group: '読書の操作',
+    mark: '箇所に印を付ける',
+    go: '印に戻る',
+    clear: '印を外す',
+    passage: '印を付けた箇所',
+    marked: 'タブを閉じるまで印を保持します。',
+    cleared: '印を外しました。',
+    hidden: '印を付けた箇所はフィルターで非表示です。',
+    unsaved: 'このページを開いている間のみ印を保持します。',
+    copy: 'MDをコピー',
+    copied: 'コピーしました。',
+    failed: 'コピーできませんでした。',
+    download: 'MDをダウンロード',
+    source: '出典',
+    license: 'ライセンス',
+  },
+  ko: {
+    group: '읽기 작업',
+    mark: '구절 표시',
+    go: '표시로 돌아가기',
+    clear: '표시 지우기',
+    passage: '표시한 구절',
+    marked: '탭을 닫을 때까지 표시가 유지됩니다.',
+    cleared: '표시를 지웠습니다.',
+    hidden: '표시한 구절이 필터에 가려져 있습니다.',
+    unsaved: '이 페이지에 머무는 동안에만 표시됩니다.',
+    copy: 'MD 복사',
+    copied: '복사했습니다.',
+    failed: '복사하지 못했습니다.',
+    download: 'MD 내려받기',
+    source: '출처',
+    license: '라이선스',
+  },
+  'pt-br': {
+    group: 'Ações de leitura',
+    mark: 'Marcar trecho',
+    go: 'Voltar à marca',
+    clear: 'Remover marca',
+    passage: 'Trecho marcado',
+    marked: 'Marcado até você fechar a aba.',
+    cleared: 'Marca removida.',
+    hidden: 'O trecho marcado está oculto pelo filtro.',
+    unsaved: 'Marcado apenas enquanto você estiver nesta página.',
+    copy: 'Copiar MD',
+    copied: 'Copiado.',
+    failed: 'Não foi possível copiar.',
+    download: 'Baixar MD',
+    source: 'Fonte',
+    license: 'Licença',
+  },
+};
+
+const { locale, title, markdown, source, license, markable = true } = Astro.props;
+const t = WORDS[locale];
+const shared = PIEZAS_UI[locale];
+const linked = source !== undefined && /^(https?:\/\/|\/(?!\/))/i.test(source);
+const external = linked && /^https?:/i.test(source ?? '');
+const fileName = `${title.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'document'}.md`;
+---
+
+<div
+  class="reader-actions"
+  role="group"
+  aria-label={t.group}
+  data-reader-actions
+  data-markdown={markdown || undefined}
+  data-file-name={fileName}
+  data-passage={t.passage}
+  data-marked={t.marked}
+  data-cleared={t.cleared}
+  data-hidden={t.hidden}
+  data-unsaved={t.unsaved}
+  data-copied={t.copied}
+  data-failed={t.failed}
+  data-link-copied={shared.copied}
+>
+  <button type="button" class="btn btn-fantasma" hidden data-reader-share data-metric="reading-share">
+    <Icon name="share-network" size={18} />
+    <span>{shared.share}</span>
+  </button>
+  {markable && (
+    <Fragment>
+      <button type="button" class="btn btn-fantasma reader-mark" hidden aria-label={t.mark} title={t.mark} data-reader-mark data-metric="reader-mark">
+        <Icon name="map-pin" size={18} />
+      </button>
+      <button type="button" class="btn btn-fantasma reader-mark" hidden aria-label={t.go} title={t.go} data-reader-mark-go data-metric="reader-mark-go">
+        <Icon name="eye" size={18} />
+      </button>
+      <button type="button" class="btn btn-fantasma reader-mark" hidden aria-label={t.clear} title={t.clear} data-reader-mark-clear data-metric="reader-mark-clear">
+        <Icon name="x" size={18} />
+      </button>
+    </Fragment>
+  )}
+  {markdown && (
+    <button type="button" class="btn btn-fantasma" hidden data-reader-copy data-metric="reader-copy">
+      <Icon name="clipboard-text" size={18} />
+      <span>{t.copy}</span>
+    </button>
+    <button type="button" class="btn btn-fantasma" hidden data-reader-download data-metric="reader-download">
+      <Icon name="download-simple" size={18} />
+      <span>{t.download}</span>
+    </button>
+  )}
+  {source && linked && (
+    <a
+      class="btn btn-fantasma"
+      href={source}
+      target={external ? '_blank' : undefined}
+      rel={external ? 'noopener noreferrer' : undefined}
+      data-metric="reader-source"
+    >
+      {external && <Icon name="arrow-square-out" size={18} />}
+      <span>{t.source}</span>
+    </a>
+  )}
+  {source && !linked && <span class="reader-actions-fact">{t.source} · {source}</span>}
+  {license && <span class="reader-actions-fact">{t.license} · {license}</span>}
+  <p class="reader-actions-status" role="status" data-reader-status></p>
+</div>
+
+<script>
+  import { shareLink, shareToolsOf } from '../../lib/world-page';
+
+  const BLOCKS = 'h1, h2, h3, h4, h5, h6, p, li, pre, blockquote, table, figure';
+  const shown = (element: Element): boolean => element.getClientRects().length > 0;
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-reader-actions]')) {
+    const find = (name: string): HTMLButtonElement | null =>
+      root.querySelector<HTMLButtonElement>(`[data-reader-${name}]`);
+    const status = root.querySelector<HTMLElement>('[data-reader-status]');
+    const say = (key: string): void => {
+      if (status) status.textContent = root.dataset[key] ?? '';
+    };
+
+    const share = find('share');
+    // The terms page brings its own share button: one is enough.
+    if (share && !document.querySelector('[data-terms-share]')) {
+      share.hidden = false;
+      share.addEventListener('click', () => {
+        // The bare address only: a query or a fragment can carry words from the page.
+        const url = location.origin + location.pathname;
+        void shareLink(shareToolsOf(navigator), document.title, url).then((outcome) => {
+          if (outcome === 'copied') say('linkCopied');
+          else if (outcome === 'failed') say('failed');
+        });
+      });
+    }
+
+    const markdown = root.dataset['markdown'];
+    const copy = find('copy');
+    const download = find('download');
+    if (copy && markdown) {
+      copy.hidden = false;
+      copy.addEventListener('click', () => {
+        // Inside the chain: a page with no clipboard (plain http) throws here.
+        void Promise.resolve()
+          .then(() => navigator.clipboard.writeText(markdown))
+          .then(
+            () => say('copied'),
+            () => say('failed'),
+          );
+      });
+    }
+    if (download && markdown) {
+      download.hidden = false;
+      download.addEventListener('click', () => {
+        const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = root.dataset['fileName'] ?? 'document.md';
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      });
+    }
+
+    const body = document.querySelector<HTMLElement>('[data-reader-body]');
+    const mark = find('mark');
+    const go = find('mark-go');
+    const clear = find('mark-clear');
+    if (!body || !mark || !go || !clear) continue;
+
+    const key = `numinia.reader-mark:${location.pathname}`;
+    const blocks = (): HTMLElement[] => [...body.querySelectorAll<HTMLElement>(BLOCKS)];
+    let current: HTMLElement | undefined;
+    let tapped: HTMLElement | undefined;
+
+    const show = (block: HTMLElement | undefined): void => {
+      current?.removeAttribute('data-reader-marked');
+      current = block;
+      block?.setAttribute('data-reader-marked', root.dataset['passage'] ?? '');
+      go.hidden = clear.hidden = block === undefined;
+    };
+
+    const onScreen = (block: HTMLElement): boolean => {
+      const box = block.getBoundingClientRect();
+      return shown(block) && box.bottom > 96 && box.top < window.innerHeight;
+    };
+
+    body.addEventListener('pointerup', (event) => {
+      const block = (event.target as Element).closest<HTMLElement>(BLOCKS);
+      tapped = block && body.contains(block) ? block : undefined;
+    });
+
+    mark.hidden = blocks().length === 0;
+    mark.addEventListener('click', () => {
+      const all = blocks();
+      // The passage last tapped while it is still in view; if not, the first one in view.
+      const block = tapped && onScreen(tapped) ? tapped : (all.find(onScreen) ?? all.find(shown));
+      if (!block) return;
+      show(block);
+      try {
+        sessionStorage.setItem(key, String(all.indexOf(block)));
+        say('marked');
+      } catch {
+        say('unsaved');
+      }
+    });
+    go.addEventListener('click', () => {
+      if (!current || !shown(current)) {
+        say('hidden');
+        return;
+      }
+      current.tabIndex = -1;
+      current.focus({ preventScroll: true });
+      current.scrollIntoView({ block: 'center' });
+    });
+    clear.addEventListener('click', () => {
+      show(undefined);
+      try {
+        sessionStorage.removeItem(key);
+      } catch {
+        // Storage is closed to this page: there is nothing kept to remove.
+      }
+      say('cleared');
+      mark.focus();
+    });
+
+    try {
+      const kept = sessionStorage.getItem(key);
+      if (kept !== null) show(blocks()[Number(kept)]);
+    } catch {
+      // Storage is closed to this page: the reader starts unmarked.
+    }
+  }
+</script>
+
+<style>
+  .reader-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+  .reader-actions .btn { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; }
+  .reader-actions [hidden] { display: none; }
+  .reader-actions .reader-mark { justify-content: center; min-width: 44px; padding-inline: 0; }
+  .reader-actions-fact { color: var(--texto-2); overflow-wrap: anywhere; }
+  .reader-actions-status { flex-basis: 100%; margin: 0; color: var(--texto-2); }
+  .reader-actions-status:empty { position: absolute; }
+  /* The passage lives outside this component. */
+  :global([data-reader-body] [data-reader-marked]) { border-top: 2px solid currentColor; scroll-margin-block: 6rem; }
+  :global([data-reader-body] [data-reader-marked]::before) { content: attr(data-reader-marked); display: block; font-size: 0.875rem; font-weight: 700; }
+</style>

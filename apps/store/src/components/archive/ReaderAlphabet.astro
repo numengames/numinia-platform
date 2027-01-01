@@ -1,0 +1,59 @@
+---
+/**
+ * The one A–Z of a reader: a rail on the right edge. It draws only the letters
+ * it is given, so a letter with no page never becomes a link.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+
+interface Props {
+  locale: SupportedLocale;
+  letters: readonly { label: string; href: string; current?: boolean }[];
+}
+const { locale, letters } = Astro.props;
+const LABEL: Readonly<Record<SupportedLocale, string>> = {
+  es: 'Abecedario',
+  en: 'Alphabet',
+  ja: '五十音・アルファベット索引',
+  ko: '알파벳 색인',
+  'pt-br': 'Alfabeto',
+};
+---
+
+{letters.length > 0 && (
+  <nav class="reader-alphabet" aria-label={LABEL[locale]}>
+    <ol>
+      {letters.map((letter) => (
+        <li>
+          <a href={letter.href} aria-current={letter.current ? 'page' : undefined} data-metric="reading-letter">{letter.label}</a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+)}
+
+<style>
+  .reader-alphabet {
+    position: fixed;
+    inset-inline-end: 0;
+    top: 50%;
+    z-index: 5;
+    max-height: calc(100dvh - 10rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateY(-50%);
+    background: var(--superficie);
+    border-inline-start: 1px solid var(--linea-f);
+  }
+  .reader-alphabet ol { display: grid; margin: 0; padding: 0; list-style: none; }
+  .reader-alphabet a {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 24px;
+    border-radius: 50%;
+    color: var(--texto);
+    font-size: 0.75rem;
+    text-decoration: none;
+  }
+  .reader-alphabet a[aria-current='page'] { background: var(--texto); color: var(--superficie); font-weight: 700; }
+</style>
