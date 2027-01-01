@@ -379,6 +379,10 @@ export function buildEvent<Name extends AnalyticsEventName>(
 // - A community's page: `community-archive-open` («Abrir el archivo», the card's
 //   way into the archive's own room); its shelves and documents keep
 //   `community-archive-shelf` / `community-archive-document`.
+// - Shared reader controls: `reading-back`, `reader-chapters-open`, `reader-chapter`,
+//   `reading-letter` (alphabet navigation), `reading-share`, `reader-copy`,
+//   `reader-download`, `reader-source`, `reader-mark`, `reader-mark-go` and
+//   `reader-mark-clear`. The passage itself stays in the browser session.
 // - The room /communities/<id>/archivo/: `archive-crumb` (the way back to its
 //   shelf or home), `archive-forge` («Ver en la forja», the file in the forge),
 //   `archive-source` (a file a composed view is read from, in the forge),
