@@ -5,6 +5,7 @@
  */
 import { pageUrl, rewritePage, stylesheetsOf } from '../../lib/archive-site';
 import { transplantOf } from './transplant-source';
+import { mapFragment, mapText as textOf } from './map-content';
 
 /** The whole `<div class="name …">…</div>`, or '' when the page has none. */
 function divOf(html: string, name: string): string {
@@ -18,26 +19,6 @@ function divOf(html: string, name: string): string {
     if (depth === 0) return html.slice(start, tags.lastIndex);
   }
   return '';
-}
-
-const TAG = /<[a-zA-Z][\w:-]*(?:"[^"]*"|'[^']*'|[^'">])*>/g;
-
-function inert(html: string): string {
-  return html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(script|style|iframe|object)\b[\s\S]*?<\/\1\b[^>]*>/gi, '')
-    .replace(
-      /<\/?(?:script|style|iframe|object|embed|link|meta|base|form|foreignObject)\b[^>]*>/gi,
-      '',
-    )
-    .replace(TAG, (tag) => {
-      const safe = tag
-        .replace(/[\s/]on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ' ')
-        .replace(/((?:href|action)\s*=\s*["']?)\s*(?:javascript|data|vbscript):[^"'\s>]*/gi, '$1#');
-      return /^<(?:a|button)\b|\sdata-go=/i.test(safe) && !safe.includes('data-metric=')
-        ? safe.replace(/^<[\w-]+/, '$& data-metric="archive-map"')
-        : safe;
-    });
 }
 
 export interface MapMarkup {
@@ -58,12 +39,7 @@ export async function archiveMapOf(community: string, room: string): Promise<Map
   if (toolbar !== '') stage = stage.replace(toolbar, '');
   stage = stage.replace(/,\s*or press\s*<kbd\b[^>]*>\/<\/kbd>\s*to search/, '');
   const original = pageUrl(site, '/');
-  stage = inert(stage).replace(TAG, (tag) =>
-    tag.replace(/(\shref=")([^"]*)(")/, (all, open: string, href: string, close: string) => {
-      if (!href.startsWith(original) || !href.split(/[?#]/, 1)[0]?.endsWith('/')) return all;
-      return `${open}${room}${href.slice(original.length)}${close}`;
-    }),
-  );
+  stage = mapFragment(stage, original, room);
   return { stage, styles: stylesheetsOf(site, page) };
 }
 
@@ -73,14 +49,6 @@ export interface FrontPlace {
   readonly order: number;
   readonly series: string;
 }
-
-const textOf = (html: string): string =>
-  html
-    .replace(/<[^>]+>/g, '')
-    .replace(/&#39;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, '&')
-    .trim();
 
 /** Each record of the front page, by entry id: the area and the series it is listed under. */
 export async function frontPlacesOf(community: string): Promise<ReadonlyMap<string, FrontPlace>> {
