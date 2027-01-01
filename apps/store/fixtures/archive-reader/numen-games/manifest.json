@@ -8,20 +8,20 @@
     "site": "https://numinia.org"
   },
   "counts": {
-    "pages": 8,
+    "pages": 9,
     "redirects": 22,
     "kinds": {
       "home": 1,
-      "view": 2,
+      "view": 3,
       "series": 1,
       "document": 4
     },
-    "mdTwins": 8,
-    "assets": 10,
-    "internalHrefs": 654,
-    "githubLinks": 7,
-    "pageBytes": 485625,
-    "assetBytes": 302726
+    "mdTwins": 9,
+    "assets": 11,
+    "internalHrefs": 690,
+    "githubLinks": 8,
+    "pageBytes": 554382,
+    "assetBytes": 309442
   },
   "chromeScriptHashes": [
     "c62ca699bb",
@@ -833,6 +833,94 @@
         "/_astro/SpeechPlayer.astro_astro_type_script_index_0_lang.hN7krtga.js"
       ],
       "githubLinks": []
+    },
+    {
+      "path": "/map",
+      "kind": "view",
+      "title": "Map",
+      "fullTitle": "Map — numinia.org, the archive of Numen Games",
+      "lang": "en",
+      "description": "The archive of Numen Games, drawn as a map: the rules, the work, the world and the offer.",
+      "file": "pages/map.html",
+      "bytes": 66124,
+      "md": "md/map.md",
+      "source": "standards/STD-027-the-classification-scheme.md",
+      "sources": [
+        "standards/STD-027-the-classification-scheme.md",
+        "standards/STD-001-the-series.md"
+      ],
+      "inlineStyles": [
+        "styles/d143452319.css"
+      ],
+      "stylesheets": [
+        "/_astro/Layout.yO5xlMdI.css",
+        "/_astro/map.FjdIkkUr.css",
+        "/_astro/SpeechPlayer.GFPnXw_l.css"
+      ],
+      "pageScripts": [
+        {
+          "type": "module",
+          "inline": true,
+          "bytes": 2567
+        }
+      ],
+      "scriptsInMain": [
+        "/_astro/SpeechPlayer.astro_astro_type_script_index_0_lang.hN7krtga.js",
+        "inline:5202feabc0"
+      ],
+      "uses": {
+        "docToolbar": true,
+        "speech": true,
+        "backToTop": false,
+        "lexiconBar": false,
+        "salesWand": false,
+        "narrativeWords": true,
+        "wayfinder": false
+      },
+      "hrefs": [
+        "/",
+        "/agent",
+        "/agents",
+        "/binding",
+        "/brand",
+        "/configure",
+        "/core",
+        "/debt/",
+        "/decisions/",
+        "/design",
+        "/designs/",
+        "/guild-handbook",
+        "/legal-playbook",
+        "/legal/",
+        "/lexicon",
+        "/llms.txt",
+        "/lore/#adventures",
+        "/lore/#codex",
+        "/manual",
+        "/map",
+        "/map.md",
+        "/missions",
+        "/objects/",
+        "/operations/",
+        "/operations/ops-012-training-the-offer",
+        "/opportunities/",
+        "/playbook",
+        "/principles/",
+        "/procedures/",
+        "/reports",
+        "/standards/",
+        "/system/",
+        "/system/open-books",
+        "/system/pipeline",
+        "/telemetry",
+        "/templates"
+      ],
+      "assetRefs": [
+        "/_astro/SpeechPlayer.astro_astro_type_script_index_0_lang.hN7krtga.js"
+      ],
+      "githubLinks": [
+        "https://github.com/numengames/numinia-archive/blob/main/standards/STD-027-the-classification-scheme.md"
+      ]
     },
     {
       "path": "/principles",
