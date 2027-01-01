@@ -1,28 +1,26 @@
 ---
 /**
- * «Normas» of a community, the public list: each set of rules is a card. Today there are two — the
- * community's own (or, with none published, the sample guidelines) and Numinia's terms — and each
- * earlier version the community published, by its number and date (its text is not kept in public).
- * Nothing says who published. The words of the rules are read inside (CommunityTermsReading.astro).
+ * «Normas» of a community as one book on the universal reader: the community's rules in force (or, with
+ * none published, the sample guidelines, marked as such), Numinia's terms whole as the house publishes
+ * them, and the published versions by number and date (their text is not kept in public). Nothing says
+ * who published. The list address and the set's address (CommunityTermsReading.astro) open this book.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { fill } from '../../i18n/communities';
 import { COMMUNITY_TERMS_PAGE_UI } from '../../i18n/community-terms-page';
-import { LIST_HEAD_UI } from '../../i18n/list-head';
+import { LEGAL_UI } from '../../i18n/legal';
 import { NORMAS_UI } from '../../i18n/normas';
+import { PIEZAS_UI } from '../../i18n/piezas';
 import { localeHref } from '../../lib/app-nav';
-import { LEGAL_DOC_VERSION } from '../../lib/legal';
+import { LEGAL_DOC_LANGUAGE, LEGAL_DOC_VERSION } from '../../lib/legal';
 import { PUBLIC_TERMS_API, numiniaTermsPath, type PublicTermsDoc } from '../../lib/public-terms';
 import type { Community } from '../../lib/communities';
 import { communityAccountId } from '../../lib/community-teams';
+import UniversalReader from '../archive/UniversalReader.astro';
 import Icon from '../chrome/Icon.astro';
-import ListToolbar from '../chrome/ListToolbar.astro';
-import Filas from '../piezas/Filas.astro';
+import { legalEntry } from '../legal/content';
 import Proximamente from '../piezas/Proximamente.astro';
-import type { ListItem } from '../piezas/tipos';
-import CommunitySectionHeader from './CommunitySectionHeader.astro';
-import { OWN_SET } from './terms-sets';
 import '../../styles/communities.css';
 
 interface Props {
@@ -30,105 +28,167 @@ interface Props {
   community: Community;
   /** Null when the till could not be read. */
   doc: PublicTermsDoc | null;
+  /** Where «Back» leads; by default, the community's page. */
+  back?: string | undefined;
 }
 
-const { locale, community, doc } = Astro.props;
+const { locale, community, doc, back } = Astro.props;
 const ui = COMMUNITY_TERMS_PAGE_UI[locale];
 const t = NORMAS_UI[locale];
-const tag = locale === 'pt-br' ? 'pt-BR' : locale;
-const day = new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeZone: 'UTC' });
+const words = PIEZAS_UI[locale];
+const day = new Intl.DateTimeFormat(locale === 'pt-br' ? 'pt-BR' : locale, { dateStyle: 'long', timeZone: 'UTC' });
+const dayOf = (iso: string): string => day.format(new Date(iso));
 const title = fill(ui.title, { x: community.name });
-const path = `/communities/${community.id}/normas/`;
-const own = localeHref(locale, `${path}${OWN_SET}/`);
-const org = community.team ?? (await communityAccountId(community.id));
-const columns = [
-  { key: 'name', label: t.kind, alphabetical: true },
-  { key: 'whose', label: t.whose },
-  { key: 'state', label: t.validity },
-  { key: 'version', label: t.version },
-  { key: 'since', label: t.since },
-];
-const facts = (version: string | undefined, since: string | undefined): NonNullable<ListItem['bottom']> => [
-  { icono: 'check', etiqueta: t.version, lectura: version ?? '—' },
-  { icono: 'calendar-blank', etiqueta: t.since, lectura: since ?? '—' },
-];
-const setOf = (version: string | undefined, publishedAt: string | undefined, earlier: boolean): ListItem => {
-  const since = publishedAt && day.format(new Date(publishedAt));
-  const whose = version === undefined ? t.fromNuminia : t.fromCommunity;
-  return {
-    id: earlier ? `${OWN_SET}-${version}` : OWN_SET,
-    name: earlier ? `${t.set} · v${version}` : t.set,
-    kind: t.kind,
-    icon: 'scroll',
-    href: earlier ? `${own}#historia` : own,
-    text: t.setText,
-    ...(earlier ? { mark: t.earlier } : version === undefined ? { mark: t.sample } : {}),
-    bottom: facts(version, since),
-    cells: {
-      whose,
-      state: earlier ? t.earlier : t.inForce,
-      version,
-      since: since ? { text: since, sort: publishedAt } : undefined,
-    },
-    filters: [earlier ? 'earlier' : 'in-force', version === undefined ? 'numinia' : 'community'],
-  };
-};
 const current = doc?.current ?? null;
-const items: ListItem[] = [
-  ...(doc === null ? [] : [setOf(current?.version, current?.publishedAt, false)]),
-  {
-    id: 'numinia-terms',
-    name: t.contract,
-    kind: t.kind,
-    icon: 'scroll',
-    href: numiniaTermsPath(locale),
-    text: t.contractText,
-    bottom: facts(LEGAL_DOC_VERSION.terms, undefined),
-    cells: { whose: t.fromNuminia, state: t.inForce, version: LEGAL_DOC_VERSION.terms },
-    filters: ['in-force', 'numinia'],
-    // Whoever has a session accepted them to open their account.
-    mine: true,
-  },
-  ...[...(doc?.history ?? [])]
-    .reverse()
-    .filter((entry) => entry.version !== current?.version)
-    .map((entry) => setOf(entry.version, entry.publishedAt, true)),
+const history = [...(doc?.history ?? [])].reverse();
+const points = current?.puntos ?? [];
+const org = community.team ?? (await communityAccountId(community.id));
+// The legal master brings its own title: inside the book every heading goes two levels down, under the
+// chapter's, so the page keeps a single h1. The words stay as published.
+const numiniaTerms = (await legalEntry('terms').module.compiledContent()).replace(
+  /<(\/?)h([1-4])\b/g,
+  (_tag, close: string, level: string) => `<${close}h${Number(level) + 2}`,
+);
+const legalLanguage = LEGAL_DOC_LANGUAGE.terms;
+const chapters = [
+  { title: ui.eyebrow, href: '#comunidad' },
+  { title: t.contract, href: '#terminos' },
+  ...(history.length > 0 ? [{ title: ui.history.title, href: '#historia' }] : []),
 ];
-const discover = items
-  .filter((item) => item.filters?.includes('in-force'))
-  .map((item) => ({ id: item.id, name: item.name, href: item.href ?? own, seed: item.id }));
 ---
 
-<BaseLayout locale={locale} title={`${title} — Numinia`} description={fill(ui.description, { x: community.name })}>
-  <CommunitySectionHeader locale={locale} community={community} current="terms" title={title} phrase={t.phrase}
-    discover={{ items: discover, label: t.orb, open: t.orbOpen }} />
-  <ListToolbar
-    listId="terms" locale={locale} metric="terms" columns={columns} scope
-    search={{ id: 'q', label: t.search, placeholder: LIST_HEAD_UI[locale].search, selector: '[data-col]' }}
-    groups={[
-      { label: t.validity, options: [{ id: 'in-force', label: t.inForce }, { id: 'earlier', label: t.earlier }] },
-      { label: t.whose, options: [{ id: 'numinia', label: t.fromNuminia }, { id: 'community', label: t.fromCommunity }] },
-    ]}
-    doors={[{ label: t.add, href: `${localeHref(locale, '/panel/ajustes/')}?org=${org}#normas`, runs: [org] }]}
-  />
-  {doc === null && (
-    <p class="vacio" role="status" data-terms-unavailable>
-      <Icon name="info" size={24} />
-      <span>{ui.unavailable}</span>
-    </p>
-  )}
-  <Filas listId="terms" locale={locale} metric="terms" columns={columns} items={items} mineReturn={`${path}?tuyas=1`} />
-  <div class="terms-accept" data-session-in hidden>
-    <Proximamente locale={locale} metric="terms-accept" class="btn btn-primario">{t.accept}</Proximamente>
-  </div>
-  {doc !== null && (
-    <p class="small texto-2" data-terms-json>
-      {current !== null && `${ui.machine.text} `}
-      <a data-metric="terms-json" href={`${PUBLIC_TERMS_API}?comunidad=${community.id}`} rel="alternate" type="application/json">{ui.machine.link}</a>
-    </p>
-  )}
+<BaseLayout locale={locale} title={`${title} — Numinia`} description={fill(ui.description, { x: community.name })}
+  listen={false}>
+  <UniversalReader
+    community={community} locale={locale} title={title} phrase={t.phrase} chapters={chapters}
+    back={back ?? localeHref(locale, `/communities/${community.id}/`)}
+  >
+    <section id="comunidad" class="terms-chapter">
+      <h2>{ui.eyebrow}</h2>
+      {doc === null ? (
+        <p class="vacio" role="status" data-terms-unavailable>
+          <Icon name="info" size={24} />
+          <span>{ui.unavailable}</span>
+        </p>
+      ) : current === null ? (
+        <div data-terms-template>
+          <p class="terms-note">{ui.own.template} · {t.sample}</p>
+          <p><strong>{fill(ui.own.welcome, { x: community.name })}</strong></p>
+          <p data-terms-none>{ui.own.none}</p>
+          <ol>{ui.own.guidelines.map((line) => <li>{line}</li>)}</ol>
+          <p>{ui.own.thanks}</p>
+        </div>
+      ) : (
+        <Fragment>
+          <p class="terms-note" data-terms-in-force>
+            {fill(ui.own.inForce, { version: current.version, date: dayOf(current.publishedAt) })}
+          </p>
+          <ol class="terms-points" data-terms-own>
+            {points.map((point, index) => (
+              <li id={`terms-item-${index + 1}`} data-terms-point={point.id} data-tipo={point.tipo}>
+                <h3>{point.titulo}</h3>
+                <p class="terms-text">{point.texto}</p>
+                <p class="terms-note">
+                  {[point.obligatorio ? ui.own.mandatory : ui.own.optional, point.tipo === 'datos' ? ui.own.data : ui.own.norm].join(' · ')}
+                  {point.tipo === 'datos' && <><br />{ui.own.dataNote}</>}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </Fragment>
+      )}
+    </section>
+
+    <section id="terminos" class="terms-chapter" data-terms-fixed>
+      <h2>{t.contract}</h2>
+      <p class="terms-note">
+        {ui.fixed.text}{' '}
+        <a href={numiniaTermsPath(locale)} data-metric="terms-numinia">{fill(ui.fixed.link, { version: LEGAL_DOC_VERSION.terms })}</a>
+      </p>
+      {locale !== legalLanguage && <p class="terms-note" data-legal-lang-notice>{LEGAL_UI[locale].onlyInEnglish}</p>}
+      <div class="terms-legal" lang={legalLanguage} set:html={numiniaTerms} />
+    </section>
+
+    {history.length > 0 && (
+      <section id="historia" class="terms-chapter" aria-labelledby="terms-history" data-terms-history>
+        <h2 id="terms-history">{fill(t.historyOf, { x: t.set })}</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{t.since}</th>
+              <th scope="col">{t.version}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {history.map((entry) => (
+              <tr data-terms-version={entry.version}>
+                <td><time datetime={entry.publishedAt}>{dayOf(entry.publishedAt)}</time></td>
+                <td>v{entry.version}{entry.version === current?.version && ` · ${ui.history.inForce}`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    )}
+
+    <Fragment slot="after">
+      <div class="terms-actions">
+        <button type="button" class="btn btn-fantasma" data-terms-share data-copied={words.copied} data-metric="reading-share">
+          <Icon name="share-network" size={18} />
+          <span>{words.share}</span>
+        </button>
+        <a class="btn btn-fantasma" href={`${localeHref(locale, '/panel/ajustes/')}?org=${org}#normas`} data-runs={org} data-metric="terms-create">
+          <Icon name="plus" size={18} />
+          <span>{t.add}</span>
+        </a>
+        <span data-session-in hidden>
+          <Proximamente locale={locale} metric="terms-accept" class="btn btn-primario">{t.accept}</Proximamente>
+        </span>
+      </div>
+      <p class="small texto-2" role="status" data-terms-share-status></p>
+      {doc !== null && (
+        <p class="small texto-2" data-terms-json>
+          {current !== null && `${ui.machine.text} `}
+          <a data-metric="terms-json" href={`${PUBLIC_TERMS_API}?comunidad=${community.id}`} rel="alternate" type="application/json">{ui.machine.link}</a>
+        </p>
+      )}
+    </Fragment>
+  </UniversalReader>
 </BaseLayout>
 
+<script>
+  import { watchRunDoors } from '../../scripts/run-door';
+
+  watchRunDoors();
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-terms-share]')) {
+    button.addEventListener('click', () => {
+      if (typeof navigator.share === 'function') {
+        void navigator.share({ title: document.title, url: location.href }).catch(() => {});
+        return;
+      }
+      const note = document.querySelector('[data-terms-share-status]');
+      void navigator.clipboard?.writeText(location.href).then(() => {
+        if (note) note.textContent = button.dataset['copied'] ?? '';
+      });
+    });
+  }
+</script>
+
 <style>
-  .terms-accept { margin-block: var(--s5); text-align: center; }
+  .terms-chapter { scroll-margin-block-start: 8rem; margin-bottom: var(--s6); overflow-wrap: anywhere; }
+  .terms-points { padding-inline-start: 1.5em; }
+  .terms-points li { scroll-margin-block-start: 8rem; }
+  .terms-points h3 { margin-top: 0; font-size: 1.1em; }
+  .terms-text { white-space: pre-line; }
+  .terms-note { color: var(--texto-2); font: 0.875rem/1.5 var(--sans); }
+  .terms-legal :global(h3) { font-size: 1.2rem; }
+  .terms-legal :global(h4) { font-size: 1.1rem; }
+  .terms-legal :global(:is(h5, h6)) { font-size: 1rem; }
+  .terms-chapter table { width: 100%; border-collapse: collapse; }
+  .terms-chapter :is(th, td) { padding: var(--s3); border-bottom: 1px solid var(--linea-f); text-align: start; }
+  .terms-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+  .terms-actions .btn { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; }
+  /* The door to write rules shows only to whoever runs the community (scripts/run-door.ts). */
+  .terms-actions [hidden], .terms-actions a[data-runs]:not([data-run]) { display: none; }
 </style>

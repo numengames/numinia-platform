@@ -175,9 +175,9 @@ test.describe('the public rules of a community', () => {
     const response = await page.goto(termsPage(WITH_TERMS));
     expect(response?.status()).toBe(200);
     await expect(page.locator('h1')).toHaveText('Normas de Numen Games');
-    // Numinia's terms are a set of their own, beside the community's.
-    await expect(page.locator('#terms > [data-id]')).toHaveCount(2);
-    const numinia = page.locator('#terms > [data-id="numinia-terms"]');
+    // Numinia's terms are a chapter of their own, beside the community's.
+    await expect(page.locator('[data-reader-body] > section.terms-chapter')).toHaveCount(3);
+    const numinia = page.locator('[data-terms-fixed]');
     await expect(numinia).toContainText('Términos y condiciones');
     await expect(numinia.locator('a[href="/es/legal/terms/"]').first()).toBeAttached();
     expect(await page.content()).not.toContain(`0x${'ab'.repeat(20)}`);
@@ -196,11 +196,11 @@ test.describe('the public rules of a community', () => {
 
     const points = page.locator('[data-terms-point]');
     await expect(points).toHaveCount(3);
-    await expect(points.nth(0).locator('h2')).toHaveText('Turno de palabra');
+    await expect(points.nth(0).locator('h3')).toHaveText('Turno de palabra');
     await expect(points.nth(0)).toContainText('En los encuentros, respeta el turno de palabra.');
     await expect(points.nth(0)).toContainText('Obligatoria');
     await expect(points.nth(0)).toContainText('Norma');
-    await expect(points.nth(2).locator('h2')).toHaveText('Avisos');
+    await expect(points.nth(2).locator('h3')).toHaveText('Avisos');
     await expect(points.nth(2)).toContainText('Opcional');
     await expect(points.nth(2)).toContainText('Datos');
     await expect(points.nth(2)).toContainText('quien lo rechaza entra igual');
@@ -240,7 +240,7 @@ test.describe('the public rules of a community', () => {
   }) => {
     const response = await page.goto(termsPage(NO_TERMS));
     expect(response?.status()).toBe(200);
-    await expect(page.locator('#terms > [data-id="numinia-terms"]')).toBeVisible();
+    await expect(page.locator('[data-terms-fixed]')).toBeVisible();
     await page.goto(readingPage(NO_TERMS));
     await expect(page.locator('[data-terms-none]')).toHaveText(
       'Esta comunidad no añade normas propias: valen las de Numinia.',
@@ -284,7 +284,7 @@ test.describe('the public rules of a community', () => {
     for (const [prefix, heading, link] of cases) {
       await page.goto(termsPage(WITH_TERMS, prefix));
       await expect(page.locator('h1')).toHaveText(heading);
-      const numinia = page.locator('#terms > [data-id="numinia-terms"]');
+      const numinia = page.locator('[data-terms-fixed]');
       await expect(numinia).toContainText(link);
       await expect(numinia.locator(`a[href="${prefix}/legal/terms/"]`).first()).toBeAttached();
       await page.goto(readingPage(WITH_TERMS, prefix));

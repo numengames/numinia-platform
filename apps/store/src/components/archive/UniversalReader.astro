@@ -1,0 +1,214 @@
+---
+/**
+ * The one reader of books and documents: the section head (the community's
+ * when there is one) with the title and the toolbar, then chapters, body and
+ * pager. The toolbar carries the screen's only Play, over `[data-reader-body]`:
+ * every page that mounts the reader passes `listen={false}` to BaseLayout.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { DISCOVER_WORD } from '../../i18n/discover';
+import { PIEZAS_UI } from '../../i18n/piezas';
+import { fitsHeader } from '../../i18n/section-header';
+import { localeHref } from '../../lib/app-nav';
+import type { Community } from '../../lib/communities';
+import { placeWords } from '../../lib/place-menu';
+import { placeSections } from '../chrome/place-head';
+import SectionHeader from '../chrome/SectionHeader.astro';
+import CommunitySectionHeader from '../communities/CommunitySectionHeader.astro';
+import ReaderActions from './ReaderActions.astro';
+import ReaderToolbar from './ReaderToolbar.astro';
+
+interface Link {
+  readonly title: string;
+  readonly href: string;
+}
+interface Props {
+  locale: SupportedLocale;
+  title: string;
+  phrase?: string | undefined;
+  back?: string | undefined;
+  chapters?: readonly Link[] | undefined;
+  prev?: Link | undefined;
+  next?: Link | undefined;
+  /** The language of the body, when it is not the page's. */
+  textLocale?: SupportedLocale | undefined;
+  markdown?: string | undefined;
+  source?: string | undefined;
+  license?: string | undefined;
+  /** The community whose head the page wears. */
+  community?: Community | undefined;
+  /** A cover or an index: its body already lists the chapters and has no passage to mark. */
+  cover?: boolean | undefined;
+  /** False where nothing may be read aloud (a veiled chapter). */
+  listen?: boolean | undefined;
+}
+const {
+  locale,
+  title,
+  phrase,
+  back,
+  chapters = [],
+  prev,
+  next,
+  textLocale = locale,
+  markdown,
+  source,
+  license,
+  community,
+  cover = false,
+  listen = true,
+} = Astro.props;
+const t = PIEZAS_UI[locale];
+const READ: Readonly<Record<SupportedLocale, string>> = {
+  es: 'Lee, busca y recorre el texto a tu ritmo.',
+  en: 'Read, search and walk the text at your own pace.',
+  ja: '自分のペースで読み、本文を検索できます。',
+  ko: '원하는 속도로 읽고 본문을 검색하세요.',
+  'pt-br': 'Leia, busque e percorra o texto no seu ritmo.',
+};
+// The head takes a short phrase; a longer line stays with the text.
+const short = phrase && fitsHeader(locale, 'reader', phrase) ? phrase : undefined;
+const path = Astro.url.pathname;
+const codex = path.includes('/lap/codex/');
+const section = codex ? 'codex' : 'archive';
+const room = path.includes('/normas/') ? 'terms' : 'archive';
+const current = chapters.findIndex((chapter) => chapter.href === path);
+const where = current < 0 ? t.contents : `${current + 1}/${chapters.length} · ${chapters[current]?.title}`;
+const indexed = !cover && chapters.length > 0;
+// What the sphere discovers: the book's chapters, else its neighbours, else itself.
+const near = chapters.length > 0 ? chapters : [prev, next].filter((link): link is Link => link !== undefined);
+const items = (near.length > 0 ? near : [{ title, href: path }]).map((link) => ({
+  id: link.href,
+  name: link.title,
+  href: link.href,
+  seed: link.href,
+}));
+const sections = placeSections(
+  locale,
+  section,
+  codex ? placeWords(locale).rpg : placeWords(locale).archive,
+  codex ? '/lap/codex/' : path.replace(new RegExp(`^${localeHref(locale, '/').replace(/\/$/, '')}(?=/)`), ''),
+);
+---
+
+<div class="ur">
+  {community ? (
+    <CommunitySectionHeader locale={locale} community={community} current={room} title={title} phrase={short}>
+      <Fragment slot="toolbar">
+        <ReaderToolbar locale={locale} chapters={chapters} back={back} title={title} textLocale={textLocale} listen={listen} />
+      </Fragment>
+    </CommunitySectionHeader>
+  ) : (
+    <SectionHeader locale={locale} sections={sections} current={section} title={title} phrase={short ?? READ[locale]}
+      items={items} orbLabel={DISCOVER_WORD[locale]} orbOpen={t.contents} metric="reader" uid="reader">
+      <Fragment slot="toolbar">
+        <ReaderToolbar locale={locale} chapters={chapters} back={back} title={title} textLocale={textLocale} listen={listen} />
+      </Fragment>
+    </SectionHeader>
+  )}
+
+  <div class:list={['ur-main', { 'ur-indexed': indexed }]}>
+    {indexed && (
+      <Fragment>
+        <details class="ur-index-small">
+          <summary data-metric="reading-contents">{where}</summary>
+          <ol>
+            {chapters.map((chapter, at) => (
+              <li><a href={chapter.href} aria-current={at === current ? 'page' : undefined} data-metric="reading-contents-item">{chapter.title}</a></li>
+            ))}
+          </ol>
+        </details>
+        <nav class="ur-index" aria-label={t.contents}>
+          <strong>{t.contents}</strong>
+          <ol>
+            {chapters.map((chapter, at) => (
+              <li><a href={chapter.href} aria-current={at === current ? 'page' : undefined} data-metric="reading-contents-item">{chapter.title}</a></li>
+            ))}
+          </ol>
+        </nav>
+      </Fragment>
+    )}
+
+    <div class="ur-column">
+      {phrase && !short && <p class="ur-phrase">{phrase}</p>}
+      <ReaderActions locale={locale} title={title} markdown={markdown} source={source} license={license} markable={!cover} />
+      <article class="ur-body" data-reader-body lang={textLocale}>
+        <slot />
+      </article>
+      {(prev || next) && (
+        <nav class="ur-pager" aria-label={t.pager}>
+          {prev ? (
+            <a href={prev.href} rel="prev" data-metric="reading-prev"><small>← {t.previous}</small>{prev.title}</a>
+          ) : (
+            <span />
+          )}
+          {next && (
+            <a href={next.href} rel="next" data-metric="reading-next"><small>{t.next} →</small>{next.title}</a>
+          )}
+        </nav>
+      )}
+      <slot name="after" />
+    </div>
+  </div>
+</div>
+
+<style>
+  /* A block, not a grid: the sticky head needs the whole reading as its track. */
+  .ur { display: flex; flex-direction: column; width: 100%; padding-bottom: var(--s8); }
+
+  /* The head's name is in sight here, between the crown and the bar, so it stays when the head folds. */
+  .ur :global(.cab-seccion) { display: flex; flex-direction: column; }
+  .ur :global(.cab-seccion > *) { order: 2; }
+  .ur :global(.cab-seccion > .cab-cima) { order: 0; }
+  .ur :global(.cab-seccion > h1.sr-solo) {
+    order: 1;
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding-block: var(--s2);
+    overflow: visible;
+    clip: auto;
+    clip-path: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    font: 500 clamp(1.7rem, 2.6vw, 2.2rem) / 1.2 'Alegreya', 'Iowan Old Style', Palatino, serif;
+  }
+
+  .ur-main { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s4); }
+  .ur-main > * { min-width: 0; }
+  .ur-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); width: 100%; max-width: 40rem; justify-self: center; }
+  .ur-phrase { margin: 0; color: var(--texto-2); overflow-wrap: anywhere; }
+  .ur-body { min-width: 0; line-height: 1.7; overflow-wrap: break-word; }
+  .ur-body :global(:is(h2, h3)) { scroll-margin-top: 5rem; }
+  .ur-body :global(:is(img, video)) { max-width: 100%; height: auto; }
+  .ur-body :global(:is(table, pre)) { display: block; max-width: 100%; overflow-x: auto; }
+
+  .ur ol { margin: 0; padding-left: var(--s5); }
+  .ur :is(.ur-index, .ur-index-small) a { display: flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
+  .ur :is(.ur-index, .ur-index-small) a[aria-current='page'] { font-weight: 700; text-decoration: underline; }
+  .ur-index { display: none; }
+  .ur-index-small summary { min-height: 44px; padding-block: var(--s3); cursor: pointer; }
+  @media (min-width: 1200px) {
+    .ur-indexed { grid-template-columns: 14rem minmax(0, 1fr); }
+    .ur-index { display: block; grid-column: 1; align-self: start; position: sticky; top: 10rem; }
+    .ur-indexed > .ur-column { grid-column: 2; }
+    .ur-index-small { display: none; }
+  }
+
+  .ur-pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); border-top: 1px solid var(--linea-f); padding-top: var(--s4); }
+  .ur-pager a {
+    display: grid;
+    align-content: center;
+    min-height: 56px;
+    padding: var(--s2) var(--s3);
+    border: 1px solid var(--linea-f);
+    border-radius: var(--radio-control);
+    color: var(--texto);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .ur-pager a[rel='next'] { text-align: right; }
+  .ur-pager small { color: var(--texto-3); }
+</style>
