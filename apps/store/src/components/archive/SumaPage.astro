@@ -12,6 +12,11 @@
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ArchiveBar from './ArchiveBar.astro';
+import ArchiveMap from './ArchiveMap.astro';
+import { archiveMapOf } from './map-markup';
+import { communityRoom } from '../../lib/community-room';
+import { placeWords } from '../../lib/place-menu';
+import CommunitySectionHeader from '../communities/CommunitySectionHeader.astro';
 import { transplantOf } from './transplant-source';
 import { pageUrl, rewritePage, stylesheetsOf } from '../../lib/archive-site';
 import { measureWayfinder, siteBar } from '../../lib/archive-bar';
@@ -25,6 +30,8 @@ interface Props {
 }
 
 const { community, path } = Astro.props;
+const { locale, home } = communityRoom(Astro.url.pathname, community.id);
+const map = path === '/map' || path === '/' ? await archiveMapOf(community.id, `${home}archivo/`) : null;
 const found = await transplantOf(community.id);
 if (found === null) throw new Error(`${community.id} keeps no transplanted archive.`);
 const { site } = found;
@@ -40,12 +47,12 @@ const wayfinder = measureWayfinder(
 ---
 
 <BaseLayout
-  locale="es"
+  locale={locale}
   title={`${page.title} · ${community.name} — Numinia`}
   description={page.description}
   wide
   crumb={path === '/' ? undefined : page.title}
-  listen={{ selector: body.split('<article').length === 2 ? 'article' : '#suma-main', textLocale: 'en' }}
+  listen={{ selector: path === '/map' && map ? '#mapa' : body.split('<article').length === 2 ? 'article' : '#suma-main', textLocale: 'en' }}
 >
   {styles.map((href) => <link slot="head" rel="stylesheet" href={href} />)}
   {/*
@@ -64,8 +71,16 @@ const wayfinder = measureWayfinder(
     })();
   </script>
   {/* The archive's content is written in English: lang says so, and the browser's translator reads it. */}
+  {path === '/map' && map ? (
+    <Fragment>
+      <CommunitySectionHeader locale={locale} community={community} current="archive" title={placeWords(locale).archive} />
+      <ArchiveMap community={community} map={map} />
+    </Fragment>
+  ) : (
   <div class="suma" lang="en" data-suma={community.id}>
     <ArchiveBar bar={siteBar(site, path)} wayfinder={wayfinder} />
+    {map && <ArchiveMap community={community} map={map} />}
     <Fragment set:html={body} />
   </div>
+  )}
 </BaseLayout>

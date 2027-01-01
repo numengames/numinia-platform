@@ -1,0 +1,43 @@
+---
+/**
+ * The circular map of a community's archive: the instrument of the transplanted `/map` page,
+ * without its page around it. Self-contained; draws nothing when the archive has no map.
+ */
+import { communityRoom } from '../../lib/community-room';
+import type { Community } from '../../lib/communities';
+import { archiveMapOf, type MapMarkup } from './map-markup';
+import '../../styles/suma.css';
+
+interface Props {
+  community: Community;
+  map?: MapMarkup;
+}
+
+const { community } = Astro.props;
+const { locale, home } = communityRoom(Astro.url.pathname, community.id);
+const map = Astro.props.map ?? await archiveMapOf(community.id, `${home}archivo/`);
+const title = { es: 'Mapa', en: 'Map', 'pt-br': 'Mapa', ja: 'マップ', ko: '지도' }[locale];
+---
+
+{map && (
+  <section id="mapa" class="mapa-circular" data-archive-map aria-labelledby="mapa-titulo">
+    {map.styles.map((href) => <link rel="stylesheet" href={href} />)}
+    <h3 id="mapa-titulo">{title}</h3>
+    <div class="suma" lang="en">
+      <div class="summa">
+        <Fragment set:html={map.stage} />
+        <div class="tip" role="tooltip" data-map-tip></div>
+      </div>
+    </div>
+  </section>
+)}
+
+<script>
+  import { startArchiveMap } from './map-instrument';
+  document.querySelectorAll<HTMLElement>('[data-archive-map]').forEach(startArchiveMap);
+</script>
+
+<style>
+  .mapa-circular { max-width: 1280px; margin: 2rem auto 0; scroll-margin-top: 76px; }
+  h3 { margin: 0 0 1rem; }
+</style>
