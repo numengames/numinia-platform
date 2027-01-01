@@ -55,6 +55,20 @@ export function transplanted(): readonly string[] {
   return [...ids].sort();
 }
 
+const twins = import.meta.glob<string>(
+  ['../../../.lore/archive-reader/*/md/**/*.md', '../../../fixtures/archive-reader/*/md/**/*.md'],
+  { query: '?raw', import: 'default' },
+);
+
+/** A page's `.md` twin, from the same source as its transplant; null when it has none. */
+export async function transplantTwin(community: string, file: string): Promise<string | null> {
+  const useReal =
+    !forced() && Object.keys(realManifests).some((key) => communityOf(key) === community);
+  const base = useReal ? '.lore' : 'fixtures';
+  const read = twins[`../../../${base}/archive-reader/${community}/md/${file}`];
+  return read ? read() : null;
+}
+
 export interface Transplant {
   readonly site: ArchiveSite;
   /** A page's `<main>` as the transplant wrote it (`pages/core.html`). */
