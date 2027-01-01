@@ -1,0 +1,149 @@
+---
+/**
+ * How downloading, installing and updating Numinia will look, for «Ajustes de la
+ * plataforma». Presentation only: every control is disabled, the steps open with the
+ * browser's own <details>, and nothing is requested or stored. The page that renders it
+ * is already the Oracle's.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { DOWNLOAD_PREVIEW_UI } from '../../../i18n/download-preview';
+
+interface Props {
+  locale: SupportedLocale;
+}
+
+const t = DOWNLOAD_PREVIEW_UI[Astro.props.locale];
+const systems = [
+  { id: 'linux', name: 'Linux' },
+  { id: 'windows', name: 'Windows' },
+];
+const flows = [
+  { id: 'first-install', title: t.first, steps: t.firstSteps },
+  { id: 'update', title: t.update, steps: t.updateSteps },
+];
+---
+
+<div class="preview" data-download-preview>
+  <p class="preview-notice">{t.notice}</p>
+
+  <section aria-labelledby="preview-systems">
+    <h3 id="preview-systems">{t.systems}</h3>
+    <ul class="preview-systems">
+      {
+        systems.map((system) => (
+          <li class="preview-box" data-os={system.id}>
+            <h4>{system.name}</h4>
+            <p>{t.needs}</p>
+            <p class="preview-status">{t.notAvailable}</p>
+            <button
+              type="button"
+              class="btn"
+              disabled
+              data-metric="platform-settings-preview-download"
+            >
+              {t.downloadFor} {system.name}
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  {
+    flows.map((flow) => (
+      <section aria-labelledby={`preview-${flow.id}`} data-flow={flow.id}>
+        <h3 id={`preview-${flow.id}`}>{flow.title}</h3>
+        <ol class="preview-steps">
+          {flow.steps.map((step, index) => (
+            <li>
+              <details class="preview-box" name={`preview-${flow.id}`} open={index === 0}>
+                <summary data-metric="platform-settings-preview-step">
+                  {index + 1}. {step.title}
+                </summary>
+                <p>{step.text}</p>
+                <p class="preview-status">{t.notAvailable}</p>
+                <button
+                  type="button"
+                  class="btn"
+                  disabled
+                  data-metric="platform-settings-preview-action"
+                >
+                  {step.control}
+                </button>
+              </details>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .preview,
+  .preview section {
+    display: grid;
+    gap: var(--s4);
+    min-width: 0;
+  }
+  h3,
+  h4,
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  h3,
+  h4 {
+    font-size: 1rem;
+  }
+  .preview-notice {
+    text-align: center;
+  }
+  ul,
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s3);
+  }
+  .preview-systems {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  }
+  .preview-box {
+    border: 1px solid var(--linea-f);
+    border-radius: 6px;
+    padding: var(--s4);
+    min-width: 0;
+  }
+  li.preview-box {
+    display: grid;
+    justify-items: center;
+    gap: var(--s3);
+    text-align: center;
+  }
+  details.preview-box {
+    padding-block: 0;
+  }
+  summary {
+    display: list-item;
+    min-height: 44px;
+    padding-block: var(--s3);
+    cursor: pointer;
+  }
+  details[open] {
+    padding-bottom: var(--s4);
+  }
+  details > p {
+    margin-bottom: var(--s3);
+  }
+  .preview-status {
+    color: var(--texto-2);
+    font-size: 0.875rem;
+  }
+  .btn {
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+  }
+</style>

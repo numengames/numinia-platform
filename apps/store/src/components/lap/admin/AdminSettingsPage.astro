@@ -4,10 +4,12 @@
  * and an account's (yours). A list of sections that open inside the same page. Today
  * the door: whether the platform asks to sign in. It is fixed on the open platform;
  * on a machine that runs one community it can be changed, and off means whoever opens
- * it there is its owner. The server gives the page to an Oracle only, and the endpoint
+ * it there is its owner. Then a preview of downloading and updating Numinia, which does
+ * nothing yet (DownloadPreview.astro). The server gives the page to an Oracle only, and the endpoint
  * that changes it checks the same again.
  */
 import type { SupportedLocale } from '@numinia/domain';
+import { DOWNLOAD_PREVIEW_UI } from '../../../i18n/download-preview';
 import { PLATFORM_SETTINGS_UI } from '../../../i18n/ajustes-plataforma';
 import { PRICES_UI } from '../../../i18n/prices';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
@@ -22,6 +24,7 @@ import AjustesDentro from '../../piezas/AjustesDentro.astro';
 import AjustesLista from '../../piezas/AjustesLista.astro';
 import Puerta from '../../piezas/Puerta.astro';
 import Vacio from '../../piezas/Vacio.astro';
+import DownloadPreview from './DownloadPreview.astro';
 
 interface Props {
   locale: SupportedLocale;
@@ -50,6 +53,13 @@ const sections: HeaderSection[] = rooms.map((item) => ({
 const fixed = door?.solo === null;
 const line = door === null ? '' : [door.signIn ? t.on : t.off, ...(fixed ? [t.fixed] : [])].join(' · ');
 const login = { id: 'entrar-con-cuenta', name: t.login, line, icon: 'lock-key' as const };
+const words = DOWNLOAD_PREVIEW_UI[locale];
+const download = {
+  id: 'descargar-numinia',
+  name: words.download,
+  line: words.status,
+  icon: 'download-simple' as const,
+};
 ---
 
 <BaseLayout locale={locale} title={`${title} — Numinia`} description={t.phrase} wide listen={door !== null}>
@@ -86,7 +96,7 @@ const login = { id: 'entrar-con-cuenta', name: t.login, line, icon: 'lock-key' a
           metric="platform-settings-head"
         />
       </div>
-      <AjustesLista locale={locale} groups={[{ items: [login] }]}>
+      <AjustesLista locale={locale} groups={[{ items: [login, download] }]}>
         <AjustesDentro locale={locale} id={login.id} title={login.name} line={login.line} icon={login.icon}>
           <div class="plataforma-ajuste">
             <p>{door.signIn ? t.onText : t.offText}</p>
@@ -103,6 +113,15 @@ const login = { id: 'entrar-con-cuenta', name: t.login, line, icon: 'lock-key' a
             )}
             <p role="status" data-door-status></p>
           </div>
+        </AjustesDentro>
+        <AjustesDentro
+          locale={locale}
+          id={download.id}
+          title={download.name}
+          line={download.line}
+          icon={download.icon}
+        >
+          <DownloadPreview locale={locale} />
         </AjustesDentro>
       </AjustesLista>
     </article>
