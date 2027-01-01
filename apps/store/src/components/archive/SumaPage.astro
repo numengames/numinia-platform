@@ -4,7 +4,7 @@
  * archive's own built `<main>` (documents, series, books, the lexicon, the
  * open-books tables…), its stylesheets scoped under `.suma`, every address
  * rewritten to the platform (lib/archive-site.ts), and its scripts as they
- * ship (Copy, Download, Listen, back to top…). The archive's chrome outside
+ * ship (Copy, Download, back to top…; listening is the frame's). The archive's chrome outside
  * `<main>` — narrative dial, search, wayfinder — is ArchiveBar (story B2).
  *
  * Prerendered: the HTML comes from the fetched archive (or the committed
@@ -20,6 +20,7 @@ import CommunitySectionHeader from '../communities/CommunitySectionHeader.astro'
 import { transplantOf } from './transplant-source';
 import { pageUrl, rewritePage, stylesheetsOf } from '../../lib/archive-site';
 import { measureWayfinder, siteBar } from '../../lib/archive-bar';
+import { withoutListen } from '../../lib/archive-listen';
 import type { Community } from '../../lib/communities';
 import '../../styles/suma.css';
 
@@ -37,7 +38,8 @@ if (found === null) throw new Error(`${community.id} keeps no transplanted archi
 const { site } = found;
 const page = site.pages.get(path);
 if (page === undefined) throw new Error(`The archive of ${community.id} has no page "${path}".`);
-const body = rewritePage(site, await found.html(page.file));
+// The frame has the screen's listen button: the archive's own would be a second player.
+const body = withoutListen(rewritePage(site, await found.html(page.file)));
 const styles = stylesheetsOf(site, page);
 // The strip under the bar and the compass: the archive's own, its addresses moved here.
 const wayfinder = measureWayfinder(
@@ -60,16 +62,7 @@ const wayfinder = measureWayfinder(
     plain unless the reader chose another on numinia.org's dial (same key). The
     dial itself is the bar's (ArchiveBar).
   */}
-  <script slot="head" is:inline>
-    (function () {
-      var s = 'plain';
-      try {
-        var v = localStorage.getItem('numinia-narrative');
-        if (v === 'bridge' || v === 'numinia') s = v;
-      } catch (e) {}
-      document.documentElement.dataset.narrative = s;
-    })();
-  </script>
+  <script slot="head" is:inline src="/archive-narrative.js"></script>
   {/* The archive's content is written in English: lang says so, and the browser's translator reads it. */}
   {path === '/map' && map ? (
     <Fragment>

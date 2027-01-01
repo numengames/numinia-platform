@@ -491,14 +491,11 @@ describe('the document toolbar', () => {
       expect(out).toContain(
         '<button type="button" data-metric="archive-doc-copy" class="copy-md doc-icon x">',
       );
-      expect(out).toContain(
-        '<button type="button" data-metric="archive-doc-listen" class="sp-toggle inline">',
-      );
-      expect(out).toContain(
-        '<button type="button" data-metric="archive-doc-listen" class="sp-back">',
-      );
       expect(out).toContain('data-metric="archive-doc-source"');
-      expect(out.match(/data-metric="archive-doc-listen"/g)).toHaveLength(2);
+    });
+
+    it("leaves the archive's listen button behind: the frame has the screen's", () => {
+      expect(toolbarFor(CHUNK, to)).not.toMatch(/speech-player|sp-toggle|sp-dock/);
     });
 
     it('strips the comments', () => {
@@ -572,8 +569,7 @@ describe('the document toolbar', () => {
       expect(out).toContain(`<a href="${ROOM}pri-001.md" download="PRI-001.md"`);
       expect(out).toContain('aria-label="Download PRI-001.md" data-metric="archive-doc-download"');
       expect(out).toContain('data-metric="archive-doc-copy" class="copy-md ');
-      expect(out).toContain('data-metric="archive-doc-listen" class="sp-toggle ');
-      expect(out).toContain('data-metric="archive-doc-listen" class="sp-back"');
+      expect(out).not.toMatch(/speech-player|sp-toggle|SpeechPlayer/);
       expect(out).toContain(
         '<a href="http://forge.test/org-acme/archive/src/branch/main/principles/PRI-001.md" target="_blank"',
       );

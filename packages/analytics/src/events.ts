@@ -394,7 +394,7 @@ export function buildEvent<Name extends AnalyticsEventName>(
 //   `archive-wf-crumb` (the path; its first crumb is the archive's home) and
 //   `archive-wf-compass` (back to the home or the map); the «Also on…» sister-site links
 //   are gone (Pablo, 2026-12-04); the document toolbar's `archive-doc-source` (the file in
-//   the forge), `archive-doc-copy`, `archive-doc-download` and `archive-doc-listen`.
+//   the forge), `archive-doc-copy` and `archive-doc-download`. Playback uses the frame's player.
 // - Every other community's Archivo, drawn from its repository in the forge (C1, 2026-12-04):
 //   the same bar, with its own small search; the home's `archive-home-pill`,
 //   `archive-home-section` and `archive-home-series`, `archive-book` (a book's card),
