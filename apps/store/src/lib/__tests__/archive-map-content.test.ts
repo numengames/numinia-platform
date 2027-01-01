@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { mapFragment, mapText } from '../../components/archive/map-content';
 
 describe('archive map content', () => {
+  it('opens external links in an isolated tab and keeps local routes in place', () => {
+    const result = mapFragment(
+      '<a href="https://numinia.org/map/">Map</a><a href="/core/">Core</a>',
+      '/archive/',
+      '/es/archivo/',
+    );
+    expect(result).toContain('target="_blank" rel="noopener noreferrer">Map');
+    expect(result.match(/target=/g)).toHaveLength(1);
+  });
   it('keeps the instrument, its SVG labels and localized document links', () => {
     const html = mapFragment(
       '<svg viewBox="0 0 720 720"><g data-seg="shop"><text><textPath href="#arc" startOffset="50%">Shop</textPath></text></g></svg><a href="/archive/item/">Item</a>',

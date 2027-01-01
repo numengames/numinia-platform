@@ -39,6 +39,15 @@ export function mapFragment(html: string, original: string, room: string): strin
       ) {
         node.attrs.push({ name: 'data-metric', value: 'archive-map' });
       }
+      if (
+        node.tagName === 'a' &&
+        node.attrs.some(({ name, value }) => name === 'href' && /^https:\/\//i.test(value))
+      ) {
+        node.attrs.push(
+          { name: 'target', value: '_blank' },
+          { name: 'rel', value: 'noopener noreferrer' },
+        );
+      }
       visit(node);
       return true;
     });
