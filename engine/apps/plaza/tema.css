@@ -1,0 +1,753 @@
+/* tema (U11): the plaza's look from the Numinia Design System (numinia.org/design; values STD-023, rules STD-008).
+   Nocturno: background #14110F, surfaces #1E1A17 / #292420, text #F9EBDC / #C4B5A6, lines #3A332D; Turquesa #018EA1
+   interactive (focus), action fill #017C8D (one per view), Ámbar #EFA517 emphasis, Verdemar #A6DAD5 labels, Grana
+   #D33440 destructive. Two radii only: 6px controls, 8px frames. No shadows in Nocturno. Geist / Geist Mono.
+   Layout (16-10): top right a bar of icon buttons, the map under it, the quests under the map. */
+/* Geist and Geist Mono are declared in fuentes.ts and added after the first frame (t_45ef2f70: 115 kB less before playable). */
+/* a world's tema may pick it for its titles (tema-mundo.ts); a browser fetches a face only when something uses it */
+@font-face { font-family: "Bebas Neue"; src: url("/fuentes/BebasNeue-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+:root {
+  /* THE PALETTE — ink on paper, the approved wireframes. Every piece of the page reads it and none paints its own colour (test/paleta.test.ts);
+     a world's `tema` changes it (tema-mundo.ts). Colour only where it MEANS something: danger / open microphone, done. */
+  --n-fondo: #F9F9F9; --n-sup: #FFFFFF; --n-elev: #F0F0F0; --n-texto: #171717; --n-texto2: #555555; --n-texto3: #666666;
+  --n-linea: #CCCCCC; --n-borde: #8A8A8A; --n-contorno: #333333; --n-cubierta: #282828;
+  --n-accion: #1A1A1A; --n-accion-h: #3A3A3A; --n-accion-tinta: #FFFFFF; --n-turquesa: #1A1A1A; --n-ambar: #1A1A1A; --n-enfasis-tinta: #FFFFFF; --n-verdemar: #555555;
+  --n-grana: #B3261E; --n-grana-h: #8C1D18; --n-hecho: #2E6B34;
+  --n-poco: #3F7A22; --n-raro: #1F66A8; --n-epico: #7647B8; --n-legendario: #8A5A00; /* how rare a thing is: always next to its word, never colour alone */
+  --n-velo: rgba(255, 255, 255, .62); --n-sombra: 0 2px 0 #AAAAAA;
+  --mini: min(150px, 30vmin);
+  /* THE TYPE — titles of a page in the reading serif (no font to download), everything else in the house sans */
+  --n-serif: Georgia, serif; --n-sans: "Geist", system-ui, sans-serif; --n-mono: "Geist Mono", ui-monospace, monospace;
+  --n-titulos: var(--n-serif); --n-titulos-peso: 500; --n-titulos-espacio: -.01em; --n-titulos-escala: 1;
+  --n-titulos-sombra: none; --n-titulos-mayus: none;
+  /* THE MEASURES — spacing in steps of 4, one height per kind of control */
+  --n-e1: 4px; --n-e2: 8px; --n-e3: 12px; --n-e4: 16px; --n-e5: 24px; --n-e6: 32px;
+  --n-r-control: 4px; --n-r-marco: 6px; --n-control: 36px; --n-fila: 46px; --n-casilla: 48px;
+  /* mobile UI audit: real height of the minimap buttons and of «Misiones», used so that the
+     book and the mission line do not start before those buttons end (before the fix of the
+     44px touch targets they fell 13-20px short and the book covered the last row of buttons) */
+  --botones-alto: 31px; --mis-alto: 37px;
+  --toque-min: 44px; /* V11C: the least size of a touch target (WCAG 2.5.5); the game menu entries and the avatar chooser read it */
+}
+/* A drag belongs to the game, except when it starts in a field, message or reading passage. */
+html, body, button, [role="button"], [draggable="true"] { -webkit-user-select: none; user-select: none; }
+:is(input, textarea, select, [contenteditable]:not([contenteditable="false"]), #chat-lista li, .lectura-texto, .lb-relato, .dlg-lectura, .texto-copiable) { -webkit-user-select: text; user-select: text; }
+:root { scrollbar-color: var(--n-borde) transparent; }
+* { scrollbar-width: thin; }
+@media (pointer: coarse) { :root { --n-control: 44px; --n-fila: 48px; } }
+@media (pointer: coarse) { :root { --botones-alto: 44px; --mis-alto: 44px; } }
+html, body { font-family: "Geist", system-ui, sans-serif; }
+
+/* ---- frames: one opaque surface and one hairline at every quality ---- */
+:is(#help, #avisos-pila, #hud-personaje, #mision-seguida, #objetivo, #habilidades, #chat-lista):not(:empty),
+#hud, #dock-construir, #panel-construir .cajon, #panel-construir .estado:not(:empty), #mision-ahora, #dialogo, #ficha-objeto,
+#subida-estado.con-texto {
+  background: var(--n-sup) !important; color: var(--n-texto) !important; border: 1px solid var(--n-contorno); border-radius: var(--n-r-control) !important; box-shadow: none !important;
+}
+#hud { font-family: "Geist Mono", ui-monospace, monospace; font-size: calc(12px * var(--escala-texto, 1)); color: var(--n-texto2) !important; }
+#hud b { color: var(--n-verdemar); }
+/* U23: on a phone or a narrow window the statistics (when someone turns them on) sit UNDER the icon bar, never on it,
+   and stop short of the minimap; a line too long ends in «…» instead of running under the map */
+@media (max-width: 900px), (pointer: coarse) {
+  #hud { top: 64px !important; box-sizing: border-box; max-width: calc(100vw - var(--mini) - 30px); overflow: hidden; text-overflow: ellipsis; font-size: calc(11px * var(--escala-texto, 1)); }
+}
+#panel-construir h2, #dialogo h2 {
+  color: var(--n-texto) !important; font-family: var(--n-titulos); font-weight: var(--n-titulos-peso); letter-spacing: var(--n-titulos-espacio);
+  text-shadow: var(--n-titulos-sombra); text-transform: var(--n-titulos-mayus);
+}
+#panel-construir h3 { color: var(--n-texto) !important; }
+/* only when a world's tema picks a title face: the sizes grow with it (a condensed face reads small) */
+[data-tema-titulos] :is(#dialogo, #panel-construir) h2 { font-size: calc(calc(15px * var(--n-titulos-escala)) * var(--escala-texto, 1)) !important; line-height: 1.1; }
+#panel-construir legend { font: 600 calc(12px * var(--escala-texto, 1))/1.4 var(--n-sans); color: var(--n-texto2); }
+#chat-lista b { color: var(--n-verdemar) !important; }
+#chat-lista .aviso { color: var(--n-ambar) !important; }
+/* One place, measured from hud.avisos. Live regions stay mounted even while another notice has priority. */
+body #mision-nota { top: var(--avisos-y, 64px); left: var(--avisos-x, 50%); }
+body > #convocatorias, #narrador, #mision-completada { top: var(--avisos-y, 64px); left: var(--avisos-x, 50%); }
+body > #convocatorias, #narrador, #mision-completada, #mision-nota { position: fixed; z-index: 7; transform: translateX(-50%); width: var(--avisos-ancho, 440px); max-width: calc(100% - 32px); box-sizing: border-box; margin: 0; text-align: center; overflow-wrap: anywhere; font: calc(15px * var(--escala-texto, 1))/1.4 var(--n-sans); }
+body > #convocatorias:not(:empty), #narrador.visible, #mision-completada.visible, #mision-nota { padding: var(--n-e2) var(--n-e3); background: var(--n-sup); color: var(--n-texto); border: 1px solid var(--n-contorno); border-radius: var(--n-r-control); box-shadow: var(--n-sombra); }
+#narrador, #mision-completada, #mision-nota { pointer-events: none; }
+#mision-nota .objeto { display: inline-block; vertical-align: -4px; margin-right: var(--n-e2); }
+#narrador p, #mision-completada p { margin: 0; }
+#mision-completada .rotulo { color: var(--n-hecho); font-weight: 600; }
+#mision-completada .insignia, #narrador .quien { margin-top: var(--n-e1); font-size: calc(13px * var(--escala-texto, 1)); color: var(--n-texto2); }
+
+/* Only the builder's card uses these rows. The book uses .lb-paso in libro.css. */
+#mision-ahora ol.pasos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+#mision-ahora li.paso { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 8px; align-items: start; padding: 3px 8px; border-radius: 6px; }
+#mision-ahora li.paso > .marca { grid-column: 1; height: 1.45em; display: flex; align-items: center; justify-content: center; }
+#mision-ahora li.paso > .texto, #mision-ahora li.paso > .donde { grid-column: 2; min-width: 0; }
+#mision-ahora li.paso > .donde { font-size: calc(12px * var(--escala-texto, 1)); font-weight: 400; color: var(--n-verdemar); }
+#mision-ahora li.paso.hecho { color: var(--n-texto2); }
+#mision-ahora li.paso.hecho > .texto { opacity: .85; }
+#mision-ahora li.paso.hecho > .marca { color: var(--n-hecho); }
+#mision-ahora li.paso.ahora { color: var(--n-texto); font-weight: 600; background: color-mix(in srgb, var(--n-ambar) 14%, transparent); }
+#mision-ahora li.paso.ahora > .marca::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--n-ambar); outline: 2px solid color-mix(in srgb, var(--n-ambar) 45%, transparent); outline-offset: 2px; }
+#mision-ahora li.paso.bloqueado { color: var(--n-texto2); }
+#mision-ahora li.paso.bloqueado > .texto, #mision-ahora li.paso.bloqueado > .marca { opacity: .75; } /* dimmed, still ≥ 4.5:1 on the house surface */
+
+/* Independent sheets share their heading and short foot. Keep the whole Back target above the bottom edge. */
+:is(#actividades, #combate-panel, #condiciones, #avatar-panel, #elegir-avatar-panel, #inventario, #bienes-recibos) .cuerpo .lb-titulo { font: 700 calc(21px * var(--escala-texto, 1))/1.4 var(--n-sans); margin: 0 0 var(--n-e3); }
+:is(#actividades, #combate-panel, #avatar-panel, #inventario, #bienes-recibos) > .mc-pie { min-height: calc(var(--n-control) + 1px); padding-block: 0; color: var(--n-texto2); font: 400 calc(12px * var(--escala-texto, 1))/1.4 var(--n-sans); }
+:is(#actividades, #avatar-panel) > .mc-pie .lb-nota { margin: 0; font: inherit; }
+:is(#actividades, #combate-panel, #condiciones, #avatar-panel, #elegir-avatar-panel, #inventario, #bienes-recibos) :is(.lb-izq, .lb-pag) { padding: 15px; box-shadow: none; overflow-wrap: anywhere; }
+:where(#ajustes, #editar-interfaz, #gente) :is(.lb-casilla, .lb-rango input) { color: var(--n-texto); }
+
+/* ---- controls: ghost by default, ink-on-paper when active, 6px (a world's tema may round them: --n-r-control) ---- */
+#minimapa button, .panel-j5:not(:where(#avisos-centro, #actividades, #combate-panel, #ficha, #avatar-panel, #elegir-avatar-panel, .cond-panel, #inventario, #bienes-recibos, #gente, #editar-interfaz, #camara-panel, #pantalla-panel, .comunicacion, .ventana-mundo, .ventana-teclado, .ventana-lectura, .constructor-lista, #construir-acceso, #consola-ia, #llamar-ia, #live-requests, #menu-lista, .menu-juego, #teclas, #mapa-grande, #mapa-filtro)) button, #ficha-objeto button, #barra-arriba button {
+  background: var(--n-elev) !important; color: var(--n-texto) !important; border: 1px solid var(--n-linea) !important; border-radius: var(--n-r-control) !important; font-family: inherit;
+}
+#panel-construir button:hover, #minimapa button:hover, #ficha-objeto button:hover, #barra-arriba button:hover { border-color: var(--n-texto2) !important; }
+#panel-construir button[aria-pressed="true"], #minimapa button[aria-pressed="true"], #ficha-objeto button[aria-pressed="true"], #ficha-objeto button[aria-selected="true"], #barra-arriba button[aria-pressed="true"] {
+  background: var(--n-texto) !important; color: var(--n-fondo) !important; border-color: var(--n-texto) !important; font-weight: 600;
+}
+#ficha-objeto button.peligro, #panel-construir button.peligro { background: var(--n-grana) !important; color: var(--n-accion-tinta) !important; border-color: var(--n-grana) !important; }
+#ficha-objeto button.peligro:hover, #panel-construir button.peligro:hover { background: var(--n-grana-h) !important; }
+#panel-construir .inspector :is(input,select) { max-width: 100%; font: inherit; background: var(--n-sup); color: var(--n-texto); border: 1px solid var(--n-borde); border-radius: var(--n-r-control); }
+#panel-construir input[type=checkbox], #panel-construir input[type=range] { accent-color: var(--n-turquesa) !important; }
+#chat-boton { align-self: flex-start; margin: var(--n-e4) 0 0 110px; min-height: var(--n-casilla); }
+:focus-visible { outline: 2px solid var(--n-accion); outline-offset: 2px; }
+.icono { display: block; flex: none; }
+button .icono + span, button span + .icono { margin-left: 6px; }
+
+/* ---- the bar of icon buttons, top right ---- */
+body.solo-mesa-ar > :not(canvas, #mesa-ar-controles, :has(canvas[data-engine])) { display: none !important; }
+#barra-arriba { position: fixed; top: 10px; right: 10px; z-index: 7; display: flex; flex-direction: row-reverse; gap: 6px; align-items: center; }
+#barra-arriba > * { position: static !important; inset: auto !important; }
+#barra-arriba > button { box-sizing: border-box; min-width: 44px; height: 44px; padding: 0 12px !important; display: inline-flex; align-items: center; justify-content: center; font: 600 calc(13px * var(--escala-texto, 1)) "Geist", system-ui, sans-serif !important; line-height: 1 !important; }
+#barra-arriba > button.solo-icono { width: 44px; padding: 0 !important; }
+#barra-arriba > [hidden] { display: none !important; } /* beats the display above: AR/VR and full screen hide with the hidden attribute */
+#barra-arriba > #construir { display: inline-flex !important; }
+#barra-arriba > #construir[data-oculto] { display: none !important; }
+#barra-arriba > #construir[aria-expanded="true"] { background: var(--n-accion) !important; color: var(--n-accion-tinta) !important; border-color: var(--n-accion) !important; }
+
+
+/* ---- the map under the bar, the quests under the map ---- */
+@media (max-width: 899px) {
+  body > #misiones { left: auto; right: 10px; bottom: auto; top: calc(64px + var(--mini) + 4px + var(--botones-alto) + 11px); border: 1px solid var(--n-contorno); border-radius: var(--n-r-control); background: var(--n-sup); color: var(--n-texto); }
+  body > #misiones[aria-expanded="true"] { background: var(--n-accion); color: var(--n-accion-tinta); }
+}
+/* On a short desktop window the map sits at the bottom right and covers the spot under the bar: the book button moves to its left, clear of it. */
+@media (max-width: 899px) and (max-height: 420px) { html:not([data-aparato^="movil"]) body > #misiones { right: 116px; } }
+body #mision-seguida { left: auto !important; right: 10px !important; top: calc(64px + var(--mini) + 4px + var(--botones-alto) + 11px + var(--mis-alto) + 9px) !important; max-width: min(320px, calc(100% - 20px)) !important; }
+@media (max-width: 899px) { body:has(#libro:not([hidden])) #mision-seguida { display: none; } } /* U3: on a wide screen the «now» line is top left, far from the book */
+/* while building the dock owns the top centre and the object's card the right side (ux2-dock) */
+body.construyendo #reloj, body.construyendo #minimapa, body.construyendo #misiones, body.construyendo #libro, body.construyendo #mision-seguida { visibility: hidden; }
+#help { box-sizing: border-box; padding: var(--n-e2) var(--n-e3); text-align: left; font-size: calc(12px * var(--escala-texto, 1)); line-height: 1.55; overflow-wrap: anywhere; }
+
+/* Priority: completion, narrator, quest note, announcement, invitations. Do not silence a live region. */
+:is(#mision-completada, #narrador):not(.visible), body:has(#mision-completada.visible) #narrador,
+body:has(#mision-completada.visible, #narrador.visible) #mision-nota,
+body:has(#mision-completada.visible, #narrador.visible, #mision-nota:not([hidden])) #avisos-pila,
+body:has(#avisos-centro[open]) #avisos-pila,
+body:has(#avisos-centro[open], #dialogo[data-ficha="mision"]:not([hidden])) :is(#narrador, #mision-nota, #mision-completada) { opacity: 0; }
+/* A centred offer leaves 72px at the top. Keep a single readable line above it, including at 200%. */
+@media (min-width: 900px) {
+  html:not([data-aparato^="movil"]) body:has(#dialogo[data-ficha="mision"]:not([hidden])) #avisos-pila { top: var(--n-e2) !important; }
+  body:has(#dialogo[data-ficha="mision"]:not([hidden])) #avisos-pila p { -webkit-line-clamp: 1; padding-block: var(--n-e1); }
+}
+body:has(#dialogo[data-ficha="mision"]:not([hidden]), #mision-completada.visible, #narrador.visible, #mision-nota:not([hidden]), #avisos-pila:not(:empty)) > #convocatorias,
+body > #convocatorias .convocatoria:not(:last-child), #avisos-centro .convocatoria:not(.elegida) { display: none; }
+body > #convocatorias { max-height: 36dvh; overflow: auto; }
+body > #convocatorias :is(p, .lb-botonera) { margin: 0; }
+body > #convocatorias .lb-botonera { margin-top: var(--n-e2); }
+body > #convocatorias .de { font-weight: 600; }
+#avisos-centro .convocatoria .de { display: none; }
+/* contadores v1 (D-044): the panel with the counters near you (value once a second; orders while within reach) */
+/* left column: the map and the quests own the right one. From 900 px the frame table places it under the character's card (densidad.ts, hud.contadores); phones: movil.css */
+#contadores-panel { position: fixed; top: 64px; left: 10px; z-index: 6; display: flex; flex-direction: column; gap: 8px; max-width: min(240px, calc(100vw - 24px)); max-height: calc(100vh - 92px - var(--sitio-hud-personaje, 0px) - var(--sitio-hud-chat, 0px)); overflow-y: auto; }
+#contadores-panel .contador { flex: none; }
+/* below 1300 px the key help stacks in that same column: it gives way while there is a counter next to you */
+@media (max-width: 1299px) { body:has(#contadores-panel:not([hidden])) #help { display: none !important; } }
+#contadores-panel .contador { padding: 8px 12px; background: var(--n-sup); color: var(--n-texto); border: 1px solid var(--n-linea); border-left: 3px solid var(--n-ambar); border-radius: 8px; }
+#contadores-panel .contador.marcha { border-left-color: var(--n-turquesa); }
+#contadores-panel .nombre { margin: 0; font-size: calc(12px * var(--escala-texto, 1)); color: var(--n-texto2); }
+#contadores-panel .valor { display: block; font: 700 calc(26px * var(--escala-texto, 1))/1.1 var(--n-mono, ui-monospace, monospace); margin: 2px 0; }
+#contadores-panel .estado { font-size: calc(12px * var(--escala-texto, 1)); color: var(--n-texto2); }
+#contadores-panel .botones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+#contadores-panel .botones:empty { display: none; }
+#contadores-panel .botones button { min-width: 44px; min-height: 44px; padding: 6px 10px; }
+
+/* Loose activities share one paper card. Keep the centre column clear of the world action bar. */
+:is(#canasta-hud, #dardos-hud, #pesca-hud, #dados-torre, #dados-carta, #dardos-unirse, #espacios-panel, #espejo-ficha, #musica-panel .altavoz, #medidor) {
+  box-sizing: border-box; padding: var(--n-e3) var(--n-e4); border: 1px solid var(--n-contorno); border-radius: var(--n-r-marco); background: var(--n-sup); color: var(--n-texto); box-shadow: var(--n-sombra); font: calc(14px * var(--escala-texto, 1))/1.4 var(--n-sans); overflow-wrap: anywhere;
+}
+:is(#canasta-hud, #dardos-hud, #pesca-hud) { position: fixed; left: 50%; bottom: var(--juego-pie, 100px); transform: translateX(-50%); z-index: 30; width: min(446px, 100vw - 24px); max-height: calc(100dvh - var(--juego-pie, 100px) - 16px); overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--n-e2); text-align: center; }
+html:not([data-aparato^="movil"]) body:has(#interactuar:not([hidden], .sobre-cosa)) :is(#canasta-hud, #dardos-hud, #pesca-hud) { --juego-pie: 164px; }
+:is(#canasta-hud, #dardos-hud, #pesca-hud) :is(.lb-botonera, p) { margin: 0; }
+:is(#canasta-hud, #dardos-hud, #pesca-hud) .lb-btn { min-width: var(--n-control); touch-action: none; }
+:is(#canasta-hud, #dardos-hud, #pesca-hud) .resultado { font-weight: 600; }
+:is(#canasta-hud, #dardos-hud, #espejo-ficha) .cabeza, #dados-torre h2 { display: flex; align-items: center; justify-content: space-between; gap: var(--n-e2); margin: -12px -16px 4px; padding: 12px 16px; border-bottom: 1px solid var(--n-linea); text-align: left; background: var(--n-fondo); font: 700 calc(16px * var(--escala-texto, 1))/1.4 var(--n-sans); }
+:is(#canasta-hud, #dardos-hud, #pesca-hud) :is(.resultado, .marcador):empty { display: none; }
+:is(#canasta-hud, #dardos-hud, #pesca-hud, #xr-reanudar)[hidden], :is(#canasta-hud, #dardos-hud, #pesca-hud) [hidden] { display: none; }
+#dados-carta { position: fixed; top: 24%; left: 50%; z-index: 7; transform: translate(-50%, -10px); min-width: 180px; max-width: min(520px, 100% - 32px); text-align: center; pointer-events: none; opacity: 0; transition: opacity .3s ease, transform .3s ease; }
+#medidor.lb-mono { position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: 50%; transform: translateX(-50%); z-index: 9; margin: 0; padding: var(--n-e2); max-width: min(50vw, 560px); max-height: 36dvh; overflow: auto; overscroll-behavior: contain; white-space: pre-wrap; font: calc(12px * var(--escala-texto, 1))/1.4 var(--n-mono); }
+#nombres-ver { position: fixed; left: 16px; bottom: 88px; z-index: 6; min-height: 44px; touch-action: none; }
+#xr-reanudar { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 59; min-height: var(--n-casilla); }
+#dados-carta:empty { display: none; }
+#dados-carta.visible { opacity: 1; transform: translate(-50%, 0); }
+#dados-carta p { margin: 0; }
+#dados-carta .total { font-weight: 600; }
+#dados-carta .fila { display: flex; flex-wrap: wrap; gap: var(--n-e2); justify-content: center; margin: var(--n-e2) 0; }
+#dados-carta .dado { display: inline-grid; place-items: center; width: max(44px, 2.4em); aspect-ratio: 1; font: 600 calc(18px * var(--escala-texto, 1))/1 var(--n-mono); color: var(--n-accion-tinta); background: var(--n-accion); border-radius: var(--n-r-control); }
+#dados-carta .dado.d20, #dados-carta .dado.d10, #dados-carta .dado.d100 { clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%); border-radius: 0; }
+#dados-carta .dado.d4, #dados-carta .dado.d8 { clip-path: polygon(50% 0, 100% 100%, 0 100%); border-radius: 0; padding-top: 12px; box-sizing: border-box; }
+#dados-carta .dado.critico { background: var(--n-hecho); }
+#dados-carta .dado.pifia { background: var(--n-grana); }
+#dados-carta .dado.tapado { background: var(--n-linea); color: var(--n-texto); }
+#dados-torre { position: fixed; right: 16px; bottom: 96px; z-index: 6; width: min(350px, 100vw - 32px); max-height: calc(100dvh - 200px); overflow: auto; }
+#dados-torre .botones { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(22%, 4em), 1fr)); gap: var(--n-e2); margin-top: var(--n-e2); }
+#dados-torre button { padding-inline: var(--n-e2); white-space: nowrap; flex: none; }
+#dados-torre h2 span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#dados-torre .lb-ajuste { padding-block: 0; }
+#dados-torre .lb-ajuste-t { display: flex; align-items: center; min-height: var(--n-control); cursor: pointer; }
+html[data-aparato="movil-horizontal"] :is(#canasta-hud, #dardos-hud) { max-width: clamp(300px, 100vw - 440px - 2 * var(--sr, 0px), 446px); }
+html[data-aparato="movil-horizontal"] body #dados-torre { right: calc(var(--sr, 0px) + 220px); bottom: 76px; width: 300px; max-height: calc(100dvh - 92px); }
+html[data-aparato="movil-horizontal"] #dados-carta { left: 28%; min-width: 0; width: 18%; }
+@media (prefers-reduced-motion: reduce) { #dados-carta { transition: none; } }
+
+/* ---- U26: a press you can see (pulsaciones.ts sets data-pulsado while the finger is down, ≥ 120 ms) ----
+   The :is(#u26#u26, …) only lifts the specificity to two ids, above the bar's own !important colours
+   (#barra-arriba > #microfono[aria-pressed]); it matches every button. «Menos movimiento»: colour only, no shrink. */
+button[data-pulsado]:is(#u26#u26, button):not(:disabled, [aria-disabled=true]), [role="button"][data-pulsado]:is(#u26#u26, [role="button"]):not([aria-disabled=true]) {
+  background: var(--n-accion-h) !important; color: var(--n-accion-tinta) !important; border-color: var(--n-accion-h) !important;
+  transform: scale(.94); transition: transform 60ms ease-out;
+}
+html.menos-movimiento [data-pulsado]:is(#u26#u26, button, [role="button"]) { transform: none !important; }
+
+/* ---- U20: the density dial. apps/plaza/densidad.ts stamps each panel with data-densidad (the lowest level that shows it),
+   data-cuando and data-solo, and puts the level on <html data-densidad-nivel>. Hiding is only this CSS (nothing per frame);
+   a frame U3 builds declares the same attributes and needs no new rule. ---- */
+html[data-densidad-nivel="minimo"] [data-densidad="normal"], html[data-densidad-nivel="minimo"] [data-densidad="completo"],
+html[data-densidad-nivel="normal"] [data-densidad="completo"] { display: none !important; }
+html[data-densidad-nivel="minimo"] [data-solo]:not([data-solo~="minimo"]), html[data-densidad-nivel="normal"] [data-solo]:not([data-solo~="normal"]),
+html[data-densidad-nivel="completo"] [data-solo]:not([data-solo~="completo"]) { display: none !important; }
+/* a touch screen has no key O: in Mínimo the bar keeps only the gear, so the dial can always be turned back */
+/* U25: touch = html.tactil (a forced profile too), not the media query */
+html.tactil[data-densidad-nivel="minimo"] #barra-arriba[data-densidad] { display: flex !important; }
+html.tactil[data-densidad-nivel="minimo"] #barra-arriba > :not(#menu-abrir):not(.menu-barra) { display: none !important; } /* ux2-barra: the Menú (settings inside) stays */
+/* al_cambiar: the chat's lines show with each new line and fade after 6 s in Normal (Mínimo: folded to the pill; Completo: fixed,
+   a taller list). «Menos movimiento»: nothing fades, it stays fixed. The open box (Enter) or the pointer over it keeps it shown. */
+html[data-densidad-nivel="normal"] #chat-lista { max-height: calc(4 * 1.45em); } /* four lines (the box adds its own padding); wide screens: the 440×150 box below */
+html[data-densidad-nivel="normal"]:not(.menos-movimiento) #chat-lista[data-cuando="al_cambiar"]:not(.reciente):not(:hover) { opacity: 0; pointer-events: none; transition: opacity .6s ease; }
+html[data-densidad-nivel="normal"]:not(.menos-movimiento) #chat:has(#chat-form:not([hidden])) #chat-lista[data-cuando="al_cambiar"] { opacity: 1; pointer-events: auto; }
+@media (max-width: 899px) {
+  html[data-densidad-nivel="completo"] #chat { width: min(440px, 62vw, calc(100vw - 240px)); }
+  html[data-densidad-nivel="completo"] #chat-lista { max-height: min(300px, 38vh); }
+}
+
+
+/* ---- U3 (minimum): the table places the frames (densidad.ts → cssMarcos); the theme dresses them. ---- */
+@media (min-width: 900px) {
+  body #mision-seguida { padding: 5px 14px !important; line-height: 26px; }
+  #reloj { display: grid; place-items: center; margin: 0; white-space: nowrap; }
+  body #hud { top: 60px; left: 16px; }
+  /* the chat: a 440×150 box in Normal (lines settle at the bottom), a taller one in Completo; empty = no box */
+  html[data-densidad-nivel="normal"] #chat-lista:not(:empty), html[data-densidad-nivel="completo"] #chat-lista:not(:empty) { display: flex; flex-direction: column; box-sizing: border-box; max-height: none; padding: 10px 14px; line-height: 1.45; }
+  html[data-densidad-nivel="normal"] #chat-lista:not(:empty) { height: 150px; }
+  html[data-densidad-nivel="completo"] #chat-lista:not(:empty) { height: 252px; }
+  #chat-lista:not(:empty) > :first-child { margin-top: auto; }
+  #chat-lista:not(:empty) > * { flex: none; }
+  /* #acciones only reserves space. The movable row carries its own frame. */
+  #acciones:not(:has(button:not([hidden]))) { display: none; }
+}
+/* One announcement in every density. Long messages remain available in the book. */
+#avisos-pila { z-index: 7; pointer-events: none; text-align: center; overflow-wrap: anywhere; font: calc(15px * var(--escala-texto, 1))/1.4 var(--n-sans); }
+#avisos-pila p { margin: 0; padding: var(--n-e2) var(--n-e3); }
+#avisos-pila p, #narrador .texto, #mision-nota { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+#mision-nota[hidden] { display: none; }
+@media (max-width: 899px) { #avisos-pila { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); width: min(440px, calc(100vw - 120px)); } #reloj { display: none; } } /* phones: their own story (D2) */
+/* U3 × U20 under 900 px on a desktop-class screen (the marcos sheet is off there): the notices leave the top bar's corner,
+   and the «E: …» prompt rides over the chat box instead of under it */
+@media (max-width: 899px) {
+  html:not([data-aparato^="movil"]) #avisos-pila { left: 10px; transform: none; width: min(440px, calc(100vw - 274px)); }
+  html:not([data-aparato^="movil"])[data-densidad-nivel="normal"] #interactuar:not(.sobre-cosa) { bottom: 180px; }
+  html:not([data-aparato^="movil"])[data-densidad-nivel="completo"] #interactuar:not(.sobre-cosa) { bottom: 220px; }
+}
+html[data-aparato^="movil"] #avisos-pila { left: calc(var(--sl) + var(--m)); transform: none; width: min(300px, calc(100vw - var(--sl) - var(--sr) - 2 * var(--m))); }
+html[data-aparato="movil-vertical"] #avisos-pila { margin-top: var(--sitio-hud-microfono-aviso, 0px); }
+
+/* ---- avisos: centre (bell, count, panel) ---- */
+#avisos-abrir { position: relative; }
+#avisos-abrir .insignia-n { position: absolute; top: -4px; right: -4px; min-width: 20px; padding: 0 4px; box-sizing: border-box; border-radius: 1em; background: var(--n-accion); color: var(--n-accion-tinta); font: 600 calc(12px * var(--escala-texto, 1))/max(20px, 1.1em) var(--n-mono); text-align: center; }
+/* A lone notice has no alternative to select. */
+#avisos-centro .lb-fila small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#avisos-centro .lb-fila:is(:only-of-type, :not([aria-current=true])) { background: none; color: var(--n-texto); }
+#avisos-centro .lb-fila:is(:only-of-type, :not([aria-current=true])):hover { background: var(--n-elev); }
+#avisos-centro .lb-fila:only-of-type:focus-visible { outline-color: var(--n-accion); }
+#avisos-centro .lb-pag .lb-fila + .lb-btn, #avisos-centro .lb-izq .lb-silencioso { margin-top: var(--n-e2); }
+/* ---- MIS-239 (rev. 0.200.2): a window is an opaque sheet of paper — it reads over any sky and costs no blur per frame ---- */
+:is(#ajustes[open], .panel-j5[open]), #barra-arriba > .menu-barra:not([hidden]) { background: var(--n-sup) !important; border-color: var(--n-contorno) !important; }
+
+
+/* ---- «Editar interfaz» (M6): the small panel, the labels over the frames ---- */
+#editar-ui { position: fixed; left: 16px; top: min(156px, 22vh); z-index: 65; width: 330px; max-height: calc(100vh - min(156px, 22vh) - 112px); overflow: auto; padding: 12px; box-sizing: border-box; background: var(--n-sup); color: var(--n-texto); border: 1px solid var(--n-contorno); border-radius: var(--n-r-marco); box-shadow: var(--n-sombra); }
+#editar-ui[hidden], #editar-etiquetas[hidden] { display: none; }
+#editar-ui header { display: flex; align-items: center; gap: 8px; }
+#editar-ui h2 { margin: 0; font-size: calc(15px * var(--escala-texto, 1)); color: var(--n-texto); }
+#editar-ui .nota { overflow-wrap: anywhere; margin: 8px 0; font-size: calc(12px * var(--escala-texto, 1)); color: var(--n-texto2); }
+#editar-ui ul { list-style: none; margin: 0; padding: 0; }
+#editar-ui li { display: flex; align-items: center; gap: 8px; padding: 2px 0; min-height: 44px; border-top: 1px solid var(--n-linea); font-size: calc(13px * var(--escala-texto, 1)); }
+#editar-ui li > label { flex: 1; min-width: 0; overflow-wrap: anywhere; display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+#editar-ui li > input[type="checkbox"] { width: 24px; height: 24px; flex: none; accent-color: var(--n-accion); }
+#editar-ui h3 { margin: 12px 0 0; font-size: calc(14px * var(--escala-texto, 1)); color: var(--n-texto); }
+#editar-ui .v-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#editar-ui .v-origen { color: var(--n-texto2); font-size: calc(12px * var(--escala-texto, 1)); }
+#editar-ventanas li { flex-wrap: wrap; overflow-wrap: anywhere; }
+#editar-ventanas li .v-texto { flex-basis: 110px; }
+#editar-ui .v-origen[data-origen="jugador"] { color: var(--n-accion); }
+#editar-ui button { min-width: 44px; min-height: 44px; }
+#editar-ui button:disabled { opacity: .45; cursor: default; }
+#editar-silueta { position: fixed; z-index: 70; box-sizing: border-box; border: 2px dashed var(--n-accion); background: color-mix(in srgb, var(--n-accion) 11%, transparent); border-radius: 8px; cursor: move; touch-action: none; user-select: none; display: flex; align-items: flex-start; }
+#editar-silueta span { margin: 6px; padding: 2px 8px; border-radius: 4px; background: var(--n-fondo); color: var(--n-accion); font: 500 calc(12px * var(--escala-texto, 1)) var(--n-mono); overflow-wrap: anywhere; pointer-events: none; }
+#editar-silueta:focus-visible { outline: 3px solid var(--n-accion); outline-offset: 2px; }
+#editar-ui .pie { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#editar-mundo { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--n-linea); }
+#editar-mundo small { display: block; margin: 4px 0; }
+#editar-mundo .pie button { flex: 1 1 130px; }
+#editar-etiquetas { position: fixed; inset: 0; z-index: 29; pointer-events: none; }
+#editar-etiquetas span { position: absolute; padding: 1px 6px; border-radius: 4px; background: var(--n-fondo); color: var(--n-accion); font: 500 calc(12px * var(--escala-texto, 1)) var(--n-mono); white-space: nowrap; }
+#editar-ui :focus-visible { outline: 2px solid var(--n-accion); outline-offset: 1px; }
+
+/* ---- M4: the character HUD (#hud-personaje). ---- */
+#hud-personaje { box-sizing: border-box; min-width: 244px; max-width: 340px; padding: 7px 15px 7px 7px; color: var(--n-texto); font-size: calc(12px * var(--escala-texto, 1)); pointer-events: auto; }
+#hud-personaje .hp-cab { font: 600 calc(19px * var(--escala-texto, 1))/1.16 var(--n-serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hud-personaje .hp-linea { margin-top: 2px; color: var(--n-texto2); line-height: 1.4; }
+#hud-personaje .hp-fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#hud-personaje .hp-etq { color: var(--n-texto2); letter-spacing: .04em; display: inline-flex; align-items: center; gap: 2px; }
+#hud-personaje .hp-ico { display: inline-flex; }
+#hud-personaje .hp-num { font: calc(12px * var(--escala-texto, 1))/1 "Geist Mono", ui-monospace, monospace; }
+#hud-personaje .hp-val.ok { color: var(--n-hecho); } #hud-personaje .hp-val.aviso { color: var(--n-ambar); font-weight: 600; }
+#hud-personaje .hp-pasos { display: flex; gap: 4px; list-style: none; margin: 6px 0 0; padding: 0; }
+#hud-personaje .hp-pasos li { flex: 1; height: 10px; border-radius: 5px; background: var(--n-fondo); border: 1px solid var(--n-linea); }
+#hud-personaje .hp-pasos li.w { background: var(--n-ambar); border-color: var(--n-ambar); } #hud-personaje .hp-pasos li.r { background: var(--n-grana); border-color: var(--n-grana); }
+#hud-personaje .hp-recurso { margin-top: 10px; }
+#hud-personaje .hp-barra { height: 8px; border-radius: 4px; background: var(--n-fondo); border: 1px solid var(--n-linea); overflow: hidden; margin-top: 4px; }
+#hud-personaje .hp-barra i { display: block; height: 100%; }
+#hud-personaje .carga .hp-barra i { background: var(--n-ambar); } #hud-personaje .aliento .hp-barra i { background: var(--n-turquesa); }
+@media (max-width: 899px) { #hud-personaje { display: none; } } /* phones: their own story */
+/* ---- M5: Objetivo (the creature in reach: name + Coherencia) and the three skill slots ---- */
+#objetivo[hidden] { display: none !important; }
+#objetivo { padding: 8px 12px; font-family: "Geist", system-ui, sans-serif; color: var(--n-texto); }
+#objetivo .fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#objetivo b { display: inline-flex; align-items: center; gap: 6px; font-size: calc(14px * var(--escala-texto, 1)); font-weight: 600; }
+#objetivo .etq { margin: 6px 0 4px; font-size: calc(12px * var(--escala-texto, 1)); color: var(--n-texto2); }
+#objetivo .num { font: 500 calc(12px * var(--escala-texto, 1)) "Geist Mono", ui-monospace, monospace; color: var(--n-texto2); }
+#objetivo .barra { height: 10px; border-radius: 5px; background: var(--n-fondo); border: 1px solid var(--n-linea); overflow: hidden; }
+#objetivo .barra i { display: block; height: 100%; background: var(--n-grana); }
+#objetivo .barra i.alta { background: var(--n-verdemar); }
+#objetivo .nota { color: var(--n-texto); font-size: calc(12px * var(--escala-texto, 1)); }
+#habilidades { display: flex; gap: var(--n-e2); padding: var(--n-e2); justify-content: center; }
+#habilidades .hueco { position: relative; flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: 1fr auto 1fr; place-items: center; padding: var(--n-e1); border: 1px dashed var(--n-borde); border-radius: var(--n-r-control); background: var(--n-sup); color: var(--n-texto2); font: 600 calc(13px * var(--escala-texto, 1))/1.2 var(--n-sans); }
+#habilidades .hueco .cos { grid-column: 3; justify-self: end; }
+#habilidades .hueco > svg { grid-area: 1 / 2; }
+#habilidades .hueco :is(kbd,.cos) { grid-row: 1; font: calc(12px * var(--escala-texto, 1))/1 var(--n-mono); }
+#habilidades .hueco kbd { justify-self: start; }
+#habilidades[hidden] { display: none !important; } /* no fighting in this world: no slots (combate.ts) */
+#habilidades button.hueco { cursor: pointer; }
+#habilidades button.hueco.lista { color: var(--n-texto); border: 1px solid var(--n-contorno); }
+#habilidades button.hueco:focus-visible { outline: 2px solid var(--n-accion); outline-offset: 2px; }
+/* cooldown (combate.ts): a dark shade over the slot that drains top to bottom (one transform transition), the seconds left in big digits */
+#habilidades .hueco .enf { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; display: grid; place-items: center; }
+#habilidades .hueco .enf[hidden] { display: none; }
+#habilidades .hueco .enf i { position: absolute; inset: 0; background: var(--n-velo); transform-origin: bottom; will-change: transform; }
+#habilidades .hueco .enf b { position: relative; font: 600 calc(22px * var(--escala-texto, 1))/1 var(--n-mono); color: var(--n-texto); background: var(--n-sup); }
+#habilidades .hueco .nom { grid-column: 1 / -1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(13px * var(--escala-texto, 1)); }
+
+/* Modules add their buttons at different times. The top menu stays beside the compass even when the index also
+   offers it for pinning (marco-juego.css hides duplicate shortcuts with !important). */
+html[data-densidad-nivel]:not([data-aparato^="movil"]) body #barra-arriba > button#menu-abrir[data-en-libro]:not([hidden], [data-oculto]) { display: inline-flex !important; }
+#barra-arriba { flex-direction: row !important; }
+#barra-arriba > #gente-abrir { order: 2; } #barra-arriba > #inventario-abrir { order: 3; }
+#barra-arriba > #camara-abrir { order: 4; } #barra-arriba > #construir { order: 5; } #barra-arriba > #dirigir { order: 6; }
+#barra-arriba > #vr { order: 7; } #barra-arriba > #ar { order: 8; } #barra-arriba > .separador { order: 10; }
+#barra-arriba > #avisos-abrir { order: 11; } #barra-arriba > #menu-abrir { order: 12; }
+#barra-arriba > .separador { align-self: center; width: 1px; height: 28px; margin: 0 2px; background: var(--n-linea); flex: none; }
+#barra-arriba > #construir[hidden] { display: none !important; } /* builders only: the attribute, beating the old inline-flex rule */
+#barra-arriba > #camara-abrir[aria-expanded="true"], #barra-arriba > #menu-abrir[aria-expanded="true"] { border-color: var(--n-contorno) !important; }
+#barra-arriba > #camara-abrir, #barra-arriba > #avisos-abrir { position: relative !important; } /* their dot / count hang on them */
+#barra-arriba > #camara-abrir[data-estado]::after { content: ""; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--n-grana); }
+#barra-arriba > #camara-abrir[data-estado="compartiendo"]::after { background: var(--n-verdemar); }
+/* the drop-down: hangs under its button, right edges together (menu-barra.ts sets `right`) */
+#barra-arriba > .menu-barra { position: absolute !important; top: calc(100% + 6px) !important; left: auto !important; bottom: auto !important; z-index: 8;
+  display: flex; flex-direction: column; gap: 2px; min-width: 220px; padding: 6px; box-sizing: border-box;
+  background: var(--n-sup); border: 1px solid var(--n-linea); border-radius: 8px; }
+#barra-arriba > .menu-barra[hidden] { display: none !important; }
+#barra-arriba .menu-barra > button { position: static !important; inset: auto !important; display: flex !important; align-items: center; justify-content: flex-start !important; gap: 10px; width: 100% !important; height: auto !important; min-height: var(--toque-min) !important; min-width: 0 !important;
+  margin: 0 !important; padding: 0 10px !important; box-sizing: border-box; text-align: left; font: 500 calc(14px * var(--escala-texto, 1)) "Geist", system-ui, sans-serif !important; line-height: 1 !important; z-index: auto !important;
+  background: transparent !important; border: 1px solid transparent !important; color: var(--n-texto) !important; border-radius: var(--n-r-control) !important; }
+#barra-arriba .menu-barra > button:hover, #barra-arriba .menu-barra > button:focus-visible { background: var(--n-elev) !important; border-color: var(--n-linea) !important; }
+#barra-arriba .menu-barra > button[hidden] { display: none !important; }
+#barra-arriba .menu-barra > button .solo-lector { position: static !important; width: auto !important; height: auto !important; margin: 0 !important; overflow: visible !important; clip: auto !important; white-space: nowrap; }
+#barra-arriba .menu-barra > button .icono + span { margin-left: 0 !important; }
+#barra-arriba .menu-barra > button[aria-pressed="true"] { background: var(--n-elev) !important; color: var(--n-texto) !important; border-color: var(--n-grana) !important; font-weight: 600 !important; }
+/* the minimap: the round picture IS the button of the big map (M); the wheel over it zooms */
+#minimapa #minimapa-abrir { display: block; padding: 0 !important; margin: 0; border: 0 !important; background: none !important; border-radius: 50% !important; cursor: pointer; line-height: 0; min-width: 0 !important; min-height: 0 !important; }
+/* the minimap's own buttons (north, filter, open the map) and its ring live in mapa.css, in the house frame */
+#minimapa #minimapa-norte .icono, #minimapa #minimapa-filtro .icono { pointer-events: none; }
+:root { --botones-alto: 0px !important; }
+@media (pointer: coarse) { :root { --botones-alto: 0px !important; } }
+/* A single button covers the entire card, including the portrait. */
+#hud-personaje > #hud-personaje-abrir { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 1px solid transparent; border-radius: inherit; background: transparent; cursor: pointer; z-index: 1; }
+#hud-personaje > #hud-personaje-abrir:hover { border-color: var(--n-texto2); }
+/* the HUD card: your bust on the left opens «Tú» */
+#hud-personaje:not([hidden]) { display: flex; gap: 12px; align-items: center; }
+#hud-personaje .hp-cuerpo { flex: 1 1 auto; min-width: 0; }
+#hud-personaje .hp-retrato { flex: none; box-sizing: border-box; width: 77px; height: 77px; padding: 1px; overflow: hidden; display: grid; place-items: center; border: 1px solid var(--n-contorno); border-radius: 50%; background: var(--n-sup); color: var(--n-texto2); cursor: pointer; }
+#hud-personaje-abrir:focus-visible { outline: 3px solid var(--n-accion); outline-offset: 2px; }
+#hud-personaje .hp-retrato img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; background: var(--n-elev); }
+/* ux2-gente: the «Gente» panel's own look is in gente.css (loaded after the first frame); what the card in the world shares stays here */
+#gente-tarjeta .nombre-ia { display: flex; align-items: center; gap: 6px; min-width: 0; }
+#gente-tarjeta .marca-ia { flex: none; padding: 0 6px; border: 1px solid var(--n-borde); border-radius: var(--n-r-control); font: 600 calc(12px * var(--escala-texto, 1))/1.4 var(--n-sans); }
+/* burbujas: the small label while you are inside a voice bubble, above the abilities row, centred; and the icon in «Gente» */
+#burbuja-cartel { position: fixed; left: 50%; bottom: 248px; transform: translateX(-50%); max-width: min(90vw, 440px); padding: 6px 12px; border: 1px solid var(--n-linea); border-radius: 999px; background: var(--n-elev); color: var(--n-texto); font: 500 calc(12px * var(--escala-texto, 1)) "Geist", system-ui, sans-serif; text-align: center; pointer-events: none; z-index: 5; }
+#burbuja-cartel[hidden] { display: none; }
+#gente .insignia-burbuja, #gente-tarjeta .insignia-burbuja { flex: none; display: inline-flex; align-items: center; color: var(--n-texto2); }
+#gente .insignia-baculo, #gente-tarjeta .insignia-baculo { flex: none; display: inline-flex; align-items: center; color: var(--n-ambar); }
+#gente .punto, #gente-tarjeta .punto { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--n-hecho); }
+#gente-tarjeta button.principal { background: var(--n-accion) !important; border-color: var(--n-accion) !important; color: var(--n-accion-tinta) !important; }
+#gente-tarjeta button.principal:hover { background: var(--n-accion-h) !important; }
+#gente-tarjeta button.peligro-texto { background: transparent !important; color: var(--n-grana) !important; }
+/* portraits: the house avatar's picture, or a silhouette (never a hole) */
+.retrato { flex: none; display: grid; place-items: center; overflow: hidden; color: var(--n-texto2); }
+.retrato.busto { width: 44px; height: 44px; border-radius: 6px; border: 1px solid var(--n-linea); background: var(--n-elev); }
+.retrato.busto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.retrato.cuerpo { width: 100%; height: 100%; max-height: 440px; }
+.retrato.cuerpo img { height: min(420px, 60vh); width: auto; max-width: 100%; object-fit: contain; display: block; }
+.retrato.apagado img { filter: grayscale(1); opacity: .7; }
+.retrato.silueta { opacity: .75; }
+/* the AI card and sheet: who answers for it, whether it builds */
+#gente .ia-dato, #gente-tarjeta .ia-dato { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 6px 0 0; font-size: calc(13px * var(--escala-texto, 1)); color: var(--n-texto); }
+#gente .ia-dato .k, #gente-tarjeta .ia-dato .k { color: var(--n-texto2); }
+#gente-tarjeta .ia-dato.no { color: var(--n-texto2); }
+#gente .ia-dato b, #gente-tarjeta .ia-dato b { font-weight: 600; overflow-wrap: anywhere; }
+/* the light of an AI (S11/S16): green dot «Escuchando ahora», grey «No escucha ahora» */
+#gente .ia-dato.ojos, #gente-tarjeta .ia-dato.ojos { align-items: center; }
+#gente .ojo-glifo, #gente-tarjeta .ojo-glifo { display: inline-block; min-width: 26px; padding: 0 6px; border-radius: 10px; background: var(--n-elev); text-align: center; font-size: calc(14px * var(--escala-texto, 1)); line-height: 20px; }
+#gente .ojos-texto { flex-basis: 100%; color: var(--n-texto2); font-size: calc(12px * var(--escala-texto, 1)); }
+#gente .ia-dato.luz, #gente-tarjeta .ia-dato.luz { align-items: center; gap: 8px; }
+#gente .ia-dato.luz .punto, #gente-tarjeta .ia-dato.luz .punto { background: var(--n-texto2); opacity: .6; }
+:is(#gente, #gente-tarjeta) .ia-dato.luz.escucha .punto { background: var(--n-hecho); opacity: 1; }
+
+#consola-ia .lb-btn[aria-pressed="true"], #consola-ia-escribir[aria-expanded="true"] { background: var(--n-accion); border-color: var(--n-accion); color: var(--n-accion-tinta); }
+#abrir-directos { position: fixed; right: var(--n-e4); bottom: max(96px, calc(var(--sitio-hud-acciones, 0px) + 32px)); z-index: 30; max-width: calc(100vw - 32px); }
+#abrir-directos[hidden], html.ui-oculta #abrir-directos { display: none; }
+html[data-aparato^="movil"] #abrir-directos { top: calc(var(--st) + 76px); bottom: auto; right: calc(var(--sr) + var(--m)); }
+html[data-aparato^="movil"] body:is(.chat-abierto, :has(#consola-ia:not([hidden]))) #abrir-directos { visibility: hidden; }
+#live-requests .lb-pag > .lb-p { margin: 12px 0; padding: 12px; background: var(--n-elev); border-left: 3px solid var(--n-borde); }
+/* A landscape phone has room for the decision beside the request, not below it. */
+@media (min-width: 640px) {
+  html[data-aparato="movil-horizontal"] #live-requests .lb-leyendo .lb-pag:has(.lb-datos) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--n-e4); align-items: start; align-content: start; justify-items: start; }
+  html[data-aparato="movil-horizontal"] #live-requests .lb-datos { width: 100%; }
+  html[data-aparato="movil-horizontal"] #live-requests .lb-datos + .lb-p { grid-area: 1 / 2 / span 2; margin: 0; }
+  html[data-aparato="movil-horizontal"] #live-requests .lb-botonera { grid-area: 3 / 2; width: 100%; }
+}
+#llamar-ia { width: min(92vw, 440px); }
+#llamar-ia [hidden] { display: none; }
+#llamar-ia .lb-campo { width: 100%; box-sizing: border-box; margin: var(--n-e2) 0; }
+#llamar-ia .llamar-fila { display: flex; justify-content: space-between; gap: var(--n-e3); align-items: baseline; }
+#llamar-ia .pasado { color: var(--n-grana); }
+#gente-tarjeta .ia-datos { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--n-linea); }
+/* the small card beside someone you click in the world (maqueta p4) */
+#gente-tarjeta { position: fixed; left: 0; top: 0; z-index: 8; width: 330px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 12px; background: var(--n-sup); color: var(--n-texto); border: 1px solid var(--n-linea); border-radius: 8px; font: calc(14px * var(--escala-texto, 1)) var(--n-titulos); }
+#gente-tarjeta[hidden] { display: none; }
+#gente-tarjeta .cab { display: flex; gap: 12px; align-items: center; }
+#gente-tarjeta .retrato.busto { width: 64px; height: 64px; }
+#gente-tarjeta .textos { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#gente-tarjeta .textos b { font-size: calc(16px * var(--escala-texto, 1)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gente-tarjeta .textos .sub { font-size: calc(12px * var(--escala-texto, 1)); color: var(--n-texto2); }
+#gente-tarjeta button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; min-width: 40px; padding: 0 10px; background: var(--n-elev); color: var(--n-texto); border: 1px solid var(--n-linea); border-radius: var(--n-r-control); font: 500 calc(14px * var(--escala-texto, 1)) var(--n-titulos); cursor: pointer; }
+#gente-tarjeta button:hover { border-color: var(--n-texto2); }
+#gente-tarjeta .gente-mas { background: transparent; border-color: transparent; width: 40px; padding: 0; }
+#gente-tarjeta .acciones { display: flex; gap: 6px; margin-top: 12px; }
+#gente-tarjeta .acciones button:not(.solo-icono) { flex: 1; }
+#gente-tarjeta .gente-menu { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--n-linea); }
+#gente-tarjeta .gente-menu button { justify-content: flex-start; background: transparent; border-color: transparent; }
+#gente-tarjeta .gente-menu button:hover { background: var(--n-elev); }
+@media (pointer: coarse) { #gente-tarjeta button { min-height: 44px; min-width: 44px; } }
+/* ux2-dock: build mode is a row of icons (the dock, above the action bar) and ONE drawer over it (constructor.ts, cajones.ts);
+   the selected object's card on the right. On a touch screen or a narrow window — or with ?aparato=movil-… — the dock
+   goes to the bottom (above the chat line) and the drawer rises over it as a sheet; the card is a sheet too and gives way
+   while a drawer is open; the status line is read aloud but not drawn (it would sit under the card). */
+#panel-construir[hidden] { display: none !important; }
+#panel-construir > * { pointer-events: auto; box-sizing: border-box; }
+#dock-construir { display: flex; align-items: center; gap: 6px; padding: 6px; max-width: 100%; }
+#dock-construir .sep { width: 1px; height: 26px; margin: 0 4px; background: var(--n-linea); flex: none; }
+#panel-construir button.ic, #ficha-objeto button.ic { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; padding: 0; }
+#panel-construir button.ic[aria-expanded="true"] { background: var(--n-accion); color: var(--n-accion-tinta); }
+#panel-construir .cajon { width: 100%; max-height: calc(100vh - 140px); overflow: auto; overscroll-behavior: contain; padding: 14px; font-size: calc(13px * var(--escala-texto, 1)); }
+#panel-construir .cajon .cab { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+#panel-construir .cajon .cab h2 { margin: 0; font-size: calc(15px * var(--escala-texto, 1)); }
+#panel-construir .cajon .cab .pista { color: var(--n-texto2); font-size: calc(13px * var(--escala-texto, 1)); }
+#panel-construir .cajon .cab .cerrar { margin-left: auto; }
+#panel-construir h3 { margin: 12px 0 4px; font-size: calc(13px * var(--escala-texto, 1)); }
+#cajon-precision .lb-etiqueta { font-size: calc(12px * var(--escala-texto, 1)); }
+#cajon-precision .lb-grupo:not(:first-child) { margin-top: var(--n-e4); }
+#cajon-precision [aria-pressed=true] { text-decoration: underline; text-underline-offset: 3px; }
+#panel-construir .cajon :is(button,select,input:not([type=checkbox])) { min-height: var(--n-control); }
+#panel-construir .vacio { color: var(--n-texto2); }
+#lista-biblioteca [data-pieza] { cursor: grab; }
+#lista-biblioteca .lm-grid button > :first-child { display: flex; justify-content: space-between; gap: 8px; }
+#panel-construir fieldset { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; margin: 8px 0; padding: 8px; border: 1px solid var(--n-linea); border-radius: var(--n-r-control); }
+#panel-construir label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; margin-right: 8px; }
+#panel-construir .inspector input[type=number] { width: 58px; }
+#panel-construir .inspector input[type=text], #panel-construir .inspector input[type=url] { width: 220px; }
+#panel-construir input[type=range] { width: 140px; }
+#panel-construir ul { margin: 4px 0; padding-left: 18px; }
+#panel-construir label[hidden], #panel-construir section[hidden] { display: none; }
+#panel-construir h4 { margin: 6px 0 2px; font-size: calc(12px * var(--escala-texto, 1)); color: var(--n-ambar); }
+#panel-construir li.vacio { list-style: none; margin-left: -18px; }
+#lista-biblioteca .aviso-biblioteca { color: var(--n-grana); font-weight: 600; }
+#lista-biblioteca .aviso-biblioteca[hidden] { display: none; }
+#panel-construir .estado { margin: 0; padding: 6px 12px; font-size: calc(13px * var(--escala-texto, 1)); text-align: center; }
+#panel-construir .estado:empty { padding: 0; }
+#ficha-objeto { position: fixed; z-index: 9; right: 16px; top: 64px; width: min(400px, calc(100vw - 16px)); max-height: calc(100vh - 156px); overflow: auto; box-sizing: border-box; padding: 16px; color: var(--n-texto); font: 400 calc(14px * var(--escala-texto, 1))/1.4 var(--n-sans); overflow-wrap: anywhere; }
+#ficha-objeto[hidden] { display: none; }
+#ficha-objeto .cab { display: flex; align-items: center; gap: 8px; margin: -16px -16px 12px; padding: 6px 12px; background: var(--n-fondo); border-bottom: 1px solid var(--n-linea); }
+#ficha-objeto .cab .ico { display: inline-flex; }
+#ficha-objeto h3 { flex: 1; min-width: 0; margin: 0; font-size: calc(16px * var(--escala-texto, 1)); }
+#ficha-objeto .sub { margin: 0 0 12px; color: var(--n-texto2); font-size: calc(12px * var(--escala-texto, 1)); }
+#ficha-objeto button { min-height: var(--n-control); min-width: var(--n-control); cursor: pointer; }
+#ficha-objeto .sub .chip { padding: 4px 8px; font: inherit; }
+#ficha-objeto .sub .chip[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 3px; }
+#ficha-objeto kbd { font: 600 calc(12px * var(--escala-texto, 1)) var(--n-mono); }
+#ficha-objeto .kv { display: grid; grid-template-columns: max-content 1fr; gap: 8px 10px; margin: 0; align-items: center; }
+#ficha-objeto .kv .tres { flex-wrap: wrap; }
+#ficha-objeto .kv .tres input { flex: 1 1 6em; }
+#ficha-objeto .kv dt { color: var(--n-texto2); } #ficha-objeto .kv dd { margin: 0; display: flex; gap: 6px; align-items: center; min-width: 0; }
+#ficha-objeto .kv [hidden] { display: none; }
+#ficha-objeto .kv input, #ficha-objeto .campo { box-sizing: border-box; width: 100%; min-width: 0; min-height: var(--n-control); padding: 0 8px; border: 1px solid var(--n-borde); border-radius: var(--n-r-control); background: var(--n-sup); color: var(--n-texto); font: 500 calc(12px * var(--escala-texto, 1)) var(--n-mono); }
+#ficha-objeto .kv .unidad input { width: 6em; }
+#ficha-objeto .kv input { -moz-appearance: textfield; appearance: textfield; padding: 0 6px; }
+#ficha-objeto .kv input::-webkit-inner-spin-button, #ficha-objeto .kv input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+#ficha-objeto .campo.texto { display: flex; align-items: center; font-family: "Geist", system-ui, sans-serif; }
+#ficha-objeto .ranura .fila { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+#ficha-objeto .acciones { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; }
+#ficha-objeto .acciones .hueco-flex { flex: 1; }
+#ficha-objeto .acciones > button:not(.ic) { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font: inherit; }
+#ficha-objeto .acciones button.ic { width: var(--n-control); height: auto; }
+#ficha-objeto button[hidden] { display: none !important; }
+#ficha-objeto button.ic .et { display: none; }
+#ficha-objeto button:focus-visible, #ficha-objeto input:focus-visible { outline: 3px solid var(--n-ambar); }
+@media (pointer: coarse), (max-width: 899px) {
+  #panel-construir { top: auto !important; bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important; flex-direction: column-reverse !important; width: calc(100% - 16px) !important; }
+  #dock-construir { width: 100%; justify-content: center; flex-wrap: wrap; }
+  #dock-construir .sep { margin: 0 2px; }
+  #panel-construir button.ic { width: 44px; height: 44px; }
+  #dock-construir button.ic { flex: 1 1 0; min-width: 36px; max-width: 48px; width: auto; }
+  #panel-construir .cajon { max-height: 50vh; border-radius: 16px 16px 8px 8px !important; font-size: calc(14px * var(--escala-texto, 1)); }
+  #panel-construir button { min-height: 44px; }
+  #panel-construir select, #panel-construir input[type=number], #panel-construir input[type=text] { min-height: 40px; font-size: calc(14px * var(--escala-texto, 1)); }
+  #ficha-objeto { top: auto; left: 8px; right: 8px; width: auto; bottom: calc(144px + env(safe-area-inset-bottom, 0px)); max-height: 42vh; overscroll-behavior: contain; font-size: calc(14px * var(--escala-texto, 1)); }
+  html.cajon-abierto #ficha-objeto { display: none; }
+  #ficha-objeto .kv input { height: 40px; font-size: calc(14px * var(--escala-texto, 1)); }
+  #ficha-objeto .acciones > button:not(.ic), #ficha-objeto .acciones button.ic { min-height: 48px; }
+  #ficha-objeto .acciones button.ic { width: auto; min-width: 48px; flex-direction: column; gap: 2px; padding: 4px 6px; }
+  #ficha-objeto button.ic .et { display: block; font: 600 calc(12px * var(--escala-texto, 1))/1.2 var(--n-sans); }
+#ficha-objeto .cab .cerrar .et { display: none; }
+#panel-construir .estado:not(:empty) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; border: 0; }
+}
+html[data-aparato^="movil"] #panel-construir { top: auto !important; bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important; flex-direction: column-reverse !important; width: calc(100% - 16px) !important; }
+html[data-aparato^="movil"] #dock-construir { width: 100%; justify-content: center; flex-wrap: wrap; }
+html[data-aparato^="movil"] #dock-construir .sep { margin: 0 2px; }
+html[data-aparato^="movil"] #panel-construir button.ic { width: 44px; height: 44px; }
+html[data-aparato^="movil"] #dock-construir button.ic { flex: 1 1 0; min-width: 36px; max-width: 48px; width: auto; }
+html[data-aparato^="movil"] #panel-construir .cajon { max-height: 50vh; border-radius: 16px 16px 8px 8px !important; font-size: calc(14px * var(--escala-texto, 1)); }
+html[data-aparato^="movil"] #panel-construir button { min-height: 44px; }
+html[data-aparato^="movil"] #panel-construir select, html[data-aparato^="movil"] #panel-construir input[type=number], html[data-aparato^="movil"] #panel-construir input[type=text] { min-height: 40px; font-size: calc(14px * var(--escala-texto, 1)); }
+html[data-aparato^="movil"] #ficha-objeto { top: auto; left: 8px; right: 8px; width: auto; bottom: calc(144px + env(safe-area-inset-bottom, 0px)); max-height: 42vh; overscroll-behavior: contain; font-size: calc(14px * var(--escala-texto, 1)); }
+html[data-aparato^="movil"].cajon-abierto #ficha-objeto { display: none; }
+html[data-aparato^="movil"] #ficha-objeto .kv input { height: 40px; font-size: calc(14px * var(--escala-texto, 1)); }
+html[data-aparato^="movil"] #ficha-objeto .acciones > button:not(.ic), html[data-aparato^="movil"] #ficha-objeto .acciones button.ic { min-height: 48px; }
+html[data-aparato^="movil"] #ficha-objeto .acciones button.ic { width: auto; min-width: 48px; flex-direction: column; gap: 2px; padding: 4px 6px; }
+html[data-aparato^="movil"] #ficha-objeto button.ic .et { display: block; font: 600 calc(12px * var(--escala-texto, 1))/1.2 var(--n-sans); }
+html[data-aparato^="movil"] #ficha-objeto .cab .cerrar .et { display: none; }
+html[data-aparato^="movil"] #panel-construir .estado:not(:empty) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; border: 0; }
+
+/* ux2-dock on a phone: while building, the dock takes the chat line's place at the bottom (the chat comes back on «Salir»),
+   and the card packs «Giro» and «Tamaño» on one row, so the sheet stays under the middle of the screen where the chosen
+   thing is (a 420 × 800 phone: card top ≥ 55 % of the height). */
+html[data-aparato^="movil"] body.construyendo #chat { visibility: hidden; }
+html[data-aparato^="movil"] #panel-construir { bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; }
+html[data-aparato^="movil"] #ficha-objeto { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+/* MIS-203: at 360 px the nine dock buttons no longer fit one row and the dock wraps to two (about 110 px tall), so the sheet rises above it. */
+@media (max-width: 400px) {
+  html[data-aparato^="movil"] #ficha-objeto { bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
+  /* MIS-203: every touch target of the build dock and the object card is at least 44 × 44 at 360 px (the dock still wraps to two rows) */
+  /* Keep undo, redo and exit together below the six tools. */
+  html[data-aparato^="movil"] #dock-construir { width: min(100%, 336px); }
+  html[data-aparato^="movil"] #dock-construir .sep { display: none; }
+  html[data-aparato^="movil"] #dock-construir button.ic { min-width: 44px; }
+  html[data-aparato^="movil"] #ficha-objeto .cab .cerrar { width: 44px; height: 44px; }
+  html[data-aparato^="movil"] #ficha-objeto .sub .chip { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 6px !important; }
+  html[data-aparato^="movil"] #ficha-objeto .kv input { height: 44px; }
+}
+html[data-aparato^="movil"] #ficha-objeto .kv { grid-template-columns: auto 1fr auto 1fr; gap: 8px; }
+html[data-aparato^="movil"] #ficha-objeto .kv dd.tres, html[data-aparato^="movil"] #ficha-objeto .kv dt:nth-of-type(4) + dd { grid-column: span 3; } /* the position, and «Al tocarlo» */
+html[data-aparato^="movil"] #ficha-objeto .kv .unidad input { width: 100%; }
+html[data-aparato^="movil"] #ficha-objeto .sub { margin: 2px 0 8px; }
+html[data-aparato^="movil"] #ficha-objeto .acciones { margin-top: 10px; }
+/* Keep the selected object in sight above the card. The tools and the title take separate lines. */
+@media (max-width: 400px) {
+  html[data-aparato^="movil"] #ficha-objeto:where(:not([hidden])) { display: flex; flex-direction: column; overflow: hidden; padding: 0 10px; max-height: max(150px, calc(46vh - 128px - env(safe-area-inset-bottom, 0px))); }
+  html[data-aparato^="movil"] #ficha-objeto .cab { flex: none; height: 52px; margin: 0 -10px; padding: 0 10px; background: var(--n-fondo); }
+  html[data-aparato^="movil"] #ficha-objeto .cab .ico, html[data-aparato^="movil"] #ficha-objeto .chip kbd { display: none; }
+  html[data-aparato^="movil"] #ficha-objeto h3 { max-height: 46px; overflow: auto; }
+  html[data-aparato^="movil"] #ficha-objeto .sub { flex: none; display: flex; align-items: center; gap: 4px; margin: 4px 0; overflow-x: auto; white-space: nowrap; }
+  html[data-aparato^="movil"] #ficha-objeto .sub .chip { flex: none; }
+  html[data-aparato^="movil"] #ficha-objeto .kv { gap: 6px 8px; }
+  html[data-aparato^="movil"] #ficha-objeto .cuerpo { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  html[data-aparato^="movil"] #ficha-objeto .acciones { flex: none; flex-wrap: nowrap; overflow-x: auto; margin: 4px -10px 0; padding: 2px 10px 4px; background: var(--n-fondo); }
+  html[data-aparato^="movil"] #ficha-objeto .acciones .hueco-flex { display: none; }
+  html[data-aparato^="movil"] #ficha-objeto .acciones > button:not(.ic) { flex: 1 0 auto; justify-content: center; gap: 4px; padding: 0 4px; font-size: calc(12px * var(--escala-texto, 1)); }
+  html[data-aparato^="movil"] #ficha-objeto .acciones button.ic { min-width: 44px; padding: 4px 2px; }
+  html[data-aparato^="movil"] #ficha-objeto .acciones button svg { margin: 0; }
+}
+@media (max-width: 400px) and (max-height: 760px) {
+  html[data-aparato^="movil"] #ficha-objeto:where(:not([hidden])) { overflow-y: auto; }
+  html[data-aparato^="movil"] #ficha-objeto .cuerpo { flex: none; }
+}
+/* ux2-integracion — joining the stories. ux2-tu's `#hud-personaje:not([hidden]) { display: flex }` beat M4's phone rule
+   (`display: none` under 900 px): on a phone the card covered the top of the screen. The phone keeps its own layout. */
+@media (max-width: 899px) { #hud-personaje:not([hidden]) { display: none; } }
+/* Build mode on a computer: the dock sits at the bottom, right above the action bar, and its drawer opens upwards. --suelo-dock is
+   the room the action bar and the skills really take (sitio-marcos.ts measures them), so a second row of slots pushes the dock up
+   and a hidden bar leaves no gap. 72 px = the dock and its air; 41 px = the status line, which rides
+   over the drawer; 64 px = the button bar at the top. */
+@media (min-width: 900px) {
+  html:not([data-aparato^="movil"]) { --suelo-dock: calc(12px + var(--sitio-hud-acciones, 0px) + var(--sitio-hud-habilidades, 0px)); }
+  html:not([data-aparato^="movil"]) #panel-construir { top: auto !important; bottom: var(--suelo-dock) !important; flex-direction: column-reverse !important; width: min(560px, calc(100% - 16px)) !important; }
+  html:not([data-aparato^="movil"]) #dock-construir { width: auto; flex-wrap: nowrap; }
+  html:not([data-aparato^="movil"]) #panel-construir .cajon { max-height: calc(100vh - var(--suelo-dock) - 72px - 41px - 64px); }
+  /* Keep Environment and Features clear of the selected object card. */
+  html:not([data-aparato^="movil"]) body.construyendo:has(#ficha-objeto:not([hidden])) :is(#entorno-mundo, #funcionalidades-mundo)[open] {
+    left: auto !important; right: 344px !important; margin-left: 0 !important; margin-right: 0 !important; transform: none !important; }
+  /* the world's two windows end above the dock too, under the top bar; their body scrolls */
+  html:not([data-aparato^="movil"]) body.construyendo :is(#entorno-mundo, #funcionalidades-mundo)[open] {
+    top: 64px; bottom: calc(var(--suelo-dock) + 62px); max-height: calc(100dvh - var(--suelo-dock) - 126px) !important; }
+}
+/* 900–1299 px: the action bar moves to the right edge (densidad.ts, cajaEstrecha) and the dock goes with it. The object's card, also on
+   the right, ends above the dock, and the drawer and the status line go to the left of the card. */
+@media (min-width: 900px) and (max-width: 1299px) {
+  html:not([data-aparato^="movil"]) #panel-construir { left: auto; right: 16px; transform: none; align-items: flex-end; width: min(896px, calc(100% - 32px)) !important; }
+  html:not([data-aparato^="movil"]) #panel-construir .cajon { width: min(560px, calc(100% - 336px)); margin-right: 336px; }
+  html:not([data-aparato^="movil"]) #panel-construir .estado { margin-right: 336px; max-width: calc(100% - 336px); }
+  html:not([data-aparato^="movil"]) #ficha-objeto { max-height: calc(100vh - var(--suelo-dock) - 72px - 64px); }
+}
+/* up to 1180 px your card steps aside while you build: a tall drawer would cover it */
+@media (min-width: 900px) and (max-width: 1180px) and (pointer: fine) {
+  html:not([data-aparato^="movil"]) body.construyendo #hud-personaje { visibility: hidden; }
+}
+
+/* keymap v1: Ctrl+H hides the whole interface; only the 3D view and the microphone warning stay */
+html.ui-oculta body > *:not(canvas):not(#microfono-aviso) { display: none !important; }
+
+/* H3 (Lumen redesign): the followed quest as a card while building. The book, the «now» line and the minimap hide then (the
+   dock owns the top centre and the object's card the right), so this is the one place the instruction stays. Top left under the
+   player card; desktop only (a phone keeps its own layout: movil.css). Same step rows, colours and radii as the book. */
+#mision-ahora { display: none; position: fixed; left: 16px; top: 152px; z-index: 4; width: 300px; max-height: calc(100% - 300px); overflow: auto; box-sizing: border-box; padding: 12px 14px 10px; border-left: 3px solid var(--n-ambar); }
+body.construyendo #mision-ahora:not([hidden]) { display: block; }
+html[data-aparato^="movil"] #mision-ahora { display: none !important; }
+#mision-ahora .cab { margin: 0; font: 500 calc(12px * var(--escala-texto, 1)) var(--n-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--n-texto2); }
+#mision-ahora h2 { margin: 6px 0 0; font-size: calc(17px * var(--escala-texto, 1)); line-height: 1.25; }
+#mision-ahora .barra { display: flex; gap: 3px; margin: 8px 0 8px; }
+#mision-ahora .barra i { flex: 1; height: 5px; border-radius: 3px; background: var(--n-linea); }
+#mision-ahora .barra i.hecho { background: var(--n-hecho); }
+#mision-ahora .barra i.ahora { background: var(--n-ambar); }
+#mision-ahora li.paso { font-size: calc(14px * var(--escala-texto, 1)); }
+
+html:not([data-aparato^="movil"]) :is(#dialogo, #barra-arriba button, #mas, #mas-menu, #chat-pill, #ficha-objeto) {
+  background: var(--n-sup) !important; border: 1px solid var(--n-contorno) !important;
+}
+
+/* anclar.ts: an anchored card takes the spot it sets (--dlg-x / --dlg-y) */
+html:not([data-aparato^="movil"]) body #mision-ahora.anclado { left: var(--dlg-x) !important; top: var(--dlg-y) !important; right: auto !important; bottom: auto !important; transform: none !important; }
+
+/* Top bar controls */
+html:not([data-aparato^="movil"]) body :is(#barra-arriba > button) {
+  background-color: var(--n-sup) !important;
+  border: 1px solid var(--n-contorno) !important; border-radius: var(--n-r-control) !important; color: var(--n-texto) !important;
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease, transform .15s ease;
+}
+html:not([data-aparato^="movil"]) body :is(#barra-arriba > button):hover { border-color: var(--n-accion) !important; background-color: var(--n-elev) !important; }
+html:not([data-aparato^="movil"]) body :is(#barra-arriba > button):active { transform: scale(.97); }
+html:not([data-aparato^="movil"]) body :is(#barra-arriba > button)[aria-pressed="true"],
+html:not([data-aparato^="movil"]) body :is(#barra-arriba > button)[aria-expanded="true"] {
+  background-color: var(--n-accion) !important; border-color: var(--n-accion) !important; color: var(--n-accion-tinta) !important; font-weight: 600;
+}
+html:not([data-aparato^="movil"]) body :is(#barra-arriba > button):disabled { opacity: .5; cursor: default; transform: none; }
+html:not([data-aparato^="movil"]) body #barra-arriba > button .icono { width: 22px; height: 22px; }
+html:not([data-aparato^="movil"]) body #barra-arriba > .separador { display: none; } /* a loose rule between two groups: the gap says it */
+html:not([data-aparato^="movil"]) body #barra-arriba > #avisos-abrir { margin-left: 6px; }
+html.alto-contraste body :is(#help, #avisos-pila, #hud-personaje, #mision-seguida, #objetivo, #habilidades, #chat-lista):not(:empty),
+html.alto-contraste:not([data-aparato^="movil"]) body :is(#barra-arriba > button) { background-color: #000 !important; border-color: #fff !important; color: #fff !important; }
+@media (prefers-reduced-motion: reduce) { html body :is(#barra-arriba > button, #misiones) { transition: none; } html body :is(#barra-arriba > button):active { transform: none; } }
+/* pulido-hud: the drop-zone hint is in the page from the start but its own style arrives later (soltar.ts), so for a while it showed as a pale strip at the bottom-left; hidden until a drag makes it .activo */
+#soltar:not(.activo) { display: none; }
+/* BAR1: the action bar of numbered slots (apps/plaza/barra-huecos.ts) — ten per row (five on a phone), the second row above, a toggle at the corner */
+#barra-huecos { --bh: var(--n-casilla); flex: none; width: max-content; display: flex; flex-direction: column; gap: var(--n-e1); position: relative; }
+#barra-huecos .bh-fila:not([hidden]) { display: flex; gap: var(--n-e1); }
+:is(#barra-huecos, .bc-cinta) button:not([hidden]) { position: relative; box-sizing: border-box; flex: none; width: var(--bh, var(--n-casilla)); height: var(--bh, var(--n-casilla)); display: grid; place-items: center; padding: 0; border: 1px solid var(--n-contorno); border-radius: var(--n-r-control); background: var(--n-sup); color: var(--n-texto); cursor: pointer; }
+#barra-huecos .bh { overflow: hidden; --numero: calc(12px * var(--escala-texto, 1)); }
+#barra-huecos .bh kbd { position: absolute; top: 1px; left: 3px; max-width: calc(100% - 4px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 var(--numero)/1 var(--n-sans); }
+#barra-huecos .bh-n { position: absolute; inset: calc(1px + var(--numero)) 0 2px; display: flex; justify-content: center; pointer-events: none; }
+#barra-huecos .bh-n svg { width: 24px; height: min(100%, 24px); }
+#barra-huecos .bh.vacio { border-style: dashed; color: var(--n-texto2); }
+:is(#barra-huecos, .bc-cinta) button[aria-disabled="true"]:not(.enfriando) { color: var(--n-texto3); cursor: not-allowed; }
+:is(#barra-huecos, .bc-cinta) button[aria-disabled="true"]:not(.enfriando)::after { content: ""; position: absolute; width: 75%; height: 2px; background: currentColor; rotate: -45deg; }
+:is(#barra-huecos, .bc-cinta) button:hover { background: var(--n-elev); }
+#barra-huecos button:is(.puesto, [aria-pressed="true"], :active) { background: var(--n-accion); color: var(--n-accion-tinta); }
+#barra-huecos .bh.puesto::before { content: ""; position: absolute; inset: auto var(--n-e2) 2px; height: 2px; background: currentColor; }
+:is(#barra-huecos, .bc-cinta) button:is(.destino-hueco, :focus-visible) { outline: 2px solid var(--n-accion); outline-offset: 1px; }
+#barra-huecos .bh .espera { position: absolute; inset: 0; display: grid; place-items: center; background: var(--n-elev); color: var(--n-texto); font: 600 calc(16px * var(--escala-texto, 1))/1 var(--n-mono); pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { #barra-huecos .espera::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: currentColor; transform-origin: left; transform: scaleX(var(--enfria)); } }
+#barra-huecos button.bh-mas { position: absolute; right: 5px; bottom: 5px; }
+#barra-huecos .bh-mas[aria-pressed="true"] svg { rotate: 180deg; }
+/* Five touch targets per row. movil.css places the toggle and the landscape bar. */
+html[data-aparato^="movil"] #barra-huecos { --bh: 44px; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sb, 0px) + 232px); z-index: 6; background: var(--n-elev); border: 1px solid var(--n-contorno); }
+html[data-aparato^="movil"] body:is(.con-panel, .hablando, .pescando, .construyendo, .chat-abierto) #barra-huecos { visibility: hidden; }
+/* The floor reserves 12px. The outside edge includes the last pixel of the frame. */
+#acciones > #barra-huecos { top: 1px; padding: 5px calc(5px + var(--bh) + var(--n-e1)) 5px 5px; }
+#acciones > #barra-huecos, #barra-huecos .bc-suelta, .bc-cinta { background: var(--n-elev); border: 1px solid var(--n-contorno); border-radius: var(--n-r-marco); box-shadow: var(--n-sombra); }
+
+/* M22b-2 part 2: the builder's centre reticle and «Place here» (touch; built the first time a piece is chosen; nothing per frame) */
+#mira-centro[hidden] { display: none; }
+#mira-centro { position: fixed; inset: 0; z-index: 7; pointer-events: none; }
+#mira-centro .retic { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+#mira-centro .retic::before, #mira-centro .retic::after { content: ""; position: absolute; background: var(--n-accion); box-shadow: 0 0 0 1px var(--n-accion-tinta); }
+#mira-centro .retic::before { left: 13px; top: 0; width: 2px; height: 28px; }
+#mira-centro .retic::after { top: 13px; left: 0; height: 2px; width: 28px; }
+#mira-centro .colocar-fila { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 140px); transform: translateX(-50%); display: flex; gap: 8px; pointer-events: auto; }
+#mira-centro button { min-height: 44px; min-width: 44px; touch-action: manipulation; }
+
+/* ---- the small hand-built windows (ventana-base.ts): the lock keypad, the written answer and the reader ---- */
+.ventana-velo { position: fixed; inset: 0; place-items: center; z-index: 30; }
+.ventana-caja { padding: 18px; border-radius: 12px; background: var(--n-elev); color: var(--n-texto); font: calc(16px * var(--escala-texto, 1))/1.4 system-ui, sans-serif; }
+.ventana-aviso { color: var(--n-grana); }
+/* Restore page pieces above the old .panel-j5 button and heading defaults in mapa.css. */
+:is(#cerradura-teclado,#lectura) .lb-etiqueta { font-size: calc(12px * var(--escala-texto, 1)); }
+:is(#cerradura-teclado,#lectura) :is(.lb-fila,.lb-btn) { font: 500 calc(14px * var(--escala-texto, 1))/1.25 var(--n-sans); }
+:is(#cerradura-teclado,#lectura) .lb-fila { background: none; border-radius: 0; border-bottom: 1px solid var(--n-linea); }
+:is(#cerradura-teclado,#lectura) .lb-btn { border: 1px solid var(--n-borde); border-radius: var(--n-r-control); }
+:is(#cerradura-teclado,#lectura) :is(.lb-btn,.lb-fila):hover { background: var(--n-elev); }
+:is(#cerradura-teclado,#lectura) :is(.lb-primario,.lb-fila[aria-current=true],[aria-pressed=true]) { background: var(--n-accion); color: var(--n-accion-tinta); }
+#cerradura-teclado { z-index: 70; }
+#cerradura-teclado .lb-datos { display: block; }
+#cerradura-teclado .ventana-teclado { position: fixed; display: flex; flex-direction: column; }
+#cerradura-teclado .lb-cuerpo { flex: 1; }
+@media (min-width: 721px) { html:not([data-aparato^="movil"]) #cerradura-teclado .lb-cuerpo { grid-template-columns: 37% minmax(0, 1fr); } }
+#cerradura-teclado :is(.lb-izq,.lb-pag) { padding: 15px; box-shadow: none; }
+#cerradura-teclado .lb-titulo { margin: 0 0 8px; color: var(--n-texto); font: 700 calc(21px * var(--escala-texto, 1))/1.4 var(--n-sans); }
+#cerradura-teclado .lb-pag .lb-titulo { margin-top: 7px; }
+:is(#cerradura-teclado, #construir-acceso) .lb-nota { background: var(--n-elev); border-left: 3px solid var(--n-borde); margin: 10px 0; padding: 13px; font-size: calc(14px * var(--escala-texto, 1)); color: var(--n-texto); }
+#cerradura-teclado .lb-botonera > button { padding-inline: 8px; min-width: var(--n-control); }
+#cerradura-teclado .lb-botonera > :last-child { flex-basis: 100%; }
+#cerradura-teclado .mc-pie { min-height: var(--n-control); padding-block: 0; font-size: calc(12px * var(--escala-texto, 1)); color: var(--n-texto2); }
+#cerradura-teclado .ventana-aviso:not(:empty) { overflow-wrap: anywhere; margin: var(--n-e2) 0; font-size: calc(14px * var(--escala-texto, 1)); }
+@media (max-width: 720px) { #cerradura-teclado .lb-botonera { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ventana-clave { width: min(420px, 90vw); }
+.ventana-clave-etiqueta { display: block; font-weight: 700; margin-bottom: 10px; }
+.ventana-campo { width: 100%; box-sizing: border-box; padding: 12px; font-size: calc(18px * var(--escala-texto, 1)); border-radius: 8px; border: 1px solid var(--n-linea); background: var(--n-elev); color: var(--n-texto); }
+.ventana-clave-aviso { min-height: 1.4em; margin: 8px 0; font-size: calc(14px * var(--escala-texto, 1)); }
+.ventana-clave-fila { display: flex; gap: 8px; justify-content: flex-end; }
+.ventana-enviar { padding: 10px 18px; font-size: calc(16px * var(--escala-texto, 1)); border-radius: 8px; border: 0; background: var(--n-hecho); color: var(--n-fondo); cursor: pointer; }

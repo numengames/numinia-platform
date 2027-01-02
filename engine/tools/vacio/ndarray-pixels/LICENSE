@@ -1,0 +1,11 @@
+ndarray-pixels stand-in of numinia-engine
+
+This folder is numinia-engine's own empty stand-in: it is not the npm package
+"ndarray-pixels" and does not read or write pixels. It only exports the names
+getPixels and savePixels, which throw.
+
+SPDX-FileCopyrightText: 2026 Numen Games S.L.
+SPDX-License-Identifier: AGPL-3.0-only
+
+The full licence text is the file LICENSE at the root of the engine (of app/ in
+the installer).

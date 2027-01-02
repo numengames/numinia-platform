@@ -1,0 +1,73 @@
+/* The game frame on a computer (UI 0.200, stage 2): your portrait top left; clock and map on the right, the room under the map
+   left free for adventure tracking; Book and Bag bottom right as two equal icon squares; voice and chat bottom left; the
+   action bar centred at the bottom. Only positions. A person's own layout (disposicion.ts) moves frames with `translate`,
+   which nothing here sets, so it still applies; the bars of barra-cintas-ui.ts place themselves inline and are not targeted.
+   The `!important` is what it takes to beat the frame table (densidad.ts cssMarcos). Phones: movil.css. */
+@media (min-width: 900px) {
+  /* top left: the card; the «now» line and the counters hang under it */
+  html[data-densidad-nivel]:not([data-aparato^="movil"]) body #hud-personaje { top: 16px !important; left: 16px !important; }
+  html[data-densidad-nivel]:not([data-aparato^="movil"]) body:has(> #volver-ciudad:not([hidden])) #hud-personaje { left: 64px !important; }
+  html[data-densidad-nivel]:not([data-aparato^="movil"]) body #mision-seguida { top: calc(16px + var(--sitio-hud-personaje, 0px)) !important; max-width: calc(50% - 200px) !important; }
+  html[data-densidad-nivel]:not([data-aparato^="movil"]) body:has(> #volver-ciudad:not([hidden])):not(:has(#hud-personaje:not([hidden]))) #mision-seguida { left: 64px !important; }
+  html:not([data-aparato^="movil"]) body { --techo-chat: calc(16px + var(--sitio-hud-personaje, 0px) + var(--sitio-hud-ahora, 0px)); }
+  html:not([data-aparato^="movil"]) body #contadores-panel { max-height: calc(100dvh - var(--techo-chat) - 16px - var(--sitio-hud-chat, 0px)); }
+
+  /* top right: what the Book's index offers leaves the frame (marco-accesos.ts marks it). It stays while its window or menu
+     is open, while recording or sharing, and while there are unread notices. The doubled id beats `#construir`'s own rule. */
+  /* The editor needs the real controls. A keyboard opener stays visible until focus moves away. */
+  html:not([data-aparato^="movil"], .editando-ui) body #barra-arriba#barra-arriba > [data-en-libro]:not(:focus-within, [aria-expanded="true"], [data-estado], :has(.insignia-n:not([hidden]))),
+  html:not([data-aparato^="movil"], .editando-ui) body #barra-arriba > .separador { display: none !important; }
+
+  /* bottom right: Book and Bag, equal squares; the key help sits above them */
+  html[data-densidad-nivel]:not([data-aparato^="movil"]) body > #misiones { z-index: 6; bottom: 17px !important; }
+  html:not([data-aparato^="movil"]) body > #inventario-abrir { position: fixed; z-index: 7; top: auto; left: auto; right: calc(16px + var(--n-casilla) + var(--n-e1)); bottom: 17px; width: var(--n-casilla); height: var(--n-casilla); }
+  html:not([data-aparato^="movil"]) body:has(> #inventario-abrir:not([hidden],[data-oculto])) > #misiones::before { content: ""; position: absolute; z-index: -1; pointer-events: none;
+    inset: -6px -6px -6px calc(-6px - var(--n-casilla) - var(--n-e1)); border: 1px solid var(--n-contorno); border-radius: var(--n-r-marco); background: var(--n-elev); box-shadow: var(--n-sombra); }
+  html[data-densidad-nivel]:not([data-aparato^="movil"]) body #help { bottom: 80px !important; width: min(410px, 50% - 318px) !important; }
+
+  /* bottom left: voice (densidad.ts `hud.microfono`) and the chat over it */
+  html:not([data-aparato^="movil"]) body > #microfono { z-index: 7; }
+
+  /* Keep the two buttons as body children: photo mode and the layout editor address them separately. */
+  html:not([data-aparato^="movil"]) body > :is(#inventario-abrir, #misiones) { box-sizing: border-box; padding: 0; border: 0; background: none; color: var(--n-texto); }
+  html:not([data-aparato^="movil"]) body > :is(#inventario-abrir, #misiones) .icono { box-sizing: border-box; width: var(--n-casilla); height: var(--n-casilla); padding: 11px;
+    border: 1px solid var(--n-contorno); border-radius: var(--n-r-control); background: var(--n-sup); }
+  html:not([data-aparato^="movil"]) body > :is(#inventario-abrir, #misiones):hover .icono { background: var(--n-elev); }
+  html:not([data-aparato^="movil"]) body > :is(#inventario-abrir, #misiones):is(:active, [aria-expanded="true"]) .icono { background: var(--n-accion); color: var(--n-accion-tinta); }
+  html:not([data-aparato^="movil"]) body > :is(#inventario-abrir, #misiones):focus-visible { outline: 2px solid var(--n-accion); outline-offset: 1px; }
+}
+/* 900–1099 px: a centred darts chip would cover the portrait; it takes the room between the portrait and the map */
+@media (min-width: 900px) and (max-width: 1099px) {
+  html:not([data-aparato^="movil"]) body #dardos-unirse { left: 361px; transform: none; width: calc(100vw - 617px); }
+}
+/* Centre each width independently. The prompt needs only its words, up to the table's width. */
+@media (min-width: 900px) {
+  html[data-densidad-nivel]:not([data-aparato^="movil"]) body :is(#acciones, #habilidades, #interactuar:not(.sobre-cosa)) { left: var(--despeje-chat, 0px) !important; right: 0 !important; margin-inline: auto !important; }
+  html[data-densidad-nivel]:not([data-aparato^="movil"]) body #interactuar:not(.sobre-cosa) { max-width: max-content !important; }
+}
+/* A 440px log and the 580px bar no longer fit side by side. Lift only the conversation, never its launcher.
+   A single row already clears the 80px foot (16 + 48 + 16). The measured rows include their own 12px gap. */
+@media (min-width: 900px) and (max-width: 1519px) {
+  html:not([data-aparato^="movil"]) body {
+    --pie-chat: max(80px, 8px + var(--sitio-hud-acciones, 0px) + var(--sitio-hud-habilidades, 0px));
+  }
+  html:not([data-aparato^="movil"]) #chat :is(.panel-j5, .comunicacion:not(.panel-j5) #chat-lista:not(:empty)) {
+    margin-bottom: calc(var(--pie-chat) - 80px); max-height: max(180px, 100dvh - var(--pie-chat) - var(--techo-chat) - 108px);
+  }
+}
+@media (min-width: 900px) and (max-width: 1299px) {
+  /* At full prompt width its left edge must clear x=400 plus the gap: 2 × (400 + 12) + 360. */
+  html:not([data-aparato^="movil"]) #chat .comunicacion:not(.panel-j5) #chat-lista { max-width: 384px; }
+  html:not([data-aparato^="movil"]) body:has(#chat .panel-j5, #chat-lista:not(:empty)) #interactuar { --despeje-chat: max(0px, 1184px - 100vw); }
+  html[data-densidad-nivel]:not([data-aparato^="movil"]) body #help {
+    --pie-ayuda: max(var(--pie-chat), 16px + var(--sitio-hud-chat, 0px));
+    bottom: var(--pie-ayuda) !important; width: calc(50% - 211px) !important;
+    max-height: calc(100dvh - var(--pie-ayuda) - var(--techo-chat)); overflow: auto; pointer-events: auto;
+  }
+}
+/* A short left column cannot fit the expanded conversation and all the key hints. Use the free side above the prompt. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  html[data-densidad-nivel]:not([data-aparato^="movil"]) body:has(#chat .panel-j5) #help {
+    left: auto !important; right: var(--n-e4) !important; --pie-ayuda: calc(var(--pie-chat) + 48px);
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "numinia-engine/espejo@1",
+  "activa": true,
+  "funciones": {
+    "cron": true
+  },
+  "fuente": {
+    "puerto": 8881
+  },
+  "zonas": [
+    {
+      "id": "qa-reloj",
+      "nombre": "El reloj de QA",
+      "centro": {
+        "x": 55,
+        "z": 32
+      },
+      "ancho": 8,
+      "fondo": 8,
+      "alto": 5,
+      "tipos": [
+        "cron"
+      ],
+      "cartel": "EL RELOJ DE QA · tareas de prueba"
+    }
+  ],
+  "acciones": {
+    "cron.pausar": "confirmar"
+  }
+}

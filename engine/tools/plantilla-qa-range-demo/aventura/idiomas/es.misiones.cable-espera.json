@@ -1,0 +1,29 @@
+{
+  "formato": "mision@1",
+  "id": "cable-espera",
+  "titulo": "Espera de cadena",
+  "descripcion": "Pulsa Espera de cadena. La explosión sale al momento y esta aventura pasa al paso 2 unos 2 s después, como dice la regla: «espera 2 s».",
+  "requisitos": {
+    "misiones": []
+  },
+  "pasos": [
+    {
+      "id": "p0",
+      "tipo": "hace",
+      "accion": "abre_cable",
+      "senala": "dock-cable",
+      "texto": "Abre Construir → Cable, busca Espera de cadena y lee el paso 2: «espera 2 s». Pulsa el botón y cuenta."
+    },
+    {
+      "id": "p1",
+      "tipo": "hace",
+      "accion": "abre_biblioteca",
+      "texto": "Pasó la espera. Para repetir con otra espera: guárdala en Cable, abandona esta aventura en el libro y pulsa de nuevo."
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Pulsa el botón Espera de cadena y cuenta hasta el paso 2.",
+    "completada": "Prueba de espera terminada."
+  }
+}

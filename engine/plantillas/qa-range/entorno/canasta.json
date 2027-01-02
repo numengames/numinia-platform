@@ -1,0 +1,15 @@
+{
+  "schema": "numinia-engine/canasta@1",
+  "sitios": [
+    {
+      "id": "aro",
+      "nombre": "Arcade Hoop",
+      "x": 0,
+      "z": 58,
+      "y": 0,
+      "radio": 4.5,
+      "remoto": true
+    }
+  ],
+  "notas": "QA Range: one basketball arcade hoop in the GAMES district, between darts (x=-20) and fishing (x=20). `remoto: true` lets you play from afar (AR table, flat screen)."
+}

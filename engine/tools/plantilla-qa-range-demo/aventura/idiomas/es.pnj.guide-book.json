@@ -1,0 +1,28 @@
+{
+  "formato": "pnj@1",
+  "id": "guide-book",
+  "nombre": "Guía del libro",
+  "oficio": "Aventuras",
+  "descripcion": "Ofrece una ruta en tres pasos para aprender a usar el libro.",
+  "apariencia": { "escala": 1 },
+  "posicion": { "x": 17, "z": 4 }, "giro": -90, "radio": 3,
+  "dialogo": {
+    "entradas": [
+      { "si": { "mision": "listas-aventuras", "estado": "activa" }, "nodo": "ruta" },
+      { "nodo": "oferta" }
+    ],
+    "nodos": {
+      "oferta": {
+        "texto": "¿Quieres aprender a buscar y filtrar tus aventuras?",
+        "opciones": [
+          { "texto": "Empezar la ruta", "accion": { "tipo": "dar_mision", "mision": "listas-aventuras" }, "ir": "ruta" },
+          { "texto": "Ahora no", "accion": { "tipo": "despedir" } }
+        ]
+      },
+      "ruta": {
+        "texto": "En el libro, pulsa Buscar aventuras y escribe bitacora. En cada parada vuelve a consultar tus pasos.",
+        "opciones": [{ "texto": "Entendido", "accion": { "tipo": "despedir" } }]
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "formato": "mision@1",
+  "id": "el-lucero-azul",
+  "titulo": "El lucero azul",
+  "descripcion": "El astrónomo te manda a la fila alta: desde el paseo, al oeste-suroeste, a un dedo sobre el horizonte, sale la Tierra como lucero de la tarde.",
+  "pasos": [
+    {
+      "id": "paseo",
+      "tipo": "llega_a",
+      "texto": "Sube por las gradas hasta el paseo alto, al oeste",
+      "x": 107.2,
+      "z": 0,
+      "y": 5.32,
+      "radio": 3.5,
+      "lugar": "el paseo alto del oeste"
+    },
+    {
+      "id": "mirar",
+      "tipo": "usa",
+      "texto": "Usa el anteojo y mira al oeste-suroeste: la Tierra, a 12,6° sobre el horizonte",
+      "cosa": "anteojo"
+    },
+    {
+      "id": "contar",
+      "tipo": "habla_con",
+      "texto": "Baja y cuéntale al astrónomo lo que has visto",
+      "pnj": "astronomo"
+    }
+  ],
+  "recompensas": [
+    {
+      "tipo": "insignia",
+      "id": "ojo-de-lucero",
+      "nombre": "Ojo de lucero"
+    }
+  ],
+  "textos": {
+    "aceptada": "Al paseo alto, al oeste. El anteojo apunta al oeste-suroeste.",
+    "completada": "Has visto la Tierra desde Marte. El astrónomo tiene más cielo para enseñarte."
+  },
+  "repetible": false
+}

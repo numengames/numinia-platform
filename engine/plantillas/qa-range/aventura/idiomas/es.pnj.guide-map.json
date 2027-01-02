@@ -1,0 +1,28 @@
+{
+  "formato": "pnj@1",
+  "id": "guide-map",
+  "nombre": "Guía del mapa",
+  "oficio": "Sitios",
+  "descripcion": "Propone una ruta corta con la lista de sitios del mapa.",
+  "apariencia": { "escala": 1 },
+  "posicion": { "x": 23, "z": 4 }, "giro": 90, "radio": 3,
+  "dialogo": {
+    "entradas": [
+      { "si": { "mision": "listas-sitios", "estado": "activa" }, "nodo": "ruta" },
+      { "nodo": "oferta" }
+    ],
+    "nodos": {
+      "oferta": {
+        "texto": "¿Puedes llegar a tres sitios con la lista del mapa?",
+        "opciones": [
+          { "texto": "Empezar la ruta", "accion": { "tipo": "dar_mision", "mision": "listas-sitios" }, "ir": "ruta" },
+          { "texto": "Ahora no", "accion": { "tipo": "despedir" } }
+        ]
+      },
+      "ruta": {
+        "texto": "Abre Sitios del mapa. Elige un sitio para marcarlo y pulsa Ir.",
+        "opciones": [{ "texto": "Entendido", "accion": { "tipo": "despedir" } }]
+      }
+    }
+  }
+}

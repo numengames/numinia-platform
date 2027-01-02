@@ -1,0 +1,62 @@
+{
+  "formato": "pnj@1",
+  "id": "guide-objects",
+  "nombre": "Object guide",
+  "oficio": "Building",
+  "descripcion": "Shows how to place and find a lantern.",
+  "apariencia": {
+    "escala": 1
+  },
+  "posicion": {
+    "x": -16,
+    "z": 0
+  },
+  "giro": 90,
+  "radio": 3,
+  "dialogo": {
+    "entradas": [
+      {
+        "si": {
+          "mision": "listas-objetos",
+          "estado": "activa"
+        },
+        "nodo": "ruta"
+      },
+      {
+        "nodo": "oferta"
+      }
+    ],
+    "nodos": {
+      "oferta": {
+        "texto": "Can you build here? Try finding the same lantern in two lists.",
+        "opciones": [
+          {
+            "texto": "Start",
+            "accion": {
+              "tipo": "dar_mision",
+              "mision": "listas-objetos"
+            },
+            "ir": "ruta"
+          },
+          {
+            "texto": "Not now",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "ruta": {
+        "texto": "Build → Add opens the library. World objects shows what is already placed.",
+        "opciones": [
+          {
+            "texto": "Got it",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

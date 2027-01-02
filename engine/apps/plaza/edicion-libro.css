@@ -1,0 +1,19 @@
+/* The plan is a scale drawing, not a second set of HUD controls. */
+.ed-plano { position: relative; width: 100%; height: 230px; border: 1px solid var(--n-borde); background: var(--n-sup); }
+.ed-plano > svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: var(--n-linea); shape-rendering: crispEdges; pointer-events: none; }
+#editar-interfaz .ed-plano .ed-ficha { position: absolute; max-width: 31%; padding: 2px 6px; font-size: calc(12px * var(--escala-texto, 1)); cursor: move; touch-action: none; }
+.ed-ficha span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#editar-interfaz .ed-ficha[hidden] { display: none; }
+#editar-interfaz .ed-ficha[aria-pressed=true] { border-color: var(--n-accion); background: var(--n-accion); color: var(--n-accion-tinta); font-weight: 700; }
+body:has(#microfono-aviso:not([hidden])) #editar-barra { --ed-derecha: calc(var(--ancho-aviso-micro) + var(--n-e6)); }
+#editar-barra { position: fixed; left: 358px; top: min(156px, 22vh); margin: auto; z-index: 66; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--n-e2); box-sizing: border-box; width: max-content; max-width: calc(100vw - 358px - var(--ed-derecha, var(--n-e3))); right: var(--ed-derecha, var(--n-e3));
+  padding: var(--n-e3) var(--n-e4); border: 1px solid var(--n-contorno); border-radius: var(--n-r-marco); background: var(--n-sup); color: var(--n-texto); box-shadow: var(--n-sombra); font: 400 calc(14px * var(--escala-texto, 1))/1.3 var(--n-sans); }
+#editar-barra[hidden] { display: none; }
+#editar-barra > span { flex: 1 1 12em; }
+#editar-barra button { min-height: 44px; }
+/* Only shrink the heading when the long word needs the extra room. */
+.ed-propuesta { container-type: inline-size; }
+.ed-propuesta .lb-titulo { font-size: clamp(calc(28px * var(--escala-texto, 1)), 8cqi, calc(33.12px * var(--escala-texto, 1))); }
+#editar-interfaz .lb-fila[aria-current=true] { font-weight: 700; }
+#editar-interfaz .lb-nota { margin: 10px 0; padding: 13px 16px; border-left: 3px solid var(--n-borde); background: var(--n-elev); color: var(--n-texto); font-size: calc(14px * var(--escala-texto, 1)); }
+#editar-interfaz [role=alert] { color: var(--n-grana); }

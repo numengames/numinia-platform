@@ -1,0 +1,15 @@
+/* H2: the look of the class results panel (resultados-clase.ts): a lazy chunk, fetched the first time whoever may direct opens it. */
+#resultados-clase { position: fixed; inset: 12px 0 calc(var(--sitio-hud-acciones, 0px) + 16px); margin: auto; z-index: 57; box-sizing: border-box; width: min(760px, 100% - 24px); height: fit-content; max-height: calc(100dvh - var(--sitio-hud-acciones, 0px) - 32px); overflow: auto; padding: 12px 16px 16px; background: var(--n-sup); color: var(--n-texto); border: 1px solid var(--n-contorno); border-radius: var(--n-r-marco); box-shadow: var(--n-sombra); overflow-wrap: anywhere; }
+#resultados-clase .cabeza { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--n-linea); padding-bottom: 8px; }
+#resultados-clase h2 { margin: 0; font: 600 calc(16px * var(--escala-texto, 1))/1.25 var(--n-sans); }
+#resultados-clase table { width: 100%; border-collapse: collapse; font: 400 calc(14px * var(--escala-texto, 1))/1.4 var(--n-sans); }
+#resultados-clase caption { text-align: left; color: var(--n-texto2); font-size: calc(12px * var(--escala-texto, 1)); padding-bottom: 4px; }
+#resultados-clase th, #resultados-clase td { padding: 4px 6px; text-align: right; vertical-align: top; }
+#resultados-clase th:first-child, #resultados-clase td:first-child { text-align: left; }
+#resultados-clase thead th { font-weight: 600; border-bottom: 1px solid var(--n-linea); }
+#resultados-clase tbody tr:nth-child(odd) { background: color-mix(in srgb, var(--n-elev) 55%, transparent); }
+#resultados-clase tbody th { font-weight: 400; }
+#resultados-clase .mision { display: block; color: var(--n-texto2); font-size: calc(12px * var(--escala-texto, 1)); }
+#resultados-clase .fallos-altos { color: var(--n-grana); font-weight: 600; }
+#resultados-clase .pocos td.pocos { text-align: right; color: var(--n-texto2); font-style: italic; }
+html[data-aparato^="movil"] #resultados-clase { inset: var(--st) var(--sr) var(--sb) var(--sl); width: calc(100% - var(--sl) - var(--sr) - 16px); max-height: calc(100% - var(--st) - var(--sb) - 16px); }

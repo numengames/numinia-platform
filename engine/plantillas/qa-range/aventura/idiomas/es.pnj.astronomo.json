@@ -1,0 +1,141 @@
+{
+  "formato": "pnj@1",
+  "id": "astronomo",
+  "nombre": "El astrónomo",
+  "oficio": "Mira el cielo desde Marte",
+  "descripcion": "Cuida el cielo del teatro: sabe dónde está cada lucero y le gusta enseñarlo.",
+  "apariencia": {
+    "modelo": "047f5e5fb3bb6d378bd1df16ca6137f2a596c99b3a1b5690b4020c05aaf6f319",
+    "escala": 0.5
+  },
+  "posicion": {
+    "x": 136.8,
+    "z": 7.2
+  },
+  "giro": -179,
+  "radio": 3,
+  "dialogo": {
+    "entradas": [
+      {
+        "si": {
+          "mision": "el-lucero-azul",
+          "estado": "activa",
+          "paso": "contar"
+        },
+        "nodo": "cuenta"
+      },
+      {
+        "si": {
+          "mision": "el-lucero-azul",
+          "estado": "activa"
+        },
+        "nodo": "recuerda"
+      },
+      {
+        "si": {
+          "mision": "el-lucero-azul",
+          "estado": "hecha"
+        },
+        "nodo": "gracias"
+      },
+      {
+        "si": {
+          "mision": "el-lucero-azul",
+          "estado": "disponible"
+        },
+        "nodo": "oferta"
+      },
+      {
+        "nodo": "hola"
+      }
+    ],
+    "nodos": {
+      "oferta": {
+        "texto": "Bienvenida al teatro. Aquí el Sol se pone sin crepúsculo largo, y justo después sale un lucero verdemar muy bajo, hacia el oeste-suroeste: la Tierra. Desde las gradas de abajo la cúpula te lo esconde; desde el paseo alto se ve. ¿Subes a buscarla?",
+        "opciones": [
+          {
+            "texto": "Sí, la busco.",
+            "accion": {
+              "tipo": "dar_mision",
+              "mision": "el-lucero-azul"
+            },
+            "ir": "ruta"
+          },
+          {
+            "texto": "Ahora no.",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "ruta": {
+        "texto": "Sube por las gradas hasta el paseo alto, al oeste, y usa mi anteojo: apúntalo al oeste-suroeste, a unos 13 grados sobre el horizonte, como un dedo levantado. Luego vuelve y me lo cuentas.",
+        "opciones": [
+          {
+            "texto": "Voy.",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "recuerda": {
+        "texto": "El paseo alto está arriba del todo, al oeste. El anteojo te espera allí: al oeste-suroeste, a un dedo sobre el horizonte.",
+        "opciones": [
+          {
+            "texto": "Voy.",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "cuenta": {
+        "texto": "¿Y bien? ¿La has visto?",
+        "opciones": [
+          {
+            "texto": "Sí: un lucero verdemar, quieto, bajo el horizonte.",
+            "si": {
+              "mision": "el-lucero-azul",
+              "estado": "activa",
+              "paso": "contar"
+            },
+            "accion": {
+              "tipo": "avanzar_paso",
+              "mision": "el-lucero-azul"
+            }
+          },
+          {
+            "texto": "Todavía no.",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "gracias": {
+        "texto": "Esa es la Tierra: de aquí se ve como un lucero, y a su lado, casi pegada, la Luna. Mañana te enseño otra cosa: dónde está el norte de Marte, entre dos estrellas del Cisne.",
+        "opciones": [
+          {
+            "texto": "Hasta mañana.",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "hola": {
+        "texto": "Soy el astrónomo del teatro. Pregúntame por el cielo.",
+        "opciones": [
+          {
+            "texto": "Adiós.",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

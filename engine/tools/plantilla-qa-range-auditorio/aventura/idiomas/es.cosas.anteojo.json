@@ -1,0 +1,17 @@
+{
+  "formato": "cosa@1",
+  "id": "anteojo",
+  "nombre": "El anteojo del astrónomo",
+  "descripcion": "Un tubo de latón sobre un pie, en el paseo alto, apuntado al oeste-suroeste. Por la cúpula abierta se ve el horizonte.",
+  "posicion": {
+    "x": 107.2,
+    "z": 0,
+    "y": 6.32
+  },
+  "radio": 2.2,
+  "aviso": "mirar por el anteojo",
+  "apariencia": {
+    "escala": 0.3,
+    "color": "#EFA517"
+  }
+}

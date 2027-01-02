@@ -1,0 +1,39 @@
+{
+  "formato": "mision@1",
+  "id": "cable-lista",
+  "titulo": "Controles del cable: Lock y Spark",
+  "descripcion": "En Construir → Cable, busca Lock en Lista y usa el ojo. Abre el detalle: solo el icono indica el bloqueo. Desbloquea, añade otra acción y bórrala con la papelera tras confirmar. En la papelera de la regla pulsa Cancelar. No borres Lock.",
+  "requisitos": {
+    "misiones": []
+  },
+  "pasos": [
+    {
+      "id": "sitio",
+      "tipo": "llega_a",
+      "x": -48.5,
+      "z": 72,
+      "radio": 2,
+      "lugar": "Lock y Spark",
+      "texto": "Busca Lock y Spark junto al juez de mecanismos."
+    },
+    {
+      "id": "editar",
+      "tipo": "hace",
+      "accion": "edita_cable",
+      "disparador": "cable-lock",
+      "texto": "Abre Lock: candado sin texto y campos bloqueados. Desbloquea. Papelera de la regla: foco en Cancelar. Pulsa Escape. Cambia la espera y guarda."
+    },
+    {
+      "id": "pulsar",
+      "tipo": "hace",
+      "accion": "dispara_cable",
+      "disparador": "cable-spark",
+      "texto": "En Cuadrícula busca Spark: gris discontinua. Vuelve a Lista, enciéndela, elígela y pulsa Probar junto a ella: explosión en el aire."
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Busca los dos botones en la zona de mecanismos.",
+    "completada": "Spark se ha disparado. Vuelve a bloquear Lock y apaga Spark para la próxima prueba."
+  }
+}

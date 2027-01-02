@@ -1,0 +1,6 @@
+/* The notice shown when the city has not opened (ciudad.ts). Centred and clear of the bottom controls. */
+#city-notice { position: fixed; z-index: 30; top: 30%; left: 50%; transform: translateX(-50%); box-sizing: border-box; max-height: 65dvh; overflow: auto;
+  width: min(360px, calc(100vw - 24px)); display: flex; flex-wrap: wrap; gap: var(--n-e2); justify-content: center; padding: var(--n-e4);
+  background: var(--n-sup); color: var(--n-texto); border: 1px solid var(--n-linea); border-radius: var(--n-r-control); }
+#city-notice p { flex: 1 0 100%; margin: 0; text-align: center; }
+#city-notice .lb-btn { min-height: 44px; box-sizing: border-box; }

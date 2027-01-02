@@ -1,0 +1,120 @@
+{
+  "formato": "pnj@1",
+  "id": "guide-qa",
+  "nombre": "Guía de la pasarela",
+  "oficio": "Demo de pasarela",
+  "descripcion": "Da la misión «La pasarela que se gana»: cada paso muestra un tramo de la pasarela.",
+  "apariencia": {
+    "escala": 1
+  },
+  "posicion": {
+    "x": -50,
+    "z": 50
+  },
+  "giro": 180,
+  "radio": 8,
+  "dialogo": {
+    "entradas": [
+      {
+        "si": {
+          "mision": "pasarela",
+          "estado": "activa",
+          "paso": "p0"
+        },
+        "nodo": "vuelve"
+      },
+      {
+        "si": {
+          "mision": "pasarela",
+          "estado": "activa"
+        },
+        "nodo": "camina"
+      },
+      {
+        "si": {
+          "mision": "pasarela",
+          "estado": "hecha"
+        },
+        "nodo": "hecho"
+      },
+      {
+        "nodo": "oferta"
+      }
+    ],
+    "nodos": {
+      "oferta": {
+        "texto": "¿Quieres ganarte una pasarela? Acepta y mira el suelo vacío del sur.",
+        "opciones": [
+          {
+            "texto": "Aceptar la misión",
+            "accion": {
+              "tipo": "dar_mision",
+              "mision": "pasarela"
+            },
+            "ir": "empieza"
+          },
+          {
+            "texto": "Ahora no",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "empieza": {
+        "texto": "El primer tramo ya está. Vuelve cuando quieras el segundo.",
+        "opciones": [
+          {
+            "texto": "Entendido",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "vuelve": {
+        "texto": "Aquí tienes el segundo tramo. Camina hasta el final.",
+        "opciones": [
+          {
+            "texto": "Gracias",
+            "accion": {
+              "tipo": "avanzar_paso",
+              "mision": "pasarela"
+            },
+            "ir": "camina"
+          }
+        ]
+      },
+      "camina": {
+        "texto": "Camina hasta el final de la pasarela.",
+        "opciones": [
+          {
+            "texto": "Entendido",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "hecho": {
+        "texto": "El camino está abierto. Hazlo otra vez si quieres.",
+        "opciones": [
+          {
+            "texto": "Otra vez",
+            "accion": {
+              "tipo": "dar_mision",
+              "mision": "pasarela"
+            },
+            "ir": "empieza"
+          },
+          {
+            "texto": "Adiós",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

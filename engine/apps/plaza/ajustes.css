@@ -1,0 +1,53 @@
+/* Settings (O) and keys (F1) share the same rows. */
+:is(.ajustes-cuerpo, .teclas-cuerpo) [hidden] { display: none; }
+
+/* left: the categories, and the rows that leave for another window before the last one */
+.ajustes-izq nav { display: flex; flex-direction: column; }
+.ajustes-izq [role="tablist"] { display: contents; }
+.ajustes-izq [data-cat="aparato"] { order: 1; }
+
+/* right: the groups of the open category */
+.ajustes-pag fieldset { min-width: 0; margin: 0 0 var(--n-e4); padding: 0; border: 0; }
+.ajustes-pag legend:not(.solo-lector) { width: 100%; padding: 0; }
+.ajustes-pag .lb-nota { margin: 0 0 var(--n-e2); }
+.ajustes-pag .lb-ajuste > select { width: auto; }
+.ajustes-pag .version-motor { margin: 0; }
+.ajustes-pag .lb-datos a { color: inherit; }
+#ajustes-pregunta, .ajustes-pag > .lb-botonera { scroll-margin-block: var(--n-e3); }
+.ajustes-pag .ajuste:has(input[type=file]) { display: grid; }
+.ajustes-pag .ajuste > input[type=file] { min-width: 0; max-width: 100%; }
+#ajustes .estado:not(.solo-lector) { flex: none; margin: 0; max-height: 25%; overflow: auto; overflow-wrap: anywhere; }
+#ajustes .estado:not(.solo-lector, :empty) { padding: 8px 16px; }
+
+#teclas .teclas-izq > .lb-nota { margin: 12px 0; padding: 12px 16px; border-left: 3px solid var(--n-borde); background: var(--n-elev); color: var(--n-texto); font-size: calc(14px * var(--escala-texto, 1)); }
+.controles-mandos { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: end; }
+.controles-mandos .suya-borrar.lb-btn { padding: 0; text-decoration: none; }
+.controles-mandos .lb-btn.escuchando { background: var(--n-accion); color: var(--n-accion-tinta); }
+.controles-aviso:empty { display: none; }
+.ajustes-pag .controles-aviso { position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--n-sup); }
+.controles-reset-caja { margin-bottom: 8px; }
+
+/* a search on a wide screen names each category with a match; pressing it opens that category */
+.cat-cab { display: none; }
+#ajustes:is(.buscando, .acordeon) .cat-cab { display: flex; }
+
+/* folded sections (a phone or a narrow window): one page, each category a heading that opens its settings under it, one at a time */
+#ajustes.acordeon .ajustes-cuerpo { grid-template-columns: minmax(0, 1fr); }
+#ajustes.acordeon .ajustes-izq { display: none; }
+#ajustes.acordeon .ajustes-pag { display: block; }
+#ajustes.acordeon #ajustes-buscar { font-size: max(16px, calc(14px * var(--escala-texto, 1))); } /* under 16 px a phone zooms the page on focus */
+#ajustes.acordeon .cat-cab[aria-expanded="true"] .lb-va { transform: rotate(90deg); }
+#ajustes.acordeon .cat-cuerpo { padding: var(--n-e3) 0 0; }
+#ajustes.acordeon .cat:not(.abierta) > .cat-cuerpo { display: none; }
+@media (min-width: 721px) {
+  #teclas .teclas-cuerpo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #teclas .teclas-pag { display: block; }
+}
+@media (min-width: 721px) and (max-height: 450px) {
+  #teclas .teclas-izq > .lb-nota { margin-block: 8px; padding-block: 8px; }
+}
+@media (max-width: 720px) {
+  #teclas .teclas-cuerpo { display: block; overflow: auto; }
+  #teclas :is(.teclas-izq, .teclas-pag) { display: block; overflow: visible; }
+  #teclas .teclas-izq { padding-bottom: 4px; }
+}

@@ -1,0 +1,17 @@
+{
+  "formato": "cosa@1",
+  "id": "anteojo",
+  "nombre": "The astronomer's spyglass",
+  "descripcion": "A brass tube on a stand, on the top walkway, pointed west-south-west. The horizon shows through the open dome.",
+  "posicion": {
+    "x": 107.2,
+    "z": 0,
+    "y": 6.32
+  },
+  "radio": 2.2,
+  "aviso": "look through the spyglass",
+  "apariencia": {
+    "escala": 0.3,
+    "color": "#EFA517"
+  }
+}

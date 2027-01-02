@@ -1,0 +1,15 @@
+{
+  "schema": "numinia-engine/pesca@1",
+  "sitios": [
+    {
+      "id": "estanque",
+      "nombre": "Pond",
+      "x": 20,
+      "y": 0,
+      "z": 58,
+      "radio": 4
+    }
+  ],
+  "ar": true,
+  "notas": "QA Range: one fishing pond in the GAMES district, 40 m from the dartboard."
+}

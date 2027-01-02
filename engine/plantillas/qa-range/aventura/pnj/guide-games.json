@@ -1,0 +1,63 @@
+{
+  "formato": "pnj@1",
+  "id": "guide-games",
+  "nombre": "Game guide",
+  "oficio": "Games and scripts",
+  "descripcion": "Offers the hoop adventure and the counting script.",
+  "apariencia": {
+    "escala": 1
+  },
+  "posicion": {
+    "x": 13,
+    "z": 11
+  },
+  "giro": 180,
+  "radio": 3,
+  "dialogo": {
+    "entradas": [
+      {
+        "nodo": "oferta"
+      }
+    ],
+    "nodos": {
+      "oferta": {
+        "texto": "What shall it be?",
+        "opciones": [
+          {
+            "texto": "Find the hoop",
+            "accion": {
+              "tipo": "dar_mision",
+              "mision": "canasta-en-la-mesita"
+            },
+            "ir": "vale"
+          },
+          {
+            "texto": "Try the counting script",
+            "accion": {
+              "tipo": "dar_mision",
+              "mision": "script-cuenta"
+            },
+            "ir": "vale"
+          },
+          {
+            "texto": "Not now",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "vale": {
+        "texto": "Your adventure book says what to do.",
+        "opciones": [
+          {
+            "texto": "Got it",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

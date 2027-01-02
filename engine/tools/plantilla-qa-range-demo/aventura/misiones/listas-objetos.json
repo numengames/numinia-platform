@@ -1,0 +1,39 @@
+{
+  "formato": "mision@1",
+  "id": "listas-objetos",
+  "titulo": "A lantern in two lists",
+  "descripcion": "With build permission, place a lantern from the library and find it among the placed objects.",
+  "requisitos": {
+    "misiones": []
+  },
+  "repetible": true,
+  "pistas": false,
+  "pasos": [
+    {
+      "id": "abrir",
+      "tipo": "hace",
+      "accion": "abre_biblioteca",
+      "senala": "dock-anadir",
+      "texto": "Open Build (B) → Add. The library opens in Grid with the model silhouettes."
+    },
+    {
+      "id": "poner",
+      "tipo": "hace",
+      "accion": "coloca",
+      "modelo": "farolillo",
+      "texto": "Filter by Light. Check the count drops, switch to List and choose Farolillo. On a phone aim at the ground and tap Place here."
+    },
+    {
+      "id": "encontrar",
+      "tipo": "hace",
+      "accion": "gira",
+      "senala": "dock-objetos",
+      "texto": "World objects opens Placed in List. Search for Farolillo, choose the marked row and check its card. In Precision, turn it 15°."
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Open Build → Add.",
+    "completada": "The lantern turned! Undo twice to leave the range as you found it."
+  }
+}

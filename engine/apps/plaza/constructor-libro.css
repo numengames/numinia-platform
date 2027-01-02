@@ -1,0 +1,33 @@
+/* Collection controls live in the left leaf. The results have one scroll owner (the list resets it after a search). */
+.constructor-lista { --lm-alto: var(--n-control); --lm-borde: 1px solid var(--n-linea); overflow-wrap: anywhere; }
+.constructor-lista .obra-pag { display: flex; flex-direction: column; font: 400 calc(14px * var(--escala-texto, 1))/1.4 var(--n-sans); }
+.constructor-lista .lm-cuerpo { min-height: 100px; scrollbar-width: thin; }
+.constructor-lista .lb-nota { margin: 0 0 var(--n-e3); font-size: inherit; }
+.constructor-lista :is(.lm-columnas,.lm-opciones,.lm-cuenta):not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+.constructor-lista .lm-par { margin: 0; }
+.constructor-lista .lm-opciones strong { width: 100%; }
+.constructor-lista .lm-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(184px,100%),1fr)); gap: 12px; }
+.constructor-lista .lm-grid > button { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 12px; text-align: left; min-width: 0; }
+.constructor-lista .lm-imagen { min-height: 64px; color: var(--n-texto); }
+.constructor-lista .lm-filas [aria-pressed=true] small { color: inherit; }
+.constructor-lista .lm-buscar input:focus-visible { outline: none !important; } /* The enclosing field already shows focus. */
+.constructor-lista .lm-buscar input { margin-block: var(--n-e1); }
+.constructor-lista .cable-controles .lb-btn { min-width: var(--n-control); position: relative; }
+.constructor-lista [hidden] { display: none; }
+.constructor-lista .lm-buscar button, .constructor-lista [data-lm-icono] { min-width: var(--n-control); padding: 0; }
+/* Beat the common centring rule only while the person has pinned or maximised this list. */
+html body :is(#lista-cable,#lista-biblioteca,#lista-colocados).constructor-lista.marco-casa[data-lado=izq]:not(.lm-hoja) { margin-left: 0 !important; }
+html body :is(#lista-cable,#lista-biblioteca,#lista-colocados).constructor-lista.marco-casa[data-lado=der]:not(.lm-hoja) { margin-right: 0 !important; }
+html body :is(#lista-cable,#lista-biblioteca,#lista-colocados).constructor-lista.marco-casa.lm-completa { inset: var(--lm-inicio) !important; margin: 0 !important; width: var(--lm-ancho) !important; height: var(--lm-altura) !important; }
+/* On a wide phone the common reader hides the second leaf. Filters and results must be usable together. */
+@media (min-width: 721px) {
+  :is(#lista-biblioteca,#lista-colocados,#lista-cable) .obra-cuerpo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :is(#lista-biblioteca,#lista-colocados,#lista-cable) .obra-cuerpo > .obra-pag { display: flex; }
+}
+@media (max-width: 720px) {
+  .constructor-lista .obra-cuerpo { display: block; overflow: auto; }
+  .constructor-lista .obra-cuerpo > .obra-izq { padding-bottom: 0; }
+  .constructor-lista .obra-cuerpo > .obra-pag.lb-pag { display: block; }
+  .constructor-lista .obra-izq nav { display: none; }
+  .constructor-lista .lm-cuerpo { overflow: visible; }
+}

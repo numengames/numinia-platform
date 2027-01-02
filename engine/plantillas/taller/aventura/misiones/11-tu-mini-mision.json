@@ -1,0 +1,31 @@
+{
+  "formato": "mision@1",
+  "id": "tu-mini-mision",
+  "titulo": "Your mini-adventure",
+  "descripcion": "Write a 2-step adventure with your cable as the second step and show it to Lumen.",
+  "requisitos": {
+    "misiones": [
+      "encadena"
+    ]
+  },
+  "pasos": [
+    {
+      "id": "revisa",
+      "tipo": "habla_con",
+      "texto": "Tell Lumen about your mini-adventure",
+      "pnj": "lumen"
+    }
+  ],
+  "recompensas": [
+    {
+      "tipo": "insignia",
+      "id": "constructor",
+      "nombre": "Builder"
+    }
+  ],
+  "textos": {
+    "aceptada": "Two steps: the second one is your cable. When you have it, talk to Lumen.",
+    "completada": "You are a Builder: take the plaza to your own world, with your first cable inside."
+  },
+  "repetible": false
+}

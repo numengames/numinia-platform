@@ -1,0 +1,26 @@
+// A07-M7: every piece of the engine is either switchable (it declares `encender`, or it is listed in the world's `funciones`)
+// or BASE: listed here with why it has no switch. A new piece in neither place turns test/interruptor-piezas.test.ts red.
+export const PIEZAS_BASE: Readonly<Record<string, string>> = {
+  objetos: "building the world itself",
+  avatar: "every person needs a body",
+  chat: "the accessible way to talk and to give orders",
+  pnj: "the people of the adventure: content of aventura/pnj/, nothing without files",
+  misiones: "content of the adventure: nothing without mission files",
+  entorno: "sky, light and ground of the world",
+  elementos: "parts of the environment, empty until someone places one",
+  web: "screens only exist when someone places one",
+  bienes: "what a person owns travels with them",
+  suelo: "safety net: nobody falls for ever",
+  vuelo: "a permission of the world (entorno.json `vuelo`), nobody by default",
+  "ficha-mundo": "the world's own settings",
+  "interfaz-mundo": "the world's page layout",
+  funciones: "the switches themselves",
+  disparadores: "the cable: does nothing until someone wires one",
+  inventario: "what a person carries",
+  ia: "who is an AI is always said",
+  burbuja: "personal space of every person",
+  sonido: "the accessible announcement of events",
+  explosion: "an effect the cable asks for",
+  impulso: "movement of every person",
+  subtitulos: "accessibility",
+};

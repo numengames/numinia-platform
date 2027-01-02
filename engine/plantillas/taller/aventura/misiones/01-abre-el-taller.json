@@ -1,0 +1,22 @@
+{
+  "formato": "mision@1",
+  "id": "abre-el-taller",
+  "titulo": "Open the workshop",
+  "descripcion": "Press the Build button: the world has a build mode and a play mode.",
+  "pasos": [
+    {
+      "id": "abre",
+      "tipo": "hace",
+      "texto": "Press Build (or the B key)",
+      "accion": "abre_construir",
+      "senala": "construir"
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Follow the arrow: the Build button is highlighted.",
+    "completada": "You are in build mode now. To go back to playing, close the panel."
+  },
+  "repetible": false,
+  "notas": "Steps of type `hace`: format of story T1. See LEEME."
+}

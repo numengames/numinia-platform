@@ -1,0 +1,21 @@
+:is(#pesca-hud, #canasta-hud, #dardos-hud) .actividad-abrir.lb-btn { flex: none; width: var(--n-control); padding: 0; gap: 0; }
+body:has(#actividades[open]) :is(#pesca-hud, #canasta-hud, #dardos-hud, #dardos-unirse) { visibility: hidden; }
+#actividades > .cuerpo { padding: 0; overflow: hidden; }
+#actividades .lb-arte { color: var(--n-texto); }
+#actividades .lb-fila[aria-current=true] .lb-fila-n { font-weight: 700; }
+#actividades .lb-fila:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+#actividades .lb-p { margin-top: var(--n-e3); }
+#actividades [role=timer] { text-align: right; }
+#actividades .lb-nota:empty { display: none; }
+#actividades [role=alert] { color: var(--n-grana); }
+#actividades .actividades-tiro { touch-action: none; }
+.actividades-fuerza { position: relative; }
+.actividades-fuerza progress { display: block; width: 100%; accent-color: var(--n-accion); }
+.actividades-fuerza i { position: absolute; inset-block: 0; border-left: 3px solid var(--n-texto); outline: 1px solid var(--n-sup); }
+@media (min-width: 721px) {
+  html:not([data-aparato^="movil"]) #actividades .actividades-cuerpo { grid-template-columns: 37% minmax(0, 1fr); }
+}
+@media (max-height: 480px) and (max-width: 720px), (max-height: 480px) and (pointer: coarse) {
+  #actividades .lb-arte { position: absolute; top: var(--n-e4); right: var(--n-e4); width: 84px; height: 84px; margin: 0; }
+  #actividades .actividades-pag > :is(.lb-etiqueta, .lb-titulo, .lb-volver) { max-width: calc(100% - 96px); }
+}

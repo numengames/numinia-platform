@@ -1,0 +1,18 @@
+{
+  "formato": "cosa@1",
+  "id": "semillas",
+  "nombre": "Saco de semillas",
+  "descripcion": "Las semillas del jardín de Teo.",
+  "posicion": {
+    "x": -9,
+    "z": -3,
+    "y": 1.0
+  },
+  "radio": 2,
+  "aviso": "coger las semillas",
+  "apariencia": {
+    "escala": 0.3,
+    "color": "#e0b030"
+  },
+  "notas": "Propósito: segunda de las dos cosas que Teo pide en «Manos a la obra» (dorada); a la altura de la mano. Se dibuja el bloque de la casa."
+}

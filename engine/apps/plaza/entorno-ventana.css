@@ -1,0 +1,38 @@
+/* The frame and page pieces supply the appearance. Keep controller-owned fields inside their page. */
+dialog.ventana-mundo[id] :is(button, summary, [role="switch"], .asa-arrastre) { user-select: none; -webkit-user-select: none; }
+dialog.ventana-mundo[id].arrastrando { user-select: none; -webkit-user-select: none; }
+dialog.ventana-mundo[id] :is(input, textarea, select, [contenteditable], .texto-copiable, .lb-nota) { user-select: text; -webkit-user-select: text; }
+.ventana-mundo .cuerpo > section { height: 100%; }
+.gestion-cuerpo [hidden] { display: none; }
+.gestion-cuerpo { overflow-wrap: anywhere; font: 400 calc(14px * var(--escala-texto, 1))/1.4 var(--n-sans); }
+.gestion-cuerpo .lb-fila { min-height: var(--n-fila); }
+/* On a spread, management already lists the editor on the opposite page. */
+@media (min-width: 721px) {
+  html:not([data-aparato^="movil"]) .gestion-izq:has([data-vista=gestion][aria-current=true]) [data-puerta-mundo=ir-editar] { display: none; }
+}
+.gestion-cuerpo .lb-campo[type=color] { padding: var(--n-e1); }
+.gestion-cuerpo .lb-btn[aria-pressed=true] { text-decoration: underline; text-underline-offset: 3px; }
+.gestion-cuerpo .lb-btn:enabled[aria-checked=true] { background: var(--n-accion); color: var(--n-accion-tinta); border-color: var(--n-accion); }
+.gestion-cuerpo .lb-btn[role=switch] { min-width: 44px; padding-inline: var(--n-e2); }
+.gestion-pag { container-type: inline-size; }
+.gestion-cuerpo .lb-btn[aria-busy=true] { cursor: progress; }
+.gestion-cuerpo .gestion-aviso:not(:empty) { margin: var(--n-e3) 0; border-left: 3px solid var(--n-texto3); background: var(--n-elev); padding: var(--n-e3); color: var(--n-texto); font-size: inherit; }
+.gestion-cuerpo .lb-der { grid-template-rows: minmax(0, 1fr) fit-content(35%); }
+.gestion-cuerpo .lb-der > .estado { overflow: auto; margin: 0; }
+.gestion-cuerpo .lb-der > .estado:not(:empty) { padding: var(--n-e2) var(--n-e4); border-top: 1px solid var(--n-linea); background: var(--n-fondo); color: var(--n-texto); }
+.gestion-cuerpo .lb-botonera select { flex: 1 1 60%; max-width: 100%; }
+.gestion-cuerpo :is(#dj-texto, #espacio-base-semilla, #ficha-mundo input:not([type=color])) { width: 56%; max-width: 56%; }
+/* The world card is a separate lazy form. Keep its native labels, hints and save handler. */
+.ventana-mundo #ficha-mundo { font: inherit; margin: 0; }
+.ventana-mundo #ficha-mundo .lb-ajuste { flex-wrap: wrap; row-gap: var(--n-e2); }
+.ventana-mundo #ficha-mundo label { display: block; min-width: 0; margin: 0; }
+.ventana-mundo #ficha-mundo .lb-campo { max-width: 56%; min-height: var(--n-control); border: 1px solid var(--n-borde); border-radius: var(--n-r-control); background: var(--n-sup); color: var(--n-texto); }
+.ventana-mundo #ficha-mundo .lb-btn { width: 100%; margin-top: var(--n-e2); border-radius: var(--n-r-control); background: var(--n-accion); color: var(--n-accion-tinta); }
+.ventana-mundo #ficha-mundo .pista { flex-basis: 100%; max-width: 100%; opacity: 1; color: var(--n-texto2); }
+@container (width < 24em) {
+  .gestion-pag .lb-ajuste:has(.colocar:not([hidden]), select, .lb-rango) { flex-wrap: wrap; gap: var(--n-e2); }
+  .gestion-pag .lb-ajuste:has(.colocar:not([hidden]), select, .lb-rango) label { flex-basis: 100%; }
+  .gestion-pag .lb-ajuste :is(.colocar, .lb-rango), .gestion-pag .lb-ajuste select.lb-campo { flex: auto; min-width: 0; max-width: 100%; }
+  .gestion-pag .lb-rango input { flex: auto; }
+  .ventana-mundo #ficha-mundo .lb-campo:not([type=color]) { width: 100%; max-width: 100%; }
+}

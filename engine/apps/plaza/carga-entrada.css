@@ -1,0 +1,19 @@
+/* Above the action bar, below connection errors. Never cover a server gate. */
+#entrada-carga { position: fixed; inset: 0; z-index: 59; display: flex; background: var(--n-velo); pointer-events: none; }
+body:has(#condiciones, #condiciones-espera, #elegir-avatar-panel[open]) #entrada-carga { display: none; }
+body:has(#entrada-carga) #carga :is(.c-pie, .c-caja) { visibility: hidden; }
+#entrada-acceso.panel-j5.marco-casa { position: fixed; display: flex; flex-direction: column; width: min(820px, 100vw - 20px); height: min(665px, 100dvh - 24px); inset: 0; margin: auto; overflow-wrap: anywhere; }
+#entrada-acceso .cuerpo { padding: 0; overflow: auto; }
+#entrada-acceso .mc-pie p { margin: 0; }
+#entrada-acceso .mc-cab { padding-block: 4px; }
+#entrada-acceso .lb-datos > div { flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; }
+#entrada-acceso .lb-datos dd { margin-left: auto; text-align: left; }
+#entrada-acceso .entrada-cuerpo { grid-template-columns: 37% minmax(0, 1fr); }
+#entrada-acceso :is(.lb-izq, .lb-pag) { padding: 16px; box-shadow: none; }
+#entrada-acceso .entrada-cuerpo > .lb-pag { display: block; padding-top: 24px; }
+#entrada-acceso .cuerpo .lb-titulo { margin: 0 0 14px; font: 700 calc(21px * var(--escala-texto, 1))/1.25 var(--n-sans); }
+#entrada-acceso .lb-p { border-left: 3px solid var(--n-texto3); background: var(--n-elev); padding: 12px; }
+#entrada-acceso .mc-pie { min-height: 34px; padding-block: 4px; }
+@media (max-width: 720px) {
+  #entrada-acceso .entrada-cuerpo { display: block; height: auto; }
+}

@@ -1,0 +1,80 @@
+{
+  "schema": "numinia-engine/interacciones@1",
+  "manos": 2,
+  "cosas": [
+    {
+      "id": "cubo-rojo",
+      "nombre": "Red cube",
+      "x": -4.5,
+      "z": -1,
+      "modelo": "3f0a29b5c2416aad68da42b97d8500f09c62a89e4f2b3f430c4a749ee37dcd88",
+      "escala": 0.4
+    },
+    {
+      "id": "esfera-azul",
+      "nombre": "Blue ball",
+      "x": -4.5,
+      "z": 1.5,
+      "modelo": "a32d0c1bdfa12286293766285c00828b21a64a12ae90c5a186b9b946c4d71d67",
+      "escala": 0.45
+    },
+    {
+      "id": "cubo-dorado",
+      "nombre": "Gold cube",
+      "x": -4.5,
+      "z": 4,
+      "modelo": "3c65982ddb1ee2158255adaf4d28904817e33107d0e857d3b7f521be1946c332",
+      "escala": 0.3
+    },
+    {
+      "id": "esfera-verde",
+      "nombre": "Green ball",
+      "x": -4.5,
+      "z": 6.5,
+      "modelo": "ed4bc82b1206cf66902c7a27124690752207da15b6ea874f2d4a8cce5d56d398",
+      "escala": 0.35
+    },
+    {
+      "id": "bloque",
+      "nombre": "House block",
+      "x": -4.5,
+      "z": 9,
+      "escala": 0.5
+    },
+    {
+      "id": "caja-grande",
+      "nombre": "Big crate",
+      "x": -4.5,
+      "z": 11.5,
+      "modelo": "5a8a2a4a509b2314cd7843807cc64a341efa6dbae046001c596871a1668234a9",
+      "escala": 0.9,
+      "manos": 2
+    }
+  ],
+  "puertas": [
+    {
+      "id": "qa-puerta",
+      "nombre": "Test door",
+      "x": -52,
+      "y": 0,
+      "z": 72,
+      "ry": 0,
+      "ancho": 1.2,
+      "alto": 2.2,
+      "radio": 2.5,
+      "cierraEn": 8
+    }
+  ],
+  "botones": [
+    {
+      "id": "qa-boton",
+      "nombre": "Door button",
+      "x": -56,
+      "y": 1,
+      "z": 72,
+      "radio": 2,
+      "puerta": "qa-puerta"
+    }
+  ],
+  "notas": "Six things to pick up, in a column 4.5 m west of the entry point: E once (keyboard), the action button (phone), the grip or the trigger (headset) or the agent verb `coger`; Q, the Bag's Drop button or /soltar puts it down. Two hands: two small things, one in each, or the big crate with both; taking one more lets go of the oldest. The server decides who holds what. In the MECHANISMS place (south-west, about 90 m): a test door that closes by itself after 8 s and a button 4 m west of it that opens it from afar."
+}

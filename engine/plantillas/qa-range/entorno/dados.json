@@ -1,0 +1,23 @@
+{
+ "schema": "numinia-engine/dados@1",
+ "activa": true,
+ "torres": [
+  {
+   "id": "torre-qa",
+   "nombre": "Dice tower",
+   "x": 12,
+   "y": 0,
+   "z": 64,
+   "radio": 2.2,
+   "dados": "1d20",
+   "bandeja": {
+    "dx": 0,
+    "dz": -1,
+    "alto": 0.7,
+    "ancho": 0.8,
+    "fondo": 0.6
+   }
+  }
+ ],
+ "notas": "QA Range: one dice tower in the GAMES district, on the branch off the fishing path (12, 64), with its tray on the table on its plaza side. Without this file there is no tower (and /tirar still rolls where you stand)."
+}

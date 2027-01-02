@@ -1,0 +1,12 @@
+{
+  "schema": "numinia-engine/elementos@1",
+  "elementos": [
+    {
+      "tipo": "fuego",
+      "x": -46,
+      "z": 83,
+      "nombre": "QA campfire"
+    }
+  ],
+  "notas": "QA Range, MECHANISMS place: one campfire with its light. Read once, while the zone has no elements saved; a builder may change or remove it live."
+}

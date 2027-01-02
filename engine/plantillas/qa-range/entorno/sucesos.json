@@ -1,0 +1,32 @@
+{
+  "schema": "numinia-engine/sucesos@1",
+  "activa": true,
+  "sucesos": [
+    {
+      "id": "qa-estrellas",
+      "nombre": "QA star shower",
+      "x": 38,
+      "y": 0,
+      "z": 37,
+      "radio": 4,
+      "anuncio": "Stars begin to fall by the directing place. Stand in the glow to gather them.",
+      "aviso": 10,
+      "duracion": 60,
+      "ayuda": 25,
+      "ayudaMax": 6,
+      "recompensa": {
+        "texto": "A green Seed falls from the stars into your bag.",
+        "cosa": "semilla-verde",
+        "cuanto": 1
+      },
+      "final": "The last star lands.",
+      "empieza": true,
+      "siguiente": [
+        {
+          "id": "qa-estrellas",
+          "peso": 1
+        }
+      ]
+    }
+  ]
+}

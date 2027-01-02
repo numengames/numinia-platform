@@ -1,0 +1,23 @@
+{
+  "formato": "mision@1",
+  "id": "cable-cubo",
+  "titulo": "Cubo del botón con cuadrado de estado",
+  "descripcion": "Mira los cuadrados bajo los cubos. Turquesa indica listo. Al confirmar la pulsación, el cuadrado destella en blanco 300 ms si se permiten los destellos. Turquesa oscuro indica espera y gris, gastado.",
+  "requisitos": { "misiones": [] },
+  "pasos": [
+    {
+      "id": "p0",
+      "tipo": "llega_a",
+      "x": 9,
+      "z": 7.5,
+      "radio": 1.5,
+      "lugar": "Un solo uso",
+      "texto": "Mira cómo vuelve al turquesa tras 3 s. Acércate a Un solo uso en (9; 7,5)."
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "El primer cuadrado se oscurece durante la espera.",
+    "completada": "Pulsa Un solo uso si sigue turquesa. Al gastarse, el cuadrado queda gris."
+  }
+}

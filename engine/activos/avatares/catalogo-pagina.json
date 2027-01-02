@@ -1,0 +1,269 @@
+{
+ "modelos": [
+  {
+   "id": "nomad-for-the-oracles",
+   "nombre": "Nomad for The Oracles",
+   "sha256": "a43aecf94dec8d740a4d1f7899cf0c5c352ba3bfbb087716010974e76024c976",
+   "licencia": "CC0",
+   "autor": "[PabloFM / 0x42e62e421bedf2469826879ec1a0574d7d3cca26]"
+  },
+  {
+   "id": "astrodisco",
+   "nombre": "Astrodisco",
+   "sha256": "3b48bbbbfa5c49183e924e78c21acc10dff286cea973993c42d04a768d8c847a",
+   "licencia": "CC0",
+   "autor": "Polygonal Mind"
+  },
+  {
+   "id": "skelly",
+   "nombre": "Skelly",
+   "sha256": "9839eebf009b3eb7bfb76b2a167255bd95c84a2aa3d67c38e1da238dc45896ae",
+   "licencia": "CC0",
+   "autor": "Polygonal Mind"
+  },
+  {
+   "id": "polybot",
+   "nombre": "Polybot",
+   "sha256": "bb6f0f1bad0ad504684c185e377fd3909d45b61d28bb0545c94a49fedfe70675",
+   "licencia": "CC0",
+   "autor": "Polygonal Mind"
+  }
+ ],
+ "animaciones": {
+  "quieto": {
+   "sha256": "252284db74bcf79bc810bc114f8b19623263d0e847483998dba3399fe7dce145",
+   "duracion": 3.125,
+   "pasoPorCadera": 0
+  },
+  "andar": {
+   "sha256": "9508e8e2220d239e00fcf67b64b23ea66c46feb0404dd8068009baa47acec777",
+   "duracion": 1.667,
+   "pasoPorCadera": 0.797
+  },
+  "trotar": {
+   "sha256": "e1d19cd9d620341f30e26e66a25697ec786e62f47812e80b6e0ab42a80b90602",
+   "duracion": 1.167,
+   "pasoPorCadera": 5.184
+  },
+  "correr": {
+   "sha256": "d3f38c5a2cb367c13a2afaf67efcc7133826ddbbfab9094252bb7fabaaa7372a",
+   "duracion": 0.833,
+   "pasoPorCadera": 7.772
+  },
+  "saltar": {
+   "sha256": "f5925ba5d8ef70d09f6612c3400aadb23eaea8ca7068afbf0d0372501ac901f7",
+   "duracion": 3.125,
+   "pasoPorCadera": 0
+  },
+  "saludar": {
+   "sha256": "1b02e435a2b3fa9d34f421614ff4abe8bf26741e306ae5caba0ce7f9c506aeac",
+   "duracion": 2.5,
+   "pasoPorCadera": 0
+  },
+  "asentir": {
+   "sha256": "30dca4afb784aba9d7bbefaf3eb3c2d42ad3faf747682df8f6bb9fa495aaceb6",
+   "duracion": 1.5,
+   "pasoPorCadera": 0
+  },
+  "negar": {
+   "sha256": "8b232c39f3cbc2bba6acec5e527bc3ff88be61966a7d7b91beb91a6ac2849721",
+   "duracion": 1.5,
+   "pasoPorCadera": 0
+  },
+  "pensar": {
+   "sha256": "678a3e6c3849a7d2a890aaafd3a321d4b472464dd16fac55b6cfc98f944534d1",
+   "duracion": 3,
+   "pasoPorCadera": 0
+  },
+  "senalar": {
+   "sha256": "fd20e5f3c099a233a010af434595b2a7dbdedf860bc0dc094a4cf1e915d02310",
+   "duracion": 2,
+   "pasoPorCadera": 0
+  },
+  "hablar": {
+   "sha256": "de0578b9399d1362a121dd048a73a7ab69e13cc4f58946ea633aa93f1f8ca883",
+   "duracion": 3.667,
+   "pasoPorCadera": 0
+  },
+  "antorcha": {
+   "sha256": "17679322ae28b90e95e7591c139d8b057e044a0b4e538c83209e69c92a4349b9",
+   "duracion": 1.583,
+   "pasoPorCadera": 0
+  },
+  "bailar": {
+   "sha256": "34e62f1a3eb3274511047d420b56afe0c22714dcc736e835d17878a70cf01d39",
+   "duracion": 1.25,
+   "pasoPorCadera": 0
+  },
+  "agachado": {
+   "sha256": "bca102ed63931f80fc5cd9b2203c8153a6ce1a122cfc0912fd50345107f3ebe9",
+   "duracion": 3.667,
+   "pasoPorCadera": 0
+  },
+  "caer-muerto": {
+   "sha256": "8543c3b0e38107f94866cd15716d0f6daeacd58035a1e99af5f1feacb5368e49",
+   "duracion": 3,
+   "pasoPorCadera": 0
+  },
+  "conducir": {
+   "sha256": "7b1d809df96a848fb788fb0a0920bec6e5a9267d673c88aa7af30c92b2af3507",
+   "duracion": 2.083,
+   "pasoPorCadera": 0
+  },
+  "arreglar": {
+   "sha256": "20ca23781f523df14b96876fbca28e39da7334aa9bc9e6a08f0a4d19d8d81f9e",
+   "duracion": 6.5,
+   "pasoPorCadera": 0.032
+  },
+  "golpe-pecho": {
+   "sha256": "118c8a6951a59b2d538f8c02c57acc5018460c9c988477c15408bbe435f01e25",
+   "duracion": 0.417,
+   "pasoPorCadera": 0
+  },
+  "golpe-cabeza": {
+   "sha256": "03540ac71baaab15a103be5d4ccfffe16148ba9a528c329f1f3f74ed970da733",
+   "duracion": 0.542,
+   "pasoPorCadera": 0
+  },
+  "usar": {
+   "sha256": "2b4148c2ce593898dc601975620ebd294211673240459a3e9ca2026a4ed9e600",
+   "duracion": 2.5,
+   "pasoPorCadera": 0
+  },
+  "coger": {
+   "sha256": "4f30cabc4b3e614bb5ec968979261eb576fba785d31b9d84d3633e163efbdbbb",
+   "duracion": 1.042,
+   "pasoPorCadera": 0
+  },
+  "pistola-arriba": {
+   "sha256": "3216904449fdfff8002a236c62ede958448417590e64a424a2c44925fcbfdd05",
+   "duracion": 0.208,
+   "pasoPorCadera": 0
+  },
+  "pistola-guardia": {
+   "sha256": "18d3fa3f3e2146f91c18204209c2a2357a6a78ed7b2470cdd528ca3d266a9555",
+   "duracion": 2.083,
+   "pasoPorCadera": 0
+  },
+  "pistola-recargar": {
+   "sha256": "ba8da45754717c7014821ebc31d8e39e81e8193c189788e877b3df48e93e9ce3",
+   "duracion": 2.083,
+   "pasoPorCadera": 0
+  },
+  "pistola-disparar": {
+   "sha256": "10959e63d9eff86fcb97dd42828415233f5ed163115faa7432ec7a0504a5aa69",
+   "duracion": 0.792,
+   "pasoPorCadera": 0
+  },
+  "directo": {
+   "sha256": "53878cae1ffedb7de907be4115d8b07f564a655782d27a7730c9c54ba138ba4e",
+   "duracion": 1.25,
+   "pasoPorCadera": 0
+  },
+  "jab": {
+   "sha256": "3c220bca33c5fd14a19739db03ffd256dd005d4459f7b4623ccdca5f8df45f16",
+   "duracion": 1.083,
+   "pasoPorCadera": 0
+  },
+  "empujar": {
+   "sha256": "71edcd72a5c9d385cd25288946bc12a51710fee0547609eb5416de296eb863be",
+   "duracion": 3.333,
+   "pasoPorCadera": 0.219
+  },
+  "rodar": {
+   "sha256": "5b151d80e46bc719b1750aad37653aa602ec36bc1f5b2181f3fada4060180cdd",
+   "duracion": 1.833,
+   "pasoPorCadera": 4.464
+  },
+  "sentarse": {
+   "sha256": "8071361ae633536d82ba51f3aa0f786f14132df5b66eb5bd1243651405e4fbc5",
+   "duracion": 1.625,
+   "pasoPorCadera": 0
+  },
+  "sentado": {
+   "sha256": "872af43ef51f019456ad04efb842f0698e69add1fccfd9e5cd34f19eacde325d",
+   "duracion": 2.083,
+   "pasoPorCadera": 0
+  },
+  "sentado-hablar": {
+   "sha256": "7a0448261c232236a6f993bf827b49af6763db40ae38b8a1b1687ef5894412eb",
+   "duracion": 3.667,
+   "pasoPorCadera": 0
+  },
+  "hechizo-preparar": {
+   "sha256": "e411ddc275f3a3b3bb99abd9ebbf3187a34e34ae9124af394e21e9c21b6821a1",
+   "duracion": 0.667,
+   "pasoPorCadera": 0
+  },
+  "hechizo-sostener": {
+   "sha256": "b0bda06ed834ae5c077a597efcfcbb28a7fdb9c88c10122719ef0d6b96b0e68c",
+   "duracion": 2.625,
+   "pasoPorCadera": 0
+  },
+  "hechizo-lanzar": {
+   "sha256": "edef3600e70b11458cfc18d14618932bed7a76b4e931bf7db5064157a18ca2b0",
+   "duracion": 0.625,
+   "pasoPorCadera": 0
+  },
+  "flotar": {
+   "sha256": "c70a811e6d891535ba50303ff4c0ae61d365a3919e6c54be6c5e5a30e4846f1a",
+   "duracion": 4.167,
+   "pasoPorCadera": 0.451
+  },
+  "espada-tajo": {
+   "sha256": "6ce4ae2216b3455e5ce7640bb9f0b80f021fa1a6775e9d9b2aad54c1bec13e17",
+   "duracion": 1.917,
+   "pasoPorCadera": 0.663
+  },
+  "espada-guardia": {
+   "sha256": "f29532cbb2619ab84003816f8b729bdc21abd77ada10d425939c74886891c76a",
+   "duracion": 2.083,
+   "pasoPorCadera": 0
+  },
+  "brioso": {
+   "sha256": "308cce9cb100678c3ea436a2c1e9c54b4890c1514d9adc87940bf1dc8834d4a5",
+   "duracion": 0.8,
+   "pasoPorCadera": 1.87
+  },
+  "trepar": {
+   "sha256": "90043d405213844e869150c44566504b5dfd21a1c85269504d29548cee9826e8",
+   "duracion": 0.667,
+   "pasoPorCadera": 3.18
+  },
+  "aplaudir": {
+   "sha256": "d6cecd311d873523ddcb6654c6035099f283683bc12db11c38380ad58f9236c5",
+   "duracion": 1.6,
+   "pasoPorCadera": 0
+  },
+  "sentarse-suelo": {
+   "sha256": "213770509f0703c5c5948b8bb2003dd72dd17bcb5ee9762ae1c588f64900c921",
+   "duracion": 1.5,
+   "pasoPorCadera": 0
+  },
+  "sentado-suelo": {
+   "sha256": "059530ed77a986f6782ae449235f285bf3adc8f1da07bb6912b5b26d969bf1ad",
+   "duracion": 3,
+   "pasoPorCadera": 0
+  },
+  "aterrizar": {
+   "sha256": "4e9896dfc1a9bcf4abce871602b2dc342db1b69d9eadb5876e5ebe9c413006a6",
+   "duracion": 1.267,
+   "pasoPorCadera": 0
+  },
+  "caer": {
+   "sha256": "75071de9abe77dc35f3a8e4882f9eae4a767e971b1e1e2a561746c7212b06eae",
+   "duracion": 2,
+   "pasoPorCadera": 0
+  },
+  "lanzar": {
+   "sha256": "228bb37eec530309c721d65c392c3fd15ae4ed3ac48fdbe2ec643fe641b881ff",
+   "duracion": 0.7333333333333333,
+   "pasoPorCadera": 0
+  },
+  "voltereta": {
+   "sha256": "52d10d64108d35f3a26d91b520234c731d473ff1d1925db24dffb6f46ec4fb87",
+   "duracion": 0.9,
+   "pasoPorCadera": 0
+  }
+ }
+}
