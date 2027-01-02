@@ -58,7 +58,7 @@ export async function compartirFichero(c: Compartir, file: File, a?: Destino): P
   const url = URL.createObjectURL(file);
   const soltar = () => { v.pause(); v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); };
   // muted: its own sound must not come out of this player (the capture still has it). The prefixed capture takes the sound away by itself.
-  v.playsInline = true; v.preload = "auto"; v.muted = !!v.captureStream; v.src = url;
+  v.playsInline = true; v.preload = "auto"; v.muted = !!v.captureStream; v.src = encodeURI(url); // a blob: address, unchanged by the encoding
   let stream: MediaStream;
   try {
     await v.play();
