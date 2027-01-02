@@ -17,7 +17,7 @@ Game features live in features/<id>/ and may import only core, schema and featur
 - `client` — Session on the player's side: prediction of the own avatar, interpolation of others, reconnection, the features' client runtime. Deps: core, schema, ecs, sim, net, feature. [packages/client/README.md]
 - `render` — The only package that talks to three.js: WebGPU/WebGL2 view, power policy, crowds, AR/VR sessions, hands in XR, avatars, names and bubbles. Deps: three.js (+ @pixiv/three-vrm, lazy). [packages/render/README.md]
 - `instance` — The authoritative loop: connects any `Transport`, applies one input per tick, sends snapshots; `Bot` speaks the protocol headless. Deps: core, schema, ecs, sim, net, feature. [packages/instance/README.md]
-- `agent` — AI inhabitants as players: `Cuerpo` enters by the same protocol with an agent ticket; `Guion` (no LLM) and `Mente` (asks Claude, checks in code). Deps: core, schema, ecs, sim, net, feature, client, instance. [packages/agent/README.md]
+- `agent` — AI inhabitants as players: `Cuerpo` enters by the same protocol with an agent ticket; `Guion` (no LLM) and `Mente` (asks the AI model, checks in code). Deps: core, schema, ecs, sim, net, feature, client, instance. [packages/agent/README.md]
 - `server` — `startServer()`: HTTP, WebSocket, files of the world, roles, quests, worlds on disk, metrics - the composition root that wires the features. Deps: core, schema, ecs, sim, net, instance, feature. [packages/server/README.md]
 - `cli` — Command line over a headless instance: `run` (fingerprint + timings) and `describe` (readable JSON of a world). Deps: core, schema, ecs, sim, net, instance, feature. [packages/cli/README.md]
 

@@ -31,9 +31,9 @@ test("the absolute address: what the visitor asked for; behind Caddy https; an o
   assert.equal(urlAbsoluta({ headers: { host: "plaza.numinia.com", "x-forwarded-proto": "https" } }, "/a/x.jpg"), "https://plaza.numinia.com/a/x.jpg");
   assert.equal(urlAbsoluta({ headers: { host: "127.0.0.1:8790" } }, "/a/x.jpg"), "http://127.0.0.1:8790/a/x.jpg");
   assert.equal(urlAbsoluta({ headers: { host: "interno:8790", "x-forwarded-host": "Plaza.Numinia.com, otro", "x-forwarded-proto": "https,http" } }, "/a/x.jpg"), "https://plaza.numinia.com/a/x.jpg");
-  assert.equal(urlAbsoluta({ headers: { host: "x.com", "x-forwarded-proto": "gopher" }, socket: { encrypted: true } }, "/a/x.jpg"), "https://x.com/a/x.jpg");
-  for (const malo of ["evil.com/\"><script>", "a b", "", "x.com:99999999"]) assert.equal(urlAbsoluta({ headers: { host: malo } }, "/a/x.jpg"), null, malo);
-  assert.equal(urlAbsoluta({ headers: { host: "x.com" } }, "https://otro/x.jpg"), null, "only a path of this server");
+  assert.equal(urlAbsoluta({ headers: { host: "example.com", "x-forwarded-proto": "gopher" }, socket: { encrypted: true } }, "/a/x.jpg"), "https://example.com/a/x.jpg");
+  for (const malo of ["evil.com/\"><script>", "a b", "", "example.com:99999999"]) assert.equal(urlAbsoluta({ headers: { host: malo } }, "/a/x.jpg"), null, malo);
+  assert.equal(urlAbsoluta({ headers: { host: "example.com" } }, "https://otro/x.jpg"), null, "only a path of this server");
 });
 
 test("the page's face: og:title, og:image and twitter:card once each, before </head>, escaped; a page without <head> as it is", () => {

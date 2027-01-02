@@ -11,7 +11,7 @@
 // What people write (names, chat, objects' names, the world's name) is UNTRUSTED (STD-050): it only ever goes inside one
 // fenced <material> block per answer, cleaned so nothing can close the fence.
 // NO `node:` HERE (M1, remote MCP): the a2 ticket is signed by whoever builds the bridge (`firmar`; tools/mcp-mundo.ts
-// passes llave.ts's `firmarBillete`), so the token way runs on any JS runtime with fetch + WebSocket (a Cloudflare
+// passes llave.ts's `firmarBillete`), so the token way runs on any JS runtime with fetch + WebSocket (a edge Worker
 // Worker too). `scripts/empaquetar-puente.mjs` bundles it with platform neutral; test/puente-sin-node.test.ts keeps it so.
 import { T, tr, ponerIdioma } from "./fuente.ts";
 import { catalogoLeido } from "./textos.ts";
@@ -413,7 +413,7 @@ export class PuenteMundo {
     if (!ok && intento < 5) setTimeout(() => this.declararModelo(c, intento + 1), 1000).unref?.();
   }
 
-  /** `/ursa hello` and every call with no brain listening: one line from the agent's card, said near (the caller reads it in the chat bubble).
+  /** `/<agente> hello` and every call with no brain listening: one line from the agent's card, said near (the caller reads it in the chat bubble).
    * Read-only by construction: it only reads the card text and uses `decir`. A brain that attends (its tools were used in the last 90 s) answers
    * itself, so the two never talk over each other. */
   contestarDeTarjeta(m: Record<string, unknown>, c: Cuerpo): void {

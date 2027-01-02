@@ -24,7 +24,7 @@ const nivel = (["A", "B", "C", "D"].includes(q.get("nivel") ?? "") ? q.get("nive
 const [W, H] = (q.get("tam") ?? "3360x1760").split("x").map((x) => Math.max(16, Number(x) || 0));
 const CUADROS = Math.max(10, Number(q.get("cuadros")) || 240);
 const CALENTAR = Math.max(5, Number(q.get("calentar")) || 40);
-// rt (default) = draw into an offscreen 4× MSAA target of the measured size: headless Chromium with
+// rt (default) = draw into an offscreen 4× MSAA target of the measured size: headless browser with
 // --disable-vulkan-surface cannot show a WebGPU canvas (measured: blank), and XR draws into its own framebuffer anyway.
 // canvas = draw to the page's canvas (WebGL2 shows it; for a headful check).
 const SALIDA = q.get("salida") === "canvas" ? "canvas" : "rt";
@@ -46,7 +46,7 @@ function resumen(xs: number[]): Resumen | null {
 }
 
 async function adaptador(): Promise<Record<string, unknown> | null> {
-  // Measured 2026-10-19 (headless Chromium 1248 on Linux/NVIDIA): the FIRST requestAdapter() of a page can answer null
+  // Measured 2026-10-19 (headless browser 1248 on Linux, GPU discreta): the FIRST requestAdapter() of a page can answer null
   // while Dawn starts; the second one gets the GPU. three asks only once and then silently falls back to WebGL2, so ask
   // here first until there is an adapter (the browser keeps it warm for three's own request).
   const gpu = (navigator as unknown as { gpu?: { requestAdapter(o?: object): Promise<{ info: Record<string, unknown>; features: Set<string> } | null> } }).gpu;

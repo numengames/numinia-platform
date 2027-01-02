@@ -3,7 +3,7 @@
 // puts the cards into its ONE near-tree template, so the crowns stay in the same instanced draw call.
 //
 // COPIED (with licence) → TRANSFORMED:
-//  - Bruno Simon, folio-2025 `sources/Game/World/Foliage.js` (MIT License, Copyright (c) 2025 Bruno Simon; licence verified 2026-10-19 at
+//  - folio-2025 `sources/Game/World/Foliage.js` (MIT License, Copyright (c) 2025 Bruno Simon; licence verified 2026-10-19 at
 //    github.com/brunosimon/folio-2025/blob/main/license.md). Copied: 80 planes 0.8 wide (on a unit crown) placed at THREE.Spherical(1 − rng³, π·rng, 2π·rng),
 //    a random in-plane turn per plane, and the per-vertex normal `position.lerp(normalize(planeCentre), 0.85)` (spherical normals: the whole crown
 //    shades as one soft volume). Copied: the two-tone colour `mix(colorA, colorB, smoothstep(0, 1, dot(normalWorld, lightDirection)))` and the leaf
@@ -16,7 +16,7 @@
 //    its top) mixed as `deep → bright`, and a per-instance regional colour drift baked from low-frequency noise (so the shader taps no noise).
 //    Transformed: our ao also darkens the inside of the crown (Crysis, GPU Gems 3 ch. 16: AO baked per vertex).
 //  - Ben Golus, «Anti-aliased Alpha Test: The Esoteric Alpha To Coverage» (technique): with MSAA, `alpha = (alpha − cutoff) / max(fwidth(alpha), 1e-4) + 0.5`
-//    and `alpha *= 1 + mip · 0.25` so mips do not eat the canopy; revoconner, «Stopping fence cages from dissolving at distance on Quest 3» (technique):
+//    and `alpha *= 1 + mip · 0.25` so mips do not eat the canopy; «Stopping fence cages from dissolving at distance on Quest 3» (technique):
 //    on tile GPUs `discard` breaks early hidden-surface removal, alpha-to-coverage does not. Transformed: our alpha is a distance field (no texture, no
 //    mip), so the sharpening is `0.5 − d / fwidth(d)` and the «mip» is the screen footprint of the card's UV, which dilates the leaves instead.
 //    three r186 wires `material.alphaToCoverage` itself (WebGPUPipelineUtils / WebGLState, only when the target has samples); where it has none (phones
@@ -32,14 +32,14 @@ type V3N = NodoV3;
 
 /** One lobe of a crown: an ellipsoid (centre and radii in metres, tree space) and its share of the cards. */
 export type Lobulo = { c: V3; r: V3; peso: number };
-/** One leaf card: centre (m, tree space), its four corners (offsets in the card's own plane, m, already turned in-plane), the four Bruno normals,
+/** One leaf card: centre (m, tree space), its four corners (offsets in the card's own plane, m, already turned in-plane), the four the normals,
  *  baked ambient occlusion per corner (0 dark inside/below … 1 lit outside/top) and its sway weight (0 still … 1 the crown's rim). */
 export type Carta = { c: V3; esquinas: [number, number][]; normales: V3[]; ao: number[]; mov: number };
 export type Copa = { cartas: Carta[]; centro: V3; radios: V3 };
 
-/** Card side as a fraction of the crown's mean radius (Bruno: 0.8 on a unit bush). */
+/** Card side as a fraction of the crown's mean radius (the reference: 0.8 on a unit bush). */
 export const TAM_CARTA = 0.8;
-/** Bruno's spherical-normal weight: 0 = the card's own vertex position, 1 = the normal of the card's centre on the crown. */
+/** the spherical-normal weight: 0 = the card's own vertex position, 1 = the normal of the card's centre on the crown. */
 export const PESO_ESFERA = 0.85;
 /** UV corners of a card (counter-clockwise seen from the camera: right = +x, up = +y). */
 export const UV_CARTA: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]];
@@ -49,10 +49,10 @@ export const INDICES_CARTA = [0, 1, 2, 0, 2, 3];
 const n3 = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
 /**
- * Bruno's crown, made of lobes: `n` cards split among the lobes by weight, each card at Spherical(1 − rng³, π·rng, 2π·rng) inside its lobe's
+ * the crown, made of lobes: `n` cards split among the lobes by weight, each card at Spherical(1 − rng³, π·rng, 2π·rng) inside its lobe's
  * ellipsoid (most cards near the surface, a few inside to fill it), a random in-plane turn, side `TAM_CARTA × mean radius`. `pieMin` (0…1 of a lobe's
  * radius y) flattens the underside: cards below `c.y − pieMin · r.y` are lifted to it (a holm oak's dome has a flat, shaded underside).
- * Normals are Bruno's lerp toward the normal from the WHOLE crown's centre (its bounding ellipsoid), so all lobes shade as one volume.
+ * Normals are the lerp toward the normal from the WHOLE crown's centre (its bounding ellipsoid), so all lobes shade as one volume.
  */
 export function copaDeCartas(lobulos: readonly Lobulo[], n: number, semilla: number, pieMin = 0.55, tam = TAM_CARTA): Copa {
   const rng = crearAzar(semilla);
@@ -79,7 +79,7 @@ export function copaDeCartas(lobulos: readonly Lobulo[], n: number, semilla: num
   const rel = (p: V3): V3 => [(p[0] - centro[0]) / radios[0], (p[1] - centro[1]) / radios[1], (p[2] - centro[2]) / radios[2]];
   const cartas = centros.map(({ c, giro, lado }) => {
     const rc = rel(c), nc = n3(rc), h = lado / 2, cg = Math.cos(giro), sg = Math.sin(giro);
-    // the card's own plane for the normals: perpendicular to its normal on the crown (where Bruno's plane would face out)
+    // the card's own plane for the normals: perpendicular to its normal on the crown (where the plane would face out)
     const t = n3(Math.abs(nc[1]) < 0.95 ? [nc[2], 0, -nc[0]] : [1, 0, 0]), b: V3 = [nc[1] * t[2] - nc[2] * t[1], nc[2] * t[0] - nc[0] * t[2], nc[0] * t[1] - nc[1] * t[0]];
     const esquinas: [number, number][] = [], normales: V3[] = [], ao: number[] = [];
     const radial = Math.min(1, Math.hypot(rc[0], rc[1], rc[2])), alto = Math.min(1, Math.max(0, (rc[1] + 1) / 2));
@@ -126,7 +126,7 @@ function anilloHojas(r: N, ang: N, n: number, R: number, a: number, b: number, f
 
 /**
  * Signed distance (card units −1…1, negative inside) to a procedural holm-oak leaf cluster — a heart, an inner ring of 7 small oval leaves and an outer
- * ring of 11 (a dense mass with a leafy, scalloped edge) — turned by `giro` (the flutter). Pure polar maths, no texture (Bruno's folio leaf texture is not reused). Dilated with the card's screen
+ * ring of 11 (a dense mass with a leafy, scalloped edge) — turned by `giro` (the flutter). Pure polar maths, no texture (the folio leaf texture is not reused). Dilated with the card's screen
  * footprint so a far crown stays full (Golus's mip compensation).
  */
 export function distanciaHojas(giro: N): N {

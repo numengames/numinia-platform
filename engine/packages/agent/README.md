@@ -184,7 +184,7 @@ AGENTE_CLAVE=$HOME/.numinia/agentes/<id>.clave MUNDO_URL=wss://its-domain node t
 **The bridge without Node** (M1 of the remote MCP, numinia.com's `mcp.numinia.com`): `mcp-mundo.ts` and `pase-org.ts` import
 nothing from `node:` — the a2 ticket and the key way's signature are injected (`firmar`; `tools/mcp-mundo.ts` passes
 `llave.ts`'s `firmarBillete`, `pase-org-clave.ts` signs with a KeyObject). So the token way runs on any runtime with `fetch`
-and `WebSocket` (a Cloudflare Worker / Durable Object, Deno, Bun). `npm run puente` bundles `puente-neutral.ts` with platform
+and `WebSocket` (a edge Worker / Durable Object, Deno, Bun). `npm run puente` bundles `puente-neutral.ts` with platform
 neutral (rolldown, already here through vite) into one module, `dist/puente-mundo.mjs` (~90 kB, ~30 kB gz), and fails if any
 import is left unresolved:
 
@@ -216,6 +216,6 @@ These clauses were in the one-line `llms.txt` bullet for this package and are ke
 ## Card answers: `/<agent> <text>` (read-only)
 
 Set `AGENTE_TARJETA` (or `--tarjeta`) to the agent's card (`agents/<id>/OPERATOR.md`) or to the numinia-archive folder. When someone calls the
-AI (`/ursa hello` in the world chat, the «Hablar con ella» button, its name) and its brain is not listening (no `llamadas` / `esperar_llamada`
+AI (`/<agente> hello` in the world chat, the «Hablar con ella» button, its name) and its brain is not listening (no `llamadas` / `esperar_llamada`
 in the last 90 s), the bridge says one short line taken from the card, near. No model, no writes, no new protocol frame: it is the same
 `llamar` call the bubble uses. The caller's words only choose which part of the card is read; they are never echoed. Any agent with a card works.

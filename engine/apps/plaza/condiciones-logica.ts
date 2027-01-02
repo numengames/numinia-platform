@@ -27,7 +27,7 @@ export const notaDatosVuelve = (): string => tx("What you already allowed and ha
 /** dardos enlazados (E2): what the bubble says when it is asked for another world's norms (the link); not accepting only means «no darts there». */
 export const subtituloEnlazada = (): string => tx("To play their darts from your wall you have to accept them. If you don't, nothing happens: you stay in this world.", "Para jugar a sus dardos desde tu pared tienes que aceptarlas. Si no las aceptas no pasa nada: sigues en este mundo.");
 export const flechaVersion = (desde: string, ahora: string): string => `v${desde} → v${ahora}`; // i18n-ok: a version arrow, no words
-/** The box of a returning layer: «Acepto la versión 1.1 de las normas de Numen Games». */
+/** The box of a returning layer: «Acepto la versión 1.1 de las normas de la casa». */
 export const rotuloAcepto = (p: Pick<PasoCapa, "capa" | "propio" | "version">): string =>
   tx(`I accept version ${p.version} of the rules of ${p.propio ?? (p.capa === "casa" ? "the house" : "the community")}`, `Acepto la versión ${p.version} de las normas de ${p.propio ?? (p.capa === "casa" ? "la casa" : "la comunidad")}`);
 /** The line of a removed point: its old title (when the server kept it) and «ya no está». */

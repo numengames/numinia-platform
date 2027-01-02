@@ -367,7 +367,7 @@ export function materialDeAgua(o: OpcionesAgua, olasDesde: number): LambertEmisi
   // ---- E03 · AG10 / E51 code: glyph strings drifting with the current, under the surface (parallax by depth), now and then
   // on a crest. a/b: binaries only (atlas 0–1), dark ink by day. «oceano»: 0/1 + letters + house symbols that mutate now and
   // then (Rezmason's cycling symbols), faint by day, plankton glow at night with a pulse front. Glyph bombing: one cell → one
-  // random glyph (Doss §10.6), one atlas read per pixel (Codrops' ASCII renderer keeps the same budget).
+  // random glyph (Doss §10.6), one atlas read per pixel (the ASCII-renderer write-up keeps the same budget).
   const vis = Math.min(1, Math.max(0, o.binarios ?? (oceano ? 1 : 0)));
   const noche = oneMinus(smoothstep(-0.1, 0.15, comoV3(luz.solDir).y)) as N; // twin: nocheDeSol
   let glifo: N = float(0) as N, pulso: N = float(0) as N, cresta: N = float(0) as N, halo: N = float(0) as N, motas: N = float(0) as N;

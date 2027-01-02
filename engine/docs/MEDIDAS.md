@@ -236,7 +236,7 @@ Lo que cuestan los cronómetros: un `performance.now()` antes y después de cada
 ## Tamaño de la página: lo que baja antes de dibujar (D2)
 
 **Una sola cifra: 451,5 kB gz (451.457 bytes) en 11 ficheros, medida el 18-10-2026 a las 15:06 UTC en `30da0fd` (v0.10.0)
-con `npm run gates` y `npm run tamano`** (PC de desarrollo: Ryzen 9 7950X, Node 24.21). Meta D2: 300 kB. Tope de la puerta: 1 MB
+con `npm run gates` y `npm run tamano`** (PC de desarrollo: Ryzen 9 7950X, Node 24.21). Objetivo D2: 300 kB. Tope de la puerta: 1 MB
 (`TOPE_GZ` en `tools/tamano.mjs`; decidido el 19-10, antes 480 kB = la medida + 10 %). La puerta corre también en `npm run gates`.
 La rama `naturaleza/low-poly` llevaba la medida anterior (434,9 kB gz, 18-10, `5362797`) y el mismo tope de 1 MB (18-10).
 
@@ -487,7 +487,7 @@ punto más caro: de pie en el porche de la Torre mirando al este, con todo el mu
 | llegada, Quest | 40 | 20 |
 | junto al Ayuntamiento, Quest | 65 | 49 |
 
-Con casco emulado (IWER Meta Quest 3 sobre la misma página, `?medidor`): los 12 rumbos del porche dan como peor caso
+Con casco emulado (IWER Quest 3 sobre la misma página, `?medidor`): los 12 rumbos del porche dan como peor caso
 125 llamadas en total = 62 por ojo (`ojos: 2` en el censo); tope de la plantilla B: 150 por ojo (`limits.json`), objetivo de la
 tarjeta: 80. Los guiones que lo repiten no están en este repositorio.
 

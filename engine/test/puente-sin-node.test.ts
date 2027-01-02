@@ -1,4 +1,4 @@
-// M1 (remote MCP): the world bridge runs where there is no Node — a Cloudflare Worker /
+// M1 (remote MCP): the world bridge runs where there is no Node — a serverless worker /
 // Durable Object keeps an organization's AI inside a world with it. So: it bundles with platform «neutral» into ONE module
 // without a single `node:` import (tools/empaquetar-puente.mjs), a Node-only file does NOT bundle (the check is not empty),
 // and the BUNDLE itself (not the sources) enters a world the token way — a fake PedirPase, an in-memory transport to a real

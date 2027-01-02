@@ -17,7 +17,7 @@
 //
 // COPIED (ideas and technique only, no code or assets):
 //  - Instanced tufts with a vertex-colour gradient and a travelling-wave sway: three.js `webgpu_*` instanced-grass
-//    examples (MIT) and the Codrops «Rendering grass with three.js / TSL» write-up; Ghost of Tsushima (GDC 2021) for the
+//    examples (MIT) and the «Rendering grass with three.js / TSL» write-up; Ghost of Tsushima (GDC 2021) for the
 //    idea of a gust wave that rolls over the field and of fading grass by scaling it to zero.
 //  - The R2 low-discrepancy sequence (Martin Roberts, «The Unreasonable Effectiveness of Quasirandom Sequences», 2018)
 //    to spread the candidates of a cell evenly (no clumps, no gaps) from one hash.

@@ -15,7 +15,7 @@ export type EstadoConsolaVR = {
   nombre: string;
   /** The light as words («Atenta», «Pensando…»): what its brain does now. */
   luz: string;
-  /** «claude-sonnet-5» or the size class; "" = the AI declared nothing. */
+  /** «sonnet-5» or the size class; "" = the AI declared nothing. */
   modelo: string;
   /** An answer said out loud is kept (there is something to repeat). */
   hayRespuesta: boolean;
@@ -53,7 +53,7 @@ export type VistaConsolaVR =
   | { tipo: "filas"; filas: FilaConsolaVR[]; nota: string }
   | { tipo: "aviso"; titulo: string; texto: string; no: BotonConsolaVR; si: BotonConsolaVR };
 
-/** The state in ONE line a person (or a screen reader) reads whole: «Ada · Atenta · Modelo: claude-sonnet-5». */
+/** The state in ONE line a person (or a screen reader) reads whole: «Ada · Atenta · Modelo: sonnet-5». */
 export function lineaEstadoVR(e: Pick<EstadoConsolaVR, "nombre" | "luz" | "modelo">, t: Pick<TextosConsola, "modelo">): string {
   return [e.nombre, e.luz, e.modelo ? `${t.modelo}: ${e.modelo}` : ""].filter(Boolean).join(" · ");
 }

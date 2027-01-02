@@ -87,7 +87,7 @@ export function crearRutasPublicas(ctx: ContextoRutasPublicas) {
         ...(espacioBaseActivo() ? { espacioBase: true } : {}),
         // t_06071dee: this world has a LEEME-IA.md for AIs (GET /leeme-ia); absent = it has none
         ...(leerLeemeIA(o.aventura ?? null).texto !== null ? { leemeIA: true } : {}),
-        // dardos enlazados (E1): where a page of this world sends its AR darts (the Alchemist Tower's board unless dardos.json says otherwise); null = nowhere
+        // dardos enlazados (E1): where a page of this world sends its AR darts (another world's board unless dardos.json says otherwise); null = nowhere
         ...(o.espejo?.() ? { espejo: o.espejo() } : {}), ...(o.temaHud ? { temaHud: o.temaHud } : {}),
         ...(o.enlaceDardos !== undefined ? { dardosEnlace: o.enlaceDardos } : {}), ...(visitas ? { visitas } : {}),
         // E3: the world's own avatars (name, licence, credit): the picker of THIS world offers them; absent when it has none

@@ -23,7 +23,7 @@ const fallo = (t: string): never => { console.error(t); process.exit(1); };
 const uso = `Uso: ${ORDEN_CLAVE} nuevo <id> [--carpeta <dir>] [--nombre <nombre>]\n     ${ORDEN_CLAVE} billete <id> --url <ws(s)://mundo> [--carpeta <dir>]`;
 
 if (!orden || !id || !["nuevo", "billete"].includes(orden)) fallo(uso);
-if (!AGENTE_ID.test(id)) fallo(`El id «${id}» no vale: 2–24 caracteres, a-z, 0-9 y guion, empieza por letra (p. ej. hermes-pablo).`);
+if (!AGENTE_ID.test(id)) fallo(`El id «${id}» no vale: 2–24 caracteres, a-z, 0-9 y guion, empieza por letra (p. ej. mi-agente).`);
 const fichero = join(carpeta, `${id}.clave`);
 
 if (orden === "nuevo") {

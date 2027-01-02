@@ -57,7 +57,7 @@ obra derivada de modelos CC0, que no pide atribución ni impide derivar. Se publ
 modelos sigue siendo Polygonal Mind (100Avatars) y se apunta aquí por cortesía, no por obligación.
 
 ## Nomad for The Oracles (avatar por defecto de la casa, responsable 2026-11-11)
-`Nomad_for_The_Oracles.vrm` es la **copia para el motor** de `nomad_for_the_oracles.vrm`, que Pablo Fernández entregó a
+`Nomad_for_The_Oracles.vrm` es la **copia para el motor** de `nomad_for_the_oracles.vrm`, que una persona del equipo entregó a
 Galatea el 2026-11-11 como avatar por defecto. Obra propia de la casa.
 - **Dentro del fichero** (VRM 0.x, `extensions.VRM.meta`): `title: "Nomad for The Oracles"`, `author: "PabloFM /
   0x42e62e421bedf2469826879ec1a0574d7d3cca26"`, `licenseName: "CC0"`, `commercialUssageName: "Allow"`,

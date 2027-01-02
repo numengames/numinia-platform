@@ -14,7 +14,7 @@
 //               (public; a private world is a 404 here, so with a key it needs AGENTE_MUNDO).
 // The fetcher is injected (`PedirPase`) so the bridge is tested without a network; `pedirPaseHttp` is the real one.
 // NO `node:` HERE (M1): the key way's signature is injected (`pedirPaseFirmado({ firmar })`); its Node form with a KeyObject,
-// `pedirPaseHttp`, lives in pase-org-clave.ts. So the token way bundles for a Cloudflare Worker (scripts/empaquetar-puente.mjs).
+// `pedirPaseHttp`, lives in pase-org-clave.ts. So the token way bundles for an edge Worker (scripts/empaquetar-puente.mjs).
 
 import { mundoDeUrl } from "../../instance/src/identidad.ts";
 import { textoHasta } from "./leer-mundo.ts";

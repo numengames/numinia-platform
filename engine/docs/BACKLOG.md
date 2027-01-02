@@ -39,7 +39,7 @@ reordena. Estados: `pendiente` · `en curso` · `hecho` · `bloqueada` (con moti
 | J8 | AR de verdad: entrar en AR en Android, Quest 3 y Pico 4, suelo, anclar un objeto; iPhone en plano | hecho (emulado; falta probar en aparato real) | sí |
 | J6 | VR de verdad: entrar en VR, moverse, mandos, giro a saltos, viñeta, panel 3D (emulador IWER) | hecho (emulado) | sí |
 | R1 | Realidad cruzada 1 «Despertar»: un QR real hace que la plaza reaccione para todos (trozos 1 y 2 hechos; falta lo que queda de «Falta de R1» en su detalle) | pendiente | sí |
-| J2 | Salto, doble salto y correr en la simulación (cambia la huella fijada; permiso del responsable, 14-10; delante de R2–R4 y V3–V7 por la paridad con Hyperfy2, responsable 15-10) | hecho | sí |
+| J2 | Salto, doble salto y correr en la simulación (cambia la huella fijada; permiso del responsable, 14-10; delante de R2–R4 y V3–V7 por la paridad con la referencia v2, responsable 15-10) | hecho | sí |
 | J2b | Aviso en pantalla cuando el servidor habla otro formato («recarga la página») | pendiente | sí |
 | J1 | Avatares VRM de verdad (CC0) con animaciones CC0 en la plaza | hecho (trozo 1: avatares de la casa; elegir el tuyo → H10) | sí |
 | J1b | Nombres, bocadillos y etiquetas a la altura de la cabeza de cada avatar VRM | pendiente | sí |
@@ -103,7 +103,7 @@ reordena. Estados: `pendiente` · `en curso` · `hecho` · `bloqueada` (con moti
 | U14 | Pedido del responsable (16-10, plantillas: el salón de eventos, la primera vez con la TRG26 «El vuelo del Maestro»): el aire de cada mundo en su página (`tema` en ficha@1), pasos en cualquier orden, libro con estados, marcas sobre las personas, una secuencia que solo ve quien la provoca, un cofre de dos aspectos y un premio que se da una sola vez | en curso (trozos 1, el tema; 2, pasos en cualquier orden; el mapa cortado; 3, el libro con estados; 4, las marcas sobre las personas, 5, la secuencia que solo ve quien la provoca y la espera antes de un paso, y 6, el cofre de dos aspectos y el premio apuntado una vez, hechos; falta la plantilla) | no |
 | N6 | Pedido del responsable (17-10): el Director de juego (DJ) — quien dirige una aventura o un evento en un mundo. No es un rol nuevo: la acción `dirigir` = STD-052 `manage-rituals` (Moderación la tiene). Corte 1: escenas de la aventura (`escena@1`, `aventura/escenas/<id>.json`: preset y/o entorno parcial sobre el del mundo, más una línea), narrar a todos y convocar (una invitación «Ir / Ahora no»; nadie se mueve sin su sí), panel «Dirigir» (K) en escritorio y móvil y órdenes `/escenas`, `/escena`, `/narrar`, `/convocar` (sirven en VR con teclado); escenas en galería, eventos y auditorio. Siguen: dar cosas, mostrar/ocultar y diario (corte 2), agarre por objeto y Semillas (3, tras decidirlo con el responsable), menú de muñeca del DJ en VR (4), IA ayudante y DJ IA (5), asiento del DJ en la mesa de rol (6) | corte 1 hecho | no |
 | N16 | Pedido del responsable (17-10, camino A: «ir con quien está conectado ahora», sin cuenta; la lista de amigos guardada espera a la decisión de identidad): teletransporte — panel «Gente» (L, botón de personas) y `/ir <nombre>` te llevan junto a alguien conectado en este mundo; el servidor decide (mismo mundo, sitio libre a 1,2–3 m sin sólidos y en su suelo — `sitioLibre` de la sim —, un viaje cada 10 s), cada cual puede no dejarse encontrar (`/encontrable no`) y lo apagan dueños, administración y quien dirige (`/teletransporte no`, se guarda). `entorno.json` `aparicionFoto: true` (apagado por defecto) deja aparecer en el sitio del enlace de una foto (N13), una vez, al entrar. Efecto «rayo»: 3 variantes al azar elegidas por el servidor (colapsa al centro, haz hacia arriba, bloques digitales), 2–3 draw calls 1,4 s, como mucho 3 a la vez en Quest (nivel B), ninguno en el nivel D; el cuerpo se esconde mientras la luz lo sostiene | hecho (18-10, rama `noche/teletransporte`; `test/teletransporte.test.ts`, `tools/e2e-piernas/teletransporte.mjs`) | no |
-| N17 | Pedido del responsable (17-10, «una página web dentro del mundo, como Hyperfy»; motor-vr t_e089ae2b): pantallas web (`features/web`). En ordenador y móvil, la página de verdad en un `iframe` colocado sobre un panel del mundo con transformaciones CSS 3D (CSS3DRenderer de three.js, cargado con la primera pantalla); se lee, se desplaza y se pulsa; solo cerca (16 m), de frente y sin una pared sólida (U10) en medio; un clic en el mundo devuelve el teclado a andar. En VR el DOM no entra en la imagen del visor: el panel es la vista previa y su botón «Abrir fuera de VR» (rayo + gatillo) sale de VR y ofrece el enlace. Un sitio que no se deja enmarcar (X-Frame-Options / CSP `frame-ancestors`, lo pregunta el servidor una vez) es una tarjeta con «Abrir» en todos los dispositivos: hoy numinia.org y /missions/ (DENY + `frame-ancestors 'none'`); para verlas dentro, numinia.org tendría que añadir `frame-ancestors` con los dominios del motor. Seguridad: lista blanca por mundo (`entorno/web.json`, viaja en el zip), solo https (http solo 127.0.0.1/localhost, pruebas), nunca el origen del motor, `sandbox` sin navegación de la página de arriba, Permissions Policy sin cámara/micrófono/geolocalización, sin referrer; poner y quitar: dueños y DJ (`dirigir`). Chat: /web, /web <url> [título], /web quitar <id>. Límite conocido: el DOM se pinta encima del lienzo, así que un avatar entre la cámara y la pantalla queda detrás de la página (siguiente corte: «agujero» en el lienzo con alfa, la técnica de Hyperfy, que pide lienzo transparente) | corte 1 hecho | no |
+| N17 | Pedido del responsable (17-10, «una página web dentro del mundo, como la referencia»; motor-vr t_e089ae2b): pantallas web (`features/web`). En ordenador y móvil, la página de verdad en un `iframe` colocado sobre un panel del mundo con transformaciones CSS 3D (CSS3DRenderer de three.js, cargado con la primera pantalla); se lee, se desplaza y se pulsa; solo cerca (16 m), de frente y sin una pared sólida (U10) en medio; un clic en el mundo devuelve el teclado a andar. En VR el DOM no entra en la imagen del visor: el panel es la vista previa y su botón «Abrir fuera de VR» (rayo + gatillo) sale de VR y ofrece el enlace. Un sitio que no se deja enmarcar (X-Frame-Options / CSP `frame-ancestors`, lo pregunta el servidor una vez) es una tarjeta con «Abrir» en todos los dispositivos: hoy numinia.org y /missions/ (DENY + `frame-ancestors 'none'`); para verlas dentro, numinia.org tendría que añadir `frame-ancestors` con los dominios del motor. Seguridad: lista blanca por mundo (`entorno/web.json`, viaja en el zip), solo https (http solo 127.0.0.1/localhost, pruebas), nunca el origen del motor, `sandbox` sin navegación de la página de arriba, Permissions Policy sin cámara/micrófono/geolocalización, sin referrer; poner y quitar: dueños y DJ (`dirigir`). Chat: /web, /web <url> [título], /web quitar <id>. Límite conocido: el DOM se pinta encima del lienzo, así que un avatar entre la cámara y la pantalla queda detrás de la página (siguiente corte: «agujero» en el lienzo con alfa, la técnica de la referencia, que pide lienzo transparente) | corte 1 hecho | no |
 | U14 | Pedido del responsable (17-10, en directo): mandos del vídeo — pausar, parar y mi propio volumen; panel al E/clic (igual en VR con el mando, J4/xr.ts). DOS preguntas de fondo escritas, no decididas: (a) ¿el mando es MÍO o del MUNDO? (b) si es del mundo, qué permiso de la organización (STD-052) lo exige. Lo mío (pausa/parar/volumen, nunca al servidor) es lo que hay; lo del mundo (cine compartido) no se construye hasta decidir (a) y (b) | hecho (escritorio; mando de VR sin probar en visor real, panel visual solo en pantalla plana — ver J13/panel de muñeca) | sí |
 | U15 | Después de U14, en tarjetas aparte (pedido del responsable 17-10): vídeo 360/180 (esfera en vez de plano) y pantalla curva, y el resto de «chuladas» de reproductor | pendiente | no |
 | U4 | Zona de usuario: quién eres, avatar, misiones e insignias, lo que he construido (lista, cuota, borrar, descargar), privacidad y datos, seguridad; el informe de sesión (T1) pasa a pedir consentimiento | espera a U2 | sí |
@@ -123,27 +123,27 @@ reordena. Estados: `pendiente` · `en curso` · `hecho` · `bloqueada` (con moti
 | V5 | «¿Dónde estoy / qué hay cerca / dónde está X / quién hay?» contestado desde los datos, sin modelo | espera a V3 | sí |
 | V6 | Audio espacial que sigue a la cabeza + volumen aparte para avisos + modo mono + baliza simple (un sonido fijo en el destino) | pendiente | sí |
 | V7 | Comodidad y seguridad: limitador de destellos (≤ 3/s), modo sentado, «menos movimiento» del sistema; giro a saltos y viñeta ya en J6 | pendiente | sí |
-| H1 | Paridad Hyperfy2: objetos del mundo — colocar un GLB, moverlo, borrarlo, deshacer, en vivo, guardado como texto (sus `blueprints` + `entities`) | hecho | no |
-| H3 | Roles del mundo = los de numinia.com (STD-051/052; responsable 15-10: «cada organización tiene sus roles; de momento los de Numinia»), no los de Hyperfy. Primer corte (H3a): plantilla «Comunidad» (Administración, Moderación, @todos), dueños con `/dueño <código>`, órdenes `/roles` `/dar` `/quitar` `/silenciar` `/echar` `/vetar` `/perdonar` `/solo-miembros` con la regla de altura; diseño `../mmo-browser-study/ROLES-MOTOR-Y-NUMINIA.md` | hecho (H3a) | sí |
+| H1 | Paridad la referencia v2: objetos del mundo — colocar un GLB, moverlo, borrarlo, deshacer, en vivo, guardado como texto (sus `blueprints` + `entities`) | hecho | no |
+| H3 | Roles del mundo = los de numinia.com (STD-051/052; responsable 15-10: «cada organización tiene sus roles; de momento los de Numinia»), no los de la referencia. Primer corte (H3a): plantilla «Comunidad» (Administración, Moderación, @todos), dueños con `/dueño <código>`, órdenes `/roles` `/dar` `/quitar` `/silenciar` `/echar` `/vetar` `/perdonar` `/solo-miembros` con la regla de altura; diseño `../mmo-browser-study/ROLES-MOTOR-Y-NUMINIA.md` | hecho (H3a) | sí |
 | H3b | El pase de numinia.com: el motor acepta un pase Ed25519 firmado por numinia.com (persona, organización, mundo, permisos, altura, 10 min, en `#`), clave pública en el instalador; sin pase = visitante. Hecho de punta a punta (verificador, `MOTOR_PASE_*`, roles por pase, mensaje PASE, página) | hecho | sí |
-| H3c | Órdenes de Hyperfy que faltan: `/nombre` (nunca acabado en « · IA»), `/aparecer`, `/chat borrar` (con `manage-organization`) | hecho (ordenes/h3c-nombre-aparecer-chat) | sí |
-| H2 | Paridad Hyperfy2: lo que el servidor le hace a un jugador (teletransportar, congelar, frenar, empujar, sentarse, volar, salud) como entradas grabadas de la simulación | hecho salvo salud (poner/quieto/empujar/sentar/volar en la simulación y `api.ordenar`; asiento y teletransporte como piezas; volar con permiso: `features/vuelo`, `/volar` `/aterrizar`, `entorno.json` `vuelo` nadie·constructores·todos, Ctrl baja; lote 6, 25-10) | no |
-| H4 | Paridad Hyperfy2: entorno — cielo, sol, niebla, mapa HDR y viento desde un JSON con esquema (su nodo `Sky`) | hecho | sí |
+| H3c | Órdenes de la referencia que faltan: `/nombre` (nunca acabado en « · IA»), `/aparecer`, `/chat borrar` (con `manage-organization`) | hecho (ordenes/h3c-nombre-aparecer-chat) | sí |
+| H2 | Paridad la referencia v2: lo que el servidor le hace a un jugador (teletransportar, congelar, frenar, empujar, sentarse, volar, salud) como entradas grabadas de la simulación | hecho salvo salud (poner/quieto/empujar/sentar/volar en la simulación y `api.ordenar`; asiento y teletransporte como piezas; volar con permiso: `features/vuelo`, `/volar` `/aterrizar`, `entorno.json` `vuelo` nadie·constructores·todos, Ctrl baja; lote 6, 25-10) | no |
+| H4 | Paridad la referencia v2: entorno — cielo, sol, niebla, mapa HDR y viento desde un JSON con esquema (su nodo `Sky`) | hecho | sí |
 | H4b | Entorno fino en el panel: colores de cielo, niebla y sol; fondo y HDR de la biblioteca o subidos (H9) | pendiente | sí |
 | H4c | Agua mejor: espuma de orilla, refracción en A, ríos; olas que mueven cosas (con M6) | pendiente | sí |
-| H6 | Paridad Hyperfy2: imagen y paneles de interfaz en el mundo (sus nodos `Image` y `UI`), cada panel con gemelo HTML | primer corte hecho: las imágenes con nombre puestas en el mundo tienen gemelo HTML («Imágenes del mundo», `apps/plaza/gemelos.ts`; lector de pantalla y `__numinia.gemelos.lista()` para agentes; botón si llevan enlace); faltan los paneles `UI` con texto y botones, diseño flex y panel pegado a pantalla | sí |
-| H12 | Paridad Hyperfy2: sombras y posprocesado por nivel de aparato, elegibles en ajustes | en curso (sombras por nivel hechas; posprocesado → H12b) | sí |
+| H6 | Paridad la referencia v2: imagen y paneles de interfaz en el mundo (sus nodos `Image` y `UI`), cada panel con gemelo HTML | primer corte hecho: las imágenes con nombre puestas en el mundo tienen gemelo HTML («Imágenes del mundo», `apps/plaza/gemelos.ts`; lector de pantalla y `__numinia.gemelos.lista()` para agentes; botón si llevan enlace); faltan los paneles `UI` con texto y botones, diseño flex y panel pegado a pantalla | sí |
+| H12 | Paridad la referencia v2: sombras y posprocesado por nivel de aparato, elegibles en ajustes | en curso (sombras por nivel hechas; posprocesado → H12b) | sí |
 | H12b | Sombras en cascada o suaves y posprocesado (bloom, AO), solo en A | pendiente | sí |
 | H12c | Compilar el entorno antes de dibujarlo (`compileAsync`): sin tirón al cambiarlo | pendiente | sí |
-| H8 | Paridad Hyperfy2: partículas en GPU (su nodo `Particles`) con tope por aparato y limitador de destellos | hecho (primera parte; emisores como fichero → H8b) | sí |
+| H8 | Paridad la referencia v2: partículas en GPU (su nodo `Particles`) con tope por aparato y limitador de destellos | hecho (primera parte; emisores como fichero → H8b) | sí |
 | H8b | Emisores de partículas como fichero (`particulas@1`) para que una aventura traiga los suyos | pendiente | sí |
-| H5 | Paridad Hyperfy2: sonido del mundo — fuentes en objetos y puntos, grupos música/efectos (su nodo `Audio`) | espera a V6 | sí |
-| H9 | Paridad Hyperfy2: subir ficheros arrastrando — por hash, con tope, solo quien construye | hecho | sí |
+| H5 | Paridad la referencia v2: sonido del mundo — fuentes en objetos y puntos, grupos música/efectos (su nodo `Audio`) | espera a V6 | sí |
+| H9 | Paridad la referencia v2: subir ficheros arrastrando — por hash, con tope, solo quien construye | hecho | sí |
 | H9b | Subidas: borrar lo que nadie usa y cupo por identidad | espera a H3 | sí |
-| H7 | Paridad Hyperfy2: ajustes del mundo — título, descripción, imagen, escenario, avatar por defecto, abierto a construir, límite de personas | hecho (fichero `ficha.json` con avatar y aforo, aviso al lleno; panel «Ajustes del mundo» en el cajón Entorno, solo quien manda: título, imagen, avatar, límite; el servidor escribe el fichero y la puerta sigue el límite al momento; faltan descripción, escenario y «abierto a construir» en el panel) | sí |
-| H10 | Paridad Hyperfy2: tu avatar — elegir uno de la casa o soltar tu VRM, guardado con tu identidad | hecho | sí |
-| H13 | Paridad Hyperfy2: nivel de detalle (LOD) de los modelos, generado en la ingesta | hecho en `lote7/activos` (dos niveles `.lod1/.lod2.glb` por modelo quieto y pesado, `packages/server/src/lod.ts`; la página elige por distancia, `lod-modelo.ts`) | sí |
-| H11 | Paridad Hyperfy2: importar de Hyperfy — `.hyp` → carpeta de app; un mundo entero → carpeta del mundo | hecho en rama `lote11/apps` (las dos mitades: `db.sqlite`+`assets/` y `.hyp` → carpeta de app con el script «por portar»; sin PR aún) | sí |
+| H7 | Paridad la referencia v2: ajustes del mundo — título, descripción, imagen, escenario, avatar por defecto, abierto a construir, límite de personas | hecho (fichero `ficha.json` con avatar y aforo, aviso al lleno; panel «Ajustes del mundo» en el cajón Entorno, solo quien manda: título, imagen, avatar, límite; el servidor escribe el fichero y la puerta sigue el límite al momento; faltan descripción, escenario y «abierto a construir» en el panel) | sí |
+| H10 | Paridad la referencia v2: tu avatar — elegir uno de la casa o soltar tu VRM, guardado con tu identidad | hecho | sí |
+| H13 | Paridad la referencia v2: nivel de detalle (LOD) de los modelos, generado en la ingesta | hecho en `lote7/activos` (dos niveles `.lod1/.lod2.glb` por modelo quieto y pesado, `packages/server/src/lod.ts`; la página elige por distancia, `lod-modelo.ts`) | sí |
+| H11 | Paridad la referencia v2: importar de la referencia — `.hyp` → carpeta de app; un mundo entero → carpeta del mundo | hecho en rama `lote11/apps` (las dos mitades: `db.sqlite`+`assets/` y `.hyp` → carpeta de app con el script «por portar»; sin PR aún) | sí |
 | H14 | El mundo en un zip: bajarlo y subirlo en `/mundo` con el código de administración (`mundo-zip.ts`, `zip.ts`); falta: la aventura dentro del zip, la sala de numinia.com | hecho (primer corte) | sí |
 | H15 | Dónde aparece la gente: `aparicion { x, z, radio }` opcional en `entorno.json` (radio 1–40 m, x y z ±460; viaja en la carpeta y el zip del mundo, nunca por el cable) → `InstanceOptions.aparicion` → `spawnAvatar`; sin él, el cuadrado de 40 m de siempre con las mismas tiradas (huella de referencia `93b192c8` intacta) | hecho (16-10, rama `torre/aparicion-y-altura`) | sí |
 | F1 | Amigos, bloqueo y moderación (los roles son H3; toca red y guardado; de `docs/JUGADOR.md`). Primer corte (F1a, 18-10): `/silenciar` calla chat Y voz, se guarda con el mundo y sobrevive reinicios; `/hablar <persona>` lo levanta; bloqueo personal `/bloquear` `/desbloquear <persona>` (solo para quien bloquea: ni chat ni voz; guardado por identidad) y botón «Silenciar/Oír» en Gente; aviso accesible al silenciado. Sin tocar el tope de voces (D-024). Queda: amigos, denunciar | hecho (F1a) | sí |
@@ -182,7 +182,7 @@ reordena. Estados: `pendiente` · `en curso` · `hecho` · `bloqueada` (con moti
 | M19 | Formato de app: carpeta de texto (`app.json` + `main.ts` + activos por hash) → paquete glTF con `NUM_app` | primer trozo hecho en rama `lote11/apps` (la carpeta, leída y validada, sin ejecutar; falta el paquete glTF `NUM_app` y la caja M20) | no |
 | M20 | Scripts de mundo en el servidor, en sandbox (SES) y con límite de CPU | caja SES con tope de CPU/memoria, `main.ts` de cada app corriendo en ella y recarga en caliente solo para administración (resto/motor-a); falta la API de mundo del script | no |
 | M9 | WebTransport como escalón de arriba detrás de la misma interfaz que WebSocket | para Opus | no |
-| M22 | Constructor en el mundo, en vivo (paridad Hyperfy2): gizmos, duplicar, borrar, deshacer, soltar ficheros, inspector, biblioteca; para personas y agentes de IA, según su rol (el panel mínimo ya existe: H1) | hecho (escritorio; VR y móvil → M22b) | sí |
+| M22 | Constructor en el mundo, en vivo (paridad la referencia v2): gizmos, duplicar, borrar, deshacer, soltar ficheros, inspector, biblioteca; para personas y agentes de IA, según su rol (el panel mínimo ya existe: H1) | hecho (escritorio; VR y móvil → M22b) | sí |
 | M22b | Constructor en el móvil y en VR — se parte: M22b-1 táctil mínimo (toque selecciona, arrastrar mueve) · M22b-2 gestos de dos dedos, retícula de colocar y hoja inferior · M22b-3 VR con mando · M22b-4 VR con manos y cara «Construir» del reloj · M22b-5 prueba real. Diseño: `work/mmo-browser-study/MODO-CONSTRUCTOR-MOVIL-VR.md` | en curso (M22b-1 hecha 18-10, rama `constructor/tactil-minimo`) | sí |
 | M22b-2 | Móvil: dos dedos giran (Y) / pellizcan (escala) / suben (Y) sobre la cosa tocada y el modo desambigua; colocar de la biblioteca con retícula central + «Colocar aquí» (cluster World Craft); pulsación larga = inspector; radio de gracia 12 px; TransformControls apagado del todo en táctil; hoja inferior oculto·barra·completo y `#barra-objeto` que quepa en 360 px; la barra flotante solo se recoloca con el constructor abierto | espera a M22b-1 | sí |
 | M22b-3 | VR con mando: `pickRayo`/`puntoBajoRayo` en gizmo.ts; `soltar`/`palanca`/fin de agarre en manos.ts; `apps/plaza/constructor-xr.ts`: gatillo corto selecciona, mantenido coge al final del rayo, palanca acerca/aleja y gira, agarre+palanca escala, A duplica, B devuelve; barra flotante 3D a 1,1 m (Panel); fila «Construir» en el menú de muñeca (J18) | en curso (primer corte 18-10: `pickRayo`/`puntoBajoRayo`, seleccionar+coger+mover+soltar con el gatillo, duplicar con el agarre; e2e IWER `tools/e2e-piernas/constructor-vr.mjs`; falta girar/escalar con la palanca, borrar, la barra 3D y la fila del reloj — esa espera a J18) | sí |
@@ -206,10 +206,10 @@ reordena. Estados: `pendiente` · `en curso` · `hecho` · `bloqueada` (con moti
 | X4 | Nombre del motor (los responsables, 15-10) | pendiente | no |
 | X5 | Medir temperatura y batería en un Android real (`adb`) | pendiente | no |
 | X6 | GitHub publica el instalador (`motor-<build>` + SHA256SUMS, `tools/publicar-version.sh`) y el servidor se actualiza solo (`--auto-actualizar`) | hecho (falta: el workflow que lo corre en cada fusión; lo sube el responsable: la App no puede escribir `.github/workflows/`) | sí |
-| X7 | Motor en la flota (P1 de `../motor-flota/SPEC.md`; responsable 16-10: «que el mundo lo lleve todo, bajarlo y arrancarlo en local como con Hyperfy»): carpeta de mundo con su aventura, la página la sirve el motor, `/status`, claves de la flota, dueños atados al código, zip `mundo@2` con `compose.yml` + `arrancar.sh`, imagen (`Dockerfile` desde el instalador) con `copia`/`comprobar`/`importar`, `--desinstalar` | hecho (rama `flota/motor-en-la-flota`, sin subir; falta: el workflow que publica imagen y versión, lo pega el responsable; la flota, P2, en numinia-assets) | no |
+| X7 | Motor en la flota (P1 de `../motor-flota/SPEC.md`; responsable 16-10: «que el mundo lo lleve todo, bajarlo y arrancarlo en local como con la referencia»): carpeta de mundo con su aventura, la página la sirve el motor, `/status`, claves de la flota, dueños atados al código, zip `mundo@2` con `compose.yml` + `arrancar.sh`, imagen (`Dockerfile` desde el instalador) con `copia`/`comprobar`/`importar`, `--desinstalar` | hecho (rama `flota/motor-en-la-flota`, sin subir; falta: el workflow que publica imagen y versión, lo pega el responsable; la flota, P2, en numinia-assets) | no |
 | I2 | Vincular el móvil con el ordenador o el visor (el ordenador enseña un QR, el móvil lo escanea) | necesita aprobación (responsable, 15-10: de momento no) | no |
 | V2 | Con el responsable, 15 min con las gafas: ¿funcionan `speechSynthesis`, el reconocimiento de voz, «menos movimiento» y la vibración dentro de una sesión inmersiva (Quest 3, Pico 4) y en iPhone? | pendiente | no |
-| W1 | La plaza de entrada: primer mundo, al presupuesto de la Quest, con un portal a un mundo Hyperfy | necesita aprobación (el responsable: qué mundo lo estrena) | no |
+| W1 | La plaza de entrada: primer mundo, al presupuesto de la Quest, con un portal a un mundo mundo de la referencia | necesita aprobación (el responsable: qué mundo lo estrena) | no |
 | AR-D1 | Duelo de dardos, servidor: dos jugadores (uno en el mundo, otro en su pared por AR) juegan la misma partida; `duelo`/`remoto`/`rondas` en `dardos.json`, eventos `duelo` y `finduelo` (dardos v2) | hecho (rama `ar/duelo-servidor`, sin PR) | no |
 | AR-D2 | Duelo de dardos, controlador: `dardos.duelo()` (turno, `miTurno`, rival, puntos, `fin` con `gane`/`empate`/`abandono`), dardos del rival en `clavados()`, `alCambiar("duelo")` | hecho (rama `ar/duelo-servidor`, sin PR) | no |
 | AR-D3 | Duelo de dardos, vista: marcador 3D, dardos del rival en vuelo, turnos y salida limpia en la diana de pared (AR) y una línea en el HUD de la página | hecho (rama `ar/duelo-servidor`, sin PR) | no |
@@ -252,8 +252,8 @@ persona ciega entra en la plaza desde el ordenador con su lector de pantalla, pr
 una baliza hasta otra persona y la saluda; con baja visión, lo mismo en las gafas. Ahí se invita a las dos
 ponentes de la Commit Conf a probarlo (`../mmo-browser-study/ACCESIBILIDAD-3D.md` §6).
 
-**Puntos de parada «Hyperfy2» (PH1 se visita, PH2 se construye, PH3 se programa):** qué falta para llegar como
-mínimo al nivel de Hyperfy2, fila por fila, en `docs/HYPERFY2-PARIDAD.md` (§5 las paradas, §6 el orden). Filas
+**Puntos de parada «la referencia v2» (PH1 se visita, PH2 se construye, PH3 se programa):** qué falta para llegar como
+mínimo al nivel de la referencia v2, fila por fila, en `docs/HYPERFY2-PARIDAD.md` (§5 las paradas, §6 el orden). Filas
 para Opus, en este orden: H1 → M6 → H3 → H2 → M19 → M20.
 
 **Lo que sabemos y por qué:** `docs/SABER.md` (decisiones, medidas, reglas, preguntas abiertas). Léelo antes
@@ -282,7 +282,7 @@ pasada con Node 24.22.0 y con 26.7.0. **Sin probar:** apt, systemd, Caddy y ufw 
 
 ### X7 — Motor en la flota (P1 de `../motor-flota/SPEC.md`)
 **Por qué:** el responsable (16-10): el motor tiene que ser el mismo y funcionar bien en todas partes (la flota de
-numinia.com, un servidor, en local); un mundo lo lleva todo, se baja y se arranca en local como con Hyperfy.
+numinia.com, un servidor, en local); un mundo lo lleva todo, se baja y se arranca en local como con la referencia.
 **Hecho cuando (C1–C7):** una carpeta es el mundo entero (`MOTOR_MUNDO`: `datos/`, `aventura/` sembrada una vez,
 `entorno/`, `sesiones/`, `mundo.json`); el motor sirve su página en su único puerto (`WWW_DIR`); `/status`; claves de
 la flota (`JWT_SECRET`, `ADMIN_CODE`) o propias, o hechas una vez en `claves.env`; un dueño lo es con el código de
@@ -401,7 +401,7 @@ social —amigos, grupo—, eventos). Para cada cosa: qué es en una línea, cap
 (componente con esquema, mensaje, sistema del servidor, panel), coste para el móvil, y qué fila de
 esta cola lo construye (o una fila nueva). `docs/EXTENDER.md` (la receta para añadir una función) ya
 no es de J0: la escribe J7 junto con el código. Fuentes:
-`../mmo-browser-study/FUNCIONALIDADES.md` y lo que hacen VRChat, Roblox, WoW/FFXIV, Hyperfy (citar
+`../mmo-browser-study/FUNCIONALIDADES.md` y lo que hacen otros juegos, la referencia (citar
 la URL si se consulta). **Hecho cuando:** existe el catálogo y la cola tiene una fila por cada
 pieza de nivel Base que falte; las filas nuevas que cambien el núcleo (red, simulación, formato) entran
 como `para Opus`, y las que sean una función de juego, como `espera a J7`.
@@ -466,8 +466,8 @@ cercanos en VRM (como mucho 12 en móvil, 25 en visor, 60 en escritorio, `LIMITE
 como hoy; rechazar avatares de más de 10.000 triángulos. **Hecho cuando:** e2e chromium + firefox
 cuenta avatares VRM cargados sin errores; peso de descarga por avatar medido y apuntado.
 **Lo que ya sabemos (15-10, `docs/SABER.md` §3.4):** las animaciones salen de la colección «Movimientos»
-(`../movimientos/`: todo CC0; un original → `.vrma` para este motor y `.glb` para Hyperfy; Mixamo y bases de
-VRoid prohibidos). UAL1 de Quaternius (CC0, 45 clips, nombres de huesos estilo Unreal) ya se convirtió y
+(`../movimientos/`: todo CC0; un original → `.vrma` para este motor y `.glb` para para la referencia; Mixamo y bases de
+VRoid prohibidos). UAL1 de Quaternius (CC0, 45 clips, nombres de huesos estilo otros motores) ya se convirtió y
 funciona (`../movimientos/conversion/`): rotación de mundo respecto a su propia pose T, caderas normalizadas.
 Al cambiar de animación, **mantener la vieja hasta que cargue la nueva y entonces fundir** (si no, salta la
 pose de reposo un cuadro). Cargar `.vrma` con `VRMAnimationLoaderPlugin` de three-vrm. Los cinco gestos que
@@ -483,7 +483,7 @@ La simulación gana altura, velocidad vertical, gravedad y suelo, y la entrada u
 predicción sigue exacta (0 correcciones). Cambia la huella fijada y el formato de entrada y de
 snapshot. **Permiso del responsable (14-10, "que no pare el desarrollo"): se hace en `auto`**, con versión de
 formato nueva, la huella nueva fijada en el test y el cambio explicado en el diario.
-**Paridad Hyperfy2 (15-10):** también correr (Mayús: 8 m/s frente a 4 andando, como Hyperfy) y un salto en el
+**Paridad la referencia v2 (15-10):** también correr (Mayús: 8 m/s frente a 4 andando, como la referencia) y un salto en el
 aire (doble salto). Volar es de H2 (necesita permiso).
 
 **Hecho (15-10, rama `wt/salto`; formato 2).** Simulación: altura, velocidad vertical, gravedad 20 m/s², salto de 1,5 m (v = √(2gh) con `fxSqrt`), uno más en el aire, búfer de 150 ms, caída máxima 50 m/s; correr 8 m/s (Mayús), andar 4; `groundHeight(x, z)` = 0 es el punto de enganche de M6. Entrada con un sexto byte de botones (aditivo: la de 5 bytes vale sin botones); el snapshot lleva tu estado vertical exacto y la altura de los demás solo cuando están en el aire (de pie cuestan lo de antes); `WIRE_FORMAT = 2` al final de la bienvenida. Un avatar solo avanza con sus propias entradas (como los «usercmd» de Quake): la predicción sigue exacta con entradas tardías o agrupadas. Página: Espacio salta (fuera de los campos de texto), Mayús corre; en el móvil, botón «Saltar» y correr con el joystick al borde; en VR, A o X saltan y el borde de la palanca corre. Bots que corren y saltan de vez en cuando. **Medido:** 10 pruebas (`test/salto.test.ts`); huella de referencia `fa94375e` → `93b192c8` (fijada en `test/engine.test.ts` y `test/server.test.ts`); enjambre de 1.000 por WebSocket: tick p99 19,3 ms (antes 19,95 el mismo día), 27,2 kbit/s por persona (antes 25,6); pierna `tools/e2e-piernas/salto.mjs`: cima 1,48 m, doble 2,79 m, Mayús+W 11,6 m frente a 6,0 m. **Falta:** aviso de formato distinto (J2b), mantener Espacio para encadenar saltos, volar (H2), pendientes y tiempo de coyote (M6).
@@ -493,7 +493,7 @@ Mensaje nuevo CHAT (aditivo: tipo nuevo, texto UTF-8 ≤ 200 bytes, límite de r
 alcance por cercanía de 20 m); bocadillo sobre quien habla durante ~6 s, legible en VR; nombre sobre
 la cabeza; caja de chat en la página (Enter para escribir; en móvil, un botón). **Hecho cuando:** e2e:
 la pestaña A escribe "hola" y la B ve el bocadillo; el servidor descarta textos largos o seguidos.
-**Paridad Hyperfy2 (15-10):** además del cercano, un canal de la zona con su propio límite de ritmo (Hyperfy
+**Paridad la referencia v2 (15-10):** además del cercano, un canal de la zona con su propio límite de ritmo (la referencia
 solo tiene uno para todo el mundo) y los 50 últimos mensajes de la zona al entrar. Lo que empieza por `/` no se
 publica: llega a las funciones como evento `orden` (las órdenes son H3). Las funciones reciben el chat cercano
 como evento (lo usará el habitante IA, P5). El nombre de la cabeza es el de la identidad (I1) hasta que H3 deje
@@ -505,7 +505,7 @@ cambiarlo con `/nombre`.
 Botón "Entrar en VR" solo si `navigator.xr.isSessionSupported('immersive-vr')` (la AR es J8);
 `renderer.xr` (WebGL2 en Quest); moverse con el stick (intenciones), teletransporte con arco, giro a
 saltos de 30°, viñeta de confort ajustable, mandos y manos, un panel 3D legible. Probado con el
-emulador IWER (Meta, MIT, versión exacta) inyectado en Playwright: entra en sesión, dibuja cuadros,
+emulador IWER (MIT, versión exacta) inyectado en Playwright: entra en sesión, dibuja cuadros,
 el stick mueve el avatar. Después X1 con el responsable (necesita B1).
 
 ### J4 — Interacciones ("cómo interactúan unas cosas con otras")
@@ -513,14 +513,14 @@ Componente Interactuable (usar / agarrar, texto del aviso, radio) y un sistema d
 aviso "E: abrir" en escritorio, botón en móvil, rayo y gatillo en VR. Tres ejemplos: puerta que se
 abre, botón que enciende una luz, objeto que se coge y se suelta; todo se ve igual en la otra
 pestaña. **Hecho cuando:** e2e de los tres.
-**Paridad Hyperfy2 (15-10):** aviso con «mantener pulsado» y anillo de progreso (su nodo `Action`: texto,
+**Paridad la referencia v2 (15-10):** aviso con «mantener pulsado» y anillo de progreso (su nodo `Action`: texto,
 distancia, duración; empezar, disparar, cancelar); clic sobre cosas del mundo (sus eventos de puntero: entrar,
 salir, pulsar, soltar); abrir un enlace avisando antes (`world.open`).
 
 **En curso (15-10, núcleo en `wt/misiones`).** La ficha de una cosa declara cómo se usa (`interact`: verbo, aviso, radio); el servidor decide (`api.within`, radio + 1,5 m); la página y los agentes usan `reachable`/`use`; aviso con E, un clic sin arrastrar o el botón (el que se toca en el móvil). **Falta:** los tres ejemplos (puerta, botón con luz, coger y soltar), mantener pulsado y el rayo de VR.
 
 ### N1 — Entrada táctil, gamepad, cámara y pantalla completa
-De `docs/JUGADOR.md`. **Paridad Hyperfy2 (15-10):** cámara en primera y tercera persona, con zoom de la rueda
+De `docs/JUGADOR.md`. **Paridad la referencia v2 (15-10):** cámara en primera y tercera persona, con zoom de la rueda
 (y de pellizco en móvil).
 
 **Hecho (15-10, sesión Opus en paralelo, rama `wt/camara`).** `packages/render/src/camara.ts` (entrada) + `camara-orbita.ts` (cuentas puras) → `view.cam`. Jugar: arrastre derecho (o izquierdo sobre el mundo; un clic sin mover sigue siendo clic) gira alrededor de los ojos (1,6 m), cabeceo ±80°; rueda 1,5–20 m y un paso más = 1.ª persona (tu cuerpo se oculta); `,` `.` giran, RePág/AvPág inclinan, `+`/`−` acercan, V 1.ª/3.ª persona, Inicio detrás de ti. Andar va hacia donde mira la cámara (`haciaMundo`, sin tocar la simulación). Construir: cámara libre (arrastre derecho gira, central o Mayús+derecho desplaza, Alt+izquierdo gira en touchpads, rueda hacia el punto bajo el cursor, hasta 80 m; `frame()` con F). Táctil: mitad izquierda anda, mitad derecha mira, pellizco acerca. Mando: palanca izquierda anda, derecha mira, RB/LB zoom. Botón de pantalla completa. La cámara nunca para un evento. **Medido:** 11 pruebas (`test/camara.test.ts`), pierna `tools/e2e-piernas/camara.mjs` (11 comprobaciones: rueda, 1.ª persona, giro 90° y W anda por donde mira con 0,1° de error y 0 correcciones, construir, mando falso, pantalla completa, táctil por CDP); arranque +3,8 kB gz. **Falta:** chocar con el escenario (N1b, espera a M6), orientación de pantalla, sensibilidad e invertir eje en ajustes (N2), probar en aparato real.
@@ -541,7 +541,7 @@ batería, `docs/MOVIL-FRIO.md`) y la depuración remota de Chrome (`adb forward`
 Hasta entonces se aprende de las sesiones reales (T1).
 
 ### A2, A3, A4, B3, D2, D3, D4
-Ver su línea en la cola. B2: el emulador IWER (Meta, MIT) se inyecta en Playwright para simular una
+Ver su línea en la cola. B2: el emulador IWER (MIT) se inyecta en Playwright para simular una
 Quest 3; comprobar licencia y versión antes de instalar.
 
 **P1 hecho (15-10):** `limits.json` (`numinia-engine/limits@1`; lista plana de `limits` con eje/ámbito/clave/valor/unidad/estado + `features`), `docs/FICHA-TECNICA.md` y `test/limits.test.ts` (esquema, sin duplicados, mismas claves en A–D, cada `measured` apunta a un archivo que existe, cada `estimated` lleva fuente). Medido: tick, kbit/s, memoria, conexión, e2e Chromium/Firefox; estimado: tabla A–D, VPS-1/2, voz. WebKit sin probar.
@@ -811,7 +811,7 @@ iPhone: Safari no vibra desde la web. El resultado va a `docs/SABER.md` §2 y de
 Los menús, la tienda, la cuenta y el chat son **HTML de verdad**, no dibujos en el lienzo (los lee el lector
 y lo exige la ley para servicios al público: RD 193/2023). Lee las preferencias del sistema antes del primer
 cuadro (V7). Guarda en local hasta que exista I1 (V8).
-**Paridad Hyperfy2 (15-10):** lo que tienen sus ajustes: resolución, sombras y posprocesado (H12), volumen de
+**Paridad la referencia v2 (15-10):** lo que tienen sus ajustes: resolución, sombras y posprocesado (H12), volumen de
 música, efectos y voz, tamaño de la interfaz, mostrar los avisos de acciones, estadísticas en pantalla.
 
 **Hecho (15-10, rama `wt/ajustes`).** Un ajuste es un dato: el motor (`packages/client/src/ajustes-motor.ts`), cada función (`ajustes: [...]` en `defineFeature`) y cada mundo (`mundo.ajustes.json`, `ajustes-mundo@1`) declaran los suyos y el menú los pinta solo (tecla O o el engranaje; diálogo modal con el foco dentro; cada control con etiqueta y descripción). Registro en `packages/client/src/ajustes.ts`; capacidades del aparato en `capacidades.ts` (se decide por capacidad, nunca por el nombre del navegador). Los del motor: calidad (preajuste), resolución, cuadros por segundo, modo batería, estadísticas, sombras, agua, partículas, HDR, sensibilidad e invertir eje de la cámara, menos movimiento, texto grande, alto contraste, anunciar, tamaño de la interfaz, ayuda, volúmenes (suenan con H5) y el informe T1. Se guarda solo lo elegido (con versión y migraciones); lo demás sigue al aparato y se aplica antes del primer cuadro; los agentes usan lo mismo (`window.__numinia.ajustes`). Al juntar: la cámara ganó `view.cam.ajustar` (sensibilidad 25–300 %, invertir eje) y al entorno solo se le pide lo elegido (el resto sigue el nivel que ve el entorno, que pasa a B al entrar en VR). **Medido:** 15 pruebas (`test/ajustes.test.ts`); pierna `tools/e2e-piernas/ajustes.mjs` en chromium y firefox (23 controles con etiqueta; O abre; ← deja la resolución en 95 % y se aplica; recargar la conserva; un agente que pide 3 % recibe el error con el rango; quien pide menos movimiento arranca con él); arranque +12 kB gz. **Falta:** ajustes en VR (N3), cambiar teclas (N4), posprocesado y antialias (H12b), daltonismo y modo sentado (V7), lupa (V11), mezclador (H5, V6), ajustes con la persona (V8), indicador «personalizada».
@@ -832,7 +832,7 @@ Manifiesto JSON con esquema por zona: cada fichero con su sha256, tamaño, clase
 hash, guarda en la caché del navegador (Cache API u OPFS) por hash y no vuelve a bajar lo que ya tiene.
 Trozos con Brotli desde una CDN, nunca desde el VPS del juego. **Hecho cuando:** e2e: segunda carga de la
 zona sin descargas (todo de caché); un fichero con hash falso se rechaza; tiempo hasta jugar medido.
-**Paridad Hyperfy2 (15-10):** pantalla de carga con progreso (su `ClientLoader` precarga y lo enseña).
+**Paridad la referencia v2 (15-10):** pantalla de carga con progreso (su `ClientLoader` precarga y lo enseña).
 
 ### O2 — Origen de reserva (espera a M16)
 El manifiesto lista varios orígenes; si el primero no contesta en ~3 s (o da error), el cliente usa el
@@ -842,7 +842,7 @@ cuando:** e2e con el primer origen caído carga la zona desde el segundo.
 ### M21 — Ingesta de contenido (espera a M16)
 Herramienta de línea de órdenes: glTF/GLB → validar (triángulos, draw calls, texturas, tamaño por zona del
 nivel B: `limits.json`), exigir licencia por fichero (CC0/CC-BY/propia) y por VRM (sus campos de licencia),
-aceptar los sufijos de colisión de Hyperfy y convertirlos en datos de física, **colisionadores sin
+aceptar los sufijos de colisión de la referencia y convertirlos en datos de física, **colisionadores sin
 cuantizar**, comprimir (gltfpack/meshopt, KTX2), escribir el manifiesto de M16. Rechaza lo que se pasa, con
 un error que dice cuánto sobra. **Hecho cuando:** tests con tres ficheros de prueba (uno bueno, uno que se
 pasa, uno sin licencia).
@@ -861,7 +861,7 @@ contra las guardadas con un umbral. Fuera de las puertas por defecto (cuesta seg
 ### M18 — Medios (función J7)
 Pantalla de vídeo en el mundo; la reproducción sigue el reloj del servidor (todos ven el mismo segundo);
 solo se reproduce si está cerca y a la vista (móvil frío).
-**Paridad Hyperfy2 (15-10):** como su nodo `Video`: fichero o URL, bucle, ajuste a la pantalla, con o sin luz,
+**Paridad la referencia v2 (15-10):** como su nodo `Video`: fichero o URL, bucle, ajuste a la pantalla, con o sin luz,
 audio espacial por el mezclador de V6; y la pantalla compartida de alguien (con M17).
 
 ### M18b — El Graboso (misión y objeto, pedido del responsable 18-10)
@@ -897,7 +897,7 @@ cabeza (GLB CC0 en `activos/`); sacarlo en VR (N3); compartir/subir (M18c); cons
 sale (decisión del responsable, diseño §6).
 
 ### P5 — El cerebro (diseño: `../mmo-browser-study/DISENO-IAS-MOTOR.md` §4–§5)
-**P5a (para Opus).** Lo que enseñó el agente de Hyperfy (`docs/SABER.md` §3.5) llevado al servicio de habitantes: un
+**P5a (para Opus).** Lo que enseñó el agente de la referencia (`docs/SABER.md` §3.5) llevado al servicio de habitantes: un
 módulo «puente» dentro de `numinia-habitantes` que guarda la clave (pedida sin eco por `instalar-motor.sh`, fichero 640,
 nunca en git ni en el mundo), aplica topes de gasto por habitante y por mundo, elige cerebro (Claude primero; Hermes como
 opción) y registra el consumo. E1 (redacta la frase escrita) y E2 (contesta libre cuando le llaman), con `sentidos()`
@@ -917,7 +917,7 @@ versión exacta) en el
 servidor y en el cliente dentro de la simulación compartida; controlador de personaje (suelo, pendientes,
 escalones); colisionadores desde M21. Cambia la huella: versión de formato nueva. Medir el coste por tick con
 1.000 personas antes de decidir (¿física para todos o solo cápsulas?).
-**Paridad Hyperfy2 (15-10):** lo que tiene su PhysX: colisionadores caja, esfera, malla y convexa, también como
+**Paridad la referencia v2 (15-10):** lo que tiene su PhysX: colisionadores caja, esfera, malla y convexa, también como
 disparador (entrar y salir de una zona); cuerpos estáticos, cinemáticos y dinámicos con contactos (decidir si los
 dinámicos viven solo en el servidor y llegan como estado, o en la simulación); rayo y solape de esfera con capas
 (los usarán los scripts, M20); controlador cinemático para personajes no jugadores; articulaciones al final. Lo
@@ -926,7 +926,7 @@ primero: pisar el escenario base, un objeto de H1.
 **Decidido (18-10, diseño medido, opción A):** nada de Rapier por ahora: +1,2 MB gz en cada teléfono y 41 ms p50 por tick con 1.000 personas (el tope es 25) frente a ~3-8 ms de un trimesh + BVH propio en enteros que no toca la huella `93b192c8` (la malla, como las cajas, es geometría del mundo que ambos lados construyen del mismo estado). Quince historias de ≤ 30 min; Rapier solo en el servidor el día que hagan falta cuerpos dinámicos (H4c), con ficha propia.
 **Hecho (18-10, h1-h2, rama `feat/m6-collision-schema-glb`).** (h1) `objetos` versión 6, aditiva: campo `colision: ninguna | caja | malla` en el estado y en `ajustar`; `solido` se queda como la bandera de caja que leen la simulación y las páginas de antes (`solido: true` sin `colision` = `caja`; `colisionDe()` en `feature.ts`), el servidor escribe `colision: caja` al arrancar en lo guardado como v5; `malla` solo para un modelo (una imagen o un vídeo pueden ser caja), y hasta h5 un `malla` conserva su caja (nunca choca peor que `caja`). (h2) `packages/server/src/colision-glb.ts`: `triangulosDeGlb(bytes, { max })` lee un .glb sin three: nodos de la escena con sus transformaciones (matriz o TRS, padres primero), POSITION en todos los tipos de `KHR_mesh_quantization` (byte, short, normalizados o no, con `byteStride`), con índices u8/u16/u32 o sin ellos, listas, tiras y abanicos de triángulos; `EXT_meshopt_compression` descodificado con meshoptimizer (el mismo del optimizador); rechaza con motivo Draco, accessors dispersos, buffers fuera del fichero, más de `max` triángulos (`TRIANGULOS_MAX_MALLA` 50.000, propuesto; lo publica h15). Salida: vértices en el espacio del modelo, tres índices por triángulo, cuenta, nodos con malla, primitivas saltadas (puntos, líneas). **Medido:** `test/colision-glb.test.ts` (9): bloque 12, farolillo 220, RobotExpressive 3.237 triángulos; la copia meshopt del farolillo da los mismos 220 y la misma caja a < 1 cm; un .glb v5 guardado vuelve con `colision: caja`.
 **Hecho (18-10, h3-h4, `packages/sim/src/bvh.ts`).** Árbol BVH entero sobre triángulos cuantizados a 1/64 m (`buildBvh`, hojas ≤ 8, FNV-1a de huella) y `rayBvh` (Möller–Trumbore en enteros); `groundHeight` usa un rayo hacia abajo desde `STEP_UP` sobre los pies cuando el estado trae una malla (`setMesh`). **Medido:** `test/bvh.test.ts` (50k triángulos construidos en < 100 ms; el navegador da la misma huella y el mismo rayo que Node).
-**Hecho (18-10, h5-h7, rama `m6h57/ola3`).** (h5) `boxBvh` (consulta caja-triángulo exacta sobre el árbol) + `blockedMesh`: un cuerpo que solapa un triángulo demasiado empinado para pisarlo (pared o techo) queda bloqueado igual que una caja sólida (`blocked` combina cajas y malla); una pared o un techo de la malla detienen a quien camina, igual que las cajas de U10. (h6) `triNormal` da la normal unitaria de un triángulo (siempre hacia arriba); `MAX_SLOPE_COS` (cos 50°, como el límite por defecto de Rapier) decide pared vs. rampa: una rampa de 20° se sube andando y su altura la da `groundHeight`, pero un lado a 60° no se puede subir y empuja como una pared; al tocar una pared o una rampa demasiado empinada en diagonal, solo avanza el componente tangente (igual que U10 con cajas). (h7) los pasos y el pegado al suelo de h3-h4 (`STEP_UP`/`SNAP_DOWN` sobre el rayo) siguen valiendo con paredes en el mismo mundo. **Falta:** tiempo de coyote (salto al borde) con malla — no tocado hoy, ver `PREGUNTAS-m6h5-7.md`. **Medido:** `test/fisica-malla.test.ts` (7 pruebas): pared de malla detiene, rampa de 20° se sube, rampa de 60° no, deslizar en diagonal, techo bajo bloquea el salto, escalón de 25 cm con pared lejana sigue funcionando, huella de referencia intacta. **Falta (otras):** h8-h15 (`DISENO-M6-fisica.md` §4): presupuesto por tick, la página, cámara N1b, zonas, `api.rayo`, inspector, sufijos de Hyperfy, límites publicados.
+**Hecho (18-10, h5-h7, rama `m6h57/ola3`).** (h5) `boxBvh` (consulta caja-triángulo exacta sobre el árbol) + `blockedMesh`: un cuerpo que solapa un triángulo demasiado empinado para pisarlo (pared o techo) queda bloqueado igual que una caja sólida (`blocked` combina cajas y malla); una pared o un techo de la malla detienen a quien camina, igual que las cajas de U10. (h6) `triNormal` da la normal unitaria de un triángulo (siempre hacia arriba); `MAX_SLOPE_COS` (cos 50°, como el límite por defecto de Rapier) decide pared vs. rampa: una rampa de 20° se sube andando y su altura la da `groundHeight`, pero un lado a 60° no se puede subir y empuja como una pared; al tocar una pared o una rampa demasiado empinada en diagonal, solo avanza el componente tangente (igual que U10 con cajas). (h7) los pasos y el pegado al suelo de h3-h4 (`STEP_UP`/`SNAP_DOWN` sobre el rayo) siguen valiendo con paredes en el mismo mundo. **Falta:** tiempo de coyote (salto al borde) con malla — no tocado hoy, ver `PREGUNTAS-m6h5-7.md`. **Medido:** `test/fisica-malla.test.ts` (7 pruebas): pared de malla detiene, rampa de 20° se sube, rampa de 60° no, deslizar en diagonal, techo bajo bloquea el salto, escalón de 25 cm con pared lejana sigue funcionando, huella de referencia intacta. **Falta (otras):** h8-h15 (`DISENO-M6-fisica.md` §4): presupuesto por tick, la página, cámara N1b, zonas, `api.rayo`, inspector, sufijos de la referencia, límites publicados.
 
 ### M10 — Servidor de instancia completo (para Opus)
 Regiones en `worker_threads` (una sola hebra se rompe entre 3.000 y 4.000), traspaso entre regiones sin
@@ -939,7 +939,7 @@ versión, nombre, licencia, modelo por hash, propiedades y eventos con esquema, 
 `accesible`) + `main.ts` tipado contra la API pública + `assets/<sha256>` + `README.md`; `build` produce el
 paquete de entrega (glTF con la extensión `NUM_app`, o zip firmado) que nunca se edita. Migraciones
 automáticas entre versiones. Leer antes `notes/16-content-unit-hyp-vs-alternatives.md` y `16a`.
-**Paridad Hyperfy2 (15-10, `docs/HYPERFY2-PARIDAD.md` §2):** una app es una función J7 que se carga en marcha
+**Paridad la referencia v2 (15-10, `docs/HYPERFY2-PARIDAD.md` §2):** una app es una función J7 que se carga en marcha
 desde la carpeta del mundo (misma declaración: verbos con nombre hablado, eventos con anuncio, estado con ficha).
 Sus nodos (Mesh, Collider, RigidBody, Audio, Video, Image, UI, Particles, LOD, Anchor, Action, Snap, Group) son
 componentes con esquema en `app.json`; los campos de propiedades (texto, número, rango, interruptor, lista,
@@ -949,7 +949,7 @@ fichero, color, curva, como `app.configure`) salen del esquema y los pinta el in
 `main.ts` de cada app corre en el servidor, en un compartimento SES (clases congeladas) con tope de CPU por
 tick y de memoria; solo ve la API pública (la de J7 ampliada). `KHR_interactivity` como escalón sin código
 cuando three o nosotros lo lean.
-**Paridad Hyperfy2 (15-10):** la API equivalente a la suya (`src/core/systems/Apps.js` del fork): mundo (`add`,
+**Paridad la referencia v2 (15-10):** la API equivalente a la suya (`src/core/systems/Apps.js` del fork): mundo (`add`,
 `remove`, `attach`, `on`/`off`/`emit`, la hora, `chat`, los jugadores, `raycast` y `overlapSphere` de M6,
 `get`/`set` = `api.store`, `open`, `load`), app (`on`/`off`/`send`/`sendTo`/`emit`, `create`, `control`,
 `configure`, `state`, `props`) y jugador (los efectos de H2, `getBoneTransform`, avatar de la sesión). La mitad
@@ -962,7 +962,7 @@ producción en JavaScript: decidir entre un proxy (Caddy/quic-go) o un servicio 
 Hytopia (MIT) es lo más aprovechable. UDP 443 abierto en el servidor.
 
 ### M22 — Constructor en el mundo
-**Cambio (15-10, paridad Hyperfy2, `docs/HYPERFY2-PARIDAD.md` §2):** se construye **en vivo**, como en Hyperfy2,
+**Cambio (15-10, paridad la referencia v2, `docs/HYPERFY2-PARIDAD.md` §2):** se construye **en vivo**, como en la referencia v2,
 no por PR. Modo construir (tecla o botón; en VR, con el mando) para quien tenga permiso (H1; roles con H3):
 coger y llevar, gizmos de mover, girar y escalar con pasos (grados), duplicar, borrar, fijar, deshacer; soltar
 ficheros (H9) para crear objetos; puntos de encaje (su nodo `Snap`); inspector de propiedades por esquema (M19);
@@ -1041,25 +1041,25 @@ Sin probar: navegador real con micrófono (no hay e2e de audio).
 servidor del mundo, `autoSubscribe` apagado + suscripción a las N más cercanas calculada con `elegirVoces`, DTX y RED
 activados por defecto del SDK, escenario = pista sin paneo; cliente `livekit-client` cargado perezosamente (solo al
 encender el micrófono o al oír a alguien). Diseño: `../mmo-browser-study/VOZ-Y-PANTALLA-COMPARTIDA.md`.
-**Paridad Hyperfy2 (15-10):** Hyperfy tiene voz espacial con LiveKit y deja compartir la pantalla en una
+**Paridad la referencia v2 (15-10):** la referencia tiene voz espacial con LiveKit y deja compartir la pantalla en una
 pantalla del mundo; lo segundo va con M18.
 
 ### W1 — La plaza de entrada (necesita aprobación)
-El primer mundo, al presupuesto de la Quest (`limits.json`, nivel B), con un portal a un mundo Hyperfy de
+El primer mundo, al presupuesto de la Quest (`limits.json`, nivel B), con un portal a un mundo mundo de la referencia de
 hoy. Qué mundo lo estrena es pregunta abierta del responsable.
 
 ### O5 — El motor en la Summa (necesita aprobación)
 Un ADR y un SYS del motor en numinia.org, cuando el responsable lo diga (rama, PR y revisores según sus reglas).
 
-## Paridad con Hyperfy2 (H) — de `docs/HYPERFY2-PARIDAD.md` (15-10)
+## Paridad con la referencia v2 (H) — de `docs/HYPERFY2-PARIDAD.md` (15-10)
 
-El responsable (15-10): «¿qué falta para llegar como mínimo al nivel de Hyperfy2?». La tabla capacidad por capacidad, las
-decisiones (§2) y las tres paradas (§5) están en `docs/HYPERFY2-PARIDAD.md`. Lo que Hyperfy hace mal no se copia
-(`docs/SABER.md` §4). Cada fila dice qué nodo o sistema de Hyperfy cubre, para comprobarlo en el fork
+El responsable (15-10): «¿qué falta para llegar como mínimo al nivel de la referencia v2?». La tabla capacidad por capacidad, las
+decisiones (§2) y las tres paradas (§5) están en `docs/HYPERFY2-PARIDAD.md`. Lo que la referencia hace mal no se copia
+(`docs/SABER.md` §4). Cada fila dice qué nodo o sistema de la referencia cubre, para comprobarlo en el fork
 (`../numinia-hyperfy2/src/core/`).
 
 ### H1 — Objetos del mundo (para Opus)
-Lo que se coloca en el mundo y se queda: lo que en Hyperfy son `blueprints` + `entities`. Cada objeto: id, modelo
+Lo que se coloca en el mundo y se queda: lo que en en la referencia son `blueprints` + `entities`. Cada objeto: id, modelo
 (sha256 de un `.glb`), posición, giro (cuaternión), escala, propiedades (JSON; con esquema cuando exista M19),
 ficha accesible (V1: nombre obligatorio si se puede usar; lo decorativo se marca como decorado, igual que
 `alt=""`), autor (id de invitado, I1) y fijado (no se mueve sin quitarlo antes). Decisiones
@@ -1067,7 +1067,7 @@ ficha accesible (V1: nombre obligatorio si se puede usar; lo decorativo se marca
 a toda la zona; los ficheros de los modelos se bajan por distancia, lo cercano primero; se guarda como texto en
 la carpeta del mundo (foto + diario, como S4); se construye en vivo: colocar, mover, girar, escalar, duplicar,
 borrar y deshacer (pila por constructor, en el servidor), solo con permiso — hasta H3, el mundo entero abierto o
-cerrado a construir con una variable, como el `public` de Hyperfy. Los agentes de IA, igual que las personas:
+cerrado a construir con una variable, como el `public` de la referencia. Los agentes de IA, igual que las personas:
 según su permiso (responsable, 15-10). Si el
 modelo trae animaciones, la primera va en bucle. Los ficheros los sirve el servidor por hash (`/a/<sha256>`,
 caché larga) hasta que exista M16. **Hecho cuando:** e2e: la pestaña A coloca un GLB CC0 y la B lo ve; mover,
@@ -1100,18 +1100,18 @@ lo colocado (M6), propiedades y scripts por app (M19, M20), bajar el peso por ob
 
 ### H2 — Lo que el servidor le hace a un jugador (para Opus; necesita J2)
 Teletransportar, congelar, frenar, empujar, gesto forzado, sentarse o anclarse a un objeto (su nodo `Anchor`),
-volar (con permiso, H3; correr dobla la velocidad, como en Hyperfy) y salud (`damage`/`heal`, que se ve en el
+volar (con permiso, H3; correr dobla la velocidad, como en en la referencia) y salud (`damage`/`heal`, que se ve en el
 nombre). Entran en la simulación como órdenes del servidor con su tick, grabadas junto a las entradas: la
-repetición da la misma huella y la predicción del cliente las aplica sin tirones. Hyperfy lo hace en el cliente y
+repetición da la misma huella y la predicción del cliente las aplica sin tirones. la referencia lo hace en el cliente y
 se fía. Empujar y volar necesitan la velocidad vertical de J2. **Hecho cuando:** test sin pantalla: una grabación
 con teletransporte, congelar y empujar se repite con la misma huella; e2e: un asiento sienta al avatar y la otra
 pestaña lo ve sentado; sin permiso no se vuela.
 
 ### H3 — Roles del mundo y órdenes (para Opus)
 Tres roles por identidad (I1), guardados (S4): administrador, constructor y visitante; un mundo «abierto a
-construir» hace constructores a todos (el `public` de Hyperfy). El rol de admin se da con un enlace firmado de un
+construir» hace constructores a todos (el `public` de la referencia). El rol de admin se da con un enlace firmado de un
 solo uso que imprime `npm run admin` (mejor que un código escrito en el chat); con chat (J3), también
-`/admin <código>`, como en Hyperfy. Órdenes: `/nombre <nombre>` (se guarda con la identidad), `/aparecer aquí` y
+`/admin <código>`, como en en la referencia. Órdenes: `/nombre <nombre>` (se guarda con la identidad), `/aparecer aquí` y
 `/aparecer quitar` (punto de aparición), `/chat borrar`, `/servidor` (CPU, memoria, personas, tick p99). Las
 funciones reciben el evento `orden` (su `command`, el que usa Procyon) y preguntan `api.rol(quien)` y
 `api.puede(quien, "construir" | "volar" | "subir" | "administrar")`. Los agentes de IA tienen identidad y rol como
@@ -1212,7 +1212,7 @@ hash), tipos permitidos `glb`, `vrm`, `png`, `jpg`, `webp`, `ktx2`, `hdr`, `mp3`
 licencia) antes de usarse; llevarlo a la CDN es M16. **Hecho cuando:** test: subir dos veces lo mismo guarda uno;
 un visitante recibe 403; un tipo no permitido, 415; e2e: soltar un GLB lo coloca delante de quien lo suelta.
 
-**Hecho (15-10, rama `wt/subir`).** `PUT /a/<sha256>.<ext>` con `Authorization: Bearer <billete de invitado I1>`; el servidor comprueba el billete y el mismo permiso `construir` (H3 lo hará por rol), calcula el sha256 y lee los bytes (`packages/net/src/ficheros.ts`, compartido con la página: un .glb entero, el resto por sus primeros bytes). 401 sin billete, 403 sin permiso, 415 tipo no admitido, 413 sobre el tope (glb y vrm 12 MB como Hyperfy2; imágenes 4; ktx2, hdr, audio 8; vídeo 32), 422 bytes malos o sha distinto, 507 sobre 1 GB en total, 503 con más de 4 a la vez. Lo repetido no se sube (la página pregunta antes con `HEAD`). Quién subió qué, en `<ACTIVOS_DIR>/subidas.jsonl`, nunca servido. `api.activo(sha, ext)` en el enchufe: `colocar` acepta lo de la biblioteca o lo subido. Página (`apps/plaza/soltar.ts`): soltar un .glb sobre el mundo lo sube y lo coloca donde cae (`view.sueloBajo`), con el nombre del fichero; botón «Subir modelo…» para teclado y lector. Instalador: `ACTIVOS_DIR` dentro de `datos/` (entra en la copia). **Medido:** 9 pruebas nuevas (`test/subidas.test.ts`, deploy); pierna `tools/e2e-piernas/subir.mjs` en chromium y firefox (cae a 0,01 m del punto bajo el puntero, B lo carga, el repetido no se sube, el roto se niega en la página); deploy-check: HEAD 200, PUT sin billete 401. **Falta:** borrar lo que nadie usa y cupo por identidad (H9b), licencia y límites por fichero (M21), colocar .vrm (H10), imágenes, audio y vídeo (H6, H5, M18).
+**Hecho (15-10, rama `wt/subir`).** `PUT /a/<sha256>.<ext>` con `Authorization: Bearer <billete de invitado I1>`; el servidor comprueba el billete y el mismo permiso `construir` (H3 lo hará por rol), calcula el sha256 y lee los bytes (`packages/net/src/ficheros.ts`, compartido con la página: un .glb entero, el resto por sus primeros bytes). 401 sin billete, 403 sin permiso, 415 tipo no admitido, 413 sobre el tope (glb y vrm 12 MB como la referencia v2; imágenes 4; ktx2, hdr, audio 8; vídeo 32), 422 bytes malos o sha distinto, 507 sobre 1 GB en total, 503 con más de 4 a la vez. Lo repetido no se sube (la página pregunta antes con `HEAD`). Quién subió qué, en `<ACTIVOS_DIR>/subidas.jsonl`, nunca servido. `api.activo(sha, ext)` en el enchufe: `colocar` acepta lo de la biblioteca o lo subido. Página (`apps/plaza/soltar.ts`): soltar un .glb sobre el mundo lo sube y lo coloca donde cae (`view.sueloBajo`), con el nombre del fichero; botón «Subir modelo…» para teclado y lector. Instalador: `ACTIVOS_DIR` dentro de `datos/` (entra en la copia). **Medido:** 9 pruebas nuevas (`test/subidas.test.ts`, deploy); pierna `tools/e2e-piernas/subir.mjs` en chromium y firefox (cae a 0,01 m del punto bajo el puntero, B lo carga, el repetido no se sube, el roto se niega en la página); deploy-check: HEAD 200, PUT sin billete 401. **Falta:** borrar lo que nadie usa y cupo por identidad (H9b), licencia y límites por fichero (M21), colocar .vrm (H10), imágenes, audio y vídeo (H6, H5, M18).
 
 ### H10 — Tu avatar (J1 y H9 hechos)
 Elegir entre los avatares de la casa (J1) o soltar tu `.vrm` (H9; validado: ≤ 10.000 triángulos y sus campos de
@@ -1221,7 +1221,7 @@ una función puede poner un avatar solo para la sesión (su `setSessionAvatar`).
 pestaña A cambia de avatar, la B lo ve, y al volver A sigue con él.
 Validar cada VRM subido con `packages/server/src/vrm.ts` (`revisarAvatar`: CC0 dentro del fichero, ≤ 10.000 triángulos; hecho en J1).
 
-### H11 — Importar de Hyperfy (hecho; la mitad `.hyp` llegó con M19 en `lote11/apps`)
+### H11 — Importar de la referencia (hecho; la mitad `.hyp` llegó con M19 en `lote11/apps`)
 **Hecho (18-10, rama `ko/t_fb4535c8`).** Función nueva `features/avatar/` (R-1): intent `elegir` (tipo casa+índice,
 o subido+sha256 de un `.vrm` ya en `/a/`), guardado por identidad (`store`, S4) y espejado a la entidad conectada
 como `state` compartido (todos lo ven; al identificarte, I1 te devuelve tu elección). El servidor solo confía en
@@ -1239,7 +1239,7 @@ flaky en esta máquina); `npm run layers` y `npm run build` en verde (471,5 kB g
 (se verificó con la instancia en memoria, no con el navegador); revisarAvatar repetido en el servidor (hoy solo la
 página lo comprueba antes de subir); limpiar un `.vrm` subido que nadie usa ya (H9b).
 
-### H11 — Importar de Hyperfy (espera a M19)
+### H11 — Importar de la referencia (espera a M19)
 Para traer los mundos Numinia de hoy. Un `.hyp` (4 bytes con el tamaño de la cabecera + JSON + ficheros; ver
 `../mmo-browser-study/notes/16a-hyp-read-from-source.md`; el escritor es `src/core/extras/appTools.js`) → carpeta de
 app (M19): modelo y ficheros por hash, propiedades, nombre; el script se guarda aparte, marcado «por portar» (su
@@ -1264,7 +1264,7 @@ el fichero que falta, una con blueprint que no existe) produce la carpeta del mu
 caso; la prueba fuerte arranca de verdad la función `objetos` real (`Instance` + `FileStorage`) sobre el
 `datos/objetos.json` escrito y comprueba que la silla aparece en su sitio, giro y escala exactos — no solo que el
 JSON tiene buena pinta. **Falta:** la mitad `.hyp` → carpeta de app (M19), portar los scripts de las apps (no es
-nuestra API), probar contra un `db.sqlite` real de un mundo Hyperfy existente (de momento solo el de prueba).
+nuestra API), probar contra un `db.sqlite` real de un mundo mundo de la referencia existente (de momento solo el de prueba).
 
 ### H12 — Calidad gráfica
 Sombras (no, baja, media, alta) y posprocesado (bloom, antialias), como sus ajustes, decididos por nivel de
@@ -1284,7 +1284,7 @@ prueba.
 La cámara de N1 se acerca cuando algo construido queda entre ella y tu avatar (rayo contra los colisionadores de M6), sin tirones. **Hecho cuando:** e2e: detrás de una pared colocada, la cámara queda delante de la pared.
 
 ### M22b — Constructor en el móvil y en VR
-No es un constructor nuevo: el de M22 con otra entrada. El estado y los verbos (`features/objetos/client.ts`) y el dibujo, la medida y la red (`gizmo.ts`, `programarEnvio`) no cambian; solo cambia la capa de entrada en `apps/plaza/`. Móvil: **la cosa es la asa** (sin hover ni asas pequeñas): toque selecciona, arrastrar mueve con el desfase dedo-cosa, dos dedos giran/escalan, retícula central para colocar (cluster). VR: **coger con el rayo, sin TransformControls** (lo que hace Hyperfy): gatillo mantenido coge al final del rayo, palanca acerca y gira, agarre+palanca escala; con manos, pellizco a < 22 cm coge en la mano. Herramientas en VR: fila «Construir» del menú de muñeca + barra flotante a 1,1 m sobre la cosa. Diseño completo, comparativa y puntuaciones: `work/mmo-browser-study/MODO-CONSTRUCTOR-MOVIL-VR.md`. **Hecho cuando:** e2e táctil por CDP mueve un bloque con el dedo (M22b-1 ✓) y lo gira con dos (M22b-2); e2e con IWER lo mueve y gira con el mando (M22b-3) y lo coge con la mano (M22b-4).
+No es un constructor nuevo: el de M22 con otra entrada. El estado y los verbos (`features/objetos/client.ts`) y el dibujo, la medida y la red (`gizmo.ts`, `programarEnvio`) no cambian; solo cambia la capa de entrada en `apps/plaza/`. Móvil: **la cosa es la asa** (sin hover ni asas pequeñas): toque selecciona, arrastrar mueve con el desfase dedo-cosa, dos dedos giran/escalan, retícula central para colocar (cluster). VR: **coger con el rayo, sin TransformControls** (lo que hace la referencia): gatillo mantenido coge al final del rayo, palanca acerca y gira, agarre+palanca escala; con manos, pellizco a < 22 cm coge en la mano. Herramientas en VR: fila «Construir» del menú de muñeca + barra flotante a 1,1 m sobre la cosa. Diseño completo, comparativa y puntuaciones: `work/mmo-browser-study/MODO-CONSTRUCTOR-MOVIL-VR.md`. **Hecho cuando:** e2e táctil por CDP mueve un bloque con el dedo (M22b-1 ✓) y lo gira con dos (M22b-2); e2e con IWER lo mueve y gira con el mando (M22b-3) y lo coge con la mano (M22b-4).
 
 **Hecho M22b-1 (18-10, rama `constructor/tactil-minimo`, sin unir).** `apps/plaza/constructor.ts`: capa de dedo en `document` (captura): un toque sobre una cosa la selecciona; arrastrarla la mueve por el suelo y por encima de otras cosas conservando el desfase dedo-cosa (`ed.puntoBajo` + `ed.poner` + `ed.sostener`, `programarEnvio` ≤ 8/s, un paso de deshacer por arrastre); la cámara se bloquea (`cam.bloquear`) y el joystick no ve ese dedo; en «mover» táctil no hay asas (la cosa es la asa); botones ≥ 44 px en `(pointer: coarse)`. `apps/plaza/tema.css`: en un teléfono estrecho (< 700 px) el panel de construir es una hoja inferior (≤ 38 vh) y el de entorno una tira arriba a la izquierda — antes, los dos (320 + 270 px) tapaban el mundo entero y no se podía tocar nada. Versión **0.11.0**. **Medido:** pierna `tools/e2e-piernas/constructor-tactil.mjs` (chromium, toques reales por CDP `Input.dispatchTouchEvent`, 420×800, dos pestañas): toque selecciona sin girar la cámara; arrastre de 150 px mueve el bloque ~5 m y B lo ve; sin asas; toque en el vacío deselecciona; deshacer lo devuelve en B; borrar. 376 pruebas y todas las puertas en verde; la pierna de ratón (`constructor.mjs`) sigue en verde. **No probado en un teléfono real** (solo emulación táctil de chromium). **Falta:** M22b-2..5; `#barra-objeto` se sale por la derecha en 420 px; los botones de acción (Saltar…) se montan sobre la hoja; el `dblclick` táctil para abrir construir sin probar.
 
@@ -1534,7 +1534,7 @@ la plataforma, las comunidades y la clasificación de cada aventura lo deciden).
 
 ### I3 — Passkey
 WebAuthn con SimpleWebAuthn (MIT, versión exacta); la llave se une al id del invitado; sin correo; un toque en
-«Guardar mi progreso». Recuperar en otro aparato = la llave sincronizada (iCloud, Google). Más adelante (O4) se une
+«Guardar mi progreso». Recuperar en otro aparato = la llave sincronizada (iCloud u otra cuenta). Más adelante (O4) se une
 con la cuenta de numinia.com. **Hecho cuando:** test: registrar, borrar el billete, entrar con la llave → mismo
 invitado, mismas insignias.
 
@@ -1571,8 +1571,8 @@ Plan decidido en conversación (05-12); todo se afina en la QA de cada trozo, so
 
 ### FM1–FM6 — Física del mundo (estándar, plantillas, ajustes, zonas y materiales)
 Pedido del responsable (20-10): gravedad y físicas por mundo, lo más ligero para móvil y gafas. Estudio en
-`../motor-vr/INVESTIGACION-fisicas-mundo.md` (Roblox: plantillas Classic/Realistic/Action; VRChat: números por mundo
-con multiplicador de gravedad; Unreal Physics Volume y Godot Area3D: zonas; material físico de Unity; guía de
+`../motor-vr/INVESTIGACION-fisicas-mundo.md` (otros juegos: plantillas Classic/Realistic/Action; otros juegos: números por mundo
+con multiplicador de gravedad; otros motores Physics Volume y otros motores Area3D: zonas; material físico de otros motores; guía de
 locomoción de Meta: en VR marea la aceleración). **Prioridad baja** (el responsable: «sin una prioridad muy alta»; si hay que
 parar algo para dar capacidad a otra cosa, se para esto).
 - **Sin motor nuevo:** todo son números dentro de `packages/sim` (enteros, servidor manda, el navegador predice

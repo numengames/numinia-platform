@@ -105,7 +105,7 @@ const nueva = (id: string, titulo: string, tipo: "norma" | "datos" = "norma") =>
  * unchanged, `avisos` changed and `sorteo` is new. */
 const capasVuelta: CondicionesCapa[] = [
   { capa: "casa", nombre: "Casa de prueba", version: "1.0", puntos: capas[0].puntos },
-  { capa: "comunidad", nombre: "Numen Games", version: "1.1",
+  { capa: "comunidad", nombre: "Studio A", version: "1.1",
     puntos: [nueva("turno", "Respeta el turno"), nueva("fotos", "No grabes ni retransmitas a otros sin pedírselo."), nueva("viernes", "Los viernes la plaza es solo para el encuentro."), nueva("ia", "Que la IA me escuche", "datos"), nueva("avisos", "Avisos y novedades", "datos"), nueva("sorteo", "El sorteo mensual", "datos")],
     cambios: { desde: "1.0", nuevos: ["viernes", "sorteo"], cambiados: ["fotos", "avisos"], quitados: ["ruido"], antes: { fotos: "No grabes a otros sin pedírselo.", avisos: "Avisos", ruido: "No hagas ruido de noche." } } },
 ];
@@ -160,7 +160,7 @@ test("c6 words: the title, the box of the version, the arrow of versions and the
   assert.equal(tituloCambios(), "Han cambiado las normas"); assert.match(subtituloCambios(), /solo te enseñamos lo que ha cambiado/);
   assert.equal(flechaVersion("1.0", "1.1"), "v1.0 → v1.1");
   const c = planificar(capasVuelta, dados)[0]; assert.ok(c.tipo === "capa");
-  assert.equal(rotuloAcepto(c), "Acepto la versión 1.1 de las normas de Numen Games");
+  assert.equal(rotuloAcepto(c), "Acepto la versión 1.1 de las normas de Studio A");
   assert.equal(rotuloAcepto({ capa: "casa", propio: null, version: "2" }), "Acepto la versión 2 de las normas de la casa");
   assert.equal(rotuloAcepto({ capa: "comunidad", propio: null, version: "B" }), "Acepto la versión B de las normas de la comunidad");
   assert.deepEqual(lineaQuitado({ id: "ruido", titulo: "No hagas ruido." }), { tachado: "No hagas ruido.", nota: "ya no está" });

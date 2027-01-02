@@ -9,7 +9,7 @@ World sheet (format of 2026-11-07), for the world in `plantillas/tabletop-rpg-ro
 | description | A round Greek-style hall for five players and whoever runs the game: an olive-wood table with the map at its centre, seats you really sit in, a director's staff, a voice bubble only the table hears, a gear dice tower rolled by the server and scenes that change light, fog and sky. Senet teaches newcomers in two short missions. |
 | type | template world (`plantillas/tabletop-rpg-room`, chosen with `MOTOR_PLANTILLA=tabletop-rpg-room`); it carries its built things in `datos/` |
 | state | ready to publish; the signature of an Oráculo (STD-014 / PRO-018) and the history scan (PUB-001..005) are pending |
-| creator | Numen Games (`creador` in `ficha.json`) |
+| creator | Numinia (`creador` in `ficha.json`) |
 | owner | pending (consultation with ATH21; `dueno: "pending"` in `ficha.json`) |
 | version | 1.0.0 (`version` in `ficha.json`; one version per template in `main`, work in progress lives on its branch) |
 | machine | pending |

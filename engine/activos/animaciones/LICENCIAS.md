@@ -7,7 +7,7 @@ Todas salen de **Quaternius — Universal Animation Library (UAL1, «Standard»)
 - <https://quaternius.itch.io/universal-animation-library> (licencia del recurso CC0).
 
 Original: `work/movimientos/raw/quaternius/UAL1_Standard.fbx` (24.908.124 bytes, sha256 en `conversion.json`).
-Un original → dos construcciones: estos `.vrma` para este motor (`tools/vrma/convertir.mjs`) y los `.glb` para Hyperfy
+Un original → dos construcciones: estos `.vrma` para este motor (`tools/vrma/convertir.mjs`) y los `.glb` para para la referencia
 (`work/movimientos/conversion/`). Nunca se edita una construcción a mano: se vuelve a lanzar el conversor.
 
 | Fichero | Clip de UAL1 | Para qué |

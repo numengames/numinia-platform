@@ -6,7 +6,7 @@ World sheet (format of 2026-11-07), for the world in `plantillas/taller`. A blan
 |---|---|
 | name | Learn to Build (Spanish: «Aprende a construir»). Internal id and folder stay `taller` (`plantillas/taller`, renaming would break the template default); publication path `numinia-assets/mundos/learn-to-build/` |
 | version | 1.0.0 (semantic; `version` in `aventura/ficha.json`; a published version is never rewritten) |
-| creator | Numen Games |
+| creator | Numinia |
 | description | A newborn world, at night, with Lumen, the guardian of the workshop; 11 short missions teach to build: place, move, switch off and wire cables. |
 | type | template world (`plantillas/taller`), what every new world is born with |
 | state | ready to publish; the signature of an Oráculo (STD-014 / PRO-018) is pending |

@@ -28,7 +28,7 @@ export const COLA_TURNO_MS = 200;
 export const HABLA_MIN_MS = 300;
 /** Nobody speaks (neither you nor the AI) for this long (ms) while listening: the conversation ends and the microphone closes. N = 5 minutes. */
 export const REPOSO_MS = 5 * 60_000;
-/** A clip sent and no word back for this long (ms): back to listening (the ear of a long clip takes a few seconds; whisper measured ≈ 1.3× its length). */
+/** A clip sent and no word back for this long (ms): back to listening (the ear of a long clip takes a few seconds; el reconocedor midió ≈ 1.3× its length). */
 export const ENVIO_MAX_MS = 40_000;
 /** Its words arrived and no voice follows for this long (ms): it answers in writing only (no voice engine, or it is slow): back to listening. */
 export const ESPERA_VOZ_MS = 8_000;

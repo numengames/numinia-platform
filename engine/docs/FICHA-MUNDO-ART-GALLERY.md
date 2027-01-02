@@ -9,7 +9,7 @@ World sheet (format of 2026-11-07), for the world in `plantillas/art-gallery`
 | description | A Mediterranean stoa for showing art: a colonnade around a courtyard with a fountain, 21 empty frame slots and two pedestals. A curator, a critic, three visiting AIs and three short missions walk you round it. |
 | type | template world (`plantillas/art-gallery`, chosen with `MOTOR_PLANTILLA=art-gallery`); it carries its built things in `datos/` |
 | state | ready to publish; the signature of an Oráculo (STD-014 / PRO-018) and the history scan (PUB-001..005) are pending |
-| creator | Numen Games (`creador` in `ficha.json`) |
+| creator | Numinia (`creador` in `ficha.json`) |
 | owner | pending (consultation with ATH21; `dueno: "pending"` in `ficha.json`) |
 | version | 1.0.0 (`version` in `ficha.json`; see «Version» below) |
 | machine | pending |
@@ -18,7 +18,7 @@ World sheet (format of 2026-11-07), for the world in `plantillas/art-gallery`
 | remaining hours | pending |
 | size | 1.70 MB of files (`du -sb plantillas/art-gallery`), of which 1.49 MB are the 30 files of `datos/activos/` |
 | pieces, creator, licence, provenance | see `aventura/LICENSE.md`: 8 models (the stoa, a collider, a sample sculpture, 5 people), 22 signs, the built world, texts and environment; all CC0-1.0, Numen Games, person with AI (confirm). Each piece was checked: every one is own work, none is third party |
-| mark check | no logo or other mark in any file (the sign that said «Galería de Numinia» now says «Gallery template»); the names Numen Games and Numinia appear only as statements of origin. The base space is not part of this template |
+| mark check | no logo or other mark in any file (the sign that said «Galería de Numinia» now says «Gallery template»); the name Numinia appears only as a statement of origin. The base space is not part of this template |
 | playable languages | English (default) and Spanish. Every file of `aventura/` is English; `aventura/idiomas/es.*` holds the Spanish translation of the 5 people, 4 AI inhabitants, 3 missions, 5 postcards, 3 scenes, the sheet and the note for AIs. The 22 signs and the names of the objects in the world are English only |
 | visibility | public |
 | dependencies | engine with the huecos (U12: `objetos` v5 with `huecoAncho`/`huecoAlto`/`huecoLleno`, verbs `hueco` and `rellenar`; already in `main`, see «Check» below); a template that carries `datos/` (this PR); the language mechanism R-1 (`aventura/idiomas/`, numinia-engine branch `motor-web-3d/t_59476c84-…`) to play the Spanish files |

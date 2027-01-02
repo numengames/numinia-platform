@@ -4,7 +4,7 @@
 // opens Silenciar · Bloquear · Denunciar · Añadir amigo; «Añadir amigo» keeps B in THIS browser (localStorage
 // numinia.amigos, keyed by the tag the server sends, never the identity); Escape closes the card. A adds C from
 // «Aquí ahora», C leaves → C is under «Desconectados» with «visto hace…». «Ver ficha» opens Gente on B with their row open: bust,
-// where they are, «Ir a su lado». Silenciar = voz.ts drops B's voice; Mensaje = the chat with «@Lucía »;
+// where they are, «Ir a su lado». Silenciar = voz.ts drops B's voice; Mensaje = the chat with «@Marta »;
 // Bloquear = /bloquear; Denunciar = the form → /denunciar (the server keeps it). A reload keeps the friends.
 // Phone (390×844): the panel fits and the picked row opens its actions in place (one column, 384×560 on a big screen). FOTOS=<dir> saves screenshots there.
 // Usage: BASE=http://127.0.0.1:5174/?webgl2&server=ws://127.0.0.1:8792 node tools/e2e-piernas/gente.mjs

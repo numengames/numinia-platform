@@ -7,17 +7,17 @@ import { validarFicha } from "../packages/server/src/aventura.ts";
 const H = "a".repeat(64), html = "<html><head><title>x</title></head><body><div id=\"carga\"></div></body></html>";
 
 test("ficha: carga is <sha256>.png|jpg|webp, credito at most 120 letters", () => {
-  assert.ok(validarFicha({ formato: "ficha@1", nombre: "Hermes", carga: `${H}.webp`, carga_credito: "Nous Research" }).ok);
+  assert.ok(validarFicha({ formato: "ficha@1", nombre: "Hermes", carga: `${H}.webp`, carga_credito: "Example Research" }).ok);
   const mal = validarFicha({ formato: "ficha@1", nombre: "Hermes", carga: "../x.webp", carga_credito: "x".repeat(121) });
   assert.ok(!mal.ok && mal.issues.some((i) => i.path.endsWith(".carga")) && mal.issues.some((i) => i.path.endsWith(".carga_credito")));
 });
 
 test("page: the picture is preloaded and painted in a <style> inside <head>, moon hidden, credit escaped", () => {
-  const r = conCarga(html, { url: `/a/${H}.webp`, credito: 'Art: "Nous"</style><script>' });
+  const r = conCarga(html, { url: `/a/${H}.webp`, credito: 'Art: "Example"</style><script>' });
   assert.ok(r.indexOf("carga-mundo") < r.indexOf("</head>"));
   assert.match(r, new RegExp(`rel="preload" as="image" href="/a/${H}.webp"`));
   assert.match(r, new RegExp(`url\\(/a/${H}.webp\\) center/cover`));
-  assert.ok(!r.includes("<script>") && !r.includes('"Nous"'), "nothing can leave the CSS string");
+  assert.ok(!r.includes("<script>") && !r.includes('"Example"'), "nothing can leave the CSS string");
   assert.ok(!/<style id="carga-mundo">[^]*<\/style>[^]*<\/style>/.test(r));
 });
 

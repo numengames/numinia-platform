@@ -641,7 +641,7 @@ const montarColocarHud = onDemand("colocar", () => import("./colocar.ts"), (m) =
   ] })));
 const cargarColocar = () => { if (dardos.puedeColocar() || pesca.puedeColocar()) void montarColocarHud(); };
 dardos.alCambiar(cargarColocar); pesca.alCambiar(cargarColocar);
-// ---- dardos enlazados (E1): AR in ANY world shows the darts board of another one (the Alchemist Tower), through a second, light connection
+// ---- dardos enlazados (E1): AR in ANY world shows the darts board of another one (the neighbour tower), through a second, light connection
 // that exists only once something asks for it (./dardos-enlace.ts is its own chunk). What the link is = the engine's constant unless this world's
 // dardos.json says otherwise (/status `dardosEnlace`); a world never links to itself nor when it has an AR board of its own. E2 puts the UI on it.
 let ajusteEnlace = ajusteDeEstado(estado?.dardosEnlace);

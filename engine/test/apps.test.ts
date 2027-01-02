@@ -171,7 +171,7 @@ test("M19: a symlinked app.json or main.ts is refused (no reading outside the fo
   assert.match(rechazo(d2), /main\.ts: tiene que ser un fichero normal/);
 });
 
-test("H11: a .hyp reads in Hyperfy's layout; a cut or wrong one says what is wrong", () => {
+test("H11: a .hyp reads in the other format's layout; a cut or wrong one says what is wrong", () => {
   const b = hypPrueba();
   const r = leerHyp(b);
   assert.ok(r.ok);

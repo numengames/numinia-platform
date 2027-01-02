@@ -1,6 +1,6 @@
 # Licence of this world
 
-This world (**QA Range**) is released under **CC0 1.0 Universal**
+This world (**Blank World**) is released under **CC0 1.0 Universal**
 (<https://creativecommons.org/publicdomain/zero/1.0/legalcode>).
 You may copy, change, translate and publish it, even commercially, without asking and without credit.
 
@@ -9,12 +9,11 @@ You may copy, change, translate and publish it, even commercially, without askin
 | What | Where | Licence | Made by | How it was made |
 |---|---|---|---|---|
 | The sheet (`ficha.json`) and the note for AIs (`LEEME-IA.md`) | `aventura/` (English) | CC0-1.0 | Numen Games | person with AI |
-| The environment (`entorno/`: ground, sky, fishing, darts, combat, ancestors, fights and holograms, base space off) | `entorno/` | CC0-1.0 | Numen Games | person with AI |
-| The objects, roles and door data (`datos/objetos.jsonl`, `datos/roles.jsonl`, `datos/cerradura.json`) | `datos/` | CC0-1.0 | Numen Games | person with AI |
-| The 53 asset files (17 glb, 34 png, 1 webm, 1 ogg) | `datos/activos/` | CC0-1.0, as declared by `REUSE.toml` in this folder | Numen Games | see the note below |
+| The environment (flat ground, daytime sky, empty fishing/darts/combat/ancestors files, base space off) | `entorno/` | CC0-1.0 | Numen Games | person with AI |
 
-The objects of this world use the models in `datos/activos/`. The per-file provenance of those assets is not yet
-written in a `LICENCIAS.md`; the owner must confirm it before the release.
+This world places no object, model, sound or image of its own: it is files of text and numbers only.
+When someone builds in it, the pieces come from the engine's library, each with its own provenance note
+(`activos/**/LICENCIAS.md`, `REUSE.toml`).
 
 ## What is NOT covered
 
@@ -30,4 +29,4 @@ written in a `LICENCIAS.md`; the owner must confirm it before the release.
 
 ## Checking it
 
-`REUSE.toml` in `plantillas/qa-range/` gives every file of this world the licence `CC0-1.0`.
+`REUSE.toml` of the engine gives `plantillas/blank-world/**` the licence `CC0-1.0`.

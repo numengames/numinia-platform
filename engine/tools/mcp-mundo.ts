@@ -1,6 +1,6 @@
 // mcp-mundo (ADR-080): the bridge an outside agent (any MCP client) runs next to itself to be inside one
 // world. MCP over stdio (newline-delimited JSON-RPC on stdin/stdout; logs on stderr only). No npm dependency.
-//   MUNDO_URL=ws://127.0.0.1:8790 AGENTE_ID=hermes-pablo AGENTE_CLAVE=~/.numinia/agentes/hermes-pablo.clave node tools/mcp-mundo.ts
+//   MUNDO_URL=ws://127.0.0.1:8790 AGENTE_ID=mi-agente AGENTE_CLAVE=~/.numinia/agentes/mi-agente.clave node tools/mcp-mundo.ts
 //   (or --url, --id, --clave). The key file comes from `node tools/agente.ts nuevo <id>`; the world must list its public
 //   key (an owner types the /agente añadir line in the world's chat). How to add it to an agent: packages/agent/README.md.
 //   ORGANIZATION MODE (an AI of a numinia.com organization; ia-organizacion): add NUMINIA_URL=https://numinia.com AGENTE_ORG=<org id>

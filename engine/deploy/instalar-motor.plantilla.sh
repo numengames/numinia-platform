@@ -12,8 +12,8 @@
 #                  --auto-actualizar  (timer: installs every new release of GitHub by itself, sha256 checked; actualizar.sh)
 #                  --sin-auto-actualizar · --sin-dominio (back to HTTP by IP)
 #                  --construir todos|nadie  (who may place and move things in a NEW world; default nadie; then the world's roles: /construir)
-#                  --clave-ia  (asks, without showing it, the Claude key for the AI inhabitants' brain; checks it with
-#                              Anthropic and keeps it in /opt/numinia-engine/cerebro.env) · --modelo-ia ID · --quitar-clave-ia
+#                  --clave-ia  (asks, without showing it, the AI provider key for the AI inhabitants' brain; checks it with
+#                              the AI provider and keeps it in /opt/numinia-engine/cerebro.env) · --modelo-ia ID · --quitar-clave-ia
 #   Options are saved in /opt/numinia-engine/instalacion.env: a later run without them keeps them (the updater relies on it).
 #   bash instalar-motor.sh --solo-extraer DIR   unpack app/ and www/ into DIR, install nothing (no root)
 #   bash instalar-motor.sh --version            print what is inside
@@ -158,7 +158,7 @@ if [ "$DESINSTALAR" = 1 ]; then
     systemctl mask caddy > /dev/null 2>&1 || true
     say "Caddy del sistema parado, desactivado y enmascarado: los puertos 80 y 443 quedan libres"
   fi
-  # the program and its keys (secret, administration code, agents' secret, the Claude key): the fleet makes its own
+  # the program and its keys (secret, administration code, agents' secret, the AI provider key): the fleet makes its own
   rm -rf "$PREFIX"
   say "quitados: $SERVICE, $HAB_SERVICE, $ACT_SERVICE y $PREFIX (el programa y sus claves)"
   if [ -d "$STATE" ]; then say "el mundo sigue en $STATE ($(ls "$STATE" 2> /dev/null | tr '\n' ' ')): no lo he tocado"; else say "no había mundo en $STATE"; fi
@@ -171,7 +171,7 @@ fi
 case "$DOMAIN" in ""|*[!A-Za-z0-9.-]*) [ -z "$DOMAIN" ] || die "el dominio '$DOMAIN' no vale (solo letras, números, puntos y guiones)" ;; esac
 case "$MEMORY" in *[!0-9KMGT%]*|"") die "--memoria '$MEMORY' no vale (p. ej. 1G o 75%)" ;; esac
 case "$CONSTRUIR" in todos|nadie) ;; *) die "--construir '$CONSTRUIR' no vale: todos o nadie" ;; esac
-case "$MODELO_IA" in ""|claude-[a-z0-9.-]*) ;; *) die "--modelo-ia '$MODELO_IA' no parece un modelo de Claude (claude-…)" ;; esac
+case "$MODELO_IA" in ""|claude-[a-z0-9.-]*) ;; *) die "--modelo-ia '$MODELO_IA' no parece un modelo de IA válido (claude-…)" ;; esac
 if [ "$CLAVE_IA" = pedir ] && [ ! -r /dev/tty ]; then die "--clave-ia pregunta la clave en la terminal: ejecútalo en una terminal, no en segundo plano"; fi
 # the options of the last install, for what this run did not say (the updater runs the new installer with no options)
 if [ -f "$PREFIX/instalacion.env" ]; then
@@ -323,28 +323,28 @@ rm -rf "$PREFIX/new" "$PREFIX/app.old" "$PREFIX/www.old" "$PREFIX/node.old" "$PR
 if [ "$HABITANTES" = 1 ]; then
   say "habitantes IA (servicio $HAB_SERVICE: guion sin LLM, solo hablan con el motor de esta máquina)"
   id "$HAB_USER" > /dev/null 2>&1 || useradd --system --home-dir "$PREFIX" --no-create-home --shell /usr/sbin/nologin "$HAB_USER"
-  # P5a: the brain's key (Claude). Asked without echo, checked with Anthropic, kept for this service only (0640
+  # P5a: the brain's key (AI provider). Asked without echo, checked with the provider, kept for this service only (0640
   # root:numinia-hab, read by systemd). Never printed, never in the world, never in git. Without it: the script (E0).
   if [ "$CLAVE_IA" = quitar ]; then rm -f "$PREFIX/cerebro.env"; say "clave del cerebro quitada: los habitantes contestan con su guion"; fi
   if [ "$CLAVE_IA" = pedir ]; then
-    printf '  Clave de Claude (no se ve al escribir; Enter para no cambiarla): ' > /dev/tty
+    printf '  Clave del proveedor de IA (no se ve al escribir; Enter para no cambiarla): ' > /dev/tty
     IFS= read -rs CLAVE < /dev/tty; echo > /dev/tty
     if [ -n "$CLAVE" ]; then
       MODELOS=$(K="$CLAVE" "$PREFIX/node/bin/node" -e '
         fetch("https://api.anthropic.com/v1/models?limit=100", { headers: { "x-api-key": process.env.K, "anthropic-version": "2023-06-01" } })
           .then(async (r) => { if (!r.ok) { console.error("HTTP " + r.status); process.exit(2) } const d = await r.json(); console.log(d.data.map((m) => m.id).join("\n")) })
-          .catch((e) => { console.error(e.message); process.exit(3) })') || die "Anthropic no acepta esa clave (o el servidor no sale a internet). No he guardado nada."
+          .catch((e) => { console.error(e.message); process.exit(3) })') || die "El proveedor de IA no acepta esa clave (o el servidor no sale a internet). No he guardado nada."
       if [ -z "$MODELO_IA" ]; then MODELO_IA=$(printf '%s\n' "$MODELOS" | grep -m1 -i sonnet || printf '%s\n' "$MODELOS" | grep -m1 -i haiku || printf '%s\n' "$MODELOS" | head -1); fi
       printf '%s\n' "$MODELOS" | grep -qx "$MODELO_IA" || die "tu cuenta no tiene el modelo $MODELO_IA. Tiene: $(printf '%s ' $MODELOS)"
       ( umask 027; printf 'CEREBRO_CLAVE=%s\nCEREBRO_MODELO=%s\nCEREBRO_DIA_MAX=300\n' "$CLAVE" "$MODELO_IA" > "$PREFIX/cerebro.env" )
       chown root:"$HAB_USER" "$PREFIX/cerebro.env"; chmod 0640 "$PREFIX/cerebro.env"
       unset CLAVE MODELOS
-      say "cerebro: clave aceptada por Anthropic, modelo $MODELO_IA, tope 300 llamadas al día (en $PREFIX/cerebro.env)"
+      say "cerebro: clave aceptada por el proveedor de IA, modelo $MODELO_IA, tope 300 llamadas al día (en $PREFIX/cerebro.env)"
     fi
   elif [ -n "$MODELO_IA" ] && [ -f "$PREFIX/cerebro.env" ]; then
     sed -i "s/^CEREBRO_MODELO=.*/CEREBRO_MODELO=$MODELO_IA/" "$PREFIX/cerebro.env"; say "cerebro: modelo $MODELO_IA"
   fi
-  # the brain talks to Anthropic only (its published inbound ranges, read 2026-10-15); without a key, localhost only
+  # the brain talks to the AI provider only (its published inbound ranges, read 2026-10-15); without a key, localhost only
   HAB_IPS=localhost
   [ -f "$PREFIX/cerebro.env" ] && HAB_IPS="localhost 160.79.104.0/23 2607:6bc0::/48"
   cat > "/etc/systemd/system/$HAB_SERVICE.service" << UNIT
@@ -379,7 +379,7 @@ ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictAddressFamilies=AF_INET AF_INET6
-# it talks to the engine on this machine and, with a brain, to Anthropic's API; nothing else
+# it talks to the engine on this machine and, with a brain, to the AI provider's API; nothing else
 IPAddressDeny=any
 IPAddressAllow=$HAB_IPS
 LockPersonality=yes

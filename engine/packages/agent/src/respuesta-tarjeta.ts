@@ -1,4 +1,4 @@
-// respuesta-tarjeta — the read-only answer to «/ursa <text>» (any `/<agent> <text>`): the words come from the agent's own card
+// respuesta-tarjeta — the read-only answer to «/<agente> <text>» (any `/<agent> <text>`): the words come from the agent's own card
 // (numinia-archive agents/<id>/OPERATOR.md), never from a model and never from a write. Pure: no I/O, no Node import (it bundles
 // into the Worker with mcp-mundo.ts). The bridge hands in the card's text; this picks the part of it that answers best and cuts it
 // to what one chat line carries (190 bytes, the `decir` limit). The card is English, so is the answer.

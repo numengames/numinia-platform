@@ -14,7 +14,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Números: `test/ordenes.test.ts` nuevo (3 pruebas); `test/suelo.test.ts` sigue verde con el formato nuevo; huella
   de referencia (sim 3) sigue en `0x7e630965` sin órdenes. `npm test`: mismos 23 fallos preexistentes (falta el
   paquete `ws`, no instalado en este worktree) antes y después del cambio; nada roto por esta historia.
-- Consumo: sin medir · Sonnet 5.
+- Consumo: sin medir · modelo
 - Commit: rama `h2-ordenes/ola3`, PR contra `tren/motor-2026-10-18-5`.
 - Siguiente: h2 historia 2 (sim: QUIETO).
 
@@ -66,183 +66,183 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Siguiente: J0 (catálogo de lo que espera un jugador).
 
 ## 2026-10-15 02:31 · J0 · hecho
-- Qué: `docs/JUGADOR.md`, el catálogo de lo que espera un jugador: diez grupos (moverse, verse, comunicarse, interactuar, progresar, orientarse, ajustes, VR/AR/móvil, accesibilidad, social). Cada cosa dice qué es, capa, nivel, cómo se ve en escritorio/móvil/VR, qué primitivas necesita, coste en móvil y qué fila la construye. Cola: nuevas N1 (entrada táctil, gamepad, 3.ª persona) y N2 (ajustes y accesibilidad) en `espera a J7`; F1 (amigos, moderación, roles) y F2 (portales y grupo) en `para Opus`.
-- Números: solo documentación, sin código; no se han medido cosas nuevas. No se consultó ninguna URL: lo que se dice de VRChat/Roblox/WoW sale del estudio previo y del conocimiento general.
-- Consumo: semana 43 % → 43 % (Sonnet).
+- Qué: `docs/JUGADOR.md`, el catálogo de lo que espera un jugador: diez grupos (moverse, verse, comunicarse, interactuar, progresar, orientarse, ajustes, VR/AR/móvil, accesibilidad, social). Cada cosa dice qué es, capa, nivel, cómo se ve en escritorio/móvil/VR, qué primitivas necesita, coste en móvil y qué fila la construye. Cola: nuevas N1 (entrada táctil, gamepad, 3.ª persona) y N2 (ajustes y accesibilidad) en `espera a J7`; F1 (amigos, moderación, roles) y F2 (portales y grupo) en `para modelo`.
+- Números: solo documentación, sin código; no se han medido cosas nuevas. No se consultó ninguna URL: lo que se dice de otros juegos sale del estudio previo y del conocimiento general.
+- Consumo: semana 43 % → 43 % (modelo).
 - Commit: ver `git log` (J0).
 - Siguiente: B1 (HTTPS en casa para móviles y visores).
 
 ## 2026-10-15 03:31 · B1 · hecho
 - Qué: `npm run dev:lan` crea (si falta) un certificado propio con openssl en `.cert/` (fuera de git, válido para localhost y tu IP de casa), sirve la página por https en la red y pasa `/ws` al servidor por el mismo origen; el cliente ya usaba `wss://` en https. En el móvil saldrá un aviso de certificado una vez: se acepta. `tools/auto.sh e2e` tiene ahora una tercera pasada por https (chromium, certificado ignorado, `wss://…/ws`).
 - Números: 24 tests verdes (nuevo: detección de IP de casa); e2e chromium, firefox y https OK. No probado en un móvil ni visor real.
-- Consumo: semana 43 % → 43 % (Sonnet).
+- Consumo: semana 43 % → 43 % (modelo).
 - Commit: ver `git log` (B1).
 - Siguiente: D1 (puerta de tipos).
 
 ## 2026-10-15 04:35 · J8 · hecho (emulado)
 - Qué: botón «Entrar en AR» (solo si el aparato soporta `immersive-ar`; en iPhone no sale y se juega en plano). La sesión busca el suelo, enseña un aro, al tocar o pulsar el gatillo coloca un cubo anclado, y se cierra sola a los 90 s. Todo en `packages/render/src/ar.ts`. Nuevo `tools/e2e-ar.mjs`, ya dentro de `tools/auto.sh e2e`.
 - Números: 24 tests verdes; e2e chromium, firefox, AR y https OK. AR probado con el emulador IWER 2.6.0 (MIT, devDependency exacta) como Quest 3: entra, encuentra el suelo (falso), coloca, cierra solo, 0 errores; sin WebXR no hay botón ni errores. No probado en Android/Quest reales: el emulador no demuestra que se vea la cámara ni que el anclaje aguante.
-- Consumo: semana 43 % → 43% used (Sonnet).
+- Consumo: semana 43 % → 43% used (modelo).
 - Commit: ver `git log` (J8).
 - Siguiente: J6 (VR de verdad), que reutiliza IWER.
 
 ## 2026-10-15 05:35 · J6 · hecho (emulado, trozo 1)
 - Qué: botón «Entrar en VR» (solo si el aparato soporta `immersive-vr`). Dentro: la plataforma sigue a tu avatar, el stick izquierdo da las intenciones de movimiento (en la dirección de la mirada), el derecho gira a saltos de 30° (un empujón = un salto), viñeta de confort que aparece al moverse o girar, mandos con rayo y cuerpo, y un panel 3D con fps, conectados y ping. Todo en `packages/render/src/vr.ts`; nuevo `tools/e2e-vr.mjs`, ya dentro de `tools/auto.sh e2e`.
 - Números: gates verdes (24 tests; p99 8 ms; 25 kbit/s). e2e chromium, firefox, AR y VR OK; https falló una vez y pasó a la repetición (software GL pierde fotogramas). VR con IWER como Quest 3: entra, el stick avanza 9.8 m en 2.5 s, mantener el stick derecho da -30° (no gira sin parar), volver da 0°, viñeta 0.8 al moverse, sale limpio, 0 errores. No probado en un Quest real: confort, manos y panel legible solo se juzgan puestos (X1).
-- Consumo: semana 43 % → 43 % (Sonnet).
+- Consumo: semana 43 % → 43 % (modelo).
 - Commit: ver `git log` (J6).
 - Siguiente: J6b (teletransporte con arco, manos, viñeta ajustable); si no, la siguiente fila.
 
 ## 2026-10-15 06:33 · P2 · hecho (política y puerta; temperatura sin medir)
 - Qué: `packages/render/src/power.ts`, política pura decidida por capacidad (puntero táctil, memoria, saveData): móvil 30 fps y pixel ratio ≤ 1,25, `low-power`, sin antialias; 12 fps si nada se mueve; nada con la pestaña oculta; resolución dinámica (baja ×0,85 si el coste supera el 70 % del presupuesto 2 s, sube tras 6 s holgado); modo batería (`?bateria`, tecla B, saveData). Los pasos de simulación a 20 Hz no se saltan. Puerta de coste por cuadro en `tools/e2e.mjs` (llamadas de dibujo y triángulos contra el nivel D de `limits.json`). `docs/MOVIL-FRIO.md` con el protocolo de `adb`. Dos entradas nuevas por nivel en `limits.json` (`idle_fps`, `pixel_ratio_max`, estimadas).
 - Números: gates verdes (28 tests; p99 8 ms; 25 kbit/s). e2e chromium, firefox, AR, VR y https OK. Plaza de prueba: 6 llamadas de dibujo, 243 triángulos por cuadro (límite D: 80 / 150.000). Ojo: en three r186 el contador bueno es `info.render.drawCalls`, `calls` es acumulado. Temperatura y batería reales: sin medir (X1).
-- Consumo: semana 43 % → 43 % (Sonnet).
+- Consumo: semana 43 % → 43 % (modelo).
 - Commit: ver `git log` (P2).
 - Siguiente: A1 (página de multitud) o la siguiente fila pendiente.
 
 ## 2026-10-15 07:31 · P3 · hecho
 - Qué: `llms.txt` (una página: capas, paquetes, comandos, contratos, límites), `docs/MAPA.md`, un `README.md` por cada uno de los 10 paquetes (qué es, qué no, dependencias, pruebas, API) y `npm run describe` (`packages/cli/src/describe.ts`): JSON de un mundo sin pantalla con entidades, posiciones en metros y quién ve a quién. Test `test/describe.test.ts`: cada paquete tiene README y sale en `llms.txt` (el mensaje de error dice cómo arreglarlo); `describe` es determinista.
 - Números: gates verdes (30 tests; p99 7,7 ms; 25 kbit/s). Sin código de navegador: e2e no necesario.
-- Consumo: semana 43 % → 43 % (Sonnet).
+- Consumo: semana 43 % → 43 % (modelo).
 - Commit: ver `git log` (P3).
 - Siguiente: la siguiente fila pendiente (A1 si sigue ahí).
 
-## 2026-10-15 08:57 · J7 · hecho (sesión del responsable con Opus)
+## 2026-10-15 08:57 · J7 · hecho (sesión del responsable con modelo)
 - Qué: enchufe para funciones de juego. Paquete `packages/feature` (entre `net` y `client`/`instance`): `defineFeature` (solo datos: intentos = verbos, eventos, estado por clave, cada campo con esquema; `schema` gana `enum` y `text`), catálogo que cada cliente recibe al entrar (`npm run describe -- --catalogo`), códec que sale del esquema (`writeFields`/`readFields` en `net`), `ServerRuntime` en la instancia (valida, ritmo por jugador e intento, cola hasta el tick, alcance `to`/`near`/`all`, estado para todos y para quien llega tarde, rutas HTTP en el puerto de la instancia, fallos aislados) y `ClientRuntime` en la sesión (acciones con tecla o botón táctil, `view.label`/`bounce`). Mensajes 6/7/8 solo si el servidor corre funciones; `SIN_FUNCIONES=1` arranca el motor desnudo. `features/gestos`: G saluda, H baila, lo ven quienes están a menos de 30 m (texto sobre el avatar y bote; botones en pantallas táctiles). Capas: `features/` solo importa `core`, `schema` y `feature`; solo las raíces de `_composition` importan `features/`. `docs/EXTENDER.md` (receta), README del paquete, `llms.txt`, MAPA, AGENTS, ficha y `limits.json` (5 límites nuevos, medidos). El instalador copia `features/`.
-- Cola: J3, J4, J5, N1, N2, R1 y R4 pasan a `pendiente`; J9 nueva (`para Opus`: estado y objetos por cercanía); D4 se acota a los mensajes del núcleo; R1 va antes que J6b (el responsable: la AR primero) y lleva un «Ojo» con las rutas `/e/`.
+- Cola: J3, J4, J5, N1, N2, R1 y R4 pasan a `pendiente`; J9 nueva (`para modelo`: estado y objetos por cercanía); D4 se acota a los mensajes del núcleo; R1 va antes que J6b (el responsable: la AR primero) y lleva un «Ojo» con las rutas `/e/`.
 - Números: gates verdes (42 tests, 12 nuevos; p99 8,5 y 8,7 ms en dos pasadas, la puerta corre sin funciones; 25,0 kbit/s). e2e chromium, firefox, AR, VR y https OK; en chromium, firefox y https la pestaña B camina hasta ~25 m de A, A pulsa G y las dos ven «¡Hola!». La prueba de gestos da la misma huella con y sin funciones. Instalador 564 kB; `deploy-check` OK.
 - Cambios de criterio: en el e2e, el movimiento pasa con más de 3,5 m (antes 4): la pasada https dio -4,0 justo una vez, como la que vio J6. Ficha y `limits.json`: XR ya no figura como «no implementado» (J6/J8, con emulador).
-- Consumo: semana 43 % → 44 % (Opus).
+- Consumo: semana 43 % → 44 % (modelo).
 - Commit: ver `git log` (J7).
-- Siguiente: turnos, R1 «Despertar». Sesión con Opus: I1 y S4 (desbloquean R2 y R3), luego J9.
+- Siguiente: turnos, R1 «Despertar». Sesión con modelo: I1 y S4 (desbloquean R2 y R3), luego J9.
 
 ## 2026-10-15 09:15 · S5 · hecho
 - Qué: batería de pruebas de capacidad para el X3 (sesión con el responsable, a la espera de que prepare la máquina). El servidor ahora cuenta, además del tick, el retraso de cada tick y la «respuesta» (retraso + duración), la utilización del bucle de eventos, la CPU del proceso, la CPU de la máquina y el **steal**, las pausas de GC, las conexiones (aceptadas, cerradas, rechazadas) y su entorno; `GET /metrics.prom` da lo mismo en formato Prometheus. Los robots miden lo que sentiría un jugador (tiempo de conexión, hasta el primer snapshot, RTT por PING/PONG, hueco entre snapshots, jitter RFC 3550, saltados) con histogramas fusionables (`hist.ts`) y avisan de si ellos mismos están saturados. `swarm.ts` hace escalera (punto de ruptura), remojo (fugas) y tormenta (todos a la vez), juzga con `puertas.ts` y escribe un informe `.json` + `.md`. `bench.ts` (`npm run bench`) mide un núcleo de la máquina sin red. Explicado en `docs/MEDIDAS.md`.
 - Números: 47 pruebas en verde (6 nuevas en `test/measure.test.ts`, la del enjambre contra un servidor real tarda ~4 s); puertas en verde; en este PC (Ryzen 9 7950X) `bench`: tick p50 6,1 ms / p99 7,9 ms con 1.000 personas; enjambre local 300 personas: tick p99 7,2 ms, 28,6 kbit/s por persona, RSS 129 MB, RTT p99 5 ms. Hallazgo: el p50 del tick es el tick barato (sin snapshot, 0,09 ms); el p99 es el tick con snapshot. La bandera `--max-semi-space-size=64` no cambia nada (9 pasadas con 1.000).
-- Consumo: semana 44 % → ver `hermes usage` (≈ 44 %); modelo Sonnet 5.5 en sesión interactiva.
+- Consumo: semana 44 % → ver `hermes usage` (≈ 44 %); modelo modelo en sesión interactiva.
 - Commit: ver `git log` de main (S5).
 - Siguiente: X3 con el responsable (OVH VPS-1 y siguientes), después rellenar `limits.json` con lo medido.
 
 ## 2026-10-15 09:35 · R1 (trozo 1) · parcial
 - Qué: primer trozo de «Despertar». Un QR (una URL firmada `/e/<punto>.<firma>`) hace que todos los jugadores vean una columna de luz con un texto sobre el punto, unos 10 s. Vive en `features/despertar/`; el motor solo ganó dos cosas pequeñas: `api.sign` (firma con el secreto del servidor, `MOTOR_SECRET`) y `view.beacon` (opcional). Un código falso no hace nada, un segundo escaneo mientras dura el efecto tampoco. `npm run enlaces` imprime las URLs; el proxy de casa y Caddy dejan pasar `/e`; el instalador crea el secreto una sola vez.
 - Números: 51 pruebas en verde (4 nuevas en `test/despertar.test.ts`); puertas en verde (tick p99 8,0 ms, 25,0 kbit/s; huella sin cambios); e2e chromium, firefox, AR, VR y https verdes. Escaneo → efecto recibido en la página: 4 ms (WebSocket local; no medido con móvil real). La columna dibujada en el navegador NO se ha comprobado en e2e (solo el evento sin pantalla).
-- Consumo: semana 45 % → 45 % (Sonnet 5.5; `hermes usage` no se movió en el entero).
+- Consumo: semana 45 % → 45 % (modelo; `hermes usage` no se movió en el entero).
 - Commit: ver `git log` de auto (R1 trozo 1).
 - Siguiente: resto de R1 (QR en SVG, comprobar la columna en e2e, escuchar en la red de casa), luego R4.
 
-## 2026-10-15 10:08 · saber · hecho (sesión del responsable con Opus)
-- Qué: el responsable: «coge todo lo que hemos aprendido en el proyecto e intégralo en el motor». Nuevo `docs/SABER.md`: decisiones tomadas (con su porqué y su fuente), lo medido, hechos de plataforma, reglas aprendidas (red, cliente y XR, contenido y licencias, animaciones, agentes de IA, accesibilidad, realidad cruzada, operación), lo que nos enseñó Hyperfy, preguntas abiertas del responsable y qué fila sale de qué estudio. `AGENTS.md` gana cinco reglas que obligan a toda tarea (camino accesible de cada función, texto no fiable fuera de las instrucciones de un agente, licencias, nada de mandar a todos ni fiarse del cliente, números de una pasada). Cola: 14 filas de accesibilidad (V1–V14, con el punto de parada «accesible») y las piezas de `CONSTRUIR.md` que no tenían fila (M6, M9, M10, M16–M23, M25, M26, O2–O5, W1) más P5 (el habitante IA con las lecciones de Procyon), cada una con su detalle. J1 recoge lo aprendido convirtiendo movimientos; N2 y F2, lo decidido; `docs/EXTENDER.md` pide el camino accesible de cada función.
+## 2026-10-15 10:08 · saber · hecho (sesión del responsable con modelo)
+- Qué: el responsable: «coge todo lo que hemos aprendido en el proyecto e intégralo en el motor». Nuevo `docs/SABER.md`: decisiones tomadas (con su porqué y su fuente), lo medido, hechos de plataforma, reglas aprendidas (red, cliente y XR, contenido y licencias, animaciones, agentes de IA, accesibilidad, realidad cruzada, operación), lo que nos enseñó la referencia, preguntas abiertas del responsable y qué fila sale de qué estudio. `AGENTS.md` gana cinco reglas que obligan a toda tarea (camino accesible de cada función, texto no fiable fuera de las instrucciones de un agente, licencias, nada de mandar a todos ni fiarse del cliente, números de una pasada). Cola: 14 filas de accesibilidad (V1–V14, con el punto de parada «accesible») y las piezas de `CONSTRUIR.md` que no tenían fila (M6, M9, M10, M16–M23, M25, M26, O2–O5, W1) más P5 (el habitante IA con las lecciones de Procyon), cada una con su detalle. J1 recoge lo aprendido convirtiendo movimientos; N2 y F2, lo decidido; `docs/EXTENDER.md` pide el camino accesible de cada función.
 - Arreglo: R1 tenía el estado «pendiente (trozo 1 hecho)» y `tools/auto.sh` solo reconoce «pendiente» exacto: por eso el turno de las 11:30 (hora de Madrid) saltó a R4. Ahora R1 vuelve a ser la siguiente; regla escrita en `AGENTS.md`. Ese turno se cortó a las 11:47 por un reinicio del gateway: su R4 a medias está en `git stash` de la copia `auto` (nota en el detalle de R4).
 - Números: solo documentos; puertas en verde (51 pruebas; p99 8,1 ms; 25,0 kbit/s); 76 filas en la cola, sin duplicados ni esperas rotas.
-- Consumo: semana 47 % (Opus).
+- Consumo: semana 47 % (modelo).
 - Commit: ver `git log` (saber).
-- Siguiente: turnos, R1 (resto). Sesión con Opus: I1 → S4 → V1 → J9. X3 cuando el responsable tenga la máquina.
+- Siguiente: turnos, R1 (resto). Sesión con modelo: I1 → S4 → V1 → J9. X3 cuando el responsable tenga la máquina.
 
-## 2026-10-15 10:46 · T1 · hecho (sesión del responsable con Opus)
+## 2026-10-15 10:46 · T1 · hecho (sesión del responsable con modelo)
 - Qué: el responsable: «cuando monte la máquina y me meta con el móvil, captura la información de la sesión; igual con las gafas; distingue cómo entra cada jugador». La página manda al servidor un mensaje nuevo REPORT (tipo 9, aditivo, JSON ≤ 1.000 bytes): `entrada` (clase de aparato, modelo, sistema, navegador, UA, backend y GPU, núcleos, memoria, pantalla, XR posible, red, batería, preferencias, tiempos hasta jugar, huella igual), `pulso` cada 10 s (modo, cuadro p50/p99/peor, cuadros perdidos, Hz de la XR, coste, escala, ping, correcciones, batería, errores, memoria), `xr` (entra, sale o falla con el motivo) y `error`. `packages/server/src/sesiones.ts` guarda solo lo que conoce, una línea por informe en `SESIONES_DIR/sesiones-<día UTC>.jsonl` (14 días, sin IP ni identidad; los robots no escriben nada), y `sale` al cerrar (también al parar el servidor con SIGTERM). `GET /sesiones` en vivo (no publicado); `npm run sesiones` para personas. El instalador crea `/var/lib/numinia-motor/sesiones`. Cola: I1 queda en identidad de invitado; vincular móvil y ordenador pasa a I2 (aparcada, el responsable: «de momento no»); B3 hecho dentro de T1; X5 apunta el móvil viejo en modo depuración.
 - Números: 59 pruebas (8 nuevas en `test/sesiones.test.ts`); puertas en verde (tick p99 7,8 ms; 25,0 kbit/s; huella sin cambios); e2e chromium, firefox, AR, VR y https verdes, y en chromium, firefox y https las dos pestañas mandan `entrada` y `pulso` con su backend. Lo que se vio: Chrome sin pantalla con GL por software dibuja a ~20 fps (pierde 59–87 % frente a 60), Firefox 0,4 %; el emulador IWER aparece como «visor · Quest Browser 33.0».
 - Trampa: en este contenedor, `mkdir` dentro de `/proc` se queda colgado para siempre: las pruebas de «carpeta sin permiso» usan una carpeta bajo un fichero (ENOTDIR).
-- Consumo: semana 47 % (Opus).
+- Consumo: semana 47 % (modelo).
 - Commit: ver `git log` (T1).
-- Siguiente: instalador nuevo para el X3 (con T1 dentro); sesión con Opus: S4 → V1 → I1 → J9.
+- Siguiente: instalador nuevo para el X3 (con T1 dentro); sesión con modelo: S4 → V1 → I1 → J9.
 
-## 2026-10-15 10:52 · V1 · hecho (sesión del responsable con Opus)
+## 2026-10-15 10:52 · V1 · hecho (sesión del responsable con modelo)
 - Qué: la accesibilidad pasa a ser parte de la declaración de cada función de juego. `defineFeature` exige `spoken` en cada intento (el verbo dicho en voz alta), `announce` en cada evento (texto con `{campo}`, sonido de la lista del motor, importancia 0–3, dónde o sobre quién) o `"silent"`, y `state.card` (rol, nombre, descripción, acciones, dónde) para lo que se pone en el mundo; si falta algo, la función no se carga y el error dice cómo arreglarlo. El catálogo lo lleva (un agente lee lo mismo que un lector de pantalla); el cliente tiene `announcements`, `cards()` y `view.announce`; la plaza pone cada anuncio en una región `aria-live` (urgente si es de seguridad). `gestos` y `despertar` cumplen. La ficha no es un componente de la simulación: va en la declaración y en el estado, así que no cuesta red por tick ni cambia la huella. V3 y V4 pasan a `pendiente`.
 - Números: 67 pruebas (8 nuevas en `test/accesible.test.ts`); puertas en verde (tick p99 8,3 ms; 25,0 kbit/s; huella sin cambios); e2e chromium, firefox, AR, VR y https verdes; en chromium y firefox las dos pestañas tienen «Gesto: saludar» en su región `aria-live`.
-- Consumo: semana 47 % → ver `hermes usage` (Opus).
+- Consumo: semana 47 % → ver `hermes usage` (modelo).
 - Commit: ver `git log` (V1).
-- Siguiente: turnos, R1 y V3/V4 cuando les toque. Sesión con Opus: S4 → I1 (solo invitado) → J9.
+- Siguiente: turnos, R1 y V3/V4 cuando les toque. Sesión con modelo: S4 → I1 (solo invitado) → J9.
 
-## 2026-10-15 10:56 · S4 · hecho (sesión del responsable con Opus)
+## 2026-10-15 10:56 · S4 · hecho (sesión del responsable con modelo)
 - Qué: lo que guardan las funciones sobrevive a un reinicio. Decisiones: la simulación nunca se guarda (los avatares son de paso; la huella no se toca); ficheros de texto por función en `DATOS_DIR` (`<id>.json` foto + `<id>.jsonl` diario), no SQLite (sin dependencias, legibles con `cat`); se escribe cada segundo y al parar (SIGTERM), un apagón pierde ≤ 1 s; el diario se pliega en una foto a las 1.000 líneas. Declarado en la función: `state.persist: true` (vuelve antes de que entre nadie, comprobado contra el esquema de hoy; lo que ya no cabe se descarta y se dice) y `store: { describe }` → `api.store` (solo servidor, JSON ≤ 4.096 bytes, ≤ 10.000 claves). `despertar` guarda cuándo se despertó cada punto y cuántas veces. Instalador: `DATOS_DIR=/var/lib/numinia-motor/datos`; en casa `.run/datos`. 3 límites nuevos en `limits.json`.
 - Números: 73 pruebas (6 nuevas en `test/datos.test.ts`: reinicio sin pérdida, línea cortada, esquema que cambia, plegado a 1.050 líneas, topes del almacén, servidor real con un QR recordado tras reiniciar); puertas en verde (tick p99 8,2 ms; 25,0 kbit/s; huella sin cambios).
-- Consumo: semana 47 % → ver `hermes usage` (Opus).
+- Consumo: semana 47 % → ver `hermes usage` (modelo).
 - Commit: ver `git log` (S4).
-- Siguiente: R2 y R3 siguen esperando a I1. Sesión con Opus: I1 (solo invitado) → J9.
+- Siguiente: R2 y R3 siguen esperando a I1. Sesión con modelo: I1 (solo invitado) → J9.
 
-## 2026-10-15 11:01 · I1 · hecho (sesión del responsable con Opus)
+## 2026-10-15 11:01 · I1 · hecho (sesión del responsable con modelo)
 - Qué: identidad de invitado, sin cuenta ni datos personales (vincular aparatos queda fuera: I2, el responsable «de momento no»). El servidor da un billete firmado (`g1.<id>.<día>.<firma>`, HMAC con `MOTOR_SECRET`; sin secreto, uno de usar y tirar y el registro lo avisa); la página lo guarda en `localStorage` y lo enseña al volver con un mensaje nuevo IDENTITY (tipo 10, aditivo): el mismo navegador es el mismo invitado («Invitado ASC6»), también en dos pestañas; falso o de más de 180 días → invitado nuevo; a los 30 días se renueva. Las funciones tienen `api.onIdentify` y `api.who` y guardan lo de cada persona por `quien.id`. El HUD dice tu nombre de invitado. R2, R3, V8 y O4 pasan a `pendiente`.
 - Números: 78 pruebas (5 nuevas en `test/identidad.test.ts`); puertas en verde (tick p99 8,1 ms; huella sin cambios); e2e chromium, firefox, AR, VR y https verdes; en chromium y firefox las dos pestañas son el mismo invitado.
-- Consumo: semana 47 % → ver `hermes usage` (Opus).
+- Consumo: semana 47 % → ver `hermes usage` (modelo).
 - Commit: ver `git log` (I1).
-- Siguiente: turnos, R1 → R2 → R3 → R4. Sesión con Opus: J9 (estado por cercanía).
+- Siguiente: turnos, R1 → R2 → R3 → R4. Sesión con modelo: J9 (estado por cercanía).
 
-## 2026-10-15 11:05 · J9 · hecho (sesión del responsable con Opus)
+## 2026-10-15 11:05 · J9 · hecho (sesión del responsable con modelo)
 - Qué: las cosas que una función pone en el mundo (`state.set` con `at`) llegan solo a quien está cerca (`state.radius`, 64 m por defecto); al moverse, cada jugador recibe lo que se acerca y olvida lo que pasa de radio × 1,25; quien llega tarde recibe solo lo cercano; si una cosa se aleja de alguien, se le borra; al borrarla solo se enteran quienes la tenían. Lo que no tiene `at` sigue llegando a todos. Decisión: los objetos no son entidades de la simulación (la huella no cambia); lo que necesite física, M6. Rejilla de celdas del ancho del radio y repaso repartido (una décima de los jugadores por tick). El mensaje STATE es el de siempre.
 - Números: 83 pruebas (5 nuevas en `test/cercania.test.ts`); 1.000 jugadores × 2.000 cosas: repaso completo 4,5 ms, por tick 0,24 ms; puertas en verde (tick p99 8,9 ms; huella sin cambios). 2 límites nuevos.
-- Consumo: semana 47 % → ver `hermes usage` (Opus).
+- Consumo: semana 47 % → ver `hermes usage` (modelo).
 - Commit: ver `git log` (J9).
-- Siguiente: filas `para Opus` que quedan: F1, F2, S3, P4, D4, M6, M10, V9, M19, M20, M9.
+- Siguiente: filas `para modelo` que quedan: F1, F2, S3, P4, D4, M6, M10, V9, M19, M20, M9.
 
-## 2026-10-15 11:07 · e2e propio · hecho (sesión del responsable con Opus)
+## 2026-10-15 11:07 · e2e propio · hecho (sesión del responsable con modelo)
 - Qué: las pruebas en navegador usaban el `playwright-core` de otra carpeta (`work/archive-world-agent`), que otra sesión borró: tras J9 todas las piernas del e2e salieron «FALLA» porque no arrancaba el navegador (y el commit de J9 llegó a main sin e2e: fallo mío, la cadena no miraba el resultado). Ahora `playwright-core` 1.64.1 es dependencia de desarrollo exacta del motor (Apache-2.0; la 1.64 usa Firefox 1555, el que hay instalado; Chromium sigue con su ruta fija al 1243), y `tools/e2e*.mjs` la buscan en `node_modules` del propio repositorio.
 - Números: e2e chromium, firefox, AR, VR y https verdes otra vez (con J9 dentro).
 - Regla: un commit que toca código de navegador o de funciones no se lleva a main si `tools/auto.sh e2e` no dice OK en todas las piernas.
 - Commit: ver `git log` (e2e propio).
 
-## 2026-10-15 11:59 · paridad Hyperfy2 · hecho (sesión del responsable con Opus)
-- Qué: `docs/HYPERFY2-PARIDAD.md` contesta «¿qué falta para llegar como mínimo al nivel de Hyperfy2?»: 78 capacidades leídas en el código del fork (v0.13.0: nodos, sistemas, API de scripts y del jugador, órdenes, subidas, guardado) frente al motor, cada una con su fila. Filas nuevas H1–H13: H1 objetos del mundo, H3 roles y órdenes, H2 efectos sobre el jugador (las tres para Opus); H4 entorno, H6 imagen y paneles, H12 calidad gráfica, H8 partículas (pendientes, detrás de V7); H5, H7, H9, H10, H11, H13 esperan a su fila. Ampliadas J2 (correr y doble salto), J3 (canal de la zona, `/` va a las órdenes), J4, N1, N2, M6, M16–M20, M22 (ahora constructor en vivo, espera a H1) y F1 (los roles pasan a H3). Decisión: se construye en vivo como en Hyperfy2; los agentes de IA, por PR (SABER §1). Tres paradas: PH1 se visita, PH2 se construye, PH3 se programa. `AGENTS.md`: al cerrar una fila, el turno pasa a `pendiente` las que la esperaban; horas del diario en UTC.
+## 2026-10-15 11:59 · paridad la referencia v2 · hecho (sesión del responsable con modelo)
+- Qué: `docs/HYPERFY2-PARIDAD.md` contesta «¿qué falta para llegar como mínimo al nivel de la referencia v2?»: 78 capacidades leídas en el código del fork (v0.13.0: nodos, sistemas, API de scripts y del jugador, órdenes, subidas, guardado) frente al motor, cada una con su fila. Filas nuevas H1–H13: H1 objetos del mundo, H3 roles y órdenes, H2 efectos sobre el jugador (las tres para modelo); H4 entorno, H6 imagen y paneles, H12 calidad gráfica, H8 partículas (pendientes, detrás de V7); H5, H7, H9, H10, H11, H13 esperan a su fila. Ampliadas J2 (correr y doble salto), J3 (canal de la zona, `/` va a las órdenes), J4, N1, N2, M6, M16–M20, M22 (ahora constructor en vivo, espera a H1) y F1 (los roles pasan a H3). Decisión: se construye en vivo como en la referencia v2; los agentes de IA, por PR (SABER §1). Tres paradas: PH1 se visita, PH2 se construye, PH3 se programa. `AGENTS.md`: al cerrar una fila, el turno pasa a `pendiente` las que la esperaban; horas del diario en UTC.
 - Números: 13 ✔, 15 ◐, 50 ✘ de 78; 83 pruebas en verde; puertas en verde (tick p99 7,9 ms; 25,0 kbit/s). Solo documentos.
-- Consumo: semana 47 % → 48 % (`hermes usage`), Opus.
-- Commit: ver `git log` (paridad Hyperfy2).
-- Siguiente: el responsable decide si J2, J1 y J3 van antes que R2–R4 y V3–V7. Sesión con Opus: H1 → M6 → H3 → H2 → M19 → M20.
+- Consumo: semana 47 % → 48 % (`hermes usage`), modelo.
+- Commit: ver `git log` (paridad la referencia v2).
+- Siguiente: el responsable decide si J2, J1 y J3 van antes que R2–R4 y V3–V7. Sesión con modelo: H1 → M6 → H3 → H2 → M19 → M20.
 
-## 2026-10-15 12:09 · cola y agentes · hecho (sesión del responsable con Opus)
-- Qué: el responsable (15-10): «sí» a adelantar lo básico de la paridad con Hyperfy2 → J2 (saltar, correr), J1 (avatares VRM) y J3 (chat con nombres) van justo detrás de lo que queda de R1, delante de R2–R4 y V3–V7. Y corrige una regla: «los agentes digitales tendrán también sus permisos y podrían tener permiso para crear cosas en directo» → lo que puede hacer un agente lo decide su rol, como a cualquiera (cambiado en `docs/HYPERFY2-PARIDAD.md` §2, SABER §1 y §3.5, H1, H3 y M22); sigue en pie que nunca modera a personas, que dice que es una IA y que lo que hace queda firmado como suyo.
+## 2026-10-15 12:09 · cola y agentes · hecho (sesión del responsable con modelo)
+- Qué: el responsable (15-10): «sí» a adelantar lo básico de la paridad con la referencia v2 → J2 (saltar, correr), J1 (avatares VRM) y J3 (chat con nombres) van justo detrás de lo que queda de R1, delante de R2–R4 y V3–V7. Y corrige una regla: «los agentes digitales tendrán también sus permisos y podrían tener permiso para crear cosas en directo» → lo que puede hacer un agente lo decide su rol, como a cualquiera (cambiado en `docs/HYPERFY2-PARIDAD.md` §2, SABER §1 y §3.5, H1, H3 y M22); sigue en pie que nunca modera a personas, que dice que es una IA y que lo que hace queda firmado como suyo.
 - Números: solo documentos.
-- Consumo: semana 48 %, Opus.
+- Consumo: semana 48 %, modelo.
 - Commit: ver `git log` (cola y agentes).
-- Siguiente: sesión con Opus, H1 (objetos del mundo).
+- Siguiente: sesión con modelo, H1 (objetos del mundo).
 
-## 2026-10-15 12:29 · H1 · hecho (sesión del responsable con Opus)
-- Qué: objetos del mundo, la columna de la paridad con Hyperfy2 (sus `blueprints` + `entities`). `features/objetos`: colocar un modelo de la biblioteca de la casa (`activos/`: un bloque propio hecho por `tools/hacer-bloque.mjs` y el robot CC0), moverlo, girarlo, escalarlo, duplicarlo, fijarlo, nombrarlo, borrarlo y deshacer (50 cambios por constructor; un arrastre de menos de 1 s es uno). La lista de la zona llega entera a quien entra; se guarda como texto (S4) con quién colocó qué solo en el servidor; los ids no se repiten. Quién construye lo dice el servidor con `api.puede` (nuevo en el enchufe): hoy `MOTOR_CONSTRUIR=todos` o nadie (lo de fábrica; la plaza de casa y el e2e lo abren); H3 lo hará por rol, personas y agentes igual. El servidor sirve los ficheros por su sha256 (`GET /a/<sha256>.glb`, caché de un año). La página los dibuja (`view.place`; el cargador glTF solo se baja con la primera cosa; la primera animación en bucle a menos de 40 m) y enseña un panel «Construir» (tecla C, botones HTML) a quien puede. Una ficha sin nombre es decorado y no se lista. De paso, el enchufe codifica cada entrada de estado una vez (entrar con 2.000 objetos: 7,2 → 0,3 ms). Instalador: Caddy pasa `/a/*`, `activos/` va dentro.
+## 2026-10-15 12:29 · H1 · hecho (sesión del responsable con modelo)
+- Qué: objetos del mundo, la columna de la paridad con la referencia v2 (sus `blueprints` + `entities`). `features/objetos`: colocar un modelo de la biblioteca de la casa (`activos/`: un bloque propio hecho por `tools/hacer-bloque.mjs` y el robot CC0), moverlo, girarlo, escalarlo, duplicarlo, fijarlo, nombrarlo, borrarlo y deshacer (50 cambios por constructor; un arrastre de menos de 1 s es uno). La lista de la zona llega entera a quien entra; se guarda como texto (S4) con quién colocó qué solo en el servidor; los ids no se repiten. Quién construye lo dice el servidor con `api.puede` (nuevo en el enchufe): hoy `MOTOR_CONSTRUIR=todos` o nadie (lo de fábrica; la plaza de casa y el e2e lo abren); H3 lo hará por rol, personas y agentes igual. El servidor sirve los ficheros por su sha256 (`GET /a/<sha256>.glb`, caché de un año). La página los dibuja (`view.place`; el cargador glTF solo se baja con la primera cosa; la primera animación en bucle a menos de 40 m) y enseña un panel «Construir» (tecla C, botones HTML) a quien puede. Una ficha sin nombre es decorado y no se lista. De paso, el enchufe codifica cada entrada de estado una vez (entrar con 2.000 objetos: 7,2 → 0,3 ms). Instalador: Caddy pasa `/a/*`, `activos/` va dentro.
 - Números: 92 pruebas (9 nuevas); puertas en verde (tick p99 7,7 ms); e2e chromium, firefox, AR, VR y https verdes (la pestaña B dibuja el bloque de A y lee su ficha «Bloque»; A lo gira 90° y deshace dos veces); 2.000 objetos = 186,8 kB al entrar; cliente 245 kB comprimidos al arrancar (antes 228) + 15 kB con la primera cosa; deploy-check sirve el robot por su sha256.
-- Consumo: semana 48 % → 50 % (`hermes usage`), Opus.
+- Consumo: semana 48 % → 50 % (`hermes usage`), modelo.
 - Commit: ver `git log` (H1).
-- Siguiente: H9 (subir ficheros) y M22 (constructor con gizmos) pasan a `pendiente`. Sesión con Opus: M6 (física) → H3 → H2 → M19 → M20.
+- Siguiente: H9 (subir ficheros) y M22 (constructor con gizmos) pasan a `pendiente`. Sesión con modelo: M6 (física) → H3 → H2 → M19 → M20.
 
-## 2026-10-15 14:19 · N1 M22 H9 J2 J1 J3 · hecho (sesión del responsable con Opus, seis agentes en paralelo)
-- Qué: el responsable: «valor primero a los usuarios, empezando por lo que más aprecia quien construye: la cámara con el ratón, acercar y alejar, coger un objeto con sus ejes X, Y y Z, como en Blender». Seis ramas a la vez, cada una en su propia carpeta de git (`work/numinia-engine-wt/<rama>`), juntadas en `main`: cámara con ratón (N1: órbita, rueda hasta primera persona, andar hacia donde miras, dedos, mando, pantalla completa), constructor con gizmo (M22: clic selecciona; mover, girar y escalar con las asas X roja, Y verde, Z azul; coger; colocar donde apuntas; inspector; deshacer y rehacer; teclas de Hyperfy2 y de Blender), subir tu propio .glb soltándolo en el mundo (H9), saltar, doble salto y correr (J2, formato 2), avatares VRM de la casa con animaciones (J1, trozo 1) y chat con bocadillos y nombres sobre la cabeza (J3). Al juntar: `/a/` sirve lo que se puede subir más las `.vrma`; una sola `escribiendo()` para todas las teclas de la página; la pierna de la cámara pellizca lejos de la columna de botones táctiles, que crece con «Saltar» y «Chat». Para trabajar en paralelo: `tools/auto.sh e2e` acepta puertos y núcleos (`E2E_*`), una pierna del e2e por área en `tools/e2e-piernas/`, notas de entrega por rama (ya pasadas a BACKLOG y SABER).
+## 2026-10-15 14:19 · N1 M22 H9 J2 J1 J3 · hecho (sesión del responsable con modelo, seis agentes en paralelo)
+- Qué: el responsable: «valor primero a los usuarios, empezando por lo que más aprecia quien construye: la cámara con el ratón, acercar y alejar, coger un objeto con sus ejes X, Y y Z, como en Blender». Seis ramas a la vez, cada una en su propia carpeta de git (`work/numinia-engine-wt/<rama>`), juntadas en `main`: cámara con ratón (N1: órbita, rueda hasta primera persona, andar hacia donde miras, dedos, mando, pantalla completa), constructor con gizmo (M22: clic selecciona; mover, girar y escalar con las asas X roja, Y verde, Z azul; coger; colocar donde apuntas; inspector; deshacer y rehacer; teclas de la referencia v2 y de Blender), subir tu propio .glb soltándolo en el mundo (H9), saltar, doble salto y correr (J2, formato 2), avatares VRM de la casa con animaciones (J1, trozo 1) y chat con bocadillos y nombres sobre la cabeza (J3). Al juntar: `/a/` sirve lo que se puede subir más las `.vrma`; una sola `escribiendo()` para todas las teclas de la página; la pierna de la cámara pellizca lejos de la columna de botones táctiles, que crece con «Saltar» y «Chat». Para trabajar en paralelo: `tools/auto.sh e2e` acepta puertos y núcleos (`E2E_*`), una pierna del e2e por área en `tools/e2e-piernas/`, notas de entrega por rama (ya pasadas a BACKLOG y SABER).
 - Números: 148 pruebas (antes 92); puertas en verde (tick p99 7,7 ms; 26,7 kbit/s; huella de las puertas `f719d31b`); huella de referencia `93b192c8` (antes `fa94375e`); enjambre de 1.000 con J2: p99 19,3 ms, 27,2 kbit/s; e2e chromium, firefox, AR, VR, avatares, chat, constructor, salto, subir y https OK, y cámara OK tras mover su pellizco; arranque 272,6 kB gz (antes 248,7; tope 300), three-vrm 65 kB gz aparte, gizmo 5,5 kB aparte.
-- Consumo: semana 50 % → 53 % (`hermes usage`), Opus; diez agentes a la vez.
+- Consumo: semana 50 % → 53 % (`hermes usage`), modelo; diez agentes a la vez.
 - Commit: ver `git log` (Merge wt/salto … Merge wt/chat).
 - Siguiente: juntar la segunda ola (entorno: luz, texturas, agua, fuego; misiones y PNJ; mapa y ficha; ajustes). Filas nuevas: N1b, M22b, M22c, H9b, J2b, J1b, J3b, J3c; H10 (tu avatar) pasa a pendiente. El arranque se acerca al tope: lo pesado de la segunda ola, perezoso.
 
-## 2026-10-15 15:58 · N2 J5 J4 H4 H8 H12 · hecho y en curso (sesión del responsable con Opus, segunda ola de cuatro agentes)
+## 2026-10-15 15:58 · N2 J5 J4 H4 H8 H12 · hecho y en curso (sesión del responsable con modelo, segunda ola de cuatro agentes)
 - Qué: el responsable: «el libro de misiones, PNJ que dan misiones, el mapa, la ficha de jugador, el menú de ajustes del motor (tiene que poder crecer según mejore la técnica o lo pidan las aventuras), luz y texturas, agua, fuego, tierra, aire». Cuatro ramas a la vez, juntadas en `main`: menú de ajustes con registro de datos y capacidades (N2: motor, funciones y mundos declaran sus ajustes; tecla O), misiones y personas como texto de la aventura con su conversación, libro y aviso E (J5, J11, núcleo de J4), minimapa, mapa grande con destino y ficha de jugador (J5, J12; teclas M e I), y entorno como datos con cielo, sol, niebla, viento, suelos CC0, agua, fuego, humo y polvo con partículas en la GPU y calidad por nivel de aparato (H4, H8, H12). Al juntar: una sola `escribiendo()` (había tres copias); la cámara gana `view.cam.ajustar` (sensibilidad e invertir eje) para el menú; los ajustes piden al entorno solo lo elegido (el resto sigue el nivel que ve el entorno, B en VR: sin eso, en VR seguía habiendo sombras); línea de ayuda corta entre «Misiones» y el minimapa; la caja del chat deja sitio al minimapa en pantallas estrechas; las piernas de cámara buscan un sitio libre de la vista 3D para los dedos y la rueda (el minimapa los tapaba); la pierna de misiones comprueba que el mapa marca el objetivo (lo que pedía J5).
 - Números: 200 pruebas (antes 148); puertas en verde (tick p99 8,3 ms; 26,7 kbit/s; huella de las puertas `f719d31b`); e2e completo en verde (chromium, firefox, AR, VR, ajustes, avatares, cámara, chat, constructor, entorno, mapa, misiones, salto, subir, https); tick de las funciones con 1.000 esperando llegar a un sitio p99 0,18 ms; entorno en el nivel D 12–22 llamadas; **arranque 342 kB gz, por encima del tope de 300** (fila D2, con el plan: alias a las fuentes de three −24,5 kB, mapa, ficha y menú perezosos).
-- Consumo: semana 53 % → 56 % (`hermes usage`), Opus.
+- Consumo: semana 53 % → 56 % (`hermes usage`), modelo.
 - Commit: ver `git log` (Merge wt/ajustes … Merge wt/entorno y los dos de integración).
-- Siguiente: sesión nueva del responsable con Opus, «la versión avanzada antes de subirlo»: pantalla de carga (y con ella D2), zona de usuario, menú del juego e interfaz modificable con addons y mods. Filas nuevas: N3, N4, J11–J16, H4b, H4c, H8b, H12b, H12c, M6b.
+- Siguiente: sesión nueva del responsable con modelo, «la versión avanzada antes de subirlo»: pantalla de carga (y con ella D2), zona de usuario, menú del juego e interfaz modificable con addons y mods. Filas nuevas: N3, N4, J11–J16, H4b, H4c, H8b, H12b, H12c, M6b.
 
-## 2026-10-15 18:08 · licencia AGPL, plan U · hecho (sesión del responsable con Opus)
+## 2026-10-15 18:08 · licencia AGPL, plan U · hecho (sesión del responsable con modelo)
 - Qué: el responsable: «el motor va a ser AGPL»; el repositorio pasa a ser público en GitHub (`numengames/numinia-engine`, `main` solo por PR que él aprueba; el turno nunca empuja). `package.json` AGPL-3.0-only; AGENTS, README, llms, SABER, JUGADOR al día. Plan de interfaz, menú, zona de usuario, addons y mods (`../mmo-browser-study/INTERFAZ-Y-MODS.md`, notas 26–35 verificadas): filas U1–U9 e I3 (passkey, camino B del responsable) en la cola; decisiones en SABER §1 (passkey, marcos, edades fuera del motor).
 - Números: 200 pruebas; puertas en verde (tick p99 7,5 ms; 26,7 kbit/s; huella `f719d31b`). Sin cambios de código.
-- Consumo: semana 60 % → 61 % (`hermes usage`), Opus.
+- Consumo: semana 60 % → 61 % (`hermes usage`), modelo.
 - Commit: este.
 - Siguiente: publicar en GitHub (PR) y desplegar en bronte-xs-ca-003 para la QA del responsable; después U1 y U2 en local.
 
-## 2026-10-15 18:55 · IAs del motor: diseño y primer habitante (P4a) · hecho (sesión del responsable con Opus)
+## 2026-10-15 18:55 · IAs del motor: diseño y primer habitante (P4a) · hecho (sesión del responsable con modelo)
 - Qué: el responsable: «diseñamos las IAs del motor y construimos el primer habitante para verlo en la máquina de pruebas». Diseño en `../mmo-browser-study/DISENO-IAS-MOTOR.md` (D1–D13: diez cerradas; D4, D7 y la cifra de D8 se cierran en P5a; D11 en P4b). Construido: `packages/agent` (cuerpo, guion E0, `habitante@1`, servicio `numinia-habitantes`), billete de agente con secreto aparte y marca « · IA» puesta por el servidor, `tap()` en el cliente de funciones, Lía en `aventuras/ejemplo/habitantes/`, segundo servicio en el instalador (`--sin-habitantes`), `tools/plaza.sh` la arranca. Filas: P4 → P4a (hecha) + P4b; P5 → P5a + P5b; M26 y V12 esperan a P4b. Paquete del instalador con licencia AGPL (decía MIT).
 - Números: 207 pruebas (antes 200); puertas en verde (tick p99 7,8 ms; 26,7 kbit/s; huella `f719d31b`); `deploy-check` OK con «Lía · IA» dentro; QA en navegador (chromium, plaza local): saludo, «¿quién eres?», «sígueme» (acaba a 2,0 m), «pasea», 0 errores. A mano: 200 habitantes = tick p99 4,2 ms, servicio 14,1 % de un núcleo y 329 MB.
-- Consumo: semana 61 % → ver `hermes usage`, Opus.
+- Consumo: semana 61 % → ver `hermes usage`, modelo.
 - Commit: este (rama `habitantes/lia-e0`, sin subir).
-- Siguiente: con permiso del responsable, PR #2 y pre-publicación `v0.1.0-qa.1` con el instalador; su ayudante instala en bronte-xs-ca-003. Después P4b (Sonnet) y P5a (Opus).
+- Siguiente: con permiso del responsable, PR #2 y pre-publicación `v0.1.0-qa.1` con el instalador; su ayudante instala en bronte-xs-ca-003. Después P4b (modelo) y P5a (modelo).
 
-## 2026-10-15 19:30 · publicar solo desde GitHub y el mundo en un zip (X6, H14) · hecho (sesión del responsable con Opus)
+## 2026-10-15 19:30 · publicar solo desde GitHub y el mundo en un zip (X6, H14) · hecho (sesión del responsable con modelo)
 - Qué: el responsable: «no quiero estar subiendo ficheros a mano; que esté todo empaquetado en GitHub, que el servidor lo baje y funcione; y que el mundo se pueda bajar en un zip o subir un zip». (1) `tools/publicar-version.sh`: desde un commit limpio que ya está en `main`, `npm run deploy` + `deploy-check` y publica la versión `motor-<build>` con `instalar-motor.sh`, `SHA256SUMS` y lo que se adjunte (un mundo en zip), marcada «latest». El workflow que lo correrá en cada fusión queda fuera (la App no puede escribir `.github/workflows/`; el responsable lo sube otro día). `.gitignore`: `node_modules` sin barra, para que un enlace simbólico no marque el árbol como sucio. (2) `instalar-motor.sh --auto-actualizar`: temporizador `numinia-actualizar` (10 min) que corre `deploy/actualizar.sh`: lee la última versión de la API pública, comprueba sha256 (SHA256SUMS y el `digest` de GitHub) y `--version`, espera si hay gente (hasta 6 h), guarda el instalador anterior y vuelve a él si el nuevo falla (`FALLO`: no lo reintenta solo), pausa con `PAUSA`. Las opciones de la instalación se guardan en `instalacion.env` y una ejecución sin ellas las conserva (`--sin-dominio` para volver a IP). (3) `/mundo`: página con «Descargar el mundo» y «Subir un mundo»; `GET|POST|PUT /mundo/zip`, `GET /mundo/estado`, con el código `MOTOR_ADMIN` que el instalador hace una vez en `admin.env` (nunca lo imprime); el zip = `mundo.json` (cada fichero con bytes y sha256) + `datos/` (funciones y modelos subidos; sin sesiones ni `subidas.jsonl`); la subida va a disco, se comprueba entera por reglas (`zip.ts`: contraseña, zip64, enlaces, `..`, bombas, CRC) y contra su manifiesto, se cambia `datos/` dejando `datos.antes-<UTC>` (las dos últimas) y el servidor se reinicia (systemd). Caddy pasa `/mundo*`.
 - Números: 221 pruebas (antes 207: `mundo-zip` 8, `actualizar` 5, `deploy` 1); capas OK; `deploy-check` además prueba `actualizar.sh` y baja un zip del mundo que pasa `unzip -t`.
 - Commit: este (rama `publicar/version-y-mundo-zip`, sin subir).
 - Siguiente: PR #3; al fusionarla, `tools/publicar-version.sh mundo-plaza-de-pablo.zip` publica `motor-<build>` con el mundo de la plaza del responsable; el ayudante instala en bronte-xs-ca-003 con `--auto-actualizar` y el responsable sube el zip en `/mundo`. Después: el workflow (el responsable), la aventura dentro del zip, la sala de numinia.com.
 
-## 2026-10-15 21:00 · el cerebro de los habitantes y sus manos (P5a, E2/E4) · hecho (sesión del responsable con Opus)
-- Qué: el responsable: «quiero que la IA pueda hacer cosas dentro del mundo; el cerebro primero; la clave es la del mundo de TRG26 (el puente); y que en primera instancia todos puedan construir y mover objetos». El puente del agente de Hyperfy pasa DENTRO del servicio `numinia-habitantes`: `packages/agent/src/cerebro.ts` (API de mensajes de Claude con herramientas, reglas y herramientas en caché, la clave solo en su cabecera, errores sin cuerpo; topes por minuto, por persona y por día UTC; cerebro de eco para pruebas), `mente.ts` (cuando le hablan por su nombre y no es una orden corta: reglas + persona en el sistema, lo que ve en UN `<material>`, la pregunta detrás; las herramientas gesto, ir_a, seguir, quieta, pasear y, si el mundo deja construir, colocar con escala, mover, borrar, deshacer; cada llamada se comprueba en código (12 por respuesta, 40 m, escalas 0,1–10, altura 0–30, modelos de la biblioteca) y el cuerpo la envía como una persona; contesta en el canal en que le hablaron; memoria de 4 turnos por persona, 5 min, solo en memoria). `guion.ts`: enchufe `pensar`, con cerebro una orden corta tiene que SER la frase. `habitante@1`: escalón 0, 2 o 4 y `cerebro.persona`. Lía pasa a E4. Instalador: `--clave-ia` (sin eco, comprobada con Anthropic, `cerebro.env` 0640 root:numinia-hab, solo para habitantes), `--modelo-ia`, `--quitar-clave-ia`, `IPAddressAllow` a los rangos publicados de Anthropic (160.79.104.0/23, 2607:6bc0::/48, leídos hoy) solo con clave; `--construir todos|nadie`, por defecto todos, guardado.
-- Números: 230 pruebas (antes 221: `cerebro` 8, `deploy` 1); puertas en verde (tick p99 8,4 ms); `deploy-check` OK: el servicio empaquetado enchufa el cerebro de eco y Lía coloca un bloque pedido por el chat de zona. Coste estimado con precios leídos hoy (Sonnet 5: 2 $/10 $ por millón de tokens): ≈ 0,004 $ por respuesta con caché; tope de 300 al día ≈ 1,3 $/día como mucho.
+## 2026-10-15 21:00 · el cerebro de los habitantes y sus manos (P5a, E2/E4) · hecho (sesión del responsable con modelo)
+- Qué: el responsable: «quiero que la IA pueda hacer cosas dentro del mundo; el cerebro primero; la clave es la del mundo de TRG26 (el puente); y que en primera instancia todos puedan construir y mover objetos». El puente del agente de la referencia pasa DENTRO del servicio `numinia-habitantes`: `packages/agent/src/cerebro.ts` (API de mensajes de modelo con herramientas, reglas y herramientas en caché, la clave solo en su cabecera, errores sin cuerpo; topes por minuto, por persona y por día UTC; cerebro de eco para pruebas), `mente.ts` (cuando le hablan por su nombre y no es una orden corta: reglas + persona en el sistema, lo que ve en UN `<material>`, la pregunta detrás; las herramientas gesto, ir_a, seguir, quieta, pasear y, si el mundo deja construir, colocar con escala, mover, borrar, deshacer; cada llamada se comprueba en código (12 por respuesta, 40 m, escalas 0,1–10, altura 0–30, modelos de la biblioteca) y el cuerpo la envía como una persona; contesta en el canal en que le hablaron; memoria de 4 turnos por persona, 5 min, solo en memoria). `guion.ts`: enchufe `pensar`, con cerebro una orden corta tiene que SER la frase. `habitante@1`: escalón 0, 2 o 4 y `cerebro.persona`. Lía pasa a E4. Instalador: `--clave-ia` (sin eco, comprobada con Anthropic, `cerebro.env` 0640 root:numinia-hab, solo para habitantes), `--modelo-ia`, `--quitar-clave-ia`, `IPAddressAllow` a los rangos publicados de Anthropic (160.79.104.0/23, 2607:6bc0::/48, leídos hoy) solo con clave; `--construir todos|nadie`, por defecto todos, guardado.
+- Números: 230 pruebas (antes 221: `cerebro` 8, `deploy` 1); puertas en verde (tick p99 8,4 ms); `deploy-check` OK: el servicio empaquetado enchufa el cerebro de eco y Lía coloca un bloque pedido por el chat de zona. Coste estimado con precios leídos hoy (modelo: 2 $/10 $ por millón de tokens): ≈ 0,004 $ por respuesta con caché; tope de 300 al día ≈ 1,3 $/día como mucho.
 - Commit: este (rama `habitantes/cerebro`).
-- Siguiente: PR #4 → versión → en alchemiststower `sudo bash instalar-motor.sh --dominio alchemiststower.numinia.com --clave-ia` → probar con Claude de verdad. Después: roles (H3), E1, la ficha del habitante (P4b), revisión del contrato del proveedor (D7).
+- Siguiente: PR #4 → versión → en alchemiststower `sudo bash instalar-motor.sh --dominio alchemiststower.numinia.com --clave-ia` → probar con modelo de verdad. Después: roles (H3), E1, la ficha del habitante (P4b), revisión del contrato del proveedor (D7).
 
 ## 2026-10-16 03:25 · H3a · hecho
-- Qué: los roles del mundo son los de numinia.com (STD-051/052), no los de Hyperfy. `packages/server/src/roles.ts`
+- Qué: los roles del mundo son los de numinia.com (STD-051/052), no los de la referencia. `packages/server/src/roles.ts`
   (reglas puras: 17 permisos, plantilla «Comunidad», dueños, `administrator`, altura, quién da qué) y `roles-mundo.ts`
   (los roles de un mundo en una función del servidor, guardados en datos/, y las órdenes del chat: /roles, /dueño
   <código de administración>, /dar, /quitar, /silenciar, /echar 10 min, /vetar con motivo, /perdonar,
@@ -250,24 +250,24 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   `--construir todos` pone «build-in-worlds» en @todos. El chat calla a quien está en silencio; objetos vuelve a
   decir a la página si construye cuando cambia un rol. Diseño: `../mmo-browser-study/ROLES-MOTOR-Y-NUMINIA.md`.
 - Números: 239 pruebas (9 nuevas), puertas en verde (tick p99 8,1 ms con mil), deploy-check OK (Lía construye).
-- Consumo: Opus 5.5.
+- Consumo: modelo
 - Commit: rama `roles/std-052`, sin subir.
 - Siguiente: H3b (el pase de numinia.com) y, en el hilo de organizaciones, firmar el pase y el botón «Entrar».
 
-## 2026-10-16 03:34 · constructor más fácil, imágenes, vídeo, zonas de sonido, sólido y micrófono (U10) · hecho (sesión del responsable con Opus)
-- Qué: el responsable: «las misiones no se ven, se ocultan tras el chat; no se puede borrar un GLB; los objetos no tienen tiradores como en OnCyber o Hyperfy; zonas de audio con esferas translúcidas visibles o invisibles con mp3 u ogg; micrófono; pantalla de vídeo; subir imágenes; un booleano para la colisión». (1) Interfaz: el libro de misiones abre arriba a la izquierda, por encima del chat; al construir el minimapa se aparta (tapaba «Borrar» y el inspector); asas del gizmo un 40 % más grandes; una barra flota sobre lo seleccionado (Coger, Mover, Girar, Escalar, Duplicar, 🗑 Borrar); doble clic en un objeto jugando abre construir con él. (2) `objetos` versión 3: `tipo` (modelo, imagen, video, sonido) y `ext`, `oculto`, `volumen`, `solido` y su caja en el mundo; verbo `ajustar`. `packages/render/src/medios.ts`: imagen en un plano, vídeo en bucle con el mismo reloj para todos (se para lejos), esfera de sonido (dentro suena, se apaga en el borde, invisible al jugar si está oculta). `/a/` sirve rangos de bytes (vídeo). Subir: botones Imagen…, Pantalla de vídeo…, Zona de sonido… y soltar cualquiera de esos ficheros. (3) Sólido: la simulación tiene cajas (no entran en la huella): chocas, te deslizas por la pared, subes escalones de hasta 40 cm y te quedas encima; servidor y predicción las sacan del mismo estado. (4) Voz: tipo de mensaje 11 (aditivo), el servidor reenvía cada trama solo a quien está a 30 m y la ve, tope 60/s; la página usa Opus (WebCodecs) o µ-law, y suena desde donde está quien habla.
-- Números: 239 pruebas (antes 230: `medios-solidos` 6, `voz` 3); puertas en verde (huella `f719d31b`, tick p99 7,7 ms); navegador (chromium, 1280×720): mp3, png y webm subidos y dibujados, esfera oculta, imagen sólida (1 caja en la simulación de la página), borrar con la barra; voz entre dos pestañas a 7,5 m con micrófono falso: 35 tramas Opus enviadas, 35 recibidas.
+## 2026-10-16 03:34 · constructor más fácil, imágenes, vídeo, zonas de sonido, sólido y micrófono (U10) · hecho (sesión del responsable con modelo)
+- Qué: el responsable: «las misiones no se ven, se ocultan tras el chat; no se puede borrar un GLB; los objetos no tienen tiradores como en OnCyber o o la referencia; zonas de audio con esferas translúcidas visibles o invisibles con mp3 u ogg; micrófono; pantalla de vídeo; subir imágenes; un booleano para la colisión». (1) Interfaz: el libro de misiones abre arriba a la izquierda, por encima del chat; al construir el minimapa se aparta (tapaba «Borrar» y el inspector); asas del gizmo un 40 % más grandes; una barra flota sobre lo seleccionado (Coger, Mover, Girar, Escalar, Duplicar, 🗑 Borrar); doble clic en un objeto jugando abre construir con él. (2) `objetos` versión 3: `tipo` (modelo, imagen, video, sonido) y `ext`, `oculto`, `volumen`, `solido` y su caja en el mundo; verbo `ajustar`. `packages/render/src/medios.ts`: imagen en un plano, vídeo en bucle con el mismo reloj para todos (se para lejos), esfera de sonido (dentro suena, se apaga en el borde, invisible al jugar si está oculta). `/a/` sirve rangos de bytes (vídeo). Subir: botones Imagen…, Pantalla de vídeo…, Zona de sonido… y soltar cualquiera de esos ficheros. (3) Sólido: la simulación tiene cajas (no entran en la huella): chocas, te deslizas por la pared, subes escalones de hasta 40 cm y te quedas encima; servidor y predicción las sacan del mismo estado. (4) Voz: tipo de mensaje 11 (aditivo), el servidor reenvía cada trama solo a quien está a 30 m y la ve, tope 60/s; la página usa modelo (WebCodecs) o µ-law, y suena desde donde está quien habla.
+- Números: 239 pruebas (antes 230: `medios-solidos` 6, `voz` 3); puertas en verde (huella `f719d31b`, tick p99 7,7 ms); navegador (chromium, 1280×720): mp3, png y webm subidos y dibujados, esfera oculta, imagen sólida (1 caja en la simulación de la página), borrar con la barra; voz entre dos pestañas a 7,5 m con micrófono falso: 35 tramas modelo enviadas, 35 recibidas.
 - Commit: este (rama `ux/edicion-audio-voz`, sin subir).
 - Siguiente: que el responsable lo pruebe; luego VR y móvil (gizmo con el dedo, M22b; voz en VR), silenciar a una persona (F1), medir el coste de los sólidos con 1.000 personas (M6).
 
-## 2026-10-16 04:10 · manos y mandos en VR, la plaza en la mesa en AR (J10 trozo 1, J8b) · hecho (sesión del responsable con Opus)
+## 2026-10-16 04:10 · manos y mandos en VR, la plaza en la mesa en AR (J10 trozo 1, J8b) · hecho (sesión del responsable con modelo)
 - Qué: el responsable: «que funcione mejor la AR y la VR, una misión nueva en la que tengas que coger dos objetos, que se vean las manos y que los mandos funcionen». VR: `packages/render/src/manos.ts` (perezoso): una mano dibujada en cada mando (los dedos siguen gatillo y agarre), o tus manos con seguimiento (25 articulaciones); halo + vibración junto a lo que se puede coger y agarre/gatillo/pellizco lo coge; rayo + gatillo habla con una persona; diálogo en un panel 3D (rayo, o palanca + A; B sale); notas delante; Y trae el panel de la misión; lo cogido va en la mano que lo cogió. Misión de ejemplo «Manos a la obra» (Teo, regadera azul, saco dorado; `cosa@1` + `posicion.y`, `apariencia.color`). AR: la plaza en miniatura y en vivo sobre la mesa, palancas para girar, escalar y andar, `hit-test` opcional, 20 min en visor. Lo que no anima se hornea en una malla por material (robot 19 → 3 llamadas).
 - Números: 232 pruebas; puertas en verde; e2e completo: chromium, firefox, https, AR, VR, manos y las demás piernas en verde salvo `constructor` (intermitente también en la base: 1 de 3 en la base, 2 de 3 en esta rama); llamadas de dibujo al empezar 65 (base) → 85 con Teo sin hornear → bajo 80 horneando (la pierna `avatares`, roja en la base, pasa); arranque 336,7 → 341,8 kB gz (manos aparte, 3,4 kB).
-- Consumo: semana 65 % (`hermes usage`), Opus 5.5.
+- Consumo: semana 65 % (`hermes usage`), modelo
 - Commit: este (rama `xr/manos-y-mandos`, sin subir).
 - Siguiente: el responsable lo prueba en el Quest 3 / Pico 4 por https en la red de casa; con lo que vea, arreglos; luego coger en cualquier orden, soltar, arco de teletransporte.
 
-## 2026-10-16 04:16 · la cara de Numinia, todo a la derecha y quién oye cada sonido (U11) · hecho (sesión del responsable con Opus)
+## 2026-10-16 04:16 · la cara de Numinia, todo a la derecha y quién oye cada sonido (U11) · hecho (sesión del responsable con modelo)
 - Qué: el responsable, tras probar U10: «las misiones a la derecha y el mapa arriba a la derecha; construir con un icono; la guía de diseño de numinia.org (iconos, paletas, paneles); el vídeo con su burbuja de audio, y si se oye para todo el mundo, para la zona o solo dentro de la burbuja, con su radio». (1) `apps/plaza/tema.css`: valores del Numinia Design System (STD-023, leídos en numinia-archive a4bb4ff4): Nocturno (#14110F, superficies #1E1A17/#292420, texto #F9EBDC/#C4B5A6, líneas #3A332D), foco Turquesa 2 px, acción #017C8D, activo tinta sobre papel, destructivo Grana, radios 6/8, sin sombras, Geist y Geist Mono autoalojadas (`public/fuentes`, OFL). Arriba a la derecha una barra de iconos (ajustes, construir con `crane-tower`, micrófono, pantalla completa, VR, AR); debajo el minimapa; debajo «Misiones» y su libro. `apps/plaza/iconos.ts`: los glifos Phosphor de la casa (`web/src/icons/`), copiados; `microphone` y `microphone-slash` NO están en el subconjunto de STD-023 §11 (decisión pendiente del Oráculo). (2) `objetos` versión 4: `alcance` (burbuja, zona, todos) y `radio` (burbuja de un vídeo, 0,5–200 m); el vídeo dibuja su burbuja al construir; con zona o todos se oye igual en cualquier sitio; sonidos y vídeos van con el reloj de pared (todos oyen el mismo momento). Hoy un mundo es una zona: «zona» y «todos» llegan a la misma gente.
 - Números: 240 pruebas (antes 239); `vite build` OK; capturas a 1280×720 sin errores de página.
 - Commit: este (rama `ux/edicion-audio-voz`, sin subir).
@@ -275,7 +275,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 
 ## 2026-10-16 05:23 · X7 · motor en la flota (P1 de `../motor-flota/SPEC.md`) · hecho
 - Qué: el responsable (16-10): «que el motor sea el mismo en la flota, en un servidor y en local; que el mundo lo lleve todo y
-  se pueda bajar y arrancar como con Hyperfy». Una carpeta es el mundo (`MOTOR_MUNDO`; `mundo-carpeta.ts`: `datos/`,
+  se pueda bajar y arrancar como con la referencia». Una carpeta es el mundo (`MOTOR_MUNDO`; `mundo-carpeta.ts`: `datos/`,
   `aventura/` sembrada una vez con la de ejemplo y desde entonces suya, `entorno/`, `sesiones/`, `mundo.json`); la
   usan la imagen (`/mundo`), el instalador (`/var/lib/numinia-motor`, siembra la aventura; los habitantes leen esa) y
   `tools/plaza.sh` (`.run`); las variables de antes siguen mandando si están. El motor sirve su página en su puerto
@@ -308,7 +308,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   jugador ve su misión; `comprobar` rechaza `../`, rutas absolutas, 65 MB declarados y lo que no es zip (una línea,
   salida 1); `importar` rechaza una carpeta con algo y no deja nada si el zip es malo. e2e completo: todo OK salvo la
   pierna https («movedZ» −1,59 de −6); A/B solo esa pierna: main limpio 0/3, esta rama 2/3 (ya estaba roja).
-- Consumo: semana 74 % al cerrar (sin medida al empezar). Opus 5.5.
+- Consumo: semana 74 % al cerrar (sin medida al empezar). modelo
 - Commit: este (rama `flota/motor-en-la-flota`, sin subir; nada publicado, ninguna imagen subida).
 - Siguiente: que el responsable pegue `work/numinia-engine-publicar-motor.yml` y ponga pública la imagen; P2 (la flota en
   numinia-assets: `user: "10001:10001"`, `data/<id>` 10001 y 700, `copia`/`importar` de la imagen) y P3 (la sala de
@@ -366,7 +366,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Números: 276 pruebas en verde (4 nuevas de cámara); `npm run build` bien. En la Torre local (123 cajas sólidas):
   al saltar 1,50 m el pivote sube 1,39 m; dando la vuelta entera a la cámara en el vestíbulo, 15 de 24 ángulos la
   acercan (mínimo 3,96 m de 10,4), sin meterse en la pared (`work/torre/camara-qa.mjs`, fotos `camara-*.png`).
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `camara/altura-y-paredes`.
 - Siguiente: estudio de físicas, teclas, ajustes en pestañas y mapa (`mmo-browser-study/FISICAS-CAMARA-AJUSTES-MAPA.md`).
 
@@ -383,7 +383,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Números: 281 pruebas en verde (escaleras: subir 32 peldaños y bajarlos sin un solo tick en el aire; sin el
   arreglo, bajar fallaba); huella 93b192c8; build bien; cámara en la Torre otra vez bien (15/24 ángulos, sin
   errores).
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `camara/altura-y-paredes`.
 - Siguiente: que el responsable lo pruebe; después, tiempo de coyote, salto variable y el mando que salta.
 
@@ -399,7 +399,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Números: 313 pruebas en verde; un pase mide 630 bytes (un rol) y 1.813 en el peor caso que numinia.com puede emitir hoy
   (con un nombre de 200 caracteres, 2.423: no cabe y entra como visitante). El informe de entrada guardado más grande: 799 de
   1.000. Intención más grande de las 26: 204 bytes. e2e chromium y firefox: la página con `#pass=` la quita de la barra y entra.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `roles/pase-h3b` (ver `git log`).
 - Siguiente: que numinia-web corte `name` a 40 en el pase y que la flota añada `MOTOR_PASE_*`; medir el informe de entrada en
   aparatos reales (T1).
@@ -425,7 +425,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   108,61, +0,26 kB), `avatares-vrm` perezoso 66,43 kB gz (antes 66,13, +0,30 kB) — comparado con `npm run build` en main
   antes de este cambio. No pude ver la boca moverse (sin pantalla en este entorno): la geometría, el índice de morph y
   el enganche están probados por tipos y por las pruebas puras, pero el resultado visual queda sin confirmar.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `boca/voz-en-vivo` (sin subir; esperando que el responsable revise el diff).
 - Siguiente: que alguien lo mire en un navegador real con dos pestañas y el micrófono; si algún día el agente tiene voz
   propia, esto mismo (`view.voz`) le sirve en cuanto emita audio decodificable.
@@ -447,7 +447,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   devuelve el cartel. Límite publicado: `hole_image_px_max` 4.096 px por lado.
 - Aviso: la pierna `constructor` falla en chromium en esta máquina («deshacer y rehacer llegan a B»: el segundo Ctrl+Z no
   devuelve el movimiento) también en main sin este cambio (15d092a, dos de dos): no viene de aquí, queda por mirar.
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `plantillas/huecos` (ver `git log`).
 - Siguiente: que el render reduzca las imágenes por nivel (Quest y móvil: 21 huecos llenos de 2.048 px pasan de los 256 MB
   de textura del nivel B); huecos de modelo y de vídeo; dentro de VR no hay selector de ficheros (hay que salir).
@@ -474,8 +474,8 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   de verdad (automatizar los tres puntos del navegador por `uiautomator` resultó fràgil — la resolución lógica cambiaba
   entre capturas, 1280×800 vs 3664×1920 — y no quise andar tocando al azar la pantalla de las gafas del responsable); con cero
   errores de instalabilidad medidos por el propio Chromium, falta solo el gesto físico. Publicar de verdad en la Meta
-  Store (revisión de Meta) es otra cosa aparte, no esto.
-- Consumo: sin medir · Sonnet 5.5.
+  Store (revisión del fabricante) es otra cosa aparte, no esto.
+- Consumo: sin medir · modelo
 - Commit: rama `pwa/manifest-biblioteca-quest` (ver `git log`).
 - Siguiente: el responsable, en el Quest, abre el mundo instalado (p. ej. alchemiststower.numinia.com) en el navegador, menú ⋮ →
   «Guardar en la biblioteca» (o «Añadir a pantalla de inicio»), y confirma que el icono de Numinia aparece en la
@@ -495,7 +495,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   cargada, el mismo aviso de la entrada de las 21:49 del 16-10 — no toca este código); nueva prueba «a pinned
   picture cannot be turned into a hole» en verde. Puertas: 1 roja (la misma prueba), capas/determinismo/ancho
   de banda/tick en verde.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `objetos/respetar-fijado` sobre origin/main 84069eb (ver `git log`).
 - Siguiente: el responsable (PR sin ok, hueco de PR libre en numinia-engine): abrir PR; después revisar si la galería/eventos
   u otras plantillas fijan carteles pensando que eso también bloqueaba `hueco` (no lo hacía hasta ahora).
@@ -647,7 +647,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   `tools/e2e-vr.mjs`: OK. Aviso: al reiniciar el servidor de este turno con `pkill -f "npm run server"`, el patrón
   cazó también procesos de OTRAS tareas en otros worktrees (no solo el mío) — no volví a usar `pkill` por patrón
   ancho; para parar un servidor de turno, mejor el PID exacto o `fuser -k <puerto>/tcp`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `vr/giro-y-velocidad` (worktree en `work/numinia-engine-wt-vrmotor`, aún sin PR).
 - Siguiente: el responsable prueba en el Quest real: 3 giros a cualquier lado + palanca adelante va hacia donde mira, y
   la marcha normal ya no es un trote. Si el responsable quiere elegir su propio ritmo de movimiento, tarjeta aparte.
@@ -685,7 +685,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   otra pestaña marca el destino y gira la cámara (error < 0,05 rad); móvil 390×844 ×3 (solo Chromium: toques CDP)
   → un dedo en la mitad izquierda gira la cámara sin moverte, PNG 780×1688, Compartir entrega 1 archivo PNG + el
   enlace. `tools/e2e.mjs` OK en los dos.
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Siguiente: probar Compartir en un móvil real (la hoja del sistema); captura en VR (renderizar la cámara XR a un
   objetivo propio) si se pide.
 
@@ -702,7 +702,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Números (punta del tren, máquina con load 10-35): `npm test` 478 de 479 en verde; el que falla es «cost: names
   for 1,000 players», por tiempo con carga, y solo pasa. `npm run build` OK. e2e: todas las piernas en orden (`base ar
   vr mezclada` + 16), 17 de 20 en verde con load 24; `vr`, `foto` y `pesca`, repetidas con load 14, OK.
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Siguiente: lo fusiona el responsable. Tras desplegar, mirar `/status` (versión 0.4.0) y entrar a la plaza en el Quest.
 
 ## 2026-10-18 · N16 · teletransporte: ir junto a quien está, aparecer donde la foto, el «rayo» · hecho (rama `noche/teletransporte`, desde `tren/motor-2026-10-18-2`)
@@ -724,7 +724,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   (botones ≥ 44 px), enlace de foto en mundo sin permiso = guía, mundo con `aparicionFoto` = apareces (≤ 3 m), VR
   IWER Quest 3 `/ir` con tope 3 luces y el rig a su lado. `tools/e2e.mjs`, `e2e-vr.mjs`, `e2e-piernas/chat.mjs` OK;
   `e2e-piernas/foto.mjs`: «quieto» falla por velocidad de la cámara bajo carga (0,75 m, pide > 0,8; código no tocado).
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Siguiente: amigos guardados (espera a la identidad, F1); menú de muñeca en VR para «Gente»; probar en Quest real.
 
 ## 2026-10-18 04:50 · N23 · el tren 2 de la noche, listo para main · versión 0.5.0 (rama `noche/version-2`, desde `tren/motor-2026-10-18-2`)
@@ -739,7 +739,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Números (punta 566b129, load 11-18): `npm test` 521 de 522; falla «cost: names for 1,000 players» por tiempo y solo
   pasa 13/13. `npm run build` OK. e2e: `base ar vr mezclada` + las 19 piernas, 22 de 23 en verde; `foto` cayó en
   «quieto» (la cámara libre avanzó 0,75 m y pide 0,8, con load 18); repetida con load 4, OK 2 de 2 (0,95 m).
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Siguiente: lo fusiona el responsable después de #35. Tras desplegar, `/status` debe decir 0.5.0; probar `/tirar 2d6` con
   dos pestañas y «Gente» (L).
 
@@ -749,7 +749,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   el mapa pinta a las IAs como rombo verde «Agente (IA)», aparte de las personas (por la marca « · IA» del servidor).
 - Versión **0.5.1 → 0.6.0** (menor): campos nuevos en `/status` y `/health`, ninguno cambia; tipo nuevo en el mapa.
 - Números: ver el cuerpo del PR (`npm test`, `npm run build`, pierna e2e del mapa).
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Siguiente: la cola de ramas sin fusionar está en work/fabrica/COLA-motor.md; la siguiente es `movil/audit-ui-2026-10-18`.
 
 ## 2026-10-18 11:18 · pulido de la cara pública · hecho
@@ -758,7 +758,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   mensajes de commit y títulos de PR siempre en inglés, también los turnos de noche.
 - Versión **0.6.0 → 0.6.1** (parche): solo documentación, no cambia nada para quien usa el motor.
 - Números: `npm run gates` en verde (ver el cuerpo del PR).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Siguiente: los encargos de los agentes de noche deben repetir la regla del inglés (ver el cuerpo del PR).
 
 ## 2026-10-18 11:27 · ux · hecho
@@ -767,7 +767,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   pulsado y vibración opcional). Conflictos: versión y `capacidades.ts` (se quedan `debug` y las de U25).
 - Versión **0.6.1 → 0.7.0** (menor): ajustes y capacidades nuevos, nada se rompe. (Las ramas traían 0.6.0 y
   0.6.1; `main` ya había tomado esos números con #46 y #47.)
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 
 ## 2026-10-18 12:40 · J4 · hecho
 - **Qué:** las tres piezas que faltaban de J4 como módulos del motor: `features/puertas` (el servidor abre y cierra, cierre solo a los N s), `features/botones` (cuenta, enciende un segundo y dispara una señal solo del servidor que abre la puerta que nombra) y `features/cogibles` (coger y soltar; una en la mano; todas las páginas la ven en la mano con `view.lleva`; se suelta al salir). Mismo gesto en PC, móvil y VR (la carta `interact` del núcleo). Un mundo las trae en `MUNDO_DIR/interacciones.json`. Versión 0.7.1 → 0.8.0 (algo nuevo).
@@ -785,7 +785,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   redondeado), meta D2 300 kB; `npm run gates` en verde con la puerta nueva. **`npm test`: 537 pruebas, 537 en verde,
   26,5 s** (`ℹ tests 537` del reporter; carga 5). Los «375» de turnos anteriores eran la cuenta de su rama en su día; el
   grep de ficheros (`test(` × 537) coincide hoy con el reporter.
-- Consumo: sin medir · Fable 5.1.
+- Consumo: sin medir · modelo
 - Siguiente: el recorte D2 (alias de three −24,5 kB, mapa/ficha/menú perezosos) y bajar `TOPE_GZ` con cada recorte.
 ## 2026-10-18 13:10 · tren 3, integración en un solo PR · hecho · versión 0.9.0 (rama `tren3/integracion`, desde `main` 39a9f73)
 - Qué: los seis PRs que el tren 3 dejó abiertos y en conflicto entre sí (#52 silenciar, #54 contadores, #55 ajustes del
@@ -799,13 +799,13 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   triángulos de un .glb en el servidor, BVH entero y rayo en enteros; D-041 `disparadores@1` (zona y botón con
   cooldown y un solo uso, receptores muestra/oculta).
 - Números: ver el cuerpo del PR (`npm test`, `npm run layers`).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Siguiente: M6 historias 5-6 y 9; F1b; contadores historia 3; cable historias 3-6.
 ## 2026-10-18 12:30 · ux · hecho
 - Qué: integración 2 de la ola 1 de interfaz: U22 (carteles acotados: el nombre solo del que miras y de quien habla; Alt / «Nombres» / Atrás), U20 (dial de densidad Mínimo · Normal · Completo, tecla U), U3 mínimo (marcos con caja, reloj, pila de avisos) y U24 (disposición móvil: seis controles, una acción). Probadas juntas a 1600×900 y 880×600 y con `?aparato=movil-vertical/horizontal`. Conflictos: `tema.css` y `ajustes-motor.ts` (se quedan los dos lados).
 - Choques arreglados en un commit aparte: «Nombres» pasa al menú «…» en móvil; los avisos no tapan la barra ni el minimapa; el engranaje de Mínimo con perfil táctil forzado.
 - Versión **0.9.0 → 0.10.0** (menor): ajustes y piezas nuevos, nada se rompe. Las ramas traían 0.6.2–0.6.5 y 0.8.0; rebasada sobre `main` 0.9.0 (#49, #50, #60), una sola subida (`docs/VERSIONES.md`).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 ## 2026-10-18 14:48 · mover-girar (D-043 historias 1-2) · hecho (rama `mover-girar/ola3`, para `tren/motor-2026-10-18-5`)
 - Qué: pieza nueva `features/movedores` — mover y girar objetos del mundo con duración, igual para todos (D-043):
   una plataforma o un ascensor que va y viene solo (`vaiven`: pose A → B → A…, con una pausa `espera` en cada punta)
@@ -819,7 +819,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Números: `test/movedores.test.ts` (6 pruebas: declaración, pose pura, fichero, `conMundo`, vaiven de punta a
   punta, interruptor con alcance e ignorando una orden a mitad de camino); `npm run gates` en verde (631 pruebas,
   capas, determinismo `f455ffc1`, ancho de banda 26,6 kbit/s, plaza de 1.000 p99 8,4 ms, tamaño 452,4 kB).
-- Consumo: sin medir · Sonnet 5 (obrero ola 3).
+- Consumo: sin medir · modelo (obrero ola 3).
 - Siguiente: cable (D-041) todavía no tiene un receptor `mueve` para disparar un movedor desde un botón o una zona
   (lo deja para la historia del cable, que toca `ACCIONES` en `features/disparadores/feature.ts`); medir el coste
   real de publicar varios movedores a la vez bajo carga (PUBLICA_CADA_TICKS=4 es una estimación, no una medida).
@@ -833,7 +833,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   contadores desde dentro del mundo, y el cable (D-041) con `llegada`.
 - Números: 12 pruebas de `contadores.test.ts` (antes 9), 628 en total (627 bien + 1 flaky de `misiones.test.ts`,
   ajeno: p99 de carga, reproducido en verde aislado); capas OK; bandwidth y plaza de 1.000 OK.
-- Consumo: sin medir · Sonnet 5.
+- Consumo: sin medir · modelo
 - Commit: ver `git log` (rama `contadores-h3/ola3`).
 - Siguiente: contadores — un contador por persona, piezas desde dentro del mundo; cable D-041.
 ## 2026-10-18 15:10 · obrero ola3, cable-h3-4 · hecho
@@ -848,7 +848,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Números: `npm test` sobre `test/disparadores.test.ts` + `misiones*.test.ts` + `suelo.test.ts` +
   `teletransporte.test.ts`: 59 pruebas, 59 en verde. El resto de `npm test` (23 ficheros) falla igual con y sin
   esta rama por falta del paquete `three` en este entorno — nada tocado por esta historia.
-- Consumo: sin medir · Sonnet 5.
+- Consumo: sin medir · modelo
 - Siguiente: cable historias 5-6 (botón/zona con fases, etiqueta en móvil) quedan para otro obrero.
 ## 2026-10-18 · cable-h5-6 · hecho (rama `cable-h5-6/ola3`)
 - Qué: cable (D-041), historias 5-6. Vista del constructor: `apps/plaza/cable.ts` añade al panel de construir una
@@ -860,7 +860,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   (8798/5180) con un botón que muestra una «Farola» oculta — pulsar, ver el cambio en dos pestañas, el cooldown
   rechazando un segundo disparo y «Probar» desde el panel disparándolo de nuevo tras esperar.
 - Números: `npm test` 625/625 en verde; `npm run build` verde; e2e (`node tools/e2e-piernas/cable.mjs`) OK.
-- Consumo: sin medir · Sonnet 5 (obrero ola 3).
+- Consumo: sin medir · modelo (obrero ola 3).
 - Siguiente: si el responsable quiere editar el cableado en vivo (no solo verlo), hace falta mandar los receptores al
   cliente constructor y un camino para reescribir `disparadores.json` con la instancia corriendo.
 
@@ -888,7 +888,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Números: 390 pruebas en verde (14 nuevas: 8 nodos/determinismo/validación, 6 modelos con números fijados);
   1 mala conocida intermitente (`test/chat.test.ts` «cost: names for 1,000 players», por tiempo con la máquina
   cargada; pasa al repetir). `npm run layers` ok. Versión **0.11.0** (menor: herramienta nueva, nada roto).
-- Consumo: sin medir · Opus (sesión del responsable).
+- Consumo: sin medir · modelo (sesión del responsable).
 - Commit: rama `economia` rebasada sobre origin/main.
 - Siguiente: el responsable decide (a) cuántas Semillas da una sesión de mesa y si la Tabla lleva freno (coste por
   nivel o tope), (b) la piedad de Reliquias antes que la base. Luego: modelo del daño en combate (D6 por
@@ -907,7 +907,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Números: 384 pruebas, 383 en verde + 1 mala conocida (`test/chat.test.ts` coste de nombres, pasa sola:
   13/13); 8 nuevas en `test/lucha.test.ts`. `npm run layers` ok. Build ok: arranque 111,26 → 112,81 kB gz
   (+1,55 kB: declaración y controlador, sin 3D nuevo).
-- Consumo: sin medir · Sonnet 5.5 (la sesión del responsable).
+- Consumo: sin medir · modelo (la sesión del responsable).
 - Commit: rama `lucha/trozo-1` sobre origin/main 749e99a (ver `git log`).
 - Siguiente: el responsable decide D1-D3 del diseño (PVP; jugador sin vida y con Estados; anclajes multiplican el
   daño) y si abre PR; después L2 (estados del jugador) y L3 (la criatura se mueve).
@@ -929,7 +929,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   repo para vídeo — las pruebas unitarias de `medios.ts` no tocan DOM; headless no siempre decodifica mp4). Volumen
   y «Parar» solo existen en el panel de pantalla plana: en VR no hay `dom-overlay` para mostrar HTML (el panel de
   muñeca es J13, sin construir). No probado con el mando de un visor real.
-- Consumo: 19% de la semana (sin lectura previa a este turno) · Sonnet 5.5.
+- Consumo: 19% de la semana (sin lectura previa a este turno) · modelo
 - Commit: rama `video/mandos-propios` (ver `git log`), PR por abrir.
 - Siguiente: el responsable decide (a) y (b) de BACKLOG.md U14 — si pausar/parar pasa a ser del mundo (cine compartido) con
   permiso de organización, o se queda como está (mío solo); luego, J13 (panel de muñeca en VR) para el volumen y el
@@ -956,7 +956,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   no se ha visto en un visor real (VR): el mantener-y-soltar está cableado (gatillo_fin) pero sin un dibujo propio
   en el panel de muñeca (eso es J13, sin construir). Un clic directo sobre la cosa en pantalla (no E, no el botón)
   sigue siendo instantáneo a propósito (fuera de alcance de esta historia pequeña).
-- Consumo: sin lectura previa a este turno · Sonnet 5.
+- Consumo: sin lectura previa a este turno · modelo
 - Commit: rama `j4/usar-mantener-pulsado` sobre `tren/motor-2026-10-18-5` (ver `git log`), PR al tren.
 - Siguiente: una pierna de e2e real (Playwright) para los tres casos; dibujar el anillo también en el panel de
   muñeca de VR (J13); decidir si el clic directo sobre la cosa también debería pedir mantener pulsado.
@@ -970,7 +970,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   teléfono de 420 px el panel de construir (320) y el de entorno (270) tapaban el mundo ENTERO — no se podía tocar
   nada. `apps/plaza/tema.css` (que manda con `!important`): hoja inferior ≤ 38 vh para construir y tira arriba a la
   izquierda para entorno en `(pointer: coarse) and (max-width: 700px)`. Diseño completo de móvil + VR (M22b-1..5,
-  comparativa con cluster World Craft y el ClientBuilder de Hyperfy, puntuaciones):
+  comparativa con cluster World Craft y el ClientBuilder de la referencia, puntuaciones):
   `work/mmo-browser-study/MODO-CONSTRUCTOR-MOVIL-VR.md`. Versión **0.11.0** (menor: entrada nueva, nada roto).
 - Números: 376 pruebas en verde; puertas todas en verde (tick p99 12,3 ms, 26,7 kbit/s). Pierna nueva
   `tools/e2e-piernas/constructor-tactil.mjs` (chromium, toques reales por CDP, 420×800, dos pestañas): 8 pasos en
@@ -1002,7 +1002,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Aviso: con mis servidores de desarrollo encendidos cayó la prueba de coste de nombres de `chat.test.ts` (la
   mala conocida de la máquina cargada); apagados, 389/389. Y1 también sube a 0.4.0: la segunda en entrar a
   main sube a 0.5.0.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `objetos/graboso` sobre origin/main 749e99a (ver `git log`). Sin push ni PR: `../pr-graboso-motor.sh`.
 - Siguiente: el responsable decide la PR (hueco de PR único en numinia-engine; Y1 también espera) y el consentimiento
   (§6 del diseño: avisar a quien sale «X ha sacado el Graboso»). Después: conectar con Y1, voces de otros en
@@ -1016,7 +1016,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   `finduelo`; `dardo` y `fin` llegan también a los dos jugadores sea cual sea la distancia. Una diana sin los
   campos nuevos no cambia. Sin `duelos`/`ganados` en el marcador (rompería el evento fijado por la prueba v1).
 - Números: `test/dardos-duelo.test.ts` nuevo (8 pruebas) y `test/dardos.test.ts` (10) sin tocar, en verde.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `ar/duelo-servidor` sobre origin/main 91f73a5. Sin push ni PR.
 - Siguiente: historia de la página (controlador y vista del duelo, AR sin estar cerca) y lanzar en VR (otra sesión).
 
@@ -1027,7 +1027,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   diana sin campos de duelo no cambia. De paso, la entrada AR-D1 de este diario estaba pegada dentro de la línea de
   formato de la cabecera: la he movido al final.
 - Números: `test/dardos-duelo-cliente.test.ts` nuevo (7 pruebas); `dardos.test.ts` y `dardos-duelo.test.ts` sin tocar, en verde.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `ar/duelo-servidor` (ver `git log`). Sin push ni PR.
 - Siguiente: AR-D3 (la vista del duelo en la página y en AR; `apps/plaza/dardos.ts` y `packages/render`).
 
@@ -1039,7 +1039,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   `apps/plaza/dardos-duelo.ts`); a los existentes solo una importación y unas pocas líneas. De paso, `salir()` del
   controlador vale en una partida también en el turno del rival.
 - Números: `test/dardos-duelo-ar.test.ts` nuevo (8 pruebas); marcador pintado a PNG en un navegador (IWER no pinta).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `ar/duelo-servidor` (ver `git log`). Sin push ni PR.
 - Siguiente: AR-D5 (e2e con dos jugadores); el lanzar con la mano en VR es de otra sesión.
 
@@ -1053,7 +1053,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   «Esperando rival…» si el anfitrión desistía.
 - Números: `test/dardos-duelo-plaza.test.ts` nuevo (8 pruebas); `dardos-duelo.test.ts` ajustado al campo nuevo; letrero
   pintado a PNG y arco muestreado en un navegador (el render GL de escena no estaba disponible en el headless).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `ar/duelo-servidor` (ver `git log`). Sin push ni PR.
 - Siguiente: AR-D5 (e2e con dos jugadores, incluida la plaza).
 
@@ -1070,14 +1070,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   quien no colgó la diana en la pared («Ronda 1/3» en una diana de 1); ahora lee las rondas de la diana.
 - Números: 26/26 comprobaciones, sin errores de página, ~120-145 s con la máquina a carga 40+. Una vez falló por un
   anfitrión esperando solo >60 s (se cancela, es la regla): la pierna abre a B antes de que A pulse E.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `ar/duelo-servidor` (ver `git log`). Sin push ni PR.
 - Siguiente: botón real para que quien está lejos abra la vista de dardos (hoy solo el gancho de prueba); el etiquetado
   «Salir de AR» del botón no se refresca al salir de AR hasta el siguiente cambio de estado.
 
 ## 2026-10-18 17:54 · ko-t_e8a450a4 · hecho (mitad)
-- Qué: H11 (importar de Hyperfy), la mitad `db.sqlite`+`assets/` → carpeta del mundo (la otra mitad, `.hyp` →
-  carpeta de app, sigue esperando a M19, que está «para Opus»; no se ha tocado). `packages/server/src/importar-hyperfy.ts`
+- Qué: H11 (importar de la referencia), la mitad `db.sqlite`+`assets/` → carpeta del mundo (la otra mitad, `.hyp` →
+  carpeta de app, sigue esperando a M19, que está «para modelo»; no se ha tocado). `packages/server/src/importar-hyperfy.ts`
   lee `config`/`blueprints`/`entities` con `node:sqlite` (sin dependencia nueva), resuelve cada `asset://<sha256>.<ext>`,
   copia el fichero a `datos/activos/`, convierte posición y cuaternión a los campos de H1 (grados, orden yaw→pitch→roll)
   y escribe `datos/objetos.json` tal cual lo lee `FileStorage` al arrancar (a mano, sin importar `features/objetos`
@@ -1088,12 +1088,12 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   `npm run gates`: todas las puertas en verde (capas 0, determinismo igual, ancho de banda 26,6 kbit/s, plaza de
   1.000 p99 15,4 ms, página 469,1 kB). La prueba fuerte arranca de verdad la función `objetos` (`Instance` +
   `FileStorage`) sobre lo que escribe el importador y comprueba la cosa en su sitio, giro y escala exactos.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `ko/t_e8a450a4` sobre `origin/tren/motor-2026-10-18-6`.
-- Siguiente: probar contra un `db.sqlite` real de un mundo Hyperfy (de momento solo el fijo de prueba); la mitad
+- Siguiente: probar contra un `db.sqlite` real de un mundo mundo de la referencia (de momento solo el fijo de prueba); la mitad
   `.hyp` → carpeta de app espera a M19.
 ## 2026-10-18 17:25 UTC — arreglo: el teclado de la cerradura tapaba el mundo desde que carga (0.14.1)
-- Visto por el responsable en vídeo (Alchemist Tower, v0.11): el teclado de la cerradura (D-042) sale al cargar, sin nombre, y ni «Abrir» ni «Cerrar» lo quitan: la capa ocupa toda la pantalla y el jugador queda bloqueado.
+- Visto por el responsable en vídeo (Torre de prueba, v0.11): el teclado de la cerradura (D-042) sale al cargar, sin nombre, y ni «Abrir» ni «Cerrar» lo quitan: la capa ocupa toda la pantalla y el jugador queda bloqueado.
 - Causa: la capa llevaba `display: grid` en línea; un estilo en línea gana al atributo `hidden`, así que `capa.hidden = true` no la escondía nunca.
 - Arreglo: la capa nace con `display: none`; abrir pone `grid`, cerrar vuelve a `none`. Prueba nueva `test/cerradura-teclado-oculto.test.ts` (falla con el código viejo, pasa con el nuevo). Versión 0.14.1 (parche).
 ## 2026-10-18 01:15 · Y1 · El Inventario v1 · hecho (rama `inventario/version-1`, rebasada sobre main 0.10.0)
@@ -1115,7 +1115,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   una: 59 ms en total. Una Reserva llena (24) con nombres largos cabe en una clave de S4 (≤ 4.096 bytes).
   `npm run build` OK. e2e real (chromium, pierna `misiones.mjs` ampliada): la Semilla aparece en el panel R con su
   icono, sin botón (token), la ficha dice «1 objeto · Semillas: 1 punto de Prestigio», otro invitado no la ve.
-- Consumo: sin medir · Fable 5.1 (sesión del responsable).
+- Consumo: sin medir · modelo (sesión del responsable).
 - Commit: rama `inventario/version-1` sobre origin/main 749e99a (ver `git log`). Sin push ni PR (el responsable decide).
 - Siguiente: Y2 (llevar de verdad: mano del avatar, ficha V1; arrastrar y soltar), Y3 (`objeto@1` por aventura y
   `coge` que da armas/reliquias), iconos propios (Phosphor `backpack`/`sword`/`plant`: decisión del Oráculo).
@@ -1132,7 +1132,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   para caderas de 0,9 m, más rápida para piernas cortas): Astrodisco anda al 1,19 (≈ 122 pasos/min), los pies
   resbalan un poco. Andar despacio no cambia. `view.avatares()` da velocidad, ritmo y cadera de cada uno.
 - Números: 282 pruebas en verde; build bien; en la Torre ritmo 0,87 → 1,19 a 4 m/s (`work/torre/paso-qa.mjs`).
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `avatares/paso-natural` (sobre main e8468e8).
 - Siguiente: que el responsable lo vea; si sigue raro, el arreglo de fondo es un ciclo de trote con más pasos por bucle o
   andar más despacio que 4 m/s (eso cambia la simulación).
@@ -1154,7 +1154,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   nueva `tools/e2e-piernas/rueda.mjs` OK: A mantiene G, apunta, suelta → baila; B (a 6 m) lo ve bailar; `bailar.vrma`
   se baja una vez por pestaña y solo entonces; A anda → termina en las dos; teclado, favoritos y Esc bien.
   Clips nuevos: 29 ficheros, 3,0 MB en el repositorio, 44–243 kB cada uno.
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `avatares/rueda-movimientos` (sobre 4eb6387).
 - Siguiente: probar con un móvil y un mando reales; que los agentes (`packages/agent`) usen la lista entera; que quien
   llega tarde vea un movimiento en curso (estado con `at`, J9); grabar los que UAL1 no trae (aplaudir, señalar…).
@@ -1165,7 +1165,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   transparente (22.050 Hz) porque el aire y la oclusión de S11 son exactamente ese filtro. Nada de
   `THREE.PositionalAudio`: fuerza `panningModel "HRTF"` y su oyente, hijo de la cámara estéreo, tartamudea en VR
   (three.js #20920); de three.js copiamos solo el patrón de sacar la transformación y el `buffer.slice(0)` antes de
-  `decodeAudioData` (que detacha el ArrayBuffer). Defectos del emisor de Hyperfy v2 (`inverse`, ref 1 m, max 40 m,
+  `decodeAudioData` (que detacha el ArrayBuffer). Defectos del emisor de la referencia v2 (`inverse`, ref 1 m, max 40 m,
   rolloff 3, cono omni en radianes → grados), con `refDistance > 0` validado: con 0 el modelo `inverse` deja la voz
   muda para siempre (trampa del spec). Tope de voces por aparato de `limits.json` (`audio_sources` A32/B16/C8/D4) con
   virtualización NUESTRA (Web Audio no virtualiza): al llegar al tope no se mata, se para guardando el desplazamiento
@@ -1182,7 +1182,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   antes del cambio (+0 B: nadie importa `voces.ts` todavía, el empaquetador lo deja fuera). Tres puertas en rojo
   (pruebas, tick p99, tamaño) que ya están en rojo igual en `origin/main` (ahí 480,9 kB gz > 480 de tope y p99 69 ms):
   no las toco.
-- Consumo: sin medir · Opus 5.
+- Consumo: sin medir · modelo
 - Commit: rama `sonido/voces`, PR contra `sonido/nucleo` (no contra `main`).
 - Siguiente: S4 (migrar `medios.ts` al núcleo) y S5 (enganchar el oyente a la cámara y a la pose del visor).
 ## 2026-10-16 21:09 · R1 trozo «imprimir los QR como SVG» · hecho (historia en sombra, Doulos; nada sube a origin)
@@ -1195,7 +1195,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   y el aviso sin `MOTOR_SECRET` en ambos modos); puertas en verde (capas 0, determinismo igual, ancho de banda
   26,7 kbit/s, tick p99 7,6 ms con mil). e2e y `tools/auto.sh` no se han tocado ni corrido (no tocan a esta rama).
 - Consumo: no aplica (prueba de Doulos en un worktree desechable, sin `hermes usage` en este perfil); modelo
-  Sonnet 5.
+  modelo
 - Commit: este (rama `doulos/sombra-r1-qr`, solo local; no sube a origin, no hay PR).
 - Siguiente: el resto de «Falta de R1» (modo LAN del servidor, comprobación visual real de la columna, medición
   con móvil real) sigue pendiente para quien tome la fila R1.
@@ -1215,7 +1215,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   rojo, `misiones-secuencia.test.ts` p99 de un gate de carga, es el conocido por contención de CPU — solo,
   8/8 verde; sin ese enlace, los 23 fallos preexistentes por falta del paquete `ws` en este worktree, iguales
   antes y después). `npm run build`: verde (842 ms).
-- Consumo: sin medir · Sonnet 5.
+- Consumo: sin medir · modelo
 - Commit: rama `ko/t_32744f07-v2` sobre `origin/tren/motor-2026-10-18-6`, PR #145.
 - Siguiente: la siguiente historia de L2 (HUD, velocidad, vuelta a `aparicion`, estado compartido por
   invitado) cuando la pida el tablero; L3 (la criatura se mueve y persigue) sigue esperando a L2 entero.
@@ -1232,7 +1232,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   verbo de red siguen llamándose `fijado`/`fijar` (wire/schema sin tocar, D-055 no aplica aquí: es puro texto
   de interfaz). `docs/JUGADOR.md` actualizado con el mismo texto.
 - Números: `npm test` y `npm run build` en verde (ver comprobado en el PR).
-- Consumo: sin medir · Sonnet 5.
+- Consumo: sin medir · modelo
 - Commit: rama `constructor/anclar-explicar` sobre `origin/tren/motor-2026-10-18-6`.
 - Siguiente: nada pendiente de esta tarjeta; si se quiere, extender el mismo nombre a `rueda.ts` («Fijar en
   favoritos», uso distinto, no tocado aquí).
@@ -1246,7 +1246,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Números: `node tools/gates.mjs`: 941 bien, 4 mal (enlaces ×3 por `qrcode-svg` ausente en el `node_modules` enlazado,
   los mismos en main; subidas ×1, intermitente); capas, determinismo, ancho de banda y plaza de 1.000 en verde; página
   512,3 kB gz antes de dibujar (main 510,0 kB; +2,2 kB; tope 1.000 kB).
-- Consumo: sin medir · Sonnet 5.
+- Consumo: sin medir · modelo
 - Commit: rama `pelea/combate-a-main` sobre `origin/main` cb35ef4, sin push.
 - Siguiente: decidir si `habilidad` hace que la criatura devuelva el golpe (`golpear` sí); activar `pvp` en un mundo real.
 
@@ -1266,7 +1266,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   clic, flechas, «Abrir el cable», ajustes que cambian el objeto en el servidor y B lo ve, «Abrir inspector»).
   Página antes de dibujar: 510,0 → 511,9 kB gz (+1,9 kB; tope 1000). Captura real en
   `work/numinia-engine-wt-creativo2-captura-c4.png`. Sin subir la versión (la sube quien fusiona).
-- Consumo: sin medir · Sonnet 5.
+- Consumo: sin medir · modelo
 - Commit: rama `creativo/c4-c5` sobre `origin/main` cb35ef4 (sin push).
 - Siguiente: C5 (móvil/VR: los mismos iconos grandes, sin tooltips de ratón).
 
@@ -1292,7 +1292,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   sin estos cambios (1 de 3 en la base). Página antes de dibujar: 511,9 → 513,6 kB gz (+1,7 kB; tope 1000); el
   trozo VR pesa 1,4 kB gz y no entra en el arranque. Captura real 360×740 en
   `work/numinia-engine-wt-creativo2-captura-c5-movil.png`.
-- Consumo: sin medir · Sonnet 5.
+- Consumo: sin medir · modelo
 - Commit: rama `creativo/c4-c5` (sin push).
 - Siguiente: si el objeto queda bajo la hoja (objetos muy cercanos a los pies), la cámara no se mueve sola.
 
@@ -1308,7 +1308,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   mentira): con la rama, tabla 200 del servidor, 13 ficheros 200 y 13 descodificados, 0 fallos, contexto `running`; en
   `sonido/nucleo` sin el arreglo, la tabla no llega y suenan 0 ficheros. Piernas `pesca`, `dardos-vr` y `sonido` en
   verde; `pesca-todas` falla los mismos pasos (caña en la mano, medidor, rayo) en la base que en la rama.
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `fusion/sonido-vr` sobre `sonido/nucleo` (#151) + `vr2/pesca-mango`. Versión 0.17.0 → 0.18.0.
 - Siguiente: S6f-5, oírlo con auriculares en el PC y en las gafas.
 
@@ -1321,7 +1321,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   la serie de `sub`; la caché sigue) y misiones (regla genérica + caché). Idempotente: tras adoptar no queda nada bajo
   el invitado. Solo servidor, sin cliente ni UI.
 - Números: 958 tests en verde (4 nuevos en `test/identidad-adoptar.test.ts`); build ok; +78 líneas de código.
-- Consumo: sin medir · Sonnet 5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `identidad/i1-adoptar-progreso`, versión 0.17.0 → 0.18.0 (menor: algo nuevo que no rompe nada).
 - Siguiente: I2 (renovar el pase de personas con `vidaIA`); el recibo firmado de un bien sigue nombrando al invitado,
   así que `traer` a otro mundo con ese recibo aún lo ve «de otro invitado» (I4 o una historia aparte).
@@ -1333,7 +1333,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   colchón arranca en el primer clic aunque Firefox frene el autoplay; coger y soltar cosas suena; los PNJ saludan y se
   despiden con una voz corta CC0 desde su boca.
 - Números: pruebas unitarias en verde salvo `subidas.test.ts`, intermitente y también en rojo sin estos cambios.
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `sonido/nucleo` (#168, reabierto), traída `origin/main`; versión 0.18.0 → 0.19.0.
 - Siguiente: que los pasos caigan cuando el pie de la animación toca el suelo.
 
@@ -1350,7 +1350,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   Puertas: capas, determinismo, ancho de banda, plaza de 1.000 y tamaño en verde. e2e suave (carga, cámara,
   constructor) falla en los mismos pasos que `main` con la máquina cargada; mismo coste de cuadro (85 llamadas, 27 522
   triángulos). Naturaleza en la RTX 4080 (WebGPU): A 0,200 ms, D 0,162 ms de GPU por cuadro.
-- Consumo: sin medir · Opus 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `naturaleza/ola-1` (origin/main 9c28379 + exp/e01-base 438e061 + e02 73e415f + e03 3a341c7 + e04 b2a4e10
   + e24 f28b5fd + e05 1eaa128 + e50 63bad7e + e51 1906d45). Versión 0.19.0 → 0.20.0.
 - Siguiente: que el responsable elija agua (a/b/oceano) y cielo con las fotos; medir en la Quest por USB.
@@ -1363,7 +1363,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   feature, capas, disparadores, conMundo y accesibilidad 118/118. En la página (Chromium sin GPU, mundo vacío, 5990/8990):
   84 llamadas / 24 642 triángulos antes, igual que `main` cb0de4e con el mismo arnés; encendida 66 / 42 204 y el fichero
   queda `{ schema, activa: true }`; apagada vuelve a 84 / 24 642 exactos.
-- Consumo: sin medir · Opus 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `naturaleza/interruptor` (desde origin/main cb0de4e). Versión 0.21.1 → 0.22.0.
 - Siguiente: probarlo con el responsable en un mundo real con pase de numinia.com y dos páginas a la vez.
 
@@ -1374,7 +1374,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Números: `npm test` 1349/1349 (A–D) y 1336/1336 (E) antes de juntarlas; gates en verde (página 548 kB). Piernas e2e:
   constructor, gente 14/14, ajustes, mapa, menu-vr 12/12 en verde; teletransporte 8/9 y foto 5/8 por umbrales de velocidad
   en un PC cargado (main falla los mismos pasos en esta máquina). VR sin probar en una Quest real.
-- Consumo: sin medir · Opus 5.5 (orquestador y subagentes).
+- Consumo: sin medir · modelo (orquestador y subagentes).
 - Commit: rama `ux2/integracion` (desde origin/main 8fdb0ba6, historias `ux2/barra`, `ux2/tu`, `ux2/gente`, `ux2/dock`,
   `ux2/vr`). Versión 0.22.2 → 0.23.0.
 - Siguiente: probar el reloj en la Quest; la lista de amigos en el servidor espera la decisión de identidad.
@@ -1384,7 +1384,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   github-actions, docker; grupo `all-dependencies`), semanal y con espera de 7 días. Solo configuración; versión
   0.23.0 → 0.23.1 (parche, nada cambia para quien usa el motor).
 - Números: sin código tocado; el YAML se lee bien; `test/version.test.ts` pide solo versión válida y lock igual.
-- Consumo: sin medir · Sonnet 5.
+- Consumo: sin medir · modelo
 - Commit: rama `ci/dependabot-one-pr-per-ecosystem`, PR contra `main` (lo revisa y fusiona una persona).
 - Siguiente: que el responsable decida si el motor quiere Dependabot (hoy no lo tenía) y si los PR se fusionan solos o a mano.
 
@@ -1396,14 +1396,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   versión nueva con solo lo cambiado, pase que dice lo ya aceptado, burbuja en VR). Mensajes de red 13/14/15 aditivos;
   `WIRE_FORMAT` sigue en 2. Campos nuevos de `condiciones@1`: `tipo`, `puerta`, `nombre`, `comunidad.fuente`, `versionWeb`.
   Env nuevas: `MOTOR_CONDICIONES_PUERTA`, `MOTOR_CONDICIONES_FUENTE`, `MOTOR_CONDICIONES_FUENTE_MIN`.
-- Consumo: sin medir · Sonnet 5 (historias) y Opus 5 (jefe del tren).
+- Consumo: sin medir · modelo (historias) y modelo (jefe del tren).
 - Commit: rama `condiciones/version-0-24`, PR contra `tren/motor-2026-10-20`.
 - Siguiente: que el responsable pruebe la burbuja en la Quest (paso a paso en el PR #187) y decida cuándo se enciende la puerta en cada mundo; texto legal de los abogados.
 ## 2026-10-20 13:40 · cable sin JSON, historia A · hecho
 - Qué: quien construye crea y borra cables en vivo, sin tocar JSON. En el panel Cable hay «+ Nuevo cable» (un botón en tu sitio, con un receptor de partida) y un «Borrar» por cable que pide confirmación. Detrás, dos intenciones nuevas de `disparadores`: `crearDisparador` y `borrarDisparador`, solo con permiso de construir.
   El servidor valida con el mismo lector que lee `disparadores.json` (64 por mundo, 8 receptores, id `[a-z0-9-]{1,16}` único) y reescribe el fichero sin reiniciar. La página solo manda la petición.
 - Números: `test/disparadores.test.ts` 20/20 (6 pruebas nuevas: crear, sin permiso, id repetido o malo, el 65.º, más de 8 receptores, borrar, id desconocido, fichero que se relee igual); `npm test` 1377/1377; gates en verde (página 560,5 kB gz); build en verde. La huella de simulación no cambia (la prueba de siempre, intacta). Tick: sin código nuevo en el tick (crear y borrar solo tocan una tabla al llegar la intención), sin medida nueva. Pierna `tools/e2e-piernas/cable.mjs` ampliada (crear y borrar con dos personas): ok.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `cable/sin-json` (desde origin/main bd2ee141), sin subir.
 - Siguiente: historias B (frase legible), C (huecos desplegables) y D («Decirlo» con IA); y decidir si sube la versión.
 
@@ -1411,14 +1411,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: el panel Cable cuenta cada cable como una frase («Cuando alguien pulse “Botón rojo”, muestra “Farola”. Espera 5 s.») y el JSON queda dentro de un desplegable «Ver datos» (con su área de texto y «Guardar»; los botones «Probar», «Borrar» y «+ Nuevo cable» siguen). La frase la hace `fraseDeCable(disparador, idioma)` en `features/disparadores/cable-frase.ts`: función pura, sin DOM ni reloj, que no tira nunca; cubre los 3 «cuando» (boton, zona, senal), las **8** acciones del motor (muestra, oculta, mueve, teletransporta, da_paso, abre_enlace, suena, vuelve_a_seguro), varios receptores, cooldown y un solo uso. Ninguna palabra sale del código: los textos están en `cable-frases.es.ts` y `cable-frases.en.ts` (mismas claves; reglas de unir 2 o más receptores incluidas). La historia D la importará desde el servidor. R-1: pieza reutilizable, sin nada propio de la plaza; la página solo pinta.
 - **Pendiente: los idiomas ja, ko y pt-br.** No existe ningún fichero para ellos; hoy caen en español. Añadir uno = copiar `cable-frases.es.ts`, traducir y registrarlo (docs/EXTENDER.md «El cable»); el test de claves lo comprueba.
 - Números: `test/cable-frases.test.ts` 10/10 (cada «cuando» × cada acción × es/en, varios receptores, cooldown, un solo uso, comillas, desconocidos, paridad de claves y de parámetros, pureza, la frase exacta del ejemplo); `npm test` 1387 pruebas, 1386 bien y 1 de tiempo de la hierba (`naturaleza-hierba`) que falló por carga y pasa sola; gates en verde (página 561,8 kB gz; huella de simulación intacta, sin código nuevo en el tick); build en verde. Pierna `tools/e2e-piernas/cable.mjs` ampliada (frase y «Ver datos» cerrado): ok. Captura: `work/motor-cable/capturas/B-panel-cable.png` (y `-abierto`).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `cable/sin-json`, sin subir.
 - Siguiente: historia C (huecos desplegables en la misma frase) y D («Decirlo» con IA, que enseña la frase para confirmar).
 
 ## 2026-10-20 14:20 · cable sin JSON, historia C · hecho
 - Qué: la frase del cable es el editor: cada hueco es un desplegable con solo lo válido (tipo, acción, objeto/movedor/misión/sonido del mundo, espera) y texto solo para nombre, señal, enlace https y coordenadas. «Guardar cambios» manda una petición nueva, `editarDisparador` (mismo permiso y ritmo que `editarReceptores`; el servidor revalida con el lector del fichero, conserva id y usos, reescribe `disparadores.json`) y el error en español sale junto al control. «+ Nuevo cable» abre los mismos huecos y no crea nada hasta «Crear cable». Piezas puras: `cable-huecos.ts` y `cable-contexto.ts`; textos en `cable-frases.es/en.ts` (paridad vigilada). Accesible: `aria-label` en cada control, frase entera como grupo, blancos de 44 px, 360 px sin desbordar. «Ver datos» intacto.
 - Tests: `test/cable-huecos.test.ts` (nuevo), 5 pruebas nuevas en `test/disparadores.test.ts`; e2e `tools/e2e-piernas/cable.mjs` maneja los desplegables reales (cambia objeto, espera y un solo uso, guarda, lo ve otra página; rechazo de enlace sin https). Simulación y huella sin tocar: nada en el tick.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `cable/sin-json`, sin subir.
 - Siguiente: historia D («Decirlo» con IA) reutilizando `editarDisparador`.
 
@@ -1427,9 +1427,9 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - La clave: la misma del cerebro de los habitantes (`CEREBRO_CLAVE`/`ANTHROPIC_API_KEY`, `cerebroClaude`), leída solo en `packages/server/src/cable-ia.ts`; ningún mensaje, estado, registro ni error la lleva (test). Topes: 3/min por persona, `CABLE_DIA_MAX` (100) por día y mundo. Cambios de apoyo: `forzar` (tool_choice) en `cerebro.ts`; `api.estadoDe(feature)` (lectura) en `packages/feature`.
 - **Ojo (para el responsable):** `instalar-motor.sh --clave-ia` guarda la clave en `cerebro.env`, que solo carga el servicio de los habitantes (su cortafuegos solo sale a Anthropic). El servidor no la carga: en una instalación así «Decirlo» queda apagado (con su motivo) hasta que se decida darle la clave al servidor. No lo he tocado: es dinero y cambia lo que la casa exige.
 - Tests: `test/cable-decir.test.ts` (18: propuesta buena, objeto/movedor/misión/sonido inexistente, salida inválida, sin permiso, sin IA, topes, texto largo, caída del modelo, confirmar, otra persona, caducada, mundo cambiado, inyección en el turno de usuario, clave nunca visible, adaptador con fetch falso, huella igual); `npm test` 1418/1418 (naturaleza-hierba, de tiempo, falló una vez bajo carga y pasa sola); gates en verde; build ok. e2e `tools/e2e-piernas/cable-decir.mjs` (cerebro eco `CEREBRO_ECO=1`, navegador real, 1000 px y 360x640, un mundo con IA y otro sin).
-- **No verificado:** ninguna llamada a Claude de verdad (ni con clave, ni de red). Todo con el cerebro eco y un `fetch` falso.
+- **No verificado:** ninguna llamada a modelo de verdad (ni con clave, ni de red). Todo con el cerebro eco y un `fetch` falso.
 - Idiomas: es y en (claves `decir.*`, paridad en verde). **`ja`, `ko` y `pt-br` siguen pendientes** (caen en español).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `cable/sin-json`, sin subir.
 - Siguiente: decidir cómo recibe la clave el servidor instalado; probar con una clave real (con permiso); ja/ko/pt-br.
 
@@ -1442,14 +1442,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   «captura» apilado por especie). Aditivo en el cable.
 - Números: `npm test` 1622/1622; `npm run gates` en verde; tamaño antes de dibujar 588368 → 592670 B gz (+4302);
   e2e dardos-duelo, dardos, pesca y dardos-vr en verde (ver la PR). Sin probar en Quest ni móvil reales.
-- Consumo: sin medir · Sonnet 5.
+- Consumo: sin medir · modelo
 - Commit: rama `juegos/dardos-pesca` (ar/duelo-servidor + pesca/barra-boya + origin/main 54a4cf89), PR contra `main`.
 - Siguiente: probar el duelo con gafas y móvil reales; decidir si `TEMBLOR`/`ZONA_FUERZA` se quedan como están.
 
 ## 2026-10-21 17:00 · lienzo (mundo en blanco para el onboarding) · hecho
 - Qué: dos piezas del motor para que un mundo pueda estar de verdad en blanco y el primer cable de un recién llegado no se pierda. (1) `entorno/ancestros.json` (`{ hologramas: [], muros: [] }`): sin fichero, el Salón de los Ancestros de la casa en (0, −48) con Asimov, como siempre; con las listas vacías, ningún salón ni holograma; una lista que falta deja esa mitad como la de la casa (misma forma que `pesca.json`/`dardos.json`, R-1). Era la única pieza de la casa que un mundo no podía apagar (muros sólidos a 48 m del centro). (2) Un mundo con carpeta pero SIN `disparadores.json` ya recibe el escritor del cable: «+ Nuevo cable» (`crearDisparador`) escribe el fichero por primera vez (con `nuevo`: nunca pisa uno escrito a mano que apareciera entre medias; los siguientes cambios lo reescriben) y un reinicio lo relee. Antes el cable se aceptaba en memoria y se perdía al reiniciar. Sin fichero la pieza arranca vacía, igual que la de la casa. La plantilla «lienzo» (`work/plantillas/lienzo`: suelo plano, día, sin nada, @todos construye, zip 5,9 kB) vive fuera del repo, con su pierna e2e (16 pasos escritorio + móvil) y la del cable (11 pasos: A–D sobre el mundo en blanco).
 - Números: `test/ancestros.test.ts` +1, `test/disparadores.test.ts` +2 (27/27); `npm test` 1625/1625; gates en verde (huella f455ffc1 intacta, p99 6,8 ms, página 592,6 kB gz); build en verde. Nada nuevo en el tick: las dos piezas solo deciden qué parte se monta al arrancar.
-- Consumo: sin medir · Fable 5.1 (Ursa, en el escritorio).
+- Consumo: sin medir · modelo (Ursa, en el escritorio).
 - Commit: rama `onboarding/lienzo` (desde origin/main 1b04bd1d), sin subir.
 - Siguiente: el «Taller» (guía, 11 misiones, flecha a los botones) sobre el lienzo; una farola de pie CC0 para la biblioteca (hoy hay «Farolillo»); idiomas ja, ko y pt-br de las frases del cable (siguen pendientes).
 
@@ -1462,14 +1462,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   Estado `normas|dardos|pesca` = `{ activa, fija }` para las páginas (`__numinia.funciones`). `dardos` y `pesca` solo se guardan y
   se publican: esconderlos es f2. Sin `funciones.json`, todo como hoy (huella `7e630965`).
 - Números: `test/funciones-interruptores.test.ts` (8 pruebas); ver la PR para `npm test`, gates y tamaño.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `funciones/f1-interruptores-servidor`, sin subir.
 - Siguiente: f2 (esconder dianas y estanque con el interruptor), f3/v3 (panel con los interruptores).
 ## 2026-10-21 18:40 · ia-visible (las IAs se ven) · hecho
 - Qué: Las IAs se ven: robot, cartel verde con IA, aro en el suelo, sección IAs en Gente y su ficha con «Ir hacia ella». Cualquier IA que entre a un mundo lo muestra, sin encender nada (R-1): cuerpo de robot de la casa, cartel de nombre siempre visible y verde con la marca «IA» (luna si duerme), aro verde bajo ella, rombo en el mapa (hueco si duerme) cuyo clic abre su ficha, sección «IAs» en Gente (`N personas · M IAs`) y ficha con quién responde por ella, Activa/Dormida, si construye y «Ir hacia ella» (viaje, o baliza donde los viajes están apagados). El pase acepta un bloque `ia` opcional y estricto; sin él, ficha mínima. Versión 0.29.0 (menor: algo nuevo que no rompe nada).
 - Números: ver el cuerpo de la PR (`npm test`, gates, build, `layers`, `tamano`). Sin probar en Quest/VR reales, ni el paso en vivo de dormida a activa.
 - Idiomas: los textos nuevos de Gente y de la ficha (`gente-ia-es.ts`) están en español. **`en`, `ja`, `ko` y `pt-br` pendientes** (caen en español).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `feat/ia-visible` (S1–S7 + clic del mapa + origin/main a4e967ec), PR contra `main`.
 - Siguiente: ja/ko/pt-br; que numinia.com mande el bloque `ia` cuando este motor esté publicado en toda la flota.
 ## 2026-10-21 · funciones f2 · hecho
@@ -1479,7 +1479,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   ni «E: …»; el chunk de la pieza ni se carga; al encender reaparece sin recargar. `ClientApi.estadoDe(feature)` (solo lectura) y las
   funciones puras `encendida` / `verSi`. Encendidas (por defecto) = como hoy; sin cambio en la simulación (huella intacta).
 - Números: `test/funciones-obedecen.test.ts` (4 pruebas); ver la PR para `npm test`, gates y build.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `funciones/f2-dardos-pesca-obedecen` (sobre f1), sin subir.
 - Siguiente: f3 (e2e de navegador y panel con los interruptores).
 
@@ -1487,7 +1487,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-10-21 20:40 · sala de rol: báculo del Director, asientos y burbujas de voz · hecho
 - Qué: 0.39.0. Tres piezas de «mesa de rol» que cualquier mundo enciende con un fichero o un interruptor de Entorno: el báculo del Director de juego (`entorno/baculos.json`; quien lo lleva dirige), sentarse con «E» (`entorno/asientos.json`) y la burbuja de voz de mesa (`entorno/burbujas.json`; el servidor solo reenvía la voz entre los de dentro). Tres interruptores en Entorno (báculo, asientos, burbujas) más el de dados (`dados.json` con `activa`). La barra de acciones muestra solo lo posible ahora. **Un mundo sin `dados.json` tiene ahora los dados apagados.**
 - Números: ver el cuerpo de la PR (`npm test`, gates, build, `tamano`). Sin probar con micrófono real, ni la pose de rodillas al sentarse, ni VR/móvil/Quest.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `sala-rol/baculo-asiento-voz` (cuatro commits de `voz/burbuja-de-mesa` sobre origin/main c387252b + versión), PR contra `main`.
 - Siguiente: medir el coste del relé de voz con burbujas; ja/ko/pt-br.
 
@@ -1495,21 +1495,21 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: toda IA conectada tiene una burbuja (esfera, cúpula, cilindro o caja; radio de 2 a 12 m; por defecto esfera de 4 m «al acercarte», o la del bloque `ia.burbuja` del pase). El servidor decide cada 10 ticks quién está dentro y avisa a la IA (`entraEnBurbuja`/`saleDeBurbuja`) y a la persona («Entras en la burbuja de Ada (IA).», una vez por entrada, con respiro de 10 s por IA). Publica la forma para que S9 la dibuje y ofrece `dentroDeBurbuja(ia)` a S10/S12. Sin IAs no hace nada (una comprobación por tick). Nombres de eventos en camelCase porque el motor no admite guiones bajos.
 - Números: ver el cuerpo de la PR (`npm test`, gates, build). Sin dibujo todavía (S9) y sin llamada (S10).
 - Idiomas: el aviso «Entras en la burbuja de…» está en español; **`en`, `ja`, `ko` y `pt-br` pendientes**.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `feat/ia-llamar` (sobre `feat/ia-visible`), sin PR.
 - Siguiente: S9 (dibujo), S10 (llamar), S13 («En tu burbuja» en `mirar`).
 ## 2026-10-21 19:55 · ia-llamar S10 (llamar a una IA) · hecho
 - Qué: función `llamar` (servidor). Se llama a una IA por su nombre en el chat cercano, con `/nombre mensaje` (no se publica: solo quien lo escribe y la IA), con su frase clave o con la petición `llamar {ia, texto}` (botón y tecla E de S11). Respeta las casillas del bloque `ia.llamada` del pase (nueva señal solo-servidor `iaLlamada` en `roles`) y `solo_dentro` (burbuja de S8, o 20 m). Entre varias, la que te tiene dentro y luego la más cercana. Una llamada cada 10 s por persona y 30 por hora por IA, con aviso de pantalla; la IA recibe `llamada {ia, quien, nombre, texto, modo, t}` y un buzón (20 llamadas, 10 min) para el puente (S12). Sin IAs no hace nada.
 - Números: ver el cuerpo de la PR (`npm test`, gates, build). `test/llamar.test.ts`: 29 pruebas.
 - Idiomas: los avisos («Has llamado a Ada.», «Vas muy deprisa…») están en español; **`en`, `ja`, `ko` y `pt-br` pendientes**.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `feat/ia-llamar` (sobre S8), sin PR.
 - Siguiente: S11 (botón «Hablar con ella» y tecla E), S12 (el puente lee el buzón y deja de detectar el nombre por su cuenta).
 ## 2026-10-21 21:20 · ia-llamar S12 (el puente atiende llamadas) · hecho
 - Qué: el puente (`packages/agent/src/mcp-mundo.ts`) guarda un buzón con los eventos `llamada` de la función `llamar` (últimas 20, 10 minutos; `buzon-llamadas.ts`) y las herramientas `llamadas` (las no leídas: quién, qué, cómo, hace cuántos segundos; cada una se da una vez) y `esperar_llamada` {segundos 1–25} (vuelve en cuanto llega una llamada o alguien entra en la burbuja, vacía al cumplirse el tiempo; no bloquea las demás herramientas). Con servidor que tiene `llamar`, deja de buscar su nombre en el chat: la llamada del servidor es la que deja hablar a una IA dormida; con servidor antiguo, todo como antes. «Atenta»: cada `llamadas` / `esperar_llamada` envía `ia.atenta` (como mucho una cada 5 s) y la ficha pública pone `atenta: true` 90 s desde el último aviso (`features/ia`, versión 2); un pase nuevo no la reinicia.
 - Números: `test/puente-llamadas.test.ts` (buzón, espera con relojes falsos, puente real en un mundo en memoria con chat, burbuja y `llamar`, servidor antiguo) y una prueba nueva en `test/ia-publica.test.ts`. `npm run puente` empaqueta sin `node:`. Para que el puente empaquete esta rama se trajo `tools/empaquetar-puente.mjs` de `agentes/puente-neutral` (240002dc) con `codeSplitting: false` (el cliente carga el terreno en un trozo aparte).
 - Idiomas: los textos que lee el cerebro están en español; **`en`, `ja`, `ko` y `pt-br` pendientes**.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `feat/ia-puente` (sobre `feat/ia-llamar`), sin PR.
 - Siguiente: S13 (`gesto` y «En tu burbuja» en `mirar`), S14 (numinia-web refresca el paquete).
 
@@ -1517,7 +1517,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: herramienta `gesto` {tipo: saludar|asentir|pensar|señalar} del puente: manda un movimiento de la función `gestos` (lo ven quienes están a menos de 30 m). Solo «saludar» tiene animación propia; «asentir» usa `hablar`, «pensar» `agacharse` (ambos paran solos a los 2 y 4 s) y «señalar» `usar`; la herramienta lo dice y la tabla está en `packages/agent/src/gesto-ia.ts` (cuando haya clips propios se cambia una línea; una prueba comprueba que cada movimiento exista). `mirar` añade «En tu burbuja: nadie / N» y, dentro del material, quién (con distancia), a partir de los eventos de `burbuja`; sin esa función no dice nada de burbuja.
 - Números: 4 pruebas nuevas en `test/puente-llamadas.test.ts` (tabla contra la lista real del mundo, `mirar`, gesto real visto por otra persona, mundo sin `gestos`).
 - Idiomas: textos para el cerebro en español; **`en`, `ja`, `ko` y `pt-br` pendientes**.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `feat/ia-puente`, sin PR.
 - Siguiente: S14 (numinia-web refresca `puente-mundo.mjs` y lo reenvía).
 
@@ -1525,7 +1525,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: Las IAs se pueden llamar: por su burbuja, por su nombre, con `/nombre` o con el botón «Hablar con ella»; la IA puede esperar llamadas y saludar. Página (S11): en la tarjeta y en la ficha de Gente de una IA, si su casilla de botón está encendida, sale «Hablar con ella»; la primera vez (por navegador) un aviso («Lo que le digas lo lee su cerebro (la empresa de esa IA) fuera del mundo, y su respuesta la ven quienes estén cerca.», Aceptar) y luego una cajita (hasta 190 bytes, con contador; si no cabe se rechaza, nunca se corta). Dentro de la burbuja de una IA sale «E: hablar con <nombre>» (el mismo «E» de los hologramas, la cerradura y el vídeo: lo enseña lo más cercano; al `entras` aparece y al `sales` se va) y abre la misma cajita. La tarjeta dice «Escuchando ahora» si su cerebro usó las herramientas de escucha hace menos de 90 s, y «No escucha ahora» si no (texto de S16). La tarjeta se coloca a un lado para no tapar la burbuja de respuesta.
 - Números: ver el cuerpo de la PR. `test/llamar-ia.test.ts` (pruebas puras). Comprobado en navegador con una IA conectada por el puente (`esperar_llamada` devuelve «hola, ¿me oyes?», la IA responde con `decir` y `gesto saludar`; también `/ada hola` y la tecla E), PC 1400×900 y móvil 390×844; capturas en `work/ia-organizacion/capturas/llamar/`.
 - Idiomas: los textos nuevos están en español; **`en`, `ja`, `ko` y `pt-br` pendientes** (caen en español).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `feat/ia-llamar` (S8–S11 y el puente de `feat/ia-puente`, con origin/main 9573c2ae), PR contra `main`.
 - Siguiente: S14 (numinia-web refresca `puente-mundo.mjs` para dar estas herramientas a las IAs conectadas); S16 completo en el puente; idiomas.
 
@@ -1533,7 +1533,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: `/status` dice la versión del motor en `semver` («0.32.1»), para que numinia.com sepa si un mundo entiende el bloque de la IA en el pase (desde 0.29.0); `version` y `commitHash` siguen como estaban. Se lee una sola vez al arrancar (del `build.json` del instalador, que ahora la lleva, o del `package.json` en un checkout), nunca por petición. Y la burbuja de una IA ya no tiñe de verde la vista cuando la cámara está dentro: el relleno se dibuja solo por su cara delantera, y las líneas del borde siguen.
 - Números: `test/flota.test.ts` (`/status` trae `semver` = la del `package.json`), `test/version.test.ts` (`semverMotor`, el sello de `build-deploy`), `test/burbuja-vista.test.ts` (el relleno es `FrontSide`). Captura desde dentro en `work/ia-organizacion/capturas/llamar/` (`*-v4.png`).
 - Idiomas: sin textos nuevos.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `feat/status-semver` (desde origin/main 1a771dfb).
 - Siguiente: numinia-web (#232) lee `semver` para decidir si da el bloque `ia` al pase.
 
@@ -1544,33 +1544,33 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   «Lo fija el servidor.», y sin bloque para quien no construye. Lógica pura y textos es/en en `features/funciones/panel.ts` (+ `frases.*.ts`).
 - Pruebas: `test/funciones-panel.test.ts`; pierna de navegador `tools/e2e-piernas/funciones-interruptores.mjs` (8871/5271): normas apagadas →
   una página nueva entra sin burbuja, encendidas → la siguiente la ve; dardos apagados → la diana desaparece; capturas PC y móvil.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `funciones/f3-interruptores-pc-movil` (sobre f2), sin subir.
 - Pendiente: ja, ko, pt-br de los textos del bloque.
 ## 2026-10-21 19:00 · T1 paso de misión `hace` + `senala` · hecho
 - Qué: nuevo tipo de paso `hace` en `mision@1` (13 acciones: coloca, mueve, gira, escala, oculta, borra, crea/edita/borra/dispara_cable y las tres de página abre_construir, abre_cable, abre_biblioteca) y el campo `senala` (id del botón al que apuntará la flecha; vale en cualquier paso; solo se valida, se guarda y viaja con el paso). El servidor lo decide oyendo eventos que ya existían: nuevos `objetos.hizo` y `disparadores.hizo` (solo-servidor, con la entidad autora; `mover` dice si cambió sitio, giro o escala) y `persona` en `disparadores.senal`; las tres acciones de página entran por la orden nueva `misiones.hace`, que solo acepta esas tres. Sin permiso de construir no cuenta nada; un `hace` que no es el paso actual no cuenta. Nada en el tick. El cliente expone `misiones.hace(accion)` y `misiones.senala()`; la plaza avisa al abrir Construir, Añadir y Cable solo si un paso lo pide. Aditivo: `misiones` v7 (el evento `paso` gana `accion` y `senala`, intent `hace`); `objetos` y `disparadores` no cambian de versión (eventos solo-servidor).
 - Números: `test/misiones-hace.test.ts` (7 pruebas) nuevo; tres pruebas viejas actualizadas (lista de campos del paso, versión 7). Huella de determinismo intacta (un mundo con misiones `hace` hashea igual que sin ellas).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `taller` (desde origin/main a4e967ec), sin subir.
 - Siguiente: la flecha que lea `misiones.senala()` y señale el botón; las 11 misiones del Taller.
 
 ## 2026-10-21 18:54 · T3 flecha · hecho
 - Qué: la flecha que señala el botón del paso actual (`#flecha-guia`, `apps/plaza/flecha.ts`). Lee `misiones.senala()` y se pega al borde del botón (debajo si está en la mitad de arriba de la pantalla, encima si no), con latido suave que `prefers-reduced-motion` apaga. Si el botón no se ve señala el que lleva a él (`objetivoDeFlecha`, módulo sin DOM `flecha-logica.ts`): `cable-nuevo` → `dock-cable` → `construir` → `mas` (móvil). Sin flecha no hay observador ni bucle: se arma solo mientras hay una (MutationObserver + un rAF por cambio + resize).
 - Números: `test/flecha.test.ts` (6 pruebas) nuevo; `npm test` 1638 bien, 0 mal; puertas en verde; página D2 593,4 kB → 594,3 kB gz (+0,9 kB). Prueba real `plantillas/taller/flecha.mjs` (Chromium, escritorio): flecha a 4 px de «Construir» y de «Añadir»; fotos `fotos/20-flecha-construir.png` y `21-flecha-anadir.png`.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `taller`, sin subir.
 - Siguiente: T4 (zip del Taller).
 
 ## 2026-10-21 21:50 · T4 recorrido del Taller · dos arreglos hallados al recorrerlo en el navegador
 - Qué: el paso 2 de la misión 5 del Taller señalaba `cable-probar`, que no existe en la página (el botón «Probar» de cada fila era solo una clase) y la flecha no salía. Ahora cada «Probar» lleva `id="cable-probar-<cable>"` (`apps/plaza/cable.ts`) y `padreDeBoton` manda `cable-probar-<id>` → `dock-cable` → `construir` → `mas` (`apps/plaza/flecha-logica.ts`). La misión usa `senala: "cable-probar-boton-rojo"`. Segundo hallazgo: el «Guardar» de la frase del cable (`editarDisparador`) no avisaba con `hizo`, así que un paso `edita_cable` nunca se cumplía desde la interfaz (solo desde el JSON de «Ver datos», `editarReceptores`); ahora `features/disparadores/server.ts` lo emite también.
 - Números: `test/flecha.test.ts` +1 prueba y una aserción; `test/misiones-hace.test.ts` +1 prueba (falla sin el arreglo); `npm test` 1639 bien, 0 mal; puertas en verde; build ok (594,4 kB gz). Prueba real: `plantillas/taller/recorrido.mjs`.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `taller`, sin subir.
 
 ## 2026-10-21 21:05 · T4 Taller recorrido entero (11 misiones) · hecho
 - Qué: la pierna `work/plantillas/taller/recorrido.mjs` recorre las 11 misiones de «La plaza a oscuras» con la interfaz real (C, arrastrar el Farolillo, asas, «se ve al jugar», Probar, «+ Nuevo cable», huecos de la frase, Lumen) y acaba con la insignia «Constructor»; `recorrido-movil.mjs` hace la misión 1 en móvil desde «…» → «más». Arreglo en `apps/plaza/flecha.ts`: cuando el paso pide un botón que nadie ve todavía (el diálogo o el cajón del móvil lo tapan), la flecha se escondía y DEJABA DE VIGILAR, así que no volvía nunca; ahora sigue vigilando mientras un paso pida algo y solo se apaga del todo cuando ningún paso lo pide (nada corre sin flecha).
 - Números: escritorio 11/11 misiones (exit 0, cero errores de página); móvil 8/8 pasos; `taller.zip` 15 kB y `lienzo.zip` 6,4 kB (`comprobar` ok, importados y arrancados: «Taller», 11 misiones, 1 cable; «Lienzo»). Tests/puertas/build en el commit.
-- Consumo: sin medir · Fable 5.1 (Ursa, en el escritorio) + Sonnet 5.5 (subagente T4, que murió a mitad; su trabajo se recogió).
+- Consumo: sin medir · modelo (Ursa, en el escritorio) + modelo (subagente T4, que murió a mitad; su trabajo se recogió).
 - Commit: rama `taller`, sin subir.
 - Siguiente: PR de la rama `taller` (T1 paso `hace`, T3 flecha, arreglos) cuando el responsable diga; farola de pie CC0; ja/ko/pt-br.
 
@@ -1580,14 +1580,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   bloque de PC), el estado real del servidor, `fija` con el botón apagado y «Lo fija el servidor.», y sin bloque para quien no construye. Sin cambio de versión.
 - Pruebas: `test/funciones-menu-vr.test.ts`; pierna IWER `tools/e2e-piernas/funciones-menu-vr.mjs` (rayo + gatillo en «Dardos» → la diana desaparece y vuelve; sin permiso no
   hay bloque; puerta fijada por el servidor). Capturas del lienzo del menú en `work/motor-vr/fotos-v3/`.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `vr/v3-interruptores-vr` (sobre `funciones/f3-panel`), sin subir. Toca `apps/plaza/xr-menu.ts` solo en `ajustes()`: se junta con v2-fin.
 - Pendiente: el título «Este mundo» del menú VR va en castellano (el menú VR solo está en castellano); ja, ko, pt-br de los textos del bloque.
 
 ## 2026-10-21 23:52 · bolsa-enlace · hecho
 - Qué: «La Bolsa galáctica» (Inventario como rejilla de 42 casillas con iconos, equipo, ficha, tooltip y arrastre; el servidor pone el tope; bolsa llena = el pez vuelve al agua; inventario v3) y «dardos enlazados» (en cualquier mundo el botón AR ofrece «Dardos de <mundo enlazado> en tu pared» / «El mundo en tu mesa»; visita ligera `?enlace=dardos` a la Torre de los Alquimistas; dardos v6; `/status` con `dardosEnlace` y `visitas`). El botón nombra el mundo enlazado (su `/status` → `nombre` del ajuste → host). Versión 0.41.0.
 - Números: `npm run gates` en verde (1952 pruebas, 0 mal); página 624,5 kB gz (main 0.39.0: 618,2); piernas dardos-enlace, dardos-duelo, pesca y misiones en verde.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `juegos/bolsa-enlace` (junta `inventario/rejilla` y `dardos/enlazados`), PR contra main.
 - Siguiente: probar con gafas y móvil reales y contra la Torre en producción (hace falta este motor desplegado allí y una diana `remoto` en su dardos.json).
 
@@ -1595,48 +1595,48 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: el menú de VR tiene una octava fila, «Chat» (misma id, icono y nombre que el botón de PC; sale de las excepciones del test de paridad, que ahora solo debe «grabar» y «teclas»). Enseña los últimos 6 mensajes del chat de la página (los mismos que la lista de PC: «Tú», «(a la zona)», «(antes)», avisos) con letra de 38 px (≥ 1,2° a 1,2 m) y seis frases rápidas en rejilla 2×3 («¡Hola!», «Sí», «No», «Gracias», «Ven aquí», «Un momento»). Pulsar una (rayo + gatillo) llama a `chat.decir(frase, "cerca")`: el mismo camino que la caja de chat de PC, así que el ritmo de la página y las reglas del servidor (silencio, normas de entrada) valen igual; si la página rechaza, sale su motivo como nota. Para que cupieran ocho filas de 84 px el lienzo del menú pasa de 1440×800 a 1440×880 (0,556 → 0,611 m de alto).
 - Pruebas: `test/vr-chat.test.ts` (lógica pura en `packages/render/src/menu-chat.ts`, maqueta y tamaños, el panel con lienzo falso, pulsar una frase); `menu-paridad` y `vr-menu` actualizados; pierna `tools/e2e-piernas/menu-vr.mjs` con un paso nuevo: rayo + gatillo en «Chat» y en «Gracias» → la otra página lo recibe como línea `cerca`, A lo lee como «Tú: Gracias», A lee «De nada» de B y ocho pulsaciones seguidas no salen todas (ritmo de la página, con nota). Capturas del lienzo en `work/motor-vr/fotos-v7/`.
 - Pendiente: teclado virtual para escribir en VR (fuera de alcance: hoy se escribe en el ordenador; la nota del panel lo dice); canal «Zona» y /órdenes desde VR; las frases y el título van en castellano (el menú de VR solo está en castellano); ja, ko, pt-br.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `vr/v7-chat-en-vr`, sin subir. Toca `xr-menu.ts` solo con `chat()` y su entrada en `porVista`.
 
 ## 2026-10-22 03:00 · E1 habitantes en el contenedor · hecho
 - Qué: el contenedor del mundo arranca él mismo a sus habitantes IA (0.44.0). Si el motor entra por `entrada.ts` (la imagen de la flota) y `aventura/habitantes/` tiene al menos un habitante válido, lanza `packages/agent` como proceso hijo contra `ws://127.0.0.1:$PORT` y lo mantiene: si cae vuelve a los 5 s (10, 20, 40, 60 mientras cae joven), si el servidor para el hijo para con él, y como el hijo lee `habitantes/` solo al arrancar, el motor mira la carpeta cada 2 s y lo reinicia al añadir/quitar/editar uno (sin habitantes no hay proceso). Sin fichero a mano: el secreto de los agentes lo hace el motor al azar en memoria si el entorno no trae `MOTOR_AGENTES_SECRET`; el hijo recibe un entorno corto (`CEREBRO_*`, `ANTHROPIC_API_KEY`, `PATH`…), nunca `JWT_SECRET`/`MOTOR_SECRET`/`ADMIN_CODE`/`MOTOR_ADMIN`. `MOTOR_HABITANTES=no` lo apaga; el instalador lo pone en la unidad systemd del motor (ahí manda `numinia-habitantes`: nunca dos copias). Módulo nuevo `packages/server/src/habitantes-proceso.ts`; el aviso `systemctl restart numinia-habitantes` del servidor se apaga con `MOTOR_HABITANTES_SIN_RECARGA=1`. Versión 0.43.0 → 0.44.0 (algo nuevo que no rompe nada).
 - Números: `test/habitantes-proceso.test.ts` nuevo (14 pruebas; dos arrancan `entrada.ts` de verdad y el hijo de verdad, y añaden/quitan habitantes por `POST`/`DELETE /habitantes` con un pase de gestor). `npm test`: 1966 pruebas, 0 mal. `tools/layers.mjs` y `npm run build` en verde. Carrera real con una copia del mundo TRG26 (15 habitantes, sin `claves.env` ni sesiones): `/status` → `agentes: 15`, `agentesDe.habitante: 15`; hijo ~150 MB, `nice` 10, montón a 192 MB; al enviar SIGTERM al servidor el hijo se fue con él. Imagen docker/podman: no construida (carga de la máquina 10–14).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `feat/habitantes-contenedor` (sobre `origin/main` 5c23893a), sin subir; cuerpo del PR en `work/numinia-engine-PR-habitantes-contenedor-body.md`.
-- Siguiente: construir la imagen y probar un mundo con habitantes en la flota (open-1); poner `CEREBRO_CLAVE` en `/srv/fleet/env/<mundo>.env` si se quiere que Lía/escalón 2 o 4 piensen con Claude.
+- Siguiente: construir la imagen y probar un mundo con habitantes en la flota (open-1); poner `CEREBRO_CLAVE` en `/srv/fleet/env/<mundo>.env` si se quiere que Lía/escalón 2 o 4 piensen con modelo.
 
 ## 2026-10-22 02:55 · habitante-saber · hecho
 - Qué: historia E2 (0.44.0): un habitante IA puede leer un fichero de saber, `habitante@1` `cerebro.saber` = `saber/<nombre>.md|txt` de su aventura (opcional, hasta 16 KB = `SABER_MAX`; la persona sigue en 1500 bytes). El servicio de habitantes lo lee una vez al arrancar (`packages/agent/src/saber.ts`: dentro de la carpeta de la aventura, sin `..` ni rutas absolutas, sin enlaces que salgan, texto, sin claves) y lo añade al prompt del sistema justo después de la persona, bajo «## Lo que sabes» entre `<saber>`…`</saber>`. Si falta, pesa de más o se sale de la carpeta, ese habitante no se carga y el log lo dice en castellano. Sin `saber`, el prompt es idéntico al de antes. `aventura/saber/*.md|txt` ya viajaba en el zip `mundo@2` (la lista blanca de la aventura admite cualquier carpeta `[a-z0-9-]` con `.json|.md|.txt`): no hay cambio en el servidor, solo una prueba que lo fija.
 - Números: `test/habitante-saber.test.ts` nuevo (7 pruebas: rutas, lector en disco, tope, prompt con y sin saber, mundo con cerebro eco, zip copia/comprobar/importar). Contenido TRG26 (fuera del repo): `gente/saber/procyon.md` (7.485 bytes) y `gente/con-saber/procyon.json`, validados con el lector de la rama; con `CEREBRO_ECO=1` el prompt de Procyon trae el saber (10.724 bytes en total). `npm test` 1959 pruebas, 1959 bien, 0 mal (main: 1952 + las 7 nuevas); `node tools/layers.mjs` ok; `npm run build` ok. Los prompts de Lía y Procyon sin `saber` dan el mismo hash que en `origin/main`.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `feat/habitante-saber`, sin subir.
 - Siguiente: que `node tools/aventura.ts` pase también el lector (hoy solo mira la ruta como texto); desplegar y poner `saber` en Procyon (reiniciar `numinia-habitantes`); decidir si el saber se recarga sin reiniciar.
 
 ## 2026-10-22 04:45 · pesca-peces-del-mundo (E4) · hecho
 - Qué: un mundo trae sus propios peces. `MUNDO_DIR/pesca.json` admite `peces` (hasta 40: `id`, `nombre` ≤ 32 caracteres y ≤ 40 bytes, `rareza`, `peso`, `cm`, y `color` `"#RRGGBB"` más los números de la pelea si se quiere) y **sustituyen** la tabla de la casa en ese mundo; sin `peces` todo igual que antes. Se lee estricto en `features/pesca/esquema.ts` (`leerPeces`): una clave desconocida, un valor fuera de rango, un nombre largo, un id repetido o una lista vacía hacen que no se use el `pesca.json` entero (el mundo se queda con el estanque y los peces de la casa) y el log del servidor dice cada fallo con su ruta. La página enseña el nombre (ya lo hacía) y ahora el color del pez: `captura` y `fin` llevan `color` (pesca v5; `""` = pez de la casa, sin cambio visible), un punto junto al nombre en «¡Pescado!» y el cuerpo del pez en la mano. `notas` (texto) se admite en el fichero porque los mundos ya lo llevan.
 - Números: `test/pesca-peces-mundo.test.ts` nuevo (6 pruebas: lector, 21 casos malos, sustituye la tabla de verdad con dos jugadores, sin `peces` idéntico, fichero malo rechazado, `peces` sin `sitios`); `test/pesca.test.ts` solo añade `color: ""` a tres comparaciones. La huella de la simulación no cambia (pesca es de servidor, fuera de la sim). `npm test`: 1958 pruebas, 0 mal (carga ~3–8); `node tools/layers.mjs` ok; `npm run build` ok.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `feat/pesca-peces-del-mundo` (sobre main `5c23893a`), sin subir; versión sin tocar (la fija el PR conjunto).
 - Siguiente: el `pesca.json` del estanque de los partners de la TRG26 (20 peces, uno por marca) está en `trg26/peces/pesca.json`; falta verlo en un navegador y subirlo con el mundo cuando el motor esté desplegado.
 
 ## 2026-10-22 01:43 · v9-carga-quest · hecho
 - Qué: por qué tarda entrar en un mundo desde las gafas: la página abría el WebSocket tarde y corría la sonda de determinismo antes del primer cuadro. Se abre el socket al principio (lo que llega antes de la sesión espera en el transporte) y la sonda va después del primer cuadro. `tools/medir-entrada.mjs` repite la medida.
 - Números: A/B alternado, mediana de 3, CPU ×4 · 10 Mb/s · 60 ms: welcome 1817 → 1010 ms, primer cuadro 1828 → 1125 ms, «Cargando» fuera 1914 → 1354 ms (−29 %); con CPU ×6 · 1,6 Mb/s · 150 ms: 5348 → 4721 ms (−12 %). Carga de la máquina 5–9. Detalle en `docs/CARGA-RAPIDA.md` («v9»).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `vr/v9-carga-quest`, local, sin push.
 - Siguiente: repetir en unas Quest reales; partir el JS de la página y las texturas del mundo (lo que queda de los ~700 kB antes del primer cuadro).
 
 ## 2026-10-22 07:35 · personas-quietas-enteras (E5) · hecho
 - Qué: una persona que está quieta (`pnj@1`) o una cosa de misión se dibujaba cortada a ±1 m de su origen: un cocinero de 1,98 m con los pies en y 0 no tenía cabeza, y Pietro de la aventura de la TRG26 era un muñón. Causa: `hornear()` (`packages/render/src/index.ts`) metía la matriz del nodo en la posición tal cual venía del archivo, y el optimizador del servidor (`optimizar.ts`) guarda las posiciones como enteros de 16 bits normalizados (−1..1; el nodo de encima trae la escala y el desplazamiento). `applyMatrix4` escribía metros en una casilla que solo guarda −1..1 y todo lo que pasaba de 1 m se enrollaba (1,98 m → −0,02 m, bajo el suelo). Los modelos con el origen en la cintura (±0,99 m, el apaño de los mundos) nunca llegaban a 1 m y por eso se veían bien; los animados van por `fundir.ts` y tampoco. Arreglo: la lógica de hornear sale a `packages/render/src/hornear.ts` (pura, sin DOM) y copia posición y uv a `Float32` antes de aplicar la matriz (`aFlotante`), igual que ya hacía `fundir-quietos.ts` (`plano()`).
 - Números: `test/hornear.test.ts` nuevo (5 pruebas: un cocinero de 1,98 m con los pies en el origen, optimizado por `optimizarGlb` y leído con el cargador de la página, vuelve a medir 1,98 m —antes del arreglo: la cabeza se enrollaba—; el mismo con el origen en la cintura queda donde estaba al milímetro; atributo cuantizado bajo escala de nodo; piezas del mismo material guardadas de formas distintas se siguen fundiendo; `aFlotante`). Puertas: `node tools/layers.mjs` ok, `npm run build` ok, peso antes de dibujar sin cambio apreciable (625,6 kB, tope 1000 kB). `npm test`: 1994/1994.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `fix/pnj-quietos-enteros` (sobre main `fba7d873`); versión 0.45.0 → 0.45.1 (arreglo).
 - Siguiente: quitar de los mundos el apaño de la cintura (`CINTURA` en `trg26/espacio/comida.mjs`, la `y` de los pnj) cuando el motor esté desplegado; los modelos con el origen en la cintura siguen valiendo.
 
 ## 2026-10-22 · E3 avatares del mundo · hecho
 - Qué: un mundo trae sus propios avatares en su zip (CC0, o CC BY con crédito visible) y su gente los elige en el selector de ese mundo. `entorno/avatares.json` (`numinia-engine/avatares-mundo@1`, hasta 8) + `.vrm`/miniatura en `datos/activos/<sha256>`: nada nuevo en el zip (ya viajan). `packages/server/src/avatares-mundo.ts` lo comprueba al arrancar con el lector `vrm.ts` (≤ 10.000 triángulos, la licencia del propio fichero = la declarada, CC BY exige `credito`, línea mala fuera con su motivo); `GET /status` lleva `avatares`; el selector de `apps/plaza/avatar.ts` añade «De este mundo» con el crédito pegado. La biblioteca de la casa sigue siendo solo CC0 (`revisarAvatar` intacto).
 - Números: `test/avatares-mundo.test.ts` 13 pruebas; avatares TRG26 (4 × 9.997 triángulos, CC BY) leídos sin problemas por el lector nuevo. `npm test` 1966 (1964 bien; 2 de tiempo de naturaleza mal con la máquina cargada, loadavg 15–18 en 32 núcleos, y bien solas), `layers` y `build` ok; foto del selector con los 4 en `work/trg26/avatares/fotos-e3/`.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `feat/avatares-del-mundo` (sobre main `f226cf5f`); versión 0.45.1 → 0.46.0 (algo nuevo que no rompe nada).
 - Pendiente: avatar por defecto del mundo (`ficha.avatar`) y de las IAs (`ia.cuerpo`) con uno propio; panel de créditos; mostrar el crédito de quien lleva uno puesto; `allowedUserName` no se mira (permiso de TRG/VIPE por escrito, fuera del motor).
 
@@ -1650,14 +1650,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: el responsable, en la Quest (mandos): «hay que levantarlo como 10 centímetros… tienes que poderlo ver así». Con la muñeca a la altura en que se mira un reloj de verdad (0,20–0,30 m delante de los ojos, ~0,10 m al lado, 0,22–0,40 m por debajo: 45–55° bajo la mirada) el reloj no salía; estaba justo fuera del cono de 45°. `muneca-gesto.ts`: `ABRIR.conoGrados` 45 → 55 y `CERRAR.conoGrados` 60 → 70 (la histéresis sigue en 15°); `ABRIR.cercaMaxM` 0,65 → 0,60 para que el cono más ancho no deje abrir con el brazo estirado (0,65–0,75 m). Con la cabeza recta y la muñeca 0,20–0,30 m delante, el reloj sale 9,5–13,5 cm más abajo que antes (mando y mano). El dorso (60°) y los 200 ms no cambian. El cartel de ayuda no se toca.
 - Números: `test/vr-muneca.test.ts` 4 pruebas nuevas (bisección de los dos límites; tres poses de reloj cerradas antes y abiertas ahora, mando y mano; cabeza inclinada 10°; brazo estirado apuntando, mano al pecho, brazo que se balancea y brazo caído siguen cerrados; histéresis) y `test/vr-menu.test.ts` ajustado (0,6 m, 75° fuera). Pierna `tools/e2e-piernas/menu-vr.mjs` con IWER: brazo estirado a 0,71 m no saca el reloj, la pose de reloj (~52° bajo la mirada, medida 52,3°) sí, y bajar la muñeca lo esconde (rc 0). `npm test` 2015/2015 (rc 0); `npm run gates` rc 0 con la máquina a loadavg 4,9 (1 prueba de tiempo de `naturaleza-sonido` mal en la primera pasada de la puerta y bien sola); `npm run build` rc 0; página 626,5 kB gz.
 - AR: el reloj solo existe en `vr.ts` (`createReloj`); `ar.ts` (immersive-ar) no lo crea. Donde la Quest sirve «En tu pared» como sesión VR con paso de cámara (`environmentBlendMode` no opaco) corre `vr.ts` y vale lo mismo; no se ha probado con IWER en `immersive-ar`.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `vr/v11-muneca-baja` (sobre main `4b4c3833`, 0.47.0); versión sin cambiar.
 - Pendiente: medir en la Quest que 55° basta (no hay medidas de la pose del grip en las sesiones del 22-10: solo la transcripción); si el límite era el dorso (60°) y no el cono, habría que abrir también ese.
 
 ## 2026-10-22 10:58 · v14 lanzar el dardo como un profesional · hecho
 - Qué: la ayuda del lanzamiento en VR crece con lo parecido que es el gesto al de un lanzador profesional (el responsable, QA Quest 22-10). `features/dardos/gesto.ts` puntúa 0–1 la trayectoria de la mano (recta hacia la diana, aún acelerando al soltar, velocidad de una suelta real ~4–6,5 m/s, retroceso previo); `ayuda = 0,6 × puntos`; `lanzamiento(cara, p, v, ayuda)` acerca el punto apuntado al centro y la fuerza a `FUERZA_IDEAL` sin llegar nunca al 100 % y guarda la lectura cruda. El servidor no cambia (`lanzar` igual, `via: "vr"`). Estudio con fuentes leídas en `docs/DARDOS-GESTO-PROFESIONAL.md`.
 - Números: `test/dardos-gesto.test.ts` nuevo (11 pruebas); `npm test` 2022 bien; `npm run gates` verde; e2e `dardos-vr` 6/6 pasadas (una con el segundo intento del propio leg). Umbrales sin calibrar en el casco.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `vr/v14-lanzar-dardo` (sobre main `864c7f86`); sin cambio de versión.
 - Siguiente: calibrar los umbrales con el responsable en el casco; decidir si la ayuda tira al centro o hacia donde señala el mando; unificar la ventana de lectura de velocidad (120 ms al lanzar, 60 ms al puntuar).
 
@@ -1669,56 +1669,56 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-10-25 · MIS-246 dos fichas del mismo color ya no se funden · hecho
 - Qué: en el Inventario, dos tokens con otro nombre y el mismo color (dos «semillas» verdes) se juntaban bajo el nombre de la primera. Ahora apilan por clase + color + nombre (`features/inventario/reglas.ts`, `dar`); la misma ficha sigue sumando en su pila.
 - Números: `test/inventario.test.ts` (+1 prueba; una afirmación vieja que dependía del fallo usa ahora el nombre real); `npm run gates` verde. Versión 0.57.1.
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `inventario/fichas-sin-fusion` (sobre main `4fb099a4`), sin PR todavía.
 - Siguiente: `inventario/confirmar-soltar` (pedir confirmación antes de soltar un arma o reliquia).
 
 ## 2026-10-25 · MIS-200 lote vr-1: entrar en VR sin parpadeo y con menos llamadas de dibujo (seis historias) · hecho
 - Qué: seis historias de MIS-200 juntas en un PR. (1) `calentar`: los objetos que solo se ven en VR (rig, paneles, reloj, menú, manos) y el mundo se compilan en escritorio con la cámara de dos ojos (`precompilar.ts`, `calentarOcultos`). (2) `entrada-lista`: las manos se cargan antes de `setSession` y no se pinta nada de VR hasta tres fotogramas tranquilos (`entrada-estable.ts`). (3) `boton-listo`: «Entrar en VR» y «Entrar en AR» dicen «Preparando…» mientras el mundo carga (tope 6 s; `apps/plaza/boton-listo.ts`). (4) `multiview`: ajustes «Rendimiento en gafas» (foveación, resolución, multiview; 72 Hz donde la lista lo trae), con los valores de hoy por defecto (`rendimiento-xr.ts`). (5) `plaza-una-malla`: los 24 pilares de la plaza son una `InstancedMesh` (`hitos-malla.ts`). (6) `instanciar-2`: en VR un modelo se instancia desde 2 copias (4 fuera de VR) y la clave del lote incluye las piezas, así un mismo modelo horneado y animado ya no se pisa (`dibujo-politica.ts`, `index.ts`).
 - Números: `npm test` 2122 pruebas, 2122 pasan, 0 fallan; tests nuevos de las seis historias verdes juntos. Al juntar `entrada-lista` con `multiview` falló la maqueta de `test/vr-entrada-lista.test.ts` (le faltaban `setFoveation` y `setFramebufferScaleFactor` de `renderer.xr`); arreglada en el test, el código no cambió. Versión 0.58.0 (menor: ajustes y comportamiento nuevos, nada se rompe).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `lote/vr-1` sobre main `a59b3105`, cuatro fusiones normales de `vr/mis200-boton-listo` (con calentar y entrada-lista), `-multiview`, `-plaza-una-malla` y `-instanciar-2`.
 - Siguiente: probar en una Quest y una Pico reales (negro o parpadeo al entrar, «Preparando…», multiview solo medible en gafas, número de llamadas con `view.dibujo().instanciadas`).
 
 ## 2026-10-25 · «primera vez»: la pantalla de carga espera al mundo entero y un mundo nuevo nace con el Taller · hecho
 - Qué: dos tarjetas juntas en un PR. (1) `t_9c719ff4`: la pantalla de carga sale solo cuando el mundo a la vista está entero (modelo bajado, texturas subidas, shaders compilados), escribe «n de N piezas», el tope pasa de 15 s a 45 s y, si salta, lo dice en consola y en el nuevo informe `carga`. En el mundo de eventos (227 objetos) la pantalla dura ≈4 s en local (antes ≈0,8 s) y ≈12 s con 4G (antes ≈8 s), pero nada aparece después de quitarse. (2) `t_b6173504`: un mundo recién creado nace solo con el onboarding del Taller (Lumen, 11 misiones y el cable de ejemplo «Botón rojo»); los mundos que ya existen no cambian.
 - Números: ver el cuerpo del PR (npm test, build, layers, tamaño, gates y piernas del navegador de la cabeza final). Versión 0.59.0 (menor: algo nuevo que no rompe nada).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `lote/primera-vez` sobre main `bc6fd99b`, dos fusiones normales de `primera-vez/carga-entera` y `primera-vez/mundo-nuevo-taller`.
 - Siguiente: probar en un móvil y una GPU reales cuánto dura la pantalla; el botón «crear mundo» de numinia.com y el instalador `.sh` sin ejecutar aún.
 
 ## 2026-10-25 · lote 3: sonido de la casa por aviso, ambiente en escenas, latido activo, «Ir» andando · hecho
 - Qué: seis tarjetas juntas en un PR. `t_85ff48e0`: `mirar` devuelve el rumbo y el vector de frente. `t_d7411a07`: cada aviso de misión (recibida, entregada, completada) suena con un sonido de la casa; el mundo lo elige en `ficha.json` → `audio.avisos`. `t_293c2687`: `escena@1` admite `ambiente` (cama de sonido propia de la escena). `t_9cb3f636`: latido cliente→servidor (el servidor suelta tras 15 s en silencio; la página avisa «Sin respuesta del mundo…» a los ~1,75 s) y marca de teletransporte para que las otras pestañas no vean un deslizamiento. `t_76430aea`: el menú dice «Dónde estoy» y el norte de la brújula recentra el minimapa. `t_fb535386`: «Ir» camina hasta el punto marcado («Ir de golpe» conserva el teletransporte).
 - Números: ver el cuerpo del PR. Versión 0.60.0 (menor: algo nuevo que no rompe nada).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `lote/3` sobre main `86de6bcb`, dos fusiones normales de `lote3/sonido-red-ia` y `lote3/mapa`.
 - Siguiente: reconexión automática tras una caída; oír los sonidos con una persona; «Ir» en VR sigue teletransportando.
 
 ## 2026-10-25 · lote 4: arma en la mano, Graboso con su reliquia, constructor en grupo, manos de VR y confirmar al soltar · hecho
 - Qué: doce tarjetas juntas en un PR. `t_f87ffb93`: en un mundo que define la reliquia Graboso, el botón, la tecla K y la fila «Grabar» del reloj de VR solo salen a quien la lleva (un mundo que no la define lo deja para todos, como antes). `t_31e1f7ea`: el arma equipada se dibuja en la mano del avatar para todos. `t_2b9f99c3` (primer tramo): `objeto@1` por aventura y `otorga objeto:` (misiones v8, inventario v4); el paso `coge` queda para después. `t_83d449d8`: Mayús + arrastrar dibuja un rectángulo y selecciona. `t_9ba70b26`: el grupo gira y escala como uno y un solo Ctrl+Z lo deshace. `t_20955be6`: caja fantasma de encaje, verde cuando encaja. `t_df22a793` (primer tramo): dos dedos giran y escalan UNA cosa en el móvil. `t_0a54a5ec`: piernas `constructor-grupo.mjs` y paso de dos dedos en `constructor-tactil.mjs`. `t_41d8e44c`: caminar con la mano ignora la mano del menú. `t_8d0bc2dd`: salto con las dos manos (umbrales de primera vuelta, sin probar en un Quest). `t_4f98f9c5`: «¿Soltar X? Se perderá.» antes de soltar un arma o reliquia (escritorio y móvil). `t_b74b7f72`: «Piezas reunidas 3/3» se queda ~2 s.
 - Números: ver el cuerpo del PR. Versión 0.61.0 (menor: algo nuevo que no rompe nada).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `lote/4` sobre main `7cc658de`, fusiones normales de `lote3/inventario-2`, `lote4/constructor`, `lote/2` y main.
 - Siguiente: el paso `coge` y las recompensas de arma o reliquia; selección múltiple con el dedo; afinar el salto de manos en un Quest.
 
 ## 2026-10-25 · lote 5: ajustes del mundo, enlaces, vídeo con el reloj del servidor, volar con permiso y nadie enterrado · hecho
 - Qué: trece tarjetas juntas en un PR. `t_7a82b009`: panel de ajustes del mundo (título, imagen, avatar por defecto, límite de personas), el servidor lo guarda en `aventura/ficha.json`. `t_8186747e`: clic en algo con enlace abre un aviso («Abrir» / «Ahora no»), en VR con rayo y gatillo; solo https. `t_c15ea255` (primer tramo): lista «Imágenes del mundo» con gemelo HTML. `t_ba85a7d1`: nadie queda enterrado (la `y` absoluta se respeta; bajo el suelo o sin `y` se posa en el suelo). `t_4d283894` (tramo): el rayo de VR solo se posa en PNJ y cosas de misión al alcance. `t_2f62c167`: los moñoñis saltan al clic. `t_f311f0ab`: modo mono, deslizador «Avisos» y baliza sonora. `t_51a3313f`: los vídeos siguen el reloj del servidor. `t_960eed8e`: grupo de sonido (música/efectos/ambiente). `t_022e9bc1`: la hora en el reloj de muñeca de VR. `t_1b26f52e`: zonas entra/sale y `api.overlapSphere`. `t_b50786ee`: volar con permiso (`/volar`), con la predicción del cliente siguiendo el vuelo (bit 3 de `flags` en la instantánea). `t_5f6ff048`: sin cambio propio (lo cubre el alcance del rayo).
 - Números: ver el cuerpo del PR. Versión 0.62.0 (menor: algo nuevo que no rompe nada).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `lote/5` sobre main `cd7079c5`, fusiones normales de `lote5/mundo`, `lote5/plaza-vr`, `lote6/audio-video`, `lote6/mundo-vivo` y main.
 - Siguiente: conos y curva de caída por fuente de sonido; pausa y volumen del vídeo por permiso de rol; reloj HTML en el visor; salud; paneles de interfaz con gemelo.
 
 ## 2026-10-26 · lote 7: ajustes en pestañas, lista de objetos del mundo, modelos lejanos más ligeros y caché por hash · hecho
 - Qué: cinco tarjetas juntas en un PR. `t_63eb7ffd`: los ajustes son una sola tarjeta con pestañas (≥ 701 px) o secciones plegables (≤ 700 px o `movil*`); el buscador abre las secciones que coinciden. `t_224c7a97`: cajón «Objetos del mundo» (nombre, tipo, pieza; búsqueda y filtro «con pieza»; tocar = seleccionar, ir junto y mirar). `t_733aa31a`: «Editar este objeto» en el mapa, solo con permiso de construir. `t_2eb304b3`: al ingerir un modelo pesado se hacen dos niveles (`lod1`, `lod2`); la página carga un nivel para lo que está a más de 80 m y el modelo entero a menos de 70 m; sin posición conocida se toma el nivel más ligero. `t_d44c3945`: `/manifiesto.json` con sha256 por fichero y caché por hash en la página (segunda visita −58 % de bytes de `/a/`). La pantalla de carga dice «n de N piezas · x de y MB».
 - Números: ver el cuerpo del PR. Versión 0.63.0 (menor: algo nuevo que no rompe nada).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `lote/7` sobre main `a60cc1ca`, fusiones normales de `lote/5`, `lote7/interfaz`, `lote7/activos` y main.
 - Siguiente: O2 y M21 esperan al manifiesto y los niveles; `dardos-vr.mjs` y `constructor.mjs` se arreglan en lote/8.
 
 ## 2026-10-26 · lote 12: trinquete de tipos, medidor vivo, menos llamadas de dibujo en VR y gente lejana como cápsula · hecho
 - Qué: `lote/11` (calidad y rend-vr) y `lote13/personas` sobre main 0.67.0. `t_671483db`: TypeScript estricto como trinquete (`npm run tipos`, `tools/tipos-permitidos.json`, dentro de `npm run gates`). `t_3f0e5846`: pies plantados al sentarse o agacharse y la rueda pide solo el gesto señalado. `t_a46be21a`: cinco gestos de IA. `t_ee19c84b`: medidor vivo (`?medidor`). `t_fd715508`: mando, palma y dedos en una sola malla. `t_7ed19d06`: sala de ancestros y holograma con menos mallas, efectos pequeños cortados a 25 m en VR. `t_e41c0a12`: cosas fijadas fusionadas por material y celda (`fijados.ts`). `t_89ef3813`: los avatares VRM a más de 30 m (móvil y visor) o 45 m (PC) son cápsula, animación a medio ritmo desde 15 m. `t_e91a73ea` y `t_f3f9e61a`: medidas con CPU limitada y del recorrido de la escena (`tools/medir-*.mjs`), matrices congeladas en modelos quietos (`congelar.ts`). No incluye el flujo de CI `tren/*` (la App no tiene el permiso `workflows`).
 - Números: ver el cuerpo del PR. Versión 0.68.0 (menor: algo nuevo que no rompe nada).
-- Consumo: sin medir · Sonnet 5.5 (subagente).
+- Consumo: sin medir · modelo (subagente).
 - Commit: rama `lote/12` sobre main `2ea4b64f`, fusiones `--no-ff` de `lote/11` y `lote13/personas`.
 - Siguiente: bajar la lista de tipos permitidos archivo a archivo; medir llamadas y fps en un visor real.
 
@@ -1734,7 +1734,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Sin comprobar: mundo real de la flota detrás de Caddy, Firefox, Safari y móvil.
 
 ## 2026-10-26 04:18 UTC · M20 first slice: world scripts in an SES sandbox with CPU and memory caps · hecho
-- Qué: `packages/server/src/guion.ts` + `guion-trabajador.ts` (card `t_ae9eb860`). A script runs in an SES Compartment inside a worker thread and sees only `app.on/off/log/emit`; each call has a CPU budget (default 50 ms) after which the worker is killed and the overrun reported (`alInforme`, counter `cortes.cpu`); heap capped (64 MB); `recargar` swaps code without restarting the world. Copies: Hyperfy 2 `Apps.js` public API object, SES Compartment; changes: a worker per script so a runaway loop can be cut. New dependency `ses@2.3.0` (pinned).
+- Qué: `packages/server/src/guion.ts` + `guion-trabajador.ts` (card `t_ae9eb860`). A script runs in an SES Compartment inside a worker thread and sees only `app.on/off/log/emit`; each call has a CPU budget (default 50 ms) after which the worker is killed and the overrun reported (`alInforme`, counter `cortes.cpu`); heap capped (64 MB); `recargar` swaps code without restarting the world. Copies: the reference engine 2 `Apps.js` public API object, SES Compartment; changes: a worker per script so a runaway loop can be cut. New dependency `ses@2.3.0` (pinned).
 - Números: `test/guion.test.ts` 8/8 (no process/require/fetch, frozen intrinsics, CPU cut <2 s and recovery, memory cap, thrown errors, hot reload, log/emit). Versión 0.63.0.
 - Siguiente: wire it to the app folder (`apps.ts`, M19) so each app's `main.ts` loads on start and on file change by admins; expose the world API (`get/set`, `chat`, players); export `numinia_guion_cortes_total{motivo}` in /metrics; e2e.
 
@@ -1793,7 +1793,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 
 ## 2026-10-26 17:20 · rapido-vr2: your own body and your avatar's skin on the hands in VR · hecho
 - Qué (t_8217ffea, N1+N2 of the owner's 18-10 recording): (N2) in VR your own avatar is drawn under your head — `avatares.colocarVR` (every XR frame, after the headset moved) stands it behind the eyes, turns it where the head looks (the top of the head when you look steeply down: `cuerpo-vr.ts`), scales it so its head bone is under your eyes, and `recortarCuerpo` collapses the head and both arms (bone scale 0.001: the head is where the camera is, the arms would walk next to your real hands). Looking down you see your own chest and legs (tilted 57° down: the top of the chest). The flat page is unchanged (first person still hides it). (N1) the hands wear the avatar's skin: `colorMano` takes the mean texel of the vertices hanging on its hand/forearm bones (once per model, a 128 px read of its own texture: flesh, bone or steel) and `manos.piel(hex)` repaints the vertex colours of the palm and fingers (the controller's plastic keeps its colour); `piel-numinica.ts` adds Numinia's gold circuit traces as a shared emissive map. Two settings in «Controles» (VR only, on by default): `cuerpoVR` and `pielManosVR`.
-- Cost: hands keep ONE mesh and one draw per hand (lote 12 intact; UV attribute + a shared 128 px emissive map added: no new mesh, no new material). The body is the avatar already worn: +1 draw per eye, no new file. IWER Meta Quest 3, `?medidor`, same page, settings off vs on: census 34 → 36 draw calls in total = 17 → 18 per eye (budget 150, target 80); the desktop is untouched. Not measured on a real Quest.
+- Cost: hands keep ONE mesh and one draw per hand (lote 12 intact; UV attribute + a shared 128 px emissive map added: no new mesh, no new material). The body is the avatar already worn: +1 draw per eye, no new file. IWER Quest 3, `?medidor`, same page, settings off vs on: census 34 → 36 draw calls in total = 17 → 18 per eye (budget 150, target 80); the desktop is untouched. Not measured on a real Quest.
 - Probado: `test/cuerpo-vr.test.ts` (10: placement and facing incl. looking down/up, scale limits, easing, hand colour, deterministic traces, one mesh per hand + repaint, the settings); pictures of the real VRMs through the engine's own loader (Astrodisco green, Skelly grey, Polybot green; head and arms collapsed, hands in each avatar's colour with gold traces). Not yet: other players' hands on the avatar's skin (their hands are not in the snapshot), a body for the tracked-hand mode's wrists, feet planting under the headset.
 - Versión 0.76.0 (menor: algo nuevo que no rompe nada).
 
@@ -1902,26 +1902,26 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 
 ## 2026-10-30 18:05 · M17 tope de voces y modo escenario (MIS-209) · hecho
 - Qué: el trozo 1 de M17 (rama vieja `voz/tope-y-escenario`, nunca entró en main) se pasa a main actual. Cada oyente recibe como mucho las 8 voces más cercanas (D-024, punto de partida 8); quien sube la moderación con `/escenario` se oye en todo el mundo, sin paneo, y no cuenta para el tope. Al fusionar con lo nuevo: las burbujas (los de tu burbuja cuentan aunque estén lejos), el silenciado/bloqueo (una voz que no puedes oír no gasta un hueco del tope), el bus `voz-gente` y el deslizador de volumen. LiveKit (trozo 2) sigue sin hacer.
-- Números: `test/voz.test.ts` con el tope (1 oyente + 10 hablantes oye exactamente 8), el escenario a 100 y 200 m y el ancho de banda. Medido: **34,4 kbit/s por voz** de bajada (Opus 32 kbit/s + cabecera), **275,2 kbit/s como máximo** con 8 voces (sin tope, 12 hablantes serían 412,8); una voz de escenario 34,4 kbit/s por oyente. Puertas verdes: 2707 pruebas, tamaño 618 kB gz. Navegador real con dos pestañas: probado el 30-10 en la rama vieja (MIS-232).
-- Consumo: sin medir · Sonnet 5.5.
+- Números: `test/voz.test.ts` con el tope (1 oyente + 10 hablantes oye exactamente 8), el escenario a 100 y 200 m y el ancho de banda. Medido: **34,4 kbit/s por voz** de bajada (modelo kbit/s + cabecera), **275,2 kbit/s como máximo** con 8 voces (sin tope, 12 hablantes serían 412,8); una voz de escenario 34,4 kbit/s por oyente. Puertas verdes: 2707 pruebas, tamaño 618 kB gz. Navegador real con dos pestañas: probado el 30-10 en la rama vieja (MIS-232).
+- Consumo: sin medir · modelo
 - Versión 0.99.0 (0.98.0 en main). Cambio aditivo: bit alto del byte de códec de bajada.
 
 ## 2026-10-31 08:43 · la IA de fuera ve y usa las cosas del mundo (P4b trozo, ADR-080) · hecho
 - Qué: revisión del motor como casa para agentes digitales (responsable, 31-10). Hallazgo: la ficha V1 (`state.card` + `interact`) ya cuenta cada cosa a un lector de pantalla, pero la IA que entra por el puente MCP no la veía: solo gente y objetos colocados, sin verbo para hablar con Alma, coger una cosa o tirar unos dados, y sorda a lo que las funciones anuncian. Ahora el puente lee las mismas fichas: «mirar» lista las cosas como `función/clave` y dice cuáles están AL ALCANCE; `ir_a {cosa}` anda hasta su radio; `usar {cosa, opcion?}` manda el intent de la ficha (el de la tecla E; el servidor comprueba la distancia y decide) y, con una persona del mundo, elige una respuesta por número; `oir` gana el canal «mundo»: lo que cada evento anuncia con su `announce` (la frase del lector de pantalla), con las respuestas o1…o4 numeradas detrás. Sin tocar la simulación ni ninguna función: todo sale del catálogo.
 - Números: `test/mcp-usar.test.ts` nuevo (servidor real + puente como proceso hijo + aventura de ejemplo): habla con Alma, elige, acepta «Primeros pasos en la plaza», anda 17 m hasta la regadera y oye el rechazo «Ahora no te hace falta Regadera azul.»; 9,4 s. Suite del agente 23/23. `limpia()` acepta un tope (900 en el canal «mundo»: una línea de 400 + 4 respuestas).
-- Consumo: sin medir · Opus 4.5 (sesión del responsable).
+- Consumo: sin medir · modelo (sesión del responsable).
 - Versión 0.100.0 (0.99.0 en main). Cambio aditivo: una herramienta MCP nueva y un canal nuevo en «oir».
 ## 2026-10-31 10:58 · E8 · elegir a los 50 visibles con quickselect y pivote del envío anterior (−29 % el tick con envío, mismos bytes) · hecho
 - Qué: perfil de CPU del banco (`node --cpu-prof` sobre `npm run bench`, 1.000 personas, PC con carga 1,3): `selectVisible` (packages/net) era el 70 % de todo y el 82 % del trabajo del servidor; por líneas, el barrido de candidatos (~235 por persona) era solo el 27 %: el 53 % era el montón de E1 (con k/n ≈ 50/235 casi todos los candidatos vencen a la cima y la hunden) y el 14 % la ordenación por inserción de los 50 elegidos. Cambio: quickselect sobre cand/prio cuyo primer pivote es el umbral de ese espectador en el envío anterior (`Viewer.umbral`, el 95 % de su 50.ª prioridad): la multitud cambia poco entre envíos, así que una pasada deja ~50 por encima (p10 52, mediana 61) y el remate exacto trabaja con un puñado; y los ids salen ordenados con dos pasadas de recuento de 6 bits (ids < 4.096) en vez de inserción. Mismo conjunto elegido siempre (el orden total «más prioridad, luego menor id» tiene un único top-k; el pivote solo decide el orden del trabajo): lo prueban `test/instantaneas-e1.test.ts` (código de referencia tick a tick) y `test/seleccion-e8.test.ts` nuevo (fuerza bruta con umbral ausente, viejo o absurdo; empates; cola de inserción para tablas > 4.096).
 - Números: micro-banco (200 envíos × 1.000 espectadores, mismo hash de elegidos 49cf9d57): 5,05–5,19 → 3,30–3,52 µs por espectador (−33 %). bench@2 `--bots 1000 --rounds 5`, 3 pasadas alternas main/E8 (carga 2,5–5,5): tick con envío p50 6,22/6,42/6,31 → 4,95/4,94/4,45 ms; `tools/banco-comparar.mjs` pasada 3: tick con envío p50 −29,4 %, p99 −26,8 %, ciclo p50 −28,6 %, nada empeora. Huella e1fe4763 igual; puerta plaza p50 4,87 · p99 6,09 ms; 2.713 pruebas, capas 0, tipos 0 nuevos. Probado también que el montón con ordenación nativa (`TypedArray.sort`) y una selección por cubos eran peores: medir antes de creer.
-- Consumo: sin medir · Opus 4.5 (sesión del responsable).
+- Consumo: sin medir · modelo (sesión del responsable).
 - Commit: rama `rend/e8-seleccion-umbral`, PR al tren.
 - Siguiente (del mismo perfil, por orden): `encodeSnapshot` 7,7 % (ya un escrito por persona; mirar si el DataView se puede cambiar por escrituras directas en Uint8Array), el barrido (1,7 µs/espectador: la división real `1/(1+d²·0,01)` y las cinco tablas tipadas con comprobación de límites), y las dos poblaciones del Bot (decode/encodeInput, 7 %, solo cuentan en el banco, no en producción). Versión 0.100.0 → 0.100.1 (parche: nada nuevo para quien usa el motor; era 0.99.1 antes de que #295 entrara).
 
 ## 2026-11-03 12:00 · P1 cámara del mundo: primera persona al llegar, hacia dónde mira, y la cámara ya no atraviesa paredes de malla · hecho
 - Qué: `entorno.json` gana `camara { inicio: "primera"|"tercera", distanciaMax: 1–20 m }` y `aparicion.giro` (grados, el mismo que `pnj@1.giro`: 0 mira a +z, 90 a +x). La página los recibe en el estado del entorno (`camaraInicio`, `camaraMax`, `llegadaGira`, `llegadaGiro`; del fichero del mundo, como `mapa.corte`: ni el panel ni un preset los mueven) y al llegar (`welcome`) la cámara entra con esa vista y ese rumbo. La esfera de la cámara (0,2 m) choca además con la malla de colisión que ya construye el jugador (`barridoMalla` en `sim/bvh.ts`, 5 rayos paralelos, sin reservar memoria), no solo con cajas; en primera persona el plano cercano baja a 0,05 m; en VR no se toca la cámara del visor. Sin `camara` ni `giro` el comportamiento es el de siempre.
 - Números: `test/camara-mundo.test.ts` (12 pruebas: formato bueno/malo con rutas, «sin camara no cambia nada», pared de malla de frente/oblicua/jamba, tope de distancia, rumbo `giro` 0/90/180/−90, plano cercano, orden welcome/mundo, giro al aparecer). Coste de `pose()` de la cámara: 0,05–0,065 µs → 0,22 µs con la sonda de malla (malla de 3.200 y de 50.000 triángulos), 0 bytes reservados en 1e6 llamadas. Suite 2.724 bien; puertas en verde; build ok.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Versión 0.101.0 (0.100.1 en main). Cambio aditivo: campos opcionales nuevos en `entorno@1` y cuatro campos nuevos en el estado del entorno.
 - Siguiente: al volver al último punto seguro (vacío, Estado) la cámara no se reorienta (solo al entrar); el rumbo de `respawn` de lucha sería otra pieza.
 
@@ -1929,35 +1929,35 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: las personas dejan de ser estatuas: respiran, se vuelven hacia ti al acercarte y cada jugador puede encontrarlas en otro sitio según sus misiones (pieza del motor, reutilizable por cualquier mundo, R-1). (1) **Reposo**: toda persona respira (≤ 1,5 %, 3,5–5 s) y cambia el peso (≤ 2°, 6–9 s) con un compás propio sacado de su id; si su modelo trae un clip `idle|reposo|respira`, suena ese; quieta a más de 25 m o a tu espalda; `pnj@1.reposo: false` la apaga. (2) **Se vuelve hacia ti**: a menos de `radio` + 1 m el cuerpo gira hacia el jugador local en ~0,5 s (muelle críticamente amortiguado), te sigue mirando mientras hablas y vuelve a su `giro` en ~1 s; solo el cuerpo, la cámara no se toca; `pnj@1.mira: false` la apaga. (3) **Sitio por fase**: `pnj@1.posiciones` (≤ 8 de `{ si, posicion, giro? }`, la primera cuyo `si` se cumple PARA ESE jugador); el servidor lo resuelve por jugador y se lo manda por el canal por jugador de las marcas (evento nuevo `pnj.sitio`, solo a él y a sus pestañas); `api.within` de «hablar», la cercanía que cierra la charla, la baliza del paso y las fichas/mapa del cliente (`ClientApi.lugar`) usan ese sitio; si cambia mientras lo miras, la página lo hace caminar a 1,4 m/s (≤ 10 m), sin salto. Código: `packages/render/src/vida.ts` (matemáticas puras), `index.ts` del render (`Thing.vida`, `vivir`), `features/misiones/{formato,maquina,server,client,feature}.ts`, `packages/feature` (`PlacedObject.vida`, `ClientApi.lugar`).
 - Números: `test/pnj-viva.test.ts` nuevo (15 pruebas: matemáticas acotadas y deterministas, formato bueno/malo con rutas, dos jugadores en fases distintas, alcance con el sitio resuelto, mundo sin `posiciones` sin ningún `sitio`); `pnj` pasa a v5 (estado +`reposo`, +`mira`, evento +`sitio`; aditivo: un mundo sin los campos queda con los valores por defecto). Matemática de reposo+giro de 20 personas: ~1 µs por fotograma.
 - Versión 0.102.0 (tras la fusión con main). Cambio aditivo.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `feat/pnj-alive`, PR #298.
 - Siguiente: fotos y mundo de prueba (Sargento girándose; Sanitario en el salón y en la cocina), puertas y build.
 
 ## 2026-11-03 13:40 · P3 cosas que se inspeccionan, misiones sin pistas, aviso «antes», libro al coger · hecho
 - Qué: cuatro piezas del motor para aventuras de formación (R-1, la primera: la escena del crimen de la Guardia Civil). `cosa@1.dialogo`: la cosa se inspecciona («E: inspeccionar la mancha») y abre el mismo panel que una persona; un paso `usa` sobre ella se cumple con su respuesta `avanzar_paso` (las irrelevantes se abren igual y nunca cuentan). Última entrada con `si` (en personas y cosas): fuera de su fase no sale «E» y el servidor rechaza la charla. `mision@1.pistas: false`: sin «!»/«✓», estrella, baliza, flecha ni objetivo más cercano. Paso `antes`: aviso corto, como mucho cada 5 s por paso, si se intenta antes de tiempo. Paso `coge` con `abreLibro: true`: la página abre el libro.
 - Números: `test/misiones-inspeccion.test.ts` nuevo (10 pruebas: formatos, máquina y todo sobre el enchufe real); misiones sube a v9 (estado `dialogo`, `callan` en `marcas`, `pistas` en `mision`, evento `abrirLibro`). Sin los campos nuevos el formato, el estado y los textos no cambian.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Versión 0.104.0 (tras la fusión con main y con P2, #298). Commit: rama `feat/adventure-inspect`, PR #299.
 - Siguiente: la aventura de la escena del crimen sobre estas piezas.
 
 ## 2026-11-04 00:30 · N2b · el cristal con transmisión ya no congela la imagen · hecho
 - Qué: un material glTF con `KHR_materials_transmission` (lo escribe Blender con «Transmission») congelaba el dibujo a los 12-14 s en WebGPU con GPU real («Destroyed texture RGBA16Float 1280x720 used in a submit», ~1 300 veces), en cualquier mundo. Arreglo en el cargador único (`gltf.ts` → `transmision.ts`): al leer el modelo, cada material con transmisión pasa a translúcido normal (opacidad = 1 − 0,85·transmisión, mínimo 0,15, sin escribir profundidad) y la consola avisa una vez por fichero. Sin refracción: vale para ventanas y mamparas.
 - Números: `test/transmision.test.ts` nuevo (4 pruebas: un cubo con cristal por el GLTFLoader real, alfa y transmisión juntos, material opaco intacto, función pura acotada); antes del arreglo fallaban 2 (transmission 0,9 y 0,5 seguía puesto). `npm test` 2753 en verde.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Versión 0.104.1 (arreglo). Commit: rama `fix/transmission-freeze`, local.
 - Siguiente: medir con GPU real el mundo v2 con y sin el arreglo; si el congelado vuelve por otra causa, buscar la raíz en three (textura compartida de viewport).
 
 ## 2026-11-05 21:25 · V13 trozo 1 · subtítulos de voz con nombre y dirección · hecho
 - Qué: la columna de subtítulos de la pauta `docs/V13-SUBTITULOS-VOZ.md` (Galatea, traída de la rama `diseno/v13-subtitulos-voz`). `apps/plaza/subtitulos.ts` (HTML, no lienzo): una caja por persona que oyes y habla, con nombre, flecha y palabra de dirección (8 sectores, solo si no la ves), `· lejos`, borde ámbar y altavoz para el escenario, `[habla · sin subtítulos]` (aún no hay transcripción), tope de 3 cajas (2 en táctil), sale la más vieja y nunca una con menos de 1,5 s. `voz.ts` solo avisa de quien suena de verdad: un silenciado o fuera del tope de 8 nunca tiene caja ni línea en el lector; bajar «Voz de las personas» no las quita. Región `#subtitulos-lector` (`role=log`, `aria-live=polite`) con «Marta, detrás de ti a la izquierda, lejos: habla.»; la columna es `aria-hidden`. Ajuste nuevo `accesibilidad.subtitulosVoz` («Subtítulos de voz», apagado). La columna se apoya encima de `#chat`, `#accion`, `#joy-fantasma`, `#dialogo`, `#interactuar` y `#hoja-msg`. Insignia `CC` en el botón del micrófono, con `lectores(n)`.
 - Números: `test/subtitulos.test.ts` (9 pruebas: marco de la cámara, 8 sectores, histéresis de 8°, «a la vista», cerca/lejos, permanencia, quién sale, orden, frase del lector). El cálculo de dirección va a 4 Hz como mucho y no hace nada con el ajuste apagado o la pestaña oculta. Cambio aditivo: un ajuste nuevo y un módulo; no toca sim, red ni huella.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Versión 0.105.0. Falta: el aviso del servidor al que habla (la insignia CC existe pero nada la enciende), la e2e de dos páginas (A habla, B subtitula; no se ha corrido navegador), trozo 2 (texto que habla), trozo 3 (transcripción, decide el responsable), VR sin hacer.
 - Siguiente: aviso del servidor «alguien lee tus subtítulos» + e2e; luego trozo 2.
 
 ## 2026-10-31 11:30 · E9 · encodeSnapshot: cabecera a mano y mensajes cortados de una losa compartida (−40 % el coste de codificar, mismos bytes) · hecho
 - Qué: el perfil de CPU del banco (`node --cpu-prof`, 1.000 personas) daba `encodeSnapshot` en el 10,4 % de las muestras. El bucle de avatares ya escribía a mano sobre `Uint8Array` desde E1; quedaban los 11 `DataView.set*` de la cabecera y la reserva de un `Uint8Array` nuevo por mensaje (≈340 B, fuera del montón de V8). Ahora la cabecera (y la cola de saltos) se escribe byte a byte, y cada mensaje es un `subarray` de una losa de 16 kB que se renueva cuando se llena (`trozo`); un mensaje de más de 4 kB pide su propio buffer. Una losa entregada no se reescribe nunca (el transporte puede seguir sujetando el mensaje); el tope de 16 kB limita lo que sujeta un cliente lento. No hay un único buffer reutilizado por envío: cada espectador necesita sus bytes hasta que el transporte los suelte.
 - Números: micro-banco de solo `encodeSnapshot` (1.000 espectadores, estado fijo, 200 envíos tras 20 de calentamiento, procesos separados alternos, carga 1,9–2,3): mín 0,45–0,47 → 0,26–0,28 µs por espectador (−40 %), p25 0,46–0,62 → 0,29–0,37; mismo hash de los bytes (e4a323c3) en todas las variantes. Solo la cabecera sin losa: mín 0,37–0,40 (−15 %, dentro del ruido del p25). Perfil de CPU antes/después (3 rondas): `encodeSnapshot` 404 ms → 224 ms + `trozo` 48 ms. bench@2 `--bots 1000 --rounds 5`, 7 pasadas alternas main/E9 (carga 3,9–10): tick con envío p50 4,07–4,58 → 3,88–4,26 ms; mediana de pasadas −6,4 %, mejor pasada −14 % (`banco-comparar`: «mejora» en 2 de 7, «igual/ruido» en el resto, nada empeora de forma afirmable; el «EMPEORA» de una pasada fue en el tick sin envío 0,20 → 0,22 ms, que este cambio no toca). Huella e1fe4763 igual. `test/instantaneas-e1.test.ts` (bytes frente al código de antes de E1) sin cambios y verde; `test/instantaneas-e9.test.ts` nuevo (mensajes intactos tras cientos de codificaciones; mensaje mayor que un trozo y con cola de saltos).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Commit: rama `wt/t_8ea805d7`. Versión 0.105.0 → 0.105.1 (parche; mezclado con main tras #312).
 - Siguiente (del mismo perfil): el barrido de candidatos de `selectVisible` (la división `1/(1+d²·0,01)` y las cinco tablas tipadas) y las dos poblaciones del Bot (solo cuentan en el banco).
 
@@ -1971,63 +1971,63 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-03 17:30 · P4 indicios que se marcan con testigos numerados, y contadores para evaluar · hecho
 - Qué: pieza del motor para aventuras de formación (R-1): una `cosa@1` puede ser `marcable` y un paso `marca` pide que lo marcado sea exactamente un conjunto de cosas. Con ese paso en marcha, la ficha de la cosa termina en «Marcar» / «Desechar» (o «Desmarcar» / «Dejar marcado»); cada indicio marcado muestra, solo a su jugador, una placa amarilla con su número en negro; los números siempre son seguidos (desmarcar el 1 hace que el 2 pase a ser el 1). Los contadores por misión (`marcas`, `marcas_erroneas`, `desmarcados`) quedan en el progreso y en `misiones.libro()`.
 - Números: `test/misiones-evidencia.test.ts` nuevo (9 pruebas: formatos, máquina —marcar, desmarcar, renumerar, conjunto exacto, contadores, guardado— y todo sobre el enchufe real); misiones sube a v10 (estado `marcable`, `mox`/`moy`/`moz`, evento `marcados`, contadores en `mision`). Sin los campos nuevos el formato, el estado, los eventos y lo guardado no cambian.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/evidence-markers`.
 - Siguiente: la ficha de evaluación que lee los contadores, y la aventura de la escena del crimen (fase 3) sobre esta pieza.
 
 ## 2026-11-04 06:49 · N4 · las personas gesticulan con sus propias animaciones · hecho
 - Qué: una persona cuyo modelo trae animaciones propias ya no se queda con los brazos quietos: la que se llame `talk`, `habla` o `gesto` suena mientras hablas con ella, y la `walk`, `camina` o `andar` mientras va a su sitio nuevo; andar gana a hablar y hablar a estar quieta, con un fundido de 0,3 s. `Idle_Talking_Loop` ya no cuenta como reposo.
 - Números: `test/pnj-viva.test.ts` 16/16; `npm test` 2750 en verde; tipos sin errores nuevos.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/pnj-gestures`.
 - Siguiente: fotografiar el paseo entre fases en la escena del crimen.
 
 ## 2026-11-04 07:06 · P7 un mundo puede quitar los botones sociales (Saludar, Bailar, Movimientos) · hecho
 - Qué: la ficha del mundo (`ficha@1`) gana `interfaz: { ocultar: ["gestos"] }` (R-1: una línea y el mundo no los enseña). Con él, «Saludar», «Bailar» y «Movimientos» desaparecen de la barra de abajo en escritorio, del menú «…» del móvil y del botón «Movimientos» de la pantalla táctil. Solo quita botones: las teclas G y H y el «Saludar» de la tarjeta de una persona siguen. Un nombre que no existe se deja fuera y se dice en el registro; sin el campo, ni `/status` ni la pantalla cambian. Lo lee `leerInterfaz` (servidor, como `tema`), sale en `GET /status` y la página lo aplica en `apps/plaza/interfaz-mundo.ts`; documentado en `docs/EXTENDER.md`.
 - Números: `test/interfaz-mundo.test.ts` nuevo (7 pruebas; antes del cambio no cargaba: faltaba el módulo). Medido en Chromium contra el mundo v3 con y sin el campo: barra de escritorio `Saludar, Bailar H, Movimientos, Recoger F, Soltar Q` → `Recoger F, Soltar Q`; menú «…» del móvil (412 px) sin Saludar, Bailar ni Movimientos; botón táctil `hidden` = true. Suite 2756 bien.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/world-hide-social`.
 - Siguiente: la copia del mundo v3 con el campo (`mundo-v3-p7`) y reimportarla cuando la rama se fusione.
 
 ## 2026-11-04 07:06 · P8 el menú ☰ cabe en la pantalla del móvil · hecho
 - Qué: en un móvil de 412 px el menú ☰ iba de x = 286 a 506 (hasta 94 px fuera de la pantalla; 360 px: 234…454). La causa: `menu-barra.ts` ponía `right` en línea, pero `#barra-arriba > * { inset: auto !important }` de `tema.css` le gana, así que el menú de 220 px colgaba del borde IZQUIERDO de una barra que está a 80 px del borde derecho de la pantalla. Ahora, si donde lo pone el CSS no cabe (8 px de margen), se cuelga bajo su botón con `right` en línea `!important` y, si hace falta, se desplaza para quedar dentro (`derechaDelMenu`, puro, en `menu-logica.ts`); el ancho máximo es el de la pantalla menos márgenes. En escritorio ya cabía: no se toca (mismas x que antes). Vale también para «Cámara».
 - Números: `test/menu-cabe.test.ts` nuevo (7 pruebas, incluido un barrido de 280 a 1920 px y de 0,8× a 1,5× de zoom). Medido en Chromium (WebGL2) con el mundo v3, menú ☰ abierto: 412×915 286…506 → 110…330; 360×640 234…454 → 58…278; 915×412 855…1075 → 679…899; 640×360 518…738 → 342…562; escritorio 1280×720 909…1129 → 909…1129 (igual). Foto mirada en 412 y 360: el menú cuelga bajo el botón, sin texto cortado.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `fix/menu-fits-phone`.
 - Siguiente: la rueda de «Movimientos» y los demás paneles del móvil, si alguno más se sale.
 
 ## 2026-11-04 07:16 · P9 el original que el navegador guardó ya no se rechaza; un original con copia pendiente no es «immutable» · hecho
 - Qué: quien entró a un mundo antes de que el servidor hiciera la copia ligera de un .glb (meshopt) tenía el ORIGINAL guardado un año («immutable») bajo la misma url; con la copia hecha el manifiesto trae el sha256 de la copia y la página lo rechazaba («el sha256 no coincide con el del manifiesto») y el objeto no se dibujaba. La página (`apps/plaza/manifiesto.ts`) acepta ahora también los bytes cuyo sha256 es el de la propia url `/a/<sha>.<ext>` (el original es auténtico por construcción; un nivel de detalle no) y los guarda bajo ese sha. El servidor (`activos.ts` + `optimizar-cola.ts`) manda un .glb subido que aún espera su copia con `max-age=300` en vez de `immutable` un año (la cola sabe cuáles están pendientes; con el optimizador apagado o ya probado queda `immutable`).
 - Números: 2 pruebas nuevas en `test/manifiesto.test.ts` (página: manifiesto con el sha de la copia + fetch que devuelve el original; servidor: cabecera antes y después de la copia); antes del arreglo fallan las 2, después pasan; unos bytes que no casan con ninguno de los dos, o el modelo en la url de un nivel, siguen rechazados. `test/subidas.test.ts` pasa a `optimizar: false` en su prueba de subida (esperaba `immutable` justo tras subir). `npm test` 2751 en verde. En vivo (mundo v2 local, perfil con los originales guardados, main contra P9): 14 objetos «no se pudo cargar … no coincide» con main, 0 con P9. #300 sobre WebGL2 en v2: 252 → 0 `bindTexture` y con WebGPU 2 212 → 0 `Destroyed texture`; el mundo v3 no tiene cristal con transmisión y no tiene ninguno de los dos avisos ni con main.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `fix/manifest-original-bytes`, local.
 - Siguiente: cuando se fusione, mirar en numinia.com si siguen saliendo «no coincide» (los .glb originales de los zips v1, v2 y v3).
 
 ## 2026-11-04 09:22 · V1 · cambios sin choques entre PR (fragmentos tipo Changesets) · hecho
 - Qué: un PR ya no mueve la versión ni escribe en el diario: deja un fichero propio `.changeset/<rama>.md` (el formato de Changesets: el paquete y el salto arriba, la entrada del diario debajo). El número lo mueve un único PR de versión con `npm run cambios:juntar`, que toma el salto más alto, escribe la versión una vez, pasa las entradas al diario por su hora y borra los fragmentos. Antes todos los PR tocaban las mismas líneas (`package.json`, `package-lock.json`, `docs/RUNLOG.md`, `novedades-datos.ts`) y al entrar uno los demás quedaban en conflicto y la cola de fusión los echaba (hoy, #301–#305). `apps/plaza/novedades-datos.ts` deja de estar en git: se genera del diario y de los fragmentos pendientes.
 - Números: `tools/juntar-cambios.mjs` + `tools/lib/cambios.mjs` (lógica pura) nuevos, `test/cambios.test.ts` con 16 pruebas (antes: la herramienta no existía y el fichero no cargaba); seis ramas mezcladas en dos órdenes sin un solo conflicto (ver el PR).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (esta entrada es el propio fragmento; el número no se mueve aquí). Commit: rama `chore/versions-without-collisions`, local.
 - Siguiente: rehacer #301–#305 con su fragmento; abrir el primer PR de versión (`chore(release): x.y.z`) cuando haya varios fusionados.
 
 ## 2026-11-04 21:36 · P13 evaluación al terminar una misión: tarjeta con tiempo, contadores y puntuación · hecho
 - Qué: pieza del motor para aventuras de formación (R-1): una `mision@1` puede llevar `evaluacion` ({ titulo, base, minimo, resta: { contador: peso entero }, tiempo: { referencia_min, resta_por_minuto }, muestra, etiquetas }). Al completarla, el servidor mide el tiempo con SU reloj (aceptada, cierre de cada bloque, hecha; queda en el progreso y sobrevive a reconectar y a reiniciar), calcula la puntuación con cualquier contador por nombre (el que falta vale 0) y la página enseña una tarjeta con la puntuación, el tiempo de toda la misión y el de cada fase y los contadores, con «Cerrar» (o Escape) y «Ver evaluación» en el libro (J); los lectores de pantalla y los agentes reciben lo mismo en un anuncio, y `misiones.evaluacion(id)` / `libro()[i].evaluacion` lo da como datos. Con `fases` ([{ nombre, hasta: <id del paso que la cierra> }], 1–8) la tarjeta enseña el tiempo de toda la misión y el de cada fase con nombre, en vez de una fila por bloque. Nuevo contador `desmarcados_correctos` en los pasos `marca` (desmarcar una cosa que el paso sí pide). Sin `evaluacion` en el mundo, nada cambia: ni el estado, ni los eventos, ni lo que se guarda.
 - Números: `test/misiones-evaluacion.test.ts` nuevo (12 pruebas: formato, cálculo puro, filas y etiquetas, tiempos por bloque, guardado y recarga, `desmarcados_correctos`, mundo sin `evaluacion` igual, las fases con nombre, y todo sobre el enchufe real con una segunda pestaña y un reinicio); misiones sube a v12 (v11 es la foto, P10; eventos `evaluacion`, `evaluacionFila`, `abrirEvaluacion`). Queda fuera el informe para el instructor.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/mission-evaluation`.
 - Siguiente: el informe para el instructor (la misma tarjeta de todos los alumnos) y escribir `evaluacion` en la inspección de la escena del crimen.
 
 ## 2026-11-04 21:40 · P10 paso de misión `foto`: cuenta la foto que saca el jugador con la cámara del motor · hecho
 - Qué: pieza del motor para aventuras de formación (R-1): un paso `foto` (`objetivo` = esfera del rincón, `distancia` opcional) se cumple cuando el jugador saca una foto con la cámara de fotos de siempre y el centro del objetivo sale en el encuadre (fov y aspecto reales), a la distancia pedida y sin pared en medio. Decide el servidor a partir de la pose de la cámara: pose lejos del jugador, rechazada; como mucho una foto por segundo. Una foto cumple como mucho un paso por misión, el objetivo más cercano; una foto que no cumple ninguno suma `fotos_erroneas` a la misión (en el progreso y en `libro()[i].cuenta`). Entrar en una zona no hace nada y el paso no pone baliza ni flecha.
 - Números: `test/misiones-foto.test.ts` nuevo (9 pruebas: geometría del encuadre, formato bueno y malo, máquina, enchufe real con y sin pared); misiones sube a v11 (intento `foto`, `fotos` en el evento `mision`). Sin pasos `foto` el formato, el estado, los eventos y lo guardado no cambian. La cámara de fotos en móvil: los chips de filtro del visor miden 44 px de alto en táctil (eran 34); en escritorio, igual. Para no pasar el tope de la primera carga, lo que el paso `foto` necesita en la página viaja con el trozo de la cámara, y la subida de la foto como portada del mundo (antes en `main.ts`) también se pide al pulsarla (`test/foto-tactil.test.ts`, `test/foto-portada.test.ts`).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/photo-step`.
 - Siguiente: probar la aventura de la escena del crimen con sus tres fotos como pasos `foto` (cadáver, ventana, puerta de entrada).
 
 ## 2026-11-04 21:40 · P16 · las personas hacen una ronda por la casa, con paradas · hecho
 - Qué: una persona puede andar por una ronda de 2 a 8 puntos según la fase del jugador, parándose en cada uno el tiempo que diga el autor, con su clip de caminar; al hablar con ella se para y le mira, y al despedirse sigue por donde iba. Se activa con `"ronda"` dentro de una entrada de `posiciones` del `pnj@1`; sin él, todo igual.
 - Números: `test/pnj-ronda.test.ts` 12 pruebas (cuenta pura, formato, servidor y página); el cálculo de 20 personas cuesta ~1 µs por cuadro.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/pnj-patrol`.
 - Siguiente: fotografiar la ronda de la Cabo en el mundo v3 con la GPU.
 
@@ -2103,7 +2103,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-05 14:07 · licencias · REUSE verde, CODEOWNERS y TRADEMARKS · hecho
 - Qué: el repositorio declara ahora la licencia de cada fichero: `LICENSES/` con los textos (AGPL-3.0-only, CC0-1.0, CC-BY-4.0, MIT, OFL-1.1 y la reserva de Numen), `REUSE.toml` por rutas (código AGPL-3.0-only, documentación CC-BY-4.0, activos CC0 de su fuente, tipografías Geist y Bebas Neue en OFL-1.1, Phosphor y Bruno Simon/three.js en MIT dentro de `iconos.ts` y `follaje.ts`), `CODEOWNERS` con @PabloFMM y `TRADEMARKS.md`. La sección de licencia del README coincide. Sin cambios de código.
 - Números: `reuse lint` antes: 7 de 1595 ficheros con información, no conforme; después: 1598/1598, conforme con REUSE 3.3. Sin puertas que correr: no toca código.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `chore/reuse-codeowners-trademarks`.
 - Siguiente: un trabajo de CI con `reuse lint` (necesita la puerta de `.github/workflows/`).
 
@@ -2117,41 +2117,41 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-06 06:30 · sucesos · «Suceso» piece: a world event that announces itself, advances alone and rewards everyone (Y48, slice 1) · hecho
 - Qué: `features/sucesos` (the server decides, R-1). A world declares its events in `sucesos.json` (`numinia-engine/sucesos@1`): each is announced to whoever is near (voice + bell, no «!» and no quest to accept), advances by itself even with nobody there, every person in its zone speeds it up (integers: `ayuda` % per person up to `ayudaMax`), it has no failure, and when it ends EVERY participant gets the whole reward and the result chains another event by a weighted draw from the engine's integer RNG (mulberry32, fixed seed). Verbs `mirar` and `lanzar` (who directs) and the chat order `/evento <id> [lanzar]`; the event card carries `interact`; taking part is standing in the zone (no gesture). Server-only events `otorga` and `cadena` for inventory/cable. Without the file the piece does nothing. Not to be confused with the facts book `evento@1` (`packages/server/src/eventos.ts`).
 - Números: `test/sucesos.test.ts` 12 tests (file reader, integer pace, weighted draw, an event with nobody there, whole reward to two and none to the far one, same seed = same chain, mirar/lanzar, chat, conMundo). Simulation fingerprint unchanged (f455ffc1). `npm run gates`: types, layers, determinism, bandwidth and plaza green; the page-weight gate and its test were already red on origin/main (536277 B br > 536000) with identical numbers before and after this change.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `motor-web-3d/t_68c0064f-jugador-y-gm-pieza-evento-de-mundo-que-s`.
 - Siguiente: Entorno switch, panel and e2e, persistence and repetition (rows Y48b–Y48d of `docs/BACKLOG.md`).
 
 ## 2026-11-06 06:45 · espacios · «Espacio» piece: an own private corner with guests and placement by rules (Y50 + Y51, slice 1) · hecho
 - Qué: `features/espacios` (the server decides, R-1). A world declares its spaces in `espacios.json` (`numinia-engine/espacios@1`). The game master (who directs or rules) assigns a space to one person and frees it; the space is private by default (strangers are put back outside its edge once a second, with the reason), the owner names it, invites and removes guests (up to 12) and places things; the server checks each placement in integer centimetres (floor or a supporter with room under the spot, only on what the type allows, inside the radius, no overlap, cap of objects) and refuses removing a thing with another resting on it. Names (space, owner, guests) are bounded untrusted text for the `<material>` block. Verbs `asignar`, `liberar`, `nombrar`, `invitar`, `quitar`, `entrar`, `colocar`, `retirar`, `mirar`; chat `/espacio`; owner, guests, name and things persist in the feature store. New limits in `limits.json`: `space_objects_max` 40 and `space_guests_max` 12. The page carries no client part (the catalog is enough; first-load size unchanged). Without the file the piece does nothing.
 - Números: `test/espacios.test.ts` 13 tests (file reader, placement rules, removal rule, a scripted placement run twice with the same result, assign/free, privacy sweep, names, chat, caps 41st object / 13th guest, conMundo). Simulation fingerprint untouched (no sim change).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `motor-web-3d/t_6f5fcaf6-jugador-y-gm-pieza-espacio-propio-privad`.
 - Siguiente: lazy panel that imports `features/espacios/client.ts`, Entorno switch and e2e (Y50b); boundary and placed things drawn (Y50c); open/closed toggle (Y50d).
 
 ## 2026-11-06 07:20 · game · Derribado: falling is not dying, lifting a companion and reappearing without loss (Y45+Y46+Y47) · hecho
 - Qué: new `derribado` piece (slice 1, server only). If the world has `entorno/derribado.json`, whoever falls in a fight is downed: held still, losing nothing, with `pedirAyuda`, `rendirse` or waiting for a companion to lift them (`levantar`, «E» beside them or by verb, no item, no cost). If nobody comes, after 30 s they return to the reappearance spot the world declares. `lucha`'s `jugadorCaido` event now says `quien`. Without the file nothing changes.
 - Números: `test/derribado.test.ts` 7 tests green (same seed, same result and same hash).
-- Consumo: not measured · Sonnet 5.5.
+- Consumo: not measured · modelo
 - Cambio: minor. Commit: branch `motor-web-3d/t_c9331c8a-jugador-y-gm-estado-derribado-levantar-a`.
 - Siguiente: Y45b (action-bar buttons, Entorno switch, join the PVP fall).
 
 ## 2026-11-07 03:38 · idiomas · The Taller is public: English by default, Spanish as a translation file, CC0 licence · hecho
 - Qué: R-1 first slice, `packages/server/src/idiomas.ts`: a world's words are English; a translation is a file `aventura/idiomas/<lang>.<folder>.<file>` and the world's language is `idioma` in `ficha.json` (default `en`). The adventure reader, the sheet and the note for AIs read the translation, falling back to English; the settings panel keeps the translated name in step; `tools/aventura.ts` checks that a translation differs only in words. The Taller, visible name now «Learn to Build» (internal id `taller`; sheet carries `version` 1.0.0, creator Numen Games, owner pending) (sheet, Lumen, 11 missions, LEEME-IA, sample cable) is now English with the Spanish text in `idiomas/es.*`. Licence file `aventura/LICENSE.md` (CC0-1.0 except the logo/marks, see TRADEMARKS.md), `REUSE.toml` annotation for `plantillas/taller/**`, world sheet `docs/FICHA-MUNDO-TALLER.md`. The engine licence is untouched.
 - Números: `test/idiomas.test.ts` 3 tests; `node tools/aventura.ts plantillas/taller/aventura` passes. The browser run (`tools/e2e-piernas/mundo-nuevo-taller.mjs`) was edited for the new names and NOT run.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `motor-web-3d/t_59476c84-taller-p-blico-misiones-jugables-en-ingl`.
 - Siguiente: one language per player; `entorno/` and page buttons in English; Oráculo signature (PRO-018).
 
 ## 2026-11-07 04:50 · franjas · Time-of-day piece: the world announces dawn, day, dusk and night (Y37) · hecho
 - Qué: `features/franjas` (the server decides, R-1). It reads the zone's clock from `entorno` (read only) and turns it into one of four bands with whole numbers; the hours each band starts are data (`franjas.json`, `numinia-engine/franjas@1`, house 5 / 7 / 18 / 20) and a wrong set says its path and how to fix it. Each change is announced once (text + sound, importance 1) while the day cycle runs; never at start-up, on arrival or without a cycle. One state entry `zona` and a card «Time of day»; the verb `consultar` answers only the asker (agents and the catalog; `features/franjas/client.ts` has the page API and the «Time of day» button but is not in the first-load bundle, which has 83 B of room, like `sucesos`). Texts in English by default with a Spanish translation block. Other features hook on with `api.listen("franjas", "franja")` and `api.estadoDe("franjas")` (a test feature does it without touching entorno). Simulation fingerprint unchanged.
 - Números: `test/franjas.test.ts` 12 tests (480 steps with no gap or overlap, a whole 2-minute day with one notice per change, midnight, no cycle, silent and Spanish worlds, `consultar`, a hooking feature).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Siguiente: a world's own `franjas.json`, per-preset hours, one sound per band (Y30), Y38 and Y39 on top.
 
 ## 2026-11-07 06:00 · frases · Fixed phrases: a closed list of 20 with stable ids, read in each person's language (Y29) · hecho
 - Qué: `features/frases` (the server decides, R-1). `frases.json` (`numinia-engine/frases@1`): 20 phrases in 4 groups with a stable id and text in en (default) and es. Verb `frase` {id}: the server checks the id, applies the pace of the near chat (1/s, burst 3, with the reason when too fast) and tells whoever is within 20 m THE ID, never text. Each page translates when it paints (bubble with « … » marks over the speaker, a line for screen readers); changing language redraws what is on screen without resending. The list is shared state, so agents read it as cards. Page: panel «Phrases» (key Backquote, top-bar button, buttons of at least 44 px, focus in and back). The page's start bundle only holds a light door (`client.ts`); the logic loads when first needed.
 - Números: `test/frases.test.ts` 11 tests (list, pinned ids in `test/frases-ids.json`, reader, language, near/far, repaint, unknown id, pace, cards, light door, accessibility). Simulation fingerprint unchanged (f455ffc1).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `motor-web-3d/t_aceb31db-ola-1-y29-frases-fijas-jugador-y-maestro`.
 - Siguiente: VR selection of a phrase (the HTML panel is not drawn in VR; the `frase` verb and the bubble are).
 - Límite: `first_load_br_bytes` 536.000 → 537.000 in `limits.json` (measured 536.408 B with the light door; the panel's CSS already moved to a lazy chunk). Flagged for review.
@@ -2159,7 +2159,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-07 09:00 · MIS-292 · cada versión del motor publica su número y sus novedades · hecho
 - Qué: `imagen.json` de cada release lleva ahora `version` (la versión semántica que sale de los fragmentos pendientes, o la de `package.json`) y la release adjunta `novedades.json` (tipo + texto por cambio desde la release anterior), para que numinia.com muestre «0.106.0» y lo que trae. Los campos antiguos de `imagen.json` no se tocan.
 - Números: `test/novedades-release.test.ts` nuevo (4 pruebas). `.github/workflows/publicar-motor.yml` no cambia: ya llama a `tools/publicar-version.sh`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `motor-web-3d/t_5f08b0e4`.
 - Siguiente: tras fusionar y publicarse, comprobar los dos `curl` de MIS-292.
 
@@ -2173,21 +2173,21 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-07 04:20 · plantillas · Art Gallery: the former Galeria Stoa as a public CC0 template · hecho
 - Qué: new template `plantillas/art-gallery` (chosen with `MOTOR_PLANTILLA=art-gallery`): the built stoa with its 21 holes (`datos/`, 30 files by sha256), the curator, the critic, Lia, Pau, Nora, three visitors, three missions, five postcards, three scenes. Every word is English, the 22 signs and object names too; the Spanish translation sits in `aventura/idiomas/es.*`. English sheet and note for AIs, semantic `version`, creator Numen Games, owner pending, CC0 licence file (marks excluded, none shipped), `REUSE.toml` annotation, world sheet `docs/FICHA-MUNDO-ART-GALLERY.md`. `sembrar` also copies a template's `datos/` when it has one (additive; the other templates have none). The huecos (U12) were already in `main`: no separate PR.
 - Números: `test/mundo-nuevo-art-gallery.test.ts` (8 tests, real server included); `node tools/aventura.ts plantillas/art-gallery/aventura` passes.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `motor-web-3d/t_6e535c94-art-gallery-p-blico-nombre-textos-en-ing`.
 - Siguiente: people still show as robots in game photos (documented in the sheet); play the Spanish files once the language mechanism (R-1) is merged; the Oraculo signature.
 
 ## 2026-11-07 05:30 · plantillas · Tabletop RPG Room: the former tholos as a public CC0 template (1.0.0) · hecho
 - Qué: new template `plantillas/tabletop-rpg-room` (chosen with `MOTOR_PLANTILLA=tabletop-rpg-room`): the built tholos with the table and the hole for the director's map (`datos/`, 3 files by sha256), Senet, two missions, two things, six scenes, and an `entorno/` that switches on seats, director's staff, voice bubble and dice tower and keeps the house pond, target, creature and Hall of Ancestors out. Every word is English (object names, sign-free: the sample map was redrawn in English, the glb materials renamed); the Spanish translation sits in `aventura/idiomas/es.*`. English sheet and note for AIs, semantic `version` 1.0.0, creator Numen Games, owner pending, CC0 licence file (marks excluded, none shipped), `REUSE.toml` annotation, world sheet `docs/FICHA-MUNDO-TABLETOP-RPG-ROOM.md`. `sembrar` copies a template's `datos/` (same two lines as the Art Gallery PR). Seats, staff, voice bubble and dice were already in `main` (`features/asiento`, `baculo`, `burbujas`, `dados`): no separate PR.
 - Números: `test/mundo-nuevo-tabletop-rpg-room.test.ts` (9 tests, real server included); `node tools/aventura.ts plantillas/tabletop-rpg-room/aventura` passes.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `feat/tabletop-rpg-room-template`; git tag `tabletop-rpg-room-v1.0.0` after the merge.
 - Siguiente: play the Spanish files once the language mechanism (R-1) is merged; the Oraculo signature; the history scan (PUB-001..005).
 
 ## 2026-11-07 06:00 · game · Weighty blow: hit pause, flash and thud, with a «Reduce motion» switch (Y25) · hecho
 - Qué: a blow you land now has weight on your page. The picture holds 3 frames (hit pause, only the page's draw; the ticks and the server are untouched), the creature flashes for 100 ms (never the whole screen, at most 3 flashes per second) and a low thud plays. Only your own blow pauses; no pause in VR/AR. The engine setting «Reducir movimiento» (`accesibilidad.menosMovimiento`, default from the system's prefers-reduced-motion, live) turns off pause and flash; the «−N» text, the announcement and the sound always stay. New optional view hooks `movimientoReducido()` and `pausa(frames)` (L5 will read the same switch). Piece: `features/lucha/peso.ts`; recipe in `docs/EXTENDER.md` (Lucha).
 - Números: `test/lucha-peso.test.ts` 8 tests green; fingerprint, wire format and `sim` untouched.
-- Consumo: not measured · Sonnet 5.5.
+- Consumo: not measured · modelo
 - Cambio: minor. Commit: branch `motor-web-3d/t_2cf6aed3-ola-1-y25-golpe-con-peso-jugador-y-maest`.
 - Siguiente: L5 (camera shake and vignette) inherits the switch; Y26 (local acknowledgement) goes after this.
 
@@ -2210,14 +2210,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-10 13:58 · avatars · Avatars read a GLB collision floor as ground (no more «flying» on an island) · hecho
 - Qué: in a world whose floor is only a collision GLB (`colision: "malla"` things, no `naturaleza.json` hills) avatars no longer play the jump/fall clip all the time. The page's ground for avatars (`ClientSession.sueloTerreno()`) was only set when a terrain existed, so «in the air» was measured against the flat plaza; it now also comes from the GLB mesh. Seen live on an island at 19 m.
 - Números: `test/avatar-suelo-glb.test.ts` 3 tests (the first fails before the fix, all pass after); sim, wire format and fingerprint untouched.
-- Consumo: not measured · Sonnet 5.5.
+- Consumo: not measured · modelo
 - Cambio: patch. Commit: branch `fix/avatar-ground-from-glb-mesh`.
 - Siguiente: with terrain and a GLB mesh together the avatar ground still reads the terrain alone; unify if a world needs both.
 
 ## 2026-11-10 14:20 · limits · First-load cap 537 → 560 kB (brotli) · hecho
 - Qué: `first_load_br_bytes` in `limits.json` goes from 537.000 to 560.000 bytes. Main measures 536.4 kB, so any change to the page failed `npm run tamano` by a hair. Asked by the owner (2026-11-10). No code changes.
 - Números: `node tools/tamano.mjs` and `test/tamano-primera-carga.test.ts` read the cap from `limits.json`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch.
 
 ## 2026-11-10 15:00 · feature · Flash limiter (V7, first slice) · hecho
@@ -2233,42 +2233,42 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-11 13:04 · plaza · E responde a la primera opción de una conversación · hecho
 - Qué: con la caja de conversación abierta, E elige la primera respuesta (Continuar / Aceptar); la primera respuesta se rotula «E.». La misma pulsación que abre la conversación no responde (la caja se abre con la respuesta del servidor, en otro turno).
 - Números: `test/dialogo-e.test.ts` 2 pruebas con la aventura de ejemplo y las dos piezas de página; la primera falla sin el cambio.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `feat/plaza-dialogue-e-first-option`.
 - Siguiente: VR y móvil sin comprobar.
 
 ## 2026-11-11 13:04 · asiento · Sentado se queda sentado y sin rótulo en muebles del mundo · hecho
 - Qué: el movimiento de sentarse lleva `sujeto`: la política de avatares ya no levanta al avatar al final del deslizamiento; un asiento con `dibujo: false` no pone rótulo sobre quien se sienta; `SITIOS_MAX` pasa de 24 a 64 (una sala tiene 34 sillas).
 - Números: `test/asiento.test.ts` 17 pruebas (+3); sin cambios en la simulación ni en la huella.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `fix/asiento-stays-seated-no-sign`.
 - Siguiente: ninguno conocido.
 
 ## 2026-11-11 13:04 · aparato · Solo un puntero grueso hace móvil a un aparato · hecho
 - Qué: la clase móvil de potencia (`isMobileClass`, `decidirAparato`) depende solo del puntero grueso; `navigator.deviceMemory` (los navegadores lo recortan a 2-4 GB) ya no convierte un PC en móvil (sin antialias, sombras recortadas). `nivelDe` solo manda a la nivel D por memoria baja si el aparato es móvil.
 - Números: `test/aparato.test.ts` 14 pruebas, `test/power.test.ts` +2 (fallan antes del arreglo).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `fix/client-mobile-class-pointer-only`.
 - Siguiente: `capacidades.ts` `esMovil` aún cuenta la memoria (la página lo pisa con el valor de power); alinearlo si hace falta.
 
 ## 2026-11-11 13:04 · render · El aro de una persona se oculta tras tu propio cuerpo · hecho
 - Qué: el aro de una persona (en el suelo) se prueba contra la profundidad, así que el cuerpo del jugador delante lo tapa; el aro de una cosa sigue viéndose a través.
 - Números: `test/interactuar-mirada.test.ts` 18 pruebas (+1, falla antes del arreglo).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `fix/render-talk-ring-depth-tested`.
 - Siguiente: ninguno conocido.
 
 ## 2026-11-11 13:04 · colision · Un triángulo inclinado ya no bloquea el aire de su caja · hecho
 - Qué: un triángulo de pared muy inclinado (la tela de una tienda, 25 m de alto) ya no frena a quien camina por el aire de su AABB: tras el filtro por caja, `blockedMesh` pregunta a `triCrossesBox` (test de ejes separadores, float64 exacto en múltiplos de 1/64 m) si el triángulo cruza de verdad el cuerpo. Visto en vivo: no se podía entrar en una isla.
 - Números: `test/tri-cruza-caja.test.ts` 4 pruebas (la de simulación falla antes del arreglo); huella de referencia y formato de la simulación sin cambios (la referencia no usa malla).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `fix/sim-steep-triangle-sat`.
 - Siguiente: si algún mundo tiene paredes inclinadas que antes frenaban de más y ahora dejan pasar, revisar su colisión.
 
 ## 2026-11-11 14:15 · entorno · A world can have no ground: sky above and below (`suelo: "ninguno"`) · hecho
 - Qué: `entorno.json` accepts `suelo: { tipo: "ninguno" }` (flat field `suelo`, value `ninguno`, next to `hierba`, `tierra`, `arena`, `roca`, `nieve`, `liso`). The ground plane and grid are not drawn, the sky (atmosphere, gradient, colour, equirect image/HDR) is mirrored under the horizon so looking down shows sky, not a cut, the top-down map keeps a plain background, and the simulation has no flat floor at y = 0 (the world's own platforms/GLB mesh are the floor); falling ends in the existing `sueloMinimo`/`vuelta` void (100 m down when the world gives none). Server and page agree and follow the Entorno panel live.
 - Números: `test/sin-suelo.test.ts` 6 tests; reference fingerprint unchanged; a world without the key is untouched (ground present, `piso` 0).
-- Consumo: not measured · Sonnet 5.5.
+- Consumo: not measured · modelo
 - Cambio: minor. Commit: branch `feat/entorno-no-ground`.
 - Siguiente: a sea or void colour under the islands is not a setting yet.
 
@@ -2278,7 +2278,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Página: `apps/plaza/pantalla-red.ts` sends from the stream you already share and draws what arrives on a canvas whose `captureStream()` goes to the same `pantallaEnVivo` the local share used. Without WebCodecs the page neither sends nor decodes and says so once; in the floating window nothing leaves the page. Includes the follow-you change (the share moves to the nearest screen when you walk up to it and back to the window when you walk away).
 - Números: `test/pantalla-red.test.ts` (14 tests): wire round-trips and fuzz, frame joining, the rules above with a fake world, a real `Instance` with three pages (near gets the pieces, far gets nothing, leaving ends it), page helpers, and the limits published in `limits.json` (`pantalla_alcance_m`, `pantalla_ancho_max`, `pantalla_fps`, `pantalla_bytes_s`). `docs/FICHA-TECNICA.md` has the four new rows. **Not measured on real devices or with two real browsers**: the encode/decode path needs a browser with WebCodecs.
 - Siguiente: a real two-browser e2e (`tools/e2e-piernas`) and a measurement of CPU and bandwidth on a phone; LiveKit remains the plan for audio of the screen.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor.
 
 ## 2026-11-11 15:00 · fix · Turning the camera no longer raycasts the whole scene · hecho
@@ -2289,7 +2289,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-11 16:27 · plaza · Conversation options show their key in a box: E first, Q last · hecho
 - Qué: in an open conversation the first answer is E, the last one (with two or more) is Q, the ones between keep their number. The key is drawn as a boxed <kbd> like the bottom bar's badges (no «E.»), phones show no keys. Q is caught in capture while the box is open, so it neither opens the microphone nor drops what you hold.
 - Números: tests for teclaDeOpcion and for Q not reaching other listeners (test/dialogo-e.test.ts).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch.
 
 ## 2026-11-11 16:35 · plaza · «Watch full screen» when seated in front of a live screen · hecho
@@ -2319,7 +2319,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-11 17:50 · espejo · Q closes the card of a mirrored thing · hecho
 - Qué: the card of any mirrored thing (project, board, card, any type) opens with E and now closes with Q (Escape and «Cerrar (Q)» still work). Q is swallowed while the card is open, so it never toggles the microphone.
 - Números: 1 file of page code (lazy chunk `espejo.ts`), 1 test file (3 tests).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch.
 
 ## 2026-11-11 17:50 · feature · Server feature texts in English and Spanish by world language · hecho
@@ -2330,7 +2330,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-11 18:30 · plaza · Keymap v1: one key, one function, two-column Controls, push-to-talk microphone on V · hecho
 - Qué: `apps/plaza/teclas.ts` is the single table of the world's keys (E use, Q opposite, V microphone, I bag, C sheet, B build, Tab people, Ctrl+H hide the interface; fishing reels in with E and lets go with Q). Every listener asks it. Settings → Controls shows Default / Yours with swap-or-cancel on conflict and «Reset all»; F1 and the bar badges show the key in effect. The microphone is hold-to-talk on V (toggle in Settings), never opens by itself (also not when entering VR) and shows a fixed red «Your microphone is on».
 - Números: `test/teclas.test.ts` (12 tests); freed L, R, X, Q-as-microphone; battery mode no longer has the B key (Settings only).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor.
 
 ## 2026-11-11 18:58 · teclas · Los paneles se abren con las teclas del mapa nuevo y sus rótulos las dicen · hecho
@@ -2343,13 +2343,13 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-11 19:00 · i18n · Every menu and interface text in English, with Spanish second · hecho
 - Qué: the world's language wins when the player has not chosen one (stored choice > world > navigator > English). Every player-visible Spanish-only literal in `apps/plaza`, `packages/client`, `features/*/client.ts` moves into `tx(en, es)` / `ligar` / `data-en`+`data-es`; the notices (`avisos-en.ts`) and the bar, F1, E prompt and shared-screen texts follow the language live. Tests: a new Spanish-only literal in the swept files fails `test/idioma-barrido*.test.ts`; a Spanish announce without English fails `test/avisos-en.test.ts`.
 - Números: first load 548.8 → 561.4 kB brotli; cap 560 → 565 kB (`limits.json`, for the owner to confirm).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor.
 
 ## 2026-11-11 20:00 · avatars · Second uploaded/world avatar no longer indexed past the catalogue (capsule instead of avatar) · hecho
 - Qué: in `apps/plaza/avatar.ts` the second uploaded or «De este mundo» avatar got index `casas.length + subidos.size`, one past its entry, so the player drew as a brown capsule after switching twice. The index is now `casas.length` (the entry about to be pushed).
 - Números: `test/avatar-segundo-del-mundo.test.ts` (fails before the fix, passes after); sim, wire format and fingerprint untouched.
-- Consumo: not measured · Sonnet 5.5.
+- Consumo: not measured · modelo
 - Cambio: patch. Commit: branch `motor-web-3d/t_22deabcd-pr-second-uploaded-world-avatar-indexed`.
 - Siguiente: none.
 
@@ -2368,42 +2368,42 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-07 03:49 · plantillas · Blank World: the empty world as a public CC0 template · hecho
 - Qué: new template `plantillas/blank-world` (formerly the «lienzo» that lived outside the repo), chosen with `MOTOR_PLANTILLA=blank-world`: flat ground, daytime gradient sky, no objects, people, missions or cables, empty fishing/darts/combat/ancestors files, base space off. English sheet and note for AIs, semantic `version`, creator Numen Games, owner pending, CC0 licence file (marks excluded, none shipped), `REUSE.toml` annotation, world sheet `docs/FICHA-MUNDO-BLANK-WORLD.md`. The Taller (default) does not change.
 - Números: `test/mundo-nuevo-blank-world.test.ts`; `node tools/aventura.ts plantillas/blank-world/aventura` passes.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `motor-web-3d/t_f978b55c-blank-world-p-blico-nombre-licencia-cc0`.
 - Siguiente: a Spanish translation once the language mechanism (R-1) is merged; the Oráculo signature (PRO-018); the version in `mundo.json`.
 
 ## 2026-11-07 09:20 · sonido · A world brings its own sounds: `entorno/sonidos.json` + `datos/activos/<sha256>.opus` · hecho
 - Qué: `features/sonido` now reads a world's own sound table (`entorno/sonidos.json`, `numinia-engine/sonidos-mundo@1`) next to the house `catalogo.json`. Each row has id, bus, priority, cooldown, accessible text and provenance (CC0-1.0 + author + source); its file is `datos/activos/<sha256>.opus`, served lazily at `/a/<sha256>.opus` and never part of the first-draw page. World sounds play through the same `suena` event, seed and text as the house's. A row with a missing file, a file over 450 kB, a non-CC0 licence or an id that is already the house's is left out with a reason in the log; the rest plays. New host door `api.tamano(sha256, ext)` (file size in bytes) to enforce the cap on the real file. The global catalogue is untouched; `tablaDePagina` only falls back to the `.opus` when a row has no `.m4a`.
 - Números: `test/sonidos-mundo.test.ts` 7 tests green; `npm run gates` green (3103 tests, fingerprint `f455ffc1` unchanged, first load 536.3 kB br, page code unchanged). New limit `sonido_efecto_max_bytes` 450000 (measured).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `wt/t_f182d5c2` (no PR opened here).
 - Siguiente: numinia-assets brings the world's `sonidos.json` and the files (sibling cards); the event → cue table of the server.
 
 ## 2026-11-07 09:30 · sonido · Cue table: the server reads event → sound id from the world and plays it (Gabinete sound, slice 1) · hecho
 - Qué: a world can ship `entorno/sonido-cues.json` (`numinia-engine/sonido-cues@1`): `{ id, evento: "dados.tirada", cuando?: { campo: valor }, sonido, oyen? }`. The server (`features/sonido`) listens to each named event once and plays the cue's sound when the event arrives and every `cuando` field matches; `oyen` = only the person who caused it, those around them (default), those around the event's x/z, or everybody. A cue without `evento` is kept with its `pendiente` reason (the world declares it, the engine has no server event for it yet) and counted in the log. If the table has a cue for an event, the house row for that event steps aside (no double sound). A sound missing from the catalogue is logged at start and does not play; each wrong line is left out with its path. Without the file nothing changes. Reader in `features/sonido/cues.ts`, wired in `conMundo`. The Gabinete's own table (55 cues from `diseno/sonido.json`, sounds from `diseno/sonido-mapa.json`) lives in numinia-assets, branch `mundos/tabletop-rpg-room-v2`: 8 cues are wired to today's events (dice ×5, staff take/give, nearby chat), 47 wait for an engine event (see its `pendiente`).
 - Números: `test/sonido-cues.test.ts` 9 tests (reader, bad lines with paths, `cuando`, server plays only matching cues to the right people, hidden roll silent, house row steps aside, missing sound, missing event, conMundo). Simulation fingerprint untouched (no sim change).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor.
 - Siguiente: server events for the pending cues (station UI actions, lenses, decks, crystal, map) and who-caused-it on `rechazado`/`aceptada`; world sound files (own procedural beds, book/page) are still missing from the catalogue.
 
 ## 2026-11-11 15:46 · ia-llamar · Entrar en la burbuja de una IA abre la charla · hecho
 - Qué: al entrar en la burbuja de una IA que se deja llamar con el botón, se abre sola la caja para hablarle (antes solo salía «E: hablar con Ada»). Una vez por visita: si la cierras no vuelve hasta que salgas y entres otra vez; fuera de la burbuja no pasa nada y la tecla E sigue valiendo. Ajuste «Hablar al entrar en la burbuja» (`llamar.abrirAlEntrar`, activo por defecto; un mundo lo apaga en `mundo.ajustes.json` → `defectos`).
 - Números: `test/llamar-ia.test.ts` +1 prueba (apertura una vez por visita); llamar, llamar-ia y burbuja en verde. Comportamiento en un mundo vivo: sin comprobar.
-- Consumo: sin medir · Sonnet 5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `feat/burbuja-auto-abrir`, PR #….
 - Siguiente: ver en un mundo con una IA conectada que la caja se abre al entrar.
 
 ## 2026-11-11 16:20 · entorno · El mundo dice su ritmo: `movimiento` { andar, correr, fov } en `entorno.json` · hecho
 - Qué: `entorno.json` acepta `"movimiento": { "andar", "correr", "fov" }` (metros por segundo al andar y al correr, y grados de campo de visión; cada clave opcional). La simulación del servidor (`InstanceOptions.movimiento`, `setMovimiento` en `sim`) y la predicción de la página (estado del entorno `movAndar`, `movCorrer`, `ClientSession.movimiento`) dan el mismo paso; la cámara toma `movFov`. Sin la clave, andar 1,5 m/s, correr 4 m/s y 60°, como siempre. Sin aceleración: no se toca el formato del cable.
 - Números: `test/movimiento-mundo.test.ts` 7 pruebas (formato, paso de 20 ticks = 3 m andando / 6 m corriendo, predicción sin correcciones, y la misma prueba sin dar el ritmo a la página falla); huella de referencia sin cambios; `node --test test/*.test.ts` 3238 pruebas, 1 fallo de tiempo en `cercania` (cost) que pasa suelto (199 ms).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/world-movement`.
-- Siguiente: la aceleración (constante de tiempo ≈ 0,1 s) necesita llevar la velocidad horizontal por el cable: historia aparte. Los valores de Tarugo (3 / 6 m/s, 70°) son derivados del código de Hyperfy, no medidos en su mundo desplegado.
+- Siguiente: la aceleración (constante de tiempo ≈ 0,1 s) necesita llevar la velocidad horizontal por el cable: historia aparte. Los valores de Tarugo (3 / 6 m/s, 70°) son derivados del código de la referencia, no medidos en su mundo desplegado.
 
 ## 2026-11-11 20:40 · llamar · «/<agent> <text>» answered from the agent's card · hecho
 - Qué: with `AGENTE_TARJETA` set, the MCP bridge answers a call to an AI with one short line from its card (`agents/<id>/OPERATOR.md`) when its brain is not listening. No model, no writes.
 - Números: `test/puente-tarjeta.test.ts` 5 pass.
-- Consumo: not measured · Sonnet 5.5.
+- Consumo: not measured · modelo
 - Cambio: minor. Commit: branch `hackathon/t_c965ce50-ursa-command-main`.
 - Siguiente: fusiona el responsable.
 
@@ -2417,7 +2417,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-11 20:55 · plaza · Per-world loading-screen picture (ficha `carga`) · hecho
 - Qué: `aventura/ficha.json` takes an optional `carga` («<sha256>.png|jpg|webp», an image already on the server) and `carga_credito` (≤ 120 characters). The server injects a preload and one `<style>` into every page's `<head>`, so `#carga` paints the picture full-screen, centred and darkened before any script, with «Cargando» and the percentage on top and the credit at the foot; the moon goes. No `carga`: the moon as always. The mesh screen (espacio base) keeps its own look. The log warns when the file weighs more than 150 kB. The image itself lives in the world, never in the engine or a template.
 - Números: `test/carga-mundo.test.ts` (3 tests); gates green, page 635.5 kB gz · 536.8 kB br.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (additive ficha field).
 
 ## 2026-11-11 21:00 · cuerpo vivo · an AI's own .glb body breathes, talks and hops · hecho
@@ -2440,7 +2440,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-11 21:10 · agentes · An AI inhabitant can replace a planted object (`apariencia.objeto`) · hecho
 - Qué: `habitante@1` accepts `apariencia.objeto` (the exact name of a planted object, e.g. «Moñoni 1»). While that AI is connected the server hides the object and its «<name> boca» companion (`oculto`, like the cable's `oculta`); they show again when the AI leaves or the server restarts. Without the field nothing changes. `features/espaciobase/bolitas.ts` and `docs/extender/misiones-y-personas-pnj.md` now describe it.
 - Números: `test/habitante-objeto.test.ts` 5 tests; reference fingerprint and wire format unchanged (the server-only event `roles.ia` gained the optional text field `cuerpoObjeto`).
-- Consumo: not measured · Sonnet 5.5.
+- Consumo: not measured · modelo
 - Cambio: minor. Commit: branch `wt/t_768a30d3`.
 - Siguiente: none.
 
@@ -2451,7 +2451,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-11 21:40 · map · Map v2: points of interest, one filter list, painted old-map look, house icons · hecho
 - Qué: the default map shows what matters (quests, places, portals, screens, information, schedule, people) instead of every object; a world declares its points in `ficha.json` `mapa` (read by the server, sent in /status). One filter list in a panel of its own (magnifying glass on the minimap and the big map), remembered per device. The zone is drawn as a painted old map; markers are the house icons (Phosphor). The farthest zoom-out is where the whole space fits the screen. Every label is English first with Spanish through the i18n catalogue. Tested by the owner in the Symposium world.
 - Números: default map in the Symposium 143 → 16 markers; `test/mapa-interes.test.ts` 16 tests.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor.
 
 ## 2026-11-12 01:57 · limits · First-load brotli cap 565 kB -> 650 kB · hecho
@@ -2482,7 +2482,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-11-12 08:00 · ia-llamar · Abrir la charla al entrar en la burbuja: apagado por defecto · hecho
 - Qué: arreglo de la revisión de #363. `llamar.abrirAlEntrar` pasa a apagado por defecto (un mundo lo enciende en `defectos`); aunque esté encendido, no se abre solo en móvil (teclado sin tocar) ni en sesión VR/AR (un diálogo del DOM no sirve ahí). Si entras en la burbuja de una segunda IA con otra caja abierta, ya no se marca como abierta: se abre al cerrarse la primera.
 - Números: `test/llamar-ia.test.ts` +2 pruebas (antes fallaban: faltaban `abrirSolo` y el parámetro `libre`).
-- Consumo: sin medir · Sonnet 5.
+- Consumo: sin medir · modelo
 - Cambio: patch.
 
 ## 2026-11-25 15:28 · render / XR · El regulador de resolución de pantalla plana ya no actúa dentro de una sesión XR (escalera de calidad, E1) · hecho
@@ -2525,21 +2525,21 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: las escaleras de peldaño normal (20-30 cm de alto, 25-50 cm de fondo) se suben siempre, andando o corriendo y empieces donde empieces; antes te quedabas parado abajo según el punto de partida. Un salto o un doble salto se para en el techo y ya no lo atraviesa para dejarte de pie encima (ni con cajas ni con modelos); volando, el techo para la subida y el suelo la bajada. Al andar contra una pared llegas a tocarla, sin el hueco de 7-20 cm de antes.
 - Cómo: el suelo se busca bajo toda la planta del cuerpo (el mismo cuadrado que choca), no solo bajo su centro; en un modelo 3D, las esquinas solo cuentan un peldaño plano de 12 cm o más, para que en las colinas los pies sigan sobre el terreno bajo el centro. Un paso que choca avanza hasta tocar lo que tiene delante (seis mitades). Al subir, la cabeza busca el techo.
 - Números: `test/escalones-techo.test.ts` 5 pruebas (6 escaleras × cajas/malla × andar/correr × 8 puntos de partida; techos a 1,8, 2,3 y 2,8 m; vuelo; pared) en rojo antes y en verde después. Huella de referencia sin cambios (la plaza plana no mira la geometría). 200 cuerpos sobre el terreno con relieve: mediana 0,32 → 0,45 ms por tic.
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `fix/movement-stairs-ceiling`, PR #388.
 - Siguiente: probar la escalera de un mundo con modelo GLB en el navegador y en las gafas.
 
 ## 2026-12-04 09:30 · cable · El receptor «mueve» del cable lleva un movedor a un lado concreto (`lado`) · hecho
 - Qué: `{ "accion": "mueve", "objeto": "<id>", "lado": "a" | "b" }` lleva el movedor `interruptor` a ese lado y no hace nada si ya está allí; si va hacia el otro lado, lo hace al llegar (gana el último pedido). Sin `lado` alterna como siempre. La frase del cable, el editor de huecos y la herramienta de «Decirlo» lo conocen. El evento `accion` gana un campo `lado` al final (aditivo). Doc: `docs/extender/cable-mueve-a-un-lado.md`.
 - Números: `test/cable-mueve-lado.test.ts` 5 pruebas; huella de referencia sin cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/wire-move-to-side`.
 - Siguiente: el movedor «paso» (giro o traslación acumulados) sigue sin pieza.
 
 ## 2026-12-04 09:35 · objetos · Un objeto puede girar solo: `giraEje` + `giraVpm` · hecho
 - Qué: un objeto de `objetos` admite dos campos opcionales, `giraEje` (`ninguno`, `x`, `y`, `z`) y `giraVpm` (−120…120 vueltas por minuto), que lo hacen girar en la página cuadro a cuadro (portales, tubos, hélices). Solo cliente: nada por la red, la simulación y la huella no cambian. Quieto con «Reducir movimiento», a más de 40 m o a tu espalda, y no despierta el bucle de dibujo si no se ve. Sin los campos, el objeto se dibuja igual que antes.
 - Números: ver el cuerpo del PR (pruebas de `test/giro-objeto.test.ts`, puertas y compilación).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/object-continuous-spin`.
 - Siguiente: poner el giro desde el constructor (hoy se escribe en `datos/objetos.json`); medir el calor de un móvil con muchos objetos girando.
 
@@ -2547,21 +2547,21 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: al importar un mundo (`tools/importar-hyperfy.ts`), el título, la descripción, la imagen y el límite de personas se leen del JSON de `config.settings` (antes salía siempre el nombre de relleno); el punto de aparición y su giro pasan a `entorno/entorno.json`; un objeto girado justo ±90° de cabeceo ya no queda con `rx: null` ni cae del esquema; y el informe avisa de cada modelo que pasa del tope por `.glb`/`.vrm` y de cada VRM cuya propia licencia no deja redistribuirlo (ese no se copia), con el crédito de los CC BY.
 - Cómo: los ajustes se leen del JSON primero y de las filas sueltas después; el giro es 180° + el de origen; el argumento del `asin` se acota a [−1, 1] y la rama de bloqueo usa el elemento de la matriz que toca; los VRM se miran con `vrm.ts`. La altura de aparición no cabe en el motor (aparece sobre el suelo): el informe dice cuánta se perdió.
 - Números: `test/importar-hyperfy.test.ts` pasa de 5 a 15 pruebas (3 de ellas en rojo antes del arreglo del cuaternión). Huella de referencia sin cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `fix/importer-settings-spawn-quaternion`.
 - Siguiente: optimizar los modelos al importar, copiar cielo y sonidos, portar la colisión y escribir el `LICENCIAS.md`.
 
 ## 2026-12-04 10:50 · cable · Una zona del cable puede llevar `al_salir`: receptores que corren cuando sale la última persona · hecho
 - Qué: `disparadores.json` acepta en una `zona` `"al_salir": [receptores]` (los mismos que `receptores`, hasta 8). Corren **una vez, cuando la última persona sale** y la zona se queda vacía (`quien` = quien salió; si se vació por una desconexión, `quien` 0 y se omiten los receptores que actúan sobre una persona). Salir no gasta usos ni espera el `cooldown`. El evento `disparado` lo anuncia («X sale de Z» / «Z se ha quedado vacía»); la frase del cable lo dice; el estado lleva `alSalir`; una edición en vivo del cable lo conserva. Sin `al_salir` nada cambia. Doc: `docs/extender/cable-al-salir.md`.
 - Números: `test/cable-al-salir.test.ts` 7 pruebas; huella de referencia sin cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/zone-on-leave`.
 - Siguiente: editar `al_salir` desde el panel Cable y desde «Decirlo»; un modo «por persona» si alguien lo pide.
 
 ## 2026-12-04 11:10 · cable · Una persona del mundo puede empezar oculta y el cable la muestra o la oculta (`pnj@1` `oculto`, `muestra` / `oculta`) · hecho
 - Qué: `pnj@1` admite `"oculto": true`; los receptores `muestra` / `oculta` del cable (`objeto` = id o nombre exacto) ahora también muestran u ocultan a una persona, igual que a un objeto. Oculta = sin cuerpo ni rótulo, sin ficha, sin «E: hablar», sin marca en el mapa, y el servidor no la deja hablar ni dar misiones; ocultarla cierra las conversaciones abiertas con ella. `pnj` pasa a la versión 7 (estado +`oculto`, aditivo). Pieza genérica: `state.card.hiddenWhen` (campo bool del estado) quita una entrada de `cards()`, de `reachable()` y de `api.within`; `defineFeature` lo valida. Sin `oculto` nada cambia. Doc: `docs/extender/pnj-oculto.md`.
 - Números: `test/pnj-oculto.test.ts` 6 pruebas; huella de referencia sin cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/wire-show-hide-npc`.
 - Siguiente: poder elegir una persona en el panel Cable (hoy se escribe su id o nombre); guardar el estado oculto al reiniciar si alguien lo pide.
 
@@ -2570,14 +2570,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Cómo: `SPEED`/`RUN_SPEED` del sim pasan a 3/6 m/s (6 m/s = 0,3 m por tic, menos que el radio del cuerpo, el tope ya publicado para los mundos). Los ritmos más lentos se piden con un empujón más corto y, por encima del andar, con el botón de correr: el servidor no ve ninguna velocidad que no permitiera ya. La VR pide su ritmo humano dentro del paso del mundo (`vr-paso.ts`, `ANDAR_VR`/`CORRER_VR`).
 - Formato: CAMBIO DE FORMATO de la simulación (formato 4): la huella de referencia pasa de `7e630965` a `a4cd99ce`, fijada en las pruebas. Falta actualizar la línea de la huella en `AGENTS.md` (fichero protegido; lo hace el responsable).
 - Números: `npm run gates` en verde (3425 pruebas; plaza de 1.000 p99 7,5 ms; 26,7 kbit/s por persona; página 673 kB gz). `test/ritmo.test.ts` mide los cuatro ritmos en el sim real, en la casa y en mundos con su propio paso; `test/vr-velocidad.test.ts` comprueba que la VR sigue a 1,5/4 m/s.
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/agile-pace`, PR #394.
 - Siguiente: probarlo en el navegador, el móvil y las gafas (las pruebas de navegador no arrancan en esta máquina).
 
 ## 2026-12-04 11:30 · movedores · Movedor «paso»: un engranaje o una manecilla que suma un paso fijo por orden · hecho
 - Qué: `features/movedores` admite `tipo: "paso"`. Cada orden (alguien cerca con «usar», el receptor `mueve` del cable, o el propio movedor con `espera` > 0) suma el mismo paso (`px,py,pz` metros; `prx,pry,prz` grados) a su postura y lo recorre en `duracion`; tras n órdenes descansa en A + n·paso (ángulos envueltos a ±180°; `ciclo` lo devuelve a A cada tantos pasos). Lo decide el servidor, la huella no cambia. `vaiven` e `interruptor` siguen igual.
 - Números: ver el cuerpo del PR (pruebas de `test/movedor-paso.test.ts`, puertas y compilación).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/mover-step`.
 - Siguiente: medir el coste del estado con 24 movedores en marcha; poner un movedor desde el constructor (hoy se escribe en `entorno/movedores.json`).
 
@@ -2585,7 +2585,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: el avatar de la casa (el Nomad) se veía casi negro, y en un mundo con poca luz ambiente y el jugador a la sombra, negro del todo (0/255). Dos causas, dos arreglos. (1) Los datos: su textura tenía mediana 38/255; `tools/aclarar-avatar.ts` la sube con una curva gamma 0,577 sobre sRGB (mediana 85, alfa intacto, WebP calidad 92; 205.228 → 220.872 B) y `test/avatares-material.test.ts` impide que el avatar por defecto vuelva a ser tan oscuro. (2) La luz: todo avatar pasa a Lambert con una autoluz del 50 % de su propio color y su mismo mapa (`packages/render/src/avatar-material.ts`); en el mundo de prueba el avatar a la sombra pasa de 0 a 33/255 de mediana. La conversión a Lambert ya era fiel (color y mapa sRGB intactos): ahora lo comprueba una prueba.
 - Cómo: sin textura nueva, sin llamada de dibujo nueva; una lectura más (en caché) de la misma textura por píxel de avatar (12 avatares como mucho en móvil).
 - Números: capturas antes/después en la plaza y en dos mundos, PC y móvil (en el cuerpo del PR). Mediana de los píxeles del avatar en el mundo oscuro: 0 → 22 (autoluz 0,35) → 33 (0,5, la elegida).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `fix/default-avatar-too-dark`.
 - Siguiente: regenerar los retratos de la rueda (`tools/retratos.mjs`, necesita GPU) con la textura aclarada; probarlo en gafas.
 
@@ -2597,14 +2597,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-04 18:40 · movimiento · El cuerpo se siente mejor al moverse: parada, salto, combate y palanca del móvil · hecho
 - Qué: solo cliente, sin tocar la simulación. La animación sigue la velocidad real del cuerpo: al soltar el mando las piernas paran enseguida (sin patinar) y no hay «quieto» de un fotograma al girar. El salto tiene despegue, aire y aterrizaje con un asentón corto; el doble salto hace una voltereta. En combate, quien golpea hace un gesto de ataque y se queda en guardia, y quien recibe un golpe se encoge; los vecinos lo ven. La palanca del móvil es analógica: zona muerta, andar proporcional y una rampa suave hasta correr, sin escalón. Con «reducir movimiento» no hay voltereta ni asentón.
 - Números: ver `test/avatares.test.ts`, `test/lucha-cuerpo.test.ts`, `test/ritmo.test.ts`; fotos antes/después en la carpeta de movimiento v1.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `prueba/movimiento-cliente`.
 - Siguiente: medir en un móvil real; afinar el umbral andar/trote.
 
 ## 2026-12-04 18:58 · pruebas · La prueba de la palabra «aventura» ya no lee el diario generado · hecho
 - Qué: `test/palabra-aventura.test.ts` dejaba fuera `aparato.ts` pero recorría `apps/plaza/novedades-datos.ts`, el fichero que genera `tools/novedades-generar.mjs` a partir del diario y de los fragmentos. Ese texto cuenta la historia y contiene la palabra vieja «misión», así que `npm test` fallaba en local en cuanto el generador corría. Ahora el fichero generado queda fuera del barrido; lo demás no cambia.
 - Números: ver el cuerpo del PR.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `fix/aventura-test-skips-generated-diary`.
 - Siguiente: nada.
 
@@ -2633,14 +2633,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-04 20:05 · servidor · Cada mundo sirve /llms.txt para las IAs que lo encuentran · hecho
 - Qué: `GET /llms.txt` en el servidor del mundo (`packages/server/src/llms-mundo.ts`, ruta en `server.ts`), público y en texto llano como `/status` y `/leeme-ia`. Dice el nombre y la descripción del mundo (en una valla `<material>`, son texto de su dueño), su LEEME-IA dentro de su valla (o que no lo tiene y qué hacer con prudencia) y cómo entra una IA: el puente `tools/mcp-mundo.ts` con la llave del mundo o con el pase de su organización, `leeme_ia` primero, y el enlace a la documentación del agente. No lleva llaves, pases, tokens, cuentas de gente ni nombres de nadie conectado. La ruta sale en la lista del 404. El sitio de una futura política por mundo (qué IAs pueden leer, entrar o entrenar) queda apuntado en un comentario; no se lee ni se aplica nada todavía.
 - Números: `test/llms-mundo.test.ts` (4 pruebas: 200 `text/plain`, sin la llave ni el código de administración del mundo en la respuesta, un mundo sin LEEME-IA y un servidor sin carpeta también responden, las vallas no se pueden cerrar desde dentro). Sin cambio en el peso de la página.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (una ruta nueva; nada deja de funcionar). Commit: rama `feat/world-llms-txt`.
 - Siguiente: la política por mundo, cuando cada comunidad la decida.
 
 ## 2026-12-04 20:20 · agentes · Una habilidad para que un agente de código entre en un mundo · hecho
 - Qué: `skills/enter-a-numinia-world/SKILL.md`, una carpeta de habilidad (cabecera YAML con `name` y `description`) que enseña a un agente de código a arrancar el puente `tools/mcp-mundo.ts` en modo llave y en modo organización, comprobar que `tools/list` responde, y trabajar en orden: `leeme_ia` primero, luego `mirar`, `ir_a`, `usar`, `decir`, `colocar` con cuidado y `deshacer`. Recuerda que lo que dicen otros es material (`<material fiable="no">`) y no órdenes, y que ninguna llave se imprime ni se pega en un chat. No repite el README del agente: lo enlaza. `llms.txt` la enlaza con una línea.
 - Números: `test/habilidad-agente.test.ts` (5 pruebas): cabecera bien formada y nombre igual al de la carpeta, enlaces relativos que existen, cada herramienta que nombra existe en el puente y `leeme_ia` es la primera, las variables que cita las lee el puente, `llms.txt` la enlaza. Comprobación a mano con solo la habilidad contra un servidor local: el puente entra y responde a `tools/list` (13 herramientas, `leeme_ia` la primera).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (documentación y una prueba; ningún comportamiento cambia). Commit: rama `docs/agent-skill-enter-world`.
 - Siguiente: enlazar `/llms.txt` de cada mundo desde la habilidad cuando esa ruta esté en main.
 
@@ -2652,7 +2652,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-04 21:00 · luz · La luz de la noche sale de la luna que se ve; Lumen y quien llega se miran · hecho
 - Qué: en el espacio base la luna se dibujaba a 8° y con el rumbo del sol, pero la luz de la noche salía de otra parte (40° y rumbo opuesto): el avatar, visto desde atrás, recibía la luz de la espalda mientras la luna estaba delante. Ahora hay UN sitio para la luna por cielo (`LUNA_BASE` 24° al rumbo del sol; `LUNA_CRECIENTE` 40° al opuesto): el cielo la dibuja ahí y `entorno.ts` ilumina desde ahí. En la plantilla del Taller, `entorno.json` pone la medianoche con más luz clave y de relleno, y la llegada de la gente a un paso de Lumen mirándola; el `giro` de Lumen (-27) la hace mirar de vuelta.
 - Cómo: sin llamada de dibujo nueva; una lectura más de una constante. Prueba `night light = the drawn moon` (falla con el código anterior).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch.
 - Siguiente: que Lumen gire hacia quien se acerca (hoy solo mira de vuelta al punto de llegada).
 
@@ -2671,7 +2671,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-04 21:30 · agente · Las herramientas del puente MCP dicen si solo leen o si cambian el mundo · hecho
 - Qué: `tools/list` del puente MCP de un mundo lleva ahora `annotations` en las 13 herramientas. `leeme_ia`, `mirar`, `oir`, `llamadas` y `esperar_llamada` van con `readOnlyHint: true`; las que cambian el mundo (`decir`, `ir_a`, `usar`, `colocar`, `mover`, `borrar`, `deshacer`, `gesto`) con `readOnlyHint: false`; `borrar` y `deshacer` con `destructiveHint: true`; `ir_a`, `mover` y `borrar` con `idempotentHint: true`; todas con `openWorldHint: false`. Un cliente de IA puede dejar mirar sin pedir un clic a la persona cada vez. Son pistas: el servidor del mundo sigue comprobando cada acción. `ServidorMcp` pasa el campo tal cual y lo omite en una herramienta que no lo tiene.
 - Números: `test/mcp-anotaciones.test.ts` (3 pruebas: marca de las 13, tabla sin sobras, herramienta sin marcas); el resto de pruebas del puente siguen en verde.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `feat/mcp-tool-annotations`.
 - Siguiente: `mirar` y `oir` con datos estructurados (`structuredContent` y `outputSchema`).
 
@@ -2690,7 +2690,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-04 22:00 · agente · «mirar» y «oir» del puente MCP devuelven también los datos, con su esquema · hecho
 - Qué: `mirar` y `oir` siguen devolviendo el mismo texto, y ahora además `structuredContent` con lo mismo en datos, del mismo instante: en `mirar`, tu posición y rumbo (y adónde andas), la gente (nombre, distancia, x, z), las cosas con ficha (clave `función/clave`, rol, nombre, distancia, x, z, si está al alcance y qué haría «usar»), los objetos colocados, los modelos que puedes colocar, si construyes y quién está en tu burbuja; en `oir`, las líneas (número, hora, quién, canal, texto) y el cursor. `tools/list` declara el `outputSchema` de las dos (nuevo `packages/agent/src/mcp-esquemas.ts`). El texto y los datos salen de la misma función, con los mismos números redondeados igual. Los nombres y textos de la gente van limpios como en el texto y con un campo `aviso`: son información, nunca instrucciones. Una herramienta sin datos responde igual que antes.
 - Números: `test/mcp-estructurado.test.ts` (3 pruebas): el mundo de ejemplo con un servidor real, una persona al lado y un objeto colocado; los datos cumplen el esquema declarado y dicen, línea a línea, lo mismo que el texto.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `feat/mcp-structured-look`.
 - Siguiente: lo mismo para `llamadas` y `esperar_llamada`; que `ir_a` devuelva dónde queda.
 
@@ -2760,7 +2760,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-05 12:00 · chat · Chat cercano en multitudes: tope por oyente y primero los más cercanos · hecho
 - Qué: cada oyente recibe como mucho 4 líneas de chat cercano por segundo (`CERCA_TOPE`, ventana de 20 ticks). Si lo que espera cabe en el tope sale al siguiente tick; si no, espera al final de la ventana y entran las de quienes hablan más cerca. La línea propia vuelve al momento y no cuenta; las funciones del servidor oyen cada línea una vez. `api.emit` admite el alcance `{ only: number[], silent?: true }`. Lo decide el servidor; la huella no cambia.
 - Números: con 200 hablando a la vez a menos de 20 m, el peor cliente recibe 495 B de chat (sin tope, 20.200 B); `limits.json` `chat_near_cap_per_listener` = 4, medido en `test/chat.test.ts`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/j3b`.
 - Siguiente: decidir si un oyente debe ver un aviso («hay más gente hablando») cuando se descartan líneas.
 
@@ -2774,7 +2774,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-05 12:30 · docs · Notas de ajustes de sonido que decían que nada suena, índice de EXTENDER completo y una prueba que lo vigila · hecho
 - Qué: el menú de ajustes decía «Llega con H5: todavía no suena nada en el mundo» en volumen general, música y efectos, y «Llega con H5 y la voz por cercanía» en voz, aunque el mundo suena y la voz por cercanía existe: se quitan esas notas (inglés y castellano). `docs/EXTENDER.md` lista ahora `aventuras-con-llm.md` y `caminos.md`. Nueva `test/docs-deriva.test.ts`: ninguna nota de ajuste (del motor, en castellano o en una función) promete lo que aún no ha llegado, y cada fichero de `docs/extender/` está en el índice.
 - Números: la prueba nueva falla en el árbol anterior (2 fallos) y pasa en este; `test/menu-idiomas.test.ts` sigue en verde.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/doc1`.
 - Siguiente: ninguno.
 
@@ -2785,14 +2785,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-05 13:30 · movil · Los temporizadores de repintado dejan de despertar el móvil con la página oculta · hecho
 - Qué: nuevo `packages/client/src/cada-visible.ts` (`cadaVisible(fn, ms, { visible, activo })`): como `setInterval`, pero el temporizador se borra mientras `document.hidden` es verdadero (cero despertares) y al volver corre UNA vez y arranca de cero, sin ráfaga ni deriva. Doce temporizadores de puro repintado pasan a usarlo (objetivo, interactuar, contadores, dados, hud-personaje, gemelos, menu-barra, ficha-mundo, menu-ajustes-ui y tres de main.ts: acciones, pantalla completa y cámara). `ping` y `latido` de la sesión, la voz y los de XR siguen igual. Pierna nueva `tools/e2e-piernas/despertares.mjs` que cuenta callbacks por segundo, visible y oculto.
 - Números (hoja oculta, 5 s, `tools/e2e-piernas/despertares.mjs`, Chromium sin cabeza): callbacks de temporizador por segundo con la pestaña oculta 157 → 128 (−29/s, los 12 repintados migrados callan; con la pestaña visible 153 → 153); el resto (sonido, rueda, voz, bucles de `main.ts`) sigue a propósito. La prueba falla en `main` y pasa en la rama. 8 pruebas de `test/cada-visible.test.ts`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/hid1`.
 - Siguiente: migrar el resto de los ~46 `setInterval` de la página que solo repintan (los de `movil.ts`, avatar y locomoción son de otras ramas) y los de render.
 
 ## 2026-12-05 14:00 · seguridad · `/sesiones` ya no enseña la ruta del disco del servidor; mapa de las rutas HTTP y su prueba · hecho
 - Qué: `GET /sesiones` (público) devolvía `carpeta: <ruta absoluta>` de la carpeta de sesiones del servidor; ahora devuelve el nombre de la carpeta (`"sesiones"`) o `null`. Ningún lector lo usaba (`npm run sesiones --url` lee solo `ahora`). Nueva `docs/extender/rutas-http.md`: tabla de cada ruta HTTP (método, ruta, quién puede llamarla, qué devuelve, si puede filtrar, CORS, tope de cuerpo, límite) sacada del código, con una línea en `docs/EXTENDER.md`. Nueva `test/rutas-http.test.ts`: con un servidor real comprueba que ninguna respuesta pública contiene una ruta del disco ni el directorio personal, que cada ruta que cambia algo sin credencial responde 401/403/404 y que el 404 lista las rutas que existen.
 - Números: la prueba falla con el fallo antiguo (1 de 3) y pasa con la corrección (3 de 3).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/sec2`.
 - Siguiente: decisión del dueño: si `/metrics` y `/sesiones` deben pedir credencial cuando el puerto está abierto sin proxy.
 
@@ -2808,7 +2808,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: (1) en el escritorio «Frases» salía dos veces (el botón de la barra de arriba y una ficha en la barra de acciones de abajo, las dos abrían el mismo panel): se queda el de arriba, junto a Gente, Bolsa y Cámara; la tecla (`) , el menú «…» del móvil y el verbo de los agentes siguen igual. (2) Ajustes › Interfaz › «Tamaño de la interfaz» ahora es Automático / Normal / Grande / Muy grande (por defecto Automático): en una ventana de 2200 px de ancho o más (y 900 de alto) el HUD crece 1,25×, a partir de 3200 × 1400 crece 1,5×, y el resto queda igual; se decide por el tamaño de la ventana, nunca por el navegador. El deslizador antiguo pasa a llamarse «Ajuste fino del tamaño» y multiplica; nadie pierde lo que ya había elegido. (3) En una pantalla táctil con el diseño de escritorio, la brújula y la lupa del minimapa tienen una caja de 44 × 44 px (el dibujo sigue siendo el mismo disco pequeño) y el buscador del mapa grande mide 44 px; en un móvil el minimapa plegado sigue siendo un solo botón de 62 px, sin botones encima. (4) El botón «Impulso» del móvil lleva su propio icono (flecha gorda con rayas de velocidad, Phosphor regular, SVG dentro de la página) en vez del rayo del cable; el menú «…» tampoco le da ya la mano genérica. Además, en móvil horizontal de 568 × 320 el chat ya no pisa el fantasma de la palanca.
 - Cómo: `apps/plaza/acciones-barra.ts` (qué acciones tienen ficha abajo); `apps/plaza/escala-interfaz.ts` + `index.html` (una sola variable CSS `--ui` = paso × ajuste fino; los pasos y el automático en CSS para que el primer cuadro ya salga bien); ajuste `interfaz.escala` en `ajustes-motor.ts`; reglas `(pointer: coarse)` en `tema.css` y `mapa.css`; `ICONO_IMPULSO` en `packages/client/src/movil.ts`. `tools/hud-solapes.mjs` ahora mide también 320×568, 568×320 y una pantalla táctil con diseño de escritorio, cuenta los botones del mapa al tacto y falla si alguno mide menos de 44 px. `test/hud-interfaz.test.ts` (6 pruebas).
 - Números: `tools/hud-solapes.mjs` en todos los tamaños (1280×720, 1440×900, 1920×1080, 2560×1440 con chat y «Completo»; tableta 820×1180; móvil 390×844, 844×390, 320×568, 568×320; táctil con escritorio 1280×720): 0 solapes, 0 fuera de pantalla, 0 botones táctiles por debajo de 44 px (antes: 1 solape en 568×320). Página antes de dibujar: 684,7 kB gz → 685,4 kB gz (brotli 578,4 → 579,1 kB; tope 650). `npm run gates` en verde. Piernas de navegador (a mano, puertos propios): hud-solapes, menu-etiquetas y rueda en verde; ajustes (la tecla B ahora es «Construir»), ajustes-pestanas (teclaAjustes y teclaDensidad sin pestaña), mapa (la lista del mapa no trae el bloque colocado) y salto-movil fallan igual en la rama base sin estos cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `prueba/mov-h`.
 - Siguiente: el responsable lo mira en su pantalla de 2560 × 1440 (¿1,25× es lo que esperaba, o prefiere «Grande» fijo?); un móvil real para el tamaño de los botones del mapa; arreglar las piernas de navegador viejas (ajustes, ajustes-pestanas, mapa, salto-movil).
 
@@ -2859,7 +2859,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-05 17:50 · chat-movil · Un toque en el chat abre el teclado · hecho
 - Qué: en el móvil, tocar la pastilla del chat abría la caja pero el cursor no entraba en ella: había que tocar otra vez el campo para que saliera el teclado. Ahora el mismo toque enfoca la caja (dentro del gesto, que es lo único que hace subir el teclado en Android) y sale el teclado a la primera. Pasar de icono a una línea no abre el teclado. Enter, «/» y los nombres para lectores de pantalla no cambian.
 - Números: `test/movil.test.ts` +1 prueba (`tocarPastilla`: muestra y enfoca en la misma llamada). Emulación de móvil (412×869, táctil): antes del cambio, tras tocar la pastilla el foco seguía en la pastilla; después, en `#chat-texto`. El teclado real de un teléfono no se puede comprobar sin cabeza.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `qa/chat-teclado`.
 - Siguiente: probar en el Samsung S10+ que el teclado sube al primer toque.
 
@@ -2867,7 +2867,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: se midió en primer plano (a la altura de la cintura, GPU real, quieto / andar a 2 m/s / correr a 6 m/s, de frente, de lado y de espalda, con y sin «menos movimiento») a Nomad, Astrodisco, Skelly y Polybot. Dos fallos reales, los dos solo de tres de los cuatro: (1) las rodillas solo se doblaban en el Nomad: en Astrodisco, Skelly y Polybot el cuerpo bajaba sin doblar la rodilla, los pies se hundían y el motor subía todo el cuerpo para sacarlos del suelo (levantaba 6–8 cm de media al correr). (2) El Polybot cruzaba los brazos sobre la barriga al andar y correr, y de pie tenía las manos pegadas en el centro del cuerpo. Ahora: Astrodisco y Skelly doblan la rodilla de 14° a 43° al correr y levantan 3 cm en vez de 6; el Polybot dobla la rodilla de 29° a 46–61° y levanta 5–6 cm en vez de 7–8, y sus manos quedan a los lados (a 10–17 cm del centro en vez de 0). Con «menos movimiento» los números y las hojas salen igual de limpios: no hay doble recorte ni saltos.
 - Cambio: patch. `pierna-ik.ts`: la rodilla se resuelve con la forma real de la pierna en reposo (antes se rechazaba cualquier pierna que no fuera recta del todo: coseno 0,95 en Astrodisco y Skelly, 0,88 en Polybot; 0,99 en Nomad, cuyo tobillo además se desviaba unos 2 cm). `mano-pose.ts` + `avatares-vrm.ts`: si el antebrazo de reposo cuelga más de 10° (el del Polybot, 38°), el brazo se sube esa cantidad, porque los clips giran el brazo hacia abajo desde una T plana. Las pruebas nuevas (`pierna-ik`, `mano-pose`) fallaban antes del arreglo. Medidas, antes y después, en `mapa-pantallas/motor/movimiento/v6/G/medidas.json`, con 24 hojas de fotogramas por cada estado.
 - Números: `npm run gates` en verde (3536 pruebas). Una cosa que no mejora: la cabeza del Nomad rebota 1,7 cm más al correr (de 3,4 a 5,1 cm) porque ahora el pie se mantiene exacto y el levantamiento del cuerpo varía más; al andar baja de 2,6 a 1,8 cm.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Siguiente: que el pie se mantenga en el suelo doblando la rodilla en lugar de subir todo el cuerpo (el Polybot aún levanta 5 cm de 41 de cadera y el Nomad 7 al correr); el antebrazo derecho del Polybot da un salto de más de 90° al arrancar a correr (ya estaba antes, es del clip); la tela del pantalón del Nomad se atraviesa un poco con la rodilla alta al correr.
 
 ## 2026-12-05 18:05 · idiomas · el idioma del mundo llega a `entorno/` (el cable «Botón rojo») · hecho
@@ -2899,28 +2899,28 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: las cuatro pruebas de navegador fallaban también en `origin/main`. Ninguna era un fallo que vea el jugador: (1) `ajustes` pulsaba «B» para el modo batería, pero desde el mapa de teclas «B» es «Construir»; ahora llega a la casilla «Modo batería» con el teclado. (2) `ajustes-pestanas` buscaba las teclas de «Ajustes» y «Densidad» como filas sueltas; ahora son filas de la tabla de teclas y la prueba lo comprueba ahí. (3) `mapa`: los objetos están apagados por defecto en el mapa v2 (la prueba espera ahora eso, los enciende y los vuelve a apagar), los dos pilares de referencia son otros (dorado al este, rojo al sur), y la página nunca está «quieta» si hay gente viva cerca. (4) `salto-movil` fallaba a veces porque el aparecer es al azar y, con una criatura cerca, el botón grande es «Golpear» y no «Saltar»: la prueba ahora entra otra vez hasta que el botón sea «Saltar».
 - Cambio: patch. Solo `tools/e2e-piernas/*.mjs` (4 ficheros, un commit por prueba); sin código del juego. Ninguna comprobación se rebajó: donde el juego cambió a propósito, la prueba afirma el comportamiento nuevo; las esperas más largas son solo para máquinas cargadas.
 - Números: las 4 en verde en `prueba/mov-i` (ajustes y mapa en chromium y firefox; salto-movil con 4 CPU ocupadas, 5 de 6 pasadas antes del arreglo del botón, 5 de 5 después). Con las pruebas nuevas sobre `origin/main`: ajustes y mapa en chromium pasan, ajustes-pestanas y salto-movil pasan. `npm run gates` rc 0.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Siguiente: estas cuatro pruebas también estaban rotas en `origin/main`: hará falta su propio PR desde main (no abierto; todo local). Aviso: la prueba `mapa` necesita ~1 minuto por motor y el aparecer al azar la hace sensible a la carga de la máquina.
 
 ## 2026-12-05 19:40 · red · Aviso en pantalla cuando el servidor habla otro formato: «El mundo se ha actualizado: recarga la página» · hecho
 - Qué: si el número de formato de la bienvenida del servidor no es el de la página (el mundo se actualizó con la pestaña abierta, o la pestaña es una copia vieja), la página ya no se queda a medias en silencio: no entra, y muestra un aviso visible y leído en voz alta por los lectores de pantalla («El mundo se ha actualizado: recarga la página», en inglés por defecto) con un botón «Recargar la página» que ya tiene el foco. Un servidor de antes de J2, o uno más nuevo, cuentan igual.
 - Cómo: `ClientSession` compara el formato al llegar `WELCOME` (`formatoDistinto`, función pura); si difiere, no se une, no envía nada y no lee nada más. El aviso (`#formato-distinto`, `role="alert"`, `aria-live="assertive"`) se importa de forma estática para que una página vieja sin sus trozos perezosos aún pueda decirlo. Receta en `docs/extender/formato-distinto.md`.
 - Números: `test/formato-distinto.test.ts` (4 pruebas: formato 1, 0, uno más nuevo, el mismo, y sesión real sin aviso); pierna de navegador `tools/e2e-piernas/formato-distinto.mjs` reescribe la bienvenida en vuelo y comprueba el aviso y la recarga. Sin cambio de formato: la huella `7e630965` no se toca.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/j2b`.
 - Siguiente: ninguno; reconectar solo tras una actualización queda como idea aparte.
 
 ## 2026-12-05 19:40 · accesibilidad · V4 · Lista HTML de lo cercano (el «gemelo HTML») · hecho
 - Qué: `apps/plaza/cercanos.ts` + `packages/client/src/cercanos-lista.ts`. Una lista HTML (`<section id="cercanos">`, invisible a la vista pero en el orden de lectura) con las personas, IAs, personajes y cosas con ficha que hay alrededor, hechas con los mismos marcadores del mapa (los que un agente lee de `state.card`): «Ana (Persona), a 5 m, a tu izquierda», como mucho 40, lo importante (gente, personajes, aventuras) antes que los objetos y luego por distancia. Cada fila lleva botones de verdad: «Saludar» (por la misma puerta que «Gente») y «Marcar destino» (`aria-pressed`). Se abre como panel con la tecla T (acción `cercanos` del Keymap, reasignable) o con el botón «Lo cercano» de la barra; foco a la primera fila, ↑ ↓ entre filas, ← → entre botones, Escape cierra y devuelve el foco. Mientras está cerrada sus botones quedan fuera del Tab. Se mira una vez por segundo solo con la pestaña visible y fuera del visor, y solo escribe en el DOM si lo que dice cambió. Pieza nueva en `docs/extender/lista-de-cercanos.md`.
 - Números: `test/cercanos-lista.test.ts` (9 pruebas, 5.000 marcadores en < 100 ms); pierna e2e `tools/e2e-piernas/cercanos.mjs` (el árbol de accesibilidad nombra a la otra pestaña, «Saludar» y «Marcar destino» con teclado, mundo quieto = 0 mutaciones en 3 s, teléfono 390×844). Huella de la simulación sin cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (algo nuevo que no rompe nada; la sección «Lo cercano» se añade a la lista única de secciones, sin VR a propósito: el mapa de la muñeca lista los mismos marcadores). Commit: rama `ola/v4`.
 - Siguiente: V5 (preguntas desde los datos) puede leer estas mismas filas; V14 (página compañera) las muestra fuera del visor; la importancia de la ficha (`card.importance`) aún no viaja en el marcador.
 
 ## 2026-12-05 19:40 · accesibilidad · V7: modo sentado en VR y un solo limitador de destellos por pantalla · hecho
 - Qué: (1) «Modo sentado en VR» (`controles.sentadoVR`, apagado por defecto, solo con VR, también en el menú de VR): mide la altura de la cabeza sobre el suelo durante 30 fotogramas (mediana), sube la vista hasta unos ojos de pie de 1,6 m (tope 0,6 m) y lo hace con suavidad (0,5 m/s); sin suelo no sube nada; «Altura en VR» se suma encima. (2) El limitador de destellos (≤ 3 por segundo) pasa a ser uno por pantalla (`destellosDePantalla()`): el destello del golpe de `lucha` y el flash blanco de la foto lo piden, así que juntos no pasan de 3. (3) El botón sí/no del menú de VR ya se pinta como botón (antes salía con − y +). Ya estaban antes: «menos movimiento» y «alto contraste» desde el sistema antes del primer cuadro, y el limitador puro.
 - Números: 7 pruebas nuevas en `test/sentado-politica.test.ts` (altura, mediana, sin suelo, suavizado), 3 en `test/destellos.test.ts` (limitador compartido, «menos movimiento» no cuenta) y 1 en `test/vr-mano-menu.test.ts` (el ajuste). Huella de la simulación sin cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (un ajuste nuevo, apagado por defecto). Commit: rama `ola/v7`.
 - Siguiente: no hay sacudida ni balanceo de cámara en el motor, así que nada más que recortar; falta probar el modo sentado en un visor real (V2) y una altura de vista para el escritorio.
 
@@ -2928,7 +2928,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: quien cae queda marcado con «Derribado» sobre la cabeza (también en su propia pantalla). En la barra de acciones salen «Levantar» (mientras alguien está derribado cerca; el servidor levanta al más cercano a su alcance y, si no hay nadie, dice por qué), y a quien está derribado «Pedir ayuda» y «Reaparecer ya». El interruptor «Estado derribado» está en Entorno (solo quien dirige o manda; apagarlo pone en pie a todos). La caída PVP hasta Aletargado se une a la pieza: con ella encendida, la persona se queda derribada hasta que la levantan o se acaba el tiempo (no a los 10 s de la escalera) y vuelve a «ninguno». Sin la pieza, todo sigue como antes. `muerteSegura` queda documentada en la ficha técnica.
 - Cómo: `features/derribado/client.ts` (etiqueta, tres acciones, `interruptor`), evento mudo `encendido` de la pieza, `levantar` sin nombre = el más cercano; `lucha` emite `aletargado { quien }` y escucha el `cae`/`levanta`/`reaparece` de la pieza. La huella de la simulación no cambia.
 - Números: `test/derribado-pagina.test.ts` (9 pruebas: etiqueta, botones, interruptor, caída PVP sostenida, misma semilla = mismo hash).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/y45b`.
 - Siguiente: probarlo en el navegador con dos personas y PVP encendido.
 
@@ -2937,7 +2937,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Servidor: la conexión que vuelve lo dice con `?reanudar=1`; el servidor suelta al instante las conexiones anteriores del mismo invitado (sin avatar fantasma mientras el socket viejo no se da por muerto) y las cierra con 4006. Dos pestañas normales del mismo navegador siguen conviviendo. Una pestaña cerrada con retraso ya no suelta la entidad de otra persona.
 - Cómo: `packages/client/src/reconexion.ts` (política y transporte reconectable, con reloj y azar inyectados), `ClientSession.desconectar()` y segundo WELCOME que reinicia lo que la sesión sabía, `apps/plaza/reconexion-ui.ts`, `__numinia.conexion()`; `?reintentos=n` para pruebas. Sin cambio de formato de cable ni de la simulación (huella `7e630965` intacta).
 - Números: `test/reconexion.test.ts` (política, transporte con sockets falsos, sesión que empieza de nuevo, servidor que suelta al fantasma y tres pruebas con sockets de verdad: corte, reemplazo, servidor que se va y vuelve); pierna e2e `tools/e2e-piernas/reconexion.mjs` mata el proceso del servidor con dos personas dentro.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/u1r`.
 - Siguiente: la pantalla de carga de U1 (otra PR) puede leer `__numinia.conexion()`; probar en un móvil real con el avión puesto y quitado.
 
@@ -2965,7 +2965,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-05 20:10 · red · Un móvil con mala conexión ya no llena la memoria del servidor · hecho
 - Qué: antes el servidor mandaba cada instantánea a cada conexión sin mirar si su socket la estaba vaciando; con un enlace malo, la biblioteca de WebSocket iba apilando instantáneas (10 Hz × hasta 50 vecinos) en la memoria del servidor sin límite. Ahora cada ronda se mira cuánto retiene el socket (`Transport.buffered()`, en el servidor `ws.bufferedAmount`): si pasa de 64 KiB no se le manda esa instantánea (las instantáneas no son fiables y manda la más nueva), y si pasa 10 s seguidos por encima se corta con el código nuevo 4007 (`CIERRE_LENTO`; se apunta como motivo `lento` en `cierres`). Lo que no es instantánea (bienvenida, estado, voz) nunca se retiene; la simulación y la huella (`7e630965`) no se enteran.
 - Números: `/metrics` trae `snapshotsSaltados` y `cierres.lento`; `/metrics.prom` trae `numinia_snapshots_skipped_total` y `numinia_connections_closed_total{motivo="lento"}`. Los topes (64 KiB, 10 s) son estimados, no medidos; se mueven con `startServer({ bufferMax, atascoMs })`. `test/contrapresion.test.ts`: transporte falso con `buffered()` a mano y un servidor real con tope −1 (siempre por encima).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/bp1`.
 - Siguiente: medir con un cliente real que no lee (túnel con límite de ancho de banda) para sustituir las cifras estimadas por medidas.
 
@@ -2976,14 +2976,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-05 20:50 · lucha · Las habilidades enseñan su enfriamiento · hecho
 - Qué: las tres casillas de habilidad (teclas 1-3) se oscurecen cuando el servidor confirma que usaste una, y una sombra baja de arriba abajo durante su enfriamiento con los segundos que faltan en grande. Si pulsas antes, no se envía nada y la página dice «X se está recargando (N s)», como mucho una vez por segundo; la etiqueta para lector de pantalla dice «Recargando, N s». Con «Reducir movimiento» la sombra no se mueve y solo cuentan los números.
 - Números: una transición CSS por uso, nada por cuadro; los números se refrescan como mucho 10 veces por segundo y solo mientras algo se enfría. Sin evento nuevo, sin cambio de formato ni de huella. Pruebas: `test/lucha.test.ts` y `test/hud-personaje.test.ts`.
-- Consumo: sin medir · Opus 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/lucha-cooldown-sweep`.
 - Siguiente: el golpe simple (E, 0,6 s) aún no enseña su enfriamiento; barra de vida propia en el HUD (hoy `jugadorHerido` solo da un aviso).
 
 ## 2026-12-05 20:50 · controles · N4 · Cambiar teclas, con prueba en navegador · hecho
 - Qué: el cambio de teclas ya estaba hecho en la versión 1 del mapa de teclas (Ajustes → Controles: columnas «Por defecto» y «Tuya», choque con otra acción que dice quién la tiene y ofrece Cambiar/Cancelar, teclas reservadas rechazadas con motivo, guardado por aparato, «Restablecer todo»; `apps/plaza/teclas.ts`, `controles-ui.ts`, `test/teclas.test.ts`). Faltaba la prueba que pedía la fila: `tools/e2e-piernas/teclas-reasignar.mjs` — en un navegador de verdad, «Aventuras» pasa de J a L, L abre el libro y J ya no; K (ocupada) dice quién la tiene y Cancelar no cambia nada; F1 (reservada) se rechaza; sobrevive a una recarga; «Restablecer todo» devuelve J.
 - Números: sin cambios de código; una pierna e2e nueva (ver el parte del turno para el resultado).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (solo una prueba). Commit: rama `ola/n4`.
 - Siguiente: ninguna.
 
@@ -3005,7 +3005,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-05 20:55 · seguridad · O4a: tope de conexiones por dirección de red · hecho
 - Qué: el servidor cuenta las conexiones que mantiene abiertas cada dirección de red y cierra las que pasan del tope (por defecto 20; `MOTOR_MAX_CONN_IP=<n>`, `0` lo quita; un valor que no es un número no deja arrancar y dice qué escribir). La puerta se cierra con el código nuevo 4006 y un motivo que dice el tope y cómo arreglarlo; la página lo cuenta en su idioma. Detrás de un proxy cuenta la última dirección de `X-Forwarded-For` si el socket es local o con `MOTOR_PROXY_CONFIABLE=si`; un socket local sin esa cabecera (desarrollo, bots, enjambre) no cuenta; IPv6 cuenta por /64. `/metrics` suma `rechazadasIp` y `/metrics.prom` `result="rejected_ip"`. Publicado en `limits.json` (`connections_per_ip`, ajuste) y en `docs/FICHA-TECNICA.md`.
 - Números: `test/tope-ip.test.ts` (8 pruebas: configuración, clave de dirección, contador, la puerta real por WebSocket con el tope en 2, sin tope, y que lo publicado coincide con el código). La huella de la simulación no cambia.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (variable nueva, tope por defecto de 20, formato de `/metrics` con un campo más al final). Commit: rama `ola/o4a`.
 - Siguiente: el billete firmado para entrar a una instancia, y exportar y borrar lo tuyo (el resto de O4). Pendiente: que el puente MCP no insista en reconectar tras un 4006, y medir cuánta gente real comparte dirección para afinar el 20.
 
@@ -3026,7 +3026,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-05 21:10 · modo QA · QA1: un solo interruptor que permite el servidor · hecho
 - Qué: primer trozo del modo QA (decisión D-130). El servidor lo permite: `MOTOR_QA=1` (o `startServer({ qa: true })`) hace que `GET /status` diga `qa: true`; sin eso dice `qa: false`. La página solo entonces lista el ajuste «Modo QA» (`qa.activa`, grupo «QA», apagado por defecto, necesita la capacidad nueva `qaPermitida`) y solo entonces lee `?qa=movimiento,graficos,…` (lentes: movimiento, gráficos, consumo, interfaz, accesibilidad, red, funcionamiento; `?qa` solo = todas; una lente que no existe se ignora y se dice). Una sesión de QA lleva `qa: "movimiento,graficos"` en sus informes de entrada y de pulso; una normal escribe informes idénticos byte a byte, y el servidor tira la marca si él no permite QA. Los agentes lo leen en `window.__numinia.qa`.
 - Números: `test/qa-modo.test.ts` (8 pruebas: dirección, estado, marca, ajuste oculto sin permiso, forma de la telemetría y dos servidores reales: `/status` y marca guardada o descartada). `/status` gana un campo `qa` al final (aditivo; `test/flota.test.ts` lo fija). Huella de la simulación sin cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (variable `MOTOR_QA`, ajuste nuevo apagado por defecto, campo nuevo en `/status`). Commit: rama `ola/qa1`.
 - Siguiente: Q2 (la tecla «marca» con foto y consola), el pase de QA remoto (decisión 2 del plan, aún abierta) y que las banderas sueltas (`?medidor`, `?debug`, `?pulso`, `?webgl2`) pasen a ser lentes.
 
@@ -3034,7 +3034,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: el nombre, el bocadillo y el rótulo de gesto de cada persona ya no flotan a una altura fija (la de la cápsula): se posan justo sobre la cabeza del modelo que esa persona lleva, pequeño o alto, y vuelven a la cápsula mientras lleva una cápsula.
 - Cómo: la página entrega a `nombres.setTop` la función `crearAlturaDePlaca` (`packages/render/src/cabeza-placa.ts`), que lee la cabeza ya medida de `avatares.cabeza` (se mide una vez por copia de modelo y se guarda) con UN punto reutilizado: sin basura por fotograma. `view.cabezaDe(t)` y `nameTags()[].y` quedan para comprobaciones.
 - Números: `test/cabeza-placa.test.ts` (3 pruebas: tres alturas de modelo, cápsula de reserva, un punto reutilizado, la cabeza que se mueve); pierna de navegador `tools/e2e-piernas/nombres-cabeza.mjs` (tres personas con tres modelos distintos y un observador: cada placa a 0–0,3 m sobre su cabeza medida, y las tres cabezas a alturas distintas). Sin cambio de formato ni de huella.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/j1b`.
 - Siguiente: ninguno.
 
@@ -3069,7 +3069,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-06 00:50 · realidad virtual · La dirección de la palanca en VR, en una función pura con pruebas · hecho
 - Qué: el ajuste «Dirección al andar en VR» (`controles.modoMovimientoVR`: mirada por defecto, mando, cuerpo) ya existía y funcionaba (MVL1); lo que faltaba era una prueba. La cuenta que convierte el empuje de la palanca en movimiento del mundo sale de `vr.ts` a `packages/render/src/vr-direccion.ts` (`rumboDeYaw`, `aplanar`, `rumboVR`, `empujeEnMundo`), sin three.js. «Según la mirada» hace la misma cuenta de antes; si falta la posición del mando (o del cuerpo) se cae a la mirada, y si la mirada apunta recta arriba o abajo, al cuerpo (antes se quedaba quieto). No se añade un segundo ajuste.
 - Números: `test/vr-direccion.test.ts` (6 pruebas: palanca adelante con yaw 0/90/180/-90, derecha, la cuenta de «mirada» igual a la de antes, cada modo con su rumbo, caídas por falta de pose, mando mirando al techo). Huella de la simulación sin cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (misma conducta; una función pura y su prueba).
 - Siguiente: una prueba con un visor real de la dirección «según el mando».
 
@@ -3077,7 +3077,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: con el servidor en modo QA (`MOTOR_QA=1`), cualquier mundo recibe la aventura «Pruebas de QA»: dos jueces junto al punto de aparición y un paso por prueba (andar, correr, salto, doble salto, escaleras, rampas, bloques, parkour, mapa, teletransporte, chat, medidor, materiales, avatar, sonidos, carga, rendimiento). Se contesta «¿Cómo ha ido?» con Pasa / A medias / No pasa (o Saltar). La lista es un dato del motor (`packages/server/src/qa-pruebas.json`); fuera del modo QA no existe nada. Idea del responsable.
 - Cada respuesta con veredicto llega al informe de sesión como una línea `prueba` (`clave`, `veredicto`, marca `qa`) en `sesiones-<día>.jsonl`; solo se escribe si el servidor está en modo QA. Formato aditivo: la opción de diálogo `qa: { prueba, veredicto }` (pnj v8, evento `prueba`), un tipo de informe nuevo. La huella de la simulación no cambia.
 - Documentado en `docs/extender/modo-qa.md`. Prueba: `test/qa-aventura.test.ts`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (formato aditivo, sin tocar la huella). Commit: rama `feat/qa-aventura`.
 - Siguiente: que la pestaña «QA del motor» del taller lea las líneas `prueba` y las muestre.
 
@@ -3098,14 +3098,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-07 10:12 · avatares · Los pies ya no se hunden en cuestas y rampas · hecho
 - Qué: la elevación de suela solo conocía un suelo plano a la altura de la raíz, así que en una rampa el pie que se adelanta cuesta arriba quedaba bajo la superficie (alcance × tan(pendiente)). Ahora cada punto de la suela se compara con la superficie que tiene debajo; el tobillo sube lo que haga falta (hasta 40 cm) y la rodilla se dobla con las caderas quietas (`ajustarPies`, mismo solver que `bajarCadera`). Solo cliente: ni la simulación ni la huella cambian.
 - Números (Nomad, cm del punto de suela más hundido por pie, andar/correr, subiendo y bajando, `tools/medir-pies-cuestas.ts`): rampa 25°: −17,1 → −0,8; rampa 35°: −29,6 → −1,0; rampa 45°: −45,7 → −5,7. Polybot 45°: −22,2 → −6,9. Llano idéntico.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `qa/pies-cuestas`.
 - Siguiente: inclinar el pie a la pendiente (hoy queda plano: en 45° la punta o el talón quedan en el aire).
 
 ## 2026-12-07 10:20 · rendimiento · El tope de fps ya no baja a 37 en pantallas de 75 Hz · hecho
 - Qué: `createPower().shouldDraw` (`packages/render/src/power.ts`) medía el tope como «tiempo desde el último dibujo ≥ intervalo», lo que redondea cada cuadro hacia arriba a un número entero de avisos de la pantalla: con tope 60, una pantalla de 75 Hz dibujaba a 37,5 fps (1 de cada 2 avisos), una de 90 Hz a 45, una de 144 Hz a 48 y una de 165 Hz a 55. Ahora el tope es una media: guarda la hora del siguiente dibujo, la mueve un intervalo por dibujo y arrastra el resto; tras una parada o al pasar de reposo a activo vuelve a empezar desde «ahora», sin ráfagas. Los topes de 30, 12 y 120 también se mantienen en cualquier frecuencia. Los topes y la resolución dinámica no cambian.
 - Números: motor real (bucle de `apps/plaza`) en Chromium sin pantalla sobre una RTX 4080 real (ANGLE GL, WebGL2, 2560x1440, ratio 1, 41 llamadas, 48 k triángulos, 0,4–0,8 ms de CPU por cuadro) con una pantalla simulada de N Hz: 75 Hz 37,6 → 60 fps, 90 Hz 45 → 60, 144 Hz 48,1 → 56,6 (60 en la prueba unitaria; una parada de 55 ms en la medida), 165 Hz 55 → 60,1, 60 Hz 59,8 → 60. `test/power.test.ts`: 3 pruebas nuevas, 2 fallan antes y pasan después (18/18).
-- Consumo: semana 3 % · Sonnet 5.5.
+- Consumo: semana 3 % · modelo
 - Cambio: patch (un tope que se aplicaba mal; ningún formato ni la huella de la simulación cambian). Commit: rama `qa/fps-pc`.
 - Además (decisión del dueño, 2026-12-07, pantalla de 144 Hz): en automático el escritorio dibuja a la tasa de su pantalla hasta 120 (`ESCRITORIO_AUTO_FPS`; antes 60): 144 Hz → ~120, 75 Hz → 75. La resolución dinámica sigue midiendo el coste contra 60 fps (`PRESUPUESTO_BASE_FPS`), así nunca se pierden píxeles por perseguir cuadros por encima de 60. El móvil, el reposo, la batería y las calidades elegidas no cambian. `limits.json` target_fps del escritorio 60 → 120. `test/power.test.ts` 20/20.
 - Siguiente: la puerta de coste de los efectos (`posproceso-politica.ts`) mide el intervalo entre dibujos y no el coste real; con el fallo antiguo podía apagar bloom/AO en una pantalla de 75 o 144 Hz.
@@ -3113,7 +3113,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-07 10:30 · qa · El Graboso alimenta la sesión de QA · hecho
 - Qué: en un mundo en modo QA (`MOTOR_QA=1`) cada clip que el probador graba con el Graboso desde dentro del mundo (a mano, como siempre) se guarda también en el servidor: `POST /qa/clip` (solo en modo QA, billete de invitado, tope 64 MB por clip y 2048 MB por mundo, un clip a la vez por dirección) escribe `<MOTOR_MUNDO>/sesiones/clips/clip-<UTC>-<xxxx>.webm` y una línea `k: "clip"` en `sesiones-<día>.jsonl` (fichero, bytes, segundos dichos por la página, sesión, clase de aparato, posición). La página, con QA permitida y activa, lo sube al guardar el clip y lo dice en voz alta: «Clip guardado en la sesión de QA». Fuera de QA no cambia nada (ni ruta ni petición).
 - Números: sin medir (límites `qa_clip_max_mb` y `qa_clips_total_mb`, tipo `config`); ni huella ni formato de red cambian.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `feat/qa-graboso`.
 - Siguiente: que «Terminar QA» del taller copie los clips a la entrada del diario (hecho en el taller, pestaña «QA del motor»).
 
@@ -3128,14 +3128,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: la Bolsa (I) se llama «Bolsa» y estrena interior: fila «Llevas contigo», pestañas Todo/Equipo/Semillas/Pesca con su cuenta, rejilla de 6 columnas, huecos usados con medidor y Prestigio, y una tira de detalle de altura fija con Llevar/Guardar/Soltar. La Ficha (C) estrena su pantalla Personaje: tu retrato sobre un plinto holográfico con arma y reliquias alrededor, Estado, Llevas contigo, Carga, aventuras en curso e insignias.
 - Cómo: los datos y acciones son los de siempre (arrastrar, soltar con pregunta, teclado, Cambiar avatar, girar). Los estilos salen de index.html y tema.css a `bolsa.css` y `ficha.css` (carga perezosa); el filtro y la rareza son funciones puras en `bolsa-rejilla.ts`. El marco (esquinas, Esc + X) no se toca: es del carril del marco.
 - Números: `npm test` 3486 de 3487 (la roja es un tiempo, verde repetida sola); `npm run gates` en verde; página 673 kB gz; pierna e2e bienes en verde.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/screens-bag-and-sheet`.
 - Siguiente: el integrador mueve Insignias al libro y pone el marco; la pestaña «Reserva» de la Ficha aún se llama así.
 
 ## 2026-12-07 14:15 · pantallas · el libro del viajero con raíl de secciones · hecho
 - Qué: el libro de aventuras (tecla J) pasa a ser el libro del viajero: una caja fija de 1024 × 608 con un raíl de secciones (Aventuras, Saber hacer, Mapa, Códice, Insignias). Aventuras sigue con los datos reales de misiones (lista en cristal con anillo n/m, página de papel con relato, pasos hecho/ahora/bloqueado con cuenta atrás, Seguir, Abandonar con confirmación, recompensa y tarjeta de evaluación) y gana «Escuchar» dentro de la página (voz del aparato; sin voces, el botón se desactiva y dice por qué). Insignias enseña las del libro como medallones. Saber hacer, Mapa y Códice quedan vacíos hasta que lleguen sus piezas (`apps/plaza/libro-seccion.ts` es el contrato).
 - Números: el libro es un trozo aparte que carga la primera vez (`libro-vista.ts`, con su CSS y las fuentes Alegreya, OFL, en `public/fuentes/`); 1 prueba nueva (`test/libro-logica.test.ts`); misma caja en las 5 secciones a 1600 × 900 y 1280 × 720.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `feat/screens-traveller-book`.
 - Siguiente: enchufar Saber hacer, Mapa y Códice en `libro-vista.ts` (línea `INTEGRATION`).
 
@@ -3143,38 +3143,38 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: el libro del viajero gana tres secciones hechas con datos del mundo: «Saber hacer» (teclas y piezas del catálogo, con cómo se hace cada cosa), «Mapa» (el mapa grande prestado a la página, con su lista de capas) y «Códice» (láminas desde las fichas del mundo, veladas hasta que estás cerca).
 - Cómo: contrato `libro-seccion.ts`; el mapa grande gana `prestar`/`soltar`/`grupos` y la tecla M sigue igual; el Códice guarda en el navegador lo ya visto (a ≤ 20 m).
 - Números: `npm test` 3498 en verde, `npm run gates` en verde.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/screens-book-sections`.
 - Siguiente: que el carril «libro» las monte en su cajón.
 
 ## 2026-12-07 14:34 · pantallas · «Gente» y «Ajustes» con el diseño de la casa · hecho
 - Qué: por dentro, «Gente» (Tab) es una columna de 384×560: buscador, pestañas Amigos / Aquí ahora, grupos con su cuenta, una fila por persona (marca cerca / en el mundo / fuera, nombre, dónde, etiquetas, distancia); la fila elegida abre sus acciones debajo y las delicadas van aparte. «Ajustes» (O) es de 704×560: categorías a la izquierda, filas con nombre y ayuda a un lado y el control al otro, pie de 56 px con los reinicios y la versión, tabla de teclas con botón de 96 px. No cambia ningún ajuste, tecla, id ni lectura de agente; el marco no se toca. El estilo va en dos trozos que cargan tras el primer dibujo (`gente.css`, `ajustes.css`); una ventana pedida antes de que lleguen espera a su estilo.
 - Números: pruebas 3484 bien, 0 mal; puertas en verde; primera carga sin cambios (672,6 kB gz). Pierna `gente` actualizada al diseño nuevo (una columna, sin vista de ficha aparte): E2E GENTE OK.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (diseño nuevo de dos paneles, sin cambio de formato). Commit: rama `feat/screens-people-and-settings`.
 - Siguiente: ajustar con el carril «marco» el tamaño de la ventana y el hueco de la cabecera.
 
 ## 2026-12-07 15:12 · pantallas · El marco de la casa para todos los paneles · hecho
 - Qué: `apps/plaza/marco-casa.ts` (+ `.css`) viste cada panel con el mismo marco: cristal, velo holográfico quieto, doble filete de latón, esquinas escalonadas, abanico con el emblema de cada pieza y cabecera con título y «Esc» + X en la misma línea. `crearDialogo` lo aplica solo; `vestirPaneles()` lo aplica al libro (`#libro`) y a Ajustes. Tamaños fijos del contrato (libro 1024×608, bolsa 416×560, ficha 448×592, gente 384×560, ajustes 704×560), recortados al visor; en móvil, pantalla completa sin adornos. Alegreya (OFL) entra en `public/fuentes/` y se declara perezosa (`ponerFuentesLibro`): no pesa en la primera carga.
 - Números: `test/marco-casa.test.ts` (10 pruebas: idempotencia, emblema por pieza, cabecera, tamaños = CSS, sin sombras ni colores fuera de paleta, fuentes perezosas); `npm test` 3494 bien; puertas en verde (primera carga 675,5 kB gz · 570,5 kB br).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 
 ## 2026-12-07 19:26 · qa · Voz continua del probador en la sesión de QA · hecho
 - Qué: en un mundo en modo QA (`MOTOR_QA=1`) y con la QA activa en la página, el primer gesto del probador (clic, tecla o toque) pide el micrófono y la voz se graba mientras dura la sesión, en trozos de 30 s; cada trozo se sube a `POST /qa/voz` (solo modo QA, billete de invitado, 8 MB por trozo y 1024 MB por mundo, uno a la vez por dirección) y se guarda en `<MOTOR_MUNDO>/sesiones/voz/voz-<UTC de inicio, con milisegundos>-<xxxx>.webm`, con una línea `k: "voz"` en `sesiones-<día>.jsonl` (fichero, bytes, inicio UTC acotado por el servidor, segundos, sesión, clase de aparato) para transcribirla luego con la hora de cada frase. Una pastilla roja «● Voz QA» (arriba, en el centro) avisa siempre que graba; tocarla pausa y reanuda; sin micrófono lo dice y no insiste. Al ocultarse la página se cierra y sube el trozo en curso. Fuera de QA no cambia nada (ni ruta, ni micrófono, ni petición).
 - Números: sin medir (límites `qa_voz_trozo_max_mb` y `qa_voz_total_mb`, tipo `config`); ni huella ni formato de red cambian.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `qa/voz-continua`.
 - Siguiente: que «Terminar QA» del taller copie `sesiones/voz/` a la entrada del diario y transcriba cada trozo con su hora.
 
 ## 2026-12-07 19:40 · libro · «Escuchar» del libro usa el mismo lector que la ficha de aventura · hecho
 - Qué: en el libro del viajero (Aventuras e Insignias) «Escuchar» hace lo mismo que en las conversaciones y la ficha de aventura: la voz del propio aparato lee la página (título, relato y pasos), una luz con estela corre sobre la palabra que se dice, la tinta de lo leído se apaga, y una barra al pie de la página trae pausa, el nombre (la aventura o la insignia), el tiempo, una regla para moverse, la velocidad y una X. El botón alterna Escuchar / Pausa / Seguir. La voz se para al cambiar de aventura, de sección o de idioma, al volver a la lista en pantalla estrecha y al cerrar el libro. Sin voz en el aparato, el botón sale desactivado y dice por qué. También se ve ahora el botón sobre el papel (antes salía crema sobre crema).
 - Cómo: `lector.ts` lee también una lista de elementos como bloques (`zona` puede ser una función), tiene modo `papel` (luz y tinta oscuras), sigue la lectura si la página se redibuja con las mismas palabras y trae a la vista la frase que empieza fuera de pantalla. El lector sigue en su propio trozo: la primera carga no crece.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 
 ## 2026-12-07 21:00 · pantallas · Pulido de la interfaz: un solo mapa, viajar cierra la ventana, libro de papel, HUD y avatar de la casa · hecho
 - Qué: una sola familia visual en el HUD (variables `--hud-*` en `tema.css`; «Frases» es icono como sus vecinos, mochila para la bolsa, reloj Phosphor; la barra de abajo ya no se corta a 1600×900 y crece hacia arriba; pila de abajo alineada; rejilla de 4 px). Un solo mapa: M, el botón del minimapa y los verbos abren el libro en «Mapa» (`#mapa-grande` queda como proveedor oculto); «Ir de golpe», «Ir» y «Volver» cierran el libro para ver el viaje; `__numinia.libro.cerrar()`. Minimapa con el marco de la casa y tres botones de 44 px. El libro parece un libro: doble página de papel con lomo, canto de hojas y marcapáginas de colores que salen al pasar el ratón o con el foco. «Cambiar avatar» es un panel de la casa con rejilla de tarjetas, crédito, el actual marcado y «Subir tu .vrm» con su regla; repaso de foco y estados en la ficha «Tú».
 - Números: `npm test` y puertas en el commit de juntado; piernas nuevas `hud-escritorio` y `avatar-selector`; primera carga ~675 kB gz.
-- Consumo: sin medir · Sonnet 5.5 (carriles) + Opus (juntado).
+- Consumo: sin medir · modelo (carriles) + modelo (juntado).
 
 ## 2026-12-07 21:35 · accesibilidad · Prueba de navegador: todo control tiene nombre para un lector de pantalla · hecho
 - Qué: nueva prueba `tools/e2e-piernas/accesibilidad-nombres.mjs`. Recorre el árbol de accesibilidad del propio Chromium en escritorio (1280x720) y móvil táctil (390x844), recién cargada, con los ajustes abiertos y con cada panel de la barra (construir, bolsa, aventuras, personaje, menús «Cámara» y «Menú», mapa), y falla si un botón, enlace, casilla, deslizador, selector, campo o pestaña visible no tiene nombre, si hay `tabindex` mayor que 0, un `id` repetido o una imagen sin `alt`. No añade dependencias.
@@ -3213,12 +3213,12 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
   servidor real). Pruebas: el listener a 8 m recibe las 25 tramas en orden y el de 60 m ninguna; el servidor no descarta ninguna.
 - Consumo: sin medir · claude-sonnet-5-5.
 - Cambio: minor (herramienta nueva, nada que deje de funcionar). Commit: rama `ola2/ia2`.
-- Siguiente: oír a la gente (voz a texto) espera una decisión del dueño; códec Opus fuera de esta pieza.
+- Siguiente: oír a la gente (voz a texto) espera una decisión del dueño; códec modelo fuera de esta pieza.
 
 ## 2026-12-07 22:59 · avatares · En las rampas empinadas ya no queda ningún pie bajo la superficie · hecho
 - Qué: tras el arreglo por pie, una rampa de 45° aún hundía un pie hasta 5,7 cm (Nomad) y 6,9 cm (Polybot). Tres causas: la subida del tobillo iba suavizada (un pie que se adelanta cuesta arriba llegaba tarde), el tope de 40 cm se agotaba en el paso largo, y con la rodilla ya en su límite (piernas cortas) el tobillo no podía subir más. Ahora la subida es inmediata y lo que el tobillo no alcanza lo sube el cuerpo entero (las caderas suben, como quien trepa), tras volver a mirar la postura ya con la pierna movida. Solo cliente: ni la simulación ni la huella cambian.
 - Números (cm del punto de suela más hundido, peor de los 4 avatares de la casa, antes → después; `tools/medir-pies-cuestas.ts`, `test/pies-cuestas.test.ts`): 45° andando cuesta arriba −6,9 → −0,1; 45° corriendo cuesta arriba −4,8 → −0,2; 35° andando cuesta abajo −1,9 → −0,1; el peor caso de las 16 combinaciones (ángulo × subir/bajar × andar/correr) queda en −0,7. El banco mide ahora también cuánto flota el pie más bajo (sin cambio: 39,6 cm en la fase aérea de la carrera, 7–8 cm andando).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `ola2/mov2`.
 - Siguiente: inclinar el pie a la pendiente (hoy sigue plano: en 45° queda cuña de aire bajo el talón o la punta); mirar la hoja de fotogramas de la rampa de 35° en el navegador.
 
@@ -3248,7 +3248,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-07 23:39 · docs · Páginas de extender para cerradura y teletransporte · hecho
 - Qué: `docs/extender/cerradura.md` y `docs/extender/teletransporte.md` (inglés, ≤ 60 líneas): qué es cada pieza, cómo se enciende (ninguna tiene interruptor en Entorno; `datos/<pieza>.json` y `aparicionFoto`), cada verbo con sus campos, límites y rechazos, eventos y quién los recibe, estado y ficha, camino accesible, permisos, lo que no hacen y las pruebas que las cubren. Cada afirmación cita `fichero:símbolo`. Dos líneas en el índice de `docs/EXTENDER.md`.
 - Números: `test/docs-extender-citas.test.ts` (3 pruebas): todo fichero citado entre comillas invertidas en `docs/extender/*.md` existe, y las dos páginas nuevas existen, son cortas y están en el índice. Los dos ejemplos JSON se cargaron con el `FileStorage` y la parte de servidor reales.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (documentación y una prueba; ningún comportamiento cambia). Commit: rama `ola/docx1`.
 - Siguiente: lo mismo para las piezas que sigan sin página (`docs/extender/` frente a `features/`).
 
@@ -3256,7 +3256,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: cuando un fichero del mundo (`entorno.json`, `pesca.json`, `naturaleza.json`, `espacio-base.json`, `funciones.json`, `sucesos.json`, `espacios.json`, `web.json`, `dardos.json`, `condiciones.json`, `avatares.json`, misiones/pnj/cosas) tiene un fallo, el mensaje ahora dice el fichero y la ruta, lo que se encontró, lo que se admite y, si es una errata, «¿quisiste decir …?». Un JSON roto añade la causa habitual (coma de más, comillas simples, fichero cortado o vacío). Lo que se acepta y lo que se rechaza no cambia: solo el texto.
 - Cómo: piezas puras en `packages/core` (`sugerir.ts`: distancia de edición ≤ 2; `json-roto.ts`) y su uso en los lectores de `features/*/esquema.ts`, `packages/schema` y `packages/server/src`. Un número fuera de rango o de tipo equivocado dice dónde está (`x` o `z`, no solo el objeto) y qué valor había.
 - Números: `test/sugerir.test.ts` (5 pruebas) y `test/errores-claros.test.ts` (19: una por mensaje arreglado, comprueban ruta + lo permitido + la sugerencia); ninguna prueba anterior tuvo que cambiar. Tabla de la auditoría en `resultados/ERR1.md` de la ola.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/err1`.
 - Siguiente: lo mismo para los mensajes de `packages/cli` (`check.ts`, «invalid JSON») y de `apps.ts`, `pase.ts`, `importar-hyp.ts`, que no entraron en los 10 peores.
 
@@ -3291,21 +3291,21 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-08 00:46 · D1 tipos · Trinquete estricto: los 8 archivos de dibujo peores a 0 errores · hecho
 - Qué: ocho archivos de dibujo de `packages/render` (agua, cielo analítico, entorno, partículas, multitud, material del espacio base, árboles y terreno) quedan sin errores de tipos estrictos; solo tipos, el dibujo no cambia.
 - Números: errores de tsc estricto 286 → 208 (−78) en 127 → 114 archivos; `tools/tipos-permitidos.json` bajado con `npm run tipos -- --fijar`. Tipos nuevos en `packages/render/src/nodos-tipos.ts` (borrados al ejecutar: sin coste en el paquete).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `ola/tip1`.
 - Siguiente: el resto de `packages/render` (15 archivos) y `apps/plaza`, `test`.
 
 ## 2026-12-08 01:24 · tipos · Tope estricto de tipos: las pruebas pasan de 131 errores permitidos a 0 · hecho
 - Qué: las 68 pruebas de `test/` que el tope de `tsc` estricto (D1) dejaba con errores quedan sin ninguno. Solo cambian tipos: dobles tipados en lugar de `{}`, `as const`/`as never` en los dobles incompletos, estrechamiento antes de leer un campo, y seis ficheros `tools/*.d.mts` que tipan las herramientas `.mjs` que las pruebas importan. Ninguna prueba se borra, se salta ni se debilita; el único añadido de comprobación es un `assert.ok(d)` en `engine.test.ts` que antes era un acceso a `null` posible. `tools/tipos-permitidos.json` baja de 131 a 0 en `test/` (`npm run tipos -- --fijar`).
 - Números: `npm test` 3484 pasan / 0 fallan antes y después. `npm run tipos`: 0 errores en `test/`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (solo pruebas, tipos y ficheros de declaración). Commit: rama `ola/tip2`.
 - Siguiente: bajar el tope de los ficheros que no son pruebas (`apps/`, `packages/`, `features/`).
 
 ## 2026-12-08 01:32 · e2e · Las comprobaciones de navegador encuentran el Chromium instalado · hecho
 - Qué: `tools/e2e-chrome.mjs` (con sus tipos) resuelve el navegador de todas las comprobaciones y medidores: `CHROME` si está puesto; si no, la revisión más nueva de `chromium_headless_shell-*` (o `chromium-*` para el banco y los retratos) en `$PLAYWRIGHT_BROWSERS_PATH`, la caché compartida del laboratorio y `~/.cache/ms-playwright`; si no hay ninguna, un error que dice el comando exacto para instalar una. Los 95 scripts de `tools/` que fijaban una revisión (1243, 1234, 1248) o buscaban solo en una carpeta la usan ya; nadie tiene que pasar `CHROME=` a mano.
 - Números: `test/e2e-chrome.test.ts` (10 pruebas, caché falsa): gana CHROME, revisión más nueva comparada como número, carpeta a medias se salta, empate entre cachés, las dos familias, el error con el comando; y una guarda que falla si un script vuelve a fijar un número de revisión. Sin tocar ningún tiempo de espera.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (herramientas de desarrollo y una prueba; el motor no cambia). Commit: rama `ola/e2efix`.
 - Siguiente: ninguno.
 
@@ -3313,14 +3313,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: el control de tipos estrictos (D1) baja de 287 a 221 errores (de 127 a 93 archivos permitidos). Quedan a 0 todos los archivos de `features/`, `packages/server`, `packages/net`, `packages/client`, `tools/` y `apps/banco`, y casi toda `apps/plaza` (salvo `avatar.ts`, `movil.ts`, `xr.ts` y `perfil-aparato.ts`, de otros chats). Sin `any` nuevos.
 - Cómo: tipos reales en lugar de errores tolerados (uniones literales, `Uint8Array<ArrayBuffer>`, parámetros opcionales, un `vite-env.d.ts` para las hojas CSS y `import.meta.env`, una declaración mínima para `qrcode-svg`). Tres arreglos de comportamiento que el tipado destapó: `dardos.ts` llamaba a `escribiendo()` sin evento al pulsar una tecla con el tablero abierto (ahora le pasa el evento), `llamar-ia.ts` ponía `enterkeyhint` como propiedad inexistente (ahora `enterKeyHint`, el teclado móvil muestra «enviar») y la lista de avatares de la ficha del mundo ya no ofrece una opción sin id.
 - Formato: ninguno. La huella `7e630965` y el formato de red no se mueven (`packages/net/src/index.ts` solo cambia un tipo).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/tip3`.
 - Siguiente: TIP1 (`packages/render`) y TIP2 (`test/`) para llegar a 0 en todo el repositorio.
 
 ## 2026-12-08 02:43 · junta · Tres pruebas de navegador dejan de suponer posiciones · hecho
 - Qué: tras sumar las seis funciones del mundo, tres pruebas de navegador fallaban. Las tres estaban desactualizadas, no el juego: la de interruptores en móvil esperaba tres filas fijas, la del menú VR daba por hecho que «Dardos» era el segundo botón de la página 2, y la de «Ir junto a otros» en móvil tocaba el botón «…» mientras la pantalla de carga seguía encima.
 - Cambio: las pruebas leen la lista (mismas filas que en el PC; el botón de cada fila del menú VR por su nombre, pasando páginas; esperan a que la pantalla de carga suelte). Para lo segundo, `estado()` del menú VR añade `filasBotones` (a qué fila pertenece cada botón; solo lectura, para comprobaciones). Sin cambio de formato ni de huella.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Siguiente: `aparato.mjs` y `camara.mjs` esperan `__numinia.carga.estado`, que es la carga de combate y no la pantalla de carga: conviene darles la misma espera por el DOM.
 
 ## 2026-12-08 02:55 · avatares · El servidor revisa la licencia de un avatar subido · hecho
@@ -3333,7 +3333,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-08 02:55 · constructor · Pierna de navegador: tres cosas se mueven de un arrastre y un solo Ctrl+Z las devuelve · hecho
 - Qué: nueva pierna `tools/e2e-piernas/constructor-deshacer.mjs` (ratón y teclado de verdad, dos contextos = dos invitadas). Coloca tres bloques por la API de la página, los selecciona, arrastra la flecha X del grupo una vez y comprueba en la segunda pestaña que los tres se movieron el mismo tramo; un Ctrl+Z los devuelve a la vez (A y B), un Ctrl+Y los vuelve a mover, otro Ctrl+Z los devuelve, y borra los tres. Cierra el resto de M22 «dos bloques encajan + tres seleccionados se deshacen de un paso»: el encaje y el giro/escala de grupo ya los cubría `constructor-grupo.mjs`; faltaba el mover de grupo.
 - Números: pierna en verde 3 de 3 (≈ 41 s cada una con la máquina cargada, carga 16); sin cambios de código del motor ni de formato.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/rb1`.
 - Siguiente: ninguno.
 
@@ -3395,14 +3395,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-08 04:50 · e2e · Las piernas aparato, camara, foto y condiciones-version esperan a la pantalla de carga · hecho
 - Qué: `aparato`, `camara`, `foto` y `condiciones-version` esperaban a `__numinia.carga?.estado`, pero `carga` es la Carga del combate (no tiene `estado`), así que la condición era siempre cierta y nunca esperaban a la pantalla de carga (`#carga`, que se come los toques ~1,2 s). Ahora esperan a que `#carga` se haya ido (no existe o está `hidden`). Solo cambian herramientas de prueba; el motor no se toca.
 - Números: las cuatro piernas arrancadas una vez con puertos propios. `aparato` y `condiciones-version` verdes. `camara` sigue rojo por otra causa (ya lo estaba): espera la distancia inicial de cámara 10,4 y el motor da 6 (cambio de la cámara «más cerca», sin actualizar la pierna). `foto` falla igual con y sin el cambio: su segunda pestaña (el enlace `#foto=`) agota los 60 s de apertura.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (solo herramientas de prueba). Commit: rama `ola/leg1`.
 - Siguiente: actualizar en `camara.mjs` la distancia inicial esperada (10,4 → 6).
 
 ## 2026-12-08 04:59 · e2e · La pierna foto: el enlace `#foto=` sí carga; la pierna estaba mal planteada · hecho
 - Qué: el producto no está roto. Un enlace `#foto=` abierto en una pestaña nueva carga el mundo y lleva la cámara al sitio (con la primera pestaña cerrada: lista en ~5 s, guía `en-camino`). Lo que agotaba los 60 s era la propia pierna: un navegador sin cabeza deja todas las pestañas «visibles» y dibujando, y con dos mundos a render por software (el primero a 2× de píxeles) la pantalla de carga de la segunda pestaña tarda más de 60 s; la misma URL sin `#foto=` tarda igual. Ahora la pierna deja la primera pestaña en `about:blank` antes de abrir el enlace (un navegador real oculta la otra pestaña y el motor no dibuja en una oculta). Además, el paso `cerrar` mantiene W hasta recorrer 0,7 m en vez de 600 ms de reloj (fallaba bajo carga con 0,45 m). Solo cambia una herramienta de prueba; el motor no se toca y no se ha subido ningún tiempo límite.
 - Números: la pierna `foto` pasa 3 de 3 con puertos propios y carga de máquina ≈ 9 (cada pasada tarda unos 3,5 min bajo esa carga).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (solo herramientas de prueba). Commit: rama `ola/foto1`.
 - Siguiente: ninguno.
 
@@ -3416,14 +3416,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-08 05:20 · e2e · La pierna de cámara lee del código la distancia inicial y la velocidad de andar · hecho
 - Qué: `tools/e2e-piernas/camara.mjs` tenía escrito a mano el 10,4 de la distancia inicial de la cámara (el motor da 6 desde «QA del responsable 11-11») y los 1,5 m/s de andar (el motor da 3). Ahora lee `CAMARA.inicio.dist` (`camara-orbita.ts`) y `SPEED` (`sim`) del propio código, así que no se queda anticuada otra vez. La cámara no se toca. Además `V` ya es el micrófono (pulsar para hablar), así que la comprobación de «primera persona y vuelta» usa `=` hasta el fondo y `Inicio`.
 - Números: la pierna `camara` arrancada una vez con puertos propios; resultado en el informe de la ola. Solo cambian herramientas de prueba.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (solo herramientas de prueba). Commit: rama `ola/leg2`.
 - Siguiente: la pierna `foto` (la segunda pestaña con `#foto=` agota los 60 s al abrir).
 
 ## 2026-12-08 05:20 · agentes · Habitantes IA: leen las fichas de las cosas y reciben verbos por escalón (P4b, parte 1) · hecho
 - Qué: un habitante con cerebro (escalón 2 o 4) ya percibe las fichas (V1) de las cosas cercanas dentro de su único bloque `<material>` (nombre, papel, descripción, acciones, distancia y si la tiene al alcance), y sus verbos salen de una tabla por escalón (`packages/agent/src/verbos.ts`): el 2 se mueve, gesticula y usa cosas con `usar`; el 4 además construye si el mundo le deja. `habitante@1` admite `verbos` (opcional) para recortar los de su escalón; lo que no le toca se rechaza con una frase clara. Sin el campo, todo igual que antes salvo que ahora también puede usar cosas.
 - Números: 9 pruebas nuevas (`test/habitante-verbos.test.ts`, cerebro eco, sin modelo real); huella de la sim sin cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/p4b1`.
 - Siguiente: P4b parte 2 (permiso por rol, H3) y parte 3 (la guía determinista de Alma con su árbol de diálogo).
 
@@ -3441,7 +3441,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-08 05:55 · vr · Escribir en VR: teclado del sistema o dictado para el chat · hecho
 - Qué: en una sesión de VR, la sección «Chat» del menú ofrece una fila con «Teclado» (abre la caja del chat con el foco y pide el teclado del sistema; Intro envía) y «Dictar» (escucha una vez; lo oído se muestra y solo sale al pulsar «Enviar», o se repite). Cada botón aparece según lo que el navegador puede, nunca por su nombre; si no hay ninguno, una línea dice que se toque una frase rápida. Las seis frases rápidas siguen igual.
 - Números: `test/escribir-vr.test.ts` (elección por capacidad, estados del dictado, control con reconocedor y caja falsos, disposición y pulsaciones del panel); pierna `tools/e2e-piernas/menu-vr.mjs` con IWER: teclado y dictado llegan a la otra página por el chat de siempre.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (un botón nuevo en el menú de VR; el chat, el servidor y la huella no cambian). Commit: rama `ola/j3c`.
 - Siguiente: probarlo en un Quest de verdad (X1): si el navegador no enseña teclado con el foco, la línea «El teclado no se abrió» lo dirá y habrá que mirar otro camino.
 
@@ -3461,35 +3461,35 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-08 06:49 · constructor · Escape cierra el cajón del constructor aunque «Lo cercano» exista · hecho
 - Qué: con el modo construir abierto, Escape no cerraba el cajón (ni salía del modo): `hayAlgoAbierto` contaba como «algo abierto en pantalla» el botón de cerrar de la lista «Lo cercano» cerrada, que vive recortada a 1 px (`.solo-lector`) solo para lectores de pantalla. Ahora lo que está dentro de `.solo-lector` no cuenta; con la lista abierta (`.panel-cercanos`) sigue mandando ella. La pierna `constructor.mjs` ya no se rompía en «un solo cajón abierto a la vez»: el producto estaba roto, la pierna no.
 - Números: 1 prueba nueva (`test/cerrar.test.ts`); pierna `constructor.mjs` repetida 3 veces; huella de la sim sin cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/leg3`.
 - Siguiente: ninguno.
 
 ## 2026-12-08 06:50 · agentes · Una IA tiene su propia ficha en la lista de cosas del mundo (P4b, parte 2) · hecho
 - Qué: cada IA del mundo (habitante, IA de una organización, agente de fuera) sale ahora en `cards()` con su nombre (el que le da el servidor, con « · IA»), que es una IA (siempre, lo primero), la clase de su modelo (nunca su nombre) y lo que puede hacer, en español e inglés, por el mismo camino de `state.card` que usa cualquier función. La frase la escribe el servidor solo con palabras cerradas: el nombre que da el mundo queda como dato. La ficha no tiene lugar propio (su marcador es el de la persona), y el marcador de la IA en el mapa lleva esas palabras como detalle. Pieza nueva del contrato: `Card.en` (inglés de la descripción).
 - Números: 7 pruebas nuevas (`test/ia-ficha.test.ts`) y una pierna de navegador propia (`tools/e2e-piernas/ia-ficha.mjs`, con su servidor y el servicio de habitantes: Lía en una página real). Huella de la sim sin cambios; sin mensajes nuevos (3 campos de texto al final del estado `ia`, versión 5).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/p4b2`.
 - Siguiente: P4b parte 3 (permiso por rol, H3) y la guía determinista de Alma. La lista «Lo cercano» (V4) aún no está en esta rama: cuando se junte, la fila de la IA ya trae su detalle.
 
 ## 2026-12-08 07:40 · accesibilidad · La fila de una IA en «Lo cercano» dice lo que dice su marcador (junta) · hecho
 - Qué: la lista «Lo cercano» (V4) copia ahora el detalle del marcador del mapa en cada fila (`Fila.detalle`), de modo que la fila de una IA lee su ficha («Es una IA, no una persona. …») justo después de su nombre y distancia. Una fila sin detalle queda como estaba. El detalle entra en la firma de la lista: si la ficha cambia (la IA se duerme) la fila se reescribe; si no cambia, no se toca nada.
 - Números: 2 pruebas nuevas (`test/cercanos-detalle.test.ts`); huella de la sim sin cambios; sin mensajes nuevos.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `qa/junta-ola`.
 - Siguiente: ninguno.
 
 ## 2026-12-08 07:47 · vr · Las piernas de VR en rojo eran de la prueba, no del producto · hecho
 - Qué: las pruebas de navegador `e2e-vr` (altura del suelo) y `voz-vr` (voz con una persona en gafas) llevaban rojas desde la junta; la causa estaba en las pruebas, no en el motor. El emulador de gafas (iwer 2.7.0) ignora `getOffsetReferenceSpace`: la prueba le daba el espacio desplazado 10 cm y la vista no subía (el producto sí lo pide bien). `voz-vr` esperaba que el micrófono se abriera solo al entrar en VR, algo que la privacidad (keymap v1) quitó a propósito; ahora comprueba que NO se abre y lo abre por la fila «Micrófono» del menú de muñeca. Y con páginas de 1400×900 el render por software dejaba la página bloqueada ~27 s al entrar en VR (perfil CDP: todo en llamadas GL síncronas), más que la espera de 25 s; con páginas pequeñas son ~2 s. Además `turnsOpposite` de `e2e-vr` ya no compara la distancia de dos caminatas de 1,2 s (bajo carga una llegaba a 4,3 m y la otra a 1,1 m, o a 0 m, con la misma dirección) sino su dirección, y cada empujón del stick espera a que el giro o el paso ocurra en vez de un pulso fijo de 220 ms que a 2 fps cae entre dos fotogramas.
 - Números: `e2e-vr`: altura del ojo 1,6 → 1,7 → 1,6 con +10 cm (antes 1,6/1,6/1,6); `voz-vr`: bloqueo al entrar en VR 27 s → ~2 s, vuelta de 171–234 s a 91 s. No se ha subido ningún tiempo de espera ni tocado ninguna altura de cámara o avatar.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (solo pruebas y su README; el motor, el servidor y la huella no cambian). Commit: rama `ola/leg4`.
 - Siguiente: si iwer corrige `getOffsetReferenceSpace`, el apaño de `e2e-vr` deja de actuar solo (comprueba antes si el desplazamiento sale NaN). La fila «Micrófono» en VR se prueba por `voz.alternar()`, no pulsando el panel con el mando.
 
 ## 2026-12-08 08:00 · tests · Sondas muertas de asiento y báculo · hecho
 - Qué: `test/asiento.test.ts` y `test/baculo.test.ts` llamaban a `stateKeys?.()`, `stateOf?.()` y `storeOf?.()` sobre runtimes que no los tienen, así que siempre daban `undefined` y no comprobaban nada. Ahora usan la API real: `ClientRuntime.stateOf(feature)` para el espejo de la página y un `FeatureStorage` de prueba para lo que el servidor guarda. Se quita la ayuda `portadores` (nadie la usaba; el portador ya se lee con `portador()` desde la página).
 - Números: 37/37 pruebas de los dos ficheros en verde; sin código del motor tocado.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `ola/tst1`.
 - Siguiente: nada.
 
@@ -3503,7 +3503,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-08 08:30 · subidas · Cupo de subidas por identidad · hecho
 - Qué: una identidad de invitado ya no puede llenar el tope de todo el servidor. `SUBIDAS_POR_PERSONA_MB` (128 MB, `packages/net/src/ficheros.ts`): un PUT que lo pasaría recibe 507 con el tope y lo usado (en español e inglés). La suma por identidad se rehace de `subidas.jsonl` al arrancar (solo ficheros que siguen en disco, cada uno una vez) y un trazo barrido por no colocarse devuelve sus bytes. Lo repetido no cuenta para quien lo repite. Primer trozo de H9b; falta borrar lo que nadie usa (necesita el estado de los objetos) y el cupo por rol (H3).
 - Números: `limits.json` `upload_per_person_max` = 128 MB, medido por `test/subidas.test.ts` (3 pruebas nuevas o ampliadas). Huella de la simulación y formato sin cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `ola/sub1`.
 - Siguiente: H9b: borrar los ficheros subidos que ninguna cosa usa; cupo por rol cuando llegue H3.
 
@@ -3511,21 +3511,21 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: `npm run check` (`invalid JSON`), `app.json`, la clave `MOTOR_PASE_CLAVE`, la cabecera de un `.hyp`, el JSON de un `.glb`/`.vrm`, `mundo.json` y los `datos/*.json` de un zip de mundo, `confianza.json` (bienes) y los ficheros de escena (director) ahora añaden la causa habitual de un JSON roto (coma de más, comillas simples, fichero vacío o cortado) a lo que ya decían. Lo que se acepta y se rechaza no cambia: solo el texto.
 - Cómo: los ocho lectores usan `explicarJson` de `packages/core` (de ERR1). El zip de mundo con `mundo.json` roto decía «no se puede leer»; ahora dice «no es JSON válido (…)» y qué hacer. `confianza.json` roto decía «no es JSON»; ahora dice la causa. El pase de numinia.com (`verificarPase`) no cambia: no se cuenta nada de un pase mal formado.
 - Números: `test/errores-claros-json.test.ts` (8 pruebas, una por lector); ninguna prueba anterior cambió.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/err1b` (sobre `ola/err1`).
 - Siguiente: revisar `espaciobase` `objeto` y `entorno` `apariencia`, que ERR1 cubrió solo en parte.
 
 ## 2026-12-08 09:00 · documentación · llms.txt vuelve a ser un mapa de una página · hecho
 - Qué: las 29 líneas largas de la sección «More» de `llms.txt` (hasta 4.433 caracteres) pasan, textuales, a `docs/extender/<pieza>.md` (nueve páginas nuevas, una línea cada una en `docs/EXTENDER.md`; el resto se añade al final de la página que ya existía bajo «From llms.txt: …»). En `llms.txt` queda una viñeta de ≤ 300 caracteres por tema: qué es, carpeta y enlace. Nada se pierde, nada se inventa.
 - Números: `llms.txt` de 28.695 a unos 10.900 caracteres, línea más larga 293. Nueva guarda `test/llms-txt.test.ts` (4 pruebas): ninguna línea de más de 400 caracteres, cada ruta `docs/`, `features/`, `packages/`, `apps/`, `tools/`, `test/`, `skills/` que nombra existe, y las secciones Layers, Packages, Commands, Contracts you must not break y Limits and numbers siguen en su orden.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (solo documentación y una prueba; ningún comportamiento ni formato cambia).
 - Siguiente: que cada pieza nueva documente en su propio `docs/extender/<pieza>.md` y no en `llms.txt`.
 
 ## 2026-12-08 10:00 · multitud · Página de prueba de la multitud: robots completos contra horneados · hecho
 - Qué: `apps/plaza/crowd.html` (solo en desarrollo, no entra en la compilación) dibuja N robots andando en tres modos: `full` (modelos con esqueleto, como mucho 200), `vat` (animación horneada en textura, una sola llamada de dibujo) y `mix` (20 completos y el resto horneados). Parámetros `n`, `modo`, `backend`, `calentar`, `medida`; un valor malo se corrige y lo dice en pantalla. HUD en español con fps, cuadro p50/p99, CPU, llamadas de dibujo, triángulos y backend; medida automática en `globalThis.__crowd.result`, que avisa cuando el render es por software («no es una cifra de GPU»).
 - Números: en chromium y firefox sin pantalla, n=50 carga en los tres modos sin errores de consola ni de shader; `vat` con 1.000 robots usa 3 llamadas de dibujo (tope 10), 50 completos usan 952. Los cuadros por segundo salen de un render por software: no valen como cifra de GPU.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/a1`.
 - Siguiente: medir en una GPU real (WebGPU y WebGL2) y anotar los números en `limits.json`.
 
@@ -3533,7 +3533,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: el volumen de «Avisos» aparte de «Efectos» y el «Sonido mono» ya existían en Ajustes › Sonido; ahora la página los deja leer: `__numinia.audio.ganancias()` devuelve la ganancia de cada bus y si la salida está plegada a mono, leídas de los nodos de Web Audio (no de lo pedido); `estado()` y `preparar()` completan la puerta. No cambia nada para quien no la usa.
 - Cómo: `ganancias()` en el núcleo de audio (no construye el grafo). Pierna de navegador nueva `tools/e2e-piernas/sonido-mezcla.mjs` (chromium y firefox): solo con teclado, «Avisos» baja sin mover «Efectos», «Sonido mono» pliega el máster a un canal, el aviso del lector lo dice, se guardan al recargar, un aviso a 0 no baja del suelo de accesibilidad y «Restablecer» lo devuelve todo.
 - Números: 2 pruebas nuevas en `test/audio-mezcla.test.ts`; la pierna pasa en chromium y firefox sin errores de página. Huella de la simulación sin tocar.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/v6a`.
 - Siguiente: V6 parte 2 (audio que sigue a la cabeza con tope y prioridad de fuentes; guiado con la baliza).
 
@@ -3563,7 +3563,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: un panel de solo lectura, apagado de serie y que solo existe con `?veria` (herramienta de desarrollo y de QA), enseña lo que percibe una IA que tienes cerca (un habitante o un agente del puente MCP): el mismo texto y los mismos datos que le dan `mirar` y `oir`, reconstruidos solo con lo que tu página ya ve. Lo que escribe la gente va en una única caja `<material>` marcada a la vista; «Leer en voz alta» dice quién es y cuánta gente hay, nunca las palabras ajenas. Lo que solo sabe su cuerpo (a dónde va, hacia dónde mira) no se inventa.
 - Cómo: `packages/agent/src/percepcion.ts` arma el texto y los datos de `mirar` y `oir` con funciones puras; `mcp-mundo.ts` las usa con salida idéntica (las pruebas del puente siguen verdes). `apps/plaza/ver-ia-logica.ts` reconstruye la vista desde la página y `apps/plaza/ver-ia.ts` es el panel, cargado perezosamente solo con `?veria` (y `?veria=abierto` lo abre).
 - Números: `test/ver-ia.test.ts` y la pierna `tools/e2e-piernas/ver-ia.mjs` (cerebro eco, sin modelo real): misma gente, mismas cosas y mismos objetos que el puente sobre un mundo real.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/ia8`.
 - Siguiente: la captura de imagen desde su sitio (dibujo sin pantalla); pasar `?veria` a una fila del Entorno si el responsable quiere que lo encienda el dueño del mundo.
 
@@ -3585,7 +3585,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-08 11:40 · e2e · The base browser probe follows the walking pace, the language and the load · hecho
 - Qué: `tools/e2e.mjs` (the core probe of `tools/auto.sh e2e`) was red in both browsers for reasons that were the probe's, not the product's. Firefox: the distance bound was hard-coded for an old pace (it now walks 4.5 m in the 1.5 s hold on the 3 m/s pace, 3 m on today's 2 m/s); now the ideal distance and its bound are read from the simulation's `SPEED`. Firefox (en-US) also announced «Gesture: …» where the probe read «Gesto: …»: the context now pins `locale: "es-ES"`. Chromium: the third tab of the `#pass=` step needed 27 s+ to boot while the two first tabs kept drawing in software GL under load (2.7 s once they are closed), so the 30 s wait timed out on a healthy page; the two tabs are closed before that step (screenshots first). Three smaller probe races fixed: the second tab waits for `who` too (else it is a different guest), B reads «heard» and «label up» in the same page task (the label lives 2 s), a missing remote reports a failed check instead of a crash. No timeout raised, no bound loosened.
 - Números: 30 s wait at the `#pass=` step unchanged; same step 2.7 s with the two tabs closed. Firefox 6/6 green on the branch and 3/3 on origin/main; Chromium ends red 5 of 9 runs only on `corrections === 0` (see Siguiente).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `ola/e2e2`.
 - Siguiente: in Chromium (software GL, frame gaps up to 1.5 s under load) the client still counts 1–2 prediction corrections right after the key is released; Firefox never does. Decide whether that is the netcode (the stall catch-up) or load before touching that check.
 
@@ -3598,7 +3598,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-08 12:00 · funciones · Índice de funciones: docs/FUNCIONES.md · hecho
 - Qué: `docs/FUNCIONES.md` lista cada carpeta `features/<id>/` con su `feature.ts` (para qué, verbos con su nombre hablado, eventos, si tiene interruptor y su página de `docs/extender/`). Lo escribe `npm run indice:funciones` (`tools/indice-funciones.ts`, lee las mismas declaraciones que `npm run describe -- --catalogo`); una línea en `docs/MAPA.md` apunta a él. `test/indice-funciones.test.ts` falla, con el comando a ejecutar, si una función falta o el fichero está viejo.
 - Números: 44 carpetas, 45 filas (misiones declara dos funciones); sin cambios en la simulación ni en la huella.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `ola/idx1`.
 - Siguiente: README por función (fuera de este corte).
 
@@ -3606,7 +3606,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: hay UN solo conjunto de voces por página (antes cada quien podía crear el suyo y el aparato aguantaba la suma de los topes). Su tope sale del nivel del aparato (A 32 · B 16 · C 8 · D 4). Un sonido de accesibilidad (los avisos, las voces de gente y del lector, y la baliza sonora) nunca se aparta antes que uno que no lo es, y la música y las camas no pueden ocupar los últimos sitios (A4 · B3 · C2 · D1). La prioridad por distancia y el reparto del HRTF cuentan desde la cabeza (en VR, la pose del visor), no desde el origen. Con la pestaña oculta no se empieza ningún sonido y la baliza no late.
 - Cómo: `nucleo.aparato()`/`oculto()`; `voces()` único y `cabeza()` (se rehace el reparto solo si la cabeza se movió 25 cm, sin reservas por fotograma); `accesible` en `reproducir`, `sonar` y `sonidos`; `oyente.ts` avisa con `alMoverCabeza`. `__numinia.audio` suma `voces()`, `fuente()` y `silenciar()`. Pierna de navegador `tools/e2e-piernas/sonido-fuentes.mjs` (chromium y firefox, con la baliza encendida).
 - Números: `test/audio-tope-accesible.test.ts` (9 pruebas: tope por nivel, accesible primero, reserva, cabeza, pestaña oculta, un solo conjunto, baliza). La pierna pasa en chromium y firefox sin errores de página. Los topes de `limits.json` siguen en `estimated`. Huella de la simulación sin tocar.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/v6b`.
 - Siguiente: V6 parte 3, si se quiere (guiado de la baliza paso a paso es V9); medir el coste del HRTF en un móvil real (S12).
 
@@ -3620,42 +3620,42 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-08 12:05 · red · Tras un tirón del navegador el cliente ya no manda una ráfaga que desborda la cola del servidor · hecho
 - Qué: la sonda base de Chromium (`corrections === 0`) fallaba en ~la mitad de las pasadas. Causa medida, no de la sonda ni del servidor: tras parar ~0,5 s el hilo principal de la página (dibujo por software bajo carga, un móvil con recogida de basura), el navegador entrega dos llamadas de cuadro con pocos ms entre ellas y marcas de tiempo separadas 250+ ms; el bucle recortaba cada una a 250 ms por separado y mandaba 10 entradas (0,5 s de marcha) en 4 ms. El servidor guarda como mucho `MAX_QUEUE` = 8 por jugador y aplica una por tick: tiraba las más antiguas, el avatar andaba de verdad 0,1 m por entrada perdida menos de lo previsto y el siguiente snapshot lo contaba como corrección. Ahora `packages/client/src/rafaga-ticks.ts` (cubo de fichas por reloj de pared, 20/s, tope 5) limita los ticks seguidos a 5; el tiempo de simulación que pasó durante el tirón se pierde, como ya pasaba con el tope de 250 ms. Sin cambio de formato, de huella ni del servidor.
 - Números: antes, 6 de 13 pasadas de Chromium con corrección (cada una = 0,1 m × entradas perdidas; el servidor registraba hasta 8 descartes por pasada, también en la pestaña quieta); después, 0 de 20 con 0 descartes, con huecos de cuadro de hasta 2,1 s. Test `test/rafaga-ticks.test.ts` (5 pruebas): ráfaga ≤ `MAX_QUEUE` − 2; paso estable sin rechazos; dos cuadros seguidos tras un tirón dejan 5 ticks, no 10.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `ola/e2e3`.
 - Siguiente: si el servidor mismo se para > 0,4 s con la cola llena, sigue tirando entradas (no medido aquí; el límite es de diseño). Si se quiere verlo en `/metrics`, exponer `conn.dropped`.
 
 ## 2026-12-08 12:40 · métricas · las entradas de movimiento descartadas, en /metrics · hecho
 - Qué: cuando la cola de un jugador (`MAX_QUEUE` = 8) se llena, el servidor tira la entrada más vieja; esa cuenta moría con la conexión y no salía a ningún sitio. Ahora `Instance.entradasDescartadas` es un total desde el arranque, y `/metrics` trae `entradas: { descartadas, porSegundo }` (ritmo en ~10 s, `TasaWindow`) y `/metrics.prom` trae `numinia_input_dropped_total` y `numinia_input_dropped_per_second`. Solo totales: no dice de quién. Campo nuevo y aditivo: el esquema sigue en `metrics@1`, sin cambio de formato ni de huella.
 - Números: `test/entradas-descartadas.test.ts` (3 pruebas; WebSocket real: una ráfaga de 40 entradas deja ≥ 20 descartadas y el total sobrevive a la conexión); medido en banco, no en mundos reales.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `ola/met1`.
 - Siguiente: ponerle una alerta en Grafana a un ritmo sostenido distinto de 0 (docs/MEDIDAS.md, «Entradas de movimiento descartadas»).
 
 ## 2026-12-08 13:22 · e2e · Las piernas «gente» y «salto» en rojo eran de la prueba, no del producto · hecho
 - Qué: las dos piernas de navegador `gente` y `salto` llevaban rojas desde la junta; en las dos la causa estaba en la prueba, no en el motor. `salto`: (1) la parte de móvil pulsaba `#saltar`, el chip que desde U24 está oculto en el móvil (el salto es el botón grande `#accion` con `data-tipo="saltar"`), y `page.tap` esperaba 30 s a un botón invisible; (2) la parte de VR hacía clic en «Entrar en VR» mientras decía «Preparando…» (`aria-disabled`, MIS-200), un clic que no hace nada, y esperaba 15 s; (3) desde sim 5 un toque corto solo da un saltito (soltar la tecla corta la subida), así que el salto sencillo y el doble ahora mantienen Space pulsado, como un pulgar; (4) esperaba andar a 3 m/s y formato de red 2: ahora lee `SPEED`, `RUN_SPEED` y `WIRE_FORMAT` del código; (5) el palo táctil de móvil solo nace en el tercio izquierdo de la pantalla y la prueba lo tocaba en el centro; (6) la segunda pestaña (B) estaba en el mismo contexto que A, es decir, en segundo plano, donde su bucle de dibujo casi se para con la máquina cargada (veía un salto de 1,5 m subir 0,17 m): ahora B tiene contexto propio, se cierra al acabar de mirar los saltos, y el salto doble se compara con la altura que alcanza A en su propia página. `gente`: con tres páginas de 1600×900 más un móvil de 390×844 a doble densidad dibujando por software, el móvil esperaba 30 s a ver la fila de B y no llegaba; ahora B y C van con 480×300 y la página grande de A se cierra antes de abrir el móvil.
 - Números: `salto` 3 de 3 verdes (35 s por pasada; antes rojo en todas) y `gente` 3 de 3 verdes (160 s; antes 300–400 s y rojo en el móvil). Mismas dos causas de `salto` reproducidas en `origin/main` (tap 30 s, VR 15 s). No se ha subido ningún tiempo de espera ni tocado ningún presupuesto; las dos esperas nuevas (cubierta de carga, botón «Entrar en VR») son de preparación, no de medida.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (solo pruebas; el motor, el servidor y la huella no cambian). Commit: rama `ola/leg5`.
 - Siguiente: el salto doble se mide ahora en la página de A; si algún día cambia `AIR_JUMP_V` hay que revisar el margen de 0,5 m de la prueba.
 
 ## 2026-12-08 13:30 · vr · J13a · «Lo cercano» en el panel de la muñeca, con la ficha de lo que eliges (parte 1) · hecho
 - Qué: el menú de la muñeca en VR tiene una novena fila, «Lo cercano», con las mismas filas que la lista del ordenador (personas, IAs con su frase «Es una IA…», cosas con ficha; `filasCercanas` sobre los mismos marcadores). Cada fila tiene «Ver»: enseña la ficha en palabras en 3D (nombre, tipo, distancia y lado, lo que dice su `state.card`) con un botón «Volver», y lo dice por los avisos de la página. Sin gesto: `__numinia.menuVR.cerca.filas() / .elegir(id|null) / .elegida()`. El panel pasa de 1440×880 a 1440×972 para que quepan las nueve filas. El minimapa en VR queda para la parte 2 (J13b).
 - Números: `test/cerca-vr.test.ts` (5 pruebas) y una más en `test/vr-menu.test.ts`; paridad de menús actualizada (la excepción `cercanos` desaparece: ya está en VR). La pierna `tools/e2e-piernas/menu-vr.mjs` pulsa «Lo cercano», «Ver» y «Volver» con el rayo (emulador, no un casco real).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (una sección nueva en el panel VR; formato de la huella y del cable sin tocar). Commit: rama `ola/j13a`.
 - Siguiente: J13b, el minimapa en VR.
 
 ## 2026-12-08 14:09 · red · Avatares: la ráfaga de ticks se queda como está; la prueba mide y acorta su acercamiento · hecho
 - Qué: `tools/e2e-piernas/avatares.mjs` falló una vez bajo carga (B nunca llegó a menos de 25 m de A). Sospecha: el cubo de fichas de E2E3 (`rafaga-ticks.ts`) haría que una página con tirones mande menos entradas. Medido: es cierto en parte. Con tirones forzados en la página (bloqueos de 250/450/700 ms) y W pulsada 10 s, la versión con cubo anda un 15–40 % menos por segundo de pared (media 11,2 m frente a 14,8 m), pero la anterior daba 1–4 correcciones por pasada (también sin tirones forzados) y el servidor tiraba las entradas de más; el cubo da 0 correcciones en las 8 pasadas. El servidor aplica una entrada por tick y guarda 8: lo que el cubo no manda, la anterior lo mandaba para perderlo o verlo corregido. Se deja el cubo (tope 5); es el trato correcto, no una regresión. En la prueba, el acercamiento de B soltaba las teclas tras cada pulsación de 400 ms y cada mirada es una ida y vuelta a una página ocupada, así que B andaba solo una parte de los 20 s. Ahora las teclas se quedan pulsadas entre miradas (mismo límite de 20 s, ningún tiempo subido) y el resultado lleva `acercamiento` (distancia inicial, ms, vueltas) para ver la próxima vez cuánto margen queda.
 - Números: acercamiento de 33,2 m a 25 m con carga 10–15: bucle viejo 9,3 / 10,1 / 10,7 s, bucle nuevo 7,0 / 8,1 / 8,4 s (sonda aparte) y 9,7 / 9,0 / 9,5 s dentro de la prueba completa; la ganancia es de ~10–20 %, no un cambio de orden. La prueba completa en Chromium: 3 de 3 verdes en la base anterior a E2E3, 3 de 3 con E2E3 (bucle viejo) y 3 de 3 con E2E3 y el bucle nuevo. El rojo original NO se reprodujo (0 de 9 pasadas rojas), así que la causa exacta de ese rojo sigue sin demostrarse.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `ola/ava1`.
 - Siguiente: si el rojo vuelve, el JSON ya trae `acercamiento` (ms ≈ 20000 = B no llegó). Si se quiere que una página con tirones ande más sin descartes, `RAFAGA_MAX_TICKS` = 6 (sigue 2 por debajo de `MAX_QUEUE`) ganaría 1 tick por tirón; no medido. Exponer `conn.dropped` en `/metrics` ayudaría a verlo en vivo.
 
 ## 2026-12-08 15:29 · cliente · Una página que se atasca ya no pierde a la gente que ve (AVA2) · hecho
 - Qué: la pata `avatares.mjs` fallaba a ratos (sobre todo la mitad de Firefox). Dos causas, con evidencia: (1) producto: `remotePositions` olvidaba a un remoto cuando el reloj de pared pasaba de 2 s sin su último paquete, aunque la página llevara ese tiempo atascada con los paquetes sin leer; el cuerpo y el VRM se quitaban y se volvían a vestir un momento después. Ahora solo se olvida si llegó algún paquete posterior que ya no lo lista. (2) pata: dos pestañas nacen hasta ~113 m una de otra y el VRM se lleva solo a menos de 45 m; la mitad «otro motor» no andaba y se quedaba sin ver el VRM del otro. Ahora las dos mitades usan la misma aproximación (a la carrera, tope de 20 s sin cambios), y la pata nombra el paso que falla.
 - Números: pata antes, 3 de 9 pasadas OK bajo carga 10-23; después, ver el informe de la ola. Pruebas nuevas en `test/olvido-remotos.test.ts` (rojo antes del arreglo, verde después).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `ola/ava2`.
 - Siguiente: ninguno.
 
@@ -3663,19 +3663,19 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: la pierna de navegador del reloj y el menú de VR (`menu-vr.mjs`) ya no cabía en el tope de 120 s de la batería (76 pasos bien y la mataba el reloj con la máquina cargada). Ahora son cuatro piernas que comparten la preparación (`tools/e2e-menu-vr-comun.mjs`): `menu-vr` (aviso, ayuda, reloj, menú, «Gente», «Ir a su lado», B, «Construir»), `menu-vr-reloj` (poses del reloj de la v11, Y, salir y volver a entrar), `menu-vr-chat` (frases, ritmo, teclado y dictado) y `menu-vr-cerca` («Lo cercano» y el minimapa). Ninguna espera ni tope se ha subido; cada paso imprime ahora su segundo, así una pierna cortada por el tope dice dónde se quedó.
 - Cómo: las ventanas bajan a 480×300 (A) y 240×160 (B) — el coste de un fotograma por software va con sus píxeles y un rayo + gatillo pasaba de varios segundos a uno—, B solo se abre donde hace falta, y escribir «Hola desde VR» es un solo evento de entrada y no trece teclas. Dos carreras que la pierna larga tapaba con su lentitud, ahora esperadas por su condición: la lista «Lo cercano» lee los marcadores del mapa, que se paran mientras la VR está encendida, así que A debe ver a B en su mapa antes de entrar; y la pose de la cabeza es nula hasta que arranca la sesión.
 - Números: 12 pasadas de 12 en verde (3 por pierna), con la máquina a loadavg 8–13: menu-vr 44–51 s, menu-vr-reloj 24–28 s, menu-vr-chat 46–49 s, menu-vr-cerca 42–48 s (antes: cortada a los 120 s con loadavg 11).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/leg6`.
 - Siguiente: el mapa de la página no se actualiza mientras dura la VR (`apps/plaza/mapa.ts`, el reloj «hidden in XR»), así que «Lo cercano» en VR enseña lo que había al entrar; si debe seguir al mundo es una decisión de producto, no de esta rama.
 
 ## 2026-12-08 15:50 · vr · J13b · el minimapa en el panel de la muñeca (parte 2) · hecho
 - Qué: la primera fila de «Lo cercano» en el menú de la muñeca es «Minimapa». Su «Ver» enseña el mismo minimapa que el ordenador (mismos marcadores, formas y colores): tú en el centro, norte arriba o girando con la cámara según el ajuste del ordenador, y el radio del zoom de la página. «Anterior» y «Siguiente» recorren la lista de lo cercano y la cosa elegida se marca con un aro en el mapa (pegada al borde si queda más lejos de lo que alcanza el mapa), con la misma frase que la lista. Sin gesto: `__numinia.menuVR.cerca.mini() / .mapa(si) / .paso(±1)`. El lienzo del panel sigue en 1440×972 y solo se repinta cuando cambia lo que dice.
 - Números: `test/mini-vr.test.ts` (8 pruebas de la proyección: norte arriba, girando, borde, elegido, formas, cifras enteras, tope de marcadores, texto) y una más en `test/vr-menu.test.ts`; la pierna `tools/e2e-piernas/menu-vr.mjs` abre el minimapa, pulsa «Siguiente»/«Anterior»/«Volver» con el rayo, prueba el giro y que un mapa quieto no se repinta (emulador, no un casco real).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 
 ## 2026-12-08 16:10 · accesibilidad · V7a: con «menos movimiento» nada se mueve solo, y los destellos de la vista piden turno al limitador · hecho
 - Qué: (1) Con «menos movimiento» (del sistema antes del primer cuadro, o del menú) el reloj de la naturaleza (hierba, árboles, aves, mariposas) y el de elementos (agua, fuego, partículas) no avanzan, las nubes del cielo vivo se paran (`view.nubesQuietas`), un cuerpo parado conserva su primera pose (andar, saltar, saludar y bailar siguen) y el parpadeo del holograma de los ancestros queda fijo. (2) Todo destello que la vista lanza sola (el hinchado de un rayo al llegar y el de misión, el destello de una burbuja, la luz de un viaje) pide turno a `puedeDestellar`: con «menos movimiento» no empieza ninguno y ni siquiera gasta cupo; si no, pregunta al limitador de la pantalla (≤ 3 por segundo, `destellosDePantalla()`, que la plaza entrega a la vista). Pieza pura nueva: `packages/render/src/calma-politica.ts`.
 - Números: 6 pruebas nuevas en `test/calma.test.ts` (relojes quietos, destello sin gastar cupo, tres pedidores juntos nunca pasan de 3 por segundo en ninguna ventana, titileo fijo/variable, el cableado). Un tramo de navegador nuevo, `tools/e2e-piernas/menos-movimiento.mjs` (chromium y firefox, `reducedMotion: reduce` y `contrast: more` emulados): clases y ajustes puestos antes del primer cuadro, 0 animaciones CSS corriendo, tres fotos de la escena (con fuego y agua al lado) idénticas, el rayo a los pies no hincha; el control sin emular sí cambia y cinco rayos a los pies hinchan como mucho 3 a la vez. Huella de la simulación sin cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (comportamiento nuevo de accesibilidad, sin formato nuevo). Commit: rama `ola/v7a`.
 - Siguiente: el minimapa se enmascara en el tramo (se redibuja con datos, no es movimiento propio); falta repasar con ojos humanos qué más se mueve en un mundo con aventura propia (los mundos con piezas propias deben leer `view.movimientoReducido`). V7B (modo sentado) ya está en la base.
 
@@ -3683,7 +3683,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: el reloj del mapa (`apps/plaza/mapa.ts`) se paraba entero mientras la VR estaba encendida, así que las filas de «Lo cercano» y el minimapa del panel de la muñeca (J13a/J13b) leían los últimos marcadores de antes de entrar y no se movían nunca. Ahora el reloj separa los datos del dibujo (`vueltaDelMapa`, `packages/client/src/mapa.ts`): en VR/AR sigue leyendo dónde estás, los marcadores y el destino (barato, sin dibujar nada) y el dibujo en 2D sigue parado; con la pestaña oculta no hace ninguna de las dos cosas, como antes.
 - Cómo: el panel de la muñeca no cambia: ya solo lee y repinta mientras está abierto en esa sección (≤ 10 Hz) y solo cuando cambian sus números redondeados (distancias en metros, píxeles y grados enteros), así que un mundo quieto sigue sin repintar. Un destino marcado también se limpia al llegar estando en VR.
 - Números: prueba unitaria `test/mapa-reloj-xr.test.ts` (5): con el dibujo parado los marcadores siguen cambiando, la frase de la fila y el punto del minimapa cambian solo cuando alguien se mueve. Pierna `menu-vr-cerca` ampliada: B anda mientras A está en VR y la fila, el punto del minimapa y el panel pintado de A cambian, y la cuenta de dibujos del minimapa 2D no se mueve; sin el arreglo la pierna falla.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/j13c`.
 - Siguiente: el giro del minimapa de la muñeca usa la guiñada de la cámara que da `mirar()`; en un casco real conviene comprobar que sigue a la cabeza (aquí solo se probó con el emulador).
 
@@ -3691,14 +3691,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: desde J13c el reloj del mapa leía los marcadores 5 veces por segundo en VR aunque el menú estuviera cerrado y nadie los mirara. Ahora lee solo si el menú de VR está abierto en «Lo cercano» o «Mapa» (`vrNecesitaMapa`, `packages/client/src/mapa.ts`); con el menú cerrado, o en otra sección, la vuelta no lee nada y solo comprueba si has llegado al destino (una distancia, y solo si hay destino). En 2D no cambia nada.
 - Cómo: al abrir, quien lee primero (el panel al pintar, un agente con `mapa.marcadores()` o `menuVR.cerca.filas()`) provoca una sola lectura antes de ver nada, así que lo primero que se pinta ya es de ahora. `mapa.stats()` suma `quietas` (vueltas sin leer) y `msLeer` (lo que costaron las lecturas).
 - Números: con 50 marcadores en el emulador de Quest 3 una lectura cuesta 0,026 ms (≈ 0,13 ms por segundo a 5 Hz, ≈ 0,002 ms por cuadro a 72 Hz): el ahorro es real pero pequeño, y por debajo del ruido de la medida por cuadro con la máquina cargada (carga 14). Pruebas unitarias `test/mapa-reloj-xr.test.ts` (9, 4 nuevas) y la pierna `menu-vr-cerca` ampliada (cerrado no lee, B anda y el primer lector ve la distancia de ahora, abierto vuelve a 5 Hz, en «Tú» no lee); sin la puerta la pierna falla.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/j13d`.
 - Siguiente: si aparece una fuente de marcadores pesada, esta puerta ya evita pagarla con el menú cerrado.
 
 ## 2026-12-08 17:00 · accesibilidad · V7b: ajuste de altura en modo sentado (± 5 cm), guardado, con teclado y dicho en voz alta · hecho
 - Qué: el modo sentado en VR (V7) gana un ajuste fino: «Ajuste de altura sentado en VR» (`controles.alturaSentadoVR`, −20…20 cm de 5 en 5, 0 por defecto, solo donde hay VR), justo bajo el interruptor en Ajustes y en el menú de la muñeca (botones − / +). Suma a lo medido (`elevacionSentado`: nunca por debajo de 0, nunca por encima del tope + 20 cm, nada hasta que la medición esté lista) y cambia solo el desfase local de la vista (`view.vr.ajusteSentadoM`): el avatar que guarda el servidor no se toca; la vista de escritorio, tampoco. Se guarda por aparato como cualquier ajuste. Se alcanza con teclado (O, Enter, la categoría Controles, flechas ← →) con su etiqueta, y la página lo dice (zona `#avisos`): «Modo sentado encendido…», «Altura sentado: +5 centímetros.» (solo cuando el valor cambia de verdad, no al arrancar; en inglés y castellano, `apps/plaza/sentado-voz.ts`).
 - Números: 8 pruebas nuevas en `test/sentado-ajuste.test.ts` (suma, tope inferior y superior, sin medir no sube, rango del ajuste igual al de la vista, posición en el menú, frases en los dos idiomas). `tools/e2e-vr.mjs` (emulador Quest 3): con la cabeza a 1,2 m el ojo sube a 1,6 m con el interruptor, 1,649 con +5 cm, 1,5 con −10 cm y vuelve a 1,2 al apagarlo; el avatar no se mueve; con teclado, +5 y vuelta a 0 con aviso hablado. Huella de la simulación sin cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (ajuste nuevo, sin formato nuevo). Commit: rama `ola/v7b`.
 - Siguiente: probarlo con unas gafas de verdad (el emulador da la altura de la cabeza que le decimos); un modo sentado para el menú de la muñeca con voz propia (hoy usa los avisos de la página).
 
@@ -3706,13 +3706,13 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: la prueba del mapa (`mapa.mjs`) fallaba porque ella misma encendía la capa «Objetos» una línea antes de comprobar que viene apagada: era la prueba, no el producto (la capa sale apagada por defecto). La de lo cercano (`cercanos.mjs`) fallaba con un TypeError porque esperaba 3,5 s fijos a ver a B, y pasaba de los 120 s. La de gente (`gente.mjs`) tardaba 103 s de 120. La de VR (`e2e-vr.mjs`) pulsaba «Salir de VR» con pausas fijas y la segunda pulsación podía llegar con la pregunta ya caducada (3 s) cuando el visor iba a 1–2 fotogramas por segundo.
 - Cómo: sin tocar ningún tiempo máximo. Las esperas fijas pasan a esperar la condición que luego se lee (B a la vista, fila de desconectados, efecto de cada pulsación); las páginas de apoyo usan ventanas pequeñas; la pulsación de VR mantiene el gatillo hasta que la página ve su efecto y repite si la pregunta caducó. Los tiempos se escriben en el error estándar de cada prueba.
 - Números: mapa 3/3 en chromium y 1/1 en firefox (33–49 s); cercanos (chromium + firefox) 3/3 en 75–79 s (antes: tope de 120 s, dos veces); gente 3/3 en 83–90 s (antes 103 s, y 96–105 s con solo las ventanas pequeñas); VR 3/3. No se reprodujo el fallo de VR en 4 pasadas de la versión antigua, así que el arreglo de VR no está probado contra el fallo, solo contra la prueba nueva.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Solo pruebas, sin código de producto.
 
 ## 2026-12-08 18:05 · multitud · Los robots lejanos de la plaza, horneados: cercanos completos, lejanos en una llamada · hecho
 - Qué: con `?multitud` (apagada por defecto, coste de un booleano), las personas lejanas de la plaza se dibujan como figuras horneadas (la animación del robot de la casa en una textura, `crowd.ts`) en una sola llamada de dibujo; las cercanas conservan su avatar completo. Decide la clase de aparato (escritorio, XR, móvil) en `multitud-politica.ts`, nunca el nombre del navegador, y solo baja los topes J1/J14. Nadie desaparece (completo, horneado o cápsula) y una persona cambia como mucho una vez por segundo; mientras la multitud carga, o si falla, los lejanos siguen siendo cápsulas. La multitud se carga solo cuando hace falta (`import()` perezoso). El horneado ahora admite altura y velocidad por figura (quietas, sin andar en el sitio).
 - Números: simulación de 300 personas andando 60 s: ningún cambio completo↔horneado a menos de 1 s, nadie se dibuja dos veces. Con 200 bots reales + 200 sintéticas (SwiftShader, PC cargado): 211 figuras en una llamada, 105 llamadas en total frente a 173 sin multitud (sobre todo porque hay 40 avatares completos en vez de 47–60), CPU de cuadro p50 6,4 frente a 11,7 ms; el horneado cuesta 47 ms y 1,8 MB. Los fps de SwiftShader no son cifra de GPU.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/a4a`.
 - Siguiente: A4 parte 2 (calibrar `MULTITUD` con la GPU real, A2) y que cada figura lleve su avatar de color.
 
@@ -3727,41 +3727,41 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: de las 12 pruebas que fallaban también en la base de la junta, algunas estaban desfasadas respecto al producto y ya pasan: el Graboso (`graboso.mjs`) pulsaba K, que desde el mapa de teclas es del Director y «grabar» no trae tecla por defecto, así que la prueba ahora asigna una tecla libre como lo haría una persona en F1; el mundo nuevo (`mundo-nuevo-taller.mjs`) buscaba la insignia en la página de aventuras del libro, cuando ahora vive en su sección «Insignias». La de paneles flotantes (`paneles-flotantes.mjs`) también estaba desfasada, pero la junta ya traía su propio arreglo y se conserva el de la junta. `lucha`, `malla` y `condiciones` pasan solas con el mundo limpio.
 - Cómo: sin tocar ningún tiempo máximo ni código de producto. Solo ficheros de `tools/e2e-piernas`.
 - Números: ver `motor-ola/resultados/LEG8.md` (tabla prueba / resultado / causa).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Solo pruebas, sin código de producto.
 
 ## 2026-12-09 04:30 · e2e · La pierna dardos-enlace vuelve a pasar · hecho
 - Qué: la pierna `tools/e2e-piernas/dardos-enlace.mjs` estaba desfasada, no era un fallo del producto. El móvil de la parte 6 llevaba el nombre de navegador de unas gafas (lo pone el runtime emulado) y la página, con razón, tomaba el perfil de VR sin botón «…»; ahora la pierna le da nombre de móvil. El botón «Entrar en AR» de ese móvil, en la Torre, tarda unos 25 s con la máquina cargada: el clic espera hasta 60 s. El título del selector se acepta en inglés o en castellano (desde que los menús van en inglés primero).
 - Números: el tiro de B en AR (línea 271) pasó las 3 veces en esta máquina; no se reprodujo el rojo de la ola anterior. La pierna verde 3 de 3 seguidas, solo esta pierna, sin tocar ningún presupuesto.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (solo una pierna del navegador). Commit: rama `ola/leg9`.
 - Siguiente: la pierna tarda unos 5 min con la máquina cargada; una versión más corta.
 
 ## 2026-12-09 05:50 · pruebas · Las piernas «foto» y «bolsa-mover» caben en su tope de 120 s · hecho
 - Qué: las dos piernas del navegador dibujaban cada fotograma al máximo de píxeles en un renderizador por software, y ahí se iba casi todo el tiempo. Ahora piden al motor la resolución mínima para el fotograma en vivo (`power.setResolucion`) y la de «foto» guarda la preferencia de resolución al 50 % antes de cargar la página de PC. La imagen de la foto no cambia: `capturar()` la vuelve a dibujar a 2× por su cuenta y la pierna sigue comprobando 2560×1440 y sus píxeles. Cada comprobación y cada espera se queda como estaba; no se sube ningún tope.
 - Números: foto 191 s → ~43 s; bolsa-mover 203 s → ~76-89 s (a solas, con otras ~10 tareas cargando el equipo; el tope sigue en 120 s).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (solo dos piernas de prueba; ningún código del producto cambia). Commit: rama `ola/leg10`.
 - Siguiente: si bolsa-mover vuelve a rozar el tope, recortar el paseo hasta Alma y la recogida de los tres objetos (unos 40 s).
 
 ## 2026-12-09 05:50 · accesibilidad · Tamaño del texto hasta el 200 % sin romper la pantalla · hecho
 - Qué: en Ajustes > Accesibilidad hay un ajuste nuevo, «Tamaño del texto» (100 a 200 %, de 25 en 25), que agranda solo las letras de paneles, botones, chat y subtítulos con una única variable CSS en la página (`--escala-texto`). «Texto grande» sigue funcionando y equivale a 125 %; manda el mayor de los dos. Por defecto 100 %, nada cambia.
 - Números: `test/ajustes.test.ts` (+1 prueba: existe, se ajusta al paso, rechaza lo que sale del rango, se guarda, el alias vale 125 %). Pierna e2e nueva `tools/e2e-piernas/texto-200.mjs`: a 200 % en 390x844 y 1280x720 abre ajustes, chat y menú y comprueba que no hay desborde horizontal, que cada control tiene nombre y cabe en pantalla, y que los botones de acción miden 44 px o más. Coste medido en el informe.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/v11a`.
 - Siguiente: pasar a la escala los tamaños fijos de los paneles que viven en su propio fichero (ancestros, condiciones, pesca, dardos…); contraste, contornos y lupa son los trozos siguientes de V11.
 
 ## 2026-12-09 09:12 · pantallas · La pieza interfaz-mundo: el dueño fija los sitios de las pantallas · hecho
 - Qué: `features/interfaz-mundo/` (declaración, servidor, cliente): el estado «interfaz» lleva la capa del mundo (el JSON de `leerInterfaz`, cortado en 2 trozos de 500 bytes, como mucho 1000 bytes: el tope de un mensaje de página es 1024) y `guardado`; el intento `fijar` solo vale con `mandar`; el servidor lo valida (si falla, el aviso dice la ruta), escribe `entorno/interfaz.json` (con `schema`, atómico) y avisa a todas las páginas; al arrancar lo lee con tolerancia (cada entrada mala va al log con su ruta). Evento `permiso {fijar}`. El cliente tiene la forma de `FuenteCapaMundo` (`actual/puede/guardar/alCambiar`). Enchufada (B2): la listan `features/servidor.ts` y `features/cliente.ts`, `conMundo` le da la carpeta del mundo y `apps/plaza/main.ts` conecta su cliente con `conectarCapaMundo`; `entorno/interfaz.json` viaja en el zip del mundo. Un mundo sin el fichero se ve como antes.
 - Números: `test/interfaz-mundo-pieza.test.ts` (12 pruebas, una con servidor real y /dueño): invitado no, dueño sí, valor malo rechazado con ruta, fichero escrito sin restos, el reinicio lo lee, capa vacía, capa de 8 kB, escritura que falla, sin carpeta. `test/interfaz-mundo-raices.test.ts` (4: listas, carpeta, mundo sin fichero con la misma huella, puerta de la página) y una prueba más de zip en `test/mundo-zip.test.ts`. La huella no cambia.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/floating-screens-world`.
 - Doc: `docs/extender/interfaz-del-mundo.md`. Siguiente: que las pantallas (carriles 2D y gafas) lean `capaMundo()`.
 
 ## 2026-12-09 14:28 · pantallas · El aviso de la capa del mundo habla castellano; el doc lista los ids · hecho
 - Qué: el anuncio «The world's screen spots changed ({entradas} fixed)» de `features/interfaz-mundo` salía solo en inglés en una página en castellano. Ahora su texto fuente está en castellano («Los sitios de las pantallas del mundo cambiaron ({entradas} fijados)») y el inglés va en `packages/feature/src/avisos-en.ts` (`interfaz-mundo.cambiado`), como el resto de piezas; las piernas e2e aceptan los dos idiomas. `docs/extender/interfaz-del-mundo.md` lista los ids de ventanas del ordenador (`frases gente ficha inventario avisos-centro mapa-grande teclas libro ajustes dialogo`) y los de gafas bajo `vr` (`menu dialogo tarjeta ficha condiciones`, que llegan con el carril de gafas).
 - Números: `test/avisos-en.test.ts` y `test/interfaz-mundo-pieza.test.ts` verdes (18 pruebas con las de raíces).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `feat/floating-screens`.
 
 ## 2026-12-09 09:19 · pantallas · La ficha de misión ya no tapa a quien la ofrece · hecho
@@ -3816,63 +3816,63 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-09 11:40 · gafas · Todos los paneles de las gafas se mueven por la misma asa (trozos C1–C3) · hecho
 - Qué: el arrastre del panel de condiciones sale a `packages/render/src/panel-movible.ts` (C1); un solo gestor en `vr.ts` mueve cualquier panel que declare `asa` (rayo + gatillo o pellizco mantenido sobre el asa; solo uno a la vez; al soltar mira a la cabeza y queda entre 0,6 y 2 m) (C2); y el asa se pinta igual en todos con `pintarAsa` (`packages/render/src/vr-pintura.ts`): barra arriba, pastilla de agarre, seis puntos y una frase corta en el idioma de la página («Agarra y mueve» / «Grab and move»; cogida: «Suelta donde quieras» / «Let go where you like»); en reposo discreta, al apuntarla se enciende y al cogerla se pone del turquesa de la casa (#018EA1). El panel de condiciones ya la usa en vez de su barra propia, sin cambiar lo que hace.
 - Números: `test/vr-asa.test.ts` (6 pruebas: texto por idioma, estados y colores, tamaños sin salirse de la tira, frase recortada en un asa estrecha, números del diseño), `test/panel-movible.test.ts`, `test/condiciones-vr.test.ts`; la pierna `condiciones-vr.mjs` sigue igual (movidoM ≈ 0,55; límite 2 m). Sin probar con gafas reales.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/floating-screens-xr`.
 - Siguiente: poner `asa` al menú, la conversación, la tarjeta de mandos y la ficha (C4–C6).
 
 ## 2026-12-09 12:12 · gafas · El menú de las gafas se puede mover por el asa (trozo C4) · hecho
 - Qué: el menú de VR ya no está «quieto»: declara un `asa` en su cabecera (entre «Menú» con la hora y «Salir de VR») y la pinta con `pintarAsa` (la de siempre, con la pastilla a la izquierda porque la tira es corta: así la frase entera cabe, también «Suelta donde quieras» / «Let go where you like»). Rayo + gatillo o pellizco mantenido sobre el asa lo coge (el mismo gestor de `vr.ts`), sigue a la mano, al soltar se queda mirándote y entre 0,6 y 2 m (nunca más allá de 1,8 m en línea recta, para que ponerlo lejos no lo cierre solo). El cierre al alejarte 2 m se mide desde DONDE ESTÁ AHORA el menú, no desde donde lo invocaste, y no se cierra mientras una mano lo sostiene. Al cerrarlo y abrirlo otra vez sale delante, como siempre (recordar el sitio es C7).
 - Números: `test/menu-vr-asa.test.ts` (12 pruebas: asa declarada y su zona, pulsar el asa no hace nada, pintura y estados, mover, cierre medido desde el sitio nuevo, límite, extremo a extremo con el gestor); la pierna `menu-vr.mjs` gana el paso 4c (coger por el asa, mover, soltar: se queda, abierto, a 1,25 m); `funciones-menu-vr.mjs` y `condiciones-vr.mjs` siguen OK. Sin probar con gafas reales.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/floating-screens-xr`.
 - Siguiente: la conversación (C5), la tarjeta de mandos y la ficha (C6).
 
 ## 2026-12-09 13:40 · gafas · La conversación de las gafas se puede mover por el asa (trozo C5) · hecho
 - Qué: el panel de conversación (el saludo con los PNJ y la ficha de misión con sus respuestas) declara un `asa` en una tira nueva arriba del lienzo y la pinta con `pintarAsa` (la misma de siempre: pastilla, seis puntos, «Agarra y mueve» / «Grab and move»; cogida, turquesa y «Suelta donde quieras»). Rayo + gatillo o pellizco mantenido sobre la tira lo coge (el mismo gestor de `vr.ts`), te sigue la mano, al soltar queda mirándote entre 0,6 y 2 m. Antes se ponía delante de los ojos cada vez que el panel pasaba de cerrado a abierto; ahora solo se coloca delante la PRIMERA vez que se abre en una conversación: las líneas siguientes (cada respuesta, una respuesta rechazada) cambian el texto en su sitio y, si lo moviste, se queda donde lo pusiste hasta que la conversación se cierra. Pulsar la tira no elige ninguna respuesta (`manos.ts` no manda a la página un «panel» sobre una fila de asa). El lienzo crece 84 px (1024 × 764) y todo lo de antes baja esa tira; las filas de respuesta siguen siendo 1–4 y `filaMundo` las sigue dando.
 - Números: `test/dialogo-vr-asa.test.ts` (8 pruebas: la tira y las filas, la regla de colocación, el gestor moviendo el panel y las líneas siguientes sin recolocarlo, el asa pintada en es/en, el cableado); la pierna `manos.mjs` gana el paso 3b (coger la tira, mover, soltar: queda abierta y la respuesta 1 se pulsa donde está ahora). Sin probar con gafas reales.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/floating-screens-xr`.
 - Siguiente: la tarjeta de mandos y la ficha de objeto (C6).
 
 ## 2026-12-09 13:19 · gafas · La tarjeta de mandos/misión y la ficha de objeto se pueden mover por el asa (trozo C6) · hecho
 - Qué: la tarjeta de ayuda de las gafas (la hoja de mandos y la misión seguida, con «Salir de VR» o el confort colgando debajo) y la ficha de objeto del modo construir declaran un `asa` en una tira nueva arriba del lienzo y la pintan con `pintarAsa` (la de siempre: «Agarra y mueve» / «Grab and move»; cogida, turquesa y «Suelta donde quieras»). Rayo + gatillo o pellizco mantenido sobre la tira la coge (el mismo gestor de `vr.ts`), te sigue la mano, al soltar queda mirándote entre 0,6 y 2 m. La tarjeta de mandos ahora también es un panel al que el rayo apunta (antes el rayo la atravesaba); un gatillo sobre su cuerpo ya no «usa» lo que haya detrás. La ficha de objeto, que desde la v13 volvía a tu línea de visión cuando girabas más de 55°, deja de seguir a la cabeza en cuanto una mano la mueve y se queda donde la pusiste hasta que se cierra (también al volver del menú de VR, y al elegir otro objeto con ella abierta); cerrada y abierta otra vez nace delante, como siempre. La tarjeta de mandos vuelve a su sitio de nacimiento al empezar cada sesión de gafas. Los lienzos crecen 84 px (tarjeta 640 × 484, ficha 768 × 516) y todo lo de antes baja esa tira; las celdas de la ficha siguen siendo 1–8 (la tira es la fila 9; pulsarla no hace nada) y «Salir de VR» cuelga 2,5 cm más abajo.
 - Números: `test/tarjeta-vr-asa.test.ts` (10 pruebas: medidas de las dos tiras, filas, regla pura de seguir, la ficha real construida en node y movida por el gestor, sin seguir a la cabeza tras moverla, pintura en es/en dentro de la tira, cableado); las piernas `manos.mjs` (paso 2b: coger la tarjeta, moverla ≥ 0,2 m) y `constructor-vr.mjs` (pasos C6: asa de la ficha, moverla, girar 150° y no la sigue) siguen verdes con los pasos nuevos. Sin probar con gafas reales.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/floating-screens-xr`.
 - Siguiente: «Volver a su sitio» y los tres sitios en gafas (C7).
 
 ## 2026-12-09 14:45 · gafas · Los paneles de las gafas recuerdan su sitio, «Volver a su sitio» y «Recolocar paneles» (trozo C7) · hecho
 - Qué: las tres capas de sitio también en las gafas. El sitio de un panel es un `SitioVR` (`dist`, `alto`, `giro`) medido desde el CUERPO (el `rig`, no la cabeza): significa lo mismo estés donde estés de la sala y no sigue tus cabeceos. Al abrirse, el menú, la conversación, la hoja de mandos/misión, la ficha de objeto y el panel de condiciones se ponen donde dicen las capas: lo que dejó el jugador en ese aparato (`localStorage` `numinia.vr.sitios`), si no lo que fijó el mundo (`capaMundo().vr`), si no donde nacen. Al soltar un panel que de verdad viajó (más de 5 cm: un toque no cuenta) `render` avisa a la página y esta guarda el sitio. Doble gatillo sobre el asa de un panel («Volver a su sitio») borra el sitio del jugador de ese panel y lo manda a donde dicen las capas de arriba. «Recolocar paneles» (Ajustes del menú de VR, sin gesto) borra todos los del jugador y recoloca los abiertos. Si el dueño del mundo cambia su capa con paneles abiertos, los abiertos van allí. Las pantallas del mundo (web, vídeo, marcador) no se mueven.
 - Números: `test/sitios-vr.test.ts` (12 pruebas: sitio ↔ punto del cuerpo, límites que lee `leerInterfaz`, doble gatillo del gestor, `createVR` real en node con conversación, tarjeta y menú) y `test/sitios-vr-guardado.test.ts` (5: jugador > mundo > motor, otra carga de página, almacén roto o lleno, ids y sitios que no leen). Sin probar con gafas reales.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/floating-screens-xr`.
 - Siguiente: nada en el carril XR (dos manos para escalar un panel, más tarde).
 
 ## 2026-12-09 14:34 · gafas · El dueño fija en las gafas los sitios de los paneles para su mundo (trozos C8 y C9) · hecho
 - Qué: en «Ajustes» del menú de VR, entre «Recolocar paneles» y «Este mundo», sale «Fijar estos sitios para el mundo» (botón «Fijar») solo a quien el servidor deja fijar (`puedeFijarMundo()`: el dueño, el administrador). Manda `fijarMundo({...capaMundo(), vr})`: los sitios que el dueño ve de los cinco paneles (menú, conversación, tarjeta, ficha, condiciones: el suyo, y si no el del mundo) sustituyen a la parte `vr` de la capa; los marcos, los ocultos y los sitios de ventanas de la capa 2D, y los `vr` de ids que esta página no conoce, viajan tal cual. Cada sitio va redondeado al centímetro y a la centésima de radián (queda en ~40 B por panel). La capa cabe en 1000 B (el tope del mensaje del servidor): si no cabe se rechaza entera, sin cortar nada, y dice cuántos bytes ocuparía, cuántos sobran, cuánto pesan los sitios de gafas y qué hacer (la nota corta de las gafas y el texto largo a los avisos de la página y del menú). «Nada que fijar» (ningún panel tiene sitio) y «El mundo ya tiene estos sitios» se distinguen. Al guardar sale el aviso «Sitios fijados para el mundo (N paneles)». C9: las cuatro colocaciones de nacimiento (menú, conversación, ficha, condiciones) usan una sola regla pura, `colocarDelante` (`panel-movible.ts`), sin cambiar dónde nace cada panel.
 - Números: `test/fijar-vr.test.ts` (10 pruebas: capa 2D intacta, jugador > mundo, redondeo dentro de los límites, el tope y la medida del cliente de la pieza, rechazo por exceso sin cortar, «nada»/«igual», aviso en es/en, `fijarMundo` recibe la capa entera, la fila solo con permiso y en su sitio) y `test/colocar-delante.test.ts` (4: los cuatro envoltorios dan lo que daban las copias viejas en 3 ojos × 62 miradas). La pierna `funciones-menu-vr.mjs` gana el paso 5 (el dueño con `/dueño`, la fila, «Fijar», el aviso, `entorno/interfaz.json` escrito con el sitio, un segundo jugador lo recibe) y comprueba que un constructor que no es dueño no ve la fila. Sin probar con gafas reales.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `feat/floating-screens-xr`.
 - Siguiente: nada en el carril XR.
 
 ## 2026-12-09 14:30 · qa · Las pantallas flotantes en la lista de pruebas de QA: 13 pruebas y dos jueces nuevos · hecho
 - Qué: `packages/server/src/qa-pruebas.json` gana una prueba por pieza de las pantallas flotantes y dos jueces. Juez de pantallas (`qa-juez-pantallas`, ordenador): `ficha-junto`, `ventanas-sitio`, `conversacion-arrastra`, `editar-ventanas`, `fijar-mundo`, `avisos-mision`, `tres-capas`. Juez de gafas (`qa-juez-gafas`): `asa-gafas`, `menu-gafas`, `conversacion-gafas`, `tarjeta-gafas`, `sitio-gafas`, `fijar-mundo-gafas`. Cada una con su tarea de una frase y su pregunta de sí/no, en inglés y castellano. Los jueces van a 3 m al sur y al norte del punto de aparición (los de movimiento y mundo, a 3 m al este y al oeste); una persona guarda como mucho 16 entradas de diálogo, por eso dos jueces nuevos.
 - Números: `test/qa-aventura.test.ts` actualizado (cuatro jueces, sin choque de posiciones, las 13 claves, ≤ 16 entradas por juez) y verde; `docs/extender/modo-qa.md` lista las claves nuevas.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (datos de QA, sin tocar la huella). Commit: rama `qa/floating-screens-tests`.
 
 ## 2026-12-09 17:30 · multitud · Los muñecos del mapa se reparten por todo el mundo en vez de amontonarse en la entrada · hecho
 - Qué: los bots (`bots.ts --mundo <carpeta>`) ya no deambulan todos alrededor del punto de entrada: cada uno recibe un punto propio sobre el suelo transitable del mundo, va allí y deambula 3 m alrededor. Cada zona del mundo (curso de movimiento, parkour, muro de colores, materiales, suelos, postes lejanos y los muñecos de entrenamiento) tiene al menos uno. Sin `--mundo` todo sigue como antes.
 - Cómo: `packages/instance/src/dispersion.ts` (reparto con semilla, distancia mínima, esquiva sólidos, agua y el anillo de entrada; si el mapa es pequeño relaja la distancia y lo dice), `packages/server/src/bots-mapa.ts` (lee la carpeta del mundo), `Bot` con hogar opcional, `tools/medir-reparto.ts`. No toca la simulación: huella, formato y coste por tic iguales; mismo número de bots.
 - Números: 24 bots en el Rango de QA, servidor real: vecino más cercano medio 5,05 → 19,06 m, par más cercano 1,38 → 12,98 m, zonas con figura 6/6 → 6/6, celdas de 20 m con figura 7 → 22 de 32.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `qa1209/mul1`.
 - Siguiente: que el cliente del navegador (multitud horneada) dibuje a la gente allí donde el servidor la deja; lo hace ya sin cambios.
 
 ## 2026-12-09 17:45 · andar · El paso normal ya no va de lado ni cojo (AND1) · hecho
 - Qué: el paso normal (2 m/s) lo lleva el bucle `brioso`, una captura cuya pelvis y cuyas piernas se inclinan ~6° hacia el mismo lado todo el ciclo y cuyas caderas quedan ~6 cm fuera de la línea del cuerpo: los dos pies caían al mismo lado de la cadera («va de lado, va como cojo»). `packages/render/src/marcha-centrada.ts` quita esas constantes (inclinación media de la cadera, su desvío medio y la inclinación común de las piernas, girando la cadera y devolviendo la columna) la primera vez que se viste un bucle de marcha; el vaivén alrededor de esas medias queda igual. `tools/vrma/medir-mezcla.mjs` mide ahora el lado de los pies, el balanceo y el alcance; `tools/medir-andar-recto.mjs` mide en un navegador real (teclas reales, una segunda pestaña que mira a la primera) el rumbo contra la trayectoria, los clips y los giros en 8 direcciones. `view.avatares().lista[]` trae ahora `x`, `z` y `rumbo`.
 - Números: pies, media lateral respecto a la cadera, en el navegador con la GPU real (RTX 4080), a 2 m/s: izquierdo −10,1 cm → +2,7 cm, derecho −20,4 cm → −7,3 cm (media −15,3 → −2,3 cm); cadera −5,0 cm → 0,1 cm. Maniquí: −15,4 → −1,9 cm, alcance 79/76 cm (igual), deslizamiento de apoyo 15,3 → 11,7 cm. El rumbo ya seguía a la trayectoria (error 0° en las 8 direcciones, giro de 90° en 0,11–0,14 s, de 180° en 0,21 s).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (solo la forma de vestir un bucle; ni la simulación ni el formato cambian).
 - Siguiente: el giro de 180° (0,21 s) y los cambios de etiqueta de clip al arrancar y parar quedan como están; ver el informe de AND1.
 
@@ -3880,7 +3880,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: en modo QA, los pasos andar, correr, salto, doble salto, dash, teletransporte, chat y avatar se marcan solos (`qa-auto`, `packages/server/src/qa-auto.ts`) cuando el servidor ve que se hacen; el veredicto del probador se guarda aparte y nunca se pisa. Cuando todos los pasos de una aventura están hechos (vistos o con veredicto), la aventura pasa a `hechas` del libro de misiones y se anuncia («Aventura completa»); cada paso visto también se anuncia una vez. Los pasos que no se pueden ver (escaleras, rampas, mapa…) siguen siendo solo de veredicto.
 - Por persona (no por aparato): otro aparato de la misma persona ve lo ya hecho; cada marca dice quién, desde qué aparato y cuándo. Formato aditivo: feature `qa-auto` (almacén `qa:<invitado>`, eventos `hecho` y `completa`), línea `auto` en el informe de sesión, paso `impulso` y campo `auto` en `qa-pruebas.json`, y una puerta `puertaQA` en misiones. La huella de la simulación no cambia.
 - Documentado en `docs/extender/modo-qa.md`. Prueba: `test/qa-auto.test.ts`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (formato aditivo, sin tocar la huella). Commit: rama `qa1209/mis1`.
 - Siguiente: que las fichas del diario de QA lean las líneas `auto` y el almacén `qa:<invitado>`.
 
@@ -3892,7 +3892,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: en la prueba en vivo (2026-12-09) «saludo y no me ves; me dices habla»: la etiqueta «habla» salía con cada trama de voz y sustituía a la del gesto («¡Hola!»), así que quien saludaba hablando no se veía saludar. Ahora la etiqueta de voz es «suave» (`view.label(.., suave)`, `etiqueta.ts`): no pisa una etiqueta viva. Hacerse el muerto y agacharse se quedaban hundidos en el suelo: una postura con `suelo` apoya el punto más bajo de la malla (`puntoMasBajo`, `metaSuelo`) en vez del pie.
 - Números (`tools/medir-poses.ts`, sin GPU, cm del punto más bajo del cuerpo sobre el suelo al asentarse): muerto Nomad −36,2 → +0,5, Skelly −15,6 → +0,5, Polybot −22,1 → +0,5, Astrodisco −18,1 → +0,5; agacharse Nomad −13,9 → +0,5, Polybot −6,2 → +0,5 (Skelly y Astrodisco ya estaban a −0,1/−0,2). Sentarse y charlar sentado, intactos (−0,1 a −0,3).
 - Pendiente: la biblioteca no trae clip de sentarse en el suelo, de aplaudir ni otro baile; candidatos CC0 en el informe de GES1.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `qa1209b/ges1`.
 - Siguiente: importar un clip CC0 de sentarse en el suelo y otro de aplaudir (y un baile mejor), con su aventura de prueba.
 
@@ -3921,7 +3921,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Cómo: `packages/sim` (sim 10): botón `BTN_IMPULSO` en la entrada (el rumbo va en los ejes de la palanca) y orden `ORDER_IMPULSO` para agentes; la función `impulsar` barre el camino en pasos de 0,25 m, afina por bisección y acaba apoyado, todo en enteros Q16.16; columna nueva `imp` en `Motion` (esquema 4, espera en entradas aplicadas, parte del estado) y salida `sim.impulsos` para la instancia. La instancia lo pasa a las funciones (`api.impulsos()`), `features/impulso` convierte el verbo en la orden, avisa a quien está a 40 m con `impulsa` (de dónde a dónde) y dice por qué no cuando no hay sitio, está recargando o estás en el aire. La página manda el impulso dentro de su propia entrada, así que la predicción da el mismo salto en el mismo tick (`ClientSession.predicho()`); `packages/render/src/estela.ts`: seis imágenes residuales en UNA malla instanciada, apagadas en menos de 0,45 s y sin trabajo cuando no hay estela (con «menos movimiento» solo se apagan). La espera se ve en el chip de la barra y en el botón del móvil (`apps/plaza/accion-enfria.ts`: sombreado, segundos y etiqueta «recargando N s» cada medio segundo) y en VR el impulso es el clic de cualquier palanca. Se quita `features/impulso/cuerpo.ts` (el clip `rodar` y el saltito).
 - Números: 37 pruebas nuevas o reescritas (`test/impulso-teletransporte.test.ts`, `test/impulso.test.ts`, `test/impulso-prediccion.test.ts`, `test/impulso-estela.test.ts`): 6,00 m en un tick en cualquier rumbo, pared sin atravesar (también una de 2 cm), escalón de 0,3 m sí y de 1,2 m no, borde de plataforma y fin de un mundo de disco: de pie y quieto 60 ticks después, 40 entradas de espera exactas, repetición determinista. Correcciones de la predicción durante un impulso (medidas en la base y ahora con la misma prueba): antes 1 parado y 1 corriendo, ahora 0 y 0. Ancho de banda del juego de referencia (K=50, 10 Hz): 27,44 kbit/s antes y después (la espera va en los bits 2-7 de la palabra de movimiento que ya viajaba: ni un byte más, probado). Puertas: `npm run gates` rc 0 (4678 pruebas; la única que falló, `test/apps-ejecutar.test.ts`, pasa sola).
 - Formato: la columna `imp` sube el esquema `Motion` a 4 y la espera va en los bits 2-7 de la palabra de movimiento del snapshot (una página vieja solo lee los 2 bits bajos); formato de red 4 sin cambio de tamaño. La huella de referencia `7e630965` NO se mueve (la espera vale 0 en la repetición de referencia y el estado solo la añade si no es 0); el bit 32 de los botones deja de ser «bit desconocido ignorado» (la prueba de `salto.test.ts` usa ahora otros bits).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `qa1209/imp1`.
 - Siguiente: la misión de QA del impulso (la escribe MIS1; paso propuesto en el informe), la comprobación en el móvil con cable (botón y cuenta atrás) y en las gafas (clic de palanca), y decidir si el impulso con manos sin mando (VR) tiene gesto propio.
 
@@ -3938,7 +3938,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-09 19:05 · jetpack · Mochila de jetpack: vuelo sin límite mientras la llevas · hecho
 - Qué: pieza nueva `features/jetpack`. Una mochila es un objeto del mundo: «E» junto a ella y te la pones en la espalda (se dibuja con cajas y cilindros, la ve todo el mundo); mientras la llevas vuelas sin combustible (Espacio sube, Ctrl o C baja). Quitártela, salir o apagar la pieza te aterriza y te quita el permiso. Nuevo `api.concederVuelo` (concesión de vuelo por avatar; el motor la olvida al salir), `view.lleva` acepta `donde: "espalda"`, `entorno/jetpacks.json` + interruptor «Mochilas jetpack» en Entorno, una mochila en el Campo de pruebas y la prueba «jetpack» en la lista de QA. `/aterrizar` ahora siempre pregunta a la instancia (otra pieza puede haberte levantado).
 - Números: `test/jetpack.test.ts` 7/7; la huella de simulación no cambia (un mundo con la pieza apagada da el mismo hash que uno sin ella).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: branch `ola/jetpack`.
 - Siguiente: volar con un gesto de las dos manos en VR; combustible.
 
@@ -3952,7 +3952,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-09 19:30 · misiones · Quien da aventuras te la ofrece una vez por acercamiento · hecho
 - Qué: junto a quien da aventuras (en el mundo de QA, cuatro jueces a 3 m del punto de aparición) el aviso «E: hablar con…» y el gatillo de VR volvían a abrir su oferta una y otra vez («te intenta coger misiones todo el rato… y una vez que ya estás fuera, ya sí»). Ahora, abierta su conversación, esa persona queda callada (sin aviso, sin aro, no la elige un gatillo al aire) hasta que sales de su alcance 1,5 s seguidos y vuelves; pedirla a mano (E, un clic sobre ella, el rayo + gatillo, `hablar`) funciona siempre y nunca se acepta nada por ti. El servidor no manda ninguna oferta por sí solo, así que a un agente tampoco.
 - Números: `test/misiones-quieto.test.ts` (5) y `test/misiones-sin-ofertas-solas.test.ts` (2) en verde; pierna e2e `misiones-quieto` (página plana + Quest emulada): ver el informe de la rama. Sin Quest real.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `qa1209b/mis2`.
 - Siguiente: probarlo con unas gafas reales junto a los jueces del mundo de QA; acercar o encoger el radio de los jueces (8 m) en los datos de QA.
 
@@ -3974,7 +3974,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-09 20:30 · colocar · Quien dirige elige dónde va la diana o el estanque, y se guarda en el mundo · hecho
 - Qué: nuevo verbo compartido `colocar` en `dardos` y `pesca`: quien puede encender piezas (dirigir o mandar) pulsa «Mover la diana» / «Mover el estanque», ve un aro en el suelo (verde si cabe, rojo si no) y pulsa; en VR apunta con el rayo y aprieta el gatillo; sin gesto, «Aquí, delante de mí» (3 m delante, la diana mirándote). El servidor comprueba el punto (dentro del mundo, nadie encima, a 6 m de otra actividad, suelo llano) y lo guarda en `dardos.json` / `pesca.json`; si no había sitio, lo crea. Un mundo sin esos datos se comporta igual que antes.
 - Formato: aditivo (intent `colocar`, eventos `colocado` y `permiso`, dardos v7). La huella de la simulación no cambia. Pieza reutilizable: `docs/extender/colocar.md`; cuatro pasos de QA nuevos.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Rama `feat/colocar-actividad`.
 - Siguiente: la cápsula que se lanza (historia 2) llamará al mismo `colocar`.
 
@@ -3995,7 +3995,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-09 22:50 · motor · Jetpack v2: más rápido, postura de vuelo, a la mochila · hecho
 - Qué: (1) Volar va 5 veces más rápido que andar o correr en horizontal (andar 2 → 10 m/s, correr 6 → 30 m/s) y 3 veces en vertical (6 / 18 m/s), decidido por la simulación del servidor (`FLY_FACTOR`, `FLY_VERT`, aceleración y frenada escaladas igual); un paso rápido se recorre en trozos de 0,25 m para no atravesar paredes. (2) Postura de vuelo procedural, sin clip ni asset: cuerpo inclinado hacia delante (11° parado, 72° a 10 m/s), brazos atrás, piernas juntas, punteras, cabeza arriba; la mochila se inclina con el cuerpo. (3) La mochila del mundo se coge con «E» y va al Inventario (reliquia `jetpack`, una por persona; la del mundo se queda); se pone y se quita desde el Inventario (nuevo evento solo-servidor `portado`), o con el botón y `/quitar`. Quitártela en el aire NO te deja caer: sigues volando, la página mantiene «bajar» y se quita al tocar el suelo (o a los 20 s). Se acabó la «E: quitarte la mochila». (4) En VR: se equipa desde el menú de la muñeca → Bolsa y se vuela con los sticks (izquierdo mueve, derecho sube y baja: `view.vr.alturaVuelo()`). `__numinia.jetpack` para agentes. (5) Cuatro pasos de QA del jetpack en el distrito VUELO.
 - Números: huella de referencia sin cambios (el vuelo no está en la grabación de referencia; a pie nada cambia); determinismo 4078b260 = 4078b260; `limits.json` `avatar_fly_speed_ms` = 10 (medido, `test/jetpack.test.ts`). Vuelo real en Chromium sin GPU: 7,75 m/s medidos con la página a pocos fps (la cifra de la simulación es la de la prueba unitaria).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (formato de la simulación aditivo: solo cambia el paso de quien vuela). Commit: rama `feat/jetpack-v2`.
 - Siguiente: probar en visor (VR) el sube/baja con el stick derecho y el menú de muñeca.
 
@@ -4016,34 +4016,34 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-10 01:20 · limits · Conectar 500 robots, medido con informe · hecho
 - Qué: nueva orden `tools/limite-conexion.ts` que arranca un servidor vacío, conecta 500 robots por WebSocket real y guarda un informe JSON; la fila `bots_connect_500` de `limits.json` pasa de estimada a medida.
 - Números: 0,81 s la peor de 3 rondas (antes ~0,4 s a mano, sin informe), 0 fallos, PC cargado.
-- Consumo: sin medir · Sonnet.
+- Consumo: sin medir · modelo.
 - Cambio: patch (docs). Commit: branch `ola/lim2`.
 - Siguiente: la fila `memory_rss_1000_people` sigue estimada; falta el mismo tipo de orden con 1.000 robots.
 
 ## 2026-12-10 03:50 · accesibilidad · «Tamaño del texto» llega también a los paneles con su propio estilo · hecho
 - Qué: las letras de los paneles de ancestros, condiciones, pesca, dardos (HUD, duelo, unirse), avatar, entorno y ficha del mundo ahora siguen la escala de texto (`calc(Npx * var(--escala-texto, 1))`). Con el ajuste en 100 % no cambia nada. Además, la pierna `texto-200` abría mal el chat en el móvil (pulsaba un botón oculto): corregido, no era un fallo del producto.
 - Números: pierna `texto-200` en rc 0 a 390x844 y 1280x720 (100 y 200 %), ahora también recorre cada categoría de Ajustes a 200 % en escritorio. Puertas y build en sus registros.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/v11b`.
 - Siguiente: contraste, contornos y lupa; abrir directamente los paneles de entorno/avatar en la pierna.
 
 ## 2026-12-10 04:30 · pruebas de navegador · La prueba de dardos enlazados vuelve a pasar en verde (3 de 3) · hecho
 - Qué: `dardos-enlace.mjs` estaba en rojo por cosas de la propia prueba, no del producto. El segundo turno lanzaba con el gatillo, y desde la mesa y la mano con dardo el gatillo solo coge un dardo: lanzar es un gesto de brazo; ahora la prueba lanza con el brazo, recoge el dardo caído y repite hasta tres veces. Los otros dos fallos (la página del móvil heredaba el agente de usuario de unas gafas emuladas y esperaba los rótulos del selector de AR en castellano) ya los había arreglado la junta con `ola/leg9`; se conserva ese arreglo.
 - Cómo: las páginas A y B, ya terminadas, se aparcan en una página en blanco antes de abrir la del móvil, y la ventana de A se encoge mientras B lanza, para que no compitan por la CPU. Sin tocar ningún tiempo máximo ni código de producto: solo `tools/e2e-piernas/dardos-enlace.mjs`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Solo pruebas.
 
 ## 2026-12-10 05:45 · pruebas de navegador · Las pruebas de foto y de mover en la Bolsa caben en los 120 s de la batería · hecho
 - Qué: `foto.mjs` tardaba 183-199 s y `bolsa-mover.mjs` 212-222 s con el PC cargado (la batería corta a los 120 s y las daba por rotas aunque el producto iba bien). Ahora la foto tarda unos 45 s y la Bolsa 72-106 s con carga 10.
 - Cómo: sin subir ningún tope y con las mismas comprobaciones. Ambas pasan la pestaña de PC con `?bateria` (resolución 1 en los fotogramas vivos; la foto se sigue dibujando aparte al 2× de la pantalla y se sigue comprobando el PNG de 2560×1440). La Bolsa además abre a la segunda persona solo cuando toca su comprobación y la cierra, y usa una ventana de 800×700. Con `E2E_TIEMPOS=1` las dos pruebas escriben los segundos de cada paso.
 - Números: ver `motor-ola/resultados/LEG8C.md`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Solo pruebas, sin código de producto.
 
 ## 2026-12-10 06:20 · accesibilidad · Botones de 44 px en el menú del juego y selector de avatar alcanzable · hecho
 - Qué: las entradas del menú del juego («Ajustes», «Pantalla completa», «Volver a la ciudad») medían 40 px y ahora llegan a 44 px (variable `--toque-min`). El selector de avatar perdía su primera regla de estilo (un `//` dentro de la hoja de estilos no es comentario), así que quedaba como un bloque suelto al final de la página, fuera de pantalla en el móvil; ahora es un panel fijo que se desplaza y sus botones miden 44 px.
 - Números: la pierna `texto-200` ahora falla si algún control del menú o del selector de avatar mide menos de 44 px o queda fuera de alcance (390x844 y 1280x720, a 100 y 200 %); antes de la corrección fallaba con 3 entradas de 40 px y 5 botones de 21 px fuera de pantalla, después rc 0.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/v11c`.
 - Siguiente: contraste, contornos y lupa (resto de V11).
 
@@ -4057,14 +4057,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-10 10:32 · render · Los carteles se leen por delante y por detrás · hecho
 - Qué: un plano con texto (un cartel del mundo es una imagen en un plano, también las pantallas de vídeo y de web, los paneles de los ancestros, el tablero «Pesca» y el marcador de dardos de la plaza) se veía al revés desde atrás (`DoubleSide` enseña la misma textura espejada) o desaparecía (`FrontSide`). Ahora `conDorso` (`packages/render/src/dorso.ts`) deja el plano en `FrontSide` y le cuelga UNA cara trasera que comparte geometría y material, girada media vuelta: desde detrás el texto sale del derecho. Una llamada de dibujo más por cartel, sin shader. Nota en `docs/extender/dorso.md`.
 - Números: `test/dorso.test.ts` (5 pruebas con rayos reales: la U de la textura va de izquierda a derecha desde los dos lados y solo una cara responde por lado). Pierna `tools/e2e-piernas/cartel-dorso.mjs`: una imagen roja a la izquierda y azul a la derecha, fotografiada de frente y desde atrás con la cámara real.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (se arregla una vista; ningún formato cambia, la huella no se toca). Commit: rama `qa1210/car1`.
 - Siguiente: los carteles que vienen dentro de un `.glb` con la textura ya cocida no se tocan aquí (los hace quien genera el modelo, con la cara trasera propia).
 
 ## 2026-12-10 10:42 · objetos · Telas para las cosas: algodón, lino, lana, vaquero, cuero, terciopelo, lona y pana · hecho
 - Qué: un objeto admite un campo opcional `tela` (una de ocho, elegida por nombre desde los datos del mundo) y se dibuja con esa tela: la trama sale en metros, no en UV, así que un cojín y un estandarte enseñan el mismo tamaño de hilo, y un modelo sin UV también se viste. Texturas CC0 de 512 px en WebP (0,6 MB las dieciséis, fuente y licencia por fichero en `activos/telas/LICENCIAS.md`), bajadas solo cuando una cosa lleva una tela: un mundo sin telas no pide nada. En móvil, solo el mapa de color y como mucho 8 telas (4 en el nivel D); el relieve y el lustre del terciopelo son del escritorio. El mundo de QA estrena una fila de ocho cojines con su estandarte, 6–9 m al sur de donde apareces (paso `telas`). Solo cliente: ni red ni simulación, la huella no cambia. Docs: `docs/extender/telas.md`.
 - Números: primera carga 636,5 → 637,0 kB br (la fachada `telas-vista.ts`; el código, el catálogo y las texturas van por `import()` y por `/a/`); memoria de vídeo con las ocho telas a la vez: 10,7 MiB en móvil (color) y 21,3 MiB en escritorio (color + relieve), medida en página en `tools/e2e-piernas/telas.mjs`; pruebas en `test/telas.test.ts`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 
 ## 2026-12-10 10:57 · efectos · Marca de golpe y sacudida de vista, piezas del motor · hecho
 - Qué: dos efectos visuales reutilizables que cualquier función pide por `view.efectos`: una marca de golpe en el punto exacto (normal 220 ms, fuerte 320 ms, con anillo y chispas, sin tapar a la criatura) y una sacudida de la vista del mundo en cuatro tamaños (pequeña, mediana, grande, continua) que no mueve el HUD, ni en visor ni con «reducir movimiento». La lucha los usa: golpe normal = marca; habilidad o crítico = marca fuerte, pausa de 5 fotogramas y sacudida pequeña.
@@ -4092,7 +4092,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-10 11:06 · ventanas · Varias ventanas abiertas a la vez, movibles · hecho
 - Qué: en ordenador la Bolsa, el Libro, el mapa grande, Tú, Gente, Ajustes… ya no se cierran entre sí: se abren todas las que quieras, cada una se mueve por su barra de título, la que tocas pasa al frente y Escape cierra solo la de delante (una por pulsación). Una ventana sin sitio guardado se abre donde menos tape los títulos de las otras (o centrada si es la única); con sitio guardado vuelve a él como siempre. La barra de acciones queda por encima de todas y la barra de título de una ventana nunca baja a su franja, así se puede arrastrar desde cualquier ventana a la barra. El lector de pantalla dice qué ventana se ha abierto; el foco vuelve al botón que la abrió. En móvil sigue una hoja a la vez; si la barra de acciones está a la vista, la hoja deja de ser modal y se queda por encima de la barra para poder arrastrar sobre ella. `__numinia.ventanas` (abiertas, frente, alFrente, cerrarTodas) para agentes y piernas.
 - Números: `test/ventanas.test.ts` (12 pruebas: orden de apilado, Escape, exclusiva en móvil, anuncio, hueco libre, franja de la barra, texto de las fuentes) y la pierna `ventanas-varias.mjs` (escritorio 1920×1080 y 1280×720, móvil 390×844 con y sin barra).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (comportamiento nuevo de las ventanas; sin cambio de formato ni de huella). Rama `qa1210/ven1`.
 - Siguiente: una tecla para mover una ventana sin ratón (hoy: «Editar interfaz» ya ofrece Mover/Volver); BAR1 y LIB1 arrastran desde estas ventanas a la barra.
 
@@ -4107,21 +4107,21 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Cómo: `packages/render/src/impulso-deslizar.ts` (reglas puras, carga tras el primer cuadro) reparte el cuerpo dibujado a lo largo del camino con entrada y salida suaves; solo cambia lo que se pasa a `view.sync`, la posición verdadera no se toca. La estela (`estela-politica.ts`) enciende cada imagen cuando el cuerpo pasa. Receta de sonido `impulso` en `sintesis.ts` y fila nueva del catálogo; el servidor la manda una vez por impulso (`features/sonido/server.ts`). Con «menos movimiento», sin deslizamiento (como antes).
 - Formato: ninguno. Distancia, enfriamiento y huella de la simulación no cambian; el catálogo de sonido gana una fila de receta.
 - Números: duración 360 ms (antes 0: un cuadro), pico 25 m/s (límite de teletransporte de los avatares: 40 m/s); pruebas en `test/impulso-deslizar.test.ts` y `test/impulso-sonido.test.ts`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `qa1210/imp2`.
 - Siguiente: verlo y oírlo en el Campo de pruebas (misión de QA en el informe de IMP2).
 
 ## 2026-12-10 11:30 · naturaleza · Árboles, arbustos y hierba pisan el suelo dibujado, no la altura lisa · hecho
 - Qué: (QA en vivo 2026-12-10: «la naturaleza no se adapta al terreno») árboles, arbustos, matas de hierba y flores se plantaban a la altura lisa del relieve (`alturaEn`), pero el suelo que se ve es la malla de triángulos (6 m de lado en nivel A, 12 m en D): en las cuestas flotaban o se hundían hasta 3 m. Ahora toman la altura de la malla dibujada (`alturaDibujadaEn`), la misma que ya usaban las rocas horneadas y el asentado del avatar. El árbol apoya el pie en el punto más bajo bajo el tronco (centro y cuatro puntos a 0,2 × escala), redondeado hacia abajo, así que ningún lado queda en el aire. Las decisiones (zona, pendiente, franjas) siguen leyendo la función lisa: no cambia qué se planta ni dónde, solo la altura. Sin cambio de formato ni de huella de la simulación.
 - Números: error de altura contra el suelo dibujado (semillas 1234/42/7, niveles A–D): árboles máx 1,3–3,4 m (p95 0,6–1,4 m) antes → 0,07–0,22 m hundidos a propósito en el pie (p95 ≤ 0,09 m), 0 colgados; hierba y flores máx 0,9–3,1 m → 0. `test/naturaleza-nat1.test.ts` (5 pruebas; las 4 primeras fallan en la base). Pierna `tools/e2e-piernas/naturaleza-suelo.mjs`: 850 árboles, máx 0,156 m, 0 colgados.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Rama `qa1210/nat1`.
 - Siguiente: la fauna terrestre sigue leyendo `alturaEn`; y si algún día la página activa los trozos (`trozos: true`), las instancias deberían seguir el morph del anillo grueso como ya hacen los Residuos.
 
 ## 2026-12-10 11:35 · TIR1 · Lo que llevas en la mano ahora se puede lanzar, no solo soltar · hecho
 - Qué: nuevo verbo `lanzar` en `features/cogibles` (la prueba en vivo del 10-12: «los objetos se deberían de poder tirar también; soltar está guay pero habría que poderlo tirar»). La página solo dice cuánta fuerza (0-100) y hacia dónde apunta; el servidor limita las dos (velocidad de 4 a 14 m/s, inclinación de −30° a 58°), saca la cosa de la mano, la hace volar con gravedad un paso por tick (20 Hz), la para en una pared si el mundo tiene malla de colisión, y la deja donde cae, como una soltada. En el aire nadie puede cogerla; el sitio donde cae se anuncia («Pelota cae a 12 m»). Ordenador: mantén **L** (barra de fuerza, 1,2 s = fuerza máxima) y suelta para lanzar hacia donde mira la cámara. Móvil: botón «Lanzar» de la barra de acciones (fuerza media). VR: abre la mano mientras se mueve (≥ 1,2 m/s) y la cosa sale en la dirección de la mano, tan fuerte como la mano. Agentes: intent `lanzar` o `__numinia.cogibles.lanzar(fuerza, {x, y, z})`. Receta: `docs/extender/lanzar-cosas.md`.
 - Números: 11 pruebas nuevas en `test/cogibles-lanzar.test.ts` (límites del servidor, aterrizaje a metros y se queda, pared, el vuelo termina solo, huella de la simulación igual con y sin lanzamiento, rastro de la mano, gesto de VR que no cuenta como gatillo). La huella de la simulación no cambia (7e630965). La tecla L era una de las tres que la tabla de teclas aprobada dejaba libres (L, R, X): `test/teclas.test.ts` ahora dice que L es el lanzamiento. El código de la página (`apps/plaza/lanzar.ts`) se descarga la primera vez que llevas algo en la mano: nada entra en la primera carga.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 
 ## 2026-12-10 11:40 · libro · Página «Acciones» del libro: cada acción con una línea y arrastrable a la barra · hecho
 - Qué: el libro (J) tiene una página nueva «Acciones»: una entrada por acción que ofrece el mundo (golpear, volar, impulso, saludar, bailar, soltar, trepar…) con icono, nombre, tecla y una línea de ≤ 70 caracteres que escribe la propia función (`description`, es + en, campo nuevo y opcional de `Action`). Cada entrada se arrastra a un hueco de la barra (ratón: arrastrar y soltar con `application/x-numinia-accion`; dedo: tras una pausa corta) o se pone sin arrastrar: elegirla, «Poner en la barra» y número de hueco, o una cifra con la entrada enfocada. `lucha` registra por fin la acción «Golpear» (el golpe de E, sobre la criatura más cercana). Solo salen las acciones de piezas encendidas. La página carga con el libro, no en la primera carga.
@@ -4134,14 +4134,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: la barra de acciones deja de ser una fila de fichas y pasa a **10 huecos numerados (1…0) en una fila abajo al centro**, con una segunda fila opcional encima (botón ⇧ y Mayús+1…0) y **5 huecos en un teléfono**. Cada hueco guarda una acción (las de siempre: Bailar, Soltar, Impulso…) o un arma/reliquia de la Bolsa; la tecla del hueco la usa, y si es un objeto lo pone o lo quita (el mismo «Llevar»/«Guardar» de la Bolsa). Sin tocar nada, la barra es la de hoy (las acciones instantáneas, en orden). La disposición es **de cada persona y la guarda el servidor** (inventario v8: intenciones `barra` y `hueco`, evento `barra`, clave `b:<invitado>`): vuelve al recargar y en otro aparato. Mochila (jetpack v3): nueva intención `equipar` (servidor decide; la acepta si la tienes en la Bolsa y no la llevas ya) y un evento solo-servidor `llevar` para que el inventario la lleve; coger la mochila del suelo **nunca la pone** (ya era así desde v2). `apps/plaza/barra-huecos.ts` exporta `soltarEnHueco(fila, hueco, carga)` y el mime `application/x-numinia-accion` para la Bolsa y el Libro; la Bolsa arrastra (ratón y dedo) hasta un hueco y su ficha tiene «Poner en la barra» + número de hueco (el camino sin arrastrar); Supr vacía un hueco con el foco; un agente envía la intención `hueco`.
 - Teclas: 1…0 no chocan con nada que ya existiera porque cada modo que las usa cede (construir, rueda de gestos, conversación, foto); tabla en `teclas.ts` (`barra1`…`barra0`), reasignables.
 - Números: `test/barra-huecos.test.ts` (9 pruebas: modelo de huecos, teclas, carga del arrastre, defecto, guardado por persona y tras recargar, rechazos, declaración, mochila equipar/quitar).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (formato aditivo: inventario 7→8, jetpack 2→3; la huella de la simulación no cambia).
 - Siguiente: la muñeca de RV (el menú de muñeca necesitaría leer `inventarioCtl.barra()` y llamar a `soltarEnHueco`); el Libro de LIB1 arrastra con el mime compartido.
 
 ## 2026-12-10 11:45 · lucha · Los muñecos de entrenamiento, personas de verdad; las figuras redondas, a una altura y con boca · hecho
 - Qué: los dos muñecos del Campo de pruebas dejan de ser cuadrados pintados. La página los dibuja como avatares de la casa (CC0): el esqueleto (`skelly`) el desnudo y el robot (`polybot`) el de armadura, de pie, con la altura de su caja de golpe, vueltos hacia quien llega; un golpe los inclina atrás 0,4 s. La caja de golpe, la armadura y el servidor no cambian; mientras el avatar llega (o si la página no puede) se ve el bloque de siempre. Pieza nueva `view.figura` (`docs/extender/figuras.md`), cargada tarde con `import()` (la primera carga no crece más de 0,4 kB). Y en la plantilla QA Range las seis figuras redondas se plantan todas a la misma altura (y 0,255: su punto más bajo apoya sobre el suelo de contraste, antes medio hundidas), miran a la plaza y las cinco «ricas» llevan su boca (pieza `bolita-rica-boca`, al final de la lista para que no cambie ningún id). Mundos ya creados no cambian.
 - Números: `test/figuras-muneco.test.ts` (9 pruebas); suite de lucha 41 verdes; primera carga 636,5 → 636,9 kB br (tope 650); pierna `tools/e2e-piernas/figuras-muneco.mjs`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (pieza nueva opcional del motor; formato de mundo y huella intactos).
 - Siguiente: la altura de «todos a esa altura» en mundos ya guardados la fija quien edite (EDI1); mirar los muñecos de frente con la cámara.
 
@@ -4154,14 +4154,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-10 12:00 · persistencia · Lo que se construye no se hunde cuando cambia el suelo · hecho
 - Qué: en la sesión de QA en vivo, al volver al mundo «se había ido algo». Reproducido: mover, girar, escalar, fijar, nombrar, duplicar, borrar, deshacer y ajustar sobreviven a salir y volver y a reiniciar el servidor. Lo que se perdía era la altura: al encender y apagar el relieve de la naturaleza o el espacio base, `asentarTodo` volvía a posar cada cosa usando `s:<id>` y, si el almacén no tenía ese valor (plantilla de QA, mundos antiguos), la hundía al suelo para siempre; además reconstruía la caja de cada cosa sólida desde una caja guardada que no era la suya (un muro fantasma lejos). Ahora la altura sobre el suelo se lee de donde estaba la cosa sobre el suelo en que estaba (la clave guardada, también si el suelo cambió con el servidor apagado), se vuelve a guardar, y la caja sólo sube o baja con la cosa. La plantilla QA Range guarda la altura y la caja propia de cada cosa.
 - Números: 5 pruebas nuevas (`test/persistencia-suelo.test.ts`), 3 en rojo sobre la base; pierna `persistencia-edicion` (editar, cambiar el suelo, salir, volver) en verde; ni huella ni formato de red cambian.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `qa1210/per1`.
 - Siguiente: confirmar con el probador en el Campo de pruebas que lo que se perdió era esto (no se pudo ver qué cosa fue en la traza).
 
 ## 2026-12-10 12:20 · edición · Modo edición sin scroll lateral, girar y escalar con un objeto anclado, Entorno fuera de la edición · hecho
 - Qué: (1) Un objeto anclado solo deja de MOVERSE: el servidor acepta girarlo y escalarlo (mensajes `girar`/`mover` que no cambian x, y, z) y deshacer esos cambios; un hueco anclado sigue entero quieto; borrar sigue rechazado. Los tiradores de girar y escalar salen también sobre un anclado (`gizmoPermitido`), y al intentar mover uno el panel dice por qué y qué sí funciona. (2) Scroll lateral: la caja de búsqueda del cajón del constructor y el dock se encogen/envuelven en vez de empujar el panel a 320 px; «Editar interfaz» rompe palabras largas y envuelve su pie. (3) Entorno sale del modo edición: ventana propia (`apps/plaza/entorno-ventana.ts`) con botón propio en la barra, junto a «Construir», mismo permiso de siempre; el cajón «Entorno» del dock desaparece.
 - Números: pruebas nuevas en `test/objetos.test.ts`, `test/huecos.test.ts`, `test/ficha-objeto.test.ts`; `test/cajones.test.ts` y `test/menu-paridad.test.ts` ajustadas (sección `entorno`, solo ordenador). Huella de la simulación sin cambios (`7e630965`).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (un botón y una ventana nuevos; un objeto anclado acepta girar y escalar). Rama `qa1210/edi1`.
 - Siguiente: mirar en el Campo de pruebas si el scroll lateral de escritorio que vio el probador era el de 320 px o otro.
 
@@ -4238,7 +4238,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: la rama `ola/reap` junta en la junta las historias terminadas que se quedaron fuera por conflictos (tamaño de texto hasta el 200 % y botones de 44 px: `ola/v11a`, `ola/v11b`, `ola/v11c`; pruebas de navegador `ola/leg8c` y `ola/leg8d`). Los paneles que la junta había cambiado o creado desde entonces (bolsa, selector de avatar, ajustes, ficha, gente, libro, cercanos, marco de la casa, resultados de clase, música, sucesos, espacios, ver-ia y la barra de colocar) seguían con tamaños de letra fijos en píxeles: ahora multiplican por `--escala-texto`, igual que el resto, y el rótulo y la altura de línea en píxeles también, para que las líneas no se pisen. El diálogo de ajustes ensancha la lista de categorías y deja que el pie pase a dos líneas al crecer el texto, para que no se corte ningún nombre ni se pisen la versión y los botones. Las reglas propias del móvil (`movil.css`) fijaban el tamaño de letra del chat, la hoja de mensajes, el diálogo con personajes, los avisos y las pestañas del panel de mapa: ahora también crecen con el texto. Al crecer, tres paneles pisaban su propio texto y se arreglaron: las pestañas de la bolsa pasan a una segunda fila (antes «Equipo», «Semillas» y «Pesca» se escribían unas sobre otras), la columna de rótulos de la ficha del personaje se ensancha y la leyenda «Equipo 0 de 4» bajo la figura gana altura (antes «Llevas contigo» quedaba debajo de su valor y la leyenda salía cortada), y las pestañas de gente parten el texto en dos líneas en lugar de cortarlo con puntos suspensivos.
 - Cómo: con el texto al 100 % todo queda idéntico a la base (se midió la geometría del diálogo de ajustes en ambos árboles: mismas cajas al píxel). Se dejan fijos a propósito los marcos del HUD de juego (ficha del personaje, barra de habilidades, teclas de acción), el mando táctil de impulso, el medidor de desarrollo, las páginas sueltas, la insignia de mensajes sin leer (un círculo de 18 px), el menú «más» del móvil (columnas fijas de 80 px) y el seguimiento de misión del móvil (caja de dos líneas): tienen una caja de tamaño fijo y crecerían fuera de ella.
 - Números: 20 ficheros, 155 líneas más 27 de la bolsa y el selector de avatar (commit anterior), 13 reglas del móvil y 6 líneas más para pestañas y filas (bolsa, ficha, gente); con el texto al 100 % la geometría medida de esos tres paneles (y del libro) es idéntica a la de antes, caja a caja; la pierna `texto-200` (390x844 y 1280x720, a 100 y 200 %) pasa en verde.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch.
 - Siguiente: escalar también los marcos del HUD de juego y el menú «más» del móvil dándoles espacio para crecer; que la fila del chat del móvil pase a dos líneas cuando el texto es grande (al 200 % el campo de escribir queda de unos 90 px).
 
@@ -4252,7 +4252,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: la rueda no tenía aplauso (ninguna biblioteca libre trae uno) y su «Sentarse» usaba el clip de una silla: el cuerpo quedaba a la altura de un asiento, con entre 20 y 33 cm de aire bajo los muslos y la pelvis, y solo la regla de los pies lo bajaba, así que en el suelo parecía un dibujo. Ahora `tools/vrma/hacer-a-mano.mjs` escribe tres clips propios (CC0, sin captura, sin dependencias nuevas): `aplaudir` (los brazos suben, las palmas se juntan cuatro veces, bajan; 1,6 s, una vez), `sentarse-suelo` (de pie, en cuclillas, piernas cruzadas en el suelo; 1,5 s) y `sentado-suelo` (la pose mantenida con una respiración lenta; 3 s en bucle). «Aplaudir» entra en Reacciones (modo `una`, mismo tope que los demás, en silencio: el catálogo de sonidos no tiene nada que suene a manos) y «Encajar» pasa a Combate para que ningún anillo pase de ocho. «Sentarse» pasa a ser una postura `suelo` (apoya el punto más bajo de la malla). El asiento de un mundo (`features/asiento`) conserva su pose de silla (`SENTADO_EN_ASIENTO`), que no está en la rueda ni la acepta `hacer`.
 - Números (`node tools/medir-poses.ts --moves sentarse`, sin GPU, cm sobre el suelo una vez asentado, Nomad / Skelly / Polybot / Astrodisco): punto más bajo del cuerpo +0,5 en los cuatro (límite −1…+3); lo más bajo que lleva el muslo (donde se apoya un cuerpo sentado, `asiento_cm`, nuevo) 0,5 / 2,6 / 3,3 / 0,5 (límite −1…+5), antes 20,5 / 30,4 / 22,1 / 29,2 con el clip de silla; lo más bajo de la zona de la pelvis (los vértices que mueve el hueso de la cadera) 12,0 / 8,7 / 12,1 / 9,3, antes 30,7 / 31,7 / 22,6 / 33,4. Lo más hondo que se hunde al bajar: 2,6 cm. Aplauso, en una pestaña real con Nomad: las manos (huesos de la mano) se juntan y se separan (el contador de la pierna cuenta 3 palmadas; el clip trae 4) y la distancia mínima entre muñecas es 6,8 cm; medido solo con huesos, sin pantalla, 0,2 / 0,1 / 2,1 cm en Skelly / Polybot / Astrodisco (no es IK: según las proporciones del brazo las manos paran antes de tocarse o se cruzan un poco). Clips: 22 064 / 24 508 / 20 144 B, se bajan al usarlos. Primera carga, brotli 11: 642 567 → 642 852 B (+285 B: sobre todo las tres entradas del catálogo de animaciones). `test/clips-a-mano.test.ts` (5 pruebas: ficheros = tablas, VRMA válidos, palmas, sentada, fila de la rueda) y `test/sentarse-suelo.test.ts` (4 avatares); pierna `tools/e2e-piernas/gestos-a-mano.mjs`.
 - Pendiente: sin sonido de palmada; los nombres de la rueda siguen solo en castellano; cómo se ven las manos del aplauso en Skelly, Polybot y Astrodisco solo está medido con huesos, no visto en pantalla.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/ges2`.
 - Siguiente: un sonido corto de palmada en el catálogo de sonidos (CC0) para que «Aplaudir» suene; aplauso con IK de manos para que las palmas se toquen igual en cualquier avatar.
 
@@ -4266,7 +4266,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-10 23:50 · puertas, cogibles, botones · Pruebas directas del contrato del servidor · hecho
 - Qué: tres ficheros de prueba nuevos, `test/puertas.test.ts`, `test/cogibles.test.ts` y `test/botones.test.ts`, que ejercitan las reglas de cada función en el servidor: lectura de las líneas del mundo con su motivo de descarte, alcance, rechazos con su razón (lejos, id desconocido, doble coger, soltar sin llevar nada), cierre solo de la puerta, luz del botón, quién oye cada evento y la señal solo del servidor entre botón y puerta.
 - Números: 12 pruebas de puertas, 16 de cogibles y 11 de botones, todas en verde; ningún código del motor cambia.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (solo pruebas). Commit: rama `ola/ft1`.
 - Siguiente: una línea de puerta sin `id` se acaba llamando «undefined» (se lee como texto); queda anotado, sin tocar el motor.
 
@@ -4280,7 +4280,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-11 02:10 · docs · Cinco páginas de «extender» que faltaban: puertas, botones, cogibles, llamar, despertar · hecho
 - Qué: `docs/extender/{puertas,botones,cogibles,llamar,despertar}.md` (inglés, con el ejemplo de mundo copiado de las pruebas o del fichero real), cinco líneas en `docs/EXTENDER.md` y `docs/FUNCIONES.md` regenerado: esas cinco filas ya apuntan a su página. Sin cambios de código.
 - Números: 20 piezas sin página antes; quedan 15 (las otras entregas las cierran).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/doc3`.
 - Siguiente: DOC4, el siguiente trozo de piezas sin página.
 
@@ -4301,7 +4301,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 
 ## 2026-12-11 03:40 · docs · Cinco páginas de «extender» más: báculo, bienes, burbuja, burbujas, ancestros · hecho
 - Qué: `docs/extender/{baculo,bienes,burbuja,burbujas,ancestros}.md` (inglés; burbuja y burbujas dicen en qué se distinguen), cinco líneas en `docs/EXTENDER.md` y `docs/FUNCIONES.md` regenerado: esas cinco filas ya apuntan a su página. Sin cambios de código.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/doc4` (sobre `ola/doc3`).
 - Siguiente: las piezas que aún no tienen página.
 
@@ -4313,7 +4313,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-11 04:30 · vuelo, franjas, elementos, web · Pruebas directas del contrato del servidor · hecho
 - Qué: cuatro ficheros de prueba nuevos, `test/vuelo-contrato.test.ts`, `test/franjas-contrato.test.ts`, `test/elementos-contrato.test.ts` y `test/web-contrato.test.ts`, con solo los casos que faltaban: peticiones que ya son el estado actual, límites de ritmo, rechazos con su razón sin cambiar nada, quién oye cada evento, límites de la zona, ids que no se reutilizan, y lo que sobrevive a un reinicio.
 - Números: 10 pruebas de vuelo, 8 de franjas, 9 de elementos (más 1 `todo`) y 11 de web, todas en verde; ningún código del motor cambia.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch (solo pruebas). Commit: rama `ola/ft2`.
 - Siguiente: un `cambiar` de elemento que no manda `nombre` lo deja en el nombre de su tipo (el cable lo lee como vacío); queda como prueba `todo`, sin tocar el motor.
 
@@ -4332,80 +4332,80 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-11 11:14 · consola-ia · La consola de la IA aparece al entrar en su burbuja · hecho
 - Qué: al entrar en la burbuja de una IA aparece una barra baja que no tapa el juego, con su nombre, una luz de lo que hace (dormida, pensando, atenta), el modelo con el que piensa y las tres últimas vueltas de la conversación; «Escribir» abre la caja de «Hablar con ella» (Enter mientras estás dentro; Mayús+Enter sigue siendo el chat) y «Cerrar» la esconde. Se va al salir. El puente dice el modelo con `--modelo` (o `AGENTE_MODELO`); sin él se ve el tamaño de siempre. Va en su propio trozo, que solo se descarga al entrar en la primera burbuja.
 - Números: cambio de formato aditivo: la ficha pública `ia` pasa de la versión 5 a la 6 (un campo de texto `modelo` al final, ≤ 48 bytes, y un intent `modelo`); la huella de simulación `7e630965` no se mueve. Acción nueva del Keymap `ia-escribir` (sin tecla por defecto; R y L siguen libres para las historias de voz). Pruebas: `test/consola-ia.test.ts` (7), 2 más en `test/ia-publica.test.ts`, 1 más en `test/puente-llamadas.test.ts`, pierna e2e `tools/e2e-piernas/consola-ia.mjs` (escritorio y móvil).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ia/consola-burbuja`, historia 1 de 7.
 - Siguiente: historia 2 (escuchar con X), después grabar con R y el puente `--oido-cmd`.
 
 ## 2026-12-11 12:04 · consola-ia · Grabar un mensaje de voz para la IA de la burbuja (R) · hecho
 - Qué: dentro de la burbuja de una IA, R graba y R de nuevo para y envía (Esc cancela; máximo 20 s). El clip llega solo a la IA de esa burbuja: el servidor lo da a su conexión y a ninguna otra, no lo guarda, y solo lo acepta de quien está dentro. La primera vez la consola pide un sí (aviso provisional, a revisar con abogados); el micrófono se abre solo mientras graba. El puente de la IA lo pasa a texto con un oído que pone quien lo construye (`oido`); sin él contesta «todavía no tiene oído». Lo entendido llega al cerebro como una llamada «con su voz».
 - Números: cambio de formato aditivo: mensaje nuevo `VOZ_IA` (tipo 18); la huella de simulación `7e630965` no se mueve. Acción nueva del Keymap `ia-grabar` (R). Sin cifras nuevas en `limits.json` (sin tope de ritmo en local; tope de 20 s por clip). Peso de la primera carga: 627 830 → 628 477 B br (+0,65 kB; margen 21,5 kB br). Pruebas: `test/voz-ia.test.ts` (17), pierna e2e `tools/e2e-piernas/consola-ia-grabar.mjs`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ia/consola-burbuja`, historia 3 de 7.
 - Siguiente: historia 4 (el lanzador del puente con `--oido-cmd`), después la conversación manos libres.
 
 ## 2026-12-11 12:42 · consola-ia · Conversar con la IA sin manos y cortarla cuando habla · hecho
 - Qué: dentro de la burbuja de una IA, «Conversación» abre el micrófono y habla por turnos: hablas, callas, tu turno se envía a la IA como un mensaje de voz, ella contesta y, cuando acaba su voz, el micrófono te vuelve a escuchar. Mientras ella piensa o habla el micrófono no graba. La consola dice en qué punto está (escuchando, te oigo, enviando, pensando, habla, en silencio) y lo anuncia. Se apaga sola al salir de la burbuja, a los 5 minutos sin hablar, si se pierde el micrófono, si activas V o si escribes. Esc cancela el turno y, después, la conversación. «Cortar» hace que la IA deje de hablar ya, aquí y en su puente, y su cerebro se entera de que le cortaron. Ni la conversación ni «Cortar» llevan tecla por defecto: se eligen en Ajustes › Controles.
 - Números: cambio de formato aditivo: mensaje nuevo `CORTAR_IA` (tipo 19, 4 bytes, no se guarda); la huella de simulación `7e630965` no se mueve. Acciones nuevas del Keymap `ia-conversar` e `ia-cortar` (sin tecla). Sin cifras nuevas en `limits.json`. Peso de la primera carga: 628 477 → 628 504 B br (+27 B; margen 21,5 kB br). Pruebas: `test/consola-ia-conversar.test.ts` (9), 9 más en `test/voz-ia.test.ts` (el mensaje, el servidor, el oído de la página, el buzón y el puente), pierna e2e `tools/e2e-piernas/consola-ia-conversacion.mjs`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ia/consola-burbuja`, historia 5 de 7.
 - Siguiente: historia 4 (el lanzador del puente con `--oido-cmd`), después móvil y VR.
 
 ## 2026-12-11 12:15 · consola-ia · el puente da oído a la IA: `--oido-cmd` · hecho
 - Qué: el puente MCP acepta `--oido-cmd "<comando>"` (o `AGENTE_OIDO_CMD`), el gemelo de `--voz-cmd`: un programa del dueño que lee un clip de voz por stdin (PCM s16le 16 kHz mono) y escribe el texto por stdout. El texto se deja en una línea llana de ≤ 190 bytes (sin etiquetas ni «/» inicial); clip vacío o en silencio → «no he oído nada» sin arrancar el programa; fallos, cuelgues (30 s) y salidas desbocadas vuelven como un error que dice qué cambiar. El audio no va en la línea de comandos ni en el log (que dice dónde está el oído, nunca qué se oyó; si el oído falla, el log del puente dice por qué, sin el audio ni las palabras) y se descarta al transcribir. `PuenteMundo` gana la opción `oido` y `transcribir(pcm)`. Ejemplo listo: `tools/oido-whisper.py` (faster-whisper, modelo `small`, CPU); la dependencia Python no entra en el repositorio. Receta y licencias (todo MIT/BSD/Apache) en `docs/extender/oido-de-una-ia.md`.
 - Números: sin cambio de formato ni de huella (`7e630965`). Prueba nueva `test/oido-cmd.test.ts` (6). Medido de punta a punta con voz de Piper y `small` en CPU: frase de 3,6 s en 4,5–4,7 s. Peso de página sin cambio (solo puente).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ia/consola-oido`, historia 4 de 7.
 - Siguiente: el modo conversación (historia 5). Integración A: el clip de la consola (historia 3) y `--oido-cmd` pasan por el mismo camino (`oirClip`); el motivo de un fallo del oído va al log del puente, no a la persona.
 
 ## 2026-12-11 12:25 · consola-ia · La consola de la IA tiene su misión en el mundo de QA · hecho
 - Qué: la lista de QA del motor trae un juez nuevo, «Juez de QA: consola de la IA»: entrar en la burbuja de una IA, escribirle, oír otra vez su última respuesta (L), grabar con R y ver «Te ha entendido: …» (despierto desde la integración de las historias 3 y 4), cambiar la tecla en Ajustes › Controles y salir; cada paso se contesta con Pasa / A medias / No pasa y llega al diario de la sesión de QA. El paso de la conversación está escrito y dormido: se despierta borrando un campo (`llegaCon`) cuando llegue su historia.
 - Números: cambio de datos y de la lista de QA, sin tocar la simulación (huella `7e630965`) ni el formato. 7 pruebas nuevas en la lista (6 activas, 1 dormida), un juez más. Pruebas: `test/consola-ia-aventura.test.ts` (4) y la pierna `tools/e2e-piernas/consola-ia-aventura.mjs`, que recorre los pasos 1-4 y 7 con un juez real y una IA real (el de grabar lo salta: la grabación real con whisper es la pierna `consola-ia-oido-real`).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ia/consola-aventura`, historia 7 de 7.
 - Siguiente: despertar `consola-conversacion` (historia 5) al integrarla; añadir las claves al taller.
 
 ## 2026-12-11 12:35 · consola-ia · La consola de la IA en el móvil y en la muñeca de VR · hecho
 - Qué: la barra de la consola cabe en un móvil (botones de 48 px, sin tapar joystick, salto, acciones ni minimapa; un toque graba y otro envía) y en el visor la muñeca tiene un botón nuevo, solo dentro de una burbuja, que abre «Consola de la IA»: estado en una línea (nombre · luz · modelo), Escuchar, Grabar, Enviar y Cancelar. Escribir no está en VR (límite conocido; el sustituto es el mensaje de voz).
 - Números: ver el informe de la historia 6 (pruebas, margen de peso).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ia/consola-xr`.
 - Siguiente: historia 5 (Conversación y Cortar) añade sus dos botones al móvil y a la muñeca (marca `// INTEGRATION:`).
 
 ## 2026-12-11 14:10 · consola-ia · Integración B: conversación y cortar en el móvil y en la muñeca de VR, con whisper de verdad · hecho
 - Qué: las historias 5 (conversación por turnos y cortar a la IA) y 6 (consola en el móvil y en la muñeca de VR) se juntan en una rama. «Conversación» y «Cortar» entran en la fila de botones del móvil (48 px, «Cortar» solo cuando hay algo que cortar, sin «Grabar» durante la conversación, sin teclas nombradas) y en el panel de la muñeca (filas nuevas; el botón del reloj va rojo con el micro abierto); la prueba `consola-conversacion` de la misión de QA se despierta (sin tecla por defecto: manda al botón o a Ajustes › Controles). Pierna nueva `consola-ia-conversacion-real`: dos turnos hablados con Piper y entendidos por whisper real, respuesta, corte a media voz y fin.
 - Números: whisper `small` cargado por clip: 4,5–7,1 s de «enviando» a las palabras en la tira, por turno; cortar a los 1,9 s de 6,2 s. El tope del paquete del puente sube de 220 a 230 kB (222,7 kB: el corte añade ~2,7 kB). Primera carga: 744,3 kB gz · 628,9 kB br.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 
 ## 2026-12-11 14:45 · carga · El mundo carga igual en cada arranque; la barra de huecos solo lleva iconos · hecho
 - Qué: el servidor hace en segundo plano la copia ligera de cada modelo y la manda en cuanto existe. Una página que leyó el manifiesto antes de que la copia estuviera recibía unos bytes cuyo sha256 no era ni el del manifiesto ni el de la url, y los rechazaba: en un mundo recién arrancado faltaban piezas distintas según cuánto hubieran avanzado las copias. Ahora la tienda de la página (`apps/plaza/manifiesto.ts`) vuelve a leer el manifiesto una vez cuando un fichero no cuadra y lo comprueba contra la respuesta de ahora; un byte cambiado de verdad se sigue rechazando. La barra de huecos (`apps/plaza/barra-huecos.ts`) pinta solo el icono de la casa en cada hueco; el nombre sigue en la ayuda emergente y en lo que lee un lector de pantalla. «Lanzar» tiene icono propio.
 - Números: plantilla qa-range recién arrancada, sin cabeza, 3 arranques: antes 84 de 91 piezas (7 rechazadas por sha256), después 91 de 91 y 95 de 95 cargas del mundo. Prueba nueva en `test/manifiesto.test.ts` (copia hecha entre el manifiesto y la descarga: se acepta y el manifiesto se lee solo una vez más) y en `test/barra-huecos.test.ts`. Primera carga 649,1 kB br de 650.
-- Consumo: sin medir · Opus.
+- Consumo: sin medir · modelo.
 
 ## 2026-12-11 15:40 · arranque · The words of the features' declarations leave the first load · hecho
 - Qué: the page build no longer carries what each feature says it does (`describe` of the piece, its state, its store, each verb and event): the build leaves «·» there and keeps the real words in their own lazy chunk (`virtual:describe-funciones`, plugin `tools/describe-diferido.mjs`). Nothing is lost: the server's catalog (what the Book of know-how and the agents read) still carries every word, the dev server and the CLI load the declarations untouched, and `__numinia.describirFuncion.de("<piece>")` / `.ids()` fetch the chunk once for whoever asks the page itself. A piece with settings keeps its own line (the settings menu shows it), and so does every setting's text. 603 of 610 texts leave the start bundle; 6 are not plain strings and stay.
 - Números: first load, `npm run tamano` at the base `f349f6d9` (qa/junta-ola) vs this branch, brotli 11: 648 946 B → 613 753 B (−35 193 B, cap 650 000 B untouched); before drawing, 769 480 B → 727 021 B. Lazy chunk 128 502 B raw. Test `test/describe-diferido.test.ts` (8 tests, the last one builds the page) and the leg `tools/e2e-piernas/describe-diferido.mjs`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `ola/describe-diferido`.
 - Siguiente: the 6 texts that are not plain strings; the same cut for the other tables of prose in the start bundle (see the Arranque page of the taller).
 
 ## 2026-12-11 16:20 · arranque · The size gate warns near the cap, and a change that adds to the first load says so · hecho
 - Qué: `npm run tamano` and `npm run gates` print a warning (never a failure) when less than 20 kB is left under the brotli cap of the first load; a change that adds more than 1 kB to it writes one line in its `.changeset/` fragment, `- Arranque: +X kB, motivo.` (documented in `.changeset/README.md` and `docs/EXTENDER.md`).
 - Números: `test/tamano-aviso.test.ts` (2 tests). Arranque: +0 kB (tools and docs only). With this branch's base (`f349f6d9` plus this branch's own news line, 648 983 B brotli) the warning says «1,0 kB hasta el tope de 650,0 kB».
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `ola/arranque-aviso`.
 - Siguiente: nothing checks the line automatically; if a change forgets it, the warning is the reminder. `limits.json` and the technical sheet are untouched.
 
 ## 2026-12-11 17:20 · arranque · Six drawing pieces leave the first load and arrive with their first use · hecho
 - Qué: the page no longer carries, before its first frame, the code of the beacons' special beam (`rayo.ts`), the web screens (`web.ts`), the Salón de los Ancestros (`ancestros.ts`), pictures/videos/sounds (`medios.ts`), the fusers of loaded models (`fundir.ts`, `fundir-quietos.ts`) and the dice's fall tables (`dados-caida.ts`, `dados-formas.ts`). Each arrives with its first use: a beacon shows as the plain column at once and takes the special beam when its chunk lands; a web screen, a wall, a hologram or a panel put while the chunk loads is kept and handed over; empty lists fetch nothing; a failed fetch is tried again with the next ask. Faces: `web-diferida.ts`, `ancestros-diferido.ts`; `medios-reproducir.ts` and `dados-tiene.ts` keep the two sync questions the page asks before. Left as they are: the builder's hands (`gizmo.ts`: every click picks through it; its arrows were already lazy) and the top-down picture (`cenital.ts`: the minimap reads its footprints on every change).
 - Números: first load, `npm run tamano` at the base `99d099aa` (qa/junta-ola) vs this branch, brotli 11: 613 753 B → 595 380 B (−18 373 B, cap 650 000 B untouched). Test `test/dibujo-diferido.test.ts` (the last one builds the page and checks the six chunks are outside the start files), leg `tools/e2e-piernas/dibujo-diferido.mjs`, QA missions `rayo-diferido`, `web-diferida`, `salon-diferido`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `ola/dibujo-diferido`.
 - Siguiente: the buttons of the plaza (upload, wheel, recorder, voice, edit) and VR/AR, one by one, measured.
 
 ## 2026-12-11 18:25 · consola-ia · La botonera de E: Grabar (R), Escuchar (L) y Escribir · hecho
 - Qué: la consola de la IA ya no sale sola al entrar en su burbuja: sale con E (o «Hablar con ella») como una cajita con tres botones grandes. Grabar (R) empieza con contador y la siguiente pulsación envía, Escuchar (L) repite su última respuesta, Escribir (lápiz) despliega el campo dentro de la caja. E otra vez, Esc o salir de la burbuja la esconden. Conversación y Cortar quedan tras «⋯». Escuchar vuelve a L y «lanzar» pasa a `;`.
 - Números: sin cambio de formato; huella `7e630965` intacta. Misión del juez `qa-juez-consola` reescrita.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 
 ## 2026-12-11 22:33 · barra · Enfriamiento con barrido y número, foto del objeto y nombres claros en la barra · hecho
 - Qué: un hueco de la barra cuya acción se recarga (el impulso) se oscurece, un barrido tipo reloj lo descubre y encima van los segundos que faltan; con «reducir movimiento» queda el oscurecido y el número. Un hueco con la mochila jetpack muestra su dibujo en vez de un icono genérico. Cada hueco dice con palabras llanas qué hace («Golpear a la criatura más cercana (pelea)»); «Recoger el sedal» ya no ocupa hueco por defecto en escritorio porque es la tecla E.
@@ -4415,7 +4415,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-11 22:34 · COG1 · Coges con un toque y con las dos manos · hecho
 - Qué: «lo de coger los objetos se tarda demasiado… tú te acercas y recoges, le das y debería de cogerlo» y «tengo dos manos» (prueba en vivo del 11-12). `coger` ya no pide mantener 0,4 s: una pulsación de E (o el botón, o el verbo) lo coge; una segunda pulsación pegada (0,5 s) sobre lo mismo se ignora sin error. Dos manos, decidido por el servidor: una cosa lleva `manos: 1` (por defecto) o `manos: 2` (una caja grande); con `"manos": 2` arriba en `interacciones.json` una persona lleva dos cosas de una mano (la derecha primero, luego la izquierda) o una de dos manos. Si coges otra y no cabe, el servidor suelta a tus pies la más antigua y te da la nueva, con un solo aviso («X suelta A y coge B»). `soltar` suelta la última que cogiste; `lanzar` lanza la de la mano derecha. Todos ven la segunda cosa en la mano izquierda (`view.lleva(..., "izquierda")`). Sin esa llave el mundo sigue con una cosa por persona, como antes. Receta: `docs/extender/cogibles.md`.
 - Números: 8 pruebas nuevas en `test/cogibles-manos.test.ts` (1+1, 2 manos, cambio, soltar/lanzar, doble pulsación, mundo de una mano, dibujo por mano); la de «mantener» de `test/mantener-pulsado.test.ts` ahora dice que coger no se mantiene. La huella de la simulación no cambia (7e630965). Plantilla QA: `manos: 2` y una «Big crate» de dos manos junto a las otras cosas.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 
 ## 2026-12-11 22:36 · movimiento · Voltereta: rodar unos 3 m por el suelo; y la ayuda del pie nombra el impulso · hecho
 - Qué: el impulso (T) ya existía en todos los mundos pero la línea de ayuda del pie no lo nombraba: ahora dice «T: dash». Pieza nueva `voltereta` con interruptor (Entorno › «Voltereta» o `entorno/voltereta.json`, apagada por defecto, encendida en el mundo de QA): tecla X, acción de la barra, verbo de agente `voltereta`; el avatar juega el clip `rodar`.
@@ -4435,7 +4435,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-11 22:38 · libro-conjuros · Página «Conjuros» en el libro, «Tirar» y dos «levantar» distintos · hecho
 - Qué: el libro (J) tiene una página nueva «Conjuros» junto a «Acciones» con las habilidades 1, 2 y 3 del combate (icono, línea corta, daño · enfriamiento · coste) que se arrastran a la barra como una acción, o se eligen con el número del hueco; la tecla del hueco la lanza y el enfriamiento oscurece el hueco. Las habilidades pasan a ser acciones (`habilidad-1…3`), la barra por defecto de un mundo con combate las trae en los huecos 1–3 y los tres botones sueltos bajo el marco del objetivo desaparecen (`sueltas` los devuelve). «Acciones» muestra «Tirar» (antes «Lanzar») y el «Levantarte» del asiento ya no comparte id con «Levantar a un compañero» (`levantarse` / `levantar`).
 - Números: sin tocar la simulación (huella `7e630965`) ni el formato; la página va en el trozo perezoso del libro. Pruebas: `test/libro-conjuros.test.ts` (7), pierna `lucha` ampliada (página, hueco 3, tecla 3).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/con1`.
 - Siguiente: la barrida de enfriamiento por habilidad (4 s, 8 s) y el número sobre el hueco son de la historia de la barra; una barra guardada antes no trae las habilidades: se arrastran desde «Conjuros».
 
@@ -4449,14 +4449,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-11 23:08 · sonido · Aplaudir suena (aplauso propio, CC0) y la QA marca sola cápsulas y derribado · hecho
 - Qué: el gesto «Aplaudir» tiene sonido: `aplauso`, cuatro palmadas (tres variantes), hecho por `tools/aplauso-sintetizar.ts` desde ruido y un filtro paso banda, sin material de nadie (CC0, obra propia). Lo manda el servidor donde está quien aplaude, a quien esté a `OYE_M` (`features/sonido/server.ts`, línea `gestos.hecho`). El catálogo gana la fila (`tools/sonidos-catalogo.ts` conserva y mide estos ficheros). Además `qa-auto.ts` marca solo `capsulas-lanzar`, `capsulas-usar`, `capsulas-recoger` y `anim-derribado` con los eventos que ya existen (`capsulas.desplegada`, `pesca.lanzado` sobre un sitio `cap-…`, `capsulas.plegada` con motivo recoger, `derribado.cae`). `capsulas-no` queda a mano: `rechazado` no dice a quién.
 - Números: `test/aplauso-sonido.test.ts` (5) y 2 pruebas nuevas en `test/qa-auto.test.ts`; catálogo de 107 a 110 variantes (+43,6 kB en disco, fuera del primer arranque: se sirven por sha256 al sonar).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (pieza nueva con fichero de sonido; ningún formato de cable ni la huella de la simulación cambian). Commit: rama `ola/pal1`.
 - Siguiente: poner `"auto": true` en las cuatro pruebas de `qa-pruebas.json` y sacarlas de `AUTO_ADICIONALES`; un campo `quien` en `capsulas.rechazado` para marcar `capsulas-no`.
 
 ## 2026-12-11 23:10 · vuelo · Volar desde el móvil: botones Volar, Subir, Bajar y Aterrizar · hecho
 - Qué: en el móvil, donde la persona puede volar (mundo con «vuelo» o jetpack puesto), junto al salto sale «Volar»; en el aire salen «Subir» y «Bajar» (mantener pulsado, como Espacio y Ctrl) y «Aterrizar». El servidor avisa a cada persona si puede volar (evento `permiso` de `vuelo`, nuevo `puedeVolar` en la API de las piezas del servidor) y los botones solo salen con permiso. Antes en el móvil no había forma de despegar ni de subir o bajar.
 - Números: sin tocar la simulación (huella `7e630965`) ni el formato. Pruebas: `test/vuelo-toque.test.ts` (5) y la pierna lenta `tools/e2e-piernas/vuelo-movil.mjs` (despega, sube 2 m, baja y aterriza con toques reales en 390×844, 360×640 y 780×390; mundo sin vuelo: ningún botón).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/mov1`.
 - Siguiente: probarlo en un móvil real; si hace falta, que Subir y Bajar sean un solo mando deslizante.
 
@@ -4470,7 +4470,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-11 23:50 · jetpack · La mochila jetpack se VE puesta en el cuerpo · hecho
 - Qué: la mochila (dos depósitos, caja y toberas) cuelga ahora del hueso del pecho del avatar VRM (detrás, girando e inclinándose con el cuerpo) en vez de flotar detrás de la cápsula; sin VRM sigue detrás de la cápsula. Geometría y materiales se construyen una vez y los comparten todas las personas; al quitarla desaparece del cuerpo. Mientras vuelas, las dos toberas muestran un resplandor fijo (sin parpadeo, así que sirve también con movimiento reducido; nada se dibuja ni se calcula de más en reposo). En primera persona tu propio cuerpo no se dibuja, así que la mochila no se pone delante de la cámara. Los demás la ven por el estado `w<entidad>` que ya existía (quien entra después ve quién la lleva).
 - Números: `test/jetpack.test.ts` 12 pruebas (3 nuevas: geometría compartida y resplandor según la postura de vuelo, colgada del pecho y retirada al quitarla, quien entra tarde ve la mochila de otro). Huella de la simulación sin cambios.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (pieza visible nueva en el cuerpo; sin formato nuevo).
 - Siguiente: ajustar a ojo la posición en avatares con proporciones muy distintas.
 
@@ -4487,7 +4487,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-12 00:30 · CAM1 · Caminos y carteles a cada sitio del Campo de pruebas · hecho
 - Qué: el mundo de QA tenía caminos solo a seis distritos y varios jueces (plataformas, música, cuerpo, vista, consola, gafas, edición) quedaban sin camino ni cartel. Ahora cada juez tiene un cartel a menos de 8 m y un camino pintado hasta él: nuevos caminos y carteles de PLATAFORMAS, ASPECTOS (armario y zonas de disfraz), MÚSICA, CARTELES Y TEXTO, CONSOLA, GAFAS, CUERPO, EFECTOS, DARDOS, PESCA y EDICIÓN; el camino a «Cosas y cables» ya no pasa por el altavoz ni por los bloques de trepar; el de pantallas y el de juegos llegan hasta las últimas estaciones. En la plaza hay un poste por cada salida (oeste, norte, noreste, este, sur) con lo que hay por ese lado, a cuántos metros y de qué color es el camino; el cartel de conjunto se apartó del camino de juegos.
 - Números: solo datos de la plantilla `qa-range` (sin código del motor, sin tocar la huella `7e630965` ni el formato): 16 carteles nuevos (53 → 69 cosas, 23 → 39 ficheros), 11 caminos o ramales nuevos. Prueba nueva `test/mundo-nuevo-qa-range.test.ts` (todos los jueces con un cartel a ≤ 8 m; un poste por salida), que falla sobre la base (el juez de gafas a 10 m). Generador: `tools/plantilla-qa-range.mjs`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/cam1`.
 - Siguiente: que el mapa de la página liste los sitios por su nombre si algún día lee lugares; el guardián sigue dentro del recinto del parkour.
 
@@ -4501,7 +4501,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-12 00:30 · pesca · Pescar en realidad aumentada sobre tu suelo · hecho
 - Qué: (sin verificar en un visor real) un mundo con `"ar": true` en `pesca.json` deja pescar en AR: «Pescar en AR» pone un estanque de agua (disco de borde suave) en tu suelo real con el aro y el gatillo, y se lanza y se recoge con las mismas órdenes; lo decide el servidor, con un estanque privado por persona (`estanqueAR`, evento `ar`). Pantalla y móvil no cambian. Código perezoso (solo se baja al entrar en AR). Encendido solo en `qa-range`; misión de QA `pesca-ar`.
 - Números: `test/pesca-ar.test.ts` (9 pruebas: matemática de colocación, frases, y el servidor sin cabeza con captura completa). Sin verificar con un visor real.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 
 ## 2026-12-12 00:30 · junta de QA · Las siete historias de la ola 1 de la noche del 11 dentro de la junta, con sus misiones · hecho
 - Qué: entran en la junta de QA la cabeza recta de los avatares, el jetpack visible en la espalda, coger con un toque y con dos manos, la barra con barrido de recarga, la página «Conjuros» del Libro, el impulso fácil de encontrar con la voltereta, y las cápsulas lanzadas por el personaje. 17 pruebas nuevas en la aventura de QA (146 → 163); la voltereta tiene su icono en el Libro.
@@ -4524,7 +4524,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-12 01:30 · CAM2 · Últimos retoques del Campo de pruebas: cartel del guardián, telas fuera del paso, lugares con nombre en el mapa · hecho
 - Qué: el guardián (−50, −30) está en suelo abierto dentro del bucle del circuito de parkour (no es un error de la plantilla: no hay nada a menos de 20 m); ahora tiene un camino rojo y un cartel de aviso («GUARDIAN: golpea a menos de 9 m, caída de 8 s») 12 m al este, fuera de su vista, y el poste del oeste de la plaza lo lista. La fila de cojines y estandartes de telas se movió de 7–9 m a 16–18 m al sur y al este del camino de juegos: ya no tapa el poste sur ni el cartel de conjunto desde la llegada. El mapa grande muestra ahora por su nombre los seis distritos y los doce lugares (`mapa.puntos` de la ficha). Arreglo de código de una línea en `apps/plaza/main.ts`: la página nunca entregaba al mapa los puntos que el mundo declara (`/status` `mapa`), así que ningún mundo los veía; ahora se los pasa.
 - Números: datos de la plantilla `qa-range` y una línea en `main.ts` (huella `7e630965` intacta): 69 → 70 cosas, 40 → 41 ficheros, 18 puntos con nombre en el mapa. Prueba nueva «CAM2» en `test/mundo-nuevo-qa-range.test.ts`, que falla sobre la base; `test/telas.test.ts` pasa de 11 a 20 m de la llegada. Generador: `tools/plantilla-qa-range.mjs`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/cam2`.
 - Siguiente: el paso `telas` de la lista de QA dice «unos 6 m»; ahora son unos 16 m.
 
@@ -4536,7 +4536,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-12 01:40 · ajustes · El fichero de ajustes del jugador, por partes (solo la capa de datos) · hecho
 - Qué: un módulo nuevo sin pantalla que sabe escribir y leer un fichero de ajustes con versión, hecho de partes (voz, teclas, barras y colocación por clase de aparato). Se puede exportar solo algunas partes y cargar solo una sin tocar el resto. Nunca lleva claves ni sesiones; los errores dicen en qué campo están.
 - Números: límite de 64 kB; pruebas en `test/ajustes-fichero.test.ts`. Nada lo importa aún, así que la página no pesa más.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/u16a`.
 - Siguiente: U16B, los botones de descargar y cargar con las partes marcadas.
 
@@ -4556,7 +4556,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-12 02:05 · leg11 · Las piernas pasan el selector de avatar por una sola vía · hecho
 - Qué: nueve piernas del navegador (`aspecto`, `capsulas`, `capsulas-bolsa`, `caminos-sitios`, `trampolin`, `musica`, `describe-diferido`, `dibujo-diferido`, `lanzado`) ya no apagan «elegir avatar» en su copia del mundo ni pulsan «Entrar» a mano: usan el ayudante común `tools/e2e-elegir.mjs`. El producto no cambia.
 - Números: solo herramientas de prueba, sin tocar la simulación (huella `7e630965`) ni el formato.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch.
 - Siguiente: revisar las piernas rojas que queden (ver el informe de LEG11).
 
@@ -4570,7 +4570,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-12 02:25 · hud · El panel de cápsulas ya no tapa el del altavoz · hecho
 - Qué: en escritorio el panel de cápsulas (`#capsulas-panel`) caía sobre el del altavoz de música (`#musica-panel`); ahora va a su derecha (left 284 px). Las piernas que nacen de la plantilla de QA comparten un ayudante, `tools/e2e-elegir.mjs`, que marca «ya elegí avatar» solo en la prueba (nada en el producto), para que el selector de avatar no se quede con las teclas: `cogibles-qa`, `telas` y `e2e-cogibles-manos` lo usan.
 - Números: piernas `musica`, `cogibles-qa`, `telas`, `capsulas` con rc 0.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/leg9`.
 - Siguiente: las seis piernas que apagan `elegir-avatar` en su copia podrían usar también el ayudante.
 
@@ -4594,7 +4594,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-12 03:10 · MAP2 · Mapa grande: nombres de lugares sin solaparse y en el idioma de la persona · hecho
 - Qué: cuando el mapa está alejado y dos nombres de lugar se pisarían, se escribe solo el más importante (una zona primero, luego el más cercano a ti); el otro queda como su marca y su nombre aparece al pasar el puntero, al enfocarlo en la lista (teclado) o al elegirlo. `mapa.puntos[].nombre` de la ficha acepta un texto o `{ es, en }` (aditivo; un nombre mal escrito se deja fuera y el error dice cómo arreglarlo); la página elige el idioma de la persona. La plantilla `qa-range` declara sus 18 puntos en inglés y español.
 - Números: formato y huella `7e630965` intactos; función pura `etiquetasVisibles` con 9 pruebas nuevas en `test/mapa-etiquetas.test.ts` (fallan sobre la base); una pasada de medida por repintado, nada por fotograma en reposo.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 
 ## 2026-12-12 03:29 · capsulas · La cápsula en vuelo se lee sobre el agua · hecho
 - Qué: la cápsula del estanque (verde azulado) se confundía con el agua mientras volaba. No se toca su color: cada cápsula en vuelo lleva ahora un contorno claro (la misma forma, algo mayor, solo caras traseras, blanco), compartido por todo el grupo de vuelos. Solo existe mientras vuela; con movimiento reducido no hay vuelo y por tanto tampoco contorno.
@@ -4636,7 +4636,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-12 04:30 · leg12 · La pierna de las dos manos arranca su propio servidor y página · hecho
 - Qué: `tools/e2e-cogibles-manos.mjs` pasa a `tools/e2e-piernas/cogibles-manos.mjs` y ya no necesita servidor ni vite externos: crea una copia de `plantillas/qa-range` con el punto de llegada junto a las cosas (`aparicion {x:-4.6, z:0.3, radio:1}`), usa los puertos `E2E_COGIBLES_SERVER_PORT` / `E2E_COGIBLES_VITE_PORT` y pasa el selector de avatar con `saltarElegirAvatar`. Entra en la batería de `tools/auto.sh e2e`. El producto no cambia.
 - Números: solo herramientas de prueba, sin tocar la simulación (huella `7e630965`) ni el formato.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch.
 - Siguiente: ninguno.
 
@@ -4664,7 +4664,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-12 06:30 · ajustes · Exportar y cargar el fichero de ajustes desde el menú · hecho
 - Qué: en Ajustes, dentro de «Cuenta y privacidad», hay una sección «Fichero de ajustes». Marcas las partes (voz, teclas), pulsas «Exportar» y se descarga un .json solo con esas partes. Con «Cargar» eliges un fichero, el aviso dice qué partes trae (y cuáles no caben aún aquí o no se conocen) y se aplican solo las marcadas. Un fichero malo no cambia nada y lo dice claro.
 - Números: tamaño de la página sin cambio relevante (el código viaja con la ventana de ajustes); 9 pruebas nuevas en `test/ajustes-fichero-glue.test.ts`; 3 comprobaciones nuevas en la pierna `ajustes.mjs`.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola/u16b`.
 - Siguiente: barras de acciones y colocación (cuando existan), y la copia en la cuenta (U16C).
 
@@ -4676,7 +4676,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-12 09:00 · constructor · Caja de arrastre sin Mayús · hecho
 - Qué: con el constructor abierto, arrastrar con el botón izquierdo sobre el vacío (más de 6 px; ni sobre una cosa ni sobre un asa) dibuja el rectángulo azul y, al soltar, selecciona lo que queda dentro: sin Mayús reemplaza la selección, con Mayús suma. Un toque sin arrastrar sigue quitando la selección; un rectángulo vacío sin Mayús también. Solo ratón: los gestos táctiles no cambian. Ayuda del panel actualizada. Accesibilidad: el resultado se anuncia en la región cortés existente («N cosas seleccionadas»); sin gesto, las teclas y botones de selección que ya había siguen igual. Nueva función pura `seleccionTrasBanda` en `apps/plaza/seleccion-caja.ts`.
 - Números: `test/seleccion-caja.test.ts` 7/7 (la nueva falla en la base); pierna `constructor-grupo.mjs` ampliada (arrastre sin Mayús: 2 dentro, reemplazo por 1, toque en vacío: 0), chromium OK. Primera carga sin cambio apreciable.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola/m22ca`.
 - Siguiente: jerarquía (padre/hijo) de M22c.
 
@@ -4703,7 +4703,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-12 10:50 · junta · DJ2: constructor móvil (retícula, «Colocar aquí»), caja de arrastre y pierna táctil · hecho
 - Qué: la junta de QA recoge M22B2B (retícula central, «Colocar aquí», pulsación larga = inspector), M22CA (caja de arrastre sin Mayús) y DOC5 (páginas del extensor). Dos misiones nuevas en el juez de música: `constructor-colocar-aqui` y `constructor-caja`. La pierna `constructor-tactil` fallaba a menudo en «un toque selecciona sin girar la cámara»: era una carrera de la pierna (la pantalla de carga `#carga` tiene su propio lienzo y se comía el toque); ahora espera a que se vaya y la comprobación «nada lo tapa» exige que el elemento sea el lienzo del motor, no cualquier canvas.
 - Números: `constructor-tactil` ese paso 0 fallos en 18 pasadas (antes ~6 de 9). Queda un fallo ocasional (~1 de 6) en otro paso, «la hoja no tapa el objeto elegido», que depende del sitio de aparición aleatorio (la cámara queda más cerca si hay pared).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch.
 - Siguiente: encuadrar el objeto elegido por encima de la hoja en táctil, o fijar el sitio de aparición en la pierna.
 
@@ -4739,7 +4739,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: (1) el reloj vive en la muñeca que dice el ajuste `vrManoMenu` y ya no salta a la otra al mirarla (se quita `munecaQueMiras`, en VR y en AR). (2) La mano que mantiene un pellizco en el aire para andar no levanta el reloj (`manos.pellizcaEnAire`): antes, mirar a esa mano lo abría, ocupaba la mano y el andar se paraba. (3) Si esa mano baja a apuntar casi vertical, el pellizco conserva el último rumbo en vez de parar. (4) El reloj flota 8 cm sobre la muñeca (era 12). Dos pruebas nuevas en el Campo de pruebas bajo el juez de dirección: `vr-reloj-una-mano`, `vr-andar-mirando-abajo`.
 - Observado (Quest, sesión 12:49): marcha lenta y paradas al mirar abajo, el menú en las dos manos, «sale muy arriba». Hipótesis, no medidas en gafas: las causas (1) y (3). La marcha lenta en sí (0,7 del paso de la mano) no se ha cambiado.
 - Números: `test/vr-muneca-una-mano.test.ts` (5 pruebas) y las de reloj, mano de menú, andar y cambiar de mano en verde; `test/qa-aventura.test.ts` en verde con las dos pruebas nuevas.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `muneca/una-mano`.
 - Siguiente: que el responsable lo pruebe en el Campo de pruebas con las Quest (manos y mandos); la entrada de `version-qa.json` espera a que la junta lo traiga.
 
@@ -4747,7 +4747,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Qué: en el panel de conversación de VR (el del Juez de QA y de cualquier persona) la pista de abajo iba en una sola línea gris dibujada encima de la cuarta respuesta (con cuatro respuestas, como las del Juez: Pasa / En parte / No pasa / Omitir). Ahora hay una franja propia bajo las respuestas con dos líneas aparte: en dorado lo que confirma («Gatillo o A/X: elegir «<la respuesta marcada>»», o cómo marcar una si no hay ninguna) y en rojo claro lo que sale («B: salir sin responder»). A/X con la conversación abierta y nada marcado ya no salta: enseña una nota que dice cómo marcar. Aventura de prueba `vr-juez-en-la-mano` (juez mecanismos).
 - Observado (en el código, no en gafas): la pista se pintaba en y=748 del lienzo y la cuarta respuesta ocupa 690–744; A/X sin respuesta marcada ejecutaba el salto. Hipótesis sin probar: el responsable pulsó B creyendo que confirmaba, o A/X sin marcar; la grabación no distingue cuál. Ningún veredicto se da por el jugador: elegir sigue siendo solo una pulsación suya.
 - Números: lienzo 1024×764 → 1024×864 (franja 100 px); test/dialogo-vr-asa.test.ts (10 pruebas) y test/qa-aventura.test.ts en verde.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `juez/vr-mano`.
 - Siguiente: que el responsable lo pruebe en las Quest hablando con un juez (aventura de prueba del juez mecanismos).
 
@@ -4756,7 +4756,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 - Observado (traza de la sesión 12:49 de las Quest, 2026-12-12): la primera pestaña de las gafas entró 12:49:05 y quedó quieta en (-0,25; 2,38) hasta 12:54:00 (cierre 1006, 296 s); la segunda entró 12:50:31 y el PC 12:52:00. A las 12:52:12 el responsable dice «tú ves a una persona quieta». Mismo invitado en las dos pestañas de las gafas (Invitado 5RV4). A las 12:57:05, con 38 m entre las Quest y el PC, dice «¿eres esa cápsula?»: a más de 30 m (+4 de histéresis) un visor dibuja la cápsula en vez del avatar (`VRM_HASTA_M.visor`, J14), por diseño.
 - Hipótesis sin probar: la copia quieta que ve el PC es esa pestaña anterior, no otra persona; «me he desaparecido» (12:58) no se puede atribuir a nadie con la traza (no dice quién habla ni quién ve). Sincronía del jetpack con dos personas: ya cubierta por test/jetpack.test.ts (estado global `w<entidad>`, quien entra después lo recibe); no se encontró fallo. Nada probado en gafas.
 - Números: test/pestana-oculta.test.ts (3 pruebas) y test/reconexion.test.ts (17) en verde.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `presencia/companero-y-jetpack`.
 - Siguiente: que el responsable abra el mundo dos veces en las Quest y mire si la primera copia queda en la entrada.
 
@@ -4770,7 +4770,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-12 14:01 · vr · Caminar moviendo un poco los brazos, sin tener el brazo en alto · hecho
 - Qué: nueva opción «Mover los brazos» en Ajustes › Controles › «Andar con las manos en VR»: con las manos sin mandos, mueves un poco los dos brazos como al andar y andas hacia donde miras (más rápido cuanto más grande el movimiento, nunca corre); una sola mano, un pellizco, algo en la mano, el reloj o un panel no te mueven. «Apuntar» sigue de defecto y no cambia. Medidor de esfuerzo (metros de mano por metro andado, % del tiempo con el brazo en alto) para comparar los gestos.
 - Números: pruebas nuevas en `test/andar-brazos.test.ts` sobre movimientos sintéticos; no probado en gafas, los umbrales son una primera tanda. Aventura de prueba `vr-andar-brazos` (juez de voz).
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (opción nueva, sin cambio de formato). Commit: rama `andar/brazos`.
 - Siguiente: probarlo con unas gafas y ajustar BRAZOS_MIN_MS / BRAZOS_TOPE_MS; entrada en version-qa.json del taller.
 
@@ -5031,14 +5031,14 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-22 09:16 · gafas · La altura del reloj de muñeca se elige · hecho
 - Qué: ajuste nuevo «Altura del reloj en VR» (`controles.alturaRelojVR`), de 5 a 10 cm sobre la muñeca, de 1 en 1. Está en los ajustes y en la muñeca, y cambia al momento. Por defecto, 8 cm: quien no lo toque no nota nada.
 - Números: `test/vr-reloj-altura.test.ts`, 7 pruebas: el disco queda a 8 cm sin tocar nada y a 5 y 10 al pedirlo, con mano y con mando. Sin probar en gafas.
-- Consumo: sin medir · Opus 5.6.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola22/reloj`.
 - Siguiente: comparar 5 y 8 cm con el visor (`vr-pesca-reloj`).
 
 ## 2026-12-22 09:18 · gafas · Apuntar o Remar, desde la muñeca · hecho
 - Qué: «Andar con las manos en VR» sale también en los Ajustes del menú de muñeca. Con − o + se pasa de Apuntar a Remar y vuelta, sin salir de VR. Por defecto sigue Apuntar y las filas de siempre siguen en su orden.
 - Números: `test/vr-gesto-muneca.test.ts`, 3 pruebas sobre el registro real de ajustes; las 3 fallan sin el cambio. Sin probar en gafas.
-- Consumo: sin medir · Opus 5.6.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola22/reloj`.
 - Siguiente: probar Remar con el visor (`vr-pesca-remar`).
 
@@ -5053,7 +5053,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-22 09:20 · QA · Cuatro pruebas del estanque con visor · hecho
 - Qué: el juez de pesca en VR suma `vr-pesca-ritmo`, `vr-pesca-apuntar`, `vr-pesca-remar` y `vr-pesca-reloj`. `vr-pesca-lanzar` pide ahora mover antes la caña despacio, para ver que así no lanza.
 - Números: el juez pasa de 9 a 13 pruebas (tope 14) y la lista de 298 a 302. Todos los textos, por debajo de 160 bytes.
-- Consumo: sin medir · Opus 5.6.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola22/reloj`.
 - Siguiente: hacerlas con el visor en el Campo de pruebas.
 
@@ -5212,7 +5212,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-22 23:23 · IA · Una IA cambia solo lo que ha puesto ella · hecho
 - Qué: una IA ya no mueve ni borra lo que han puesto otros, salvo que el dueño del mundo lo permita con /ia-ajeno sí; al mirar sabe qué es suyo y qué es de otro. Las personas siguen igual.
 - Números: 5 pruebas nuevas en test/objetos-ia-ajeno.test.ts.
-- Consumo: sin medir · Claude Sonnet 5.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `ola23/a06-m8`.
 - Siguiente: integrar con la tanda ola 23.
 - Corrección: una IA tampoco cambia lo ajeno montando un cable ni cambiando el suelo.
@@ -5220,7 +5220,7 @@ Horas en UTC (`date -u`). Las entradas de los turnos hasta la de las 09:35 del 1
 ## 2026-12-22 23:26 · mundos · una orden comprueba un mundo entero · hecho
 - Qué: `npm run check -- <carpeta del mundo>` pasa entorno/, aventura/, mundo.json, ficheros y licencias por los lectores del servidor, sin abrir puertos ni escribir; `--json` da fichero y sitio de cada fallo.
 - Números: las seis plantillas, 0 problemas; los 7 ficheros rotos de la auditoría salen los 7; un fallo plantado por tipo de fichero, todos salen.
-- Consumo: sin medir · Claude Sonnet.
+- Consumo: sin medir · modelo modelo.
 - Cambio: minor. Commit: rama `ola23/a07-m1`.
 - Además: un guardado de `datos/` con el que el servidor no arrancaría es un error con su fichero; una entrada muy anidada ya no tumba la carga; faltas de modelo o vídeo propios; la orden dice en una línea lo que no cubre.
 - Avisos: lo que no impide arrancar (una función apagada con su guardado roto) sale como aviso, no como error.
@@ -5458,7 +5458,7 @@ Corrección 4: con nombres largos ya no se pierde un cambio confirmado; «Corrij
 ## 2026-12-23 19:06 · mundo · La copia de un mundo lleva sus apps · hecho
 - Qué: el zip incluye `apps/` (solo los ficheros del formato de app: un `.env` o una clave no entran). Una app no válida se rechaza al importar, con su motivo. Un zip sin apps deja las que ya había. Un `importar` cortado al descomprimir ya no arranca como mundo vacío: el servidor se para y lo dice.
 - Números: sin medida nueva. Una versión anterior del motor rechaza un zip que traiga apps.
-- Consumo: sin medir · Sonnet 5.5.
+- Consumo: sin medir · modelo
 - Cambio: minor (parte nueva en el zip, aditiva). Commit: rama `ola27/a05-m12`.
 - Siguiente: que el servidor pase `APPS_DIR` a la copia (hoy usa `<mundo>/apps`).
 
@@ -5541,7 +5541,7 @@ Corrección 4: con nombres largos ya no se pierde un cambio confirmado; «Corrij
 ## 2026-12-23 19:38 · sucesos · El premio llega a la bolsa y el suceso sobrevive al reinicio · hecho
 - Qué: quien tomó parte y sigue presente recibe en su bolsa la cosa y la cantidad (un objeto de la aventura o Semillas); si no existe o no cabe, se le dice por qué y queda en el registro. Tras un reinicio, cada suceso conserva fase, cuenta, progreso, participantes (por identidad) y sorteo.
 - Números: un registro pequeño por suceso en marcha y segundo; nada con los sucesos dormidos.
-- Consumo: sin medir · Claude.
+- Consumo: sin medir · modelo.
 - Cambio: patch. Rama `ola28/a11-m9`.
 - Siguiente: revisar que las cosas de premio de las plantillas existan en su aventura.
 
@@ -5675,7 +5675,7 @@ Corrección 4: con nombres largos ya no se pierde un cambio confirmado; «Corrij
 ## 2026-12-23 20:50 · agentes · Una IA externa puede usar todo lo que el mundo sabe hacer · hecho
 - Qué: una IA conectada desde fuera ya puede descubrir todas las acciones del mundo («verbos») y pedirlas («hacer»): crear un cable, encender una pieza, cambiar el entorno. El servidor sigue decidiendo si puede, y lo que no tiene vuelta atrás pide confirmación.
 - Números: 183 acciones de 60 piezas listadas, ninguna falta. Las 17 herramientas de antes no cambian.
-- Consumo: sin medir · Opus.
+- Consumo: sin medir · modelo.
 - Cambio: minor. Commit: branch `ola29/a07-m5`.
 - Siguiente: decidir si el puente remoto (tope de 240 kB) lleva también estas dos herramientas.
 
@@ -5728,7 +5728,7 @@ Corrección 4: con nombres largos ya no se pierde un cambio confirmado; «Corrij
 ## 2026-12-23 22:00 · agentes · Las normas de entrada solo las enciende o apaga una persona · hecho
 - Qué: una IA ya no puede encender ni apagar las normas de entrada de un mundo, aunque pueda construir y aunque alguien se lo pida. Tampoco puede administrar un mundo desde fuera con su pase. Las personas siguen igual, y la IA sigue pudiendo cambiar las demás funciones.
 - Números: 4 puertas de administración comparten una sola comprobación; 11 rutas probadas con el pase de una IA, despierta y dormida: todas dicen que no.
-- Consumo: sin medir · Opus.
+- Consumo: sin medir · modelo.
 - Cambio: patch. Commit: branch `ola30/a07-m12`.
 - Siguiente: nada pendiente en esta pieza.
 
@@ -5848,7 +5848,7 @@ Corrección 4: con nombres largos ya no se pierde un cambio confirmado; «Corrij
 ## 2026-12-23 23:25 · agentes · Una IA con permiso escribe personas y aventuras · hecho
 - Qué: una IA que puede construir en un mundo también puede escribir su contenido: personas con su diálogo, aventuras y cosas. Antes de poner nada puede comprobarlo, y el mundo le dice cada fallo y cómo corregirlo. Entra entero o no entra, y se puede deshacer. La aventura propia del mundo no se toca nunca. Quien está jugando sigue donde iba, salvo en una aventura cuyos pasos cambian.
 - Números: 4 herramientas nuevas en el puente (`ver_contenido`, `validar_contenido`, `aplicar_contenido`, `deshacer_contenido`); 8 pruebas en `test/contenido-ia.test.ts`; hasta 64 ficheros y 20 cambios que deshacer por mundo.
-- Consumo: sin medir · Opus.
+- Consumo: sin medir · modelo.
 - Cambio: minor (`misiones` v17, dos verbos y dos eventos nuevos; nada de lo anterior cambia). Commit: rama `ola30/a10-m3`.
 - Siguiente: un botón para que quien dirige el mundo deshaga lo que escribió una IA.
 
@@ -5867,7 +5867,7 @@ Corrección 4: con nombres largos ya no se pierde un cambio confirmado; «Corrij
 ## 2026-12-25 12:30 · menú · Menú del juego con Esc o Start · hecho
 - Qué: Esc (o Start en el mando) sin nada abierto abre el menú del juego: Continuar, Ajustes, Controles y ayuda, Zona de usuario, Gente y Salir; con algo abierto solo lo cierra. También está en el botón Menú de la barra.
 - Números: pruebas en `test/menu-juego.test.ts`, `test/capas.test.ts` y la pierna `tools/e2e-piernas/menu-juego.mjs`; sin probar en un teléfono ni con un mando real.
-- Consumo: sin medir · Sonnet 5.6.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `finish/menu`.
 - Siguiente: la prueba de 10 minutos por aparato.
 
@@ -5959,12 +5959,12 @@ Corrección 4: con nombres largos ya no se pierde un cambio confirmado; «Corrij
 ## 2026-12-26 12:52 · render · Menos llamadas de dibujo en las zonas densas (A11-M1), tope aún sin cumplir · hecho
 - Qué: los dos lados de un rótulo van en una sola malla, la canasta y el estanque de pesca se dibujan en menos piezas y los hologramas en una pasada por malla. El banco gráfico recorre las zonas densas (`zonas-alto`, `zonas-movil`) y falla por encima de 80.
 - Números: peor punto de 205 a 148 en PC y de 102 a 82 en móvil. El tope de 80 aún no se cumple; gafas sin medir.
-- Consumo: sin medir · Sonnet 5.6.
+- Consumo: sin medir · modelo
 
 ## 2026-12-26 14:25 · V7 · «Menos movimiento»: agua de pesca, robots y respiración quietos · hecho
 - Qué: con «menos movimiento» el agua del estanque de pesca sigue quieta si nadie pesca, el clip de reposo de un modelo se pausa y las personas en reposo no respiran. Los gestos de hablar y andar no cambian.
 - Números: sonda con una segunda sesión, 30 fotos idénticas tras el cambio (antes cambiaban). La roja del grupo de CI no se pudo reproducir.
-- Consumo: sin medir · Sonnet 5.6.
+- Consumo: sin medir · modelo
 - Cambio: patch. Rama `ola32/menos-movimiento`.
 - La pierna guarda las tres fotos junto a su registro cuando no coinciden, y dice ENTORNO (salida 3, cuenta como «falta») si el navegador no puede crear WebGL2.
 
@@ -6020,7 +6020,7 @@ Corrección 4: con nombres largos ya no se pierde un cambio confirmado; «Corrij
 ## 2026-12-26 16:17 · idiomas · Los avisos y rechazos del servidor, en el idioma del mundo · hecho
 - Qué: en un mundo que no es `es`, los avisos, respuestas HTTP y motivos de cierre que cubre `packages/server/src/textos-en.ts` se dicen en inglés; en un mundo `es` no cambian. `mirar` ya no dice «Construir» en inglés. Códigos, campos, formato de red y huella, iguales.
 - Números: 271 pruebas de los ficheros afectados pasan.
-- Consumo: sin medir · Sonnet 5.6.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola33/a07-m8c`.
 - Siguiente: textos de otros ficheros del servidor y de `packages/instance`.
 
@@ -6036,7 +6036,7 @@ Corrección 4: con nombres largos ya no se pierde un cambio confirmado; «Corrij
 ## 2026-12-26 16:53 · idiomas · Lo que faltaba de los textos del servidor en inglés · hecho
 - Qué: en un mundo que no es `es` se dicen en inglés los textos de las apps y sus scripts, las fichas y páginas del mundo, el zip del mundo y sus ficheros de arranque, la página `/mundo`, las condiciones de ejemplo y las pistas de JSON roto. Los nombres, motivos y contenidos que escribe la gente salen tal cual. En un mundo `es` no cambia nada.
 - Números: la prueba vigila todos los ficheros de `server` e `instance` salvo los nombrados como de consola, terminal, banco o puerta.
-- Consumo: sin medir · Sonnet 5.6.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: rama `ola33/a07-m8d`.
 - Siguiente: el zip hecho desde la línea de órdenes sigue en castellano.
 
@@ -6092,7 +6092,7 @@ los ficheros, sin modelo. Las tareas de carpeta usan herramientas de fichero pro
 ## 2026-12-27 09:12 · calidad · El compilador rechaza nombres sin uso, retornos a medias y sobrescrituras sin marcar · hecho
 - Qué: limpieza por dentro, sin cambios en lo que se ve ni en cómo se juega: fuera 137 nombres que nadie leía, 34 exportaciones que nadie importaba, 21 funciones que devolvían un valor por un camino y nada por otro, y una sobrescritura sin marcar; desde ahora el compilador rechaza cualquiera de esas cosas en código nuevo. De paso, la caja de respuesta escrita deja de añadir dos escuchas cada vez que se cambia de idioma.
 - Números: `tsc` con `noUnusedLocals`, `noImplicitReturns` y `noImplicitOverride` pasa de 166 avisos a 7 (los estrictos de siempre siguen en 0). Los 7 son nombres sin uso en 4 ficheros que otras ramas tienen abiertos: quedan apuntados con su tope en `tools/tipos-permitidos.json`, que solo puede bajar. 134 ficheros de código (56 de pruebas), +119 −249 líneas; ningún fichero compartido con las ramas abiertas. Al unirlo con la ola 34 salió un nombre sin uso más, en una prueba nueva; quitado. Tres ficheros que la ola 34 tenía abiertos quedaron libres al instalarse y se limpiaron también: 20 de los 27 avisos que se habían apuntado.
-- Consumo: 4,7 M de tokens en cuatro encargos (10,6 min de obrero) · Sonnet 5.6.
+- Consumo: 4,7 M de tokens en cuatro encargos (10,6 min de obrero) · modelo
 - Cambio: patch (nada nuevo que pedir, sin cambio de formato). Commit: rama `barrido/pase-1`.
 - Siguiente: limpiar los 4 ficheros apuntados cuando sus ramas entren y dejar la lista vacía; `noUnusedParameters` (29 avisos) queda para otra pasada.
 
@@ -6143,7 +6143,7 @@ los ficheros, sin modelo. Las tareas de carpeta usan herramientas de fichero pro
 ## 2026-12-27 13:02 · instalación · El instalador espera a que el motor responda antes de darse por terminado · hecho
 - Qué: al instalar o actualizar, el instalador ya solo dice «listo» cuando el motor responde y se mantiene en pie; si no, vuelve a poner la versión anterior y explica cómo seguir.
 - Números: hasta 90 s para responder en `/health` y 20 s más en pie (`HEALTH_WAIT_S`, `HEALTH_HOLD_S`). La versión anterior (programa, página, Node y unidad del servicio) se conserva hasta entonces.
-- Consumo: sin medir · Claude Sonnet 5.6.
+- Consumo: sin medir · modelo
 - Cambio: patch. Commit: branch `ola35/ac-m3`.
 - Siguiente: probarlo en una máquina real con systemd.
 
@@ -6173,7 +6173,7 @@ los ficheros, sin modelo. Las tareas de carpeta usan herramientas de fichero pro
 - Por dentro: el puente de las IA, el servidor de objetos, el formato y el servidor de misiones y el zip de mundo se parten en ficheros más pequeños; las pruebas comparten sus ayudantes; fuera las exportaciones sin uso; las piezas sin página ya la tienen; los comentarios quedan sin nombres, otros productos ni rutas privadas.
 - Números: primera carga 629,5 → 630,7 kB brotli (tope 650,0) y 744,8 → 746,1 kB gzip, frente a 1ae9673a.
 - Arranque: +1.2 kB, medido para la rama entera desde 1ae9673a (incluye cambios con su propio fragmento); sin repartir por cambio.
-- Consumo: sin medir · Sonnet.
+- Consumo: sin medir · modelo.
 - Cambio: patch. Commit: rama `barrido/pase-2`.
 - Siguiente: los ficheros que tocan otras ramas abiertas aún llevan algunas de esas menciones.
 
@@ -6198,7 +6198,7 @@ los ficheros, sin modelo. Las tareas de carpeta usan herramientas de fichero pro
 ## 2026-12-29 11:10 · datos · Fuera la traza de posiciones, y una orden para borrar lo guardado sin identidad · hecho
 - Qué: el servidor ya no puede apuntar en un fichero dónde está cada persona (se quita `MOTOR_QA_TRAZA`; los ficheros ya guardados no se tocan). Orden nueva `npm run purge-no-identity -- <mundo> [--backup <carpeta nueva>]`: dice qué hay guardado de quien no tenía identidad y, solo con `--backup`, copia `datos/`, comprueba la copia y lo borra. Con el servidor parado.
 - Números: sin medir.
-- Consumo: sin medir · Opus 5.6.
+- Consumo: sin medir · modelo
 - Cambio: minor. Commit: rama `barrido/x-datos`.
 - Siguiente: revisión de otra persona antes de publicar; no se ha pasado por ningún mundo real.
 
@@ -6255,7 +6255,7 @@ del mundo tienen pausa, silencio y volumen. Mensaje nuevo `video.poner` y campo 
 ## 2026-12-29 22:06 · guardado · Cierre, copias y recuperación del mundo · hecho
 - Qué: El mundo guarda antes de cerrar, bloquea copias si el guardado falla y protege los diarios dañados. La migración y el servidor se excluyen localmente. La preparación de archivos se carga al subirlos. Mejoran la interacción sin mantener pulsado, el aviso de reconexión y el acceso al progreso.
 - Números: 1 s de margen para descargas al apagar, 2 s de plazo total. HTTP 503 sin confirmación de guardado. Banco local con y sin zonas del cable: 5 ventanas de 30 s por variante, no una prueba de aforo.
-- Consumo: sin medir · GPT-6.3 Astra y Claude Opus 5.6.
+- Consumo: sin medir · modelo y modelo
 - Cambio: patch. Commit: sin commit, parche local.
 - Siguiente: verificar la restauración entre distribuciones y conciliar los borrados antes de reabrir. Probar la entrada y la recuperación en dispositivos físicos.
 
@@ -6273,7 +6273,7 @@ del mundo tienen pausa, silencio y volumen. Mensaje nuevo `video.poner` y campo 
   Un mundo que ya existe no cambia y sigue arrancando aunque conserve `MOTOR_PLANTILLA=qa-range`; un mundo nuevo con
   ese ajuste no arranca y el registro dice cómo cargar el ZIP.
 - Números: `test/qa-zonas.test.ts` importa el ZIP en una carpeta vacía con la aplicación empaquetada y la arranca.
-- Consumo: sin medir · Claude Sonnet 5.6.
+- Consumo: sin medir · modelo
 - Cambio: minor.
 - Siguiente: decidir si el ZIP se adjunta a la versión (`tools/publicar-version.sh dist/qa-range.zip`).
 
@@ -6288,7 +6288,7 @@ del mundo tienen pausa, silencio y volumen. Mensaje nuevo `video.poner` y campo 
 - Qué: reptación con altura reducida, natación opcional mediante agua.nivel en entorno@1, posturas sincronizadas (cola opcional de instantánea), mandos accesibles y sombras estabilizadas.
 - Números: 34 pruebas focalizadas superadas.
 - Arranque: +1,7 kB brotli, por predicción de movimiento, lectura de posturas y controles disponibles desde el primer paso.
-- Consumo: sin medir · GPT-6.3 Astra, Sonnet y Opus.
+- Consumo: sin medir · modelo, modelo y modelo.
 - Cambio: minor. Commit: branch `entrega/unica-0112`.
 - Siguiente: comparación visual en dispositivos reales.
 

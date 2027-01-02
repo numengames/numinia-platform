@@ -1,4 +1,4 @@
-// H6/H7 · the moñonis (the RICH round agents of Alchemist Towers, off) are born with the espacio base: `agentes` 0…5 (default 1), each = a body (ojos incluidos)
+// H6/H7 · the moñonis (the RICH round agents of remote towers, off) are born with the espacio base: `agentes` 0…5 (default 1), each = a body (ojos incluidos)
 // + its smile as a second piece with the same pose, planted ONCE in the same mark as the logo, colours/places from the seed only, inside the plateau, clear of the
 // logo. H7: the default seed is 42, read from ONE constant by the schema, the page and the collision mesh. Headless.
 import { test } from "node:test";

@@ -33,7 +33,7 @@ export const EJEMPLO = fileURLToPath(new URL("../../../aventuras/ejemplo", impor
 /** Primera vez: what a NEW world is born with, shipped inside the engine (plantillas/taller/{aventura,entorno}; the installer and the image carry it). */
 export const TALLER = fileURLToPath(new URL("../../../plantillas/taller", import.meta.url));
 
-/** Where the shipped templates live (plantillas/<name>/{aventura,entorno}); `taller` is the default, `hermes` the closed agent-app world. */
+/** Where the shipped templates live (plantillas/<name>/{aventura,entorno}); `taller` is the default, the closed agent-app world. */
 export const PLANTILLAS = fileURLToPath(new URL("../../../plantillas", import.meta.url));
 export const PLANTILLA_DEFECTO = "taller";
 
