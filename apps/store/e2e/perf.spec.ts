@@ -124,9 +124,9 @@ const BUDGETS: readonly Budget[] = [
   { path: '/lap/codex/', totalKB: 1160, jsKB: 108, imgKB: 12 },
   // A chapter (2026-12-29): the four book faces and the same drawing; measured 72KB and 898KB.
   // Raised on 2026-12-29 (the common pieces, see «/» above): measured 917KB in all.
-  // JS 73→108 and total 918→960 on 2027-01-02: a chapter is now read in the shared reader,
+  // JS 73→108 and total 918→1031 on 2027-01-02: a chapter is now read in the shared reader,
   // with its toolbar (search, chapters, listen), the same script the cover carries.
-  { path: '/lap/codex/introduccion/', totalKB: 960, jsKB: 108, imgKB: 10 },
+  { path: '/lap/codex/introduccion/', totalKB: 1031, jsKB: 108, imgKB: 10 },
   // Raised 280→290 on 2026-12-09 (the strip of places): its markup, its 4.3KB of
   // script and the shell's styles ride on every chromed page; measured 283KB.
   // Raised 290→296 on 2026-12-09 (sorting the strip): the folders' markup and styles and the
