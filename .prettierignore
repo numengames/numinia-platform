@@ -4,3 +4,6 @@ apps/store/src/scripts/sistema.js
 # Vendored engine files — hash-pinned in apps/mcp/vendor/VENDOR.md
 apps/mcp/vendor/puente-mundo.mjs
 apps/mcp/vendor/biblioteca.json
+
+# The engine keeps its own style (D-207)
+engine/

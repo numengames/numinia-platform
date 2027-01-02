@@ -34,7 +34,7 @@ export function motivoTopeIp(max: number): string {
 /** An address as the cap counts it: IPv4-mapped IPv6 as IPv4, other IPv6 by its first 64 bits, lowercase. Null when it is not an address. */
 export function claveIp(ip: string | undefined): string | null {
   if (!ip) return null;
-  let x = ip.trim().toLowerCase().replace(/%.*$/, ""); // drop a zone id (fe80::1%eth0)
+  let x = ip.trim().toLowerCase().split("%")[0]!; // drop a zone id (fe80::1%eth0)
   if (x.startsWith("[") && x.endsWith("]")) x = x.slice(1, -1);
   const m = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(x);
   if (m) x = m[1]!;

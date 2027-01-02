@@ -11,7 +11,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
-const TROZOS = /<!--[\s\S]*?-->|<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+const TROZOS = /<!--[\s\S]*?-->|<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
 
 /** `'sha256-…'` of every inline script of `html`, as a browser computes it (line ends as LF). */
 export function hashesDeGuiones(html: string): string[] {

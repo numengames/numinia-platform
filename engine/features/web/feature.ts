@@ -180,7 +180,7 @@ export function motivoUrl(url: string, dominios: readonly string[], idioma: stri
   const conPuerto = u.port ? `${host}:${u.port}` : host;
   const puerto = `${host}:${u.port || (u.protocol === "https:" ? 443 : 80)}`, normal = u.protocol === "https:" && !u.port;
   // the youtube family counts as one site: «youtube.com» on the list also lets youtu.be and the no-cookie player (what the page really embeds)
-  const familia = normal && VIDEO_HOSTS.includes(host) && dominios.includes("youtube.com");
+  const familia = normal && VIDEO_HOSTS.includes(host) && dominios.some((d) => d === "youtube.com");
   const ok = familia || dominios.some((d) => CON_PUERTO.test(d) ? d === puerto : normal && (host === d || host.endsWith(`.${d}`)));
   if (!ok) return dominios.length ? tx("fuera_lista", { host: conPuerto, lista: `${dominios.slice(0, 6).join(", ")}${dominios.length > 6 ? "…" : ""}` }) : tx("sin_lista");
   return "";
