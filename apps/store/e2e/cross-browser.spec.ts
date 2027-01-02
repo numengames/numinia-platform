@@ -281,7 +281,7 @@ test('Listen reads the chapter aloud: the dock, the speed, pause and stop', asyn
     (window as { SpeechSynthesisUtterance?: unknown }).SpeechSynthesisUtterance = FakeUtterance;
   });
   await gotoFirstChapter(page);
-  const listen = page.locator('.screen-listen .sp-toggle');
+  const listen = page.locator('.list-toolbar .sp-toggle');
   await expect(listen).toHaveCount(1);
   await expect(listen).toBeVisible();
   // An icon alone: its name is the accessible one.

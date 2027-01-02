@@ -21,6 +21,7 @@ import Icon from '../chrome/Icon.astro';
 import ListToolbar from '../chrome/ListToolbar.astro';
 import SectionHeader from '../chrome/SectionHeader.astro';
 import Puerta from '../piezas/Puerta.astro';
+import QaBadge from '../chrome/QaBadge.astro';
 
 interface Props {
   locale: SupportedLocale;
@@ -48,6 +49,7 @@ const columns = [{ key: 'name', label: t.columns.name, alphabetical: true }];
 ---
 
 <BaseLayout locale={locale} title={`${w.sections[section]} — ${w.title} — Numinia`} description={w.intro} listen={listen}>
+  {oracle && origin !== null && <QaBadge locale={locale} />}
   {
     oracle ? (
       <nav class="lab-secciones" aria-label={w.title}>

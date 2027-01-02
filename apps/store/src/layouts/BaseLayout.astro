@@ -14,7 +14,6 @@ import '../styles/shell.css';
 import '../styles/transiciones-pantalla.css';
 import ChromeSprite from '../components/chrome/ChromeSprite.astro';
 import PlaceTabs from '../components/chrome/PlaceTabs.astro';
-import QaBadge from '../components/chrome/QaBadge.astro';
 import Trail from '../components/chrome/Trail.astro';
 import { trailOf, type TrailStep } from '../lib/trail';
 import PlaceMenu from '../components/chrome/PlaceMenu.astro';
@@ -131,11 +130,6 @@ const place = view.kind;
 const placeLabel = placeName(locale, view, shown?.name ?? null);
 // The one trail (place › tab › page): only a page that names itself (`crumb`) sits inside a tab.
 const trail = trailOf(locale, view, placeLabel, crumb, crumbTab);
-// The QA notice reads the lab from the browser: the Laboratory's rooms may (their walls allow an https
-// lab); on a local dev server every screen may (middleware.ts), as a QA is recorded on any of them.
-const qaBadge =
-  basePath.startsWith('/lap/admin/lab/') ||
-  (import.meta.env.DEV && ['127.0.0.1', 'localhost', '[::1]'].includes(Astro.url.hostname));
 ---
 
 <!doctype html>
@@ -357,7 +351,6 @@ const qaBadge =
         keeps its paper, the internal spike keeps its one WebGL canvas. */}
     {chrome && <Starfield />}
     {chrome && <ChromeSprite basePath={basePath} />}
-    {chrome && qaBadge && <QaBadge locale={locale} />}
     {
       chrome ? (
         <div class="app" data-place={place}>
