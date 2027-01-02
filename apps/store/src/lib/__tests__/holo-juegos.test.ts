@@ -127,7 +127,7 @@ describe('game holograms: geometry', () => {
         expect(t.y1, `${id} yaw ${k}`).toBeLessThanOrEqual(100);
       }
     }
-  }, 30000);
+  }, 120_000); // nine turns of every figure: over 30 s with coverage on a busy runner
 
   it('the die is a real icosahedron: 12 vertices, 30 edges and 20 lit faces', () => {
     const die = buildD20().parts[0];
