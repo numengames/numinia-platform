@@ -23,6 +23,7 @@ import {
   IDLE_MS,
   idleOf,
   NOTES_MAX,
+  OLD_WORLD,
   REFUSALS,
   WAIT_TOOL,
   bodyOf,
@@ -705,6 +706,13 @@ describe('Cuerpo, the AI’s body in one world', () => {
       if (socket === undefined) throw new Error('no socket');
       return socket;
     };
+
+    it('says an old world before running a tool, once its welcome was read', async () => {
+      world.format = 3;
+      const ana = agent('claude-de-ana', { oye: 'llamada' });
+      const body = await inside(ana);
+      expect((await useTool(body, ana, 'llamadas'))?.text).toBe(OLD_WORLD);
+    });
 
     it.each(['llamada', 'burbuja', 'todo'] as const)(
       'brings a call addressed to it at «%s», and waits for it',
