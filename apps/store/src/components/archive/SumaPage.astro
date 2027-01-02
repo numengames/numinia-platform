@@ -4,7 +4,8 @@
  * archive's own built `<main>` (documents, series, books, the lexicon, the
  * open-books tables…), its stylesheets scoped under `.suma`, every address
  * rewritten to the platform (lib/archive-site.ts), and its scripts as they
- * ship (Copy, Download, back to top…; listening is the frame's). The archive's chrome outside
+ * ship (Copy, Download, back to top…; listening is the frame's). The Suma's books
+ * are read on the one reader instead (SumaBook). The archive's chrome outside
  * `<main>` — narrative dial, search, wayfinder — is ArchiveBar (story B2).
  *
  * Prerendered: the HTML comes from the fetched archive (or the committed
@@ -13,11 +14,13 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ArchiveBar from './ArchiveBar.astro';
 import ArchiveMap from './ArchiveMap.astro';
+import SumaBook from './SumaBook.astro';
+import { isSumaBook, sumaBookOf } from './suma-book';
 import { archiveMapOf } from './map-markup';
 import { communityRoom } from '../../lib/community-room';
 import { placeWords } from '../../lib/place-menu';
 import CommunitySectionHeader from '../communities/CommunitySectionHeader.astro';
-import { transplantOf } from './transplant-source';
+import { transplantOf, transplantTwin } from './transplant-source';
 import { pageUrl, rewritePage, stylesheetsOf } from '../../lib/archive-site';
 import { measureWayfinder, siteBar } from '../../lib/archive-bar';
 import { withoutListen } from '../../lib/archive-listen';
@@ -32,19 +35,34 @@ interface Props {
 
 const { community, path } = Astro.props;
 const { locale, home } = communityRoom(Astro.url.pathname, community.id);
-const map = path === '/map' || path === '/' ? await archiveMapOf(community.id, `${home}archivo/`) : null;
+const map = path === '/map' ? await archiveMapOf(community.id, `${home}archivo/`) : null;
 const found = await transplantOf(community.id);
 if (found === null) throw new Error(`${community.id} keeps no transplanted archive.`);
 const { site } = found;
 const page = site.pages.get(path);
 if (page === undefined) throw new Error(`The archive of ${community.id} has no page "${path}".`);
+const room = `${home}archivo/`;
+const originalRoot = pageUrl(site, '/');
+// Only HTML destinations have editions. Scripts, assets and Markdown twins keep their address.
+const edition = (href: string) => href.startsWith(originalRoot) && href.split(/[?#]/, 1)[0]?.endsWith('/')
+  ? room + href.slice(originalRoot.length)
+  : href;
+const render = (html: string) => rewritePage(site, html).replace(
+  /<script\b[\s\S]*?<\/script\b[^>]*>|<style\b[\s\S]*?<\/style\b[^>]*>|<a\s(?:"[^"]*"|'[^']*'|[^'">])*>/gi,
+  (tag) => /^<a\s/i.test(tag)
+    ? tag.replace(/(\s)href="([^"]*)"/, (_, space: string, href: string) => `${space}href="${edition(href)}"`)
+    : tag,
+);
 // The frame has the screen's listen button: the archive's own would be a second player.
-const body = withoutListen(rewritePage(site, await found.html(page.file)));
+const body = withoutListen(render(await found.html(page.file)));
 const styles = stylesheetsOf(site, page);
+// The Suma's books are read on the one reader, without the archive's bar.
+const book = isSumaBook(path) ? sumaBookOf(site, path, body, room) : undefined;
+const markdown = book ? ((await transplantTwin(community.id, book.twin)) ?? undefined) : undefined;
 // The strip under the bar and the compass: the archive's own, its addresses moved here.
 const wayfinder = measureWayfinder(
-  rewritePage(site, await found.wayfinder(page.wayfinder)),
-  pageUrl(site, '/'),
+  render(await found.wayfinder(page.wayfinder)),
+  room,
 );
 ---
 
@@ -54,7 +72,7 @@ const wayfinder = measureWayfinder(
   description={page.description}
   wide
   crumb={path === '/' ? undefined : page.title}
-  listen={{ selector: path === '/map' && map ? '#mapa' : body.split('<article').length === 2 ? 'article' : '#suma-main', textLocale: 'en' }}
+  listen={book ? false : { selector: path === '/map' && map ? '#mapa' : body.split('<article').length === 2 ? 'article' : '#suma-main', textLocale: 'en' }}
 >
   {styles.map((href) => <link slot="head" rel="stylesheet" href={href} />)}
   {/*
@@ -69,10 +87,14 @@ const wayfinder = measureWayfinder(
       <CommunitySectionHeader locale={locale} community={community} current="archive" title={placeWords(locale).archive} />
       <ArchiveMap community={community} map={map} />
     </Fragment>
+  ) : book ? (
+    <SumaBook
+      community={community} cover={path === '/core'} locale={locale} book={book} markdown={markdown}
+      back={path.startsWith('/core/') ? `${room}core/` : room}
+    />
   ) : (
   <div class="suma" lang="en" data-suma={community.id}>
     <ArchiveBar bar={siteBar(site, path)} wayfinder={wayfinder} />
-    {map && <ArchiveMap community={community} map={map} />}
     <Fragment set:html={body} />
   </div>
   )}

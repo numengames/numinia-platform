@@ -1,0 +1,135 @@
+---
+/**
+ * A page of the Lexicon on the one reader. It takes the page's HTML, already
+ * authorised and sanitised by the caller, and reads from it the letters, the
+ * neighbours and the entries; it writes no content of its own. The archive's
+ * own toolbar, alphabet and pager give way to the reader's.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import type { Community } from '../../lib/communities';
+import ReaderAlphabet from './ReaderAlphabet.astro';
+import UniversalReader from './UniversalReader.astro';
+import { plain } from './reader-fragment';
+
+interface Link {
+  readonly title: string;
+  readonly href: string;
+}
+interface Props {
+  community?: Community | undefined;
+  /** The Lexicon's index page. */
+  cover?: boolean | undefined;
+  locale: SupportedLocale;
+  title: string;
+  html: string;
+  back: string;
+  chapters?: readonly Link[] | undefined;
+  textLocale?: SupportedLocale | undefined;
+}
+const { community, cover = false, locale, title, html, back, chapters, textLocale } = Astro.props;
+
+const ATTRS = `(?:"[^"]*"|'[^']*'|[^'">])*`;
+const attr = (attrs: string, name: string): string | undefined =>
+  new RegExp(`(?:^|\\s)${name}="([^"]*)"`).exec(attrs)?.[1];
+
+// Links the transplant wrote for the Spanish room follow the reader's room.
+const path = Astro.url.pathname;
+const roomAt = path.indexOf('/communities/');
+const localise = (href: string): string =>
+  roomAt < 0 ? href : href.replace(/^\/es(?=\/communities\/)/, path.slice(0, roomAt));
+
+const anchorsOf = (part: string) =>
+  [...part.matchAll(new RegExp(`<a(\\s${ATTRS})>([\\s\\S]*?)</a>`, 'g'))].flatMap((found) => {
+    const href = attr(found[1] ?? '', 'href');
+    return href === undefined
+      ? []
+      : [{ href: localise(href), title: plain(found[2] ?? ''), current: attr(found[1] ?? '', 'aria-current') === 'page' }];
+  });
+
+/** Removes every element whose opening tag matches, with all it holds. */
+function drop(source: string, tag: string, wanted: RegExp): string {
+  const tags = new RegExp(`<(/?)${tag}(?![\\w-])${ATTRS}>`, 'g');
+  let out = '';
+  let kept = 0;
+  let depth = 0;
+  for (const found of source.matchAll(tags)) {
+    const closes = found[1] === '/';
+    if (depth === 0) {
+      if (closes || !wanted.test(found[0])) continue;
+      out += source.slice(kept, found.index);
+      depth = 1;
+    } else depth += closes ? -1 : 1;
+    if (depth === 0) kept = found.index + found[0].length;
+  }
+  return depth === 0 ? out + source.slice(kept) : out;
+}
+
+const clean = html.replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1\b[^>]*>/gi, '');
+const LETTERS = /aria-label="Letters"/;
+const PAGER = /aria-label="Next and previous letter"/;
+const navs = [...clean.matchAll(new RegExp(`<nav(\\s${ATTRS})>([\\s\\S]*?)</nav>`, 'g'))];
+const inside = (wanted: RegExp) => anchorsOf(navs.find((nav) => wanted.test(nav[1] ?? ''))?.[2] ?? '');
+
+const letters = inside(LETTERS)
+  .filter((link) => [...link.title].length === 1)
+  .map((link) => ({ label: link.title, href: link.href, current: link.current }));
+const neighbours = inside(PAGER);
+const arrowless = (link: (typeof neighbours)[number] | undefined): Link | undefined =>
+  link && { href: link.href, title: link.title.replace(/[←→]/g, '').trim() };
+const prev = arrowless(neighbours.find((link) => link.title.startsWith('←')));
+const next = arrowless(neighbours.find((link) => link.title.endsWith('→')));
+
+const heading = plain(/<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(clean)?.[1] ?? '');
+const phrase = [...heading].length > 1 && heading !== title ? heading : undefined;
+
+// The words of this letter, each by the anchor the page already gives it.
+const terms = [
+  ...clean.matchAll(/<div\s[^>]*?id="([^"]+)"[^>]*?\sdata-term="[^"]*"[^>]*>\s*<dt\b[^>]*>\s*<span\b[^>]*>([\s\S]*?)<\/span>/g),
+].map((found) => ({ title: plain(found[2] ?? ''), href: `#${found[1] ?? ''}` }));
+// Letters given as chapters would be a second alphabet beside the rail.
+const given = chapters?.filter((chapter) => [...chapter.title.trim()].length > 1) ?? [];
+const index = given.length > 0 ? given : terms;
+
+let body = drop(clean, 'nav', LETTERS);
+body = drop(body, 'nav', PAGER);
+body = drop(body, 'div', /class="[^"]*\bdoc-toolbar\b/);
+body = drop(body, 'button', /data-back-to-top/);
+body = body
+  .replace(/<h1\b[\s\S]*?<\/h1>/g, '')
+  // The eyebrow above the head only repeats the book's name.
+  .replace(/<(p|span)\b[^>]*class="(?=[^"]*tracking-\[)(?=[^"]*\bmb-[24]\b)[^"]*"[^>]*>(?:<a\b[^>]*>[^<]*<\/a>|[^<]*)<\/\1>/g, '')
+  // The field's name («Clears up», «Also»…) stays told apart from its text.
+  .replace(/<span class="[^"]*\bmr-2\b[^"]*"/g, '<span data-label')
+  // The archive's utility classes go: no columns, no grid, one measure.
+  .replace(new RegExp(`<[a-zA-Z]${ATTRS}>`, 'g'), (tag) => {
+    const bare = tag.replace(/\s(?:class|data-style|style)="[^"]*"/g, '');
+    if (!/^<a\s/i.test(bare)) return bare;
+    const moved = bare.replace(/(\s)href="([^"]*)"/, (_all, space: string, href: string) => `${space}href="${localise(href)}"`);
+    return /\sdata-metric=/.test(moved) ? moved : moved.replace(/^<a/i, '<a data-metric="lexicon-link"');
+  });
+---
+
+<div class:list={['columna', 'lexicon-reader', { 'lexicon-lettered': letters.length > 0 }]}>
+  <UniversalReader
+    community={community} cover={cover} locale={locale} title={title} phrase={phrase} back={back} chapters={index}
+    prev={prev} next={cover ? undefined : next} textLocale={textLocale}
+  >
+    <Fragment set:html={body} />
+    <Fragment slot="after">
+      <ReaderAlphabet locale={locale} letters={letters} />
+    </Fragment>
+  </UniversalReader>
+</div>
+
+<style>
+  .lexicon-lettered { padding-inline-end: 32px; }
+  .lexicon-reader :global(.ur-body :is(ul, dl, dd, section)) { margin-inline: 0; }
+  .lexicon-reader :global(.ur-body ul) { padding: 0; list-style: none; }
+  .lexicon-reader :global(.ur-body li > a) { display: flex; align-items: center; min-height: 44px; }
+  .lexicon-reader :global([data-term]) { scroll-margin-top: 5rem; padding-block: var(--s4); border-bottom: 1px solid var(--linea-f); }
+  .lexicon-reader :global(dt) { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s3); }
+  .lexicon-reader :global(dt > span:first-child) { font-size: 1.35rem; font-weight: 700; }
+  .lexicon-reader :global(dt > span + span) { color: var(--texto-2); font-style: italic; }
+  .lexicon-reader :global(dd [data-label]) { margin-inline-end: var(--s2); color: var(--texto-3); font-size: 0.85em; }
+  .lexicon-reader :global([data-stop]) { display: inline-block; margin-inline-end: var(--s3); }
+</style>

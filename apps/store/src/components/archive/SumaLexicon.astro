@@ -1,0 +1,39 @@
+---
+/** A Lexicon page of a transplanted archive, on the Lexicon's reader. */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { COMMUNITY_ARCHIVE_UI } from '../../i18n/community-archive';
+import type { Community } from '../../lib/communities';
+import { communityRoom } from '../../lib/community-room';
+import { pageUrl, rewritePage } from '../../lib/archive-site';
+import { withoutListen } from '../../lib/archive-listen';
+import LexiconReader from './LexiconReader.astro';
+import { transplantOf } from './transplant-source';
+
+interface Props {
+  community: Community;
+  /** The archive's address of the page: `/lexicon` or one of its letters. */
+  path: string;
+}
+
+const { community, path } = Astro.props;
+const found = await transplantOf(community.id);
+const page = found?.site.pages.get(path);
+if (!found || !page) throw new Error(`The archive of ${community.id} has no page "${path}".`);
+const { locale, home } = communityRoom(Astro.url.pathname, community.id);
+const room = `${home}archivo/`;
+// LexiconReader moves these addresses to the reader's own room.
+const html = withoutListen(rewritePage(found.site, await found.html(page.file)));
+const back = path === '/lexicon' ? room : pageUrl(found.site, '/lexicon').replace(/^\/es(?=\/communities\/)/, home.slice(0, home.indexOf('/communities/')));
+---
+
+<BaseLayout
+  listen={false}
+  locale={locale}
+  title={`${page.title} · ${COMMUNITY_ARCHIVE_UI[locale].room.backToArchive} · ${community.name} — Numinia`}
+  description={page.description}
+  crumb={page.title}
+>
+  <div data-suma={community.id}>
+    <LexiconReader community={community} cover={path === '/lexicon'} locale={locale} title={page.title} html={html} back={back} textLocale="en" />
+  </div>
+</BaseLayout>
