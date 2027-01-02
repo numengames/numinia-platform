@@ -15,6 +15,7 @@
 # The GitHub workflow (publicar-motor.yml, pasted by a person: the App cannot write .github/workflows/) builds and
 # checks the installer once, builds and pushes the image from it, attests both and then calls this with
 # PUBLICAR_HECHO=1 (use that installer, do not build another) and PUBLICAR_DIGEST.
+# PUBLICAR_SUBDIR=engine/ when the engine lives in a subfolder of the repository (the monorepo): where its package.json is.
 # --en-seco: everything but the release (and without the origin/main check): prints what it would publish.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -44,7 +45,7 @@ toca() {
   tag=$salida
   case "$tag" in motor-*) ;; *) echo "la última publicación ($tag) no es del motor: toca publicar $v"; return 0 ;; esac
   sha=${tag#motor-}
-  if ! anterior=$(git show "$sha:package.json" 2> /dev/null); then
+  if ! anterior=$(git show "$sha:${PUBLICAR_SUBDIR:-}package.json" 2> /dev/null); then
     echo "no encuentro aquí el commit de $tag (¿clon sin historia?): no sé qué versión salió; a mano, con --emergencia"; exit 1
   fi
   anterior=$(printf '%s' "$anterior" | node -p 'JSON.parse(require("fs").readFileSync(0,"utf8")).version')
