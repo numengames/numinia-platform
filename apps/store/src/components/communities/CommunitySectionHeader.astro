@@ -123,7 +123,9 @@ const text = phrase ?? (isCommunitySectionId(asked) ? words.phrases[asked] : '')
     metric={`community-${current}`}
     uid={`com-${current}`}
     wait={managing}
-  />
+  >
+    <Fragment slot="toolbar"><slot name="toolbar" /></Fragment>
+  </SectionHeader>
 </div>
 
 <style>

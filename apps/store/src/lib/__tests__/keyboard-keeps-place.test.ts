@@ -113,4 +113,15 @@ describe('the common frame', () => {
       expect(read(page), page).toContain('listen={false}');
     }
   });
+
+  it('gives the terms page the single Listen button of the reader toolbar', () => {
+    const page = read('communities/CommunityTermsPage.astro');
+    expect(page).toMatch(/<BaseLayout\b[^>]*listen=\{false\}/);
+    expect(page).not.toContain('SpeechPlayer');
+    const reader = read('archive/UniversalReader.astro');
+    expect(reader).not.toContain('SpeechPlayer');
+    expect(reader).toMatch(/<article\b[^>]*data-reader-body/);
+    expect(reader).toMatch(/<ReaderToolbar\b[^>]*listen=\{listen\}/);
+    expect(read('archive/ReaderToolbar.astro').match(/<SpeechPlayer\b/g)).toHaveLength(1);
+  });
 });
