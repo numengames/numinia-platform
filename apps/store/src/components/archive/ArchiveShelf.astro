@@ -1,0 +1,172 @@
+---
+/**
+ * The common archive, no cards: the library as rows, then what the page slots after the books
+ * (the circular map) and the sections by area (each series opens its own entries). The page's
+ * ListToolbar narrows a hidden list with one line per entry, and what is drawn here follows it.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import Icon from '../chrome/Icon.astro';
+
+export interface ShelfRow {
+  readonly id: string;
+  readonly name: string;
+  readonly href?: string | undefined;
+  readonly line?: string | undefined;
+  readonly lang?: string | undefined;
+  readonly filters: readonly string[];
+  /** A book announced and not gathered yet. */
+  readonly soon?: boolean | undefined;
+}
+export interface ShelfSection {
+  readonly name: string;
+  /** The area of the archive's front page it belongs to. */
+  readonly area?: string | undefined;
+  readonly rows: readonly ShelfRow[];
+}
+
+interface Props {
+  locale: SupportedLocale;
+  books: readonly ShelfRow[];
+  sections: readonly ShelfSection[];
+  /** What is said when there is nothing at all. */
+  empty: { readonly text: string; readonly href: string; readonly label: string };
+}
+
+const { locale, books, sections, empty } = Astro.props;
+const t = {
+  es: { books: 'Libros', sections: 'Secciones', none: 'Nada coincide con la búsqueda.', soon: 'Pronto' },
+  en: { books: 'Books', sections: 'Sections', none: 'Nothing matches your search.', soon: 'Soon' },
+  'pt-br': { books: 'Livros', sections: 'Seções', none: 'Nada corresponde à busca.', soon: 'Em breve' },
+  ja: { books: '本', sections: 'セクション', none: '一致するものはありません。', soon: '近日公開' },
+  ko: { books: '책', sections: '섹션', none: '일치하는 항목이 없습니다.', soon: '준비 중' },
+}[locale];
+const all = [...books, ...sections.flatMap((section) => section.rows)];
+const areas = [...new Set(sections.map((section) => section.area))].map((name) => ({
+  name,
+  series: sections.filter((section) => section.area === name),
+}));
+---
+
+<ul id="archive" hidden>
+  {all.map((row) => (
+    <li data-id={row.id} data-filters={row.filters.join(' ')} data-search-text={`${row.name} ${row.line ?? ''}`} />
+  ))}
+</ul>
+
+<div class="estante" data-shelf="archive-common">
+  {all.length === 0 && (
+    <p>{empty.text} <a href={empty.href} data-metric="archive-empty">{empty.label}</a></p>
+  )}
+
+  {books.length > 0 && (
+    <section data-shelf-block>
+      <h3>{t.books}</h3>
+      <ul class="libros">
+        {books.map((row) => (
+          <li data-row={row.id}>
+            <a href={row.href} data-metric="archive-book">
+              <span>
+                <strong lang={row.lang}>{row.name}</strong>
+                {row.line && <small lang={row.lang}>{row.line}</small>}
+              </span>
+              {row.soon ? <em>{t.soon}</em> : <Icon name="caret-down" size={18} />}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <slot name="after-books" />
+
+  {sections.length > 0 && (
+    <section data-shelf-block>
+      <h3>{t.sections}</h3>
+      {areas.map((area) => (
+        <div data-shelf-block>
+          {area.name && <h4 lang="en">{area.name}</h4>}
+          <div class="series">
+            {area.series.map((section) => (
+              <details data-shelf-section>
+                <summary data-metric="archive-section">
+                  <strong>{section.name}</strong>
+                  <span data-shelf-count>{section.rows.length}</span>
+                  <Icon name="caret-down" size={18} />
+                </summary>
+                <ul>
+                  {section.rows.map((row) => (
+                    <li data-row={row.id}>
+                      <a href={row.href} lang={row.lang} data-metric="archive-entry">{row.name}</a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  )}
+  <p data-shelf-none hidden>{t.none}</p>
+</div>
+
+<script>
+  const list = document.getElementById('archive');
+  const shelf = document.querySelector<HTMLElement>('[data-shelf]');
+  if (list && shelf) {
+    const sync = (): void => {
+      const proxies = [...list.children] as HTMLElement[];
+      const shown = new Set(proxies.filter((li) => !li.hidden).map((li) => li.dataset['id']));
+      const narrowed = shown.size < proxies.length;
+      shelf.querySelectorAll<HTMLElement>('[data-row]').forEach((row) => {
+        row.hidden = !shown.has(row.dataset['row']);
+      });
+      shelf.querySelectorAll<HTMLDetailsElement>('[data-shelf-section]').forEach((section) => {
+        const count = section.querySelectorAll('[data-row]:not([hidden])').length;
+        const label = section.querySelector('[data-shelf-count]');
+        if (label) label.textContent = String(count);
+        section.hidden = count === 0;
+        // A narrowed list opens what matched; clearing it folds only what it opened.
+        if (narrowed && !section.open) {
+          section.open = true;
+          section.dataset['opened'] = '';
+        } else if (!narrowed && 'opened' in section.dataset) {
+          section.open = false;
+          delete section.dataset['opened'];
+        }
+      });
+      shelf.querySelectorAll<HTMLElement>('[data-shelf-block]').forEach((block) => {
+        block.hidden = !block.querySelector('[data-row]:not([hidden])');
+      });
+      const none = shelf.querySelector<HTMLElement>('[data-shelf-none]');
+      if (none) none.hidden = proxies.length === 0 || shown.size > 0;
+    };
+    list.addEventListener('list:render', sync);
+    // The toolbar may have narrowed the list (from the address) before this listened.
+    window.setTimeout(sync, 0);
+  }
+</script>
+
+<style>
+  .estante { max-width: 1280px; margin: var(--space-6, 2rem) auto; padding: 0 var(--space-4, 1rem); }
+  .estante > section, .estante > p { max-width: 760px; margin-inline: auto; }
+  h3 { margin: 1.5rem 0 0.5rem; }
+  h4 { margin: 1rem 0 0.25rem; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .libros li, details { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+  a { color: inherit; text-decoration: none; }
+  .libros a, summary, details li a { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; }
+  .libros a { justify-content: space-between; padding: 0.35rem 0; }
+  .libros a span { display: grid; }
+  small { opacity: 0.75; }
+  .series { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.25rem; align-items: start; }
+  summary { cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary strong { flex: 1; }
+  .libros a :global(svg), summary :global(svg) { flex: none; transform: rotate(-90deg); }
+  details[open] summary :global(svg) { transform: none; }
+  details li a { padding-left: 0.75rem; }
+  a[href]:hover { text-decoration: underline; }
+  em { flex: none; font-style: normal; opacity: 0.75; }
+  @media (max-width: 767px) { .series { grid-template-columns: minmax(0, 1fr); } }
+</style>
