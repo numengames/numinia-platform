@@ -1,0 +1,8 @@
+# REUSE.toml of the QA Range zone signs: CC0 (own work, drawn by tools/qa-signs.py).
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Numen Games S.L."
+SPDX-License-Identifier = "CC0-1.0"

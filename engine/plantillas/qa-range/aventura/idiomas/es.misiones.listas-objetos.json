@@ -1,0 +1,39 @@
+{
+  "formato": "mision@1",
+  "id": "listas-objetos",
+  "titulo": "Un farolillo en dos listas",
+  "descripcion": "Con permiso de construir, coloca un farolillo de la biblioteca y búscalo entre los objetos colocados.",
+  "requisitos": {
+    "misiones": []
+  },
+  "repetible": true,
+  "pistas": false,
+  "pasos": [
+    {
+      "id": "abrir",
+      "tipo": "hace",
+      "accion": "abre_biblioteca",
+      "senala": "dock-anadir",
+      "texto": "Abre Construir (B) → Añadir. La Biblioteca se abre en Cuadrícula con las siluetas de los modelos."
+    },
+    {
+      "id": "poner",
+      "tipo": "hace",
+      "accion": "coloca",
+      "modelo": "farolillo",
+      "texto": "Filtra por Luz. Comprueba que baja el recuento, pasa a Lista y elige Farolillo. En móvil apunta al suelo y pulsa Colocar aquí."
+    },
+    {
+      "id": "encontrar",
+      "tipo": "hace",
+      "accion": "gira",
+      "senala": "dock-objetos",
+      "texto": "Objetos del mundo abre Colocados en Lista. Busca Farolillo, elige la fila marcada y comprueba su ficha. En Precisión, gíralo 15°."
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Abre Construir → Añadir.",
+    "completada": "¡El farolillo ha girado! Pulsa Deshacer dos veces para dejar el Campo como estaba."
+  }
+}

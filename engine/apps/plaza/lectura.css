@@ -1,0 +1,16 @@
+/* THE READER (lectura.ts): the frame `suelta` and the pieces of a page. Only what its approved wireframe asks of them is here:
+   a narrow list on the left (37 %), the page on the right, a low foot. */
+.ventana-lectura { position: fixed; z-index: 42; flex-direction: column; }
+#lectura .lb-cuerpo { flex: 1; }
+@media (min-width: 721px) { html:not([data-aparato^="movil"]) #lectura .lb-cuerpo { grid-template-columns: 37% minmax(0, 1fr); } }
+#lectura :is(.lb-izq, .lb-pag) { padding: 15px; box-shadow: none; }
+#lectura .lb-fila + .lb-fila { margin-top: 6px; }
+#lectura .lb-titulo { margin: 0 0 12px; color: var(--n-texto); font: 700 calc(21px * var(--escala-texto, 1))/1.4 var(--n-sans); }
+#lectura .lectura-sub { margin: 0 0 8px; color: var(--n-texto); font: 600 calc(16px * var(--escala-texto, 1))/1.4 var(--n-sans); }
+#lectura .lectura-texto { margin: 0 0 16px; white-space: pre-wrap; user-select: text; }
+#lectura .lectura-texto:focus-visible { outline: 2px solid var(--n-accion); outline-offset: 4px; }
+#lectura :is(.lectura-fin, .ventana-aviso) { margin: 8px 0; font: 500 calc(14px * var(--escala-texto, 1))/1.4 var(--n-sans); overflow-wrap: anywhere; }
+#lectura .lectura-fin { color: var(--n-hecho); }
+#lectura .lb-botonera > .lb-btn { flex: 1 1 calc(110px * var(--escala-texto, 1)); }
+#lectura [hidden], #lectura .ventana-aviso:empty { display: none; }
+#lectura .mc-pie { min-height: var(--n-control); padding-block: 0; color: var(--n-texto2); font-size: calc(12px * var(--escala-texto, 1)); }

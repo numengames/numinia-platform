@@ -1,0 +1,27 @@
+{
+  "formato": "mision@1",
+  "id": "canasta-en-la-mesita",
+  "titulo": "Canasta en JUEGOS",
+  "descripcion": "Encuentra la canasta arcade en el distrito de JUEGOS y tira una bola.",
+  "requisitos": {
+    "misiones": []
+  },
+  "senal_inicio": "canasta-empezar",
+  "pasos": [
+    {
+      "id": "al-aro",
+      "tipo": "llega_a",
+      "x": 0,
+      "z": 58,
+      "radio": 6,
+      "lugar": "la canasta",
+      "texto": "Camina hasta la canasta en JUEGOS (al este de la guía)"
+    }
+  ],
+  "senal_final": "canasta-hecha",
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Una canasta de baloncesto te espera en el distrito de JUEGOS.",
+    "completada": "Encontraste el aro. ¡Lanza cápsulas desde la Bolsa para tener una en cualquier sitio!"
+  }
+}

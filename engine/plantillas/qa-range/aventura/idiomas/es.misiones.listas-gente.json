@@ -1,0 +1,25 @@
+{
+  "formato": "mision@1",
+  "id": "listas-gente",
+  "titulo": "Encuentra a tu grupo",
+  "descripcion": "Prueba Gente cerca con dos visitantes, uno a cada lado de los 10 m. Confirma cada paso con el guía de gente.",
+  "requisitos": { "misiones": [] },
+  "repetible": true,
+  "pistas": false,
+  "pasos": [
+    {
+      "id": "buscar", "tipo": "habla_con", "pnj": "guide-people",
+      "texto": "Abre Gente (Tab). En Lista sale primero quien está más cerca. Busca un nombre: baja el recuento. Confírmalo con el guía."
+    },
+    {
+      "id": "ficha", "tipo": "habla_con", "pnj": "guide-people",
+      "texto": "Vuelve a Gente. Ordena A–Z, cambia a Cuadrícula y elige el retrato más cercano. En su ficha pulsa Añadir amigo. Vuelve al guía."
+    },
+    {
+      "id": "filtrar", "tipo": "habla_con", "pnj": "guide-people",
+      "texto": "Reabre Gente. Filtra Amistad y Hasta 10 m (en móvil, Ver resultados). Solo quedan amistades cercanas. Confirma con el guía."
+    }
+  ],
+  "recompensas": [],
+  "textos": { "aceptada": "Busca a un visitante en Gente cerca.", "completada": "Has encontrado a tu grupo. Puedes quitar la amistad desde la ficha." }
+}

@@ -1,0 +1,29 @@
+{
+  "formato": "mision@1",
+  "id": "cable-espera",
+  "titulo": "Wait in chain",
+  "descripcion": "Press Wait in chain. The blast comes at once and this adventure moves to step 2 about 2 s later, as the rule says: «wait 2 s».",
+  "requisitos": {
+    "misiones": []
+  },
+  "pasos": [
+    {
+      "id": "p0",
+      "tipo": "hace",
+      "accion": "abre_cable",
+      "senala": "dock-cable",
+      "texto": "Open Build → Wiring, find Wait in chain and read step 2: «wait 2 s». Press the button and count."
+    },
+    {
+      "id": "p1",
+      "tipo": "hace",
+      "accion": "abre_biblioteca",
+      "texto": "The wait passed. To repeat with another wait: save it in Wiring, drop this adventure in the book and press again."
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Press the Wait in chain button and count until step 2.",
+    "completada": "Wait test finished."
+  }
+}

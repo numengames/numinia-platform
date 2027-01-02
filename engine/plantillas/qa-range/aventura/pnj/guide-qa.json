@@ -1,0 +1,120 @@
+{
+  "formato": "pnj@1",
+  "id": "guide-qa",
+  "nombre": "Walkway guide",
+  "oficio": "Walkway demo",
+  "descripcion": "Gives the quest «The walkway you earn»: each step shows a part of the walkway.",
+  "apariencia": {
+    "escala": 1
+  },
+  "posicion": {
+    "x": -50,
+    "z": 50
+  },
+  "giro": 180,
+  "radio": 8,
+  "dialogo": {
+    "entradas": [
+      {
+        "si": {
+          "mision": "pasarela",
+          "estado": "activa",
+          "paso": "p0"
+        },
+        "nodo": "vuelve"
+      },
+      {
+        "si": {
+          "mision": "pasarela",
+          "estado": "activa"
+        },
+        "nodo": "camina"
+      },
+      {
+        "si": {
+          "mision": "pasarela",
+          "estado": "hecha"
+        },
+        "nodo": "hecho"
+      },
+      {
+        "nodo": "oferta"
+      }
+    ],
+    "nodos": {
+      "oferta": {
+        "texto": "Want to earn a walkway? Accept and look at the empty ground to the south.",
+        "opciones": [
+          {
+            "texto": "Accept the quest",
+            "accion": {
+              "tipo": "dar_mision",
+              "mision": "pasarela"
+            },
+            "ir": "empieza"
+          },
+          {
+            "texto": "Not now",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "empieza": {
+        "texto": "The first part is there. Come back when you want the second.",
+        "opciones": [
+          {
+            "texto": "Understood",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "vuelve": {
+        "texto": "Here is the second part. Walk to the end.",
+        "opciones": [
+          {
+            "texto": "Thanks",
+            "accion": {
+              "tipo": "avanzar_paso",
+              "mision": "pasarela"
+            },
+            "ir": "camina"
+          }
+        ]
+      },
+      "camina": {
+        "texto": "Walk to the end of the walkway.",
+        "opciones": [
+          {
+            "texto": "Understood",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "hecho": {
+        "texto": "The way is open. Do it again if you like.",
+        "opciones": [
+          {
+            "texto": "Do it again",
+            "accion": {
+              "tipo": "dar_mision",
+              "mision": "pasarela"
+            },
+            "ir": "empieza"
+          },
+          {
+            "texto": "Bye",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

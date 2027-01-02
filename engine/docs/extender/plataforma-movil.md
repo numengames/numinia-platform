@@ -1,0 +1,13 @@
+# Plataformas móviles con transporte relativo
+
+Movedores 2: `plataforma: true` en un movedor vaiven o interruptor activa la caja móvil y el transporte relativo en servidor y predicción.
+
+En entorno/movedores.json, sx y sz son las dimensiones horizontales en metros y sy el espesor. La cara superior se sitúa en y; use un modelo de tamaño unitario con pivote en el centro de esa cara. Sin rotaciones. Máximo 4 m/s, dimensión mínima 0,1 m. La plataforma publica cada tick mientras se mueve. Botones, señales y controles de movedores no cambian.
+
+El cuerpo sin velocidad vertical que pisa la cara viaja con ella. Saltar o salir corta el transporte. No desplaza a quien vuela, nada o está sentado. El servidor comprueba cada paso antes de publicar, incluido el de llegada. Si la caja invadiría a alguien o el pasajero chocaría con una caja, pared o techo, espera y reintenta sin descontar tiempo. No empuja ni causa daño. `marcha` sigue activa durante la espera. El paso aceptado se incluye en la instantánea del mismo tick. La predicción no duplica el transporte al reconciliar y omite el arrastre si el salto supera un metro en distancia tridimensional.
+
+Al pasar a un suelo a la misma altura, el centro del cuerpo decide el apoyo: una vez fuera de la plataforma y sobre el suelo, el pie que aún roza el borde no arrastra al pasajero. Sobre el vacío sigue contando la superficie completa de apoyo. La predicción traslada los dos extremos del paso al recibir el movimiento de la plataforma: viajar quieto no cuenta como caminar, y una instantánea coincidente conserva el paso lateral.
+
+Cruces: en cada tick el servidor propone el paso de todas las plataformas en marcha y los comprueba juntos (`admitePlataformas`) antes de publicar ninguno. Cuenta el trayecto entero del tick, no solo el destino: dos losas finas no se atraviesan. Cada pasajero cuenta en el sitio al que lo lleva su plataforma. Si dos pasos no caben a la vez, espera la que va después en `movedores.json` y sigue cuando queda sitio; si la primera no puede moverse de todos modos, pasa la otra. Una plataforma puede ocupar en el mismo tick el hueco que otra deja. Si las cajas se tocan solo por una cara, no hay cruce.
+
+Límites: dos plataformas que van de frente por la misma línea se paran cara a cara y no se apartan solas; hay que separar sus recorridos o darles turnos con señales. Dos plataformas que ya nacen una dentro de otra no se frenan entre sí. El cuerpo se comprueba en el destino del paso, con las reglas de pared de la malla. Una plataforma vacía no se frena contra paredes ni objetos fijos: comprobar el espacio libre. Falta medir el coste de sincronía en red real.

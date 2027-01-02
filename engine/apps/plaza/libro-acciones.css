@@ -1,0 +1,28 @@
+.lb-acciones-cuerpo {
+  .lb-izq > .c09-lista { flex: 0 1 auto; min-height: var(--n-control); overflow: auto; }
+  [draggable] { cursor: grab; }
+  .lb-nota, .lb-tecla { overflow-wrap: anywhere; }
+  .lb-izq > .lb-btn { margin-top: 16px; align-self: start; }
+  .lb-arte { color: var(--n-texto); }
+  .lb-p { background: var(--n-elev); border-left: 3px solid var(--n-texto3); padding: 12px; font-size: calc(14px * var(--escala-texto, 1)); }
+  .lb-datos > div { padding-block: 11px; }
+  @media (max-height: 480px) and (min-width: 600px) {
+    .lb-arte { float: right; width: 112px; height: 88px; margin: 0 0 8px 12px; }
+    .lb-p { padding-block: 8px; margin-bottom: 8px; }
+    .lb-datos { display: flex; flex-wrap: wrap; gap: var(--n-e4); margin-bottom: 8px; }
+    .lb-datos > div { gap: var(--n-e2); padding-block: 0; }
+    .lb-datos dt { max-width: none; }
+  }
+  .lb-botonera > :first-child { flex: none; }
+  .c09-huecos { display: grid; grid-template-columns: repeat(auto-fit,minmax(var(--n-control),1fr)); }
+  .c09-huecos > button { padding-inline: 0; }
+  [data-ok=false] { color: var(--n-grana); }
+}
+.c09-fantasma { position: fixed; z-index: 100000; padding: 8px; translate: -50% -50%; pointer-events: none; background: var(--n-elev); color: var(--n-texto); }
+#combate-panel {
+  > .cuerpo { padding: 0; overflow: hidden; }
+  .lb-acc-aviso { margin-block: 8px; }
+  @media (min-width: 721px) {
+    html:not([data-aparato^=movil]) & .lb-cuerpo { grid-template-columns: 37% minmax(0, 1fr); }
+  }
+}

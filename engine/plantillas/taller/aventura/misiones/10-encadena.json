@@ -1,0 +1,25 @@
+{
+  "formato": "mision@1",
+  "id": "encadena",
+  "titulo": "Chain them",
+  "descripcion": "Make a cable start when another piece gives notice (a signal).",
+  "requisitos": {
+    "misiones": [
+      "varios-que"
+    ]
+  },
+  "pasos": [
+    {
+      "id": "senal",
+      "tipo": "hace",
+      "texto": "Edit your cable: when = signal from another piece",
+      "accion": "edita_cable"
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Pieces talk to each other: that is how escape rooms are born.",
+    "completada": "Pieces chain together through signals."
+  },
+  "repetible": false
+}

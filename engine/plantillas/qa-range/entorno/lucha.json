@@ -1,0 +1,27 @@
+{
+  "schema": "numinia-engine/lucha@1",
+  "criaturas": [
+    {
+      "id": "muneco-1",
+      "especie": "muneco-entrenamiento",
+      "x": -2,
+      "y": 0,
+      "z": 62
+    },
+    {
+      "id": "muneco-2",
+      "especie": "muneco-armadura",
+      "x": 1.5,
+      "y": 0,
+      "z": 62
+    },
+    {
+      "id": "guardian-1",
+      "especie": "guardian-crisalida",
+      "x": -50,
+      "y": 0,
+      "z": -30
+    }
+  ],
+  "notas": "Training yard in the GAMES district (south of the arrival plaza): two dummies that only receive (one bare, one with 40 % armour). They never strike back and count the damage of every blow and ability. One guardian stands alone 58 m west-north-west of the arrival spot (-50, -30), clear of every other station: it strikes whoever comes within 9 m and never follows past 10 m, so the downed state can be tried on purpose (derribado.json)."
+}

@@ -1,0 +1,15 @@
+{
+  "schema": "numinia-engine/dardos@1",
+  "sitios": [
+    {
+      "id": "diana",
+      "nombre": "Dartboard",
+      "x": -20,
+      "y": 0,
+      "z": 58,
+      "radio": 3,
+      "remoto": true
+    }
+  ],
+  "notas": "QA Range: one dartboard in the GAMES district, facing the plaza (north)."
+}

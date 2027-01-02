@@ -1,0 +1,26 @@
+/* «E · Use it»: one black button, key and words one after the other. Centred above the action bar until interactuar-anclar.ts hangs it over what it names
+   (.sobre-cosa: moved with transform only, from the two variables it writes). World text is plain text; the full action is also its title. */
+#interactuar { z-index: 5; box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--n-e1); width: max-content; max-width: min(420px, calc(100vw - 24px));
+  min-height: max(var(--n-control), calc(18px + 14px * var(--escala-texto, 1))); padding: 0 var(--n-e3); border: 1px solid var(--n-accion); border-radius: var(--n-r-control);
+  background: var(--n-accion); color: var(--n-accion-tinta); box-shadow: var(--n-sombra); font: 550 calc(14px * var(--escala-texto, 1))/1.2 var(--n-sans); }
+#interactuar:hover { background: var(--n-accion-h); border-color: var(--n-accion-h); }
+#interactuar:focus-visible { outline: 2px solid var(--n-accion-tinta); outline-offset: -4px; box-shadow: 0 0 0 2px var(--n-accion); }
+#interactuar[hidden], #interactuar kbd[hidden] { display: none; }
+#interactuar kbd { display: inline-block; flex: none; box-sizing: content-box; text-overflow: ellipsis; width: auto; height: auto; min-width: 0; min-height: 0; max-width: 45%; margin: 0; padding: 0; overflow: hidden; white-space: nowrap; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: 700 1em/1 var(--n-mono); }
+#interactuar kbd::after { content: "·"; margin-inline-start: var(--n-e1); }
+#interactuar .palabras { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#interactuar .palabras::first-letter { text-transform: uppercase; }
+/* Fill from the start edge while holding the key, button or trigger (light on the black). */
+#interactuar.manteniendo::after { content: ""; position: absolute; inset: auto var(--n-e1) 3px; height: 3px; background: currentColor;
+  transform-origin: left; transform: scaleX(var(--progreso, 0)); pointer-events: none; }
+/* Hung over what it names: the top left corner is the origin, the two variables say how far. The pill of the AI on that head is placed the same way. */
+#consola-ia-entrar.sobre-cosa { position: fixed; inset: 0 auto auto 0; margin: 0; transform: translate(var(--aviso-x, 0px), var(--aviso-y, 0px)); }
+/* The frame table (densidad.ts) writes the box of #interactuar with !important: this one wins it by one class, only while it hangs. */
+html[data-densidad-nivel] body #interactuar.sobre-cosa { position: fixed !important; inset: 0 auto auto 0 !important; margin: 0 !important; width: max-content !important; height: auto !important;
+  max-width: min(420px, calc(100vw - 24px)) !important; transform: translate(var(--aviso-x, 0px), var(--aviso-y, 0px)) !important; }
+/* The AI's «Enter the bubble»: a white pill with its robot (a desktop page; a phone keeps its own card). */
+html:not([data-aparato^="movil"]) #consola-ia-entrar { display: inline-flex; align-items: center; gap: var(--n-e2); width: max-content; min-height: var(--n-control); padding: 0 var(--n-e3);
+  border: 1px solid var(--n-contorno); border-radius: 999px; background: var(--n-sup); color: var(--n-texto); box-shadow: var(--n-sombra); font: 500 calc(13px * var(--escala-texto, 1))/1.2 var(--n-sans); }
+html:not([data-aparato^="movil"]) #consola-ia-entrar:hover { background: var(--n-elev); }
+html:not([data-aparato^="movil"]) #consola-ia-entrar[hidden] { display: none; }
+#consola-ia-entrar .palabras { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

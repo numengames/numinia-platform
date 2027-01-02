@@ -1,0 +1,15 @@
+@import "./comunicacion.css";
+
+#rueda:not([hidden]) { display: flex; flex-direction: column; z-index: 57; }
+#rueda .rueda-fila { display: flex; align-items: center; gap: var(--n-e2); }
+#rueda .rueda-fila .lb-btn { flex: none; width: var(--n-control); padding: 0; gap: 0; }
+#rueda .rueda-fila .lb-fila { min-width: 0; }
+@media (hover: none) {
+  #rueda .rueda-fila + .rueda-fila { margin-top: var(--n-e2); }
+}
+#rueda .estado:not(:empty) { position: sticky; bottom: 0; padding: var(--n-e2); background: var(--n-sup); }
+#rueda.sujeta .rueda-fila .lb-btn { display: none; }
+@media (hover: hover) {
+  #rueda .rueda-fila:not(:hover, :focus-within) .lb-btn { display: none; }
+}
+body.rueda-abierta #help { visibility: hidden; }

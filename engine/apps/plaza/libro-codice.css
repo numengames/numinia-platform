@@ -1,0 +1,5 @@
+/* The index stays short; a category with several plates continues below the illustration. */
+.lb-codice-pag .lb-arte { color: var(--n-texto); }
+.lb-codice-pag .lb-primario { scroll-margin-block: var(--n-e2); }
+.lb-codice-pag :is(.lb-nota, .lb-datos dt) { overflow-wrap: anywhere; }
+.lb-codice-pag .lb-tecla { max-width: 40%; overflow-wrap: anywhere; }

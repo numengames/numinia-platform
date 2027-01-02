@@ -1,0 +1,25 @@
+{
+  "formato": "mision@1",
+  "id": "listas-sitios",
+  "titulo": "Three places on the map",
+  "descripcion": "Use Map places to visit three districts. Each choice sets your destination. Use Go or walk to the marker.",
+  "requisitos": { "misiones": [] },
+  "repetible": true,
+  "pistas": false,
+  "pasos": [
+    {
+      "id": "buscar", "tipo": "llega_a", "x": 38, "z": 7, "radio": 4, "lugar": "HEADSET",
+      "texto": "Open the map (M or minimap) → Map places. Check the nearest place comes first. Search for HEADSET, pick the only row and go there."
+    },
+    {
+      "id": "zona", "tipo": "llega_a", "x": 20, "z": 58, "radio": 4, "lugar": "FISHING",
+      "texto": "Open Map places. Filter by South (confirm on mobile). Check the count drops. Switch to Grid, choose FISHING and go there."
+    },
+    {
+      "id": "anclar", "tipo": "llega_a", "x": 28, "z": 4, "radio": 4, "lugar": "CONSOLE",
+      "texto": "Reopen List. On desktop drag by the dots and pin to the nearer side. Enter full screen, then exit: same size and place. Go to CONSOLE."
+    }
+  ],
+  "recompensas": [],
+  "textos": { "aceptada": "Open Map places and look for HEADSET.", "completada": "You reached all three places." }
+}

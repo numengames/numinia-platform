@@ -1,0 +1,14 @@
+{
+  "schema": "numinia-engine/jetpacks@1",
+  "activa": true,
+  "sitios": [
+    {
+      "id": "m1",
+      "x": 60,
+      "y": 0,
+      "z": -60,
+      "etiqueta": "Jetpack backpack"
+    }
+  ],
+  "notas": "QA Range: one jetpack backpack on a plinth in the FLIGHT district (north-east, about 85 m from where people appear, open sky all round). Put it on with E, fly with Space / Ctrl (no fuel), take it off to land. Without this file the engine has no backpacks."
+}

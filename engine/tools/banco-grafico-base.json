@@ -1,0 +1,750 @@
+{
+ "schema": "numinia-engine/banco-grafico@1",
+ "fecha": "2026-12-25T12:43:41.969Z",
+ "escenas": {
+  "plaza-alto": {
+   "llamadas": 51,
+   "triangulos": 35379,
+   "geometrias": 42,
+   "texturas": 16,
+   "memoriaBytes": 34543601,
+   "texturasBytes": 32838630,
+   "programas": 63,
+   "modelos": {
+    "placed": 10,
+    "loaded": 10,
+    "failed": 0
+   },
+   "bytesPrimerCuadro": 657125,
+   "tardiasCarga": 2,
+   "cualesCarga": [
+    "body003 < avatar-vrm < Shadow Map [ ID: 17 ] | ShadowMaterial",
+    "body003 < avatar-vrm | body-base-color"
+   ],
+   "tardiasCambios": 1,
+   "cuales": [
+    "cielo-color: cielo-degradado | MeshBasicNodeMaterial"
+   ],
+   "tardiasObjetoNuevo": [
+    "luz: elemento:banco < Shadow Map [ ID: 17 ] | ShadowMaterial"
+   ],
+   "puntos": [
+    {
+     "yaw": 0,
+     "llamadas": 50,
+     "triangulos": 29152
+    },
+    {
+     "yaw": 90,
+     "llamadas": 39,
+     "triangulos": 25372
+    },
+    {
+     "yaw": 180,
+     "llamadas": 51,
+     "triangulos": 35379
+    },
+    {
+     "yaw": -90,
+     "llamadas": 50,
+     "triangulos": 27942
+    }
+   ]
+  },
+  "plaza-movil": {
+   "llamadas": 17,
+   "triangulos": 10867,
+   "geometrias": 34,
+   "texturas": 12,
+   "memoriaBytes": 25015687,
+   "texturasBytes": 23595922,
+   "programas": 44,
+   "modelos": {
+    "placed": 10,
+    "loaded": 10,
+    "failed": 0
+   },
+   "bytesPrimerCuadro": 666560,
+   "tardiasCarga": 0,
+   "cualesCarga": [],
+   "tardiasCambios": 0,
+   "tardiasObjetoNuevo": [],
+   "puntos": [
+    {
+     "yaw": 0,
+     "llamadas": 17,
+     "triangulos": 10867
+    },
+    {
+     "yaw": 90,
+     "llamadas": 6,
+     "triangulos": 7087
+    },
+    {
+     "yaw": 180,
+     "llamadas": 9,
+     "triangulos": 10348
+    },
+    {
+     "yaw": -90,
+     "llamadas": 11,
+     "triangulos": 9561
+    }
+   ]
+  },
+  "cincuenta-alto": {
+   "llamadas": 104,
+   "triangulos": 308249,
+   "geometrias": 43,
+   "texturas": 17,
+   "memoriaBytes": 37014387,
+   "texturasBytes": 34992039,
+   "programas": 68,
+   "modelos": {
+    "placed": 10,
+    "loaded": 10,
+    "failed": 0
+   },
+   "bytesPrimerCuadro": 657127,
+   "tardiasCarga": 2,
+   "cualesCarga": [
+    "body003 < avatar-vrm < Shadow Map [ ID: 17 ] | ShadowMaterial",
+    "body003 < avatar-vrm | body-base-color"
+   ],
+   "tardiasCambios": 1,
+   "cuales": [
+    "cielo-color: cielo-degradado | MeshBasicNodeMaterial"
+   ],
+   "tardiasObjetoNuevo": [
+    "luz: elemento:banco < Shadow Map [ ID: 17 ] | ShadowMaterial",
+    "luz: elemento:banco | MeshStandardMaterial"
+   ],
+   "puntos": [
+    {
+     "yaw": 0,
+     "llamadas": 94,
+     "triangulos": 264300
+    },
+    {
+     "yaw": 90,
+     "llamadas": 83,
+     "triangulos": 255468
+    },
+    {
+     "yaw": 180,
+     "llamadas": 91,
+     "triangulos": 269081
+    },
+    {
+     "yaw": -90,
+     "llamadas": 104,
+     "triangulos": 308249
+    }
+   ]
+  },
+  "cincuenta-movil": {
+   "llamadas": 20,
+   "triangulos": 30715,
+   "geometrias": 35,
+   "texturas": 13,
+   "memoriaBytes": 25640166,
+   "texturasBytes": 24158299,
+   "programas": 47,
+   "modelos": {
+    "placed": 10,
+    "loaded": 10,
+    "failed": 0
+   },
+   "bytesPrimerCuadro": 666562,
+   "tardiasCarga": 0,
+   "cualesCarga": [],
+   "tardiasCambios": 0,
+   "tardiasObjetoNuevo": [],
+   "puntos": [
+    {
+     "yaw": 0,
+     "llamadas": 20,
+     "triangulos": 29419
+    },
+    {
+     "yaw": 90,
+     "llamadas": 8,
+     "triangulos": 25627
+    },
+    {
+     "yaw": 180,
+     "llamadas": 11,
+     "triangulos": 30715
+    },
+    {
+     "yaw": -90,
+     "llamadas": 17,
+     "triangulos": 30320
+    }
+   ]
+  },
+  "galeria-alto": {
+   "llamadas": 154,
+   "triangulos": 45203,
+   "geometrias": 88,
+   "texturas": 35,
+   "memoriaBytes": 73279975,
+   "texturasBytes": 68852359,
+   "programas": 66,
+   "modelos": {
+    "placed": 78,
+    "loaded": 78,
+    "failed": 0
+   },
+   "bytesPrimerCuadro": 663052,
+   "tardiasCarga": 1,
+   "cualesCarga": [
+    "lote < lotes < Shadow Map [ ID: 17 ] | ShadowMaterial"
+   ],
+   "tardiasCambios": 1,
+   "cuales": [
+    "cielo-atmosfera: cielo | NodeMaterial"
+   ],
+   "tardiasObjetoNuevo": [
+    "luz: elemento:banco < Shadow Map [ ID: 17 ] | ShadowMaterial"
+   ],
+   "puntos": [
+    {
+     "yaw": 0,
+     "llamadas": 154,
+     "triangulos": 45203
+    },
+    {
+     "yaw": 90,
+     "llamadas": 102,
+     "triangulos": 35069
+    },
+    {
+     "yaw": 180,
+     "llamadas": 79,
+     "triangulos": 33781
+    },
+    {
+     "yaw": -90,
+     "llamadas": 92,
+     "triangulos": 34789
+    }
+   ]
+  },
+  "galeria-movil": {
+   "llamadas": 31,
+   "triangulos": 19807,
+   "geometrias": 80,
+   "texturas": 31,
+   "memoriaBytes": 45325542,
+   "texturasBytes": 40494320,
+   "programas": 49,
+   "modelos": {
+    "placed": 78,
+    "loaded": 78,
+    "failed": 0
+   },
+   "bytesPrimerCuadro": 672235,
+   "tardiasCarga": 0,
+   "cualesCarga": [],
+   "tardiasCambios": 1,
+   "cuales": [
+    "cielo-atmosfera: cielo | NodeMaterial"
+   ],
+   "tardiasObjetoNuevo": [],
+   "puntos": [
+    {
+     "yaw": 0,
+     "llamadas": 31,
+     "triangulos": 19807
+    },
+    {
+     "yaw": 90,
+     "llamadas": 14,
+     "triangulos": 14315
+    },
+    {
+     "yaw": 180,
+     "llamadas": 8,
+     "triangulos": 14019
+    },
+    {
+     "yaw": -90,
+     "llamadas": 5,
+     "triangulos": 13955
+    }
+   ]
+  },
+  "modelos-alto": {
+   "llamadas": 33,
+   "triangulos": 34361,
+   "geometrias": 28,
+   "texturas": 11,
+   "memoriaBytes": 35443936,
+   "texturasBytes": 32091088,
+   "programas": 58,
+   "modelos": {
+    "placed": 81,
+    "loaded": 81,
+    "failed": 0
+   },
+   "bytesPrimerCuadro": 658674,
+   "tardiasCarga": 0,
+   "cualesCarga": [],
+   "tardiasCambios": 1,
+   "cuales": [
+    "cielo-atmosfera: cielo | NodeMaterial"
+   ],
+   "tardiasObjetoNuevo": [
+    "luz: elemento:banco < Shadow Map [ ID: 17 ] | ShadowMaterial",
+    "luz: elemento:banco | MeshStandardMaterial"
+   ],
+   "puntos": [
+    {
+     "yaw": 0,
+     "llamadas": 33,
+     "triangulos": 34361
+    },
+    {
+     "yaw": 90,
+     "llamadas": 28,
+     "triangulos": 30804
+    },
+    {
+     "yaw": 180,
+     "llamadas": 25,
+     "triangulos": 34013
+    },
+    {
+     "yaw": -90,
+     "llamadas": 30,
+     "triangulos": 34205
+    }
+   ]
+  },
+  "modelos-movil": {
+   "llamadas": 17,
+   "triangulos": 17138,
+   "geometrias": 18,
+   "texturas": 6,
+   "memoriaBytes": 14688914,
+   "texturasBytes": 11706728,
+   "programas": 39,
+   "modelos": {
+    "placed": 81,
+    "loaded": 81,
+    "failed": 0
+   },
+   "bytesPrimerCuadro": 668109,
+   "tardiasCarga": 0,
+   "cualesCarga": [],
+   "tardiasCambios": 1,
+   "cuales": [
+    "cielo-atmosfera: cielo | NodeMaterial"
+   ],
+   "tardiasObjetoNuevo": [],
+   "puntos": [
+    {
+     "yaw": 0,
+     "llamadas": 17,
+     "triangulos": 17138
+    },
+    {
+     "yaw": 90,
+     "llamadas": 11,
+     "triangulos": 13741
+    },
+    {
+     "yaw": 180,
+     "llamadas": 11,
+     "triangulos": 13741
+    },
+    {
+     "yaw": -90,
+     "llamadas": 11,
+     "triangulos": 13741
+    }
+   ]
+  },
+  "zonas-alto": {
+   "llamadas": 148,
+   "triangulos": 62263,
+   "geometrias": 167,
+   "texturas": 79,
+   "memoriaBytes": 114349398,
+   "texturasBytes": 106386447,
+   "programas": 105,
+   "modelos": {
+    "placed": 192,
+    "loaded": 192,
+    "failed": 0
+   },
+   "bytesPrimerCuadro": 679789,
+   "tardiasCarga": 1,
+   "cualesCarga": [
+    "lote < lotes < Shadow Map [ ID: 17 ] | ShadowMaterial"
+   ],
+   "tardiasCambios": 0,
+   "tardiasObjetoNuevo": [],
+   "puntos": [
+    {
+     "sitio": "plaza",
+     "yaw": 0,
+     "llamadas": 103,
+     "triangulos": 43825
+    },
+    {
+     "sitio": "plaza",
+     "yaw": 90,
+     "llamadas": 92,
+     "triangulos": 38011
+    },
+    {
+     "sitio": "plaza",
+     "yaw": 180,
+     "llamadas": 130,
+     "triangulos": 38615
+    },
+    {
+     "sitio": "plaza",
+     "yaw": -90,
+     "llamadas": 116,
+     "triangulos": 48369
+    },
+    {
+     "sitio": "movimiento",
+     "yaw": 0,
+     "llamadas": 49,
+     "triangulos": 31894
+    },
+    {
+     "sitio": "movimiento",
+     "yaw": 90,
+     "llamadas": 26,
+     "triangulos": 18108
+    },
+    {
+     "sitio": "movimiento",
+     "yaw": 180,
+     "llamadas": 48,
+     "triangulos": 25994
+    },
+    {
+     "sitio": "movimiento",
+     "yaw": -90,
+     "llamadas": 120,
+     "triangulos": 58600
+    },
+    {
+     "sitio": "vista",
+     "yaw": 0,
+     "llamadas": 64,
+     "triangulos": 40439
+    },
+    {
+     "sitio": "vista",
+     "yaw": 90,
+     "llamadas": 57,
+     "triangulos": 37113
+    },
+    {
+     "sitio": "vista",
+     "yaw": 180,
+     "llamadas": 137,
+     "triangulos": 62263
+    },
+    {
+     "sitio": "vista",
+     "yaw": -90,
+     "llamadas": 67,
+     "triangulos": 47157
+    },
+    {
+     "sitio": "pantallas",
+     "yaw": 0,
+     "llamadas": 61,
+     "triangulos": 35559
+    },
+    {
+     "sitio": "pantallas",
+     "yaw": 90,
+     "llamadas": 114,
+     "triangulos": 48123
+    },
+    {
+     "sitio": "pantallas",
+     "yaw": 180,
+     "llamadas": 61,
+     "triangulos": 32439
+    },
+    {
+     "sitio": "pantallas",
+     "yaw": -90,
+     "llamadas": 46,
+     "triangulos": 33209
+    },
+    {
+     "sitio": "juegos",
+     "yaw": 0,
+     "llamadas": 148,
+     "triangulos": 56603
+    },
+    {
+     "sitio": "juegos",
+     "yaw": 90,
+     "llamadas": 77,
+     "triangulos": 29145
+    },
+    {
+     "sitio": "juegos",
+     "yaw": 180,
+     "llamadas": 64,
+     "triangulos": 26905
+    },
+    {
+     "sitio": "juegos",
+     "yaw": -90,
+     "llamadas": 90,
+     "triangulos": 43025
+    },
+    {
+     "sitio": "cosas",
+     "yaw": 0,
+     "llamadas": 68,
+     "triangulos": 37623
+    },
+    {
+     "sitio": "cosas",
+     "yaw": 90,
+     "llamadas": 23,
+     "triangulos": 14947
+    },
+    {
+     "sitio": "cosas",
+     "yaw": 180,
+     "llamadas": 23,
+     "triangulos": 14359
+    },
+    {
+     "sitio": "cosas",
+     "yaw": -90,
+     "llamadas": 106,
+     "triangulos": 43655
+    },
+    {
+     "sitio": "vuelo",
+     "yaw": 0,
+     "llamadas": 14,
+     "triangulos": 14991
+    },
+    {
+     "sitio": "vuelo",
+     "yaw": 90,
+     "llamadas": 59,
+     "triangulos": 38615
+    },
+    {
+     "sitio": "vuelo",
+     "yaw": 180,
+     "llamadas": 99,
+     "triangulos": 44935
+    },
+    {
+     "sitio": "vuelo",
+     "yaw": -90,
+     "llamadas": 22,
+     "triangulos": 26099
+    }
+   ]
+  },
+  "zonas-movil": {
+   "llamadas": 82,
+   "triangulos": 37248,
+   "geometrias": 158,
+   "texturas": 62,
+   "memoriaBytes": 64352132,
+   "texturasBytes": 57296815,
+   "programas": 74,
+   "modelos": {
+    "placed": 192,
+    "loaded": 192,
+    "failed": 0
+   },
+   "bytesPrimerCuadro": 689223,
+   "tardiasCarga": 0,
+   "cualesCarga": [],
+   "tardiasCambios": 0,
+   "tardiasObjetoNuevo": [],
+   "puntos": [
+    {
+     "sitio": "plaza",
+     "yaw": 0,
+     "llamadas": 34,
+     "triangulos": 20315
+    },
+    {
+     "sitio": "plaza",
+     "yaw": 90,
+     "llamadas": 20,
+     "triangulos": 14765
+    },
+    {
+     "sitio": "plaza",
+     "yaw": 180,
+     "llamadas": 37,
+     "triangulos": 13807
+    },
+    {
+     "sitio": "plaza",
+     "yaw": -90,
+     "llamadas": 31,
+     "triangulos": 24169
+    },
+    {
+     "sitio": "movimiento",
+     "yaw": 0,
+     "llamadas": 13,
+     "triangulos": 7433
+    },
+    {
+     "sitio": "movimiento",
+     "yaw": 90,
+     "llamadas": 11,
+     "triangulos": 7417
+    },
+    {
+     "sitio": "movimiento",
+     "yaw": 180,
+     "llamadas": 17,
+     "triangulos": 8233
+    },
+    {
+     "sitio": "movimiento",
+     "yaw": -90,
+     "llamadas": 60,
+     "triangulos": 33045
+    },
+    {
+     "sitio": "vista",
+     "yaw": 0,
+     "llamadas": 27,
+     "triangulos": 11695
+    },
+    {
+     "sitio": "vista",
+     "yaw": 90,
+     "llamadas": 19,
+     "triangulos": 16285
+    },
+    {
+     "sitio": "vista",
+     "yaw": 180,
+     "llamadas": 74,
+     "triangulos": 19826
+    },
+    {
+     "sitio": "vista",
+     "yaw": -90,
+     "llamadas": 21,
+     "triangulos": 25985
+    },
+    {
+     "sitio": "pantallas",
+     "yaw": 0,
+     "llamadas": 13,
+     "triangulos": 6545
+    },
+    {
+     "sitio": "pantallas",
+     "yaw": 90,
+     "llamadas": 42,
+     "triangulos": 21905
+    },
+    {
+     "sitio": "pantallas",
+     "yaw": 180,
+     "llamadas": 18,
+     "triangulos": 8615
+    },
+    {
+     "sitio": "pantallas",
+     "yaw": -90,
+     "llamadas": 20,
+     "triangulos": 17649
+    },
+    {
+     "sitio": "juegos",
+     "yaw": 0,
+     "llamadas": 82,
+     "triangulos": 37248
+    },
+    {
+     "sitio": "juegos",
+     "yaw": 90,
+     "llamadas": 26,
+     "triangulos": 13023
+    },
+    {
+     "sitio": "juegos",
+     "yaw": 180,
+     "llamadas": 15,
+     "triangulos": 11859
+    },
+    {
+     "sitio": "juegos",
+     "yaw": -90,
+     "llamadas": 27,
+     "triangulos": 25313
+    },
+    {
+     "sitio": "cosas",
+     "yaw": 0,
+     "llamadas": 17,
+     "triangulos": 7517
+    },
+    {
+     "sitio": "cosas",
+     "yaw": 90,
+     "llamadas": 13,
+     "triangulos": 7149
+    },
+    {
+     "sitio": "cosas",
+     "yaw": 180,
+     "llamadas": 11,
+     "triangulos": 6417
+    },
+    {
+     "sitio": "cosas",
+     "yaw": -90,
+     "llamadas": 40,
+     "triangulos": 25841
+    },
+    {
+     "sitio": "vuelo",
+     "yaw": 0,
+     "llamadas": 6,
+     "triangulos": 6101
+    },
+    {
+     "sitio": "vuelo",
+     "yaw": 90,
+     "llamadas": 33,
+     "triangulos": 21259
+    },
+    {
+     "sitio": "vuelo",
+     "yaw": 180,
+     "llamadas": 21,
+     "triangulos": 8567
+    },
+    {
+     "sitio": "vuelo",
+     "yaw": -90,
+     "llamadas": 6,
+     "triangulos": 6101
+    }
+   ]
+  }
+ }
+}

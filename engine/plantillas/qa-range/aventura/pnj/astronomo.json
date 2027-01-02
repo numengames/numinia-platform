@@ -1,0 +1,141 @@
+{
+  "formato": "pnj@1",
+  "id": "astronomo",
+  "nombre": "The astronomer",
+  "oficio": "Watches the sky from Mars",
+  "descripcion": "Looks after the theatre's sky: knows where every light is and likes to show it.",
+  "apariencia": {
+    "modelo": "047f5e5fb3bb6d378bd1df16ca6137f2a596c99b3a1b5690b4020c05aaf6f319",
+    "escala": 0.5
+  },
+  "posicion": {
+    "x": 136.8,
+    "z": 7.2
+  },
+  "giro": -179,
+  "radio": 3,
+  "dialogo": {
+    "entradas": [
+      {
+        "si": {
+          "mision": "el-lucero-azul",
+          "estado": "activa",
+          "paso": "contar"
+        },
+        "nodo": "cuenta"
+      },
+      {
+        "si": {
+          "mision": "el-lucero-azul",
+          "estado": "activa"
+        },
+        "nodo": "recuerda"
+      },
+      {
+        "si": {
+          "mision": "el-lucero-azul",
+          "estado": "hecha"
+        },
+        "nodo": "gracias"
+      },
+      {
+        "si": {
+          "mision": "el-lucero-azul",
+          "estado": "disponible"
+        },
+        "nodo": "oferta"
+      },
+      {
+        "nodo": "hola"
+      }
+    ],
+    "nodos": {
+      "oferta": {
+        "texto": "Welcome to the theatre. Here the Sun sets with barely any twilight, and right after it a sea-green star shows very low, west-south-west: Earth. From the lower stands the dome hides it; from the top walkway you can see it. Will you go up and find it?",
+        "opciones": [
+          {
+            "texto": "Yes, I will find it.",
+            "accion": {
+              "tipo": "dar_mision",
+              "mision": "el-lucero-azul"
+            },
+            "ir": "ruta"
+          },
+          {
+            "texto": "Not now.",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "ruta": {
+        "texto": "Climb the stands to the top walkway, on the west, and use my spyglass: point it west-south-west, about 13 degrees above the horizon, like a raised finger. Then come back and tell me.",
+        "opciones": [
+          {
+            "texto": "Going.",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "recuerda": {
+        "texto": "The top walkway is at the very top, on the west. The spyglass waits there: west-south-west, a finger above the horizon.",
+        "opciones": [
+          {
+            "texto": "Going.",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "cuenta": {
+        "texto": "Well? Did you see it?",
+        "opciones": [
+          {
+            "texto": "Yes: a sea-green star, very still, low over the horizon.",
+            "si": {
+              "mision": "el-lucero-azul",
+              "estado": "activa",
+              "paso": "contar"
+            },
+            "accion": {
+              "tipo": "avanzar_paso",
+              "mision": "el-lucero-azul"
+            }
+          },
+          {
+            "texto": "Not yet.",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "gracias": {
+        "texto": "That is Earth: from here it looks like a star, and beside it, almost touching, the Moon. Tomorrow I will show you something else: where north is on Mars, between two stars of the Swan.",
+        "opciones": [
+          {
+            "texto": "Until tomorrow.",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "hola": {
+        "texto": "I am the theatre's astronomer. Ask me about the sky.",
+        "opciones": [
+          {
+            "texto": "Goodbye.",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

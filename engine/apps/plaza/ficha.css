@@ -1,0 +1,31 @@
+#ficha.marco-casa { --mc-alto: 592px; }
+#ficha.marco-casa > .cuerpo { display: flex; flex-direction: column; padding: 0; gap: 0; overflow: hidden; }
+#ficha .lb-pestanas { flex: none; margin: 0 10px; }
+#ficha .lb-pestanas button { min-height: max(38px, var(--n-control)); }
+#ficha .hoja { flex: 1; min-height: 0; padding: 10px 15px; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
+#ficha .hoja .lb-titulo { font: 700 calc(18px * var(--escala-texto, 1))/1.4 var(--n-sans); margin: 0 0 4px; }
+#ficha .hoja[data-pestana="reserva"] { padding-top: 16px; }
+#ficha .fi-id { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(40%); column-gap: 8px; align-items: center; }
+#ficha .tu-nombre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ficha .fi-id .tu-renombrar { grid-area: 1 / 2 / 3; padding-inline: 4px; font-size: calc(12px * var(--escala-texto, 1)); }
+#ficha .hoja .tu-linea { grid-column: 1; margin: 0; font-size: calc(12px * var(--escala-texto, 1)); }
+#ficha .tu-nombre-form, #ficha .tu-nombre-nota { grid-column: 1 / -1; margin: 8px 0; }
+#ficha .tu-nombre-form:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; }
+#ficha .tu-nombre-form input { flex: 1 1 150px; min-width: 0; font-size: calc(16px * var(--escala-texto, 1)); }
+#ficha .tu-nombre-nota:empty, #ficha .cuerpo [hidden] { display: none; }
+#ficha .fi-holo { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; max-width: 416px; height: 160px; margin-inline: auto; }
+#ficha .fi-col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+#ficha .fi-col .lb-btn { width: var(--n-control); padding: 0; gap: 0; }
+#ficha .fi-col [aria-pressed="true"] { outline: 2px solid currentColor; }
+#ficha .fi-col .lb-ic svg { width: 26px; height: 26px; }
+#ficha .tu-marco { position: relative; overflow: hidden; }
+#ficha .tu-marco img { position: absolute; inset: 0; margin: auto; max-width: 100%; height: 100%; object-fit: contain; }
+#ficha .tu-marco.con-retrato .fi-fig-cuerpo { display: none; }
+#ficha .tu-acciones { margin: 0 auto; max-width: 396px; }
+#ficha .tu-acciones .tu-girar { flex: 0 1 39%; gap: 0; }
+#ficha .lb-datos { margin: 0; }
+#ficha .lb-pestanas [aria-selected="true"] { font-weight: 650; }
+#ficha .lb-datos > div { align-items: center; padding: 6px 0; gap: 12px; }
+#ficha .lb-datos dt { color: var(--n-texto); font-size: calc(13px * var(--escala-texto, 1)); overflow-wrap: anywhere; }
+#ficha .lb-datos dd .lb-btn { padding-inline: 10px; max-width: 100%; }
+#ficha .hoja .lb-nota:not(.tu-linea) { margin-block: 4px; }

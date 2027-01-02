@@ -1,0 +1,59 @@
+/* Desktop side card below the portrait. A dragged spot still wins. Phones: movil.css. */
+html:root:not([data-aparato^="movil"]) body section#dialogo {
+  left: 16px !important; right: auto !important; bottom: auto !important; transform: none !important;
+  top: max(125px, calc(28px + var(--sitio-hud-personaje, 0px))) !important;
+  width: min(350px * var(--escala-texto, 1), 560px, 100% - 32px) !important; min-height: min(386px, 50vh);
+  max-height: calc(100% - max(125px, calc(28px + var(--sitio-hud-personaje, 0px))) - 84px) !important;
+  z-index: 8;
+}
+html[data-aparato="movil-vertical"] body #dialogo[data-ficha="mision"] {
+  margin: auto 8px; height: fit-content; max-height: calc(100dvh - var(--st) - var(--sb) - 16px);
+}
+html:not([data-aparato^="movil"]) #dialogo[data-ficha="mision"] .dlg-cuerpo { flex: 0 1 auto; min-height: 8em; overflow-y: auto; }
+
+html:root body section#dialogo { box-sizing: border-box; padding: 0 !important; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; overflow-wrap: anywhere; font: 400 calc(14px * var(--escala-texto, 1))/1.52 var(--n-sans);
+  border: 1px solid var(--n-contorno) !important; border-left: 6px solid var(--n-cubierta) !important; border-radius: var(--n-r-marco) !important; background: var(--n-sup) !important; box-shadow: var(--n-sombra) !important; }
+body section#dialogo:not([hidden]) { display: flex; flex-direction: column; }
+#dialogo :is(.dlg-cab, .dlg-cuerpo, .opciones, .dlg-escuchar) { box-sizing: border-box; flex: none; }
+#dialogo [hidden] { display: none !important; }
+#dialogo:focus-visible { outline: 2px solid var(--n-accion); outline-offset: 2px; }
+
+#dialogo .dlg-cab { display: flex; align-items: center; gap: 8px; min-height: 49px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--n-linea); background: var(--n-fondo); }
+#dialogo .dlg-cab h2 { flex: 1; min-width: 0; margin: 0; line-height: 1.25; }
+html:not([data-tema-titulos]) #dialogo .dlg-cab h2 { font: 700 calc(16px * var(--escala-texto, 1))/1.25 var(--n-sans); letter-spacing: 0; text-transform: none; }
+#dialogo .oficio { display: block; color: var(--n-texto2); font: 400 calc(12px * var(--escala-texto, 1))/1.3 var(--n-sans); }
+#dialogo .asa-arrastre { cursor: grab; touch-action: none; user-select: none; }
+#dialogo.arrastrando .asa-arrastre { cursor: grabbing; }
+#dialogo .dlg-cab .adios { box-sizing: border-box; flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: var(--n-control); min-height: var(--n-control); margin: 0; padding: 0; border: 1px solid var(--n-borde); border-radius: var(--n-r-control); background: var(--n-sup); color: var(--n-texto); cursor: pointer; }
+#dialogo .dlg-cab .adios:hover { border-color: var(--n-contorno); background: var(--n-elev); }
+
+#dialogo .dlg-cuerpo { padding: 12px 18px 0; }
+#dialogo .texto { margin: 0 0 12px; white-space: pre-line; }
+#dialogo .lb-titulo { margin-bottom: 8px; font-size: calc(26px * var(--escala-texto, 1)); }
+#dialogo .dlg-ver { min-height: var(--n-control); margin: 0 0 12px; padding: 4px 0; }
+#dialogo .dlg-leer { flex-wrap: wrap; }
+#dialogo .dlg-min { white-space: nowrap; }
+#dialogo .dlg-detalle .lb-grupo { margin: 12px 0 2px; }
+/* the steps, numbered and ruled */
+#dialogo .dlg-objetivos { counter-reset: paso; margin: 0 0 12px; padding: 0; list-style: none; }
+#dialogo .dlg-objetivos li { counter-increment: paso; display: flex; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--n-linea); }
+#dialogo .dlg-objetivos li::before { content: counter(paso); flex: none; min-width: 16px; color: var(--n-texto2); font: 400 calc(12px * var(--escala-texto, 1))/1.3 var(--n-mono); }
+
+/* ---- the answers and the foot ---- */
+#dialogo .opciones { padding: 0 18px; }
+#dialogo .opciones .lb-fila { min-height: max(40px, var(--n-control)); padding-block: 5px; }
+#dialogo .opciones .lb-tecla { box-sizing: border-box; min-width: 28px; }
+#dialogo[data-ficha="mision"] .opciones { flex-flow: row wrap; gap: 8px; padding: 12px 18px 0; border-top: 1px solid var(--n-linea); }
+#dialogo[data-ficha="mision"] .opciones .lb-btn { flex: 1 1 auto; }
+#dialogo .lb-primario .lb-tecla { border-color: currentColor; background: none; color: inherit; }
+#dialogo .dlg-escuchar { margin-top: auto; padding: 8px 18px; }
+#dialogo .estado { flex: none; margin: 0; padding: 0 18px 12px; color: var(--n-grana); }
+#dialogo .estado:empty { display: none; }
+@media (max-height: 440px) {
+  #dialogo .dlg-cuerpo { padding-top: 4px; }
+  #dialogo :is(.texto, .dlg-ver) { margin-bottom: 0; }
+  #dialogo[data-ficha="mision"] .opciones { padding-top: 8px; }
+}
+
+/* While someone talks, the followed adventure steps aside: the card stood over it, and the notice above already says the same. It is back on closing. */
+body:has(#dialogo:not([hidden])) #mision-seguida { visibility: hidden !important; }

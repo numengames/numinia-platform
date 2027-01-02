@@ -1,0 +1,19 @@
+/* Two pages on a computer. On a phone the list has a search field and a separate, always reachable slot button. */
+.lb-index-pc > .lb-index-nav { display: block; overflow: hidden auto; }
+.lb-index-pc > .lb-index-nav > .lb-index-results { overflow: visible; }
+.lb-index-pc .lb-index-search { display: none; }
+.lb-index-row { display: flex; align-items: center; gap: var(--n-e2); }
+.lb-index-row > .lb-fila { min-width: 0; }
+.lb-index-more.lb-btn { flex: none; width: var(--n-control); padding: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .lb-index-pc .lb-index-row { position: relative; }
+  .lb-index-pc .lb-index-more { position: absolute; right: 0; opacity: 0; pointer-events: none; }
+  .lb-index-pc .lb-index-row:is(:hover, :focus-within) .lb-index-more { opacity: 1; pointer-events: auto; }
+  .lb-index-pc .lb-index-row:is(:hover, :focus-within) .lb-fila { width: calc(100% - var(--n-control) - var(--n-e2)); }
+}
+.lb-index-cuerpo .lb-tecla { max-width: 40%; overflow-wrap: anywhere; }
+.lb-index-cuerpo .lb-datos > div { padding-block: 11px; }
+.lb-index-cuerpo .lb-datos dt { color: var(--n-texto); }
+.lb-index-cuerpo .lb-acc-huecos { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--n-control), 1fr)); }
+.lb-index-cuerpo .lb-acc-hueco { padding-inline: 0; }
+.lb-index-cuerpo [data-ok=false] { color: var(--n-grana); }

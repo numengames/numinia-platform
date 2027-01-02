@@ -1,0 +1,209 @@
+{
+  "schema": "numinia-engine/disparadores@1",
+  "disparadores": [
+    {
+      "id": "walkway-1",
+      "nombre": "Pasarela 1",
+      "tipo": "senal",
+      "senal": "pasarela-acepta",
+      "receptores": [{ "accion": "muestra", "objeto": "Walkway 1" }]
+    },
+    {
+      "id": "walkway-2",
+      "nombre": "Pasarela 2",
+      "tipo": "senal",
+      "senal": "pasarela-tramo-2",
+      "receptores": [{ "accion": "muestra", "objeto": "Walkway 2" }]
+    },
+    {
+      "id": "walkway-door",
+      "nombre": "Puerta de la pasarela",
+      "tipo": "senal",
+      "senal": "pasarela-hecha",
+      "receptores": [{ "accion": "muestra", "objeto": "Walkway door" }]
+    },
+    {
+      "id": "blast-ground",
+      "nombre": "Explosión (suelo)",
+      "tipo": "boton",
+      "x": 5,
+      "y": 0,
+      "z": 5,
+      "radio": 2.5,
+      "cooldown": 3,
+      "receptores": [{ "accion": "explota", "x": 11, "y": 0, "z": 5, "sitio": "suelo", "tamano": 1.5 }]
+    },
+    {
+      "id": "blast-air",
+      "nombre": "Explosión (aire)",
+      "tipo": "boton",
+      "x": 5,
+      "y": 0,
+      "z": 7.5,
+      "radio": 2.5,
+      "cooldown": 3,
+      "receptores": [
+        { "accion": "explota", "x": 11, "y": 2.5, "z": 7.5, "sitio": "aire", "tamano": 1.5 },
+        { "accion": "da_paso", "mision": "cable-cubo", "paso": 0 },
+        { "accion": "da_paso", "mision": "cable-hilos", "paso": 0 }
+      ]
+    },
+    {
+      "id": "chain-start",
+      "nombre": "Cadena de acciones",
+      "tipo": "boton",
+      "x": 9,
+      "z": 5,
+      "radio": 2,
+      "receptores": [{ "accion": "da_paso", "mision": "cable-cadena", "paso": 0 }]
+    },
+    {
+      "id": "wait-chain",
+      "nombre": "Espera de cadena",
+      "tipo": "boton",
+      "x": 9,
+      "z": 2.5,
+      "radio": 2,
+      "cooldown": 8,
+      "receptores": [
+        { "accion": "explota", "x": 13, "y": 2.5, "z": 2.5, "sitio": "aire", "tamano": 1.5 },
+        { "accion": "da_paso", "mision": "cable-espera", "paso": 1, "espera": 2 }
+      ]
+    },
+    {
+      "id": "cable-once",
+      "nombre": "Un solo uso",
+      "tipo": "boton",
+      "x": 9,
+      "z": 7.5,
+      "frase": "Pulsar Un solo uso",
+      "un_solo_uso": true,
+      "receptores": [{ "accion": "suena", "sonido": "campana" }]
+    },
+    {
+      "id": "colour-check",
+      "nombre": "Prueba de colores",
+      "tipo": "boton",
+      "x": 5,
+      "y": 0,
+      "z": 10,
+      "radio": 2,
+      "cooldown": 3,
+      "receptores": [
+        {
+          "accion": "da_paso",
+          "mision": "cable-colores",
+          "paso": 2
+        },
+        {
+          "accion": "muestra",
+          "objeto": "Signpost: all districts"
+        }
+      ]
+    },
+    {
+      "id": "colour-trip",
+      "nombre": "Viaje corto",
+      "tipo": "boton",
+      "x": 5,
+      "y": 0,
+      "z": 12.5,
+      "radio": 2,
+      "cooldown": 3,
+      "receptores": [
+        {
+          "accion": "teletransporta",
+          "x": 10,
+          "y": 0,
+          "z": 12.5
+        }
+      ]
+    },
+    {
+      "id": "colour-sign",
+      "nombre": "Mostrar cartel",
+      "tipo": "boton",
+      "x": 9,
+      "y": 0,
+      "z": 10,
+      "radio": 2,
+      "cooldown": 3,
+      "receptores": [
+        {
+          "accion": "muestra",
+          "objeto": "Signpost: all districts"
+        }
+      ]
+    },
+    {
+      "id": "colour-lost",
+      "nombre": "Cartel ausente",
+      "tipo": "boton",
+      "x": 9,
+      "y": 0,
+      "z": 12.5,
+      "radio": 2,
+      "cooldown": 3,
+      "receptores": [
+        {
+          "accion": "muestra",
+          "objeto": "Lost sign"
+        }
+      ]
+    },
+    {
+      "id": "script-counter",
+      "nombre": "Contador del script",
+      "tipo": "boton",
+      "x": 9,
+      "y": 0,
+      "z": 15,
+      "radio": 2,
+      "cooldown": 1,
+      "receptores": [{ "accion": "suena", "sonido": "suave" }]
+    },
+    {
+      "id": "cable-lock",
+      "nombre": "Lock (candado)",
+      "tipo": "boton",
+      "x": -50,
+      "y": 0,
+      "z": 72,
+      "radio": 2.5,
+      "cooldown": 3,
+      "bloqueada": true,
+      "receptores": [
+        {
+          "accion": "explota",
+          "x": -50,
+          "y": 2.5,
+          "z": 76,
+          "sitio": "aire",
+          "tamano": 1
+        },
+        { "accion": "da_paso", "mision": "cable-lista", "paso": 0 }
+      ]
+    },
+    {
+      "id": "cable-spark",
+      "nombre": "Spark (chispa)",
+      "tipo": "boton",
+      "x": -47,
+      "y": 0,
+      "z": 72,
+      "radio": 2.5,
+      "cooldown": 3,
+      "activa": false,
+      "receptores": [
+        {
+          "accion": "explota",
+          "x": -47,
+          "y": 2.5,
+          "z": 76,
+          "sitio": "aire",
+          "tamano": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "formato": "mision@1",
+  "id": "cable-colores",
+  "titulo": "Wire colours",
+  "descripcion": "Open Build → Wiring near the blast buttons. Compare icons, numbers and verbs: amber for steps, blue for travel, green for effects, sand for scenery and coral for broken targets. Try each filter. Broken should show only Missing sign.",
+  "requisitos": {
+    "misiones": []
+  },
+  "pasos": [
+    {
+      "id": "p0",
+      "tipo": "llega_a",
+      "x": 5,
+      "z": 10,
+      "radio": 2,
+      "lugar": "the Colour check button",
+      "texto": "Stand by Colour check, next to the blast buttons. Open Build → Wiring."
+    },
+    {
+      "id": "p1",
+      "tipo": "hace",
+      "accion": "dispara_cable",
+      "disparador": "colour-check",
+      "texto": "Filter → Family → Broken: only Missing sign. Clear all, select Colour check and press Test: 1 advances a step, 2 shows the sign."
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Find Colour check by the blast buttons.",
+    "completada": "Colour check pressed."
+  }
+}

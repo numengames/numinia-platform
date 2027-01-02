@@ -1,0 +1,8 @@
+/* On a small screen the first visit is one scrollable sheet, not a navigation list. */
+#elegir-avatar-panel .lb-p { margin-top: 12px; }
+#elegir-avatar-panel .av-cuerpo > .lb-pag { display: block; }
+@media (max-width: 720px) {
+  #elegir-avatar-panel.marco-casa > .cuerpo { overflow: auto; }
+  #elegir-avatar-panel .av-cuerpo { display: block; height: auto; }
+  #elegir-avatar-panel .lb-arte { display: none; }
+}

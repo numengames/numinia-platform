@@ -1,0 +1,15 @@
+{
+  "schema": "numinia-engine/espacios@1",
+  "activa": true,
+  "espacios": [
+    {
+      "id": "qa-rincon",
+      "nombre": "QA corner",
+      "x": 47,
+      "y": 0,
+      "z": 37,
+      "radio": 3,
+      "tope": 12
+    }
+  ]
+}

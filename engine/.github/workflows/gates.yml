@@ -1,0 +1,136 @@
+# SPDX-FileCopyrightText: 2026 Numen Games S.L.
+# SPDX-License-Identifier: MIT
+#
+# gates: on every pull request to main, run the engine's gates, its benchmark
+# and its size check on the PR's tree, and compare them by RATIO against main
+# (BACKLOG row X6: "CI regression against a baseline", like Bevy's
+# --save-baseline or Godot's a_div_b). The workflow fails if `npm run gates`
+# fails, or if the PR makes the p50 tick or the gzipped page size more than
+# 10 % worse than main.
+#
+# Run the same locally with `node tools/ci-gates.mjs`.
+#
+# The job is named `build`: the one required check, by the same name in every
+# Numen Games repository (STD-015).
+#
+# Security: actions pinned by commit, no secrets read, checkout without
+# persisted credentials, read-only token.
+name: gates
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the ratio needs origin/main to compare against
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # Caches are restored everywhere and saved only from main: a pull request that
+      # saved its own copy competed for the repository's 10 GB cap. The key is the one
+      # setup-node used, so existing entries still hit.
+      - name: npm cache (restore)
+        id: npm-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: node-cache-${{ runner.os }}-x64-npm-${{ hashFiles('**/package-lock.json') }}
+
+      - run: npm ci
+
+      - name: npm cache (save, main only)
+        if: github.ref == 'refs/heads/main' && steps.npm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: node-cache-${{ runner.os }}-x64-npm-${{ hashFiles('**/package-lock.json') }}
+
+      - name: gates + bench + size, ratio against main
+        run: node tools/ci-gates.mjs
+
+      # Needs the network, so it lives here and not in `npm run gates`. It reads only
+      # the lock and fails on a high or critical advisory, in any dependency.
+      - name: audit of the locked dependencies
+        run: npm audit --package-lock-only --audit-level=high
+
+  # The browser legs of tools/e2e-ci.json: the page boots, people enter, walk and build, and the emulated headset works.
+  # Chromium without a graphics card. publicar-motor.yml runs the same command before it publishes.
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - run: npm ci
+
+      - name: Chromium (the revision the locked playwright-core asks for)
+        run: npx --no-install playwright-core install --with-deps chromium-headless-shell
+
+      - name: browser legs
+        run: npm run e2e:ci
+
+      - name: keep the report of a failed pass
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report
+          path: |
+            .run/e2e-ci.json
+            .run/e2e-ci.json.logs/
+          include-hidden-files: true
+          if-no-files-found: warn
+
+  # The second list of tools/e2e-ci.json: names of controls, large text, reduced motion, rebinding, emulated VR and AR.
+  acceso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - run: npm ci
+
+      - name: Chromium (the revision the locked playwright-core asks for)
+        run: npx --no-install playwright-core install --with-deps chromium-headless-shell
+
+      - name: interface and accessibility legs
+        run: npm run e2e:acceso
+
+      - name: keep the report of a failed pass
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceso-report
+          path: |
+            .run/e2e-acceso.json
+            .run/e2e-acceso.json.logs/
+          include-hidden-files: true
+          if-no-files-found: warn

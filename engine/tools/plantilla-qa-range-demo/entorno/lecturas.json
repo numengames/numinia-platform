@@ -1,0 +1,59 @@
+{
+  "schema": "numinia-engine/lecturas@1",
+  "activa": true,
+  "lecturas": [
+    {
+      "id": "river-book",
+      "x": -66,
+      "z": 78,
+      "radio": 2.5,
+      "titulo": {
+        "es": "El viaje de un río",
+        "en": "The journey of a river"
+      },
+      "senal": "river-book-read",
+      "paginas": [
+        {
+          "titulo": {
+            "es": "Manantial",
+            "en": "Source"
+          },
+          "texto": {
+            "es": "Un río empieza pequeño. La lluvia y la nieve fundida empapan las colinas y vuelven a salir como un manantial, un hilo de agua fría entre las piedras.",
+            "en": "A river begins small. Rain and melting snow soak into the hills and come out again as a spring, a thread of cold water between stones."
+          }
+        },
+        {
+          "titulo": {
+            "es": "Valle",
+            "en": "Valley"
+          },
+          "texto": {
+            "es": "Unido a otros arroyos, el agua baja por la ladera y cava un valle. Arrastra arena y piedrecitas, y desgasta las orillas un poco más cada año.",
+            "en": "Joined by streams, the water runs downhill and digs a valley. It carries sand and small stones, and wears the banks a little more each year."
+          }
+        },
+        {
+          "titulo": {
+            "es": "Llanura",
+            "en": "Plain"
+          },
+          "texto": {
+            "es": "En terreno llano el río se frena y dibuja meandros anchos. El barro que deja hace la tierra fértil, y la gente siempre se ha asentado allí.",
+            "en": "On flat land the river slows down and bends into wide loops. The mud it drops makes the soil rich, and people have always settled there."
+          }
+        },
+        {
+          "titulo": {
+            "es": "Mar",
+            "en": "Sea"
+          },
+          "texto": {
+            "es": "Por fin el río encuentra el mar y se abre en un delta. Su agua sube como vapor, se hace nube y el viaje empieza de nuevo.",
+            "en": "At last the river meets the sea and spreads into a delta. Its water rises as vapour, becomes cloud, and the journey begins again."
+          }
+        }
+      ]
+    }
+  ]
+}

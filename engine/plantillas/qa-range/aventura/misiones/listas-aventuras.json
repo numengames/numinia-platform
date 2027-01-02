@@ -1,0 +1,24 @@
+{
+  "formato": "mision@1",
+  "id": "listas-aventuras",
+  "titulo": "Traveller's logbook",
+  "descripcion": "Find this route in the book and check your progress after each stop.",
+  "requisitos": { "misiones": [] },
+  "repetible": true,
+  "pasos": [
+    {
+      "id": "buscar", "tipo": "llega_a", "x": 28, "z": 4, "radio": 4, "lugar": "CONSOLE",
+      "texto": "Book → Find adventures. In Grid, type logbook: only this cover remains. Open it and go to CONSOLE."
+    },
+    {
+      "id": "filtrar", "tipo": "llega_a", "x": 38, "z": 7, "radio": 4, "lugar": "HEADSET",
+      "texto": "Open Find adventures → Yours. Filter by In progress and 3 or more steps (confirm on mobile). List shows 1 of 3. Go to HEADSET."
+    },
+    {
+      "id": "ordenar", "tipo": "llega_a", "x": 56, "z": 0, "radio": 4, "lugar": "SCREENS",
+      "texto": "Reopen Find adventures: Grid returns. Sort A–Z, choose the logbook and check two steps are done. Go to SCREENS."
+    }
+  ],
+  "recompensas": [],
+  "textos": { "aceptada": "Find the logbook in your book.", "completada": "Find the logbook in Yours: it now says Done." }
+}

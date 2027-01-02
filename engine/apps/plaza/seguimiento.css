@@ -1,0 +1,19 @@
+/* The tracker sits below the compass and microphone. Only the list scrolls, so folding is always within reach. */
+#seguimiento { position: fixed; z-index: 4; right: 16px; top: var(--seg-top, 125px); width: clamp(226px, calc(226px * var(--escala-texto, 1)), min(32vw, 380px));
+  max-height: calc(100% - var(--seg-top, 125px) - 88px); display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box;
+  background: var(--n-sup); color: var(--n-texto); border: 1px solid var(--n-borde); border-radius: var(--n-r-control); box-shadow: var(--n-sombra); font: 500 calc(13px * var(--escala-texto, 1))/1.3 var(--n-sans); }
+#seguimiento[hidden], #seguimiento ul[hidden] { display: none; }
+#seguimiento ul { list-style: none; margin: 0; padding: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+#seguimiento button { box-sizing: border-box; padding: 7px 11px; font: inherit; }
+#seguimiento button:focus-visible { outline: 3px solid var(--n-accion); outline-offset: -3px; }
+#seguimiento .seg-cabeza { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--n-control); border: 0; background: var(--n-sup); color: inherit; cursor: pointer; }
+#seguimiento .seg-cabeza:hover { background: var(--n-elev); }
+#seguimiento .seg-cabeza[aria-expanded="false"] .seg-flecha { transform: rotate(-90deg); }
+#seguimiento .seg-fila { border-top: 1px solid var(--n-linea); border-bottom: 0; }
+#seguimiento li:not(:only-child) .seg-fila[data-guiada] { box-shadow: inset 3px 0 0 var(--n-accion); }
+body:has(#libro:not([hidden]), #ficha-objeto:not([hidden]), #dialogo:not([hidden])) #seguimiento { display: none; }
+body.construyendo #seguimiento { visibility: hidden; }
+/* Narrow windows show only the current step. */
+@media (min-width: 900px) { html:not([data-aparato^="movil"]) body:has(#seguimiento:not([hidden]) #seguimiento-lista:not([hidden])) #mision-seguida { display: none; } }
+@media (max-width: 899px) { #seguimiento, #libro .lb-av-seguimiento { display: none !important; } }
+html[data-aparato^="movil"] #seguimiento, html[data-aparato^="movil"] #libro .lb-av-seguimiento { display: none !important; }

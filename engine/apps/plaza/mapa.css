@@ -1,0 +1,79 @@
+/* J5: the minimap (corner), the big map and the player sheet (apps/plaza/mapa.ts, ficha.ts, paneles.ts) */
+#minimapa { position: fixed; right: 10px; bottom: 34px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding: 10px; box-sizing: border-box; }
+#minimapa[hidden] { display: none; }
+#minimapa canvas { width: min(150px, 30vmin); height: min(150px, 30vmin); border-radius: 50%; cursor: pointer; }
+:where(.panel-j5:not(#mapa-grande, #mapa-filtro) button) { padding: 5px 8px; border: 0; border-radius: var(--n-r-control); background: var(--n-sup); color: var(--n-texto); font: inherit; font-weight: 600; min-width: var(--n-control); }
+:where(.panel-j5 :is(button, canvas):focus-visible) { outline: 3px solid var(--n-accion); outline-offset: 1px; }
+
+/* ---- the corner compass (wireframe «world»): a small white box with a round face and, under it, the clock (#reloj, which the
+   frame table lays over the box's foot). Open the map = the face itself; north up, filter and «open the map» show beside the box
+   while the pointer is over it or the keyboard is inside (a screen with no hover keeps them). Box and place: densidad.ts. ---- */
+#minimapa .caja { position: static; display: flex; justify-content: center; }
+html:not([data-aparato^="movil"]) body #minimapa { background: var(--n-sup); border: 1px solid var(--n-linea); display: block; padding: 5px 0 0 !important; border-radius: var(--n-r-control) !important; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+html:not([data-aparato^="movil"]) body #minimapa[hidden] { display: none; }
+html:not([data-aparato^="movil"]) body #minimapa canvas { width: 78px; height: 78px; border: 0 !important; outline: 0 !important; box-shadow: none !important; }
+#minimapa canvas { color: var(--n-texto); background: var(--n-sup); font: 700 calc(12px * var(--escala-texto, 1))/1 var(--n-sans); }
+html:not([data-aparato^="movil"]) #minimapa { min-height: calc(89px + 18px * var(--escala-texto, 1)); }
+html:not([data-aparato^="movil"]) body #minimapa #minimapa-abrir:hover canvas { background: var(--n-elev); }
+html:not([data-aparato^="movil"]) body #minimapa .mm-botonera { display: flex; position: absolute; right: 100%; bottom: -1px; gap: var(--n-e2); padding-right: 8px; opacity: 0; }
+html:not([data-aparato^="movil"]) body #minimapa:is(:hover, :focus-within) .mm-botonera { opacity: 1; }
+@media (hover: none) { html:not([data-aparato^="movil"]) body #minimapa .mm-botonera { opacity: 1; } }
+/* the clock is the foot of that box: bare text, no frame of its own */
+html:not([data-aparato^="movil"]) body #reloj#reloj { background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none; -webkit-backdrop-filter: none; min-height: calc(18px * var(--escala-texto, 1)); z-index: 8; color: var(--n-texto) !important; font: 550 calc(14px * var(--escala-texto, 1))/1.28 var(--n-sans); }
+html:not([data-aparato^="movil"]) body #reloj svg { display: none; }
+html body #minimapa #minimapa-libro, html body #minimapa #minimapa-norte, html body #minimapa #minimapa-filtro {
+  position: static; left: auto; top: auto; bottom: auto; transform: none; box-sizing: border-box; flex: none; width: 44px; height: 44px; min-width: 44px !important; min-height: 44px !important;
+  padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; line-height: 0; cursor: pointer; box-shadow: none;
+  border-radius: var(--n-r-control) !important; border: 1px solid var(--n-borde) !important; background: var(--n-sup) !important; color: var(--n-texto) !important;
+  transition: transform .12s ease-out, color .12s ease-out;
+}
+html body #minimapa #minimapa-libro:hover, html body #minimapa #minimapa-norte:hover, html body #minimapa #minimapa-filtro:hover {
+  background: var(--n-elev) !important; color: var(--n-texto) !important; border-color: var(--n-turquesa) !important;
+}
+html body #minimapa #minimapa-libro:active, html body #minimapa #minimapa-norte:active, html body #minimapa #minimapa-filtro:active { transform: scale(.96); }
+html body #minimapa #minimapa-libro:focus-visible, html body #minimapa #minimapa-norte:focus-visible, html body #minimapa #minimapa-filtro:focus-visible { outline: 2px solid var(--n-turquesa) !important; outline-offset: 2px; }
+html body #minimapa #minimapa-libro[aria-expanded="true"] { background: var(--n-accion) !important; color: var(--n-accion-tinta) !important; border-color: var(--n-turquesa) !important; }
+html body #minimapa .mm-botonera button:disabled { opacity: .45; cursor: not-allowed; }
+#minimapa #minimapa-norte .icono { transform: rotate(calc(var(--norte, 0deg) - 45deg)); } /* the needle of the Phosphor compass points up-right: turn it to where north is */
+html.alto-contraste body #minimapa .mm-botonera button { background: Canvas !important; color: CanvasText !important; border-color: CanvasText !important; }
+html.alto-contraste body #minimapa canvas { background: Canvas; color: CanvasText; }
+@media (prefers-reduced-motion: reduce) { html body #minimapa .mm-botonera button { transition: none; } }
+html[data-aparato^="movil"] body #minimapa :is(#minimapa-libro, #minimapa-filtro) { display: none !important; } /* the folded phone minimap is one touch target (movil.css): no frame, no open/filter buttons (the big map is reached by touching it) */
+/* ...and only the north stays with it. "North up" is its own 44 px button outside the disc (under the menu button), so it never
+   covers "Where am I" (the disc); the bold N still rides the rim where north is, drawn by ::before and transparent to touches. */
+html[data-aparato^="movil"] body #minimapa .mm-botonera { display: contents; }
+html[data-aparato^="movil"] body #minimapa #minimapa-norte { --mn-gap: 8px; --mn-top: 58px; position: absolute; right: calc(100% + var(--mn-gap)); top: var(--mn-top); border-radius: 50% !important; }
+/* lying down: further left and higher, clear of the roll button on a 320 px high screen */
+html[data-aparato="movil-horizontal"] body #minimapa #minimapa-norte { --mn-gap: 24px; --mn-top: 48px; }
+html[data-aparato^="movil"] body #minimapa #minimapa-norte::before { content: "N"; position: absolute; box-sizing: border-box; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--n-fondo);
+  background: var(--n-accion); color: var(--n-accion-tinta); font: 800 calc(12px * var(--escala-texto, 1))/1 var(--n-mono); pointer-events: none;
+  left: calc(var(--norte-x, 0px) + var(--mn-gap) + 44px - 1px); top: calc(var(--norte-y, 0px) - var(--mn-top) - 1px); transform: translate(-50%, -50%); }
+
+.panel-j5 { width: min(96vw, 1000px); max-height: 92vh; padding: 0; border: 0; border-radius: 10px; background: var(--n-sup); color: var(--n-texto); font: calc(13px * var(--escala-texto, 1))/1.45 system-ui, sans-serif; }
+.panel-j5[open] { display: flex; flex-direction: column; }
+/* a floating panel (not modal, paneles.ts): over the world, which stays clickable; it moves by its title bar (arrastrar.ts) */
+.panel-j5[open]:not(:modal) { position: fixed; inset: 0; margin: auto; z-index: 60; }
+.panel-j5:not(:modal) header.asa-arrastre { cursor: grab; touch-action: none; user-select: none; }
+.panel-j5.arrastrando header.asa-arrastre { cursor: grabbing; }
+:where(.panel-j5 header) { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--n-linea); }
+:where(.panel-j5:not(#mapa-grande) h2) { margin: 0; font-size: calc(16px * var(--escala-texto, 1)); color: var(--n-texto); }
+:where(.panel-j5:not(#mapa-grande) h3) { margin: 8px 0 4px; font-size: calc(14px * var(--escala-texto, 1)); color: var(--n-texto); }
+:where(.panel-j5 .cuerpo) { flex: 1 1 auto; min-height: 0; padding: 8px 12px 12px; overflow: auto; }
+:where(.panel-j5 dl) { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+:where(.panel-j5 dt) { color: var(--n-texto2); }
+:where(.panel-j5 dd) { margin: 0; }
+:where(.panel-j5 ul) { margin: 4px 0; padding-left: 18px; }
+:where(.panel-j5 p) { margin: 4px 0; }
+:where(.panel-j5 button[aria-disabled="true"]) { opacity: .6; }
+
+/* Both hosts use the same spread and canvas (libro-mapa.css). */
+@media (pointer: coarse) { #mapa-buscar { min-height: 44px; font-size: calc(16px * var(--escala-texto, 1)); } } /* Lane H: the search box of the big map is a touch target too (16 px also keeps a phone from zooming in on focus) */
+/* Map v2.2: the filter — one single column in a panel apart, grouped by kind (never two columns) */
+#mapa-filtro { width: min(94vw, 380px); max-height: min(86vh, 640px); }
+#mapa-filtro .lb-ajuste { cursor: pointer; font: 600 calc(14px * var(--escala-texto, 1))/1.4 var(--n-sans); }
+/* The goods sheet now owns its presentation in bolsa.css. Only its launcher badge remains here. */
+[data-novedad] { position: relative; }
+[data-novedad]::after { content: ""; position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--n-accion); }
+.panel-j5 .nota { font-size: calc(12px * var(--escala-texto, 1)); color: var(--n-texto2); margin: 0 0 6px; }
+.panel-j5 .veredicto.ok { color: var(--n-hecho); }
+.panel-j5 .veredicto.mal { color: var(--n-grana); }

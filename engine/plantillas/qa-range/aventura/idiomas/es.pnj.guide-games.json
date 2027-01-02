@@ -1,0 +1,63 @@
+{
+  "formato": "pnj@1",
+  "id": "guide-games",
+  "nombre": "Guía de juegos",
+  "oficio": "Juegos y scripts",
+  "descripcion": "Ofrece la aventura de la canasta y la del script que cuenta.",
+  "apariencia": {
+    "escala": 1
+  },
+  "posicion": {
+    "x": 13,
+    "z": 11
+  },
+  "giro": 180,
+  "radio": 3,
+  "dialogo": {
+    "entradas": [
+      {
+        "nodo": "oferta"
+      }
+    ],
+    "nodos": {
+      "oferta": {
+        "texto": "¿Qué va a ser?",
+        "opciones": [
+          {
+            "texto": "Buscar la canasta",
+            "accion": {
+              "tipo": "dar_mision",
+              "mision": "canasta-en-la-mesita"
+            },
+            "ir": "vale"
+          },
+          {
+            "texto": "Probar el script que cuenta",
+            "accion": {
+              "tipo": "dar_mision",
+              "mision": "script-cuenta"
+            },
+            "ir": "vale"
+          },
+          {
+            "texto": "Ahora no",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "vale": {
+        "texto": "El libro de aventuras dice qué hacer.",
+        "opciones": [
+          {
+            "texto": "Entendido",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

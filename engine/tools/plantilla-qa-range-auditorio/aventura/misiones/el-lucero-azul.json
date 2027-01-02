@@ -1,0 +1,42 @@
+{
+  "formato": "mision@1",
+  "id": "el-lucero-azul",
+  "titulo": "The blue evening star",
+  "descripcion": "The astronomer sends you to the top row: from the walkway, west-south-west, a finger above the horizon, Earth rises as the evening star.",
+  "pasos": [
+    {
+      "id": "paseo",
+      "tipo": "llega_a",
+      "texto": "Climb the stands to the top walkway, on the west side",
+      "x": 107.2,
+      "z": 0,
+      "y": 5.32,
+      "radio": 3.5,
+      "lugar": "the west top walkway"
+    },
+    {
+      "id": "mirar",
+      "tipo": "usa",
+      "texto": "Use the spyglass and look west-south-west: Earth, 12.6° above the horizon",
+      "cosa": "anteojo"
+    },
+    {
+      "id": "contar",
+      "tipo": "habla_con",
+      "texto": "Go down and tell the astronomer what you saw",
+      "pnj": "astronomo"
+    }
+  ],
+  "recompensas": [
+    {
+      "tipo": "insignia",
+      "id": "ojo-de-lucero",
+      "nombre": "Evening star eye"
+    }
+  ],
+  "textos": {
+    "aceptada": "Up to the west top walkway. The spyglass points west-south-west.",
+    "completada": "You have seen Earth from Mars. The astronomer has more sky to show you."
+  },
+  "repetible": false
+}

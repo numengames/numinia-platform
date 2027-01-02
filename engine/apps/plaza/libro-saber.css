@@ -1,0 +1,7 @@
+/* The family index and the table of shortcuts. Touch keeps the house row height. */
+.lb-saber-pag .lb-campo { width: 100%; margin-bottom: var(--n-e2); }
+.lb-saber-pag .lb-fila { padding: 11px 0; font-weight: 400; line-height: 1.4; }
+.lb-saber-pag .lb-fila:focus-visible { outline-offset: 2px; }
+.lb-saber-pag .lb-fila .lb-tecla { max-width: 40%; overflow-wrap: anywhere; }
+.lb-saber-pag .lb-fila[aria-expanded=true] { font-weight: 600; }
+.lb-saber-pag .lb-p { margin-top: var(--n-e3); }

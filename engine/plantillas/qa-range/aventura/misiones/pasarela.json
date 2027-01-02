@@ -1,0 +1,42 @@
+{
+  "formato": "mision@1",
+  "id": "pasarela",
+  "titulo": "The walkway you earn",
+  "descripcion": "Accept, do one step, finish: each opens a part of the walkway.",
+  "requisitos": {
+    "misiones": []
+  },
+  "senal_inicio": "pasarela-acepta",
+  "pasos": [
+    {
+      "id": "p0",
+      "tipo": "habla_con",
+      "pnj": "guide-qa",
+      "texto": "Talk to the guide again",
+      "senal": "pasarela-tramo-2"
+    },
+    {
+      "id": "p1",
+      "tipo": "llega_a",
+      "x": -50,
+      "z": 63,
+      "radio": 3,
+      "lugar": "the end of the walkway",
+      "texto": "Walk to the end of the walkway"
+    }
+  ],
+  "senal_final": "pasarela-hecha",
+  "recompensas": [
+    {
+      "tipo": "objeto",
+      "id": "qa-ficha-pasarela",
+      "nombre": "QA walkway token",
+      "descripcion": "A token for crossing the walkway of the QA Range.",
+      "licencia": "CC0-1.0"
+    }
+  ],
+  "textos": {
+    "aceptada": "A walkway opens before you.",
+    "completada": "The way is open."
+  }
+}

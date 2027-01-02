@@ -1,0 +1,25 @@
+{
+  "formato": "mision@1",
+  "id": "cuando-zona",
+  "titulo": "When: a zone",
+  "descripcion": "Swap the button for a zone: «enter this circle».",
+  "requisitos": {
+    "misiones": [
+      "tu-primer-cable"
+    ]
+  },
+  "pasos": [
+    {
+      "id": "zona",
+      "tipo": "hace",
+      "texto": "Edit your cable: when someone enters the zone",
+      "accion": "edita_cable"
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "There are three kinds of WHEN: press, enter a zone, or a signal from another piece.",
+    "completada": "A zone fires on entering; its radius can be adjusted."
+  },
+  "repetible": false
+}

@@ -1,0 +1,15 @@
+{
+  "schema": "numinia-engine/burbujas@1",
+  "activa": true,
+  "burbujas": [
+    {
+      "id": "qa-mesa",
+      "x": 47,
+      "y": 0,
+      "z": 28,
+      "radio": 3,
+      "modo": "aislada",
+      "etiqueta": "QA voice table"
+    }
+  ]
+}

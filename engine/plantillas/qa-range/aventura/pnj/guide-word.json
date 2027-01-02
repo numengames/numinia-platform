@@ -1,0 +1,68 @@
+{
+  "formato": "pnj@1",
+  "id": "guide-word",
+  "nombre": "Word guide",
+  "oficio": "Written-answer demo",
+  "descripcion": "Asks a question you answer by typing; a right answer opens the word lock next to it.",
+  "apariencia": {
+    "escala": 1
+  },
+  "posicion": {
+    "x": -72,
+    "z": 64
+  },
+  "giro": 180,
+  "radio": 8,
+  "dialogo": {
+    "entradas": [
+      {
+        "nodo": "oferta"
+      }
+    ],
+    "nodos": {
+      "oferta": {
+        "texto": "Answer in writing and the lock beside me opens.",
+        "opciones": [
+          {
+            "texto": "Write the answer",
+            "responde": "guide",
+            "ir": "acierto",
+            "ir_fallo": "fallo"
+          },
+          {
+            "texto": "Not now",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "acierto": {
+        "texto": "Right. The word lock is open.",
+        "opciones": [
+          {
+            "texto": "Thanks",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "fallo": {
+        "texto": "Not that one. Try again.",
+        "opciones": [
+          {
+            "texto": "Try again",
+            "ir": "oferta"
+          },
+          {
+            "texto": "Leave",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

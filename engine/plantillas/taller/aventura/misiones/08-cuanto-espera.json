@@ -1,0 +1,25 @@
+{
+  "formato": "mision@1",
+  "id": "cuanto-espera",
+  "titulo": "How much: wait and single use",
+  "descripcion": "Set a wait of a few seconds and tick «single use».",
+  "requisitos": {
+    "misiones": [
+      "cuando-zona"
+    ]
+  },
+  "pasos": [
+    {
+      "id": "espera",
+      "tipo": "hace",
+      "texto": "Edit your cable: set a wait and tick single use",
+      "accion": "edita_cable"
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "With single use, the button is spent. The server is in charge.",
+    "completada": "The cable cannot cheat: the server watches it."
+  },
+  "repetible": false
+}
