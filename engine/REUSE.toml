@@ -217,3 +217,13 @@ path = "plantillas/blank-world/**"
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Numen Games S.L."
 SPDX-License-Identifier = "CC0-1.0"
+
+# ── The QA Range source folders (tools/plantilla-qa-range-*): the same files as plantillas/qa-range/, which is CC0 ─────
+# Most files are byte-identical to plantillas/qa-range/ (auditorio's piezas.json is the one extra file, written as CC0 own work);
+# without this entry they would fall under AGPL by default.
+# See plantillas/qa-range/REUSE.toml and plantillas/qa-range/aventura/LICENSE.md.
+[[annotations]]
+path = ["tools/plantilla-qa-range-auditorio/**", "tools/plantilla-qa-range-demo/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Numen Games S.L."
+SPDX-License-Identifier = "CC0-1.0"
