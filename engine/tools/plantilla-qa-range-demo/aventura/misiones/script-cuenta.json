@@ -1,0 +1,37 @@
+{
+  "formato": "mision@1",
+  "id": "script-cuenta",
+  "titulo": "A script that counts",
+  "descripcion": "Press Script counter three times. The world's script counts: nothing happens on the first two, and the third blasts in the air.",
+  "requisitos": {
+    "misiones": []
+  },
+  "pasos": [
+    {
+      "id": "p0",
+      "tipo": "hace",
+      "accion": "dispara_cable",
+      "disparador": "script-counter",
+      "texto": "Press Script counter, south of Missing sign. Only a soft sound."
+    },
+    {
+      "id": "p1",
+      "tipo": "hace",
+      "accion": "dispara_cable",
+      "disparador": "script-counter",
+      "texto": "Press it again. Still no blast."
+    },
+    {
+      "id": "p2",
+      "tipo": "hace",
+      "accion": "dispara_cable",
+      "disparador": "script-counter",
+      "texto": "Press it a third time: the blast comes now."
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Press Script counter three times.",
+    "completada": "The script counted to three and started again."
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "formato": "mision@1",
+  "id": "cable-hilos",
+  "titulo": "Follow the silver wire",
+  "descripcion": "Open Build near the blast buttons. Choose Blast button (air) in Wiring: its wire should stand out and the others stay faint. Press Test, follow the white dot and close Build. All wires should vanish.",
+  "requisitos": {
+    "misiones": []
+  },
+  "pasos": [
+    {
+      "id": "p0",
+      "tipo": "llega_a",
+      "x": 5,
+      "z": 7.5,
+      "radio": 2,
+      "lugar": "the blast buttons",
+      "texto": "Stand beside Blast button (air)"
+    },
+    {
+      "id": "p1",
+      "tipo": "hace",
+      "accion": "abre_construir",
+      "senala": "construir",
+      "texto": "Open Build. Look for faint silver wires."
+    },
+    {
+      "id": "p2",
+      "tipo": "hace",
+      "accion": "abre_cable",
+      "senala": "dock-cable",
+      "texto": "Open Wiring"
+    },
+    {
+      "id": "p3",
+      "tipo": "hace",
+      "accion": "dispara_cable",
+      "disparador": "blast-air",
+      "senala": "cable-probar-blast-air",
+      "texto": "Choose Blast button (air). Follow its brighter wire. Press Test and watch the white dot."
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Find the two blast buttons. You need permission to build.",
+    "completada": "Close Build. Check that no wires remain."
+  }
+}

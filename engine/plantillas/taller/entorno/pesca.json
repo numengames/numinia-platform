@@ -1,0 +1,14 @@
+{
+  "schema": "numinia-engine/pesca@1",
+  "sitios": [
+    {
+      "id": "estanque",
+      "nombre": "Estanque",
+      "x": -8,
+      "y": 0,
+      "z": -8,
+      "radio": 4
+    }
+  ],
+  "notas": "Un estanque, APAGADO al nacer (funciones.json «pesca»: false): quien construye lo enciende en Ajustes → Este mundo (VR) o la ventana Funcionalidades. 01-12: los minijuegos (pesca, dardos) se activan, no nacen puestos."
+}

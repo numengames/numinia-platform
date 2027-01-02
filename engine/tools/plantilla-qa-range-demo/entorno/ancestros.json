@@ -1,0 +1,16 @@
+{
+  "schema": "numinia-engine/ancestros@1",
+  "hologramas": [
+    {
+      "id": "qa-holograma",
+      "nombre": "QA hologram",
+      "x": 44,
+      "z": 33,
+      "y": 0,
+      "rumbo": -90,
+      "radio": 3
+    }
+  ],
+  "muros": [],
+  "notas": "QA Range, DIRECTING place: the tribute hologram alone, without the stone hall; talk to it from within 3 m."
+}

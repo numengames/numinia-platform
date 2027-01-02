@@ -1,0 +1,29 @@
+{
+  "schema": "numinia-engine/contadores@1",
+  "contadores": [
+    {
+      "id": "qa-cuenta",
+      "nombre": "Countdown",
+      "tipo": "cuenta_atras",
+      "segundos": 60,
+      "x": -48,
+      "z": 74,
+      "donde": "ambos",
+      "manda": "todos",
+      "radio": 4
+    },
+    {
+      "id": "qa-marcador",
+      "nombre": "Score",
+      "tipo": "contador",
+      "inicio": 0,
+      "tope": 5,
+      "x": -48,
+      "z": 79,
+      "donde": "ambos",
+      "manda": "todos",
+      "radio": 4
+    }
+  ],
+  "notas": "QA Range, MECHANISMS place: a 60 s countdown and a score that stops at 5. Whoever stands within 4 m starts, stops, adds and resets them (E, the panel buttons or /contador); everybody near sees the same value."
+}

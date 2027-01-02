@@ -1,0 +1,12 @@
+{
+  "schema": "numinia-engine/derribado@1",
+  "activa": true,
+  "reaparicion": {
+    "x": 0,
+    "y": 0,
+    "z": 2
+  },
+  "muerteSegura": true,
+  "tiempoS": 8,
+  "notas": "QA Range: falling is a third life state. The only creature that strikes is the guardian at (-50, -30); a fall lasts 8 s, loses nothing and ends on the arrival spot (or when a companion lifts you). Without this file the piece is off."
+}

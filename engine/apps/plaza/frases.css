@@ -1,0 +1,2 @@
+/* Keep a refused phrase and the reason together even with enlarged text. */
+#frases .estado:not(:empty) { position: sticky; bottom: 0; padding: var(--n-e2); background: var(--n-sup); color: var(--n-grana); }

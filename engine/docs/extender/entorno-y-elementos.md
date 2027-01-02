@@ -1,0 +1,11 @@
+# Environment and elements (H4, H8, H12)
+
+Detail moved out of `llms.txt`, which keeps one short pointer to this page. Nothing was changed in the text below.
+
+## From llms.txt: Environment and elements (H4, H8, H12) (moved verbatim)
+
+Environment and elements (H4, H8, H12): features/entorno (entorno@1; its optional `aparicion` {x, z, radio, y?} says where people appear (`y`, metres: they arrive at that height and fall to the ground below; applied by the instance after `spawnAvatar`, no RNG draw) and goes to the sim's `spawnAvatar` through `InstanceOptions.aparicion`, never on the wire; `camara` {inicio: primera|tercera, distanciaMax: 1–20 m} and `aparicion.giro` (degrees, the `pnj@1` convention; P1) tell the page the view people enter with, the farthest third-person distance and the heading they face — they ride the entorno state (`camaraInicio`, `camaraMax`, `llegadaGira`, `llegadaGiro`), file-owned, builders cannot move them; the camera sphere also sweeps the collision mesh (`barridoMalla`) and the near plane is 0.05 m in first person; `mapa.corte` (m, U14) cuts both maps at that height — a floor plan inside a building — and the world's file says it again at each start), features/elementos (water, fire, smoke, dust); render packages/render/src/entorno.ts, calidad.ts (quality by device tier), particulas.ts, elementos.ts.
+
+**Fill light without HDR** (`luz.ambienteSinHdr`, 0–10, optional): the tiers drawn without the HDR light (headset, phone, or HDR off in settings) live on the hemisphere fill alone. This key sets that fill apart from `luz.ambiente`, so a world can tune the HDR look on a computer without darkening the others. Absent or 0 = `luz.ambiente`. A preset, or a scene that sets `luz.ambiente`, drops it.
+
+**Depth in shade** (`luz.relieve`, 0–1, optional, off by default): leans the axis of the hemisphere fill towards the sun (the moon at night), up to 45° at 1, so faces in shade and under a roof differ by their heading instead of sharing one tone. Floors take a little of the ground colour as it grows. It moves one uniform: no light, pass or shader is added, on any tier or in XR. With HDR light on, the baked sky does not lean, so the effect is weaker there. A preset drops it.

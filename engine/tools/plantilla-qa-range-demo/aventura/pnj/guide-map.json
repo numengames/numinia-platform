@@ -1,0 +1,28 @@
+{
+  "formato": "pnj@1",
+  "id": "guide-map",
+  "nombre": "Map guide",
+  "oficio": "Places",
+  "descripcion": "Offers a short route through the map list.",
+  "apariencia": { "escala": 1 },
+  "posicion": { "x": 23, "z": 4 }, "giro": 90, "radio": 3,
+  "dialogo": {
+    "entradas": [
+      { "si": { "mision": "listas-sitios", "estado": "activa" }, "nodo": "ruta" },
+      { "nodo": "oferta" }
+    ],
+    "nodos": {
+      "oferta": {
+        "texto": "Can you reach three places using the map list?",
+        "opciones": [
+          { "texto": "Start the route", "accion": { "tipo": "dar_mision", "mision": "listas-sitios" }, "ir": "ruta" },
+          { "texto": "Not now", "accion": { "tipo": "despedir" } }
+        ]
+      },
+      "ruta": {
+        "texto": "Open Map places from the map. Choose a place to mark it and press Go.",
+        "opciones": [{ "texto": "Understood", "accion": { "tipo": "despedir" } }]
+      }
+    }
+  }
+}

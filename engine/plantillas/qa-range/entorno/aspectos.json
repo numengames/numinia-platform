@@ -1,0 +1,18 @@
+{
+ "schema": "numinia-engine/aspectos@1",
+ "activa": true,
+ "aspectos": [
+  { "id": "astrodisco", "nombre": "Astrodisco" },
+  { "id": "skelly", "nombre": "Skelly" },
+  { "id": "polybot", "nombre": "Polybot" },
+  { "id": "nomad-for-the-oracles", "nombre": "Nomad" }
+ ],
+ "armarios": [
+  { "id": "armario-1", "x": 54, "y": 0, "z": -22, "radio": 1.2, "etiqueta": "Wardrobe: change your look" }
+ ],
+ "zonas": [
+  { "id": "disfraz-1", "x": 60, "y": 0, "z": -22, "radio": 2.5, "etiqueta": "Dressing zone: skeleton while inside", "aspecto": "skelly", "segundos": 0 },
+  { "id": "disfraz-2", "x": 66, "y": 0, "z": -22, "radio": 2.5, "etiqueta": "Dressing zone: robot for 10 s", "aspecto": "polybot", "segundos": 10 }
+ ],
+ "notas": "QA Range: a wardrobe and two dressing zones in the open ground east of the jump pads (nothing else near). Press E at the wardrobe and pick a look; step into the first zone to wear the skeleton while inside; step into the second one to be the robot for 10 s even if you stay. Everyone near sees it; a look only comes from this list and the server decides."
+}

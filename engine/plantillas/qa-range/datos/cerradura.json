@@ -1,0 +1,28 @@
+{
+  "schema": "numinia-engine/datos@1",
+  "feature": "cerradura",
+  "version": 1,
+  "state": [
+    [
+      "word-lock",
+      {
+        "value": {
+          "metodo": "palabra",
+          "llave": "",
+          "abierta": false,
+          "nombre": "Word lock",
+          "x": -70,
+          "y": 0,
+          "z": 64,
+          "evento": "word-lock-open",
+          "clave": "guide"
+        },
+        "at": {
+          "x": -70,
+          "z": 64
+        }
+      }
+    ]
+  ],
+  "store": []
+}

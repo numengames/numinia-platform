@@ -1,0 +1,5 @@
+# Documentation only. Do not copy this file into CI.
+# Solo documentación. No copies este archivo a CI.
+# Source / Fuente: ../../.github/workflows/gates.yml
+# Local comparison / Comparación local: npm run ci:gates
+# Installer checks / Pruebas del instalador: ../../deploy/README.md

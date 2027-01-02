@@ -1,0 +1,5 @@
+{
+ "schema": "numinia-engine/trepar@1",
+ "activa": true,
+ "notas": "QA Range: climbing is on. The climbing yard (south-west, by the reading judge) has two blocks the world flags climbable, a raised slab to walk under and a plain block that is not climbable. Push against a climbable face (or hold the Climb button) and you go up; at the top you step onto it; jump lets go."
+}

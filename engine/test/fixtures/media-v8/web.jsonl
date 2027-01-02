@@ -1,0 +1,5 @@
+{"t":"2026-12-31T11:06:53.019Z","v":3,"op":"k","key":"d:","value":"otro.example"}
+{"t":"2026-12-31T11:06:53.022Z","v":3,"op":"s","key":"w1","value":{"url":"https://sitio.example/a","titulo":"Panel","texto":"","x":0,"y":1.6,"z":-8,"ry":0,"ancho":3.2,"alto":1.8,"marco":"?","fichero":false,"inicio":"","en":""}}
+{"t":"2026-12-31T11:06:53.022Z","v":3,"op":"s","key":"w1","value":{"url":"https://sitio.example/a","titulo":"Panel","texto":"","x":0,"y":1.6,"z":-8,"ry":0,"ancho":3.2,"alto":1.8,"marco":"si","fichero":false,"inicio":"","en":""}}
+{"t":"2026-12-31T11:06:53.024Z","v":3,"op":"s","key":"w2","value":{"url":"https://otro.example/b","titulo":"Otro panel","texto":"","x":5,"y":1.6,"z":-8,"ry":0,"ancho":3.2,"alto":1.8,"marco":"?","fichero":false,"inicio":"","en":""}}
+{"t":"2026-12-31T11:06:53.024Z","v":3,"op":"s","key":"w2","value":{"url":"https://otro.example/b","titulo":"Otro panel","texto":"","x":5,"y":1.6,"z":-8,"ry":0,"ancho":3.2,"alto":1.8,"marco":"si","fichero":false,"inicio":"","en":""}}

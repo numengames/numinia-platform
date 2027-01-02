@@ -1,0 +1,19 @@
+/* The engine's one tooltip (tip.ts). The look of the web platform's tooltip, with the engine's tokens: inverted colours
+   (text colour as background), small rounded box, soft shadow, and a thought bubble (two small circles climbing from the
+   lower left corner towards the control's top right vertex). It is a popover (top layer) so it also shows over a modal
+   <dialog>, such as the lists window. Static on purpose: it just appears. */
+.tip-motor {
+  position: fixed; inset: auto; left: 0; top: 0; margin: 0; z-index: 2147483000;
+  box-sizing: border-box; width: max-content; max-width: min(280px, calc(100vw - 16px)); overflow: visible;
+  padding: var(--n-e2) var(--n-e3); border: 0; border-radius: var(--n-r-control);
+  background: var(--n-texto); color: var(--n-sup); box-shadow: var(--n-sombra); pointer-events: none;
+  font: 500 calc(14px * var(--escala-texto, 1))/1.35 var(--n-sans); overflow-wrap: anywhere; text-align: left;
+}
+.tip-motor[data-visible="false"] { visibility: hidden; }
+.tip-motor::before, .tip-motor::after { content: ""; position: absolute; border-radius: 50%; background: var(--n-texto); pointer-events: none; }
+.tip-motor::before { left: -12px; bottom: -12px; width: 9px; height: 9px; }
+.tip-motor::after { left: -20px; bottom: -20px; width: 5px; height: 5px; }
+/* No room above: the bubble goes under the control and the small circles go up. */
+.tip-motor[data-abajo]::before { bottom: auto; top: -12px; }
+.tip-motor[data-abajo]::after { bottom: auto; top: -20px; }
+@media print { .tip-motor { display: none; } }

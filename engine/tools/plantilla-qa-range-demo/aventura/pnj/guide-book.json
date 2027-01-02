@@ -1,0 +1,28 @@
+{
+  "formato": "pnj@1",
+  "id": "guide-book",
+  "nombre": "Book guide",
+  "oficio": "Adventures",
+  "descripcion": "Offers a three-stop route to learn how to use the book.",
+  "apariencia": { "escala": 1 },
+  "posicion": { "x": 17, "z": 4 }, "giro": -90, "radio": 3,
+  "dialogo": {
+    "entradas": [
+      { "si": { "mision": "listas-aventuras", "estado": "activa" }, "nodo": "ruta" },
+      { "nodo": "oferta" }
+    ],
+    "nodos": {
+      "oferta": {
+        "texto": "Would you like to learn how to search and filter your adventures?",
+        "opciones": [
+          { "texto": "Start the route", "accion": { "tipo": "dar_mision", "mision": "listas-aventuras" }, "ir": "ruta" },
+          { "texto": "Not now", "accion": { "tipo": "despedir" } }
+        ]
+      },
+      "ruta": {
+        "texto": "In the book, press Find adventures and enter logbook. Check your steps again at each stop.",
+        "opciones": [{ "texto": "Understood", "accion": { "tipo": "despedir" } }]
+      }
+    }
+  }
+}

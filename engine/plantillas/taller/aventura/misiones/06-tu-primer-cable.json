@@ -1,0 +1,26 @@
+{
+  "formato": "mision@1",
+  "id": "tu-primer-cable",
+  "titulo": "Your first cable",
+  "descripcion": "Create your first cable with «+ New cable».",
+  "requisitos": {
+    "misiones": [
+      "mira-el-cable"
+    ]
+  },
+  "pasos": [
+    {
+      "id": "crea",
+      "tipo": "hace",
+      "texto": "Press «+ New cable» in the Cable panel",
+      "accion": "crea_cable",
+      "senala": "cable-nuevo"
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "You choose WHEN (a button) and WHAT (show the lantern).",
+    "completada": "A new cable is created live, right where you are."
+  },
+  "repetible": false
+}

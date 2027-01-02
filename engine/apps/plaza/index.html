@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title data-en="World" data-es="Mundo">World</title>
+  <!-- Save to the headset's library / "Add to home screen": icon + fullscreen, named from the manifest ("Numinia"); the link was lost in #87 and a test now guards it -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./iconos/numinia-192.webp" type="image/webp" />
+  <meta name="theme-color" content="#14181e" />
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--n-texto); font: calc(13px * var(--escala-texto, 1))/1.45 system-ui, sans-serif; }
+    canvas { display: block; touch-action: none; }
+    /* mobile UI audit: width capped to the screen (before, "white-space: pre" never wrapped and the
+       long text ran off the right edge, hidden under the minimap); each .linea clips with "…" */
+    #hud { position: fixed; top: 10px; left: 10px; max-width: calc(100vw - 20px); box-sizing: border-box; padding: 8px 10px; border-radius: 8px; background: var(--n-sup); color: var(--n-texto); pointer-events: none; }
+    /* Critical path: a failed download cannot rely on the theme or the button stylesheet. */
+    .aviso-sistema:not([hidden], dialog:not([open])) { position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%); z-index: 60; box-sizing: border-box; width: min(446px, 100vw - 32px); max-height: calc(100dvh - 32px); overflow: auto; overflow-wrap: anywhere; display: flex; flex-wrap: wrap; gap: var(--n-e2, 8px); margin: 0; padding: var(--n-e4, 16px); border: 1px solid var(--n-contorno, CanvasText); border-left-width: 5px; border-radius: var(--n-r-marco, 6px); background: var(--n-sup, Canvas); color: var(--n-texto, CanvasText); box-shadow: var(--n-sombra, none); font: calc(15px * var(--escala-texto, 1))/1.5 var(--n-sans, system-ui, sans-serif); }
+    .aviso-sistema > .lb-p { flex: 1 0 100%; margin: 0 0 var(--n-e1, 4px); }
+    .aviso-sistema > .lb-titulo { flex: 1 0 100%; margin: -16px -16px 4px; padding: 12px 16px; background: var(--n-fondo, Canvas); border-bottom: 1px solid var(--n-linea, ButtonBorder); font: 700 calc(16px * var(--escala-texto, 1))/1.45 var(--n-sans, system-ui, sans-serif); }
+    :where(.aviso-sistema .lb-btn) { min-height: var(--n-control, 44px); padding: 8px 12px; border: 1px solid var(--n-borde, ButtonBorder); border-radius: var(--n-r-control, 4px); background: var(--n-sup, Canvas); color: var(--n-texto, CanvasText); font: inherit; cursor: pointer; }
+    :where(.aviso-sistema .lb-primario) { background: var(--n-accion, CanvasText); color: var(--n-accion-tinta, Canvas); }
+    /* A lost device can coincide with a network failure. Resolve the session first. */
+    body:has(:is(#mundo-lleno, #formato-distinto, #carga-fallo):not([hidden]), #inactividad-aviso[open]) #fallo-grafico { display: none; }
+    body:has(:is(#mundo-lleno, #formato-distinto):not([hidden])) #carga-fallo { display: none; }
+    #inactividad-aviso > .lb-titulo { order: -1; }
+    #inactividad-aviso::backdrop { background: var(--n-velo); }
+    #hud b { color: var(--n-ambar); font-weight: 600; }
+    #hud .linea { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    /* on mobile (narrow or touch screen) the HUD shares the top row with the icon bar:
+       it is clipped to its available width and the debugging line (browser=server fingerprint,
+       not essential for playing) is hidden so it does not push the HUD against the minimap */
+    @media (max-width: 600px), (pointer: coarse) {
+      #hud { max-width: calc(100vw - 220px); font-size: calc(11px * var(--escala-texto, 1)); }
+      #hud .detalle { display: none; }
+    }
+    #help { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 20px); pointer-events: none; }
+    #barra-arriba > :is(#ar, #vr) { height: auto; min-height: var(--n-control); max-width: 24vw; overflow-wrap: anywhere; }
+    #joy { position: fixed; width: 110px; height: 110px; border-radius: 50%; background: color-mix(in srgb, var(--n-texto) 10%, transparent); display: none; pointer-events: none; }
+    #knob { position: absolute; left: 35px; top: 35px; width: 40px; height: 40px; border-radius: 50%; background: var(--n-sup); }
+    #acciones { position: fixed; right: 10px; bottom: 40px; display: flex; justify-content: center; }
+    #impulso-toque.enfriando, #voltereta-toque.enfriando { position: relative; opacity: .7; background-image: linear-gradient(to top, color-mix(in srgb, var(--n-ambar) 27%, transparent) calc(var(--enfria, 0) * 100%), transparent 0); }
+    #impulso-toque .espera, #voltereta-toque .espera { margin-left: 6px; font-variant-numeric: tabular-nums; font-weight: 500; font-size: .85em; }
+    @media (prefers-reduced-motion: reduce) { #impulso-toque.enfriando, #voltereta-toque.enfriando { background-image: none; } }
+    #construir { position: fixed; top: 102px; right: 10px; display: none; padding: 10px 14px; border: 0; border-radius: 8px; background: var(--n-texto); color: var(--n-fondo); font: inherit; font-weight: 600; }
+    #pantalla:not(.lb-fila) { position: fixed; top: 112px; left: 10px; padding: 8px 12px; border: 0; border-radius: 8px; background: var(--n-sup); color: var(--n-texto); font: inherit; font-weight: 600; }
+    #panel-construir { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 9; display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(560px, calc(100% - 16px)); color: var(--n-texto); pointer-events: none; overflow-wrap: anywhere; } /* ux2-dock: the dock and its one drawer (constructor.ts) */
+    body.construyendo #minimapa { visibility: hidden; } /* while building the panel owns the right side (the minimap covered «Borrar» and the inspector) */
+
+    /* Keep the same log when the chat folds: density and screen readers follow this element. */
+    #chat { position: fixed; left: 16px; bottom: 16px; width: min(385px, 100vw - 32px); display: flex; flex-direction: column; z-index: 8; }
+    #chat-lista { margin: 0; padding: 0; list-style: none; max-height: min(30vh, 210px); overflow-y: auto; overflow-wrap: anywhere; font: calc(14px * var(--escala-texto, 1))/1.45 var(--n-sans); }
+    #chat-lista .antes { color: var(--n-texto2); }
+    #chat-lista .aviso { font-style: italic; }
+    #chat-form[hidden], #chat-boton[hidden] { display: none; }
+    #chat-texto { flex: 1 1 7em; min-width: 0; box-sizing: border-box; }
+    #chat .estado { margin: 0; overflow-wrap: anywhere; }
+    #chat .estado:not(:empty) { padding: 4px 8px; color: var(--n-texto); background: var(--n-sup); }
+    /* J4/J5: the prompt «E: hablar con…», the conversation box, the quest book, the tracked step and a short note */
+    #interactuar { position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%); } /* The prompt loads interactuar.css on demand. */
+    #dialogo { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 20px)); max-height: calc(100% - 90px); overflow: auto; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: var(--n-sup); color: var(--n-texto); }
+    #dialogo h2 { margin: 0 0 4px; font-size: calc(15px * var(--escala-texto, 1)); color: var(--n-ambar); }
+    #dialogo .texto { margin: 0 0 8px; }
+    #dialogo .opciones { display: flex; flex-direction: column; gap: 6px; }
+    :where(#dialogo) button { padding: 7px 10px; border: 0; border-radius: 6px; background: var(--n-texto); color: var(--n-fondo); font: inherit; text-align: left; }
+    #dialogo button:focus-visible { outline: 3px solid var(--n-ambar); }
+    :where(#dialogo) .adios { margin-top: 8px; background: transparent; color: var(--n-texto); text-decoration: underline; }
+    #dialogo .estado { margin: 6px 0 0; color: var(--n-grana); min-height: 1em; }
+    @media (max-width: 899px) { body > :is(#misiones, #inventario-abrir) { position: fixed; bottom: 10px; padding: var(--n-e2) var(--n-e3); border: 1px solid var(--n-contorno); border-radius: var(--n-r-control); background: var(--n-sup); color: var(--n-texto); font: inherit; } }
+    #mision-seguida { position: fixed; top: 156px; left: 10px; z-index: 4; max-width: calc(100% - 150px); margin: 0; padding: 5px 10px; border-radius: 8px; background: var(--n-sup); color: var(--n-ambar); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #mision-seguida span { display: block; overflow: hidden; text-overflow: ellipsis; } #mision-seguida .hecho { font-size: .9em; opacity: .85; }
+    /* V1: what happens, for screen readers (not shown on screen; the voice of V3 comes later) */
+    #fundido { position: fixed; inset: 0; background: var(--n-accion); opacity: 0; pointer-events: none; z-index: 40; } /* D-045: the fade when the server puts you back on a safe spot (features/suelo) */
+    /* EFX1 «viaje»: the 2D loading screen is a journey (stars stretching into lines, or a turning spiral) drawn on a canvas by the small
+       script below the screen, in the world's two colours; «Loading», the world's name (or the owner's phrase) and the count sit under it.
+       Plain HTML + CSS so it paints before any script runs — no black flash before the world. */
+    #carga { position: fixed; inset: 0; z-index: 59; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; background: var(--n-sup); color: var(--n-texto); transition: opacity .4s ease; }
+    body:has(#condiciones, #condiciones-espera) #carga { visibility: hidden; }
+    #carga .c-lienzo { position: absolute; inset: 0; }
+    #carga .c-aviso { margin: 8px 0 0; color: var(--n-ambar); }
+    #carga .c-caja { margin-bottom: 9vh; }
+    #carga[hidden] { display: none; }
+    #carga.ida { opacity: 0; pointer-events: none; }
+    #carga .c-texto { margin: 14px 0 0; font: calc(16px * var(--escala-texto, 1))/1 system-ui, sans-serif; letter-spacing: .04em; text-align: center; }
+    /* twin screen: the world's name under «Loading» and its cover behind the moon, both written into this file by the page server
+       (pagina.ts) so they are in the very first paint; without a name the line is gone, without a cover the plain colour stays. */
+    #carga .c-nombre { margin: 10px 0 0; font: calc(20px * var(--escala-texto, 1))/1.2 Georgia, serif; letter-spacing: .02em; color: var(--n-texto); text-align: center; }
+    #carga .c-nombre:empty { display: none; }
+    #carga .c-fondo { position: absolute; inset: 0; background-size: cover; background-position: center; filter: blur(24px) brightness(.45); transform: scale(1.1); z-index: 0; }
+    #carga .c-caja { position: relative; z-index: 1; text-align: center; } /* centred so the moon stays over «Loading» when a long name widens the box */
+    #carga.eb .c-lienzo, #carga.eb .c-fondo { display: none; }
+    #carga .c-piezas { font: calc(13px * var(--escala-texto, 1))/1.2 system-ui, sans-serif; letter-spacing: .04em; color: var(--n-texto2); }
+    #carga .c-caja .c-piezas { margin: 8px 0 0; text-align: center; min-height: 16px; }
+    #carga .c-pie .c-piezas:not(:empty)::before { content: "· "; }
+    #carga .c-puntos::after { content: ""; animation: c-puntos 1.4s steps(4, end) infinite; }
+    @keyframes c-puntos { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } 100% { content: ""; } }
+    @media (prefers-reduced-motion: reduce) { #carga { transition: none; } #carga .c-puntos::after { animation: none; content: "…"; } }
+    /* H4: only for a world with an espacio base (carga.ts adds «eb» once /status says so): the house's line mesh draws itself in
+       perspective as the real load advances (--p, 0…1, set a few times by carga.ts; no script runs per frame). 19 SVG lines, no image,
+       no library, nothing downloaded; any other world keeps the moon above, untouched. */
+    @property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
+    #carga .c-malla, #carga .c-pie { display: none; }
+    #carga.eb { background: var(--n-sup); --p: 0; transition: opacity .6s ease, --p .7s ease-out; }
+    #carga.eb .c-caja { display: none; }
+    #carga.eb .c-malla { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+    #carga.eb .c-pie { display: block; position: absolute; left: 0; right: 0; bottom: 7vh; margin: 0; font: calc(13px * var(--escala-texto, 1))/1 system-ui, sans-serif; letter-spacing: .12em; text-align: center; color: var(--n-verdemar); }
+    #carga .c-malla path { fill: none; stroke: var(--n-turquesa); stroke-width: .24; stroke-dasharray: 1; stroke-dashoffset: calc(1 - clamp(0, (var(--p) - var(--a)) / var(--d, .25), 1)); }
+    #carga .c-malla .h { stroke: var(--n-verdemar); }
+    #carga .c-malla .r { stroke: var(--n-ambar); }
+    #carga .c-malla .z { animation: c-brilla 2.4s ease-in-out infinite alternate; }
+    @keyframes c-brilla { from { opacity: .55; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { #carga.eb { transition: none; } #carga .c-malla .z { animation: none; } }
+    .solo-lector { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    /* N2: the settings menu (a real <dialog>: keyboard, touch and screen readers) and what its settings change */
+    /* «Tamaño de la interfaz»: --ui = the step (--ui-modo) × the fine slider (--ui-fino, menu-ajustes.ts). The steps are decided here, by CSS, so the first
+       frame is already the right size; «Automático» (the default, also before the settings exist) grows by the window's size in CSS pixels, never by
+       browser or device. The table is apps/plaza/escala-interfaz.ts; test/hud-interfaz.test.ts keeps both equal. */
+    :root { --ui-modo: 1; --ui-fino: 1; --ui: calc(var(--ui-modo) * var(--ui-fino)); --escala-texto: 1; } /* «Escala del texto» (V11): every text size below multiplies by --escala-texto; layout is not scaled */
+    @media (min-width: 2200px) and (min-height: 900px) { :root:not([data-ui]), :root[data-ui="auto"] { --ui-modo: 1.25; } }
+    @media (min-width: 3200px) and (min-height: 1400px) { :root:not([data-ui]), :root[data-ui="auto"] { --ui-modo: 1.5; } }
+    :root[data-ui="normal"] { --ui-modo: 1; }
+    :root[data-ui="grande"] { --ui-modo: 1.25; }
+    :root[data-ui="muy-grande"] { --ui-modo: 1.5; }
+    body > :not(canvas):not(#joy):not(#web-capa) { zoom: var(--ui); } /* «Tamaño de la interfaz»: everything on the screen but the world (and the web screens, which live in it) */
+    #ajustes-abrir:not(.lb-fila) { position: fixed; top: 10px; right: 10px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: var(--n-sup); color: var(--n-texto); font: inherit; font-size: calc(22px * var(--escala-texto, 1)); line-height: 44px; }
+    #ajustes-abrir[hidden] { display: none; }
+    #ar[aria-disabled="true"], #vr[aria-disabled="true"] { opacity: .65; cursor: progress; } /* MIS-200: «Preparando…» while the world loads (boton-listo.ts) */
+    #ar[hidden], #vr[hidden] { display: none; } /* AR/VR start hidden (attribute): only a device that can do it shows them */
+    #construir { right: 62px; }
+    html.alto-contraste #hud, html.alto-contraste #ajustes, html.alto-contraste #panel-construir, html.alto-contraste #acciones button, html.alto-contraste #ajustes-abrir { background: #000; color: #fff; outline: 2px solid #fff; }
+    html.alto-contraste :focus-visible { outline: 3px solid #ffeb3b !important; outline-offset: 2px; }
+    html.menos-movimiento *, html.menos-movimiento *::before, html.menos-movimiento *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  /* mobile UI audit: minimum touch target 44x44 px (common mobile guidelines) for the controls that
+     were roomy enough for a mouse on desktop but ended up at 28-39px under a finger: the mission book,
+     jump/wave/dance/pick up, opening the chat, the minimap buttons (−/+/N/Mapa/Ficha) and the row
+     of a setting (so that touching near the switch, not only on top of the 22px box, toggles it) */
+  @media (pointer: coarse) {
+    #misiones, #chat-boton { min-height: 44px; }
+  }
+  </style>
+  <link rel="stylesheet" href="./tema.css" /><!-- U11: Numinia Design System (colours, type, icons) and the right-hand layout -->
+  <link rel="stylesheet" href="./marco-juego.css" /><!-- the computer's game frame: where each control sits -->
+</head>
+<body>
+  <div id="carga"><!-- EFX1: the journey + running dots, gone by main.ts once the first frame is drawn (the canvas is for the eyes only; the words are read) -->
+    <div class="c-fondo"></div><canvas class="c-lienzo" aria-hidden="true"></canvas><!-- the world's cover (blurred, dimmed): the page server sets its image; none = plain colour -->
+    <svg class="c-malla" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path pathLength="1" style="--a:0.02;--d:.3" d="M-60 96L80 36"/><path pathLength="1" style="--a:0.06;--d:.3" d="M-12 96L80 36"/><path pathLength="1" style="--a:0.10;--d:.3" d="M24 96L80 36"/><path pathLength="1" style="--a:0.14;--d:.3" d="M52 96L80 36"/><path pathLength="1" style="--a:0.18;--d:.3" d="M80 96L80 36"/><path pathLength="1" style="--a:0.22;--d:.3" d="M108 96L80 36"/><path pathLength="1" style="--a:0.26;--d:.3" d="M136 96L80 36"/><path pathLength="1" style="--a:0.30;--d:.3" d="M172 96L80 36"/><path pathLength="1" style="--a:0.34;--d:.3" d="M220 96L80 36"/><path pathLength="1" style="--a:0.04;--d:.2" d="M-20 88L180 88"/><path pathLength="1" style="--a:0.11;--d:.2" d="M-20 72L180 72"/><path pathLength="1" style="--a:0.17;--d:.2" d="M-20 60L180 60"/><path pathLength="1" style="--a:0.24;--d:.2" d="M-20 52L180 52"/><path pathLength="1" style="--a:0.30;--d:.2" d="M-20 46L180 46"/><path pathLength="1" style="--a:0.36;--d:.2" d="M-20 42L180 42"/><path pathLength="1" style="--a:0.43;--d:.2" d="M-20 39.5L180 39.5"/><path pathLength="1" style="--a:0.49;--d:.2" d="M-20 38L180 38"/><path class="h" pathLength="1" style="--a:0;--d:.12" d="M-20 36L180 36"/><path class="r z" pathLength="1" style="--a:.66;--d:.3" d="M-10 36L8 25L20 30L38 14L52 26L66 19L80 31L96 17L112 27L128 12L146 28L160 22L170 36"/></svg>
+    <p class="c-pie"><span data-en="Loading" data-es="Cargando">Loading</span> <span class="c-pct">0 %</span> <span class="c-piezas"></span></p><!-- H4: only with the mesh («eb») -->
+    <div class="c-caja">
+      <p class="c-texto"><span data-en="Loading" data-es="Cargando">Loading</span><span class="c-puntos"></span></p>
+      <p class="c-nombre"></p><!-- the world's name: the page server writes it in; empty = hidden -->
+      <p class="c-piezas" role="status"></p>
+      <p class="c-aviso" role="status" data-en="Taking longer than usual" data-es="Tarda más de lo normal" hidden>Taking longer than usual</p><!-- shown after 8 s; a status line, so it is read when it appears -->
+    </div>
+  </div>
+  <!-- the journey, inline so it runs before the page's code has arrived. Reads data-v («estilo,#c1,#c2», written by the page server or by /status) and
+       data-p (0…1, the real progress) from #carga, and data-l (the moment the world is whole: acceleration, flash, then the fade). One loop, 30 fps at most,
+       that stops when the screen goes; with reduced motion it draws one still picture. Explained in docs/extender/viaje.md. -->
+  <script>
+(function(){
+var e=document.getElementById("carga"),c=e.querySelector(".c-lienzo"),g=c.getContext("2d"),D=e.dataset,
+Q=matchMedia("(prefers-reduced-motion:reduce)").matches,
+S=[],L=0,r=0,m=0,P=1,W,H,X,Y,A,B,i,R=Math.random;
+function Z(s,z){s.x=R()*2-1;s.y=R()*2-1;s.z=z}
+function T(s,z,f){var o=P[0]=="p"?m+(1-z)*6:0,C=Math.cos(o),N=Math.sin(o);return[X+(s.x*C-s.y*N)/z*f,Y+(s.x*N+s.y*C)/z*f]}
+function F(t){
+var a=D.l?t-D.l:-1,w=a<0?0:Math.min(1,a/380),f,s,z,u,p,q,h;
+L=t;
+if(P!=D.v){P=D.v||"";p=P.split(",");A=p[1]||"#efa517";B=p[2]||"#a6dad5"}
+if(innerWidth!=W||innerHeight!=H){W=c.width=innerWidth;H=c.height=innerHeight;X=W/2;Y=H*.44}f=Math.min(W,H)*.23;
+r+=(+D.p-r)*.05||0;
+q=Q?0:.05+r*1.6+w*3;
+m+=q*.013;
+g.clearRect(0,0,W,H);
+for(i=0;i<120;i++){
+if(!(s=S[i]))Z(s=S[i]={c:i%4>1?i%2?A:B:"#fed"},R()*.9+.1);
+s.z-=q*.033;
+h=T(s,s.z,f);
+if(s.z<.04||h[0]<0||h[0]>W||h[1]<0||h[1]>H){Z(s,Q?R()*.9+.1:1);continue}
+g.globalAlpha=Math.min(1,(1-s.z)*1.6);g.strokeStyle=s.c;g.lineWidth=.7+(1-s.z)*2.4;
+g.beginPath();u=Math.min(1,s.z+(Q?.07:q*.1+.012)*(P[0]=="p"?2:1));for(z of[u,(u+s.z)/2,s.z])g.lineTo(...T(s,z,f));g.stroke()
+}
+g.globalAlpha=1;
+if(a>380&&!Q){
+u=a-380;p=Math.hypot(W,H);
+if(u<60){g.fillStyle="#ffe";g.beginPath();g.arc(X,Y,p*(.1+u/600),0,7);g.fill()}
+g.lineWidth=16;g.strokeStyle="#111";g.beginPath();g.arc(X,Y,p*(.35+.2*Math.min(1,u/440)),0,7);g.stroke()
+}
+if(!Q){D.j=1;requestAnimationFrame(G)}
+}
+function G(t){if(t-L<30)requestAnimationFrame(G);else if(e.hidden||!c.offsetParent){c.width=c.height=0}else F(t)}
+setTimeout(function(){e.querySelector(".c-aviso").hidden=0},8e3);
+c.offsetParent&&requestAnimationFrame(F)
+})();
+  </script>
+  <div id="hud" data-en="Connecting…" data-es="Conectando…">Connecting…</div>
+  <div id="formato-distinto" role="alert" aria-live="assertive" class="aviso-sistema" hidden><h2 class="lb-titulo"></h2><p class="lb-p"></p><button class="lb-btn lb-primario" type="button"></button></div>
+  <div id="mundo-lleno" role="alert" class="aviso-sistema" hidden></div>
+  <div id="barra-arriba" role="toolbar" aria-label="World buttons" data-en-aria-label="World buttons" data-es-aria-label="Botones del mundo"></div>
+  <!-- t_5cff4f06: the city, top left (HUD simétrico: mirrors the gear's corner); hidden until a world's
+       mundo.ajustes.json sets ciudadUrl (ciudad-logica.ts). The engine names no city here: main.ts fills the text. -->
+  <button id="volver-ciudad" type="button" hidden></button>
+  <div id="help" data-en="WASD: walk · C: character · I: bag · F1: all keys" data-es="WASD: andar · C: personaje · I: mochila · F1: todas las teclas">WASD: walk · C: character · I: bag · F1: all keys</div>
+  <button id="ar" type="button" hidden class="lb-btn" data-en="Enter AR" data-es="Entrar en AR">Enter AR</button>
+  <button id="vr" type="button" hidden class="lb-btn" data-en="Enter VR" data-es="Entrar en VR">Enter VR</button>
+  <button id="construir" type="button" aria-expanded="false" aria-controls="panel-construir" data-en="Build" data-es="Construir">Build</button>
+  <button id="pantalla" type="button" hidden data-en="Full screen" data-es="Pantalla completa">Full screen</button>
+  <button id="foto-abrir" type="button" data-en="Photo" data-es="Foto">Photo</button>
+  <section id="panel-construir" aria-label="Build" data-en-aria-label="Build" data-es-aria-label="Construir" hidden></section>
+  <button id="interactuar" type="button" hidden></button>
+  <section id="dialogo" hidden></section>
+  <button id="misiones" type="button" aria-expanded="false" aria-controls="libro" aria-describedby="mision-seguida" data-en="Adventures (J)" data-es="Aventuras (J)">Adventures (J)</button>
+  <button id="inventario-abrir" type="button" aria-expanded="false" aria-controls="inventario" data-en="Bag (I)" data-es="Mochila (I)">Bag (I)</button>
+  <section id="libro" aria-label="Adventure book" data-en-aria-label="Adventure book" data-es-aria-label="Libro de aventuras" hidden></section>
+  <section id="evaluacion" hidden></section>
+  <section id="resultados-clase" hidden></section><!-- H2: «Resultados de la clase», only opened from the director's panel (resultados-clase.ts, a lazy chunk) -->
+  <p id="mision-seguida" hidden></p>
+  <section id="mision-ahora" aria-label="Current adventure" data-en-aria-label="Current adventure" data-es-aria-label="Aventura en curso" hidden></section><!-- H3: the followed quest as a card while building (misiones.ts, tema.css) -->
+  <p id="mision-nota" aria-hidden="true" hidden></p>
+  <div id="mision-completada" role="status" aria-live="polite" aria-atomic="true"></div><!-- U14 (6): «Misión completada» (misiones.ts; empty when idle) -->
+  <div id="acciones"></div>
+  <div id="burbuja-cartel" role="status" aria-live="polite" hidden></div>
+  <section id="objetivo" role="group" aria-label="Target" data-en-aria-label="Target" data-es-aria-label="Objetivo" hidden></section><!-- M5: the creature in reach (objetivo.ts) -->
+  <section id="habilidades" role="group" aria-label="Abilities" data-en-aria-label="Abilities" data-es-aria-label="Habilidades" hidden></section><!-- M5: hidden until the page hears of fighting, then the Eclipse Mnémico kit's three slots (combate.ts) -->
+  <p id="reloj" title="Your device's local time" data-en-title="Your device's local time" data-es-title="Hora local de tu aparato"><svg class="icono" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"/></svg><time id="reloj-hora"></time></p><!-- U3: the clock beside the minimap (reloj.ts) -->
+  <section id="hud-personaje" role="group" hidden><button id="hud-personaje-abrir" type="button"></button></section><!-- M4: your character — Estado (4 steps), Carga, Aliento del Velo (hud-personaje.ts) -->
+  <div id="avisos-pila" aria-hidden="true"></div><!-- Visible twin of #avisos: one notice for six seconds. -->
+  <section id="pesca-hud" hidden></section>
+  <section id="dardos-hud" hidden></section>
+  <section id="canasta-hud" hidden></section>
+  <section id="video-mandos" hidden></section>
+  <div id="joy"><div id="knob"></div></div>
+  <section id="chat" aria-label="Chat">
+    <ol id="chat-lista" role="log" aria-live="polite" aria-label="Chat messages" data-en-aria-label="Chat messages" data-es-aria-label="Mensajes del chat"></ol>
+    <form id="chat-form" hidden>
+      <label for="chat-texto" class="solo-lector" data-en="Message for the chat" data-es="Mensaje para el chat">Message for the chat</label>
+      <input id="chat-texto" class="lb-campo" type="text" autocomplete="off" enterkeyhint="send" placeholder="Write…" data-en-placeholder="Write…" data-es-placeholder="Escribir…" />
+    </form>
+    <p id="chat-estado" class="estado" role="status"></p>
+    <button id="chat-boton" class="lb-btn" type="button" aria-expanded="false" aria-controls="chat-form" hidden>Chat</button>
+  </section>
+  <div id="fundido" aria-hidden="true"></div>
+  <div id="avisos" class="solo-lector" role="status" aria-live="polite"></div>
+  <div id="avisos-urgentes" class="solo-lector" role="alert" aria-live="assertive"></div>
+  <!-- N2: settings (gear or O; Escape closes). Filled by menu-ajustes.ts from the settings registry -->
+  <button id="ajustes-abrir" type="button" aria-haspopup="dialog" aria-controls="ajustes" aria-expanded="false" title="Settings" data-en-title="Settings" data-es-title="Ajustes"><span aria-hidden="true">⚙</span><span class="solo-lector" data-en="Settings" data-es="Ajustes">Settings</span></button>
+  <dialog id="ajustes" aria-labelledby="ajustes-titulo">
+    <div class="cabecera"><h2 id="ajustes-titulo" tabindex="-1" data-en="Settings" data-es="Ajustes">Settings</h2><button id="ajustes-cerrar" type="button" data-en="Close" data-es="Cerrar">Close</button></div>
+    <p id="ajustes-estado" class="estado" role="status" aria-live="polite"></p>
+    <div id="ajustes-grupos"></div>
+    <div class="pie"><button id="ajustes-restablecer" type="button" data-en="Reset all" data-es="Restablecer todo">Reset all</button></div>
+    <p id="version-motor" class="version-motor"></p>
+  </dialog>
+  <!-- t_bdc2c2db + ux2-barra: «Qué hay de nuevo» is a notice in the bell's history now (apps/plaza/novedades.ts) -->
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "J1": { "calls": 2, "chars": 185 },
+  "J2": { "calls": 4, "chars": 4554 },
+  "J3": { "calls": 6, "chars": 5498 },
+  "J4": { "calls": 14, "chars": 6997 },
+  "J5": { "calls": 6, "chars": 8102 },
+  "J6": { "calls": 2, "chars": 3704 },
+  "J7": { "calls": 2, "chars": 1077 },
+  "J8": { "calls": 5, "chars": 5254 },
+  "R1": { "calls": 2, "chars": 4288 },
+  "R2": { "calls": 2, "chars": 4485 },
+  "R3": { "calls": 3, "chars": 294 },
+  "R4": { "calls": 12, "chars": 35504 },
+  "C1": { "calls": 1, "chars": 154 },
+  "C2": { "calls": 5, "chars": 5655 },
+  "C3": { "calls": 10, "chars": 1084 },
+  "C4": { "calls": 4, "chars": 5081 },
+  "C5": { "calls": 4, "chars": 1613 },
+  "C6": { "calls": 12, "chars": 10360 },
+  "C7": { "calls": 1, "chars": 647 },
+  "C8": { "calls": 4, "chars": 1296 }
+}

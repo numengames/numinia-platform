@@ -1,0 +1,12 @@
+/* The top menu as a page of the book (wireframe «options»). The rows are the entries' own buttons wearing .lb-fila. */
+#menu-lista .cerrar { border: 1px solid var(--n-linea); }
+#menu-lista .menu-hoja-pag .lb-nota { margin: var(--n-e4) 0 var(--n-e2); padding: var(--n-e3); border-left: 3px solid var(--n-texto3); background: var(--n-elev); font-size: calc(14px * var(--escala-texto, 1)); color: var(--n-texto); }
+#menu-lista .menu-hoja-lista > [hidden] { display: none !important; }
+#menu-lista .menu-hoja-lista > .lb-fila { position: static; inset: auto; width: 100%; height: auto; flex: none; overflow-wrap: anywhere; }
+#menu-lista .menu-hoja-lista .solo-lector { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; overflow-wrap: anywhere; }
+#menu-lista .menu-hoja-lista kbd { margin-left: auto; }
+@media (min-width: 721px) { html:not([data-aparato^="movil"]) #menu-lista .menu-hoja-vuelta { display: none; } }
+#menu-lista .menu-hoja-lista > .lb-fila > span:not(.solo-lector) { display: inline-flex; align-items: center; gap: var(--n-e3); }
+#menu-lista .menu-hoja-lista > :is(#ajustes-abrir, #menu-juego-abrir)::after { content: "›"; margin-left: auto; }
+#menu-lista .cuerpo button.lb-fila { justify-content: flex-start; }
+#menu-lista .menu-hoja-lista > .lb-fila:has(svg) { min-height: var(--n-fila); }

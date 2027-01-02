@@ -1,0 +1,24 @@
+{
+  "formato": "mision@1",
+  "id": "listas-aventuras",
+  "titulo": "Bitácora del viajero",
+  "descripcion": "Encuentra esta ruta en el libro y comprueba el avance tras cada parada.",
+  "requisitos": { "misiones": [] },
+  "repetible": true,
+  "pasos": [
+    {
+      "id": "buscar", "tipo": "llega_a", "x": 28, "z": 4, "radio": 4, "lugar": "CONSOLA",
+      "texto": "Libro → Buscar aventuras. En Cuadrícula escribe bitacora sin tilde: queda esta portada. Ábrela y ve a CONSOLA."
+    },
+    {
+      "id": "filtrar", "tipo": "llega_a", "x": 38, "z": 7, "radio": 4, "lugar": "GAFAS",
+      "texto": "Abre Buscar aventuras → Tuyas. Filtra En curso y 3 o más pasos (confirma en móvil). En Lista verás 1 de 3. Ve a GAFAS."
+    },
+    {
+      "id": "ordenar", "tipo": "llega_a", "x": 56, "z": 0, "radio": 4, "lugar": "PANTALLAS",
+      "texto": "Vuelve a Buscar aventuras: abre en Cuadrícula. Ordena A–Z, elige Bitácora y comprueba que quedan dos pasos hechos. Ve a PANTALLAS."
+    }
+  ],
+  "recompensas": [],
+  "textos": { "aceptada": "Busca bitacora en el libro.", "completada": "Busca la Bitácora en Tuyas: ahora se lee Hecha." }
+}

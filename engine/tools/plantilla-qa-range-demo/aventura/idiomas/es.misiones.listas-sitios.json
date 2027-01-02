@@ -1,0 +1,25 @@
+{
+  "formato": "mision@1",
+  "id": "listas-sitios",
+  "titulo": "Tres sitios del mapa",
+  "descripcion": "Recorre tres barrios desde Sitios del mapa. Cada elección marca tu destino. Usa Ir o camina hasta la marca.",
+  "requisitos": { "misiones": [] },
+  "repetible": true,
+  "pistas": false,
+  "pasos": [
+    {
+      "id": "buscar", "tipo": "llega_a", "x": 38, "z": 7, "radio": 4, "lugar": "GAFAS",
+      "texto": "Abre el mapa (M o minimapa) → Sitios del mapa. El más cercano sale primero. Busca GAFAS, elige la única fila y ve hasta allí."
+    },
+    {
+      "id": "zona", "tipo": "llega_a", "x": 20, "z": 58, "radio": 4, "lugar": "PESCA",
+      "texto": "Vuelve a Sitios. Filtra por Sur (confirma en móvil) y comprueba que baja el recuento. Pasa a Cuadrícula, elige PESCA y ve hasta allí."
+    },
+    {
+      "id": "anclar", "tipo": "llega_a", "x": 28, "z": 4, "radio": 4, "lugar": "CONSOLA",
+      "texto": "Abre Lista. En PC arrastra por los puntos y fija al lado cercano. Pantalla completa: amplía y vuelve al mismo sitio al salir. Ve a CONSOLA."
+    }
+  ],
+  "recompensas": [],
+  "textos": { "aceptada": "Abre Sitios del mapa y busca GAFAS.", "completada": "Has llegado a los tres sitios." }
+}

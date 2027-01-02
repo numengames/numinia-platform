@@ -1,0 +1,32 @@
+{
+  "formato": "mision@1",
+  "id": "cable-colores",
+  "titulo": "Los colores del cable",
+  "descripcion": "Abre Construir → Cable junto a los botones de explosión. Compara iconos, números y verbos: ámbar para pasos, azul para viajes, verde para efectos, arena para decorado y coral para destinos rotos. Prueba los filtros. Rotas debería mostrar solo Cartel ausente.",
+  "requisitos": {
+    "misiones": []
+  },
+  "pasos": [
+    {
+      "id": "p0",
+      "tipo": "llega_a",
+      "x": 5,
+      "z": 10,
+      "radio": 2,
+      "lugar": "el botón Prueba de colores",
+      "texto": "Acércate a Prueba de colores, junto a los botones de explosión. Abre Construir → Cable."
+    },
+    {
+      "id": "p1",
+      "tipo": "hace",
+      "accion": "dispara_cable",
+      "disparador": "colour-check",
+      "texto": "Filtro → Familia → Rotas: solo Cartel ausente. Pulsa Borrar todo, elige Prueba de colores y pulsa Probar: 1 avanza, 2 muestra."
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Busca Prueba de colores junto a los botones de explosión.",
+    "completada": "Has pulsado Prueba de colores."
+  }
+}

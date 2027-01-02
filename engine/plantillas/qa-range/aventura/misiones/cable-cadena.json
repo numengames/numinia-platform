@@ -1,0 +1,47 @@
+{
+  "formato": "mision@1",
+  "id": "cable-cadena",
+  "titulo": "Three steps by keyboard",
+  "descripcion": "Use only Tab, Enter and Escape. Read the three steps of Blast button (air). Move the third up, add a temporary action and confirm its removal. Save and test.",
+  "requisitos": {
+    "misiones": []
+  },
+  "pasos": [
+    {
+      "id": "sitio",
+      "tipo": "llega_a",
+      "x": 5,
+      "z": 7.5,
+      "radio": 2,
+      "lugar": "the blast buttons",
+      "texto": "Stand by Blast button (air). Press B to open Build."
+    },
+    {
+      "id": "abrir",
+      "tipo": "hace",
+      "accion": "abre_cable",
+      "senala": "dock-cable",
+      "texto": "Open Wiring. Find Blast button (air) and press Enter. Read the steps and distinguish no pause from the wait before pressing again."
+    },
+    {
+      "id": "editar",
+      "tipo": "hace",
+      "accion": "edita_cable",
+      "disparador": "blast-air",
+      "texto": "Move step 3 to 2. Add an action. At its trash button, Escape cancels; try again and confirm. Save three steps. Listen for their order."
+    },
+    {
+      "id": "pulsar",
+      "tipo": "hace",
+      "accion": "dispara_cable",
+      "disparador": "blast-air",
+      "texto": "Press Enter on Test. Check the air blast and the saved order.",
+      "senala": "cable-probar-blast-air"
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "You need build permission. Use only the keyboard.",
+    "completada": "Move the third step up again and save to restore the order."
+  }
+}

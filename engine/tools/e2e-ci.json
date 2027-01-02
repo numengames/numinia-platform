@@ -1,0 +1,26 @@
+{
+  "que": "The browser legs that must be green before the engine is published (npm run e2e:ci, the job «e2e» of CI). Chromium, no graphics card. Add a leg only after it has passed several times in a row on a loaded machine.",
+  "cubre": {
+    "e2e#chromium": "boot, two people enter, walk, a gesture, place and undo a block",
+    "constructor": "build with a real mouse and keyboard",
+    "e2e-vr": "emulated headset: enter VR, walk, turn, leave",
+    "vr-mandos": "emulated headset: wrist menu, gestures, dash, flight (its own server: --romper does not reach it)"
+  },
+  "piernas": ["e2e#chromium", "constructor", "e2e-vr", "vr-mandos"],
+  "env": { "BROWSERS": "chromium" },
+  "tope": 240,
+  "acceso": {
+    "que": "The interface and accessibility legs (npm run e2e:acceso, the job «acceso» of CI): a pull request that takes the name off a button, or breaks the entry to the emulated headset, is red.",
+    "cubre": {
+      "accesibilidad-nombres": "every control has an accessible name, no duplicate id, no positive tabindex, every image has an alt",
+      "texto-200": "text at 200 %: no overflow, every control named and reachable",
+      "menos-movimiento": "reduced motion and more contrast from the system; the flash limiter",
+      "teclas-reasignar": "rebind a key, keep it after a reload, reset",
+      "e2e-vr": "emulated headset: enter VR, walk, turn, seated height, leave",
+      "e2e-ar": "emulated headset: enter AR, place the miniature, walk on the table"
+    },
+    "piernas": ["accesibilidad-nombres", "texto-200", "menos-movimiento", "teclas-reasignar", "e2e-vr", "e2e-ar"],
+    "env": { "BROWSERS": "chromium" },
+    "tope": 240
+  }
+}
