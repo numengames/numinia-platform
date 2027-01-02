@@ -76,7 +76,7 @@ test("2 and 3 · a configured list (from the environment) answers each caller wi
 
 test("4 · anything but an exact browser origin stops the start, saying what to write", async () => {
   const malos = ["*", "null", "https://*.ejemplo.org", `${PANEL},*`, ",", " , ", "panel.ejemplo.org", "ftp://panel.ejemplo.org", `${PANEL}/`, `${PANEL}/panel`,
-    `${PANEL}?a=1`, `${PANEL}#a`, "https://Panel.ejemplo.org", `${PANEL}:443`, "https://ana:secreta@panel.ejemplo.org", "http://panel.ejemplo.org",
+    `${PANEL}?a=1`, `${PANEL}#a`, "https://Panel.ejemplo.org", `${PANEL}:443`, "https://ana:secreta@panel.ejemplo.org", "http://panel.ejemplo.org", // secretlint-disable-line -- invented credential, example domain
     "http://localhost.evil.example", "http://127.0.0.2", `blob:${PANEL}/x`, `${PANEL} ${OTRO}`];
   for (const v of malos) {
     const r = leerOrigenesPanel(v);
