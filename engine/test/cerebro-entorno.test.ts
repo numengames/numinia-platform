@@ -35,7 +35,7 @@ test("key, model and address are read in one place; the server's wire sends the 
 });
 
 test("an address that holds a password leaves neither it nor the key in an error or the log", async () => {
-  const log: string[] = [], url = "http://usuario:secreto-de-la-url@127.0.0.1:9/v1/";
+  const log: string[] = [], url = "http://usuario:secreto-de-la-url@127.0.0.1:9/v1/"; // secretlint-disable-line -- invented credential, local test address
   const { pensar } = pensadorDeCable({ CEREBRO_CLAVE: PROPIA, CEREBRO_URL: url }, (l) => log.push(l));
   await assert.rejects(pensar!(PEDIDO), (e: Error) => !e.message.includes("secreto-de-la-url") && !e.message.includes(PROPIA));
   assert.ok(!log.join("\n").includes("secreto-de-la-url") && !log.join("\n").includes(PROPIA));
