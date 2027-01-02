@@ -87,9 +87,37 @@ export const HEAR_TOOL = 'oir';
 /** The bridge's tool that waits for a call (or, for an AI that hears its bubble, for someone entering it). */
 export const WAIT_TOOL = 'esperar_llamada';
 /** The bubble part of {@link WAIT_TOOL}'s description: an AI that hears only who calls it is never woken by it. */
-const WAIT_BUBBLE = ' (o entre en tu burbuja)';
+const WAIT_BUBBLE = ' (or enters your bubble)';
+/** The bridge's general waiting tool; `hasta: "mundo"` hands out the lines `oir` does. */
+const EVENT_TOOL = 'esperar';
+/** The bubble part of {@link EVENT_TOOL}'s description. */
+const EVENT_BUBBLE = ' or someone enters your bubble';
+/** The bridge's walking tool, and the part of its description about walking to a thing. */
+const WALK_TOOL = 'ir_a';
+const WALK_THING = / or to a thing of the world \{cosa:.*?within reach/;
+/**
+ * Tools only for an AI that hears everything nearby: `oir` hands out the chat;
+ * `leeme_ia` is the owner's own text, which did not reach an AI through the
+ * relay before.
+ */
+export const ONLY_ALL: readonly string[] = [HEAR_TOOL, 'leeme_ia'];
+/** Bridge tools the relay neither lists nor runs, each with why (also in vendor/VENDOR.md). */
+export const NOT_OFFERED: Readonly<Record<string, string>> = {
+  usar: 'It operates the things of the world, which no AI could do through the relay before; no permission of the agent covers it yet.',
+};
+const WORLD_WAIT = /\{hasta: "mundo"\}:.*?(?=\{hasta: "llamada"\})/;
 
 const BODY_KEY = 'body';
+
+export const OLD_WORLD =
+  'This world runs an older engine (another network format): your body cannot act in it until its owner updates it. Use «salir».';
+
+/** `mirar` without its hint to read `leeme_ia`, which an AI below `todo` is not given. */
+const withoutLeemeHint = (text: string): string =>
+  text
+    .split('\n')
+    .filter((line) => !line.startsWith('This world may have a LEEME-IA'))
+    .join('\n');
 
 const propsShape = z.object({
   accountId: z.string().min(1).max(200),
@@ -262,20 +290,51 @@ export const idleOf = (stay: number): number => Math.max(IDLE_MS, stay * 3_600_0
 
 /**
  * The world tools a URL-connected AI may use (D-083): the bridge's, with
- * `oir` only for an AI that hears everything nearby, and `esperar_llamada`
- * described without the bubble for one that hears only who calls it.
+ * {@link ONLY_ALL} and `esperar {hasta: "mundo"}` only for an AI that hears
+ * everything nearby, no `ir_a {cosa}` below that, and the waits described without the bubble for one that hears only
+ * who calls it.
  * `llamadas`, `esperar_llamada` and `gesto` are for every rung: what is said
  * to the AI reaches it, whatever it hears of the rest.
  */
 export function worldTools(bridge: PuenteMundo, hearing: Hearing): HerramientaMcp[] {
   return bridge
     .herramientas()
-    .filter((tool) => hearing === 'todo' || tool.name !== HEAR_TOOL)
-    .map((tool) =>
-      hearing === 'llamada' && tool.name === WAIT_TOOL
-        ? { ...tool, description: tool.description.replace(WAIT_BUBBLE, '') }
-        : tool,
-    );
+    .filter(
+      (tool) =>
+        !(tool.name in NOT_OFFERED) && (hearing === 'todo' || !ONLY_ALL.includes(tool.name)),
+    )
+    .map((tool) => (hearing === 'todo' ? tool : lessHeard(tool, hearing)));
+}
+
+/** A tool as an AI below `todo` is given it: its schema is what `ServidorMcp` checks. */
+function lessHeard(tool: HerramientaMcp, hearing: Hearing): HerramientaMcp {
+  let { description, inputSchema } = tool;
+  if (tool.name === WALK_TOOL) {
+    // A thing's name is its card's text: below `todo` there is no walking to one.
+    const { cosa: _cosa, ...properties } = inputSchema.properties as Record<string, unknown>;
+    description = description.replace(WALK_THING, '');
+    inputSchema = { ...inputSchema, properties };
+  }
+  if (tool.name === EVENT_TOOL) {
+    const properties = inputSchema.properties as Record<string, Record<string, unknown>>;
+    description = description.replace(WORLD_WAIT, '');
+    inputSchema = {
+      ...inputSchema,
+      properties: {
+        ...properties,
+        hasta: {
+          ...properties.hasta,
+          enum: ['llegada', 'llamada'],
+          description: 'what you wait for: llegada or llamada',
+        },
+      },
+    };
+  }
+  if (hearing === 'llamada') {
+    if (tool.name === WAIT_TOOL) description = description.replace(WAIT_BUBBLE, '');
+    if (tool.name === EVENT_TOOL) description = description.replace(EVENT_BUBBLE, '');
+  }
+  return { ...tool, description, inputSchema };
 }
 
 /** The body of one AI (story W9 calls it per MCP request); null when the relay has no binding. */
@@ -348,6 +407,25 @@ class Body {
     this.bridge.buzon.entra = (m) => {
       if (this.oye !== 'llamada') enters(m);
     };
+    this.hideCards();
+  }
+
+  /**
+   * Below `todo`, `mirar` lists no things of the world: their names and
+   * descriptions are free text the relay did not hand out before. The bridge
+   * makes a new session on each connection, so the filter goes on as it is set.
+   */
+  private hideCards(): void {
+    let session = this.bridge.cuerpo;
+    Object.defineProperty(this.bridge, 'cuerpo', {
+      get: () => session,
+      set: (next: PuenteMundo['cuerpo']) => {
+        session = next;
+        if (next === null) return;
+        const cards = next.cosas.bind(next);
+        next.cosas = (radius) => (this.oye === 'todo' ? cards(radius) : []);
+      },
+    });
   }
 
   saved(): Saved {
@@ -549,6 +627,7 @@ export class Cuerpo extends DurableObject<Env> {
         Date.now(),
       ),
     );
+    if (body.bridge.cuerpo?.s.formatoDistinto) return { text: OLD_WORLD, isError: true };
     const server = new ServidorMcp({
       nombre: 'numinia',
       version: '1',
@@ -564,7 +643,10 @@ export class Cuerpo extends DurableObject<Env> {
       }),
     );
     if (!reply.success) return { text: `This body has no tool «${name}».`, isError: true };
-    const text = reply.data.result.content.map((part) => part.text).join('\n');
+    // A world on another wire format is never answered: say it, not «try again».
+    if (body.bridge.cuerpo?.s.formatoDistinto) return { text: OLD_WORLD, isError: true };
+    let text = reply.data.result.content.map((part) => part.text).join('\n');
+    if (body.oye !== 'todo' && name === 'mirar') text = withoutLeemeHint(text);
     return {
       text: text.split(body.token).join('«token»'),
       isError: reply.data.result.isError === true,
@@ -602,7 +684,10 @@ export class Cuerpo extends DurableObject<Env> {
    * once: the chat below `todo`, the bubble entries below `burbuja`.
    */
   private listen(body: Body, answer: MeAnswer): void {
+    const before = body.oye;
     body.oye = answer.kind === 'ok' ? answer.me.oye : 'llamada';
+    // An earlier look, with its things, must not come back as «what changed».
+    if (before === 'todo' && body.oye !== 'todo') body.bridge.vistas = new WeakMap();
     body.stay = answer.kind === 'ok' ? answer.me.stay : 0;
     if (body.oye !== 'todo') body.bridge.oidas.length = 0;
     if (body.oye === 'llamada') {

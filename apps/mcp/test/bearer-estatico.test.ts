@@ -303,7 +303,7 @@ describe('a good panel token', () => {
 
     const look = textOf(await tool(token, 'mirar', {}));
     expect(look).toContain('<material fiable="no">');
-    expect(textOf(await tool(token, 'decir', { texto: 'Hola' }))).toBe('Dicho (cerca).');
+    expect(textOf(await tool(token, 'decir', { texto: 'Hola' }))).toBe('Said (cerca).');
     expect(world.intents()).toEqual([
       { feature: 'chat', name: 'decir', fields: { texto: 'Hola' } },
     ]);
