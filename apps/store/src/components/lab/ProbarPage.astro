@@ -16,6 +16,7 @@ import Vacio from '../piezas/Vacio.astro';
 import LabMarco from './LabMarco.astro';
 import { roomHref } from './probar-datos';
 import ProbarAhora from './ProbarAhora.astro';
+import ProbarAventuras from './ProbarAventuras.astro';
 import ProbarComparar from './ProbarComparar.astro';
 import ProbarDiario from './ProbarDiario.astro';
 import ProbarElegir from './ProbarElegir.astro';
@@ -66,7 +67,10 @@ const diary =
         action={{ href: roomHref(locale), label: lab.retry }}
       />
     ) : see === 'empezar' ? (
-      <ProbarElegir locale={locale} origin={origin} last={diary.sessions[0]} asked={params.get('que')} />
+      <Fragment>
+        <ProbarElegir locale={locale} origin={origin} last={diary.sessions[0]} asked={params.get('que')} />
+        <ProbarAventuras locale={locale} origin={origin} />
+      </Fragment>
     ) : (
       <Fragment>
         {!diary.complete && <p role="status">{w.partial}</p>}

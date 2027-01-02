@@ -1,0 +1,1 @@
+- NEW — The Test screen of the Laboratory lists the adventures prepared in the QA world and offers to enter it, on the machine that runs it.

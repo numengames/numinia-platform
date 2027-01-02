@@ -1,0 +1,67 @@
+---
+/**
+ * The QA world's prepared adventures, inside the «Test» room. The page mounts it for an Oracle with a
+ * laboratory configured; entering opens the world on port 8880 and starts no recording.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { LAB_ADVENTURES_UI } from '../../i18n/lab-aventuras';
+import { readQaCatalog } from '../../lib/lab-adventures';
+
+interface Props {
+  locale: SupportedLocale;
+  origin: string;
+}
+const { locale, origin } = Astro.props;
+const w = LAB_ADVENTURES_UI[locale];
+const catalog = await readQaCatalog(origin, locale, fetch);
+---
+
+<section class="aventuras-qa" aria-labelledby="aventuras-qa-titulo">
+  <h2 id="aventuras-qa-titulo">{w.title}</h2>
+  {
+    catalog.state !== 'ready' ? (
+      <p role="status">{catalog.state === 'stopped' ? w.stopped : w.unavailable}</p>
+    ) : (
+      <Fragment>
+        <p>
+          <a class="btn btn-primario" href={catalog.door} target="_blank" rel="noopener" data-metric="lab-test-adventures-enter">
+            {w.enter}
+          </a>
+        </p>
+        {catalog.adventures.length === 0 ? (
+          <p>{w.none}</p>
+        ) : (
+          <details>
+            <summary data-metric="lab-test-adventures-list">
+              {w.how} ({catalog.adventures.length})
+            </summary>
+            <ul>
+              {catalog.adventures.map((one) => (
+                <li>
+                  <strong>{one.title}</strong>
+                  {one.steps > 0 && <span> · {w.steps}: {one.steps}</span>}
+                  {one.description && <p>{one.description}</p>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </Fragment>
+    )
+  }
+</section>
+
+<style>
+  .aventuras-qa {
+    max-width: 85rem;
+    margin: var(--s5) auto 0;
+  }
+  summary {
+    min-height: 44px;
+    cursor: pointer;
+  }
+  li {
+    margin-bottom: var(--s3);
+    overflow-wrap: anywhere;
+  }
+</style>
