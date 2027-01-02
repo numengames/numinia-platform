@@ -1,0 +1,33 @@
+{
+  "schema": "numinia-engine/movedores@1",
+  "movedores": [
+    {
+      "id": "qa-plataforma",
+      "nombre": "Moving platform",
+      "modelo": "32fce59977a24c3c15eb40084c700c1537e59853747f92ce1d01c6fd65958588",
+      "tipo": "vaiven",
+      "ax": -56,
+      "ay": 0,
+      "az": 80,
+      "bx": -56,
+      "by": 3,
+      "bz": 80,
+      "duracion": 4,
+      "espera": 2
+    },
+    {
+      "id": "qa-panel",
+      "nombre": "Sliding panel",
+      "modelo": "32fce59977a24c3c15eb40084c700c1537e59853747f92ce1d01c6fd65958588",
+      "tipo": "interruptor",
+      "ax": -52,
+      "ay": 0,
+      "az": 83,
+      "bx": -50,
+      "by": 0,
+      "bz": 83,
+      "duracion": 2
+    }
+  ],
+  "notas": "QA Range, MECHANISMS place: a block that rides 3 m up and down by itself (4 s, 2 s rest at each end) and a block that slides 2 m when someone near uses it and back on the next use. The server times both; the page only draws them."
+}

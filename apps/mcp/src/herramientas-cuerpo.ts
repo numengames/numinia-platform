@@ -1,9 +1,8 @@
 /**
  * The body's tools on the MCP endpoint (story W9): `entrar` takes the AI's
  * body into one of its organization's worlds (an id from `mundos`), `salir`
- * takes it out, and the bridge's world tools — mirar, decir, ir_a, colocar,
- * mover, borrar, deshacer, llamadas, esperar_llamada, gesto — act through
- * it. What the AI hears (`oye` in `/me`, D-083) filters them: `llamadas`,
+ * takes it out, and the bridge's world tools — all it has, but those in
+ * {@link NOT_OFFERED} — act through it. What the AI hears (`oye` in `/me`, D-083) filters them: `llamadas`,
  * `esperar_llamada` and `gesto` are for all three rungs (a call addressed to
  * the AI reaches it), `esperar_llamada` wakes for someone entering the AI's
  * bubble only from `burbuja` up, and `oir` is among them only at `todo`.
@@ -38,7 +37,14 @@ import {
 } from '../vendor/puente-mundo.mjs';
 import { STATIC_REVOKED, isStaticBearer } from './bearer';
 import { HOUSE_LIBRARY } from './biblioteca';
-import { HEAR_TOOL, bodyOf, worldTools, type BodyAnswer, type BodyGrant } from './cuerpo';
+import {
+  NOT_OFFERED,
+  ONLY_ALL,
+  bodyOf,
+  worldTools,
+  type BodyAnswer,
+  type BodyGrant,
+} from './cuerpo';
 import { storeFetch, storeOrigin } from './env';
 import { ENTER_TOOL, ERRORS, type ToolCall, type ToolResult } from './herramientas';
 import { askMe, type Hearing } from './me';
@@ -48,6 +54,8 @@ export const LEAVE_TOOL = 'salir';
 
 /** The most JSON a world tool's arguments may weigh before they reach a body. */
 export const ARGUMENTS_MAX_BYTES = 4096;
+
+export { NOT_OFFERED };
 
 export const BODY_ERRORS = {
   enter:
@@ -152,7 +160,15 @@ export const isBodyTool = (name: string): boolean =>
  * instructions (without `oir` unless the AI hears everything nearby).
  */
 export function serverInstructions(hearing: Hearing): string {
-  const bridge = hearing === 'todo' ? INSTRUCCIONES : INSTRUCCIONES.replace(`, ${HEAR_TOOL},`, ',');
+  // The relay serves tools only: the bridge's resource and prompts are not mentioned.
+  const served = INSTRUCCIONES.replace(
+    ' (or read the resource numinia://mundo/leeme-ia)',
+    '',
+  ).replace(/ Two recipes \(prompts\/get\):[^.]*\./, '');
+  const withheld = [...Object.keys(NOT_OFFERED), ...(hearing === 'todo' ? [] : ONLY_ALL)];
+  const listed = withheld.reduce((text, tool) => text.replace(`${tool}, `, ''), served);
+  const bridge =
+    hearing === 'todo' ? listed : listed.replace(/ FIRST OF ALL:.*?no new permissions\./, '');
   return [
     'Numinia. «quien_soy» says who you are, whether you may enter worlds and where you live; «mundos» lists the worlds you live in.',
     '«entrar» {"mundo": "<id>"} takes your body into one (with no world, into your home), and «salir» takes it out; the world tools act only while you are inside.',

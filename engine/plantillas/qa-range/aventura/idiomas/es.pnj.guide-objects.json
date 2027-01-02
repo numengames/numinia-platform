@@ -1,0 +1,62 @@
+{
+  "formato": "pnj@1",
+  "id": "guide-objects",
+  "nombre": "Guía de objetos",
+  "oficio": "Construcción",
+  "descripcion": "Enseña a colocar y encontrar un farolillo.",
+  "apariencia": {
+    "escala": 1
+  },
+  "posicion": {
+    "x": -16,
+    "z": 0
+  },
+  "giro": 90,
+  "radio": 3,
+  "dialogo": {
+    "entradas": [
+      {
+        "si": {
+          "mision": "listas-objetos",
+          "estado": "activa"
+        },
+        "nodo": "ruta"
+      },
+      {
+        "nodo": "oferta"
+      }
+    ],
+    "nodos": {
+      "oferta": {
+        "texto": "¿Puedes construir aquí? Prueba a buscar el mismo farolillo en dos listas.",
+        "opciones": [
+          {
+            "texto": "Empezar",
+            "accion": {
+              "tipo": "dar_mision",
+              "mision": "listas-objetos"
+            },
+            "ir": "ruta"
+          },
+          {
+            "texto": "Ahora no",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "ruta": {
+        "texto": "Construir → Añadir abre la Biblioteca. Objetos del mundo muestra lo que ya está colocado.",
+        "opciones": [
+          {
+            "texto": "Entendido",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

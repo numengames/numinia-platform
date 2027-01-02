@@ -1,0 +1,11 @@
+{
+  "schema": "numinia-engine/videos@1",
+  "activa": true,
+  "hosts": ["example.org"],
+  "pantallas": [
+    { "id": "screen-local", "titulo": { "es": "Pantalla: vídeo del mundo", "en": "Screen: world video" }, "proveedor": "local", "ref": "33c0af8ff0f6ec6bafa0c5704d8c749e290494e77956ce2101e9bae12fd5f422.webm", "x": 53, "y": 1.8, "z": -6, "ry": 0, "ancho": 3.2, "alto": 1.8, "alcance_m": 6 },
+    { "id": "screen-youtube", "titulo": { "es": "Pantalla YouTube (PON UN ID REAL)", "en": "YouTube screen (PUT A REAL ID)" }, "proveedor": "youtube", "ref": "PLACEHOLDER", "poster": "e923e7b23c0a00f7d88396e23a5c4363d5230052e4df073a66d2ed8963f6eb7c.png", "x": 59, "y": 1.8, "z": -6, "ry": 0, "ancho": 3.2, "alto": 1.8, "alcance_m": 6 },
+    { "id": "screen-twitch", "titulo": { "es": "Pantalla Twitch (PON UN CANAL REAL)", "en": "Twitch screen (PUT A REAL CHANNEL)" }, "proveedor": "twitch", "ref": "placeholder_channel", "poster": "e923e7b23c0a00f7d88396e23a5c4363d5230052e4df073a66d2ed8963f6eb7c.png", "x": 47, "y": 1.8, "z": -6, "ry": 0, "ancho": 3.2, "alto": 1.8, "alcance_m": 6 },
+    { "id": "screen-link", "titulo": { "es": "Pantalla enlace (abre fuera)", "en": "Link screen (opens outside)" }, "proveedor": "enlace", "ref": "https://example.org/", "x": 65, "y": 1.8, "z": -6, "ry": 0, "ancho": 3.2, "alto": 1.8, "alcance_m": 6 }
+  ]
+}

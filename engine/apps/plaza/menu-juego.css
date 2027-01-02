@@ -1,0 +1,19 @@
+/* U2: the game menu (menu-juego.ts). Its inside is the house pieces (piezas.ts, libro-secciones.css) in the house frame
+   (marco-casa.css): here only what is its own. */
+.menu-juego { width: min(92vw, 380px); }
+/* on a computer the design shows one line per row: the help line stays for screen readers */
+.menu-juego.libro-pc .entrada-juego .desc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* a touch screen: one page, the height of what it holds */
+.menu-juego:not(.libro-pc) .cuerpo > .mj-cuerpo { display: block; height: auto; max-height: 100%; overflow: auto; }
+.menu-juego:not(.libro-pc) .mj-cuerpo > .mj-izq { overflow: visible; box-shadow: none; }
+html[data-aparato^="movil"] .menu-juego { width: min(94vw, 420px); }
+@media (max-height: 420px) { .menu-juego:not(.libro-pc) .entrada-juego .desc { display: none; } }
+
+#menu-controles .lb-datos { display: block; }
+
+/* Both ways into the question, plus the device page. */
+.lb-cuerpo .mj-aviso { margin: 0 0 10px; padding: 13px; border-left: 3px solid var(--n-contorno); background: var(--n-elev); color: var(--n-texto); font: 400 calc(14px * var(--escala-texto, 1))/1.4 var(--n-sans); }
+@media (max-width: 720px) {
+  .menu-juego.libro-pc .mj-cuerpo:not(.lb-leyendo) { display: block; overflow: auto; }
+  .menu-juego.libro-pc .mj-cuerpo:not(.lb-leyendo) > .mj-pagina { display: block; overflow: visible; }
+}

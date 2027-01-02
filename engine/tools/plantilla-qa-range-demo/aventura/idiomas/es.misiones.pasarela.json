@@ -1,0 +1,42 @@
+{
+  "formato": "mision@1",
+  "id": "pasarela",
+  "titulo": "La pasarela que se gana",
+  "descripcion": "Acepta, haz un paso, termina: cada uno abre un trozo de la pasarela.",
+  "requisitos": {
+    "misiones": []
+  },
+  "senal_inicio": "pasarela-acepta",
+  "pasos": [
+    {
+      "id": "p0",
+      "tipo": "habla_con",
+      "pnj": "guide-qa",
+      "texto": "Habla otra vez con la guía",
+      "senal": "pasarela-tramo-2"
+    },
+    {
+      "id": "p1",
+      "tipo": "llega_a",
+      "x": -50,
+      "z": 63,
+      "radio": 3,
+      "lugar": "el final de la pasarela",
+      "texto": "Camina hasta el final de la pasarela"
+    }
+  ],
+  "senal_final": "pasarela-hecha",
+  "recompensas": [
+    {
+      "tipo": "objeto",
+      "id": "qa-ficha-pasarela",
+      "nombre": "Ficha de la pasarela de QA",
+      "descripcion": "Una ficha por cruzar la pasarela del Campo de pruebas.",
+      "licencia": "CC0-1.0"
+    }
+  ],
+  "textos": {
+    "aceptada": "Se abre una pasarela ante ti.",
+    "completada": "El camino está abierto."
+  }
+}

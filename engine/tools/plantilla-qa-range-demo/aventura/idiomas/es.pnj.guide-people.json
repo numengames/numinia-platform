@@ -1,0 +1,35 @@
+{
+  "formato": "pnj@1",
+  "id": "guide-people",
+  "nombre": "Guía de gente",
+  "oficio": "Gente cerca",
+  "descripcion": "Comprueba la búsqueda, los retratos y los filtros de Gente cerca.",
+  "apariencia": { "escala": 1 },
+  "posicion": { "x": -13, "z": 0 }, "giro": 90, "radio": 3,
+  "dialogo": {
+    "entradas": [
+      { "si": { "mision": "listas-gente", "estado": "activa", "paso": "buscar" }, "nodo": "buscar" },
+      { "si": { "mision": "listas-gente", "estado": "activa", "paso": "ficha" }, "nodo": "ficha" },
+      { "si": { "mision": "listas-gente", "estado": "activa", "paso": "filtrar" }, "nodo": "filtrar" },
+      { "nodo": "oferta" }
+    ],
+    "nodos": {
+      "oferta": { "texto": "Necesitas dos visitantes de prueba: uno a menos de 10 m y otro más lejos. Vuelve después de cada paso. ¿Empezamos?", "opciones": [
+        { "texto": "Buscar a mi grupo", "accion": { "tipo": "dar_mision", "mision": "listas-gente" } },
+        { "texto": "Ahora no", "accion": { "tipo": "despedir" } }
+      ] },
+      "buscar": { "texto": "¿Viste la Lista por distancia y bajó el recuento al buscar un nombre?", "opciones": [
+        { "texto": "Sí, vi el cambio", "accion": { "tipo": "avanzar_paso", "mision": "listas-gente" } },
+        { "texto": "Lo probaré de nuevo", "accion": { "tipo": "despedir" } }
+      ] },
+      "ficha": { "texto": "¿Abriste la ficha desde Cuadrícula y añadiste a la persona más cercana? La amistad solo se guarda en este navegador.", "opciones": [
+        { "texto": "Sí, ya está en mis amigos", "accion": { "tipo": "avanzar_paso", "mision": "listas-gente" } },
+        { "texto": "Lo probaré de nuevo", "accion": { "tipo": "despedir" } }
+      ] },
+      "filtrar": { "texto": "¿Dice Filtro · 2 y solo ves amistades a 10 m o menos?", "opciones": [
+        { "texto": "Sí, solo veo amistades cercanas", "accion": { "tipo": "avanzar_paso", "mision": "listas-gente" } },
+        { "texto": "Lo probaré de nuevo", "accion": { "tipo": "despedir" } }
+      ] }
+    }
+  }
+}

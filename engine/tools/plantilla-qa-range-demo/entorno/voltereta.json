@@ -1,0 +1,5 @@
+{
+ "schema": "numinia-engine/voltereta@1",
+ "activa": true,
+ "notas": "QA Range: the roll is on. Press X (or the «Voltereta» slot of the action bar) on open ground: you tumble about 3 m the way you head, stopping before a wall; 1.5 s to recharge. The dash (T) is always there: it jumps 6 m in a blink."
+}

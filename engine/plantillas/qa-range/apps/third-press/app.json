@@ -1,0 +1,37 @@
+{
+  "schema": "numinia-engine/app@1",
+  "id": "third-press",
+  "nombre": "Third press",
+  "version": "1.0.0",
+  "descripcion": "A script that counts the presses of the button Script counter: the third one blasts, and it starts again.",
+  "autor": "Numen Games",
+  "fuente": "https://github.com/numengames/numinia-engine",
+  "licencia": "AGPL-3.0-only",
+  "main": "main.ts",
+  "activos": [],
+  "propiedades": [],
+  "eventos": [
+    {
+      "id": "third",
+      "describe": "The third press arrived.",
+      "campos": {},
+      "anuncio": "silent"
+    }
+  ],
+  "cable": {
+    "oye": [
+      {
+        "suceso": "boton",
+        "disparador": "script-counter",
+        "evento": "alPulsar"
+      }
+    ],
+    "hace": [
+      "explota"
+    ]
+  },
+  "ficha": {
+    "hablado": "a button that counts to three",
+    "describe": "A button whose script counts the presses. The third one blasts in the air, a few metres to the east."
+  }
+}

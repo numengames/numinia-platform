@@ -1,0 +1,25 @@
+{
+  "formato": "mision@1",
+  "id": "listas-gente",
+  "titulo": "Find your group",
+  "descripcion": "Try Nearby people with two visitors, one within 10 m and one farther away. Confirm each step with the people guide.",
+  "requisitos": { "misiones": [] },
+  "repetible": true,
+  "pistas": false,
+  "pasos": [
+    {
+      "id": "buscar", "tipo": "habla_con", "pnj": "guide-people",
+      "texto": "Open People (Tab). List shows the nearest person first. Search for a name: the count drops. Confirm with the guide."
+    },
+    {
+      "id": "ficha", "tipo": "habla_con", "pnj": "guide-people",
+      "texto": "Open People again. Sort A–Z, switch to Grid and pick the nearest visitor’s portrait. Press Add friend in their profile. Return to the guide."
+    },
+    {
+      "id": "filtrar", "tipo": "habla_con", "pnj": "guide-people",
+      "texto": "Reopen People. Filter by Friend and Up to 10 m (on a phone, Show results). Only nearby friends remain. Confirm with the guide."
+    }
+  ],
+  "recompensas": [],
+  "textos": { "aceptada": "Find a visitor in Nearby people.", "completada": "You found your group. You can remove the friend from their profile." }
+}

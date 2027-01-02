@@ -41,6 +41,12 @@ export interface Oida {
 /** The body's own world session, as far as the relay looks at it. */
 export interface CuerpoMundo {
   readonly nombre: string | null;
+  /** The things with a card within `radius` metres, as `mirar` lists them. */
+  cosas(radius?: number): unknown[];
+  readonly s: {
+    /** Set when the world speaks another wire format: the session ignores it from then on. */
+    readonly formatoDistinto: { servidor: number; pagina: number } | null;
+  };
 }
 
 /**
@@ -71,6 +77,8 @@ export declare class PuenteMundo {
   readonly oidas: Oida[];
   /** Calls and bubble entries the world told this AI of (`llamadas`, `esperar_llamada`). */
   readonly buzon: BuzonLlamadas;
+  /** What each session last saw, for `mirar {cambios: true}`. */
+  vistas: WeakMap<object, unknown>;
   constructor(o: {
     url: string;
     id: string;

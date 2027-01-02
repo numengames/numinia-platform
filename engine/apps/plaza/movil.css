@@ -1,0 +1,267 @@
+/* Phone only. Keep the two thumb zones above the bottom shortcuts. The profile supplies
+   simulated insets only when forced; orientation and the device's safe area can change live. */
+html[data-aparato^="movil"] {
+  --st: max(env(safe-area-inset-top, 0px), var(--zs-t, 0px)); --sb: max(env(safe-area-inset-bottom, 0px), var(--zs-b, 0px));
+  --sl: max(env(safe-area-inset-left, 0px), var(--zs-l, 0px)); --sr: max(env(safe-area-inset-right, 0px), var(--zs-r, 0px));
+  --m: var(--n-e3); --n-control: 44px; --n-fila: 48px;
+  --pie-movil: calc(var(--sb) + var(--m)); --pulgar: calc(var(--pie-movil) + 60px);
+  touch-action: pinch-zoom; overscroll-behavior: none; -webkit-tap-highlight-color: transparent;
+}
+html[data-aparato^="movil"] [hidden] { display: none !important; }
+
+/* Touch controls replace loose keys. Keep the toolbar's own shortcuts and menu. */
+html[data-aparato^="movil"] #help, html[data-aparato^="movil"] #acciones, html[data-aparato^="movil"] #interactuar, html[data-aparato^="movil"] body > #misiones, html[data-aparato^="movil"] #chat-boton, html[data-aparato^="movil"] #saltar { display: none !important; }
+html[data-aparato^="movil"] #hud { display: none; }
+html[data-aparato^="movil"].depura #hud { display: block; top: calc(var(--st) + 70px); left: calc(var(--sl) + var(--m)); max-width: min(300px, 72vw); white-space: pre-wrap; font-size: calc(11px * var(--escala-texto, 1)); z-index: 6; }
+html[data-aparato^="movil"] #barra-arriba > :not(#menu-abrir, #misiones, #inventario-abrir, #microfono, .menu-barra) { display: none !important; }
+html[data-aparato^="movil"] :is(#mas, #mas-menu, #chat-pill, #hoja-msg, #chat[data-estado="completo"]) {
+  background: var(--n-sup); border: 1px solid var(--n-contorno); color: var(--n-texto); box-shadow: var(--n-sombra);
+}
+
+/* ---- visible pressed state on EVERY HUD button (U26) ---- */
+html[data-aparato^="movil"] .tocable { transition: transform .08s ease-out, background-color .08s, border-color .08s; }
+html[data-aparato^="movil"] :is(.tocable, #menu-abrir, #minimapa-abrir).pulsado { transform: scale(.95); outline: 2px solid var(--n-accion); outline-offset: 2px; }
+
+/* The compact card opens the full sheet. Keep the name and current status next to the portrait. */
+@media (max-width: 899px) {
+  html[data-aparato^="movil"] #hud-personaje:not([hidden]) {
+    position: fixed; top: calc(var(--st) + 8px); left: calc(var(--sl) + var(--m)); z-index: 6;
+    display: flex; align-items: center; gap: 8px; padding: 4px; min-height: 56px;
+    min-width: 0; max-width: min(244px, calc(100vw - var(--sl) - var(--sr) - 200px));
+  }
+  html[data-aparato^="movil"] #hud-personaje .hp-retrato { width: 44px; height: 44px; border-radius: 50%; }
+  html[data-aparato^="movil"] #hud-personaje .hp-cab { font-size: calc(16px * var(--escala-texto, 1)); }
+  html[data-aparato^="movil"] #hud-personaje .hp-fila { flex-wrap: wrap; gap: 4px; }
+}
+html[data-aparato^="movil"] body #mision-seguida {
+  position: fixed; top: calc(var(--st) + 80px) !important; left: auto !important; right: calc(var(--sr) + var(--m)) !important; z-index: 6;
+  width: 228px; padding: 8px 12px; box-sizing: border-box; margin: 0; pointer-events: none;
+  white-space: normal !important; font: 500 calc(14px * var(--escala-texto, 1))/1.35 var(--n-sans);
+}
+html[data-aparato^="movil"] body #avisos-pila { top: calc(var(--st) + 84px); }
+html[data-aparato^="movil"] body:has(#mision-seguida:not([hidden])) #pista-mirar { visibility: hidden; }
+html[data-aparato="movil-vertical"] body:has(#mision-seguida:not([hidden])) #avisos-pila,
+html[data-aparato="movil-horizontal"] body.hablando:has(#mision-seguida:not([hidden])) #avisos-pila { top: calc(var(--st) + 80px + var(--sitio-hud-ahora, 76px)); }
+
+/* Keep the actual toolbar buttons and their permissions. Override the static insets of tema.css. */
+html[data-aparato^="movil"] #barra-arriba { top: calc(var(--st) + 16px); right: calc(var(--sr) + var(--m) + 122px); z-index: 7; }
+html[data-aparato^="movil"] #barra-arriba > :is(#misiones, #inventario-abrir, #microfono) {
+  position: fixed !important; inset: auto calc(var(--sr) + var(--m)) var(--pie-movil) auto !important;
+  width: 44px; height: 44px; box-shadow: var(--n-sombra);
+}
+html[data-aparato^="movil"] #barra-arriba > #inventario-abrir { right: calc(var(--sr) + var(--m) + 52px) !important; }
+html[data-aparato^="movil"] #barra-arriba > #microfono { left: calc(var(--sl) + var(--m) + var(--chat-ancho) + 8px) !important; right: auto !important; }
+html[data-aparato^="movil"] body #minimapa #minimapa-norte.norte { --mn-gap: 8px; --mn-top: 8px; }
+html[data-aparato^="movil"] body:is(.chat-abierto, .hablando, .pescando, .construyendo) #barra-arriba > :is(#misiones, #inventario-abrir, #microfono) { visibility: hidden; }
+html[data-aparato^="movil"] body #minimapa { top: calc(var(--st) + 8px) !important; right: calc(var(--sr) + var(--m)) !important; bottom: auto !important; left: auto !important; width: 62px; height: 62px; padding: 0; border-radius: 50%; overflow: visible; z-index: 6; gap: 0; align-items: center; justify-content: center; }
+html[data-aparato^="movil"] #minimapa canvas { width: 62px !important; height: 62px !important; border: 0 !important; box-shadow: none !important; }
+html[data-aparato^="movil"] #minimapa .botones { display: none !important; }
+html[data-aparato^="movil"] #minimapa .filtro-boton { display: none !important; } /* Map v2.2: the filter is reached from the big map on a phone */ /* MIS-257: the folded phone disc is one touch target that opens the big view; north up sits outside it (mapa.css) */
+
+/* ---- bottom right: ONE big contextual action + «…» ---- */
+html[data-aparato^="movil"] #accion {
+  position: fixed; right: calc(var(--sr) + 16px); bottom: var(--pulgar); z-index: 6; width: 88px; height: 88px; padding: 0;
+  background: var(--n-accion); color: var(--n-accion-tinta); border: 1px solid var(--n-contorno); border-radius: var(--n-r-marco);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: inherit;
+}
+html[data-aparato^="movil"] .tocable .lbl { font: 600 calc(12px * var(--escala-texto, 1))/1.15 var(--n-sans); max-width: 100%; overflow-wrap: anywhere; }
+html[data-aparato^="movil"] #accion[data-tipo="saltar"] { background: var(--n-sup); color: var(--n-texto); }
+html[data-aparato^="movil"] :is(#impulso-toque, #voltereta-toque, #mas) {
+  position: fixed; right: calc(var(--sr) + 16px); bottom: calc(var(--pulgar) + 96px); z-index: 6; width: 56px; height: 56px;
+  padding: 0; border-radius: var(--n-r-control); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: var(--n-texto); background: var(--n-sup); border: 1px solid var(--n-contorno);
+}
+html[data-aparato^="movil"] :is(#impulso-toque, #voltereta-toque) .espera { position: absolute; top: 4px; right: 4px; margin: 0; font-size: calc(12px * var(--escala-texto, 1)); font-weight: 700; background: var(--n-sup); }
+html[data-aparato^="movil"] #impulso-toque { width: 64px; }
+html[data-aparato^="movil"] #mas { right: calc(var(--sr) + 88px); width: 44px; }
+html[data-aparato^="movil"] #voltereta-toque { right: calc(var(--sr) + 140px); width: 72px; }
+html[data-aparato^="movil"] #vuelo-toque { position: fixed; right: calc(var(--sr) + 16px); bottom: calc(var(--pulgar) + 160px); z-index: 6; display: flex; flex-direction: row-reverse; gap: 8px; }
+html[data-aparato^="movil"] #vuelo-toque button { min-width: 56px; min-height: 44px; padding: 4px; border-radius: var(--n-r-control); font: 600 calc(12px * var(--escala-texto, 1)) var(--n-sans); color: var(--n-texto); background: var(--n-sup); border: 1px solid var(--n-contorno); }
+html[data-aparato^="movil"] :is(.tocable, #accion, #impulso-toque, #voltereta-toque, #mas, #vuelo-toque button) { touch-action: none; }
+html[data-aparato^="movil"] #vuelo-toque button.pulsado { background: var(--n-accion); color: var(--n-accion-tinta); }
+
+/* The extra row opens upwards. Keep the toggle on the same piece as the slots. */
+html[data-aparato^="movil"] body #barra-huecos { padding: 4px 56px 4px 4px; border-radius: var(--n-r-marco); border-color: var(--n-contorno); box-shadow: var(--n-sombra); }
+html[data-aparato^="movil"] body #barra-huecos, html[data-aparato^="movil"] body #barra-huecos .bh-fila { gap: 8px; }
+html[data-aparato^="movil"] body #barra-huecos .bh-mas { bottom: 4px; right: 4px; }
+html[data-aparato^="movil"] body #barra-huecos :is(.bh, .bh-mas) { border-radius: var(--n-r-control); }
+html[data-aparato="movil-vertical"] body:has(#vuelo-toque:not([hidden])) #barra-huecos { bottom: calc(var(--pulgar) + 212px); }
+html[data-aparato^="movil"] body:has(#mas-menu:not([hidden])) :is(#barra-huecos, #vuelo-toque, #pista-mirar) { visibility: hidden; }
+/* Keep the top controls and the thumb zones clear even when the world adds many verbs. */
+html[data-aparato^="movil"] #mas-menu {
+  --menu-bottom: calc(var(--pulgar) + 160px);
+  position: fixed; right: calc(var(--sr) + 16px); bottom: var(--menu-bottom); z-index: 7;
+  display: grid; grid-template-columns: repeat(3, 80px); grid-auto-rows: max-content; gap: 8px;
+  border-radius: var(--n-r-marco); padding: 8px; box-sizing: border-box;
+  max-height: calc(100dvh - var(--st) - 80px - var(--menu-bottom)); overflow-y: auto;
+  max-width: calc(100vw - var(--sl) - var(--sr) - 32px); overscroll-behavior: contain;
+}
+html[data-aparato^="movil"] #mas-menu button { min-height: 64px; flex-direction: column; gap: 4px; padding: 4px 0; font-size: calc(12px * var(--escala-texto, 1)); overflow-wrap: anywhere; touch-action: pan-y pinch-zoom; }
+html[data-aparato^="movil"] #mas-menu .extra { display: none; }
+html[data-aparato^="movil"] #mas-menu.ampliado .extra { display: flex; }
+
+/* ---- bottom left: the chat in three states (icon · one line · whole) ---- */
+html[data-aparato^="movil"] body { --chat-ancho: 44px; }
+html[data-aparato^="movil"] body:has(#chat[data-estado="linea"] .linea b) { --chat-ancho: min(240px, calc(100vw - var(--sl) - var(--sr) - 192px)); }
+html[data-aparato^="movil"] body #chat { position: fixed; left: calc(var(--sl) + var(--m)); bottom: var(--pie-movil); z-index: 6; width: var(--chat-ancho); max-width: calc(100vw - var(--sl) - var(--sr) - var(--m) - 16px - 88px - 8px); gap: 0; }
+html[data-aparato^="movil"] #chat-pill { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; box-sizing: border-box; padding: 0 8px; border-radius: var(--n-r-control); position: relative; font: calc(14px * var(--escala-texto, 1)) var(--n-sans); text-align: left; }
+html[data-aparato^="movil"] #chat-pill .linea:not(:has(b)) { display: none; }
+html[data-aparato^="movil"] #chat-pill .linea { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-aparato^="movil"] #chat-pill .burbuja { position: absolute; top: -4px; right: -4px; min-width: 20px; border-radius: 12px; background: var(--n-accion); color: var(--n-accion-tinta); font: 700 calc(12px * var(--escala-texto, 1))/1.6 var(--n-mono); text-align: center; padding: 0 4px; box-sizing: border-box; }
+
+html[data-aparato^="movil"] #chat:not([data-estado="completo"]) :is(#chat-cab, .chat-canales, #chat-lista, #chat-form, #chat-estado, #chat-ayuda) { display: none !important; }
+/* The sheet follows the space left by the on-screen keyboard. */
+html[data-aparato^="movil"] body #chat[data-estado="completo"] {
+  left: var(--sl); right: var(--sr); transform: none; width: auto; max-width: none; z-index: 31;
+  bottom: calc(var(--chat-inset, 0px) + var(--sb)); height: calc(var(--chat-visible, 100dvh) - var(--st) - var(--sb));
+  box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+}
+html[data-aparato^="movil"] #chat[data-estado="completo"] #chat-lista:not(:empty) { min-height: 44px; }
+html[data-aparato^="movil"] #chat[data-estado="completo"] #chat-pill { display: none; }
+html[data-aparato^="movil"] #chat-cab { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--n-linea); }
+html[data-aparato^="movil"] #chat-cab h2 { flex: 1; margin: 0; font-size: calc(15px * var(--escala-texto, 1)); font-weight: 650; }
+html[data-aparato^="movil"] #chat-cab button, html[data-aparato^="movil"] #chat-enviar { flex: none; width: 44px; height: 44px; padding: 0; border-radius: var(--n-r-control); display: grid; place-items: center; background: var(--n-sup); border: 1px solid var(--n-borde); color: var(--n-texto); }
+html[data-aparato^="movil"] #chat[data-estado="completo"] #chat-lista { flex: 1; max-height: none; min-height: 0; margin: 0; padding: 8px 6px; border: 0 !important; background: transparent !important; border-radius: 0 !important; font-size: calc(14px * var(--escala-texto, 1)); touch-action: pan-y; }
+html[data-aparato^="movil"] #chat-lista li { padding: 7px 8px; border-radius: 6px; position: relative; overflow-wrap: anywhere; }
+html[data-aparato^="movil"] #chat-lista li.mantener { background: color-mix(in srgb, var(--n-ambar) 8%, transparent); }
+html[data-aparato^="movil"] #chat-lista li.mantener::before { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; background: var(--n-ambar); width: 0; animation: u24-carga .55s linear forwards; }
+@keyframes u24-carga { to { width: 100%; } }
+html[data-aparato^="movil"] #chat-ayuda { margin: 0; padding: 0 14px 8px; font-size: calc(12px * var(--escala-texto, 1)); color: var(--n-texto2); }
+html[data-aparato^="movil"] #chat-form { display: flex; gap: 8px; padding: 8px; border-top: 1px solid var(--n-linea); align-items: stretch; }
+html[data-aparato^="movil"] #chat-texto { height: 44px; box-sizing: border-box; font-size: calc(16px * var(--escala-texto, 1)); /* 16 px: iOS does not zoom on focus */ padding: 0 12px; }
+html[data-aparato^="movil"] .chat-canales .lb-pestanas { margin: 8px; }
+html[data-aparato^="movil"] #chat .estado { padding: 0 14px 6px; margin: 0; }
+
+/* Long press on a message. */
+html[data-aparato^="movil"] #hoja-msg { position: fixed; inset: auto calc(var(--sr) + var(--m)) calc(var(--sb) + 16px) calc(var(--sl) + var(--m)); max-width: 380px; max-height: calc(100dvh - var(--sb) - var(--st) - 48px); overflow: auto; z-index: 32; padding: 8px; display: grid; gap: 8px; }
+html[data-aparato^="movil"] #hoja-msg .quien { font-size: calc(12px * var(--escala-texto, 1)); color: var(--n-texto2); overflow-wrap: anywhere; }
+
+/* ---- the joystick: floating in the left third; the ghost shows where ---- */
+html[data-aparato^="movil"] #joy { width: 130px; height: 130px; background: color-mix(in srgb, var(--n-texto) 12%, transparent); border: 1.5px solid var(--n-linea); box-sizing: border-box; z-index: 5; }
+html[data-aparato^="movil"] #knob { left: 38px; top: 38px; width: 54px; height: 54px; background: color-mix(in srgb, var(--n-texto) 49%, transparent); border: 1px solid var(--n-texto); box-sizing: border-box; }
+html[data-aparato^="movil"] #joy-fantasma { position: fixed; left: calc(var(--sl) + 16px); bottom: var(--pulgar); width: min(124px, 30vw); aspect-ratio: 1; border-radius: 50%; border: 1px dashed var(--n-contorno); display: grid; place-items: center; pointer-events: none; z-index: 4; transition: opacity .2s; }
+html[data-aparato^="movil"] #joy-fantasma::after { content: ""; position: absolute; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--n-texto) 11%, transparent); border: 1px solid var(--n-linea); }
+html[data-aparato^="movil"] :is(#joy-fantasma span, #pista-mirar) { background: var(--n-sup); color: var(--n-texto); font-size: calc(12px * var(--escala-texto, 1)); border-radius: var(--n-r-control); padding: 4px 8px; }
+html[data-aparato^="movil"] #joy-fantasma span { position: relative; top: 36px; }
+html[data-aparato^="movil"] #joy-fantasma.oculto { opacity: 0; }
+html[data-aparato^="movil"] #pista-mirar { position: fixed; right: calc(var(--sr) + 16px); top: 32%; pointer-events: none; transition: opacity .5s; z-index: 4; }
+html[data-aparato^="movil"] #pista-mirar.se-va { opacity: 0; }
+
+/* Keep all answers inside the safe sheet. */
+html[data-aparato^="movil"] body #dialogo { inset: var(--st) var(--sr) var(--sb) var(--sl); width: auto; transform: none; max-height: none; z-index: 29; }
+html[data-aparato^="movil"] #dialogo button { min-height: 44px; min-width: 44px; }
+html[data-aparato^="movil"] body.hablando.chat-abierto #dialogo { visibility: hidden; }
+
+/* One safe sheet. Only the body scrolls. A book outside #libro has doors instead of tabs. */
+html[data-aparato^="movil"] body :is(#libro, #ajustes, .panel-j5) {
+  position: fixed; inset: var(--st) var(--sr) var(--sb) var(--sl); margin: 0; box-sizing: border-box;
+  width: auto; max-width: none; height: auto; max-height: none;
+}
+html[data-aparato^="movil"]:root body :is(#libro, #ajustes, .panel-j5).marco-casa:not([data-marco="otro"]) {
+  width: calc(100vw - var(--sl) - var(--sr)) !important; height: calc(100dvh - var(--st) - var(--sb));
+  inset: var(--st) var(--sr) var(--sb) var(--sl) !important; transform: none;
+}
+html[data-aparato^="movil"] body #libro { z-index: 42; }
+html[data-aparato^="movil"] .panel-j5 button { min-height: 44px; min-width: 44px; }
+html[data-aparato^="movil"] .marco-casa:not(#libro) > .mc-pie:has(.mc-puerta),
+html[data-aparato^="movil"] .marco-casa:not(#libro) > .mc-pie .mc-puertas { display: flex !important; gap: 8px; overflow-x: auto; }
+html[data-aparato^="movil"] .marco-casa .mc-puerta { flex: none; }
+html[data-aparato^="movil"] .marco-casa:not(#libro) > .mc-pie .mc-puertas { width: auto; max-width: 100%; padding: 0; border: 0; }
+html[data-aparato^="movil"] #libro .mc-tira { min-width: 0; }
+html[data-aparato^="movil"] #libro .lb-riel { gap: 8px; }
+html[data-aparato^="movil"] #libro.marco-casa > .mc-pie .lb-sep { width: 100%; height: auto; min-height: 48px; }
+html[data-aparato^="movil"] .marco-casa[data-marco="libro"] .lb-titulo { font-size: calc(28px * var(--escala-texto, 1)); }
+html[data-aparato^="movil"] .panel-j5 .pestanas { display: flex; gap: 4px; flex: 1; }
+html[data-aparato^="movil"] .panel-j5 .pestanas button { height: 44px; min-width: 64px; padding: 0 12px; border-radius: 6px; font-size: calc(13px * var(--escala-texto, 1)); color: var(--n-texto2) !important; border: 1px solid transparent !important; background: transparent !important; }
+html[data-aparato^="movil"] .panel-j5 .pestanas button[aria-selected="true"] { color: var(--n-texto) !important; border-color: var(--n-linea) !important; background: var(--n-elev) !important; }
+html[data-aparato^="movil"] #ajustes :is(button, select) { min-height: 44px; }
+/* Extend the narrow page contract to phones that turn past the book's 720px breakpoint. */
+@media (min-width: 721px) {
+  html[data-aparato^="movil"] .marco-casa .lb-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  html[data-aparato^="movil"] .marco-casa :is(.lb-izq, .lb-pag) { border-left: 0; box-shadow: none; padding: 16px; }
+  html[data-aparato^="movil"] .marco-casa .lb-cuerpo:not(.lb-leyendo) > :is(.lb-der, .lb-pag),
+  html[data-aparato^="movil"] .marco-casa .lb-cuerpo.lb-leyendo > .lb-izq { display: none; }
+  html[data-aparato^="movil"] .marco-casa .lb-volver { display: inline-flex; }
+}
+
+/* ---- messages and notices with a place of their own: none covers the six controls ---- */
+html[data-aparato="movil-vertical"] body :is(#pesca-hud, #canasta-hud, #dardos-hud, #dados-torre, #espacios-panel, #espejo-ficha) { --juego-pie: calc(var(--pulgar) + 224px); bottom: var(--juego-pie); max-height: calc(100dvh - var(--juego-pie) - var(--st) - 80px); }
+html[data-aparato="movil-vertical"] #dardos-hud .tablero { max-width: max(150px, 100dvh - var(--juego-pie) - 332px); }
+html[data-aparato="movil-vertical"] #dados-carta { top: calc(var(--st) + 80px); }
+html[data-aparato^="movil"] #medidor.lb-mono { top: calc(var(--st) + 80px); width: calc(100vw - 32px); max-width: 560px; }
+html[data-aparato="movil-vertical"] .aviso-sistema:not([hidden]) { top: 42%; max-height: 60dvh; }
+html[data-aparato^="movil"] #dados-torre { right: calc(var(--sr) + 12px); }
+/* (the quest note and banner follow the notices' zone on a phone too: zona-avisos.ts, tema.css) */
+
+/* ---- the counters near you: one compact row each (name and value, then the orders), between the top cards and the slot bar; more rows than fit scroll ---- */
+html[data-aparato^="movil"][data-densidad-nivel] body #contadores-panel { top: calc(var(--st) + 144px) !important; left: calc(var(--sl) + var(--m)) !important; right: auto !important; width: 336px !important; max-width: calc(100vw - var(--sl) - var(--sr) - 2 * var(--m)) !important; max-height: 128px; gap: 6px; }
+html[data-aparato^="movil"] #contadores-panel .contador { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; min-height: 60px; box-sizing: border-box; padding: 6px 10px; }
+html[data-aparato^="movil"] #contadores-panel .contador > :not(.botones) { grid-column: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15; }
+html[data-aparato^="movil"] #contadores-panel .valor { font-size: calc(18px * var(--escala-texto, 1)); }
+html[data-aparato^="movil"] #contadores-panel .botones { grid-column: 2; grid-row: 1 / span 3; flex-wrap: nowrap; margin: 0; }
+html[data-aparato^="movil"] #contadores-panel .botones button { padding: 6px; }
+/* lying down there is one free band: right of the stick's ghost, left of the jump and dash column, above the slot bar */
+html[data-aparato="movil-horizontal"][data-densidad-nivel] body #contadores-panel { top: calc(var(--st) + 118px) !important; left: calc(var(--sl) + 162px) !important; width: 252px !important; max-height: 64px; }
+html[data-aparato="movil-horizontal"] #contadores-panel .valor { font-size: calc(15px * var(--escala-texto, 1)); }
+@media (min-height: 360px) { html[data-aparato="movil-horizontal"][data-densidad-nivel] body #contadores-panel { max-height: 128px; } }
+@media (min-width: 700px) { html[data-aparato="movil-horizontal"][data-densidad-nivel] body #contadores-panel { width: 336px !important; } }
+/* from 900 px the character's card shows on touch too: beside it lying down, under it standing up */
+@media (min-width: 900px) { html[data-aparato="movil-horizontal"][data-densidad-nivel] body #contadores-panel { left: calc(var(--sl) + 322px) !important; }
+  html[data-aparato="movil-vertical"][data-densidad-nivel] body #contadores-panel { top: calc(var(--st) + 64px + var(--sitio-hud-personaje, 0px)) !important; } }
+html[data-aparato="movil-horizontal"] body:has(#contadores-panel:not([hidden])) #pista-mirar { visibility: hidden; } /* the passing hint sits in the same band */
+
+/* ---- what hides depending on the state ---- */
+html[data-aparato^="movil"] body:is(.con-panel, .chat-abierto, .hablando, .pescando, .construyendo, :has(#xr-reanudar:not([hidden]))) #vuelo-toque { visibility: hidden; }
+html[data-aparato^="movil"] body.con-panel :is(#hud-personaje, #mision-seguida, #barra-arriba, #minimapa, #contadores-panel, #accion, #impulso-toque, #voltereta-toque, #mas, #mas-menu, #chat, #joy-fantasma, #pista-mirar, #dialogo) { visibility: hidden; }
+html[data-aparato^="movil"] body.chat-abierto :is(#accion, #impulso-toque, #voltereta-toque, #mas, #mas-menu, #pista-mirar) { visibility: hidden; }
+html[data-aparato^="movil"]:not([data-aparato="movil-horizontal"]) body.chat-abierto #joy-fantasma { visibility: hidden; }
+html[data-aparato^="movil"] body.hablando :is(#accion, #impulso-toque, #voltereta-toque, #mas, #mas-menu, #joy-fantasma, #pista-mirar),
+html[data-aparato^="movil"] body.pescando :is(#accion, #impulso-toque, #voltereta-toque, #mas, #mas-menu, #joy-fantasma, #pista-mirar),
+html[data-aparato^="movil"] body.construyendo :is(#accion, #impulso-toque, #voltereta-toque, #mas, #mas-menu, #joy-fantasma, #pista-mirar, #mision-seguida) { visibility: hidden; }
+
+/* ---- landscape ---- */
+html[data-aparato="movil-horizontal"] body #mision-seguida { width: 260px; min-height: 44px; padding: 5px 10px 6px; font-size: calc(13px * var(--escala-texto, 1)); line-height: 1.25; }
+html[data-aparato="movil-horizontal"] body #minimapa, html[data-aparato="movil-horizontal"] #minimapa canvas { width: 58px !important; height: 58px !important; }
+/* On short screens the slots fit between the two pairs of shortcuts. A narrow phone
+   keeps the preview between the thumbs and the slots above it instead. */
+@media (min-width: 680px) {
+  html[data-aparato="movil-horizontal"] body #barra-huecos { bottom: calc(var(--sb) + 7px); }
+  html[data-aparato="movil-horizontal"] body:has(#chat[data-estado="linea"] .linea b) { --chat-ancho: max(44px, min(240px, calc(50vw - var(--sl) - 232px))); }
+}
+@media (max-width: 679px) {
+  html[data-aparato="movil-horizontal"] body #chat { left: 50%; transform: translateX(-50%); bottom: calc(var(--sb) + 10px); width: min(300px, calc(100vw - 2 * (var(--sl) + 34px + 120px + 8px))); }
+  html[data-aparato="movil-horizontal"] #barra-arriba > #microfono { left: calc(var(--sl) + var(--m)) !important; }
+  html[data-aparato="movil-horizontal"] body #barra-huecos { padding-right: 4px; }
+  html[data-aparato="movil-horizontal"] body #barra-huecos .bh-mas { bottom: calc(100% + 8px); }
+}
+html[data-aparato="movil-horizontal"] #chat-ayuda { display: none !important; }
+html[data-aparato="movil-horizontal"] #chat-cab { padding: 4px 6px 4px 12px; }
+html[data-aparato="movil-horizontal"] #chat-form { padding: 6px; }
+html[data-aparato="movil-horizontal"] #joy-fantasma { bottom: var(--pulgar); width: 120px; height: 120px; }
+html[data-aparato="movil-horizontal"] #vuelo-toque { right: calc(var(--sr) + 220px); bottom: calc(var(--pulgar) + 96px); }
+html[data-aparato="movil-horizontal"] #mas-menu { --menu-bottom: var(--pie-movil); right: calc(var(--sr) + 220px); grid-template-columns: repeat(5, 80px); max-width: calc(100vw - var(--sl) - var(--sr) - 232px); }
+html[data-aparato="movil-horizontal"] body:has(#mas-menu:not([hidden])) :is(#joy-fantasma, #chat, #microfono) { visibility: hidden; }
+@media (max-width: 740px) { html[data-aparato="movil-horizontal"] #mas-menu { grid-template-columns: repeat(3, 80px); } }
+html[data-aparato="movil-horizontal"] #mas-menu button { min-height: 56px; }
+html[data-aparato="movil-horizontal"] #hoja-msg { left: auto; right: calc(var(--sr) + var(--m)); width: 300px; }
+html[data-aparato="movil-horizontal"] body.hablando:not(.chat-abierto) #avisos-pila { left: auto; right: calc(var(--sr) + var(--m)); max-width: 32vw; }
+html.ficha-espejo[data-aparato="movil-horizontal"] body #avisos-pila { top: calc(var(--st) + 8px); left: 50%; transform: translateX(-50%); max-width: min(300px, 42vw); max-height: 52px; overflow: hidden; }
+html.ficha-espejo[data-aparato="movil-horizontal"] #avisos-pila p { -webkit-line-clamp: 1; padding-block: var(--n-e1); }
+html[data-aparato="movil-horizontal"] body.hablando #chat:not([data-estado="completo"]) { left: auto; right: calc(var(--sr) + var(--m)); transform: none; max-width: 32vw; }
+html[data-aparato="movil-horizontal"] #dados-torre { bottom: calc(var(--sb) + 118px); }
+html[data-aparato="movil-horizontal"] #pesca-hud { bottom: calc(var(--sb) + 10px + 46px + 10px); }
+@media (prefers-reduced-motion: reduce) { html[data-aparato^="movil"] * { transition: none !important; animation: none !important; } }
+/* Galatea, mobile «paseo» (2026-10-22): a phone walks and talks. The skill slots come up only while a creature is
+   in reach (#objetivo shown), as the one action button does; the rest of the time the top of the screen is the world. */
+html[data-aparato^="movil"] body:not(:has(#objetivo:not([hidden]))) #habilidades { display: none !important; }
+
+
+/* P13: the «Ver evaluación» button of the book on a phone: a touch target (the card's own phone look is in evaluacion.css) */
+html[data-aparato^="movil"] #libro button.ver-evaluacion { min-height: 44px; min-width: 44px; padding: 0 12px; }
+
+/* On a short sheet the answers sit beside the steps, not below the fold. */
+@media (min-width: 640px) {
+  html[data-aparato="movil-horizontal"] body #dialogo[data-ficha="mision"]:not([hidden]) { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-content: start; }
+  html[data-aparato="movil-horizontal"] #dialogo[data-ficha="mision"] .dlg-cab { grid-column: 1 / -1; }
+  html[data-aparato="movil-horizontal"] #dialogo[data-ficha="mision"] .dlg-cuerpo { grid-row: 2 / span 3; }
+}

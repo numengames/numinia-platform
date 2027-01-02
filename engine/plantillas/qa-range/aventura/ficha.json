@@ -1,0 +1,233 @@
+{
+  "formato": "ficha@1",
+  "nombre": "QA Range",
+  "version": "1.0.0",
+  "creador": "Numen Games",
+  "dueno": "pending",
+  "descripcion": "A test range to check how the engine looks and moves on every device: a movement course, a parkour circuit, a colour wall, materials, contrast floors, distance posts, video screens, games and wiring pieces, laid out as signposted districts around one arrival plaza. Change the hour of the day to see it at night.",
+  "notas": "Template qa-range of the engine (MOTOR_PLANTILLA=qa-range), written by tools/plantilla-qa-range.mjs (own work, CC0). Nothing here is a game: it is a ruler.",
+  "mapa": {
+    "puntos": [
+      {
+        "nombre": {
+          "en": "MOVEMENT",
+          "es": "MOVIMIENTO"
+        },
+        "tipo": "zona",
+        "x": -51,
+        "z": -11,
+        "detalle": "COURSE - PARKOUR - POSTS"
+      },
+      {
+        "nombre": {
+          "en": "VIEW",
+          "es": "VISTA"
+        },
+        "tipo": "zona",
+        "x": 0,
+        "z": -58,
+        "detalle": "COLOUR - MATERIALS - FLOORS"
+      },
+      {
+        "nombre": {
+          "en": "SCREENS",
+          "es": "PANTALLAS"
+        },
+        "tipo": "zona",
+        "x": 56,
+        "z": 0,
+        "detalle": "VIDEO - SEATS"
+      },
+      {
+        "nombre": {
+          "en": "GAMES",
+          "es": "JUEGOS"
+        },
+        "tipo": "zona",
+        "x": 0,
+        "z": 68,
+        "detalle": "DARTS - FISHING - FIGHT"
+      },
+      {
+        "nombre": {
+          "en": "THINGS and WIRES",
+          "es": "COSAS Y CABLES"
+        },
+        "tipo": "zona",
+        "x": -60,
+        "z": 67,
+        "detalle": "LOCK - BOOK - WALKWAY"
+      },
+      {
+        "nombre": {
+          "en": "FLIGHT",
+          "es": "VUELO"
+        },
+        "tipo": "zona",
+        "x": 60,
+        "z": -60,
+        "detalle": "JETPACK - OPEN SKY"
+      },
+      {
+        "nombre": {
+          "en": "PLATFORMS",
+          "es": "PLATAFORMAS"
+        },
+        "tipo": "zona",
+        "x": 36,
+        "z": -22,
+        "detalle": "JUMP PADS - LAUNCH PADS"
+      },
+      {
+        "nombre": {
+          "en": "LOOKS",
+          "es": "ASPECTOS"
+        },
+        "tipo": "zona",
+        "x": 54,
+        "z": -22,
+        "detalle": "WARDROBE - DRESSING ZONES"
+      },
+      {
+        "nombre": {
+          "en": "MUSIC",
+          "es": "MUSICA"
+        },
+        "tipo": "zona",
+        "x": -22,
+        "z": 24,
+        "detalle": "SPEAKER - MUSIC AND VOICE JUDGES"
+      },
+      {
+        "nombre": {
+          "en": "SIGNS",
+          "es": "CARTELES Y TEXTO"
+        },
+        "tipo": "zona",
+        "x": -14,
+        "z": -43,
+        "detalle": "BACK OF SIGNS - TEXT SIZE - ROUND FIGURES"
+      },
+      {
+        "nombre": {
+          "en": "CONSOLE",
+          "es": "CONSOLA"
+        },
+        "tipo": "zona",
+        "x": 28,
+        "z": 4,
+        "detalle": "TYPE - LISTEN - RECORD"
+      },
+      {
+        "nombre": {
+          "en": "HEADSET",
+          "es": "GAFAS"
+        },
+        "tipo": "zona",
+        "x": 38,
+        "z": 7,
+        "detalle": "VR MENU - WALKING - TURNING"
+      },
+      {
+        "nombre": {
+          "en": "BODY",
+          "es": "CUERPO"
+        },
+        "tipo": "zona",
+        "x": -54,
+        "z": 33,
+        "detalle": "POSTURES - GESTURES - SLIDING"
+      },
+      {
+        "nombre": {
+          "en": "EFFECTS",
+          "es": "EFECTOS"
+        },
+        "tipo": "zona",
+        "x": 0,
+        "z": 57,
+        "detalle": "BLOWS - DUMMIES - BLASTS"
+      },
+      {
+        "nombre": {
+          "en": "DARTS",
+          "es": "DARDOS"
+        },
+        "tipo": "zona",
+        "x": -20,
+        "z": 58,
+        "detalle": "THE DARTBOARD"
+      },
+      {
+        "nombre": {
+          "en": "FISHING",
+          "es": "PESCA"
+        },
+        "tipo": "zona",
+        "x": 20,
+        "z": 58,
+        "detalle": "THE POND"
+      },
+      {
+        "nombre": {
+          "en": "GUARDIAN",
+          "es": "GUARDIAN"
+        },
+        "tipo": "zona",
+        "x": -50,
+        "z": -30,
+        "detalle": "STRIKES WITHIN 9 M - 8 S FALL"
+      },
+      {
+        "nombre": {
+          "en": "EDITING",
+          "es": "EDICION"
+        },
+        "tipo": "zona",
+        "x": -12,
+        "z": 65,
+        "detalle": "BUILD - SAVE - WINDOWS"
+      },
+      {
+        "nombre": {
+          "en": "DICE",
+          "es": "DADOS"
+        },
+        "tipo": "zona",
+        "x": 12,
+        "z": 64,
+        "detalle": "THE DICE TOWER"
+      },
+      {
+        "nombre": {
+          "en": "MECHANISMS",
+          "es": "MECANISMOS"
+        },
+        "tipo": "zona",
+        "x": -52,
+        "z": 76,
+        "detalle": "DOOR - COUNTERS - MOVERS - FIRE"
+      },
+      {
+        "nombre": {
+          "en": "DIRECTING",
+          "es": "DIRECCION"
+        },
+        "tipo": "zona",
+        "x": 41,
+        "z": 31,
+        "detalle": "STAFF - SPACE - EVENT - MIRROR"
+      },
+      {
+        "nombre": {
+          "en": "URSA CORNER",
+          "es": "RINCON DE URSA"
+        },
+        "tipo": "zona",
+        "x": -20,
+        "z": -27,
+        "detalle": "THE RESIDENT AI - WALK UP AND TALK"
+      }
+    ]
+  }
+}

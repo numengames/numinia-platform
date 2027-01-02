@@ -1,0 +1,6 @@
+{
+ "schema": "numinia-engine/capsulas@1",
+ "activa": true,
+ "porPersona": 3,
+ "notas": "QA Range: the box of capsules is on for everyone, and each person may have up to 3 out at once. Open the Bag (I), tab «Capsules»: press «Throw» (or drag a row onto a slot of the bar, or «Put on the bar» + a number, then press that key): the character winds up and the capsule leaves from the back and unfolds 5 m ahead on open ground. «Pick up all» brings every capsule you threw back. Move 6 m or more between throws (another activity too close is refused). Try water, another person and a built object for the «no» cases."
+}

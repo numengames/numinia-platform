@@ -1,0 +1,3 @@
+# Pistas graduales sin penalización
+
+En cualquier paso de `mision@1` se puede añadir `pista` y, si hay pista, `instruccion`. Cada campo admite hasta 160 bytes de texto en el idioma de la aventura. El libro muestra primero el objetivo sin ayuda. Para el paso actual, Pista revela una orientación y Ver instrucciones muestra la solución. En el visor se usa la misión seguida. `pistas: false` anula ambas. El informe del jugador indica paso y nivel solicitado en la entrada de ayuda. No modifica puntuación, veredicto ni progreso. Es ayuda de interfaz, no un secreto: el cliente recibe ambos textos del paso actual.

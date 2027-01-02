@@ -1,0 +1,27 @@
+{
+  "formato": "mision@1",
+  "id": "pon-un-farolillo",
+  "titulo": "Place a lantern",
+  "descripcion": "Open Add and place a lantern in the plaza.",
+  "requisitos": {
+    "misiones": [
+      "abre-el-taller"
+    ]
+  },
+  "pasos": [
+    {
+      "id": "coloca",
+      "tipo": "hace",
+      "texto": "Open Add and drag a Lantern into the plaza",
+      "accion": "coloca",
+      "modelo": "farolillo",
+      "senala": "dock-anadir"
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "The Add drawer holds the library: drag «Farolillo» (Lantern) onto the ground.",
+    "completada": "That is how you place an object: from the library into the world."
+  },
+  "repetible": false
+}

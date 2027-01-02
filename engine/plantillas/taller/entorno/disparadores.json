@@ -1,0 +1,22 @@
+{
+  "schema": "numinia-engine/disparadores@1",
+  "disparadores": [
+    {
+      "id": "boton-rojo",
+      "nombre": "Red button",
+      "tipo": "boton",
+      "x": 4,
+      "y": 0,
+      "z": -3,
+      "radio": 3,
+      "frase": "E: press",
+      "cooldown": 2,
+      "receptores": [
+        {
+          "accion": "muestra",
+          "objeto": "Farolillo"
+        }
+      ]
+    }
+  ]
+}

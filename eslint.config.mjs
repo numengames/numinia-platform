@@ -10,6 +10,8 @@ export default tseslint.config(
       'apps/store/src/scripts/sistema.js',
       // The engine's bridge, vendored byte for byte (apps/mcp/vendor/VENDOR.md).
       'apps/mcp/vendor/puente-mundo.mjs',
+      // The engine keeps its own gates under engine/.
+      'engine/**',
       '**/dist/**',
       '**/coverage/**',
       '**/.astro/**',

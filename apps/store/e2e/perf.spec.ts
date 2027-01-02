@@ -77,7 +77,8 @@ const BUDGETS: readonly Budget[] = [
   // JS 33→104 and total 420→840 on 2026-12-31 (the guide, the questions and the help as one list):
   // it now carries the shared head, list bar and cards, as /mundos/ and /legal/ do. Measured 104KB
   // of script and 836KB in all, the same on six visits.
-  { path: '/how-it-works/', totalKB: 840, jsKB: 104, imgKB: 160 },
+  // +1KB of script on 2027-01-02 (community rules in the shared reader): measured 105KB.
+  { path: '/how-it-works/', totalKB: 840, jsKB: 105, imgKB: 160 },
   // 260→270 on 2026-10-17 (v0.126.0, «Seguir»): the chrome's inline scripts
   // (counters, the bell's dot, follows) ride on every page; /lap/ measured 261KB.
   // 270→275 on 2026-12-09 (the opening screen): its head script (~2.4KB), its

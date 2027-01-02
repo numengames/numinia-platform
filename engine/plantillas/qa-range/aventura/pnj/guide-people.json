@@ -1,0 +1,35 @@
+{
+  "formato": "pnj@1",
+  "id": "guide-people",
+  "nombre": "People guide",
+  "oficio": "Nearby people",
+  "descripcion": "Checks search, portraits and filters in Nearby people.",
+  "apariencia": { "escala": 1 },
+  "posicion": { "x": -13, "z": 0 }, "giro": 90, "radio": 3,
+  "dialogo": {
+    "entradas": [
+      { "si": { "mision": "listas-gente", "estado": "activa", "paso": "buscar" }, "nodo": "buscar" },
+      { "si": { "mision": "listas-gente", "estado": "activa", "paso": "ficha" }, "nodo": "ficha" },
+      { "si": { "mision": "listas-gente", "estado": "activa", "paso": "filtrar" }, "nodo": "filtrar" },
+      { "nodo": "oferta" }
+    ],
+    "nodos": {
+      "oferta": { "texto": "You need two test visitors: one within 10 m and one farther away. Return after each step. Shall we start?", "opciones": [
+        { "texto": "Find my group", "accion": { "tipo": "dar_mision", "mision": "listas-gente" } },
+        { "texto": "Not now", "accion": { "tipo": "despedir" } }
+      ] },
+      "buscar": { "texto": "Was the list sorted by distance? Did the count drop when you searched for a name?", "opciones": [
+        { "texto": "Yes, the count changed", "accion": { "tipo": "avanzar_paso", "mision": "listas-gente" } },
+        { "texto": "I’ll try again", "accion": { "tipo": "despedir" } }
+      ] },
+      "ficha": { "texto": "Did you open the profile from Grid and add the nearest person? The friendship is only saved in this browser.", "opciones": [
+        { "texto": "Yes, I added a friend", "accion": { "tipo": "avanzar_paso", "mision": "listas-gente" } },
+        { "texto": "I’ll try again", "accion": { "tipo": "despedir" } }
+      ] },
+      "filtrar": { "texto": "Does it say Filter · 2 and show only friends within 10 m?", "opciones": [
+        { "texto": "Yes, I only see nearby friends", "accion": { "tipo": "avanzar_paso", "mision": "listas-gente" } },
+        { "texto": "I’ll try again", "accion": { "tipo": "despedir" } }
+      ] }
+    }
+  }
+}

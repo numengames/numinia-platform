@@ -1,0 +1,24 @@
+/* The loose wardrobe sheet. Entry reuses its native-density thumbnails and the same controls. */
+#avatar-panel.marco-casa { --mc-alto: 665px; }
+#avatar-panel.marco-casa > .cuerpo, #elegir-avatar-panel.marco-casa > .cuerpo { padding: 0; overflow: hidden; }
+@media (min-width: 721px) {
+  html:not([data-aparato^="movil"]) #avatar-panel .av-cuerpo, #elegir-avatar-panel .av-cuerpo { grid-template-columns: 280px minmax(0, 1fr); }
+}
+:is(#avatar-panel, #elegir-avatar-panel) .lb-izq { background: var(--n-elev); }
+:is(#avatar-panel, #elegir-avatar-panel) .lb-arte { height: 84px; margin: 6px 0 16px; }
+.av-tarjeta img { object-fit: contain; }
+#avatar-panel .lb-fila[aria-current="true"]:focus-visible { outline-color: var(--n-accion-tinta); }
+:is(#avatar-panel, #elegir-avatar-panel) [hidden], #avatar-estado:empty { display: none; }
+.av-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(96px * var(--escala-texto, 1))), 1fr)); gap: 8px; margin: 16px 0 8px; }
+:is(#avatar-panel, #elegir-avatar-panel) .av-tarjeta { position: relative; flex-direction: column; justify-content: flex-start; padding: 8px 4px; font-size: calc(13px * var(--escala-texto, 1)); overflow-wrap: anywhere; }
+.av-tarjeta .av-marca { position: absolute; top: 4px; right: 4px; }
+.av-tarjeta:not([aria-pressed="true"]) .av-marca { display: none; }
+#avatar-panel .mc-pie { justify-content: space-between; }
+#avatar-panel .mc-cab .av-volver { gap: 0; }
+@media (max-height: 480px) {
+  :is(#avatar-panel, #elegir-avatar-panel) .lb-arte { display: none; }
+}
+#avatar-panel .av-subir, #avatar-estado { margin-top: 12px; }
+#avatar-estado[data-tipo="error"], #elegir-avatar-panel [role="alert"] { color: var(--n-grana); margin-block: 8px; }
+#elegir-avatar-panel [role="alert"]:empty { display: none; }
+#avatar-estado[data-tipo="ok"] { color: var(--n-hecho); }

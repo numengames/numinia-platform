@@ -1,0 +1,16 @@
+{
+  "schema": "numinia-engine/claves@1",
+  "claves": [
+    {
+      "id": "guide",
+      "pregunta": {
+        "es": "¿Qué guarda lo que pasó para aprender de ello?",
+        "en": "What keeps what happened so you can learn from it?"
+      },
+      "hash": [
+        "s1$2000$a81dc7dd3e0edfba52385d8acde1633c$6ff96d2be5e6f81e08b3277c10ab786f00c587a3b9bfca994fc67b79356cf096",
+        "s1$2000$112b1d5d72352364bfcadad280caae3e$e77c4cc736964a9c676d01157991a47f9ae2b6fe47614b2ad69798ff3d63f953"
+      ]
+    }
+  ]
+}

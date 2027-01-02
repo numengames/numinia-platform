@@ -1,0 +1,68 @@
+{
+  "formato": "pnj@1",
+  "id": "guide-word",
+  "nombre": "Guía de la palabra",
+  "oficio": "Demo de respuesta escrita",
+  "descripcion": "Hace una pregunta que respondes escribiendo; acertar abre la cerradura de palabra que tiene al lado.",
+  "apariencia": {
+    "escala": 1
+  },
+  "posicion": {
+    "x": -72,
+    "z": 64
+  },
+  "giro": 180,
+  "radio": 8,
+  "dialogo": {
+    "entradas": [
+      {
+        "nodo": "oferta"
+      }
+    ],
+    "nodos": {
+      "oferta": {
+        "texto": "Responde por escrito y se abre la cerradura que tengo al lado.",
+        "opciones": [
+          {
+            "texto": "Escribir la respuesta",
+            "responde": "guide",
+            "ir": "acierto",
+            "ir_fallo": "fallo"
+          },
+          {
+            "texto": "Ahora no",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "acierto": {
+        "texto": "Correcto. La cerradura de palabra está abierta.",
+        "opciones": [
+          {
+            "texto": "Gracias",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      },
+      "fallo": {
+        "texto": "Esa no. Prueba otra vez.",
+        "opciones": [
+          {
+            "texto": "Probar otra vez",
+            "ir": "oferta"
+          },
+          {
+            "texto": "Irme",
+            "accion": {
+              "tipo": "despedir"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

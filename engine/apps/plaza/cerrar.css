@@ -1,0 +1,10 @@
+/* The house close control (cerrar.ts): X icon + «Close» + a small Esc key cap. The same everywhere. */
+button.cierre {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 8px 4px 6px; min-height: 30px;
+  font: inherit; font-size: calc(13px * var(--escala-texto, 1)); line-height: 1; white-space: nowrap;
+  cursor: pointer;
+}
+button.cierre .icono { flex: none; width: 18px; height: 18px; }
+html[data-aparato^="movil"] button.cierre { min-width: 44px; min-height: 44px; }
+/* The «Esc» key cap is gone (2026-12-18): the control is the X alone. */

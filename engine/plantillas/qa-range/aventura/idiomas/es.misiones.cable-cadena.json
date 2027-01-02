@@ -1,0 +1,47 @@
+{
+  "formato": "mision@1",
+  "id": "cable-cadena",
+  "titulo": "Tres pasos con el teclado",
+  "descripcion": "Sin ratón: usa Tab, Intro y Escape. Lee los tres pasos de Explosión (aire). Sube el tercero, añade una acción de prueba y confirma su borrado. Guarda y prueba.",
+  "requisitos": {
+    "misiones": []
+  },
+  "pasos": [
+    {
+      "id": "sitio",
+      "tipo": "llega_a",
+      "x": 5,
+      "z": 7.5,
+      "radio": 2,
+      "lugar": "los botones de explosión",
+      "texto": "Acércate a Explosión (aire). Abre Construir con B."
+    },
+    {
+      "id": "abrir",
+      "tipo": "hace",
+      "accion": "abre_cable",
+      "senala": "dock-cable",
+      "texto": "Abre Cable. Busca Explosión (aire) y pulsa Intro. Lee los pasos y distingue Sin pausa de volver a pulsar."
+    },
+    {
+      "id": "editar",
+      "tipo": "hace",
+      "accion": "edita_cable",
+      "disparador": "blast-air",
+      "texto": "Sube el 3 al 2. Añade una acción. En su papelera, Escape cancela; vuelve y confirma. Guarda los tres pasos. Escucha el orden."
+    },
+    {
+      "id": "pulsar",
+      "tipo": "hace",
+      "accion": "dispara_cable",
+      "disparador": "blast-air",
+      "texto": "Activa Probar con Intro. Comprueba la explosión y el orden guardado.",
+      "senala": "cable-probar-blast-air"
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Necesitas permiso para construir. Usa solo el teclado.",
+    "completada": "Vuelve a subir el tercer paso y guarda para restaurar el orden."
+  }
+}

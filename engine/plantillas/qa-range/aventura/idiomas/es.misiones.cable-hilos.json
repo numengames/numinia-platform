@@ -1,0 +1,47 @@
+{
+  "formato": "mision@1",
+  "id": "cable-hilos",
+  "titulo": "Sigue el hilo de plata",
+  "descripcion": "Abre Construir junto a los botones de explosión. En Cable elige Explosión (aire): su hilo debe destacar y los demás quedar tenues. Pulsa Probar, sigue el punto blanco y cierra Construir. No debe quedar ningún hilo.",
+  "requisitos": {
+    "misiones": []
+  },
+  "pasos": [
+    {
+      "id": "p0",
+      "tipo": "llega_a",
+      "x": 5,
+      "z": 7.5,
+      "radio": 2,
+      "lugar": "los botones de explosión",
+      "texto": "Acércate a Explosión (aire)"
+    },
+    {
+      "id": "p1",
+      "tipo": "hace",
+      "accion": "abre_construir",
+      "senala": "construir",
+      "texto": "Abre Construir. Busca los hilos tenues de plata."
+    },
+    {
+      "id": "p2",
+      "tipo": "hace",
+      "accion": "abre_cable",
+      "senala": "dock-cable",
+      "texto": "Abre el cajón Cable"
+    },
+    {
+      "id": "p3",
+      "tipo": "hace",
+      "accion": "dispara_cable",
+      "disparador": "blast-air",
+      "senala": "cable-probar-blast-air",
+      "texto": "Elige Explosión (aire). Sigue su hilo más grueso. Pulsa Probar y observa el punto blanco."
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Busca los dos botones de explosión. Necesitas permiso para construir.",
+    "completada": "Cierra Construir. Comprueba que no quede ningún hilo."
+  }
+}

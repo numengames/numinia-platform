@@ -1,0 +1,26 @@
+{
+  "formato": "mision@1",
+  "id": "apagalo",
+  "titulo": "Switch it off",
+  "descripcion": "In the lantern's card, mark it so it is not seen while playing.",
+  "requisitos": {
+    "misiones": [
+      "muevelo"
+    ]
+  },
+  "pasos": [
+    {
+      "id": "oculta",
+      "tipo": "hace",
+      "texto": "Open its card and mark it as hidden while playing",
+      "accion": "oculta",
+      "senala": "inspector-visible"
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "You still see it while building; whoever plays does not.",
+    "completada": "An object has a card with properties. This prepares the cable trick."
+  },
+  "repetible": false
+}

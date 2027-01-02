@@ -1,0 +1,21 @@
+{
+  "base": "c637409436861bf86e803250ecad9e98c7a71f86",
+  "cortes": [
+    { "tramo": 1, "corte": "a9dd70901eee5ec66d7325e9c7a0064b73ff7949", "etiqueta": "05-12" },
+    { "tramo": 2, "corte": "0b3e768490e51b2e289d57f0a3ac7a02d68095e8", "etiqueta": "06-12" },
+    { "tramo": 3, "corte": "483d62d80866defaa4db1a6fa873233ea4e25bad", "etiqueta": "07-12" },
+    { "tramo": 4, "corte": "4e85a32573a53fff9c95a5fbf4cfa6a6456585ea", "etiqueta": "08-12" },
+    { "tramo": 5, "corte": "7053140ef6a3eab26a38d02418735193e63c889f", "etiqueta": "09-12" },
+    { "tramo": 6, "corte": "4e2373392b5ee94f4d4ec3c789b89a7279281adb", "etiqueta": "10-12" },
+    { "tramo": 7, "corte": "36203160ad5b67408416bb66de4577f8fb1cecfd", "etiqueta": "11-12" },
+    { "tramo": 8, "corte": "a65edfc543d128848ccc8734aebaee10af2428d7", "etiqueta": "12-12" },
+    { "tramo": 9, "corte": "29f6f8926afaeca395f8ba0231f04f5ad5f1828d", "etiqueta": "13 a 18-12" },
+    { "tramo": 10, "corte": "be9cd9fb7619d980c9c7a20a6ac604d39f4d6062", "etiqueta": "21-12" },
+    { "tramo": 11, "corte": "ec625c188f58d34a8879e2165424efde46a4ce7f", "etiqueta": "22-12" },
+    { "tramo": 12, "corte": "fcbf51910272104e7f0e5fc8308dd3ab0c65c5f6", "etiqueta": "23-12, mañana" },
+    { "tramo": 13, "corte": "ce1a101306bcfe16e02531694cc4b0d9c19a5ec3", "etiqueta": "23-12, olas 24 y 25" },
+    { "tramo": 14, "corte": "6d080c3506ae4607079dc4ce5a52ccdbdbbbe069", "etiqueta": "23-12, olas 26 y 27" },
+    { "tramo": 15, "corte": "7d0edea0b4c8bc11e36781895e066c0a66bb4e7d", "etiqueta": "23-12, ola 28" },
+    { "tramo": 16, "corte": "060a53fa1a9ebcdd76925f019c78636e813f4505", "etiqueta": "23-12, ola 29" }
+  ]
+}

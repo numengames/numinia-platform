@@ -1,0 +1,37 @@
+{
+  "formato": "mision@1",
+  "id": "script-cuenta",
+  "titulo": "Un script que cuenta",
+  "descripcion": "Pulsa Contador del script tres veces. El script del mundo lleva la cuenta: las dos primeras no pasa nada y a la tercera estalla en el aire.",
+  "requisitos": {
+    "misiones": []
+  },
+  "pasos": [
+    {
+      "id": "p0",
+      "tipo": "hace",
+      "accion": "dispara_cable",
+      "disparador": "script-counter",
+      "texto": "Pulsa Contador del script, al sur de Cartel ausente. Solo un sonido suave."
+    },
+    {
+      "id": "p1",
+      "tipo": "hace",
+      "accion": "dispara_cable",
+      "disparador": "script-counter",
+      "texto": "Púlsalo otra vez. Sigue sin estallar."
+    },
+    {
+      "id": "p2",
+      "tipo": "hace",
+      "accion": "dispara_cable",
+      "disparador": "script-counter",
+      "texto": "Púlsalo por tercera vez: ahora sí estalla."
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Pulsa Contador del script tres veces.",
+    "completada": "El script ha contado hasta tres y vuelve a empezar."
+  }
+}

@@ -1,0 +1,3 @@
+# Reconocer descubrimientos de la sesión
+
+En el primer paso `hace` puede declarar `logro` con un título de hasta 80 bytes. Admite una acción física o de juego comprobada por el servidor: movimiento, botón, recoger o lanzar y canasta. Respeta `cual`. Sin grupo, espera, repetición ni racha. Si ocurre antes de aceptar, el jugador recibe un aviso privado. Al aceptar se reconoce ese primer paso una vez, sin volver a disparar el acto en otras misiones. El descubrimiento se descarta al salir o recargar las definiciones. No se asigna un veredicto técnico ni se guarda un historial independiente. En mundos que opten por logros de movimiento se observa también el desplazamiento de quienes aún no han aceptado.

@@ -1,0 +1,27 @@
+{
+  "formato": "mision@1",
+  "id": "canasta-en-la-mesita",
+  "titulo": "Hoops in GAMES",
+  "descripcion": "Find the basketball arcade hoop in the GAMES district and shoot one ball.",
+  "requisitos": {
+    "misiones": []
+  },
+  "senal_inicio": "canasta-empezar",
+  "pasos": [
+    {
+      "id": "al-aro",
+      "tipo": "llega_a",
+      "x": 0,
+      "z": 58,
+      "radio": 6,
+      "lugar": "the basketball hoop",
+      "texto": "Walk to the basketball hoop in GAMES (east of the guide)"
+    }
+  ],
+  "senal_final": "canasta-hecha",
+  "recompensas": [],
+  "textos": {
+    "aceptada": "A basketball hoop awaits you in the GAMES district.",
+    "completada": "You found the hoop. Throw capsules from the Bag to bring one anywhere!"
+  }
+}

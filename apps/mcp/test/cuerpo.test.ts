@@ -23,6 +23,7 @@ import {
   IDLE_MS,
   idleOf,
   NOTES_MAX,
+  OLD_WORLD,
   REFUSALS,
   WAIT_TOOL,
   bodyOf,
@@ -40,7 +41,7 @@ import { MemoryKv } from './memory-kv';
 import { MemoryNamespace, MemoryStorage, durableState } from './memory-durable';
 
 /** The upstream bundle's hash (vendor/VENDOR.md). */
-const VENDORED_SHA256 = '3a207576f4ba99262d35fa8b95197b6a2e9c7a4a57aabdd64bcdebaf056c41cc';
+const VENDORED_SHA256 = '7b0678fc7832768d653a1a28e766fb0f23bcd594fed521a13db8de7616439717';
 const VENDOR_END = '// ---- end of vendor header ----\n';
 
 const STORE = 'https://numinia.com';
@@ -377,7 +378,7 @@ describe('Cuerpo, the AI’s body in one world', () => {
     expect(socket?.passes.map((seen) => seen.pass)).toEqual([issued[0]]);
     const status = await body.estado();
     expect(status.inside).toMatchObject({ world: 'torre', state: 'activa', connected: true });
-    expect(status.notes.join('\n')).toContain('dentro de torre.numinia.world');
+    expect(status.notes.join('\n')).toContain('inside torre.numinia.world');
     expect(await desk().holders()).toEqual(['claude-de-ana']);
     const saved = bodies[0]?.storage;
     expect(saved?.alarmAt).toBe(Date.now() - 300 + BEAT_MS);
@@ -706,6 +707,13 @@ describe('Cuerpo, the AI’s body in one world', () => {
       return socket;
     };
 
+    it('says an old world before running a tool, once its welcome was read', async () => {
+      world.format = 3;
+      const ana = agent('claude-de-ana', { oye: 'llamada' });
+      const body = await inside(ana);
+      expect((await useTool(body, ana, 'llamadas'))?.text).toBe(OLD_WORLD);
+    });
+
     it.each(['llamada', 'burbuja', 'todo'] as const)(
       'brings a call addressed to it at «%s», and waits for it',
       async (oye) => {
@@ -720,7 +728,7 @@ describe('Cuerpo, the AI’s body in one world', () => {
         expect(heard?.text).toContain('Marta');
         // It was read: «llamadas» has nothing more.
         const more = await useTool(body, ana, 'llamadas');
-        expect(more?.text).toContain('No tienes llamadas sin leer');
+        expect(more?.text).toContain('You have no unread calls');
       },
     );
 
@@ -732,7 +740,7 @@ describe('Cuerpo, the AI’s body in one world', () => {
       await settle(25_000);
       const nothing = await waiting;
       expect(nothing?.isError).toBe(false);
-      expect(nothing?.text).toContain('Nadie te ha llamado');
+      expect(nothing?.text).toContain('Nobody has called you');
       const greeted = await useTool(body, ana, 'gesto', { tipo: 'saludar' });
       expect(greeted?.isError).toBe(false);
       expect(socketOf().intents.map((sent) => sent.name)).toContain('hacer');
@@ -1076,7 +1084,7 @@ describe('Cuerpo, the AI’s body in one world', () => {
     const { notes, left } = await body.estado();
     expect(left?.reason).toBe('idle');
     expect(notes).toHaveLength(NOTES_MAX);
-    expect(notes.join('\n')).toContain('no llego al mundo');
+    expect(notes.join('\n')).toContain('I cannot reach the world');
 
     world.answers = true;
     ana.pass = 'echo';
@@ -1096,7 +1104,9 @@ describe('Cuerpo, the AI’s body in one world', () => {
     expect(names).toEqual([
       'mirar',
       'decir',
+      'hablar',
       'ir_a',
+      'esperar',
       'colocar',
       'mover',
       'borrar',
@@ -1104,12 +1114,14 @@ describe('Cuerpo, the AI’s body in one world', () => {
       'llamadas',
       'esperar_llamada',
       'gesto',
+      'seguir',
+      'parar',
     ]);
     // A call reaches it at every rung; the bubble is part of the wait only from «burbuja» up.
     const waits = (hearing: 'llamada' | 'burbuja' | 'todo'): string | undefined =>
       worldTools(bridge, hearing).find((tool) => tool.name === WAIT_TOOL)?.description;
-    expect(waits('llamada')).not.toContain('burbuja');
-    expect(waits('burbuja')).toContain('entre en tu burbuja');
+    expect(waits('llamada')).not.toContain('bubble');
+    expect(waits('burbuja')).toContain('enters your bubble');
     expect(waits('todo')).toBe(waits('burbuja'));
     expect(names).not.toContain(HEAR_TOOL);
     expect(worldTools(bridge, 'todo').map((tool) => tool.name)).toContain(HEAR_TOOL);

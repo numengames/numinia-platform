@@ -1,0 +1,39 @@
+{
+  "formato": "mision@1",
+  "id": "cable-lista",
+  "titulo": "Wire controls: Lock and Spark",
+  "descripcion": "In Build → Wiring, find Lock in List and try the eye. Open details: only the icon indicates the lock. Unlock, add another action and confirm its deletion with the trash button. Cancel at the rule’s trash button. Do not delete Lock.",
+  "requisitos": {
+    "misiones": []
+  },
+  "pasos": [
+    {
+      "id": "sitio",
+      "tipo": "llega_a",
+      "x": -48.5,
+      "z": 72,
+      "radio": 2,
+      "lugar": "Lock and Spark",
+      "texto": "Find Lock and Spark next to the mechanisms judge."
+    },
+    {
+      "id": "editar",
+      "tipo": "hace",
+      "accion": "edita_cable",
+      "disparador": "cable-lock",
+      "texto": "Open Lock: lock icon only, fields disabled. Unlock. Rule trash button: focus on Cancel. Press Escape. Change the wait and save."
+    },
+    {
+      "id": "pulsar",
+      "tipo": "hace",
+      "accion": "dispara_cable",
+      "disparador": "cable-spark",
+      "texto": "Find Spark in Grid: grey and dashed. Return to List, enable it, select it and press Test nearby for an air blast."
+    }
+  ],
+  "recompensas": [],
+  "textos": {
+    "aceptada": "Find both buttons in the mechanisms district.",
+    "completada": "Spark fired. Lock the first wire and switch Spark off for the next test."
+  }
+}

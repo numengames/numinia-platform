@@ -1,2 +1,25 @@
 764ee912937711fa2cf510819048bf17dca5a0db:apps/till/migrations/0032_community_invitations.sql:generic-api-key:43
 49fea234305d5eec0f7dad3103d7227258f07c13:apps/till/migrations/0030_community_card_face.sql:generic-api-key:46
+# engine/: placeholder secrets in tests and e2e tools, and setting names in limits.json (checked 2027-01-02)
+engine/test/despertar.test.ts:generic-api-key:17
+engine/test/enlaces.test.ts:generic-api-key:9
+engine/test/ordenar.test.ts:generic-api-key:22
+engine/test/reconexion.test.ts:generic-api-key:294
+engine/test/sesion-vuelta.test.ts:generic-api-key:239
+engine/test/portero-http.test.ts:generic-api-key:133
+engine/test/sonidos.test.ts:generic-api-key:606
+engine/tools/e2e-elegir-avatar.mjs:generic-api-key:40
+engine/tools/e2e-piernas/carga-caida.mjs:generic-api-key:35
+engine/tools/e2e-piernas/carga-fallo.mjs:generic-api-key:37
+engine/tools/e2e-piernas/despertar.mjs:generic-api-key:27
+engine/tools/e2e-piernas/ia-ficha.mjs:generic-api-key:38
+engine/tools/e2e-piernas/ia-habla.mjs:generic-api-key:54
+engine/tools/espejo-e2e-lib.mjs:generic-api-key:49
+engine/tools/e2e-piernas/reconexion.mjs:generic-api-key:36
+engine/tools/e2e-piernas/voz-ia.mjs:generic-api-key:47
+engine/tools/identidad-sin-espejo.mjs:generic-api-key:47
+engine/limits.json:generic-api-key:52
+engine/limits.json:generic-api-key:53
+engine/limits.json:generic-api-key:262
+engine/limits.json:generic-api-key:263
+engine/limits.json:generic-api-key:355

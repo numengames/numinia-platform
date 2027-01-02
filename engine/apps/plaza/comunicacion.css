@@ -1,0 +1,29 @@
+/* The three short panels above the chat and microphone. Phones keep the full sheet. */
+html:not([data-aparato^="movil"]) :is(#frases, #rueda).comunicacion { position: fixed; inset: auto auto 80px 15px; margin: 0; }
+html:not([data-aparato^="movil"]) .comunicacion.panel-j5.marco-casa[data-marco="otro"] { box-sizing: border-box; width: min(385px, 100vw - 30px); max-height: max(180px, 100dvh - 112px - var(--sitio-hud-personaje, 109px)); }
+.comunicacion.panel-j5 > .cuerpo { padding: var(--n-e3); overscroll-behavior: contain; }
+@media (max-height: 744px) {
+  html:not([data-aparato^="movil"]) #rueda.comunicacion { bottom: 72px; max-height: max(180px, 100dvh - 96px - var(--sitio-hud-personaje, 109px)); }
+  html:not([data-aparato^="movil"]) #rueda.comunicacion > .cuerpo { padding-block: var(--n-e2); }
+}
+.comunicacion .lb-pestanas { margin-top: 0; }
+.comunicacion .lb-pestanas > .lb-btn { padding-inline: var(--n-e2); }
+#chat .panel-j5 #chat-lista { overscroll-behavior: contain; scrollbar-width: thin; }
+#chat .panel-j5 #chat-lista:focus-visible { outline: 2px solid var(--n-accion); outline-offset: 1px; }
+.comunicacion .estado:empty, .comunicacion [hidden] { display: none; }
+.comunicacion .estado { overflow-wrap: anywhere; }
+
+#chat .comunicacion:not(.panel-j5), #chat .comunicacion:not(.panel-j5) > .cuerpo { display: contents; }
+#chat .comunicacion:not(.panel-j5) :is(header,.chat-canales,.lb-vacio,.lb-botonera), #chat-lista:not(:empty) ~ .lb-vacio, #chat .lb-vacio-icono { display: none; }
+#chat .panel-j5 { display: flex; flex-direction: column; margin-left: -1px; }
+#chat .lb-vacio { margin: var(--n-e4) 0 28px; padding-block: var(--n-e5); }
+#chat[data-estado]:not([data-estado="completo"]) .lb-vacio, #chat[data-estado] #chat-lista:empty, #chat-lista:empty ~ #chat-ayuda { display: none; }
+#chat[data-estado] .lb-vacio { flex: 1; align-content: center; margin: var(--n-e2); padding: var(--n-e2); }
+#chat .lb-vacio-t { margin: 0; font-weight: 400; }
+#chat-form { align-items: center; }
+#chat .comunicacion #chat-texto { flex: 0 1 43.5%; }
+html:not([data-aparato^="movil"]) #chat { pointer-events: none; }
+#chat :is(.panel-j5, #chat-acceso, #chat-boton), #chat-lista { pointer-events: auto; }
+#chat-acceso { align-self: flex-start; margin-top: var(--n-e4); width: var(--n-casilla); height: var(--n-casilla); padding: 0; gap: 0; border-color: var(--n-contorno); }
+#chat-acceso svg { width: 22px; height: 22px; }
+#chat:has(#chat-boton:not([hidden])) #chat-acceso, body:has(#frases[open], #rueda:not([hidden])) #chat .comunicacion { display: none; }

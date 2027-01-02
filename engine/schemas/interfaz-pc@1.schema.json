@@ -1,0 +1,58 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:numinia:schema:interfaz-pc@1",
+ "title": "interfaz-pc@1 — a layout draft of the PC interface author",
+ "description": "A draft exported by the plaza's PC interface author (apps/plaza/autor-modelo.ts), up to 512 KiB. It checks the shape and the ranges; passing is necessary, not enough: the reader also checks piece and function ids against the ones of the running page, that bar ids and slots are not repeated, that every bar has its piece, that minLines fits its columns, and that the name does not start with «~».",
+ "type": "object",
+ "required": ["formato", "nombre", "piezas", "barras"],
+ "additionalProperties": false,
+ "properties": {
+  "formato": { "const": "interfaz-pc@1" },
+  "nombre": { "$ref": "#/$defs/nombre" },
+  "piezas": { "type": "object", "additionalProperties": { "$ref": "#/$defs/caja" } },
+  "barras": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/barra" } },
+  "grupos": { "type": "object", "maxProperties": 256, "propertyNames": { "$ref": "#/$defs/nombre" }, "additionalProperties": { "$ref": "#/$defs/nombre" } }
+ },
+ "$defs": {
+  "nombre": { "type": "string", "maxLength": 80, "pattern": "^[^\\u0000-\\u001f]*[^\\u0000-\\u0020][^\\u0000-\\u001f]*$" },
+  "caja": {
+   "type": "object",
+   "required": ["x", "y", "w", "h", "escala", "grupo", "fija", "regla", "funcion", "barra", "orden", "segundos"],
+   "additionalProperties": false,
+   "properties": {
+    "x": { "type": "number", "minimum": 0, "maximum": 1 },
+    "y": { "type": "number", "minimum": 0, "maximum": 1 },
+    "w": { "type": "number", "minimum": 16, "maximum": 8192 },
+    "h": { "type": "number", "minimum": 16, "maximum": 8192 },
+    "escala": { "type": "number", "minimum": 0.5, "maximum": 2 },
+    "grupo": { "type": "string", "maxLength": 80, "pattern": "^[^\\u0000-\\u001f]*$" },
+    "fija": { "type": "boolean" },
+    "regla": { "enum": ["Base", "Siempre", "Oculto", "A demanda", "Temporal", "Chat", "Combate", "Aventura", "Objetivo", "Evento", "bag", "dialogue", "Criatura", "interaction", "Habilidad", "Panel", "Aviso"] },
+    "funcion": { "type": "string" },
+    "barra": { "type": "string" },
+    "orden": { "type": "number", "minimum": -9999, "maximum": 9999 },
+    "segundos": { "type": "number", "minimum": 1, "maximum": 300 },
+    "slot": { "type": "integer", "minimum": 0, "maximum": 95 },
+    "buttonSize": { "type": "integer", "minimum": 32, "maximum": 96 }
+   }
+  },
+  "barra": {
+   "type": "object",
+   "required": ["id", "nombre", "columnas", "hueco", "espacio"],
+   "additionalProperties": false,
+   "properties": {
+    "id": { "type": "string", "pattern": "^barra-pc-[0-9]+$" },
+    "nombre": { "$ref": "#/$defs/nombre" },
+    "columnas": { "type": "integer", "minimum": 1, "maximum": 24 },
+    "hueco": { "type": "number", "minimum": 32, "maximum": 96 },
+    "espacio": { "type": "number", "minimum": 0, "maximum": 40 },
+    "vertical": { "type": "boolean" },
+    "anchor": { "enum": ["nw", "n", "ne", "w", "center", "e", "sw", "s", "se"] },
+    "margin": { "type": "integer", "minimum": 0, "maximum": 200 },
+    "slots": { "type": "integer", "minimum": 0, "maximum": 96 },
+    "rowGap": { "type": "integer", "minimum": 0, "maximum": 40 },
+    "minLines": { "type": "integer", "minimum": 1, "maximum": 96 }
+   }
+  }
+ }
+}

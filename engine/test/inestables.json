@@ -1,0 +1,10 @@
+{
+  "tests": [
+    {
+      "file": "test/naturaleza-sonido.test.ts",
+      "test": "CPU: a tick is cheap and the graph rests (disconnected from the bus) when nothing is near",
+      "reason": "measures wall time: a pause of the machine in the full run passes its 8 ms; should measure CPU time",
+      "date": "2026-12-23"
+    }
+  ]
+}

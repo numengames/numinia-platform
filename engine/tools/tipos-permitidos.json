@@ -1,0 +1,9 @@
+{
+  "nota": "Tope de errores de tsc estricto por archivo (ratchet). Un archivo que no sale aquí debe tener 0. Solo baja: npm run tipos -- --fijar",
+  "archivos": {
+    "apps/plaza/main.ts": 3,
+    "features/canasta/feature.ts": 1,
+    "packages/render/src/index.ts": 2,
+    "test/qa-aventura.test.ts": 1
+  }
+}

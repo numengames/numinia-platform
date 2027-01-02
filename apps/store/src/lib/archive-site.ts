@@ -274,9 +274,41 @@ function renameMain(html: string): string {
     .replace(/<\/main>/, '</div>');
 }
 
+/** A comment, a whole script or style block, or a start tag; only the last has attributes to read. */
+const RAW_OR_TAG =
+  /<!--[\s\S]*?-->|<(script|style)\b(?:"[^"]*"|'[^']*'|[^'">])*>[\s\S]*?<\/\1\b[^>]*>|<[a-zA-Z][\w:-]*(?:"[^"]*"|'[^']*'|[^'">])*>/gi;
+const QUOTED_VALUE = /(=\s*)(["'])([\s\S]*?)\2/g;
+const REFERENCES: Readonly<Record<string, string>> = {
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+/**
+ * Markup written inside an attribute's value, as character references. The
+ * archive carries whole documents that way (`data-text="<!DOCTYPE html>…"`, a
+ * sheet to preview or download) with only the double quotes escaped. To a
+ * browser they are text; to whoever reads the page as a string (the rewrite
+ * below, the build's policy step) their links, scripts and `style=` pass for
+ * the page's own. The value the browser reads is the same, character by
+ * character.
+ */
+function attributesAsText(html: string): string {
+  return html.replace(RAW_OR_TAG, (all: string, raw: string | undefined) => {
+    if (raw !== undefined || all.startsWith('<!--')) return all;
+    return all.replace(QUOTED_VALUE, (_all, equals: string, quote: string, value: string) => {
+      const text = value.includes('<')
+        ? value.replace(/[<>"']/g, (char) => REFERENCES[char] as string)
+        : value;
+      return `${equals}${quote}${text.replace(/(\sstyle\s*)=/gi, '$1&#61;')}${quote}`;
+    });
+  });
+}
+
 /** One page's HTML as it is read in the platform: its `<main>` a div, every address rewritten. */
 export function rewritePage(site: ArchiveSite, html: string): string {
-  return renameMain(html)
+  return renameMain(attributesAsText(html))
     .split(BLOCKS)
     .map((part, index) => {
       // `split` with a capture group alternates text and the captured blocks.

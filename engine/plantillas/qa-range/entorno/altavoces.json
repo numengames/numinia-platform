@@ -1,0 +1,8 @@
+{
+ "schema": "numinia-engine/altavoces@1",
+ "activa": true,
+ "altavoces": [
+  { "id": "ambient-loop", "nombre": "QA speaker", "pista": "4fcc69ceb774d31df6792bab4e156576abb938a6f6c09aac364729dc8b1759cb.ogg", "titulo": "Ambient loop", "credito": "Numinia, CC0", "x": -10, "y": 0, "z": 10, "radio": 30, "bucle": true, "volumen": 0.7, "sonando": false }
+ ],
+ "notas": "QA Range: one speaker west of the arrival plaza (about 13 m from where people appear) with a two-minute ambient loop (CC0, own work). It starts paused: whoever directs or rules the world presses «Play for everyone» in the music panel; everybody near hears it, someone who arrives later starts where the others are, and each person can mute it for themselves. The «Music» switch in the Features window turns the whole piece off."
+}
