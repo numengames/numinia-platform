@@ -26,6 +26,21 @@ function otherCommunities() {
     .map((name) => name.replace(/\.md$/, ''));
 }
 
+/** Whether the house has a filed gathering that has not ended: without one the cover shows none. */
+function houseHasComingGathering() {
+  const dir = path.join(COMMUNITY_FILES, 'rituals');
+  const today = new Date().toISOString().slice(0, 10);
+  return readdirSync(dir)
+    .filter((name) => name.endsWith('.md'))
+    .some((name) => {
+      const text = readFileSync(path.join(dir, name), 'utf8');
+      if (!new RegExp(`^community:\\s*${HOUSE}\\s*$`, 'm').test(text)) return false;
+      const day = (key) =>
+        text.match(new RegExp(`^${key}:\\s*["']?(\\d{4}-\\d{2}-\\d{2})`, 'm'))?.[1];
+      return (day('end') ?? day('start') ?? '') >= today;
+    });
+}
+
 /** The slice of a page from an opening marker to the next closing tag of `tag`. */
 function blockFrom(html, marker, end) {
   const start = html.indexOf(marker);
@@ -94,7 +109,9 @@ Then(
         );
       }
       // Its gatherings, its world and its archive, on the cover's list.
-      for (const kind of ['encounter', 'world', 'document']) {
+      const kinds = ['world', 'document'];
+      if (houseHasComingGathering()) kinds.push('encounter');
+      for (const kind of kinds) {
         assert.ok(
           new RegExp(`data-filters="[^"]*\\b${kind}\\b`).test(main),
           `${where}: no ${kind} on the cover`,
