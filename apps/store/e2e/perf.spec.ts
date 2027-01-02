@@ -65,7 +65,9 @@ const BUDGETS: readonly Budget[] = [
   // 275→276 on 2026-12-09 (the search dialog's click door, see «/» above); measured 276KB.
   // Raised on 2026-12-29 (the common pieces, see «/» above): measured 278KB of script.
   // +1KB of script on 2026-12-30 (communities inside, see «/» above): measured 279KB.
-  { path: '/bazaar/', totalKB: 940, jsKB: 279, imgKB: 380 },
+  // +1KB of script on 2027-01-02 (the shared reader's books, and the Lab's test screens in
+  // the shared chunks); measured 280KB.
+  { path: '/bazaar/', totalKB: 940, jsKB: 280, imgKB: 380 },
   // «Cómo funciona» took the old /city/ line (v0.83.0): text, six templates
   // and one lazy illustration of the city's story. 0→25 KB of external JS
   // on 2026-11-08 (MIS-269, see «/» above); measured 19 KB.
@@ -118,10 +120,13 @@ const BUDGETS: readonly Budget[] = [
   // (522KB before compression). A third of the script is the head's drawing, fetched after the
   // page has loaded. Measured 103KB and 1150KB. The reader keeps a line of its own below.
   // Raised on 2026-12-29 (the common pieces, see «/» above): measured 107KB of script.
-  { path: '/lap/codex/', totalKB: 1160, jsKB: 107, imgKB: 12 },
+  // +1KB on 2027-01-02 (the cover on the shared reader); measured 108KB of script.
+  { path: '/lap/codex/', totalKB: 1160, jsKB: 108, imgKB: 12 },
   // A chapter (2026-12-29): the four book faces and the same drawing; measured 72KB and 898KB.
   // Raised on 2026-12-29 (the common pieces, see «/» above): measured 917KB in all.
-  { path: '/lap/codex/introduccion/', totalKB: 918, jsKB: 73, imgKB: 10 },
+  // JS 73→108 and total 918→960 on 2027-01-02: a chapter is now read in the shared reader,
+  // with its toolbar (search, chapters, listen), the same script the cover carries.
+  { path: '/lap/codex/introduccion/', totalKB: 960, jsKB: 108, imgKB: 10 },
   // Raised 280→290 on 2026-12-09 (the strip of places): its markup, its 4.3KB of
   // script and the shell's styles ride on every chromed page; measured 283KB.
   // Raised 290→296 on 2026-12-09 (sorting the strip): the folders' markup and styles and the
@@ -221,7 +226,7 @@ test.describe('on a density-2 screen', () => {
   test.use({ deviceScaleFactor: 2 });
   test('weight budget: /bazaar/ with the 480px cards', async ({ page }) => {
     const weight = await weigh(page, '/bazaar/');
-    expect(weight.js, `/bazaar/ ships ${weight.js}KB of JS`).toBeLessThanOrEqual(279);
+    expect(weight.js, `/bazaar/ ships ${weight.js}KB of JS`).toBeLessThanOrEqual(280);
     expect(weight.img, `/bazaar/ ships ${weight.img}KB of images`).toBeLessThanOrEqual(640);
     expect(weight.total, `/bazaar/ weighs ${weight.total}KB`).toBeLessThanOrEqual(1180);
   });
