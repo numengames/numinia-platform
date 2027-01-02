@@ -1,4 +1,4 @@
-# Hyperfy community apps: inventory by licence and first ten library pieces
+# the reference engine community apps: inventory by licence and first ten library pieces
 
 Read-only note, no code. Source: `https://apps.hyperfy.xyz/catalog.json` (version 4, generated 2026-02-23T05:42:07+00:00), 342 entries. Function groups come from rules over name, description and tags.
 
@@ -13,34 +13,34 @@ Read-only note, no code. Source: `https://apps.hyperfy.xyz/catalog.json` (versio
 
 | Function | Entries | Distinct apps | Licence | Authors (top) |
 |---|---|---|---|---|
-| Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | 28 | 22 | sin licencia | 0mka (8), Gert-Jan Akerboom (6), general hyper (2) |
-| Arma / disparo / proyectiles / sistema de combate PvP-PvE | 28 | 25 | sin licencia | Saori (6), ash (6), ~/drdoge.eth (6) |
-| Suelo / rejilla / hexágonos / escenario y modelos 3D estáticos | 23 | 21 | sin licencia | ash (4), hypShaman (4), Shiffty (3) |
-| Animación de malla o textura | 19 | 17 | sin licencia | vox (4), ash (3), cru (3) |
-| Día-noche, cielo, sol, clima, nubes, niebla, lluvia | 17 | 15 | sin licencia | ash (8), ~/drdoge.eth (5), Gert-Jan Akerboom (3) |
-| PNJ acompañante / mascota / seguidor / rover recolector | 17 | 16 | sin licencia | ~/drdoge.eth (5), MetaRick (4), ~/MayD524/Hyperfy (3) |
-| Teletransporte / portal / punto de aparición | 17 | 12 | sin licencia | homemade (3), hypShaman (2), 0mka (2) |
-| Interfaz de pantalla | 15 | 15 | sin licencia | 0mka (7), Gert-Jan Akerboom (4), ash (2) |
-| Partículas y efectos | 14 | 13 | sin licencia | ash (8), Gert-Jan Akerboom (3), Shiffty (1) |
-| Pantalla de vídeo / TV / proyector / screenshare | 13 | 12 | sin licencia | ash (4), MetaRick (2), cru (2) |
-| Cámara | 13 | 13 | sin licencia | Shiffty (5), ~/drdoge.eth (2), Saori (1) |
-| Objeto agarrable / equipable / coleccionable | 12 | 12 | sin licencia | maximus (4), 0mka (3), ash (1) |
-| Enjambres animados por instancias | 12 | 4 | sin licencia | Gert-Jan Akerboom (9), Valiant (2), Shiffty (1) |
-| Vegetación por instancias | 11 | 10 | sin licencia | Gert-Jan Akerboom (9), Agent12 (1), 0mka (1) |
-| Zona disparadora / proximidad / colisiones y raycast | 11 | 8 | sin licencia | ash (5), 0mka (2), Hyperfy (1) |
-| Reproductor de audio / música / altavoz / instrumento / zona de voz | 9 | 9 | sin licencia | ash (2), hypShaman (2), Valiant (1) |
-| Aviso a Discord / webhook / registro en relay | 9 | 6 | sin licencia | m₂ (2), Gert-Jan Akerboom (2), peezy (2) |
-| Vehículo volador | 9 | 9 | sin licencia | ash (2), ~/drdoge.eth (2), vox (2) |
-| Contador / temporizador / reloj / notificaciones | 8 | 7 | sin licencia | 0mka (4), ash (2), Lastraum - theforgecore.xyz (1) |
-| Ascensor / plataforma móvil / saltos y movimiento especial | 8 | 8 | sin licencia | Dhin (3), peezy (1), Gert-Jan Akerboom (1) |
-| Vehículo terrestre / bici / coche / tabla / raíl | 7 | 6 | sin licencia | ~/drdoge.eth (3), ash (2), 0mka (2) |
-| Asiento / silla / sentarse | 7 | 6 | sin licencia | ~/drdoge.eth (2), ash (2), 0mka (1) |
-| PNJ hostil / enemigo | 7 | 5 | sin licencia | ash (2), peezy (2), Shiffty (1) |
-| PNJ con IA conversacional | 6 | 3 | sin licencia | HypPrivakos - HyperWorld.Host (2), 0mka (2), MetaMike (1) |
-| Estación / selector de avatar | 6 | 4 | sin licencia | peezy (2), Shiffty (1), ash (1) |
-| Gestos / emotes de avatar | 6 | 5 | sin licencia | ash (2), Shiffty (1), HowieDuhzit (1) |
-| Minijuego / tablero / pista de baile / pelota | 6 | 5 | sin licencia | cru (3), Shiffty (1), peezy (1) |
-| Puerta / token-gate / pago para entrar / nevera interactiva | 4 | 3 | sin licencia | peezy (2), hypShaman (1), ash (1) |
+| Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | 28 | 22 | sin licencia |autor (8), autor (6), autor (2) |
+| Arma / disparo / proyectiles / sistema de combate PvP-PvE | 28 | 25 | sin licencia |autor (6), autor (6), autor (6) |
+| Suelo / rejilla / hexágonos / escenario y modelos 3D estáticos | 23 | 21 | sin licencia |autor (4), autor (4), autor (3) |
+| Animación de malla o textura | 19 | 17 | sin licencia |autor (4), autor (3), autor (3) |
+| Día-noche, cielo, sol, clima, nubes, niebla, lluvia | 17 | 15 | sin licencia |autor (8), autor (5), autor (3) |
+| PNJ acompañante / mascota / seguidor / rover recolector | 17 | 16 | sin licencia |autor (5), autor (4), autor (3) |
+| Teletransporte / portal / punto de aparición | 17 | 12 | sin licencia |autor (3), autor (2), autor (2) |
+| Interfaz de pantalla | 15 | 15 | sin licencia |autor (7), autor (4), autor (2) |
+| Partículas y efectos | 14 | 13 | sin licencia |autor (8), autor (3), autor (1) |
+| Pantalla de vídeo / TV / proyector / screenshare | 13 | 12 | sin licencia |autor (4), autor (2), autor (2) |
+| Cámara | 13 | 13 | sin licencia |autor (5), autor (2), autor (1) |
+| Objeto agarrable / equipable / coleccionable | 12 | 12 | sin licencia |autor (4), autor (3), autor (1) |
+| Enjambres animados por instancias | 12 | 4 | sin licencia |autor (9), autor (2), autor (1) |
+| Vegetación por instancias | 11 | 10 | sin licencia |autor (9), autor (1), autor (1) |
+| Zona disparadora / proximidad / colisiones y raycast | 11 | 8 | sin licencia |autor (5), autor (2), autor (1) |
+| Reproductor de audio / música / altavoz / instrumento / zona de voz | 9 | 9 | sin licencia |autor (2), autor (2), autor (1) |
+| Aviso a Discord / webhook / registro en relay | 9 | 6 | sin licencia |autor (2), autor (2), autor (2) |
+| Vehículo volador | 9 | 9 | sin licencia |autor (2), autor (2), autor (2) |
+| Contador / temporizador / reloj / notificaciones | 8 | 7 | sin licencia |autor (4), autor (2), autor (1) |
+| Ascensor / plataforma móvil / saltos y movimiento especial | 8 | 8 | sin licencia |autor (3), autor (1), autor (1) |
+| Vehículo terrestre / bici / coche / tabla / raíl | 7 | 6 | sin licencia |autor (3), autor (2), autor (2) |
+| Asiento / silla / sentarse | 7 | 6 | sin licencia |autor (2), autor (2), autor (1) |
+| PNJ hostil / enemigo | 7 | 5 | sin licencia |autor (2), autor (2), autor (1) |
+| PNJ con IA conversacional | 6 | 3 | sin licencia |autor (2), autor (2), autor (1) |
+| Estación / selector de avatar | 6 | 4 | sin licencia |autor (2), autor (1), autor (1) |
+| Gestos / emotes de avatar | 6 | 5 | sin licencia |autor (2), autor (1), autor (1) |
+| Minijuego / tablero / pista de baile / pelota | 6 | 5 | sin licencia |autor (3), autor (1), autor (1) |
+| Puerta / token-gate / pago para entrar / nevera interactiva | 4 | 3 | sin licencia |autor (2), autor (1), autor (1) |
 | **Total** | **342** | **291** | | |
 
 ## Table of apps (name, function, author, licence)
@@ -71,7 +71,7 @@ Variants of one app (v1/v2, `_1`, `-fixed`) are listed as separate entries; the 
 | Framed_Image_v1.0 | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | Valiant | sin licencia | P1 |
 | Icons2_1 | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | peezy | sin licencia | P1 |
 | Image | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | ash | sin licencia | P1 |
-| Image | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | Hyperfy | sin licencia | P1 |
+| Image | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | la referencia | sin licencia | P1 |
 | Locationator | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | MetaRick | sin licencia | P1 |
 | Locationator_plus_InstanceId_1 | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | 0mka | sin licencia | P1 |
 | Neon Sign | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | Gert-Jan Akerboom | sin licencia | P1 |
@@ -84,7 +84,7 @@ Variants of one app (v1/v2, `_1`, `-fixed`) are listed as separate entries; the 
 | Screen_UI_link_section | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | Gert-Jan Akerboom | sin licencia | P1 |
 | show_chart | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | Ricky | sin licencia | P1 |
 | Sign | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | ash | sin licencia | P1 |
-| Text | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | Hyperfy | sin licencia | P1 |
+| Text | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | la referencia | sin licencia | P1 |
 | Text_link_option | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | Gert-Jan Akerboom | sin licencia | P1 |
 | UI_Billboard-Full | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | 0mka | sin licencia | P1 |
 | uiImage_from_File | Imagen / cartel / texto / letrero de neón / etiqueta en el mundo | 0mka | sin licencia | P1 |
@@ -110,7 +110,7 @@ Variants of one app (v1/v2, `_1`, `-fixed`) are listed as separate entries; the 
 | teleporter | Teletransporte / portal / punto de aparición | Saori | sin licencia | P1 |
 | TeleportTriggerBox | Teletransporte / portal / punto de aparición | 𝕽𝖔𝖚𝖘𝖙𝖆𝖓 | sin licencia | P1 |
 | Model | Zona disparadora / proximidad / colisiones y raycast | ash | sin licencia | P1 |
-| Model | Zona disparadora / proximidad / colisiones y raycast | Hyperfy | sin licencia | P1 |
+| Model | Zona disparadora / proximidad / colisiones y raycast | la referencia | sin licencia | P1 |
 | n1-n1-05 | Zona disparadora / proximidad / colisiones y raycast | ash | sin licencia | P1 |
 | Omka-2-21-uiBillboard_-_proximity_trigger | Zona disparadora / proximidad / colisiones y raycast | 0mka | sin licencia | P1 |
 | Physics_-_Contacts__Tags | Zona disparadora / proximidad / colisiones y raycast | ash | sin licencia | P1 |
@@ -337,7 +337,7 @@ Variants of one app (v1/v2, `_1`, `-fixed`) are listed as separate entries; the 
 | Projector | Pantalla de vídeo / TV / proyector / screenshare | cru | sin licencia | P4 |
 | Projector_v2 | Pantalla de vídeo / TV / proyector / screenshare | cru | sin licencia | P4 |
 | Screen | Pantalla de vídeo / TV / proyector / screenshare | ash | sin licencia | P4 |
-| Video | Pantalla de vídeo / TV / proyector / screenshare | Hyperfy | sin licencia | P4 |
+| Video | Pantalla de vídeo / TV / proyector / screenshare | la referencia | sin licencia | P4 |
 | Video_Channel_Changer | Pantalla de vídeo / TV / proyector / screenshare | ash | sin licencia | P4 |
 | Video_with_player_UI | Pantalla de vídeo / TV / proyector / screenshare | Gert-Jan Akerboom | sin licencia | P4 |
 | VideoPlayer | Pantalla de vídeo / TV / proyector / screenshare | Valiant | sin licencia | P4 |

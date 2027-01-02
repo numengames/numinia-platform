@@ -190,7 +190,7 @@ export const FLORA = {
 // R7.1
 /**
  * R7.1 · Cielo y niebla de la naturaleza (entorno.ts `atmosfera`): un cielo de cuatro paradas (cenit, alto, horizonte, suelo) que la
- * niebla COMPARTE, así lo lejano se funde con el cielo que tiene detrás (rampa de Firewatch, Alisavakis; capas de Sable). De día: cenit
+ * niebla COMPARTE, así lo lejano se funde con el cielo que tiene detrás (rampa de Firewatch; capas de Sable). De día: cenit
  * azul verdoso apagado (Rara con Turquesa profundo, velado de Ceniza), alto verdemar, horizonte de pergamino (Arena con Arena velada y un
  * soplo de Verdemar), y por debajo del horizonte la bruma de arena y ceniza. Velo = la niebla a media distancia (pergamino tostado: dorado
  * en el páramo, claro en el jardín). Bruma = la niebla de altura en las hondonadas y junto al agua (verdemar con verdín y musgo). Ocaso =

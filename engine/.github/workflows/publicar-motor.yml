@@ -1,7 +1,7 @@
 # publicar-motor (C7 de motor-flota/SPEC.md): on a merge to main that moves package.json's version, publish the engine as a release a server can
 # install, a world's zip can point at (arrancar.sh) and the fleet can run (the image, pinned by commit).
 #
-# PARA PABLO: este fichero va en .github/workflows/publicar-motor.yml del repo numinia-engine. La App de Ursa no
+# NOTA PARA EL RESPONSABLE: este fichero va en .github/workflows/publicar-motor.yml del repo numinia-engine. La app de automatización no
 # puede escribir ahí (GitHub exige el permiso «Workflows»), así que lo subes tú, desde la web:
 #   Add file → Create new file → nombre `.github/workflows/publicar-motor.yml` → pegar esto → PR.
 # Una sola vez, después de la primera vuelta verde: en github.com/orgs/numengames/packages → numinia-engine →

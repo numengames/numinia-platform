@@ -2,7 +2,7 @@
 // answers a `usar` (nothing of it is in the start bundle). Real buttons for touch and keyboard.
 //   E (or the prompt) on a thing → (Q or Escape closes it again) → the server answers me alone → this card: what it is, how it is, and ONE BUTTON PER VERB it offers.
 //   A verb button asks twice: what changes outside the world always needs a person's yes. Only the second press sends `pedir`.
-//   The card then says «Esperando a Hermes…» and, when the answer arrives (or after 30 s, «Hermes no ha respondido»), what happened.
+//   The card then says «Esperando al agente…» and, when the answer arrives (or after 30 s, «El agente no ha respondido»), what happened.
 // Everything that comes from outside goes in with `textContent`, never as markup. The server decides who may ask; this only offers.
 import { RANGO } from "./capas.ts";
 import { crearVentana } from "./ventana-base.ts";

@@ -1,7 +1,7 @@
 // atmosfera (R7.1): the nature's sky and fog as data, from paleta.ts `ATMOSFERA`. entorno.ts `atmosfera()` draws it (a 4-stop sky dome, a gradient +
 // height fog node, Khronos Neutral tone) while the nature is on and gives the world's own back when it goes off. Pure data apart from E04's sky
 // function (cielo-analitico.ts), which entorno.ts calls only when the analytic sky is chosen.
-// The sources copied (Firewatch ramp per Alisavakis, Sable's layered fog, three r186 Fog.js, Khronos PBR Neutral) are cited where it is drawn: entorno.ts.
+// The sources copied (Firewatch ramp, Sable's layered fog, three r186 Fog.js, Khronos PBR Neutral) are cited where it is drawn: entorno.ts.
 import type { Atmosfera } from "../entorno.ts";
 import { ATMOSFERA, CIELO_E04 } from "./paleta.ts";
 import { cieloAnalitico } from "../cielo-analitico.ts";

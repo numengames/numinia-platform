@@ -454,7 +454,7 @@ export function ajustarMarcha(c: Copia, aj: Ajuste, o: { caderaMin: number | und
     }
     cadera.position.y = y;
   }
-  // an arm whose rest pose already hangs (the Polybot's, 38°) is lifted back by that much, always: every clip turns the arm down from a flat T-pose
+  // an arm whose rest pose already hangs (the sample model's, 38°) is lifted back by that much, always: every clip turns the arm down from a flat T-pose
   for (const lado of ["left", "right"] as const) {
     const arm = h.getNormalizedBoneNode(`${lado}UpperArm`), fore = h.getNormalizedBoneNode(`${lado}LowerArm`);
     if (!arm || !fore) continue;

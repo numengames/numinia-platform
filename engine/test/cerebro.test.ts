@@ -1,4 +1,4 @@
-// P5a (E2/E4): the inhabitant's brain. The provider is never called: Claude's API is a fake `fetch` (to check what
+// P5a (E2/E4): the inhabitant's brain. The provider is never called: The model API is a fake `fetch` (to check what
 // is sent and how the answer is read) and the world tests use the echo brain. What is proved: the key never shows,
 // the rules and the people's words stay apart (<material>), the model only proposes and code decides, the caps send
 // it back to its script, and with the world open to building it builds through the same verbs as a person.
@@ -163,7 +163,7 @@ test("a cancelled brain error does not trigger a fallback answer or spend anothe
   assert.equal(W.mente.topes.uso.llamadas, 1, "nothing left to cancel: never ask the brain to undo it");
 });
 
-test("Claude's API: what is sent (rules and tools cached, the key only in its header) and how the answer is read", async () => {
+test("The model API: what is sent (rules and tools cached, the key only in its header) and how the answer is read", async () => {
   let pedido: { url: string; init: RequestInit } | null = null;
   const falso = (async (url: string, init: RequestInit) => {
     pedido = { url, init };
@@ -215,7 +215,7 @@ test("caps: an inhabitant's own calls a day (habitante@1 cerebro.tope) come on t
   assert.match((pocos.pedir("lia", "Bea", at(1), 50) as { porque: string }).porque, /entre todos/, "the service's cap still holds");
 });
 
-test("Claude's API: an inhabitant's own model goes in the request; without one, the installer's", async () => {
+test("The model API: an inhabitant's own model goes in the request; without one, the installer's", async () => {
   const modelos: string[] = [];
   const falso = (async (_url: string, init: RequestInit) => { modelos.push(JSON.parse(String(init.body)).model); return new Response(JSON.stringify({ content: [] }), { status: 200 }); }) as unknown as typeof fetch;
   const c = cerebroClaude({ clave: CLAVE, modelo: "claude-sonnet-5", fetch: falso });

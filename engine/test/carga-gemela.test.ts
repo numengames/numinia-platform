@@ -40,7 +40,7 @@ test("cover: a preload plus one <style> before </head>, url quoted", () => {
 test("cover: only a path of this server or an https URL with CSS-safe characters", () => {
   assert.equal(portadaSegura(COVER), COVER);
   assert.equal(portadaSegura("https://cdn.numinia.com/a/x.webp?v=2&w=1"), "https://cdn.numinia.com/a/x.webp?v=2&w=1");
-  for (const malo of ["http://x.com/a.png", "//x.com/a.png", "javascript:alert(1)", "data:image/png;base64,AAAA", '/a/x.png");}body{display:none', "/a/x.png)", "/a/x y.png", "/a/x\\.png", "/a/x'.png", "/a/<x>.png", "https://x.com/a.png\n", "https://user@x.com/a.png", "", `/${"a".repeat(700)}`])
+  for (const malo of ["http://example.com/a.png", "//example.com/a.png", "javascript:alert(1)", "data:image/png;base64,AAAA", '/a/x.png");}body{display:none', "/a/x.png)", "/a/x y.png", "/a/x\\.png", "/a/x'.png", "/a/<x>.png", "https://example.com/a.png\n", "https://user@example.com/a.png", "", `/${"a".repeat(700)}`])
     assert.equal(portadaSegura(malo), null, malo);
   assert.equal(portadaSegura(undefined), null);
   const r = conGemela(min, { nombre: "n", portada: '/a/x.png");}</style><script>' });

@@ -1,61 +1,61 @@
-# Paridad con Hyperfy2: qué falta para llegar, como mínimo, a su nivel
+# Paridad con la referencia v2: qué falta para llegar, como mínimo, a su nivel
 
-El responsable (15-10): «¿qué falta para llegar como mínimo al nivel de Hyperfy2?». La respuesta es esta tabla: una fila
-por capacidad, con lo que Hyperfy2 tiene, lo que tenemos hoy y la fila de `docs/BACKLOG.md` que lo construye.
+El responsable (15-10): «¿qué falta para llegar como mínimo al nivel de la referencia v2?». La respuesta es esta tabla: una fila
+por capacidad, con lo que la referencia v2 tiene, lo que tenemos hoy y la fila de `docs/BACKLOG.md` que lo construye.
 
-- **Hyperfy2** = nuestro fork `../numinia-hyperfy2` (v0.13.0, commit `ff60462`), leído en el código el 15-10:
+- **la referencia v2** = nuestro fork `../numinia-hyperfy2` (v0.13.0, commit `ff60462`), leído en el código el 15-10:
   `src/core/nodes/*.js` (propiedades de cada nodo), `src/core/systems/*.js`, `src/core/entities/PlayerLocal.js`,
   `src/core/systems/Apps.js` (API de los scripts), `src/core/extras/createPlayerProxy.js` (API del jugador),
   `src/core/systems/ServerNetwork.js` (órdenes, permisos, guardado) y `src/server/*.js` (subidas, base de datos).
 - **Nosotros hoy** = main `fec2f5f` (83 pruebas, e2e en Chromium, Firefox, AR y VR emulados), y desde H1 (15-10) lo
   que dice cada fila marcada «H1».
-- **Paridad** = lo que una persona puede *hacer* en Hyperfy2 (visitar, hablar, construir, programar, administrar)
-  se puede hacer aquí. No es copiar cómo lo hace: lo que Hyperfy hace mal no se copia (§4).
-- Estado: ✔ igual o mejor · ◐ a medias · ✘ falta. Filas nuevas: **H1–H13** (H de Hyperfy).
+- **Paridad** = lo que una persona puede *hacer* en la referencia v2 (visitar, hablar, construir, programar, administrar)
+  se puede hacer aquí. No es copiar cómo lo hace: lo que la referencia hace mal no se copia (§4).
+- Estado: ✔ igual o mejor · ◐ a medias · ✘ falta. Filas nuevas: **H1–H13** (H de la referencia).
 
 ## 1. Resumen
 
 - De **78 capacidades**: **14 ✔**, **19 ◐**, **45 ✘** (el 15-10 al empezar: 13, 15, 50; H1 movió seis filas).
   Lo que falta es casi todo **contenido**: modelos
   colocados, escenario con colisión, sonido, imagen, vídeo, paneles, partículas, construir dentro del mundo,
-  scripts y ajustes. Lo que tenemos es lo que Hyperfy no puede tener sin rehacerse: 1.000 personas en una
+  scripts y ajustes. Lo que tenemos es lo que la referencia no puede tener sin rehacerse: 1.000 personas en una
   instancia, servidor que manda, accesibilidad, telemetría, móvil frío.
-- El camino corto son **tres paradas** (§5): **PH1** «se visita como Hyperfy2», **PH2** «se construye como
-  Hyperfy2», **PH3** «se programa como Hyperfy2». Con las tres, más la voz (M17, cuando el responsable diga cuántas voces
+- El camino corto son **tres paradas** (§5): **PH1** «se visita como la referencia v2», **PH2** «se construye como
+  la referencia v2», **PH3** «se programa como la referencia v2». Con las tres, más la voz (M17, cuando el responsable diga cuántas voces
   a la vez), hay paridad.
 - Seis filas pesadas, para la sesión con Opus, en este orden: **H1 → M6 → H3 → H2 → M19 → M20** (§6). El resto
   son de turno.
 
 ## 2. Decisiones que salen de esta comparación
 
-1. **Se construye en vivo, como en Hyperfy2.** Quien tenga el rol de constructor coloca, mueve y borra cosas
+1. **Se construye en vivo, como en la referencia v2.** Quien tenga el rol de constructor coloca, mueve y borra cosas
    y todos lo ven al momento; se guarda como texto (la carpeta del mundo: foto + diario, como S4) y se puede
    deshacer. Los agentes de IA también, si su rol lo permite (responsable, 15-10: «tendrán también sus permisos»);
    lo que hacen queda firmado como suyo. Cambia M22, que decía «produce un
-   PR, nunca toca el servidor». Por qué: construir dentro del mundo es lo que define a Hyperfy2, y como la
+   PR, nunca toca el servidor». Por qué: construir dentro del mundo es lo que define a la referencia v2, y como la
    verdad sigue siendo texto, exportar la carpeta a un PR sigue siendo posible.
 2. **Lo colocado es la lista de la zona, no la simulación ni la cercanía.** El escenario, el decorado y las
-   apps se mandan enteros a quien entra en la zona (Hyperfy los manda en su foto de entrada), con un tope que
+   apps se mandan enteros a quien entra en la zona (la referencia los manda en su foto de entrada), con un tope que
    H1 mide; los cambios van a toda la zona (son raros); los ficheros de los modelos se bajan por distancia,
    lo cercano primero. La cercanía de J9 queda para el estado que cambia mucho (puertas, semillas). Por qué:
    el escenario se ve desde lejos; con el radio de 64 m de J9 aparecería de golpe.
 3. **Una app es una función J7 que se carga en marcha.** La misma declaración (verbos con nombre hablado,
    eventos con anuncio, estado con ficha), la mitad del servidor en un compartimento SES con tope de CPU
    (M20) y la mitad del cliente solo para lo que se ve y se oye (paneles, partículas, sonido, clic). Los nodos
-   de Hyperfy (Mesh, Collider, Audio, Video, Image, UI, Particles, LOD, Anchor, Action, Snap) son componentes
+   de la referencia (Mesh, Collider, Audio, Video, Image, UI, Particles, LOD, Anchor, Action, Snap) son componentes
    con esquema en `app.json` (M19), y el inspector del constructor sale de ese esquema (como `app.configure`).
 4. **Lo que el servidor le hace a un jugador entra en la simulación como una entrada más.** Teletransportar,
    congelar, frenar, empujar, sentar, dejar volar: órdenes del servidor con su tick, grabadas junto a las
-   entradas, para que la repetición dé la misma huella y la predicción del cliente no dé tirones (H2). Hyperfy
+   entradas, para que la repetición dé la misma huella y la predicción del cliente no dé tirones (H2). la referencia
    lo hace en el cliente y se fía.
-5. **Cada panel del mundo tiene su gemelo HTML** (V4, N2). Los paneles de Hyperfy (UI) son dibujos que un
+5. **Cada panel del mundo tiene su gemelo HTML** (V4, N2). Los paneles de la referencia (UI) son dibujos que un
    lector de pantalla no ve.
 
 ## 3. La tabla
 
 ### 3.1 Moverse y verse
 
-| Capacidad | Hyperfy2 | Nosotros hoy | Estado | Fila |
+| Capacidad | la referencia v2 | Nosotros hoy | Estado | Fila |
 |---|---|---|---|---|
 | Andar | física PhysX en el cliente; el servidor reenvía la posición sin mirarla | simulación del servidor, predicción exacta, 4 m/s | ✔ (sin trampas) | hecho |
 | Correr | Mayús: 8 m/s (andar 4) | una sola velocidad | ✘ | J2 |
@@ -70,7 +70,7 @@ por capacidad, con lo que Hyperfy2 tiene, lo que tenemos hoy y la fila de `docs/
 
 ### 3.2 Hablar y estar juntos
 
-| Capacidad | Hyperfy2 | Nosotros hoy | Estado | Fila |
+| Capacidad | la referencia v2 | Nosotros hoy | Estado | Fila |
 |---|---|---|---|---|
 | Chat de texto | un canal para todo el mundo; los 50 últimos al entrar | no | ✘ | J3 |
 | Bocadillos sobre quien habla | sí | no | ✘ | J3 |
@@ -80,7 +80,7 @@ por capacidad, con lo que Hyperfy2 tiene, lo que tenemos hoy y la fila de `docs/
 
 ### 3.3 El mundo que se ve y se oye
 
-| Capacidad | Hyperfy2 | Nosotros hoy | Estado | Fila |
+| Capacidad | la referencia v2 | Nosotros hoy | Estado | Fila |
 |---|---|---|---|---|
 | Modelos 3D colocados | cada app trae su `.glb` (`Mesh`, `SkinnedMesh`) | los de la biblioteca de la casa (H1, 15-10); los tuyos con H9 | ◐ | H1 hecho; H9 |
 | Animaciones de los modelos | `SkinnedMesh` + script | la primera en bucle, a menos de 40 m (H1) | ◐ | H1 hecho; M20 (control) |
@@ -100,7 +100,7 @@ por capacidad, con lo que Hyperfy2 tiene, lo que tenemos hoy y la fila de `docs/
 
 ### 3.4 Cosas que hacen cosas: interacción y física
 
-| Capacidad | Hyperfy2 | Nosotros hoy | Estado | Fila |
+| Capacidad | la referencia v2 | Nosotros hoy | Estado | Fila |
 |---|---|---|---|---|
 | Aviso «E: usar» con mantener pulsado | nodo `Action`: `label`, `distance`, `duration`, `onStart/onTrigger/onCancel` | acciones de las funciones por tecla o botón táctil | ◐ | J4 |
 | Clic sobre cosas del mundo | `onPointerEnter/Leave/Down/Up` | clic (escritorio y móvil) y rayo + gatillo (VR) sobre una cosa con enlace; la mano del cursor al pasar; sin eventos de entrar/salir para scripts | ◐ | J4 |
@@ -117,7 +117,7 @@ por capacidad, con lo que Hyperfy2 tiene, lo que tenemos hoy y la fila de `docs/
 
 ### 3.5 Construir dentro del mundo
 
-| Capacidad | Hyperfy2 | Nosotros hoy | Estado | Fila |
+| Capacidad | la referencia v2 | Nosotros hoy | Estado | Fila |
 |---|---|---|---|---|
 | Modo construir | sí, para quien construye | panel «Construir» (tecla C) con botones, sin gizmos (H1) | ◐ | M22 |
 | Mover, girar y escalar con pasos | gizmos `translate`/`rotate`/`scale`, grados con paso | no | ✘ | M22 |
@@ -133,7 +133,7 @@ por capacidad, con lo que Hyperfy2 tiene, lo que tenemos hoy y la fila de `docs/
 
 ### 3.6 Programar: apps y scripts
 
-| Capacidad | Hyperfy2 | Nosotros hoy | Estado | Fila |
+| Capacidad | la referencia v2 | Nosotros hoy | Estado | Fila |
 |---|---|---|---|---|
 | Unidad de contenido | `.hyp` (cabecera + JSON + ficheros) | decidida (carpeta de texto → paquete glTF `NUM_app`), sin construir | ✘ | M19 |
 | Cargar código sin reiniciar | el script de cada app se carga en marcha | el `main.ts` de cada app se recarga en caliente en su caja SES (administración; M20); las funciones J7 siguen compiladas con el motor | ◐ | M19 + M20 |
@@ -147,11 +147,11 @@ por capacidad, con lo que Hyperfy2 tiene, lo que tenemos hoy y la fila de `docs/
 | Editar el script en el navegador | `CodeEditor`, `ScriptEditor`, recarga en caliente | no | ✘ | M20 + M22 |
 | Rutas HTTP propias | no | `api.route` (J7) | ✔ (más) | hecho |
 | Secretos solo en el servidor | no: script y propiedades llegan a todos | `api.sign`, `MOTOR_SECRET` | ✔ (más) | hecho |
-| Traer lo hecho en Hyperfy | — | no | ✘ | H11 |
+| Traer lo hecho en en la referencia | — | no | ✘ | H11 |
 
 ### 3.7 Administrar el mundo
 
-| Capacidad | Hyperfy2 | Nosotros hoy | Estado | Fila |
+| Capacidad | la referencia v2 | Nosotros hoy | Estado | Fila |
 |---|---|---|---|---|
 | Ajustes del mundo | título, descripción, imagen, modelo, avatar por defecto, público, límite de personas | `aventura/ficha.json`: nombre, descripción, portada, avatar de todos, aforo (fichero) + panel «Ajustes del mundo» (cajón Entorno; título, imagen, avatar, límite; lo ven todos al momento) | ◐ | H7 |
 | Roles | admin (`/admin` + `ADMIN_CODE`) y constructor (= admin, o todos si el mundo es público) | no | ✘ | H3 |
@@ -162,7 +162,7 @@ por capacidad, con lo que Hyperfy2 tiene, lo que tenemos hoy y la fila de `docs/
 
 ### 3.8 Servidor y operación
 
-| Capacidad | Hyperfy2 | Nosotros hoy | Estado | Fila |
+| Capacidad | la referencia v2 | Nosotros hoy | Estado | Fila |
 |---|---|---|---|---|
 | Identidad sin registro | usuario por navegador, `authToken` en `localStorage` | invitado con billete firmado (I1) | ✔ | hecho |
 | Guardado | SQLite cada 60 s | texto cada 1 s y al parar (S4) | ✔ | hecho |
@@ -172,17 +172,17 @@ por capacidad, con lo que Hyperfy2 tiene, lo que tenemos hoy y la fila de `docs/
 
 ### 3.9 VR y AR
 
-| Capacidad | Hyperfy2 | Nosotros hoy | Estado | Fila |
+| Capacidad | la referencia v2 | Nosotros hoy | Estado | Fila |
 |---|---|---|---|---|
 | VR | `immersive-vr` con mandos | stick, giro a saltos, viñeta, panel; solo emulado | ◐ | J6 hecho; X1 |
 | AR | `immersive-ar` si el aparato puede | suelo, anclaje, colocar; solo emulado | ◐ | J8 hecho; X1 |
 
-Manos y teletransporte con arco (J10) no son de paridad: Hyperfy2 no los tiene.
+Manos y teletransporte con arco (J10) no son de paridad: la referencia v2 no los tiene.
 
 ## 4. Donde ya estamos por encima (y lo que no copiamos)
 
-**Por encima:** 1.000 personas en una instancia con área de interés (Hyperfy manda todo a todos); el servidor
-manda y valida (Hyperfy se fía de la posición del cliente); repetición determinista con la misma huella en V8 y
+**Por encima:** 1.000 personas en una instancia con área de interés (la referencia manda todo a todos); el servidor
+manda y valida (la referencia se fía de la posición del cliente); repetición determinista con la misma huella en V8 y
 SpiderMonkey; WebGPU; cliente de 210 kB comprimido frente a 2,74 MB; fichas accesibles y regiones `aria-live`
 (V1); cómo entra cada jugador (T1); móvil frío (P2); límites publicados (P1); catálogo de verbos para agentes
 (J7, P3); rutas firmadas para la realidad cruzada (R1); secretos que no salen del servidor.
@@ -194,15 +194,15 @@ scripts y propiedades visibles para todos; guardar cada 60 s; 8 animaciones inte
 
 ## 5. Las paradas de paridad (qué ve el responsable)
 
-- **PH1 «Se visita como Hyperfy2»** — J2, J1, J3, N1, H1, M6, H4, V6, H5, H6, M18. Entras con el móvil, el PC
+- **PH1 «Se visita como la referencia v2»** — J2, J1, J3, N1, H1, M6, H4, V6, H5, H6, M18. Entras con el móvil, el PC
   o las gafas con un avatar VRM; andas, corres y saltas por un escenario GLB sin atravesarlo; cielo y niebla
   del mundo; chat con nombres y bocadillos; suena música en un punto; una imagen y un vídeo en una pared.
-- **PH2 «Se construye como Hyperfy2»** — H3, H9, M22, H7, H10, H2 (volar). Te haces admin; pulsas construir;
+- **PH2 «Se construye como la referencia v2»** — H3, H9, M22, H7, H10, H2 (volar). Te haces admin; pulsas construir;
   sueltas un GLB desde el escritorio; lo mueves, giras, escalas, duplicas, borras y deshaces; cambias el
   cielo y el título; vuelas; sueltas tu VRM y ese eres tú. Otra persona lo ve al momento, y sigue ahí tras
   reiniciar el servidor.
-- **PH3 «Se programa como Hyperfy2»** — M19, M20, J4, H2, H8, H11, H12, H13. Una app con script: una puerta con
-  «E: abrir» (mantener pulsado), un asiento, partículas, un panel con un botón; y un mundo de Hyperfy de hoy
+- **PH3 «Se programa como la referencia v2»** — M19, M20, J4, H2, H8, H11, H12, H13. Una app con script: una puerta con
+  «E: abrir» (mantener pulsado), un asiento, partículas, un panel con un botón; y un mundo de la referencia de hoy
   importado con sus modelos y posiciones (los scripts quedan marcados para portar).
 - **Paridad completa** = PH1 + PH2 + PH3 + voz (M17).
 

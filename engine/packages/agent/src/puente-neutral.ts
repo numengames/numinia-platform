@@ -1,5 +1,5 @@
 // puente-neutral (M1, remote MCP): what a host that is NOT Node needs to keep an organization's AI inside one world — a
-// Cloudflare Worker / Durable Object (the web platform's remote MCP «Cuerpo»), Deno, Bun, a browser. It needs only fetch, WebSocket,
+// edge Worker / Durable Object (the web platform's remote MCP «Cuerpo»), Deno, Bun, a browser. It needs only fetch, WebSocket,
 // setTimeout/setInterval, AbortSignal.timeout, atob and TextDecoder: no `node:` import anywhere below this file (test/puente-sin-node.test.ts).
 // `scripts/empaquetar-puente.mjs` bundles it with platform neutral to dist/puente-mundo.mjs.
 // The token way: new PuenteMundo({ url, id, pedirPase: pedirPaseToken({ numiniaUrl, org, agente: id, token }) }), then

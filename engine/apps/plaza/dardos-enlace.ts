@@ -1,4 +1,4 @@
-// dardos enlazados (E1): the page's second, light connection to ANOTHER world's server — today the Alchemist Tower's — used ONLY to play
+// dardos enlazados (E1): the page's second, light connection to ANOTHER world's server — today the neighbour tower's — used ONLY to play
 // that world's remote darts board from this page's AR wall, «stitched» to the people playing there. It is its own chunk: nothing here
 // is downloaded until something asks (`import("./dardos-enlace.ts")`), and nothing is opened until `conectar()`.
 //   · Wire: the same engine protocol over `…/ws?enlace=dardos` (packages/net/src/enlace.ts): the server makes it a VISIT — no avatar for

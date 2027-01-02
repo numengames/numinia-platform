@@ -12,7 +12,7 @@
 //  - shape reference: Numinia's 40/40/20 house mix and the lore's design (big readable silhouettes, faceted clumps, soft vertex gradient) and the CC0 low-poly
 //    CC0 low-poly nature packs as a look to aim at; our meshes are generated here, no asset is read. A jittered icosahedron / octahedron blob is the
 //    classic low-poly crown (three.js IcosahedronGeometry vertex table, MIT).
-//  - wind: the "sway grows with height, canopy most" idea of the Codrops «foliage with three.js TSL» tutorials and the GDC talk on Ghost of
+//  - wind: the "sway grows with height, canopy most" idea of the «foliage with three.js TSL» tutorials and the GDC talk on Ghost of
 //    Tsushima grass (technique only), as TSL (three/tsl) so it runs on WebGPU and on the WebGL2 fallback, driven by the engine's `vientoU` + one time uniform.
 //  - seeded randomness: `crearAzar` / `hash2` (semilla.ts, mulberry32 + integer hash, public domain).
 //
@@ -192,7 +192,7 @@ const FORMA: Record<Especie, Forma> = {
 };
 export const LADOS_TRONCO = 4;
 /**
- * R7.4 foliage crown (follaje.ts, Bruno Simon's Foliage.js, MIT): leaf cards per near tree on the detailed template (tiers A/B) and on the simple one
+ * R7.4 foliage crown (follaje.ts, after the folio-2025 Foliage.js, MIT): leaf cards per near tree on the detailed template (tiers A/B) and on the simple one
  * (tiers C/D: fewer, larger cards — SpeedTree's «fewer, bigger leaves» LOD). Every species carries the cards in the shared topology; the species
  * without them (`CON_CARTAS` false) keep their faceted crown and their cards collapse to a point (zero area, nothing rasterised). A species that
  * gets cards collapses its faceted crown instead. R7.4 converts ONE test species, the holm oak (the commonest round crown); R7.5 the rest.
@@ -213,7 +213,7 @@ export const ROL_OBRA = { tronco: 0, rama: 1, banda: 2, etiqueta: 3, mata: 4, co
 export type GeometriaArbol = { geometria: THREE.BufferGeometry; triangulos: number; bytes: number };
 const cacheArbol: Record<string, GeometriaArbol> = {};
 /** The shared near template: 6 position sets (one per species), `tono` 0…1 (dark → light; on a card: its baked occlusion), `parte` (see PARTE), `mov` 0…1
- *  (sway weight, tips most); R7.4 cards also carry `esquina` (corner offset in the card's plane, m), `uv` (the leaf cluster) and `nesf` (Bruno's
+ *  (sway weight, tips most); R7.4 cards also carry `esquina` (corner offset in the card's plane, m), `uv` (the leaf cluster) and `nesf` (the reference's
  *  spherical normal, tree space). The card attributes are written by species 0 (encina), the only species with cards in R7.4. */
 export function geometriaArbol(detalle = true): GeometriaArbol {
   const clave = detalle ? "d" : "s";
@@ -449,7 +449,7 @@ function formaObra(detalle: boolean, nv: number, nSeg: number, nMatas: number, n
   for (let k = 0; k < 5; k++) { const a = g0 + (k / 5) * Math.PI * 2; put([0.894 * Math.cos(a), -0.894 * Math.sin(a), 0.447], ROL_OBRA.copa, 0.25); }
   for (let k = 0; k < 5; k++) { const a = g0 + ((k + 0.5) / 5) * Math.PI * 2; put([0.894 * Math.cos(a), -0.894 * Math.sin(a), -0.447], ROL_OBRA.copa, 0.25); }
   put([0, 0, -1], ROL_OBRA.copa, 1);
-  // the crest: the species' leaf cards (Bruno's crown builder, follaje.ts) on the ring's top, its sides and the trunk's middle
+  // the crest: the species' leaf cards (the crown builder of follaje.ts) on the ring's top, its sides and the trunk's middle
   const lob: Lobulo[] = [{ c: [0, cy + R + 0.35, 0], r: [0.75, 0.32, 0.45], peso: 0.45 }, { c: [R * 0.98, cy + 0.15, 0], r: [0.42, 0.5, 0.4], peso: 0.15 },
     { c: [-R * 0.98, cy + 0.35, 0], r: [0.4, 0.45, 0.38], peso: 0.15 }, { c: [0.15, 1.7, 0.1], r: [0.5, 0.45, 0.5], peso: 0.2 }];
   for (const k of copaDeCartas(lob, nCartas, 0x0b7a, 0.7).cartas) for (let q = 0; q < 4; q++) put(k.c, ROL_OBRA.carta);
@@ -709,7 +709,7 @@ function materialCerca(c: Comunes, aletea: boolean, inst: InstCerca, detalleTpl 
     mix(latonO, brilloCol, max(brilloV, esLente.mul(esRol(ROL_OBRA.copa)))), esRol(ROL_OBRA.mata).add(esRol(ROL_OBRA.copa))));
   const metal = metalN;
   const ao = clamp(p0.y.div(H), 0, 1).mul(0.1).add(0.9) as N; // fake ambient occlusion: a little darker toward the ground
-  // R7.4 card colour (per vertex): Bruno's two tones by N·L on the spherical normal (Foliage.js `mix(colorA, colorB, smoothstep(0, 1, n·l))`) and
+  // R7.4 card colour (per vertex): the two tones by N·L on the spherical normal (Foliage.js `mix(colorA, colorB, smoothstep(0, 1, n·l))`) and
   // ForestGenerator's `deep → bright` by the baked occlusion (`tono` on a card: dark inside/below … lit rim/top), both from the instance's palette pair
   const nW = comoV3(normalize(girar(comoV3(attribute("nesf", "vec3")), giro)));
   const luz = smoothstep(0, 1, dotN(nW, comoV3(solDirU))) as N;
@@ -741,7 +741,7 @@ function materialCerca(c: Comunes, aletea: boolean, inst: InstCerca, detalleTpl 
   mat.opacityNode = coberturaHojas(mix(float(-1), distanciaHojas(giroHoja), esCartaF) as N);
   // faces still read flat, but a leaf's normal leans toward the sky (the sunless side of a crown no longer goes black): flat + up × (0.15 bark … 0.65 leaf)
   const nFacetas = comoV3(normalFlat).mul(0.75).add(comoV3(transformNormalToView(vec3(0, 1, 0))).mul(esHojaF.mul(0.65).add(0.3))); // 0.75 × flat so a face pointing straight down does not cancel to nothing (that read black)
-  const nCarta = comoV3(varying(transformNormalToView(nW))); // R7.4: Bruno's spherical normal: the crown lights as one soft volume
+  const nCarta = comoV3(varying(transformNormalToView(nW))); // R7.4: the spherical normal: the crown lights as one soft volume
   mat.normalNode = normalize(mix(nFacetas, nCarta, esCartaF));
   const arribaFacetas = clamp(dotN(comoV3(normalFlat), comoV3(transformNormalToView(vec3(0, 1, 0)))).mul(0.5).add(0.5), 0, 1);
   mat.emissiveNode = nodoRelleno(mix(arribaFacetas, marca.z.mul(0.5).add(0.5), esCartaF) as N).add(fx.emisivo); // R5.1: the shade fill (relleno.ts): the sunless side of trunks and branches reads sea-green, not black; E50: + neon / glow

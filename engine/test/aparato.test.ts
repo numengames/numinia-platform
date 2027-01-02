@@ -115,14 +115,14 @@ test("render/power.ts: a forced class sets the power policy's device class (phon
   assert.equal(createPower(conClase({ ...escritorio, coarsePointer: true, deviceMemoryGB: 2 }, false)).mobile, false);
 });
 
-// Pico 4 (PICO Browser 3.3.46 = Chrome 105, measured on the headset 2026-10-25): it reports `(pointer: coarse)`, 5 touch
+// A standalone headset (browser 3.3.46 = Chrome 105, measured on the headset 2026-10-25): it reports `(pointer: coarse)`, 5 touch
 // points and a wide window, so it used to be a phone — touch HUD, «Saltar», and the top bar (with «Entrar en VR») hidden.
 const UA_PICO = "Mozilla/5.0 (X11; Linux x86_64; PICO 4 OS5.13.8 like Quest) AppleWebKit/537.36 (KHTML, like Gecko) PicoBrowser/3.3.46 Chrome/105.0.5195.68 VR Safari/537.36  OculusBrowser/7.0";
 const UA_QUEST = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/33.0.0.1.33 SamsungBrowser/4.0 Chrome/126.0.0.0 VR Safari/537.36 Quest 3";
 const UA_PIXEL = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
 const UA_PC = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
-test("esVisor: Pico, Quest and Wolvic browsers are headsets; a phone and a desktop are not", () => {
+test("esVisor: standalone headset browsers are headsets; a phone and a desktop are not", () => {
   assert.equal(esVisor(UA_PICO), true);
   assert.equal(esVisor(UA_QUEST), true);
   assert.equal(esVisor("Mozilla/5.0 (Android 12; Mobile VR; rv:128.0) Gecko/128.0 Firefox/128.0 Wolvic/1.7"), true);

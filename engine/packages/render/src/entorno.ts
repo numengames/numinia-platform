@@ -125,7 +125,7 @@ export function crearEntorno(h: EntornoHooks) {
 
   // ---- R7.1: the nature's atmosphere (a 4-stop sky dome + gradient/height fog as ONE TSL fog node + Khronos Neutral), only while asked ----
   // COPIED from: three r186 src/nodes/fog/Fog.js (`fog(color, factor)`, `rangeFogFactor`, `exponentialHeightFogFactor`; example webgpu_fog_height);
-  // Firewatch's multi-coloured fog (Jane Ng, GDC 2015) as reconstructed by Harry Alisavakis (halisavakis.com/my-take-on-shaders-firewatch-multi-colored-fog):
+  // Firewatch's multi-coloured fog (GDC 2015) as reconstructed by its shader write-up (halisavakis.com/my-take-on-shaders-firewatch-multi-colored-fog):
   // the fog colour is a RAMP indexed by depth (near stop → far stop) instead of one colour; Sable's layered distance fog (Game Developer, GDC 2022:
   // «the far fog had the biggest impact»); the sun glare tint by pow(dot(rd, sunDir), 8) from Íñigo Quílez, «fog» (iquilezles.org/articles/fog).
   // CHANGED: the ramp's far stop is not a texture but the SKY ITSELF in the view direction (the dome's own function), so far ground fades into exactly

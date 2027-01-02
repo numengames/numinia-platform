@@ -11,7 +11,7 @@ export const es = {
   /** The light: what the AI is doing now. */
   luzDormida: "Dormida", luzPensando: "Pensando…", luzAtenta: "Atenta", luzCallada: "Sin escuchar", luzHablando: "Hablando",
   luzTitulo: "Qué está haciendo la IA",
-  /** «Modelo: claude-sonnet-5» (declared by its bridge) or, without it, the size class. */
+  /** «Modelo: sonnet-5» (declared by its bridge) or, without it, the size class. */
   modelo: "Modelo",
   /** The strip of the last turns. */
   tu: "Tú", sinVueltas: "Aún no habéis hablado. Pulsa Hablar para empezar.",

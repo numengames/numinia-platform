@@ -25,7 +25,7 @@
       "required": ["capa", "version", "puntos"],
       "properties": {
         "capa": { "enum": ["casa", "comunidad"], "description": "Which layer: «casa» first, «comunidad» second." },
-        "nombre": { "type": "string", "pattern": "\\S", "maxLength": 60, "description": "What the bubble calls this layer («Numen Games»); absent = «Las de la casa» / «Las de la comunidad». Not blank." },
+        "nombre": { "type": "string", "pattern": "\\S", "maxLength": 60, "description": "What the bubble calls this layer ((p. ej. «Mi mundo»)); absent = «Las de la casa» / «Las de la comunidad». Not blank." },
         "version": { "type": "string", "minLength": 1, "maxLength": 40, "description": "The version of this layer's text; a person who accepted another version is asked again." },
         "versionWeb": { "type": "string", "pattern": "\\S", "maxLength": 80, "description": "The version of the numinia.com terms this text reproduces (e.g. «terms@1.0.1+privacy@2.1.0»); a signed pass saying exactly this counts the layer's norms as accepted. Not blank." },
         "puntos": { "type": "array", "minItems": 1, "maxItems": 20, "description": "The points of the layer.", "items": { "$ref": "#/$defs/punto" } }

@@ -9,7 +9,7 @@ World sheet (format of 2026-11-07), for the world in `plantillas/blank-world`
 | description | An empty world to build from scratch: flat ground, a daytime sky and nothing else. |
 | type | template world (`plantillas/blank-world`, chosen with `MOTOR_PLANTILLA=blank-world`) |
 | state | ready to publish; the signature of an Oráculo (STD-014 / PRO-018) and the history scan (PUB-001..005) are pending |
-| creator | Numen Games (`creador` in `ficha.json`) |
+| creator | Numinia (`creador` in `ficha.json`) |
 | owner | pending (consultation with ATH21; `dueno: "pending"` in `ficha.json`) |
 | version | 1.0.0 (`version` in `ficha.json`; see «Version» below) |
 | machine | pending |

@@ -26,7 +26,7 @@ const pedir = crearPedir({ loopback: true }); // the pocket numinia.com lives on
 const carpeta = () => carpetaTemporal("fuente-");
 const punto = (id: string, extra: Record<string, unknown> = {}) => ({ id, titulo: `Titulo ${id}`, texto: `Texto de ${id}`, obligatorio: true, tipo: "norma", ...extra });
 /** What numinia.com answers for a community (w3): `current` is a condiciones@1 layer plus when it was published. */
-const respuesta = (version: string, puntos = [punto("respeto")], publishedAt = "2026-10-20T10:00:00.000Z", id = "numen-games") => ({
+const respuesta = (version: string, puntos = [punto("respeto")], publishedAt = "2026-10-20T10:00:00.000Z", id = "studio-a") => ({
   schema: RESPUESTA_FORMATO, ok: true, communityId: id, page: `/es/communities/${id}/normas/`, numinia: { terms: "/es/legal/terms/", version: "2.0" },
   current: { capa: "comunidad", version, puntos, publishedAt }, history: [{ version, publishedAt }],
 });
@@ -43,7 +43,7 @@ async function falsaNuminia() {
   await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", ok));
   const port = (srv.address() as { port: number }).port;
   return {
-    estado, url: `http://127.0.0.1:${port}/api/community-terms?comunidad=numen-games`, puerto: port,
+    estado, url: `http://127.0.0.1:${port}/api/community-terms?comunidad=studio-a`, puerto: port,
     cerrar: () => new Promise<void>((ok) => { srv.closeAllConnections(); srv.close(() => ok()); }),
   };
 }
@@ -67,11 +67,11 @@ test("intervaloDeEntorno: default 15 minutes, never under 5", () => {
 });
 
 test("capaDeRespuesta: w3's answer becomes a comunidad layer; anything else says why not", () => {
-  const ok = capaDeRespuesta(respuesta("7"), casa(), "https://numinia.com/api/community-terms?comunidad=numen-games");
+  const ok = capaDeRespuesta(respuesta("7"), casa(), "https://numinia.com/api/community-terms?comunidad=studio-a");
   assert.ok(ok.ok && ok.capa); if (ok.ok && ok.capa) { assert.equal(ok.capa.capa, "comunidad"); assert.equal(ok.capa.version, "7"); assert.equal(ok.capa.puntos[0].tipo, "norma"); assert.equal("publishedAt" in ok.capa, false); assert.equal(ok.publicadoEn, "2026-10-20T10:00:00.000Z"); }
   const vacia = capaDeRespuesta({ ...respuesta("1"), current: null, history: [] }, casa());
   assert.ok(vacia.ok && vacia.capa === null, "a community that published nothing is not an error");
-  const otra = capaDeRespuesta(respuesta("1", [punto("a")], undefined, "otra"), casa(), "https://numinia.com/api/community-terms?comunidad=numen-games");
+  const otra = capaDeRespuesta(respuesta("1", [punto("a")], undefined, "otra"), casa(), "https://numinia.com/api/community-terms?comunidad=studio-a");
   assert.ok(!otra.ok && /otra comunidad/.test(otra.motivo));
   assert.ok(!capaDeRespuesta({ ...respuesta("1"), schema: "otra@9" }, casa()).ok);
   assert.ok(!capaDeRespuesta({ ...respuesta("1"), ok: false }, casa()).ok);
@@ -147,7 +147,7 @@ test("iniciarFuente: a copy of another source, a broken copy and an invalid sour
     const f1 = iniciarFuente({ pedir, dir: d, base: casa(), fuente: n.url, log: (l) => log.push(l), poner: () => {}, intervaloMs: 3_600_000 });
     await f1.actualizar(); f1.parar();
     // same folder, another community: the copy is not ours
-    const otra = n.url.replace("numen-games", "otra");
+    const otra = n.url.replace("studio-a", "otra");
     const f2 = iniciarFuente({ pedir, dir: d, base: casa(), fuente: otra, log: (l) => log.push(l), poner: (c) => puestas.push(c), intervaloMs: 3_600_000 });
     assert.equal(f2.conCopia, false); assert.equal(puestas.length, 0); assert.ok(log.some((l) => l.includes("es de otra fuente"))); f2.parar();
     // a broken copy

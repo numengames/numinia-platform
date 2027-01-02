@@ -91,7 +91,7 @@ fila**: casi todo lo que vas a preguntarte ya se contestó, con número o con fu
 - La Quest 3 da sus cámaras a las páginas por `getUserMedia`; cámara, GPS y WebXR exigen HTTPS.
 - El GPS del móvil falla ~4,9 m: solo sirve para zonas de ≥ 30 m, nunca para colocar cosas.
 - `KHR_interactivity` está ratificado (15-07-2026) pero three.js no lo lee; la física de Khronos sigue sin ratificar.
-- Ningún estándar web deja que un lector de pantalla «vea» una escena 3D, y el lector del sistema no entra en una sesión inmersiva (Meta lo dice): **el motor tiene que ser su propio lector**.
+- Ningún estándar web deja que un lector de pantalla «vea» una escena 3D, y el lector del sistema no entra en una sesión inmersiva (el fabricante lo dice): **el motor tiene que ser su propio lector**.
 - Los ejemplos de AR de three r186 son solo para `WebGLRenderer`; con `WebGPURenderer` hay que leer `src/renderers/common/XRManager.js`.
 - En España, algunos operadores bloquean rangos de CDN durante ciertas retransmisiones deportivas: una ciudad cuyos activos solo están en esa CDN se queda sin activos.
 

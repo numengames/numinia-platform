@@ -1,7 +1,7 @@
 # Banco de pruebas gráfico (v1)
 
 Qué cuesta en la GPU cada técnica que adoptamos, medido igual cada vez, para decidir con números. Herramienta:
-`tools/banco.mjs` + página `apps/banco/`. Método completo, presupuestos de Meta y plantilla de ficha de coste en el
+`tools/banco.mjs` + página `apps/banco/`. Método completo, presupuestos del fabricante y plantilla de ficha de coste en el
 saber 3D: `saber-3d/concepts/banco-de-pruebas.md` (fuera del repo).
 
 ## Uso

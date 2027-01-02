@@ -20,7 +20,7 @@ export const escribirMundo = (dir: string, log: (l: string) => void = console.lo
   const ruta = join(dir, fichero), tmp = `${ruta}.tmp${process.pid}`;
   try {
     // a world that never had an entorno/ folder (its zip brought none; `sembrar` makes only the root) gets it now:
-    // without it the first in-world switch failed with ENOENT on alchemiststower (2026-10-19)
+    // without it the first in-world switch failed with ENOENT on the tower world (2026-10-19)
     crearCarpetaSync(dir, 0o755);
     // Interruptor «Naturaleza»: `nuevo` = the caller saw no file. It fails if one appeared (or was there but broken, so
     // `leerMundo` said undefined): a world's hand-written file is never overwritten by a fresh one. Still atomic.

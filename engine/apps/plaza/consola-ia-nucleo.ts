@@ -30,7 +30,7 @@ export function luzDe(ia: Pick<IAPublica, "estado" | "pensando" | "atenta"> | nu
 const LUZ_TEXTO: Readonly<Record<Luz, "luzHablando" | "luzDormida" | "luzPensando" | "luzAtenta" | "luzCallada">> = { hablando: "luzHablando", dormida: "luzDormida", pensando: "luzPensando", atenta: "luzAtenta", callada: "luzCallada" };
 export const luzTexto = (l: Luz, idioma?: string): string => textos(idioma)[LUZ_TEXTO[l]];
 
-/** The model line: the name its bridge declared («claude-sonnet-5»), else the size class the card has always said («Modelo grande»); nothing when the world knows neither. */
+/** The model line: the name its bridge declared («sonnet-5»), else the size class the card has always said («Modelo grande»); nothing when the world knows neither. */
 export function lineaModelo(ia: Pick<IAPublica, "tamano" | "modelo"> | null | undefined, idioma?: string): { texto: string; declarado: boolean } {
   if (!ia) return { texto: "", declarado: false };
   if (ia.modelo) return { texto: ia.modelo, declarado: true };

@@ -8,7 +8,7 @@
       "modelo": "32fce59977a24c3c15eb40084c700c1537e59853747f92ce1d01c6fd65958588",
       "fichero": "activos/casa/bloque.glb",
       "licencia": "CC0-1.0",
-      "autor": "Numen Games (obra propia)",
+      "autor": "Obra propia",
       "fuente": "tools/hacer-bloque.mjs"
     },
     {
@@ -17,7 +17,7 @@
       "modelo": "911db167762103bbf472a72941f59c22f0c8953d631185b3225d89d87e89baaa",
       "fichero": "activos/casa/farolillo.glb",
       "licencia": "CC0-1.0",
-      "autor": "Numen Games (obra propia)",
+      "autor": "Obra propia",
       "fuente": "tools/hacer-farolillo.mjs"
     },
     {
@@ -26,7 +26,7 @@
       "modelo": "f74174c8690cda9f17072002d620889c285d597a80f1b7d632d1654f4f12f2eb",
       "fichero": "activos/casa/baculo.glb",
       "licencia": "CC0-1.0",
-      "autor": "Numen Games (obra propia)",
+      "autor": "Obra propia",
       "fuente": "tools/hacer-baculo.mjs"
     },
     {
@@ -44,7 +44,7 @@
       "modelo": "bc858f7faf1aeb21d71ad88a4f6c908a0170a6903f5f706a11e2c7fda5431cf2",
       "fichero": "activos/terreno/loma.glb",
       "licencia": "CC0-1.0",
-      "autor": "Numen Games (obra propia)",
+      "autor": "Obra propia",
       "fuente": "tools/hacer-terreno.mjs"
     },
     {
@@ -62,7 +62,7 @@
       "modelo": "4918923d19dee758af0faf3e846edb58bf4ffae68164753a549887954abe9708",
       "fichero": "activos/bolitas/bolita-rica-ambar.glb",
       "licencia": "CC0-1.0",
-      "autor": "Numen Games (obra propia, CC0 1.0 declarado dentro del propio .glb): el moñoni del Ayuntamiento de Alchemist Towers",
+      "autor": "Obra propia (CC0 1.0 declarado dentro del propio .glb): el moñoni del Ayuntamiento de la torre vecina",
       "fuente": "bolita.mjs (cuerpo, color ambar; 1.246 triángulos, 3 materiales, ojos incluidos, sin texturas)"
     },
     {
@@ -71,7 +71,7 @@
       "modelo": "8abab2d5e76eedfdfa21277f4179af19290924ce09512c6efd57abec4f11309f",
       "fichero": "activos/bolitas/bolita-rica-turquesa.glb",
       "licencia": "CC0-1.0",
-      "autor": "Numen Games (obra propia, CC0 1.0 declarado dentro del propio .glb): el moñoni del Ayuntamiento de Alchemist Towers",
+      "autor": "Obra propia (CC0 1.0 declarado dentro del propio .glb): el moñoni del Ayuntamiento de la torre vecina",
       "fuente": "bolita.mjs (cuerpo, color turquesa; 1.246 triángulos, 3 materiales, ojos incluidos, sin texturas)"
     },
     {
@@ -80,7 +80,7 @@
       "modelo": "7e4c1dfb05178952c1f03112c784b560ec22bba7a02466996321efdf92ca7cf1",
       "fichero": "activos/bolitas/bolita-rica-coral.glb",
       "licencia": "CC0-1.0",
-      "autor": "Numen Games (obra propia, CC0 1.0 declarado dentro del propio .glb): el moñoni del Ayuntamiento de Alchemist Towers",
+      "autor": "Obra propia (CC0 1.0 declarado dentro del propio .glb): el moñoni del Ayuntamiento de la torre vecina",
       "fuente": "bolita.mjs (cuerpo, color coral; 1.246 triángulos, 3 materiales, ojos incluidos, sin texturas)"
     },
     {
@@ -89,7 +89,7 @@
       "modelo": "692b9149dbf215a642ebb7e89da4f3f78a835ce198f407715f86459d054804f5",
       "fichero": "activos/bolitas/bolita-rica-verde.glb",
       "licencia": "CC0-1.0",
-      "autor": "Numen Games (obra propia, CC0 1.0 declarado dentro del propio .glb): el moñoni del Ayuntamiento de Alchemist Towers",
+      "autor": "Obra propia (CC0 1.0 declarado dentro del propio .glb): el moñoni del Ayuntamiento de la torre vecina",
       "fuente": "bolita.mjs (cuerpo, color verde; 1.246 triángulos, 3 materiales, ojos incluidos, sin texturas)"
     },
     {
@@ -98,7 +98,7 @@
       "modelo": "95ccc77f6c6a4be88af3b9e89325d33a990fefbfbd438846d1b474447aca5ec2",
       "fichero": "activos/bolitas/bolita-rica-verdemar.glb",
       "licencia": "CC0-1.0",
-      "autor": "Numen Games (obra propia, CC0 1.0 declarado dentro del propio .glb): el moñoni del Ayuntamiento de Alchemist Towers",
+      "autor": "Obra propia (CC0 1.0 declarado dentro del propio .glb): el moñoni del Ayuntamiento de la torre vecina",
       "fuente": "bolita.mjs (cuerpo, color verdemar; 1.246 triángulos, 3 materiales, ojos incluidos, sin texturas)"
     },
     {
@@ -107,7 +107,7 @@
       "modelo": "2d11e1926fde512c30fc88d97bd402baf9625d164f8a7344374d7da63d85b468",
       "fichero": "activos/bolitas/bolita-rica-mayor.glb",
       "licencia": "CC0-1.0",
-      "autor": "Numen Games (obra propia, CC0 1.0 declarado dentro del propio .glb): la moñoña mayor del Ayuntamiento de Alchemist Towers",
+      "autor": "Obra propia (CC0 1.0 declarado dentro del propio .glb): la moñoña mayor del Ayuntamiento de la torre vecina",
       "fuente": "bolita-mayor.mjs sobre bolita.mjs (cuerpo con canas, gafas redondas y arrugas; 1.394 triángulos, 3 materiales, ojos incluidos, sin texturas; comparte la boca bolita-rica-boca)"
     },
     {
@@ -116,7 +116,7 @@
       "modelo": "211bed925a75b1a65d8c26e5972f0d1782ae4033baba6aa1b995adcfbb1010a6",
       "fichero": "activos/bolitas/bolita-rica-boca.glb",
       "licencia": "CC0-1.0",
-      "autor": "Numen Games (obra propia, CC0 1.0 declarado dentro del propio .glb): el moñoni del Ayuntamiento de Alchemist Towers",
+      "autor": "Obra propia (CC0 1.0 declarado dentro del propio .glb): el moñoni del Ayuntamiento de la torre vecina",
       "fuente": "bolita.mjs (boca aparte, mismo origen que el cuerpo; 2 materiales, sin texturas)"
     },
     {
@@ -125,7 +125,7 @@
       "modelo": "ddc3df9a3c8d9e5d0b4241a77bb925b820713a7bcc34478f71725d071c9de02a",
       "fichero": "activos/bolitas/bolita-bn.glb",
       "licencia": "CC0-1.0",
-      "autor": "Numen Games (obra propia, CC0 1.0 declarado dentro del propio .glb): el moñoni en blanco y negro (variante de bolita.mjs)",
+      "autor": "Obra propia (CC0 1.0 declarado dentro del propio .glb): el moñoni en blanco y negro (variante de bolita.mjs)",
       "fuente": "hermes-mundo/mononi/hacer-bn.mjs (combinado cuerpo + sonrisa; 1.410 triángulos, 3 materiales, sin texturas)"
     },
     {
@@ -134,7 +134,7 @@
       "modelo": "ea2e5a1b48e18f62b0d36f37341bfaa3954a95ceba2c638567ecf35fe02d021a",
       "fichero": "activos/casa/altavoz.glb",
       "licencia": "CC0-1.0",
-      "autor": "Numen Games (obra propia)",
+      "autor": "Obra propia",
       "fuente": "tools/hacer-altavoz.mjs"
     }
   ]

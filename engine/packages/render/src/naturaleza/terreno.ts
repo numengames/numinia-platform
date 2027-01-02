@@ -6,7 +6,7 @@
 // vertex that blends the zones softly and darkens in the valleys (free fake ambient occlusion), no texture, no light of its own.
 //
 // COPIED (ideas and technique, no assets, no code): Red Blob Games «Making maps with noise» (elevation + moisture-like masks
-// choose the biome), Inigo Quilez «fbm» and «morenoise» (ridged detail on a mask), his smooth-max trick to lift basins.
+// choose the biome), «fbm» and «morenoise» (value-noise write-ups) (ridged detail on a mask), the smooth-max trick to lift basins.
 // CHANGED: everything is a function of an integer seed (semilla.ts); a `plaza` disc is forced flat (the spawn stays
 // walkable); a pond basin is carved at a seed-chosen place with a sand belt around it; the outer border fades to the fog
 // colour and drops into a skirt so there is no visible edge.
@@ -16,7 +16,7 @@
 //    exactly as three r186 `examples/jsm/generators/TerrainGenerator.js` (normals from the grid neighbours) and the official
 //    `webgpu_tsl_procedural_terrain` example do. The lattice vertices are shared (indexed), so the light is continuous across
 //    triangles. Heights, triangles and their split are untouched (collision = relieve `alturaEn`, byte-identical).
-//  - Macro colour variation: Inigo Quilez's 2-D value noise (iquilezles.org/articles/morenoise, Shadertoy lsf3WH «Noise - value
+//  - Macro colour variation: 2-D value noise (iquilezles.org/articles/morenoise, Shadertoy lsf3WH «Noise - value
 //    - 2D», MIT; its sine-free hash) evaluated per fragment in world XZ, pushing the zone vertex colour toward a «dry» or a
 //    «healthy» palette tone in patches («healthy/dry» noise patches, as in common terrain grass; the macro/grain split of
 //    TerrainGenerator.js `macro`/`grain`). Tier A adds a second, finer octave (grain) that hides the grid's interpolation pattern.
@@ -246,7 +246,7 @@ const LUMA = [0.2126, 0.7152, 0.0722] as const;
 const off = (s: number, k: number) => [hash2(s, 7201 + k, 3) * 61, hash2(s, 7203 + k, 3) * 61] as const; // per-seed noise offset (kept small: float32 hash precision)
 const lin = (hex: number) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b] as const; }; // sRGB hex → linear, as the TSL `color()` does
 
-// Inigo Quilez, 2-D value noise with his sine-free hash (Shadertoy lsf3WH, MIT): mirrored in float32 so the CPU twin matches the GPU.
+// 2-D value noise with his sine-free hash (Shadertoy lsf3WH, MIT): mirrored in float32 so the CPU twin matches the GPU.
 const f32 = Math.fround, fr32 = (v: number) => f32(v - Math.floor(v));
 function hashIQ(px: number, py: number): number {
   const qx = f32(50 * fr32(f32(f32(px * 0.3183099) + 0.71))), qy = f32(50 * fr32(f32(f32(py * 0.3183099) + 0.113)));

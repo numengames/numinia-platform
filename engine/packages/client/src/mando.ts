@@ -1,6 +1,6 @@
 // mando (N5): what a gamepad's buttons DO, as data, and the pure state machine that turns one pad reading into orders.
 // No DOM, no clock of its own: the page (apps/plaza/mando.ts) polls navigator.getGamepads(), feeds `leer` and carries out
-// the orders; Node tests feed fake readings. Layout = the W3C «standard mapping» (Xbox, PlayStation, Switch, 8BitDo, Steam
+// the orders; Node tests feed fake readings. Layout = the W3C «standard mapping» (the usual pads
 // Input… all report it): buttons are known by POSITION, so the bottom face button is index 0 on every pad and only its
 // printed name changes (A, ✕, B). Each button is bound to an ACTION and each action to the key the page already listens to,
 // so the pad never skips a layer: a panel that swallows «E» swallows the pad's X too, and N4 (rebindable keys) moves both.

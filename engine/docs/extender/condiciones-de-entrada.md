@@ -19,7 +19,7 @@ ejemplo de la casa; fichero roto = una línea en el registro con la ruta del fal
   **nunca** puede ser obligatorio (EDPB 05/2020 §39, RGPD 7.4): `obligatorio: true` con `tipo: "datos"` es un error del
   validador y el mensaje dice cómo arreglarlo (`"obligatorio": false`, o `"tipo": "norma"` si en realidad es una norma).
   Rechazar un punto de datos no bloquea nunca.
-- **`nombre`** (por capa, opcional, 1–60 caracteres, c3): cómo llama la burbuja a esa capa en sus pasos («Numen Games»); sin él dice «La casa» / «La comunidad». El motor no lleva marca: los nombres salen de este fichero.
+- **`nombre`** (por capa, opcional, 1–60 caracteres, c3): cómo llama la burbuja a esa capa en sus pasos («Numinia»); sin él dice «La casa» / «La comunidad». El motor no lleva marca: los nombres salen de este fichero.
 - **`puerta`** (opcional, `true`/`false`): pide encender la puerta del servidor para este mundo.
 
 ### Interruptores de funciones del mundo (f1: `features/funciones`, `funciones.json`)

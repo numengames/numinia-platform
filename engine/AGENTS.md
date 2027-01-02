@@ -21,7 +21,7 @@ Numinia is: it draws, syncs, simulates and loads data. Game/city logic lives els
 
 ## What we already know (read before designing a row)
 `docs/SABER.md` distils the whole project (studies, measurements, the owner's decisions, the lessons of the AI
-agent built for Hyperfy) with a pointer to each source in `../mmo-browser-study/`. Five of its rules bind
+agent built for the reference engine) with a pointer to each source in `../mmo-browser-study/`. Five of its rules bind
 every task:
 1. **Every feature declares its accessible path** (enforced by `defineFeature` since V1: it refuses to load
    otherwise): a `spoken` name for each verb, an `announce` (text + sound) or `"silent"` for each event, and a
@@ -33,7 +33,7 @@ every task:
 3. **Licences are checked before anything enters**: dependencies MIT/Apache-2.0/BSD/ISC/CC0, world assets
    and animations CC0 (or CC-BY with credit); never Mixamo, VRoid bases, Redis ≥ 8, BUSL or GPL code. The
    trap register is in `docs/SABER.md` §3.3.
-4. **Never broadcast to everyone and never trust a client's transform** (Hyperfy's two ceilings): area of
+4. **Never broadcast to everyone and never trust a client's transform** (the reference engine's two ceilings): area of
    interest and server-applied inputs, always.
 5. **Numbers come from a run, not from memory**: judge the tick by p99 and tick response, load tests open
    loop, server numbers only with steal < 2 %. A new measurement that changes `docs/SABER.md` §2 or

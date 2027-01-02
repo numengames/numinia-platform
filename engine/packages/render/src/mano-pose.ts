@@ -82,7 +82,7 @@ const BRAZO_REPOSO_ZONA_MUERTA = 0.1745;
 
 /**
  * How far (rad) to lift an upper arm because its rest pose already hangs: the clips turn the arm DOWN from a flat T-pose, and a rig whose
- * normalized forearm rests below the horizontal gets turned past where the clip meant (the Polybot's, 38° down, hung 25° across its body).
+ * normalized forearm rests below the horizontal gets turned past where the clip meant (the sample model's, 38° down, hung 25° across its body).
  * (`x`, `y`) = the forearm's rest offset from the upper arm, `x` taken as the distance out from the body (any sign), `y` up. 0 inside the dead band.
  */
 export function brazoReposoRad(x: number, y: number): number {

@@ -1,4 +1,4 @@
-// dardos enlazados (E1): a page of ANY world plays the remote board of another one (the Alchemist Tower) from its AR wall.
+// dardos enlazados (E1): a page of ANY world plays the remote board of another one (the remote tower) from its AR wall.
 // Here, headless: the setting (what a world's dardos.json says), the link's state machine, and the server side — a «visita de enlace»
 // is no avatar for anybody, hears only the darts, cannot walk, and still plays the `remoto` board like anyone (the gate of the
 // conditions of entry included). The two-server, two-browser run is tools/e2e-piernas/dardos-enlace.mjs.

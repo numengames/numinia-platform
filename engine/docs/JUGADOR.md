@@ -144,7 +144,7 @@ solo para quien lo abrió): los demás la siguen viendo como antes y abren la su
 |---|---|---|---|---|---|
 | Entrar en VR | Sesión inmersiva con mandos y manos | motor | Mejorado | cliente | J6 |
 | AR en Android, Quest, Pico | Suelo, anclar un objeto | motor | Mejorado | cliente | J8 |
-| iPhone | Solo «ver objeto» (Apple no da AR web) | motor | Mejorado | cliente | J8 |
+| iPhone | Solo «ver objeto» (iOS no da AR web) | motor | Mejorado | cliente | J8 |
 | Móvil frío | Tope de cuadros, resolución contenida, nada si nada cambia | motor | Base | cliente | P2 |
 | Vincular móvil con PC o visor | QR de sesión | motor | Base | M, G | I1 |
 | Pantalla completa, orientación | Comodidad básica | motor | Base | cliente | N1 |

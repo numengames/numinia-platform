@@ -1,4 +1,4 @@
-// deploy/actualizar.sh: the server updates itself from GitHub's latest release (--auto-actualizar). Run against a fake
+// deploy/actualizar.sh: the server updates itself from the latest release (--auto-actualizar). Run against a fake
 // GitHub (a local HTTP server) and a fake installer, in a temporary prefix: never root, never the network.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -91,7 +91,7 @@ test("actualizar: a file that is not the published one is never run", async () =
   assert.equal(sinDigest.code, 0, sinDigest.out); assert.equal(sinDigest.version, "bbbbbbb 2026-10-16");
 });
 
-test("actualizar: pause, nothing published, not an engine tag, GitHub down: nothing changes", async () => {
+test("actualizar: pause, nothing published, not an engine tag, release host down: nothing changes", async () => {
   const pausa = await escenario({}, ["--ahora"], (p) => writeFileSync(join(p, "PAUSA"), ""));
   assert.match(pausa.out, /en pausa/); assert.equal(pausa.version, "aaaaaaa 2026-10-15");
   const nada = await escenario({ latest: 404 });
