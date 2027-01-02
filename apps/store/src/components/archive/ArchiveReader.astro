@@ -1,0 +1,66 @@
+---
+/** One record of a community's archive, on the site's reading piece. */
+import type { SupportedLocale } from '@numinia/domain';
+import { ARCHIVE_READING_UI } from '../../i18n/archive-reading';
+import type { Community } from '../../lib/communities';
+import type { Reading } from './reading-source';
+import UniversalReader from './UniversalReader.astro';
+
+interface Props {
+  community: Community;
+  locale: SupportedLocale;
+  reading: Reading;
+}
+const { community, locale, reading } = Astro.props;
+const t = ARCHIVE_READING_UI[locale];
+// A document with no chapters of its own is walked by its headings.
+const chapters = reading.chapters?.length
+  ? reading.chapters
+  : (reading.toc ?? []).map((item) => ({ title: item.label, href: `#${item.id}` }));
+---
+
+<div class="columna archive-reading" data-suma={community.id}>
+  <UniversalReader
+    community={community} locale={locale} title={reading.title} phrase={reading.data.join(' · ')} back={reading.back}
+    chapters={chapters} prev={reading.prev} next={reading.next} textLocale={reading.textLocale}
+    markdown={reading.markdown} source={reading.source} license={reading.license}
+  >
+    <Fragment set:html={reading.html} />
+    <Fragment slot="after">
+      {reading.related.length > 0 && (
+        <section aria-label={t.related}>
+          <h2>{t.related}</h2>
+          <ul class="archive-reading-related">
+            {reading.related.map((item) => (
+              <li>
+                <a href={item.href} data-metric="archive-reading-related">{item.name}</a>
+                <small>{[item.kind, item.text].filter(Boolean).join(' · ')}</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {reading.details.length > 0 && (
+        <details class="archive-reading-data">
+          <summary data-metric="archive-reading-data">{t.data}</summary>
+          <table>
+            <thead><tr><th>{t.datum}</th><th>{t.value}</th></tr></thead>
+            <tbody>
+              {reading.details.map(([name, value]) => <tr><th scope="row">{name}</th><td>{value}</td></tr>)}
+            </tbody>
+          </table>
+        </details>
+      )}
+    </Fragment>
+  </UniversalReader>
+</div>
+
+<style>
+  .archive-reading-related { list-style: none; margin: 0; padding: 0; }
+  .archive-reading-related li { padding-block: var(--s2); border-bottom: 1px solid var(--linea-f); overflow-wrap: anywhere; }
+  .archive-reading-related a { display: flex; align-items: center; min-height: 44px; }
+  .archive-reading-related small { color: var(--texto-2); }
+  .archive-reading-data summary { min-height: 44px; padding-block: var(--s3); cursor: pointer; text-align: center; }
+  .archive-reading-data table { width: 100%; margin-top: var(--s3); border-collapse: collapse; }
+  .archive-reading-data :is(th, td) { padding: var(--s2); border-bottom: 1px solid var(--linea-f); text-align: start; overflow-wrap: anywhere; }
+</style>

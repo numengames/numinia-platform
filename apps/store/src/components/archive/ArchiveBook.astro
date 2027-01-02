@@ -1,0 +1,46 @@
+---
+/** A book of the archive, on the site's reading piece: its contents, one link per chapter. */
+import type { SupportedLocale } from '@numinia/domain';
+import { ARCHIVE_READING_UI } from '../../i18n/archive-reading';
+import type { Community } from '../../lib/communities';
+import { communityRoom } from '../../lib/community-room';
+import { minutesOf, type Book } from './reading-source';
+import UniversalReader from './UniversalReader.astro';
+
+interface Props {
+  community: Community;
+  locale: SupportedLocale;
+  book: Book;
+}
+const { community, locale, book } = Astro.props;
+const t = ARCHIVE_READING_UI[locale];
+const { home } = communityRoom(Astro.url.pathname, community.id);
+const count = book.chapters.length === 1 ? t.oneChapter : t.chapters.replace('{n}', String(book.chapters.length));
+const chapters = book.chapters.map((chapter) => ({
+  title: chapter.title,
+  href: `${book.href}${chapter.key}/`,
+  time: t.minutes.replace('{n}', String(minutesOf(chapter.html))),
+}));
+---
+
+<div class="columna archive-book" data-suma={community.id}>
+  <UniversalReader
+    locale={locale} title={book.title} phrase={[count, book.line].filter(Boolean).join(' · ')}
+    back={`${home}archivo/`} chapters={chapters} textLocale={book.textLocale} community={community} cover
+  >
+    <ol class="archive-book-chapters">
+      {chapters.map((chapter) => (
+        <li>
+          <a href={chapter.href} data-metric="archive-book-chapter">{chapter.title}</a>
+          <small lang={locale}>{chapter.time}</small>
+        </li>
+      ))}
+    </ol>
+  </UniversalReader>
+</div>
+
+<style>
+  .archive-book-chapters li { padding-block: var(--s2); border-bottom: 1px solid var(--linea-f); overflow-wrap: anywhere; }
+  .archive-book-chapters a { display: flex; align-items: center; min-height: 44px; }
+  .archive-book-chapters small { color: var(--texto-2); }
+</style>

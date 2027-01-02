@@ -103,7 +103,6 @@ describe('the common frame', () => {
 
   it('leaves one Listen button on a page that brings its own reader', () => {
     for (const page of [
-      'lap/codex/CodexCapituloPage.astro',
       'lap/codex/CodexIdentidad.astro',
       'lap/codex/CodexShell.astro',
       'legal/LegalPage.astro',
@@ -114,14 +113,29 @@ describe('the common frame', () => {
     }
   });
 
-  it('gives the terms page the single Listen button of the reader toolbar', () => {
-    const page = read('communities/CommunityTermsPage.astro');
-    expect(page).toMatch(/<BaseLayout\b[^>]*listen=\{false\}/);
-    expect(page).not.toContain('SpeechPlayer');
+  it('moves the single Listen button from the frame to the reader toolbar, on its body only', () => {
+    for (const page of [
+      'lap/codex/CodexHomePage.astro',
+      'lap/codex/CodexCapituloPage.astro',
+      'lap/codex/CodexGlosarioPage.astro',
+      'communities/CommunityTermsPage.astro',
+    ]) {
+      expect(read(page), page).toMatch(/<BaseLayout\b[^>]*listen=\{false\}/);
+      expect(read(page), page).not.toContain('SpeechPlayer');
+    }
     const reader = read('archive/UniversalReader.astro');
     expect(reader).not.toContain('SpeechPlayer');
+    expect(reader).toContain('listen = true');
     expect(reader).toMatch(/<article\b[^>]*data-reader-body/);
     expect(reader).toMatch(/<ReaderToolbar\b[^>]*listen=\{listen\}/);
-    expect(read('archive/ReaderToolbar.astro').match(/<SpeechPlayer\b/g)).toHaveLength(1);
+    const toolbar = read('archive/ReaderToolbar.astro');
+    expect(toolbar.match(/<SpeechPlayer\b/g)).toHaveLength(1);
+    expect(toolbar).toMatch(
+      /\{listen && \(\s*<div[^>]*slot="tools">\s*<SpeechPlayer\s+textSelector="\[data-reader-body\]"/,
+    );
+    // A veiled chapter has nothing to read.
+    expect(read('lap/codex/CodexCapituloPage.astro')).toMatch(
+      /<UniversalReader\s+listen=\{!veiled\}/,
+    );
   });
 });

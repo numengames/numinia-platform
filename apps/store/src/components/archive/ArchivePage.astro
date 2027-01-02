@@ -1,0 +1,40 @@
+---
+/** Every address under a community's Archivo: a record, a book, or a page that is not a record. */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import type { Community } from '../../lib/communities';
+import { communityRoom } from '../../lib/community-room';
+import ArchiveBook from './ArchiveBook.astro';
+import ArchiveReader from './ArchiveReader.astro';
+import RepoPage from './RepoPage.astro';
+import SumaLexicon from './SumaLexicon.astro';
+import SumaPage from './SumaPage.astro';
+import { readingOf, type Target } from './reading-source';
+
+interface Props extends Target {
+  community: Community;
+}
+const { community, ...target } = Astro.props;
+const { locale } = communityRoom(Astro.url.pathname, community.id);
+const found = await readingOf(community, Astro.url.pathname, target);
+---
+
+{found.kind === 'suma' ? (
+  <SumaPage community={community} path={found.path} />
+) : found.kind === 'lexicon' ? (
+  <SumaLexicon community={community} path={found.path} />
+) : found.kind === 'repo' ? (
+  <RepoPage community={community} slug={found.slug} />
+) : (
+  <BaseLayout
+    locale={locale}
+    title={`${found.title} · ${community.name} — Numinia`}
+    crumb={found.title}
+    listen={false}
+  >
+    {found.kind === 'reading' ? (
+      <ArchiveReader community={community} locale={locale} reading={found} />
+    ) : (
+      <ArchiveBook community={community} locale={locale} book={found} />
+    )}
+  </BaseLayout>
+)}

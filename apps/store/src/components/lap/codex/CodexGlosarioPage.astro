@@ -1,0 +1,91 @@
+---
+/**
+ * The Codex glossary (§4.8): the book's annex on the common reader, open to
+ * everyone, with one A–Z rail on the right. Terms and definitions come from
+ * the manual's own document (numinia-archive lore/codex/).
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { CODICE_UI } from '../../../i18n/codice';
+import { CODEX_UI } from '../../../i18n/codex';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { loadCodexDoc } from '../../../lib/codex/docs';
+import { parseGlossary, type GlossaryEntry } from '../../../lib/codex/glossary';
+import { slugify } from '../../../lib/codex/parse';
+import { codexLang } from '../../../lib/codex/source';
+import ReaderAlphabet from '../../archive/ReaderAlphabet.astro';
+import UniversalReader from '../../archive/UniversalReader.astro';
+import { codexContents, LORE_LICENSE } from './codex-book';
+import '../../../styles/codex.css';
+import '../../../styles/codex-lectura.css';
+
+interface Props {
+  locale: SupportedLocale;
+}
+const { locale } = Astro.props;
+const prefix = locale === 'en' ? '' : `/${locale}`;
+const lang = codexLang(locale);
+const t = CODEX_UI[lang].glossary;
+const raw = loadCodexDoc('glosario', lang);
+
+const letterOf = (term: string): string =>
+  term.normalize('NFD').replace(/[^\p{L}\p{N}]|\p{M}/gu, '').charAt(0).toUpperCase() || '#';
+const groups = new Map<string, GlossaryEntry[]>();
+for (const entry of [...parseGlossary(raw)].sort((a, b) => a.term.localeCompare(b.term, lang))) {
+  const letter = letterOf(entry.term);
+  groups.set(letter, [...(groups.get(letter) ?? []), entry]);
+}
+const letters = [...groups.keys()].map((letter) => ({
+  label: letter,
+  href: `#letter-${letter.toLowerCase()}`,
+}));
+const contents = codexContents(prefix, lang);
+---
+
+<BaseLayout
+  locale={locale}
+  title={t.title}
+  description={t.description}
+  listen={false}
+>
+  <UniversalReader
+    locale={locale}
+    textLocale={lang}
+    title={t.heading}
+    phrase={CODICE_UI[locale].phrase}
+    back={`${prefix}/lap/codex/`}
+    chapters={contents}
+    prev={contents[contents.length - 2]}
+    markdown={raw}
+    license={LORE_LICENSE}
+  >
+    <div class="codex codex-lectura">
+      {
+        [...groups].map(([letter, entries]) => (
+          <section id={`letter-${letter.toLowerCase()}`} class="codex-letra">
+            <h2>{letter}</h2>
+            <dl class="glosario">
+              {entries.map((entry) => (
+                <Fragment>
+                  {/* Anchor target for the in-chapter term links (§4.8). */}
+                  <dt id={slugify(entry.term)}>{entry.term}</dt>
+                  <dd>
+                    {entry.definition}
+                    {entry.source && <span class="fuente">{entry.source}</span>}
+                  </dd>
+                </Fragment>
+              ))}
+            </dl>
+          </section>
+        ))
+      }
+    </div>
+    <ReaderAlphabet slot="after" locale={locale} letters={letters} />
+  </UniversalReader>
+</BaseLayout>
+
+<style>
+  .codex-letra,
+  .codex-letra dt {
+    scroll-margin-top: 5rem;
+  }
+</style>

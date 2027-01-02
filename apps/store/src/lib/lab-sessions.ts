@@ -10,7 +10,7 @@
 import { LAB_TIMEOUT_MS } from './lab';
 
 export type SessionKind = 'platform' | 'engine';
-export type SessionDevice = 'computer' | 'phone' | 'headset';
+export type SessionDevice = 'computer' | 'phone' | 'headset' | 'ar';
 
 export interface SessionFinding {
   /** Seconds into the session. */
@@ -35,9 +35,53 @@ export interface SessionScreen {
   readonly name: string | null;
   /** Its place in `photos`. */
   readonly photo: number;
+  /** Milliseconds the screen took to be usable; null when nobody measured it. */
+  readonly load: number | null;
+  /** A picture taken on the clock: it follows the playing and is not a step of the route. */
+  readonly periodic?: true;
+}
+
+/** A click: when, on which control and where on the window. Never what was typed or written on it. */
+export interface SessionClick {
+  readonly at: number;
+  readonly control: string | null;
+  readonly where: string | null;
+  /** Fractions of the window, 0 to 1; null when it was not measured. */
+  readonly point: { readonly x: number; readonly y: number } | null;
+}
+
+/** Steps of closing a test: sound and route saved, pictures ordered, voice written down, learnings. */
+export const CLOSING_STEPS = 4;
+
+export interface SessionProcessing {
+  readonly phase: 'processing' | 'ready' | 'failed';
+  /** Steps finished, 0 to CLOSING_STEPS. */
+  readonly done: number;
+}
+
+export interface SessionLearning {
+  readonly at: number | null;
+  readonly text: string;
+  readonly where: string | null;
+  /** What to check next. */
+  readonly check: string | null;
+}
+
+/** The device and how it ran, as the session says. */
+export interface SessionRig {
+  /** Make and model. */
+  readonly name: string | null;
+  readonly browser: string | null;
+  /** The median of the session. */
+  readonly fps: number | null;
+  /** Milliseconds. */
+  readonly worstFrame: number | null;
 }
 
 export interface LabSession {
+  readonly rig: SessionRig;
+  /** The second of the session the voice starts at. */
+  readonly voiceFrom: number;
   readonly key: string;
   readonly kind: SessionKind;
   /** Milliseconds since the epoch. */
@@ -45,12 +89,22 @@ export interface LabSession {
   readonly seconds: number | null;
   readonly who: { readonly name: string; readonly agent: boolean } | null;
   readonly device: SessionDevice | null;
+  /** null when the document does not say. */
+  readonly gpu: string | null;
+  readonly api: 'WebGL2' | 'WebGPU' | null;
+  readonly world: string | null;
   readonly findings: readonly SessionFinding[];
   readonly said: readonly SessionLine[];
   readonly screens: readonly SessionScreen[];
+  readonly clicks: readonly SessionClick[];
   /** Files inside the workshop: never sent to the browser. */
   readonly photos: readonly string[];
   readonly voice: string | null;
+  /** A continuous recording of the screen, and the second of the session it starts at. */
+  readonly video: { readonly file: string; readonly from: number } | null;
+  readonly processing: SessionProcessing;
+  /** null: the document brings none; the findings stand for them. */
+  readonly learnings: readonly SessionLearning[] | null;
 }
 
 /** A session being recorded or saved right now, as the workshop tells it. */
@@ -139,7 +193,23 @@ function deviceOf(kind: SessionKind, raw: Doc): SessionDevice | null {
   const type = text(doc(raw['aparato'])['tipo'])?.toLowerCase();
   if (type === undefined) return null;
   if (type === 'pc') return 'computer';
+  // AR only when the type says it as a word of its own.
+  if (type.split(/[^\p{L}\p{N}]+/u).includes('ar')) return 'ar';
   return type.startsWith('gafas') ? 'headset' : 'phone';
+}
+
+const apiOf = (value: unknown): LabSession['api'] =>
+  value === 'WebGL2' || value === 'WebGPU' ? value : null;
+
+/** The zone of the world the walk was in at that second. */
+function zoneAt(raw: Doc, at: number | null): string | null {
+  if (at === null) return null;
+  let zone: string | null = null;
+  for (const one of docs(doc(raw['recorrido'])['eventos'])) {
+    const when = seconds(one['s']);
+    if (when !== null && when <= at) zone = text(one['zona']) ?? zone;
+  }
+  return zone;
 }
 
 /** What went wrong in a session, before looking at the missions. */
@@ -162,7 +232,7 @@ function rawFindings(
       text: [text(one['nombre']) ?? text(one['clave']), text(one['nota'])]
         .filter((part) => part !== null)
         .join(' · '),
-      where: null,
+      where: zoneAt(raw, seconds(one['desde'])),
       verdict: one['veredicto'] === 'en_parte' ? 'partly' : 'fails',
     }));
 }
@@ -222,6 +292,123 @@ function linesOf(lines: unknown, start: number | null): SessionLine[] {
   });
 }
 
+/** A document without `proceso` was written once everything was done. */
+function processingOf(value: unknown): SessionProcessing {
+  const raw = doc(value);
+  const state = raw['estado'];
+  const phase = state === 'en_curso' ? 'processing' : state === 'error' ? 'failed' : 'ready';
+  const done = Math.min(CLOSING_STEPS, Math.floor(seconds(raw['hechos']) ?? 0));
+  return { phase, done: phase === 'ready' ? CLOSING_STEPS : done };
+}
+
+function learningsOf(value: unknown): SessionLearning[] | null {
+  if (!Array.isArray(value)) return null;
+  return docs(value).flatMap((one) => {
+    const words = text(one['titulo']);
+    if (words === null) return [];
+    return [
+      {
+        at: seconds(one['s']),
+        text: words,
+        where: text(one['pantalla']),
+        check: text(one['comprobar']),
+      },
+    ];
+  });
+}
+
+const share = (value: unknown): number | null => {
+  const part = seconds(value);
+  return part !== null && part <= 1 ? part : null;
+};
+const CONTROL = /^[a-z0-9][a-z0-9_.:-]{0,59}$/;
+
+function clicksOf(value: unknown): SessionClick[] {
+  return docs(value).flatMap((one) => {
+    const at = seconds(one['s']);
+    if (at === null) return [];
+    const control = text(doc(one['el'])['metric']);
+    const path = text(one['ruta'])?.split(/[?#]/)[0] ?? null;
+    const x = share(one['px']);
+    const y = share(one['py']);
+    return [
+      {
+        at,
+        control: control !== null && CONTROL.test(control) ? control : null,
+        where: path !== null && /^[A-Za-z0-9/_.:-]{1,200}$/.test(path) ? path : null,
+        point: x === null || y === null ? null : { x, y },
+      },
+    ];
+  });
+}
+
+function rigOf(raw: Doc): SessionRig {
+  const device = doc(raw['aparato']);
+  const run = doc(doc(raw['rendimiento'])['en_marcha']);
+  const name = [text(device['marca']), text(device['modelo'])].filter((part) => part !== null);
+  return {
+    name: name.length ? name.join(' ') : null,
+    browser: text(device['navegador']),
+    fps: seconds(doc(run['fps'])['p50']),
+    worstFrame: seconds(run['peor_cuadro_ms']),
+  };
+}
+
+/** A line this close (seconds) to a moment was said about it. */
+const SAID_NEAR = 5;
+
+/** Something that happened at a moment: a finding with where it stands, or a learning. */
+export interface SessionEvent {
+  readonly kind: 'finding' | 'learning';
+  readonly at: number | null;
+  readonly text: string;
+  readonly where: string | null;
+  /** The closest words to the moment; null when nobody spoke then. */
+  readonly quote: string | null;
+  readonly check: string | null;
+  readonly verdict: SessionFinding['verdict'];
+  readonly mission: SessionFinding['mission'];
+}
+
+/** The findings and the learnings of a session in one list, in time order. */
+export function sessionEvents(session: LabSession): SessionEvent[] {
+  const quoteAt = (at: number | null): string | null => {
+    if (at === null) return null;
+    let best: string | null = null;
+    let gap = SAID_NEAR;
+    for (const line of session.said) {
+      if (line.at === null || Math.abs(line.at - at) > gap) continue;
+      gap = Math.abs(line.at - at);
+      best = line.text;
+    }
+    return best;
+  };
+  const events: SessionEvent[] = [
+    ...session.findings.map((one) => ({
+      kind: 'finding' as const,
+      at: one.at,
+      text: one.text,
+      where: one.where,
+      quote: quoteAt(one.at),
+      check: null,
+      verdict: one.verdict,
+      mission: one.mission,
+    })),
+    ...(session.learnings ?? []).map((one) => ({
+      kind: 'learning' as const,
+      at: one.at,
+      text: one.text,
+      where: one.where,
+      quote: quoteAt(one.at),
+      check: one.check,
+      verdict: null,
+      mission: null,
+    })),
+  ];
+  const late = Number.MAX_SAFE_INTEGER;
+  return events.sort((a, b) => (a.at ?? late) - (b.at ?? late));
+}
+
 /** One session document, shaped. A missing part is null or empty, never invented. */
 export function shapeSession(
   kind: SessionKind,
@@ -247,18 +434,40 @@ export function shapeSession(
           at: seconds(one['desde_s']),
           name: text(one['titulo']) ?? text(one['ruta']),
           file: inside(one['foto']),
+          load: seconds(one['carga_ms']),
+          periodic: false,
         }))
       : docs(raw['pantallazos']).map((one) => ({
           at: seconds(one['s']),
           name: null,
           file: inside(one['src']),
+          load: null,
+          periodic: false,
         }));
+  for (const one of docs(raw['capturas']))
+    shots.push({
+      at: seconds(one['desde_s']),
+      name: text(one['titulo']),
+      file: inside(one['foto']),
+      load: null,
+      periodic: true,
+    });
   const photos: string[] = [];
   const screens: SessionScreen[] = [];
+  // The playing walks the list in time order; the pictures on the clock come mixed with the route's.
+  shots.sort((a, b) => (a.at ?? Number.MAX_SAFE_INTEGER) - (b.at ?? Number.MAX_SAFE_INTEGER));
   for (const shot of shots) {
     if (shot.file !== null)
-      screens.push({ at: shot.at, name: shot.name, photo: photos.push(shot.file) - 1 });
+      screens.push({
+        at: shot.at,
+        name: shot.name,
+        photo: photos.push(shot.file) - 1,
+        load: shot.load,
+        ...(shot.periodic ? { periodic: true as const } : {}),
+      });
   }
+  const video = doc(raw['video']);
+  const film = inside(video['src']);
   return {
     key: `${kind}/${id}`,
     kind,
@@ -266,11 +475,20 @@ export function shapeSession(
     seconds: seconds(raw['duracion_s']) ?? lasted,
     who: name === null ? null : { name, agent: person['tipo'] === 'ia' },
     device: deviceOf(kind, raw),
+    gpu: text(doc(raw['gpu'])['nombre']),
+    api: apiOf(doc(raw['gpu'])['api']),
+    world: text(doc(raw['mundo'])['nombre']),
     findings: findingsOf(kind, id, raw, links),
     said: linesOf(raw['probador'], start),
     screens,
+    clicks: kind === 'platform' ? clicksOf(raw['clics']) : [],
     photos,
     voice: inside(doc(raw['voz'])['src']),
+    voiceFrom: seconds(doc(raw['voz'])['desde_s']) ?? 0,
+    rig: rigOf(raw),
+    video: film === null ? null : { file: film, from: seconds(video['desde_s']) ?? 0 },
+    processing: processingOf(raw['proceso']),
+    learnings: learningsOf(raw['aprendizajes']),
   };
 }
 
@@ -330,19 +548,64 @@ export async function readSession(
   return raw === undefined ? null : shapeSession(kind, id, raw, links);
 }
 
-/** The voice of a session, or one of its photos by number. */
+/** The voice or the video of a session, or one of its photos by number. */
 export async function sessionMedia(
   origin: string,
   key: string,
-  what: 'voice' | number,
+  what: 'voice' | 'video' | number,
   fetchImpl: Fetch,
 ): Promise<{ readonly body: ArrayBuffer; readonly type: string } | null> {
   const session = await readSession(origin, key, fetchImpl);
-  const file = what === 'voice' ? session?.voice : session?.photos[what];
+  const file =
+    what === 'voice'
+      ? session?.voice
+      : what === 'video'
+        ? session?.video?.file
+        : session?.photos[what];
   const answer = file ? await ask(origin, file, fetchImpl) : null;
   if (!file || !answer) return null;
   const photo = file.endsWith('.png') ? 'image/png' : 'image/jpeg';
-  return { body: await answer.arrayBuffer(), type: what === 'voice' ? 'audio/ogg' : photo };
+  const film = file.endsWith('.mp4') ? 'video/mp4' : 'video/webm';
+  const type = what === 'voice' ? 'audio/ogg' : what === 'video' ? film : photo;
+  return { body: await answer.arrayBuffer(), type };
+}
+
+/**
+ * The recording as the workshop serves it, handed on as it arrives: the player's range goes along and
+ * the file is never held here. The time limit is for the answer to start, not for the film to end.
+ */
+export async function sessionVideo(
+  origin: string,
+  key: string,
+  range: string | null,
+  fetchImpl: Fetch,
+): Promise<Response | null> {
+  const file = (await readSession(origin, key, fetchImpl))?.video?.file;
+  if (!file) return null;
+  const waiting = new AbortController();
+  const timer = setTimeout(() => waiting.abort(), LAB_TIMEOUT_MS * 2);
+  try {
+    const answer = await fetchImpl(`${origin}/${file}`, {
+      redirect: 'error',
+      cache: 'no-store',
+      signal: waiting.signal,
+      ...(range === null ? {} : { headers: { range } }),
+    });
+    if (!answer.ok) return null;
+    const headers = new Headers({
+      'content-type': file.endsWith('.mp4') ? 'video/mp4' : 'video/webm',
+      'accept-ranges': 'bytes',
+    });
+    for (const name of ['content-length', 'content-range']) {
+      const value = answer.headers.get(name);
+      if (value !== null) headers.set(name, value);
+    }
+    return new Response(answer.body, { status: answer.status, headers });
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** What one kind of session is doing in the workshop now; null when it is idle or cannot be read. */

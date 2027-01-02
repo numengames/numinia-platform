@@ -1,7 +1,7 @@
 ---
 /**
  * One chapter route (D8: /lap/codex/[chapter-slug], unversioned), on the
- * common reading page. Open chapters read in full; a veiled chapter shows its
+ * common reader. Open chapters read in full; a veiled chapter shows its
  * teaser under the Umbral instead — and after the last open chapter the Umbral
  * closes the view. Legacy capitulo-N ids redirect to the new slugs.
  */
@@ -16,10 +16,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import { parseGlossary } from '../../../lib/codex/glossary';
 import { loadCodexDoc } from '../../../lib/codex/docs';
 import { glossaryVariants, linkGlossaryTerms } from '../../../lib/codex/terms';
-import HoloComunidad from '../../chrome/HoloComunidad.astro';
-import Icon from '../../chrome/Icon.astro';
-import Carta from '../../piezas/Carta.astro';
-import Lectura from '../../piezas/Lectura.astro';
+import UniversalReader from '../../archive/UniversalReader.astro';
+import { codexContents, GLOSSARY_SLUG, LORE_LICENSE } from './codex-book';
 import CodexColofon from './CodexColofon.astro';
 import CodexUmbral from './CodexUmbral.astro';
 import '../../../styles/codex.css';
@@ -44,7 +42,6 @@ if (!chapter) throw new Error(`CodexCapituloPage: unresolved slug "${slug}".`);
 
 const viewer = await viewerFrom(Astro.cookies);
 const veiled = chapter.access === 'gated' && viewer === null;
-const prev = manifest.chapters[index - 1];
 const next = manifest.chapters[index + 1];
 const nextVeiled = next !== undefined && next.access === 'gated' && viewer === null;
 
@@ -53,7 +50,7 @@ const rendered = renderChapter(chapter);
 const bodyHtml = linkGlossaryTerms(
   rendered.html,
   glossaryVariants(parseGlossary(loadCodexDoc('glosario', lang))),
-  `${prefix}/lap/codex/?filter=term&view=list`,
+  `${prefix}/lap/codex/${GLOSSARY_SLUG}/`,
 );
 // A veiled chapter ships only its teaser: its headings stay out of the page too.
 const toc = veiled
@@ -76,6 +73,10 @@ const thanks = loadCodexDoc('agradecimientos', lang)
   .map((line) => line.trim())
   .filter((line) => line !== '' && !line.startsWith('#'));
 
+const contents = codexContents(prefix, lang);
+const previous = index > 0 ? contents[index - 1] : undefined;
+const following = contents[index + 1];
+
 const ORDINALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const capActual =
   chapter.number !== null
@@ -89,95 +90,73 @@ const capActual =
   description={t.chapterPage.description(capActual)}
   listen={false}
 >
-  <Lectura
+  <UniversalReader
+    listen={!veiled}
     locale={locale}
     textLocale={lang}
     title={chapter.title}
-    data={[kicker, veiled ? t.index.veiled : `${minutes} ${words5.minutes}`]}
+    phrase={words5.phrase}
     back={`${prefix}/lap/codex/`}
-    toc={toc}
-    prev={prev && { href: `${prefix}/lap/codex/${prev.slug}/`, title: prev.title }}
+    chapters={contents}
+    prev={previous}
+    next={following}
+    markdown={veiled ? undefined : chapter.raw}
+    source={veiled ? undefined : `/api/codex/${chapter.slug}.md`}
+    license={LORE_LICENSE}
   >
-    <Fragment slot="acciones">
+    {/* A `nav`, so the Listen button does not read it. */}
+    {toc.length > 0 && (
+      <nav class="codex-secciones" aria-label={chapter.title}>
+        <ul>
+          {toc.map((item) => (
+            <li><a href={`#${item.id}`} data-metric="codex-section">{item.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+    )}
+    {
+      !veiled && (
+        <div class="codex codex-lectura" data-codex-chapter={chapter.slug}>
+          <div class="cuerpo" set:html={bodyHtml} />
+          {rendered.notes.length > 0 && (
+            <aside class="notas" aria-label={t.marginNotes}>
+              {rendered.notes.map((note) => (
+                <div class="nota-m">
+                  <span class="num">{note.number}</span> · <Fragment set:html={note.html} />
+                </div>
+              ))}
+            </aside>
+          )}
+        </div>
+      )
+    }
+    <div class="codex-despues" slot="after">
+      <p class="etq">{kicker} · {veiled ? t.index.veiled : `${minutes} ${words5.minutes}`}</p>
       {
         !veiled && (
           <button
             type="button"
-            class="lectura-escuchar codex-marcar"
+            class="btn btn-fantasma codex-marcar"
             aria-pressed="false"
-            aria-label={words5.mark}
-            title={words5.mark}
             data-slug={chapter.slug}
             data-off={words5.mark}
             data-on={words5.unmark}
             data-metric="codex-bookmark"
           >
-            <Icon name="scroll" size={18} />
+            {words5.mark}
           </button>
         )
       }
-    </Fragment>
-    <div class="codex-emblema" slot="emblema" aria-hidden="true">
-      <HoloComunidad seccion="codex" />
-    </div>
-    <div class="codex codex-lectura" data-codex-chapter={chapter.slug}>
       {
-        veiled ? (
-          <CodexUmbral
-            prefix={prefix}
-            lang={lang}
-            next={manifest.chapters[index]!}
-            preview={chapterPreview(chapter)}
-          />
-        ) : (
-          <>
-            <div class="cuerpo" set:html={bodyHtml} />
-            {rendered.notes.length > 0 && (
-              <aside class="notas" aria-label={t.marginNotes}>
-                {rendered.notes.map((note) => (
-                  <div class="nota-m">
-                    <span class="num">{note.number}</span> · <Fragment set:html={note.html} />
-                  </div>
-                ))}
-              </aside>
-            )}
-            {nextVeiled && next && (
-              <CodexUmbral
-                prefix={prefix}
-                lang={lang}
-                next={next}
-                preview={chapterPreview(chapters[index + 1]!)}
-              />
-            )}
-          </>
-        )
-      }
-    </div>
-    <div class="codex-despues" slot="despues">
-      {next && <h2>{words5.next}</h2>}
-      {
-        next && (
-          <div>
-            <Carta
-              locale={locale}
-              metric="codex-next"
-              item={{
-                id: next.slug,
-                name: next.title,
-                href: `${prefix}/lap/codex/${next.slug}/`,
-                kind: words5.chapter,
-                icon: 'book-open',
-                bottom: [
-                  {
-                    icono: 'book-open',
-                    etiqueta: words5.access,
-                    valor: next.access === 'gated' ? words5.account : words5.free,
-                  },
-                  { icono: 'book-open', etiqueta: words5.read, valor: words5.read },
-                ],
-              }}
+        (veiled || (nextVeiled && next)) && (
+          <aside class="codex codex-lectura codex-paso">
+            <CodexUmbral
+              prefix={prefix}
+              lang={lang}
+              next={veiled ? manifest.chapters[index]! : next!}
+              preview={chapterPreview(veiled ? chapter : chapters[index + 1]!)}
             />
-          </div>
+          </aside>
         )
       }
       <details class="codex-plegado codex codex-lectura">
@@ -199,7 +178,7 @@ const capActual =
         <CodexColofon lang={lang} />
       </details>
     </div>
-  </Lectura>
+  </UniversalReader>
 </BaseLayout>
 
 <script>
@@ -211,10 +190,8 @@ const capActual =
     const sync = (): void => {
       const mark = readBookmark();
       const here = mark?.chapterSlug === slug;
-      const label = (here ? button.dataset['on'] : button.dataset['off']) ?? '';
       button.setAttribute('aria-pressed', String(here));
-      button.setAttribute('aria-label', label);
-      button.title = label;
+      button.textContent = (here ? button.dataset['on'] : button.dataset['off']) ?? '';
       document.querySelector('.marcado')?.classList.remove('marcado');
       if (mark && here) document.getElementById(mark.blockId)?.classList.add('marcado');
     };
@@ -227,7 +204,23 @@ const capActual =
 </script>
 
 <style is:global>
-  .lectura .codex-marcar[aria-pressed='true'] {
+  .codex-secciones ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .codex-secciones a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .codex-paso {
+    justify-self: stretch;
+  }
+  .codex-marcar[aria-pressed='true'] {
     border-color: var(--enlace);
     color: var(--enlace);
   }

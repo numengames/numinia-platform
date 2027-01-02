@@ -5,6 +5,7 @@ import {
   readPair,
   readSession,
   readSessions,
+  sessionEvents,
   sessionMedia,
   shapeLive,
   shapeSession,
@@ -151,6 +152,31 @@ describe('one session', () => {
     expect(await sessionMedia(LAB, key, 'voice', lost)).toBeNull();
   });
 
+  it('keeps of a click only second, control, path and place', () => {
+    const shaped = shapeSession(
+      'platform',
+      'a',
+      {
+        clics: [
+          {
+            s: 6,
+            ruta: 'mundos?token=x',
+            el: { metric: 'menu-mundos', texto: 'secret' },
+            px: 0.5,
+            py: 2,
+          },
+          { s: 7, ruta: 'a b', el: { metric: 'Not A Name' }, px: 0.1, py: 0.2 },
+          { el: { metric: 'no-time' } },
+        ],
+      },
+      [],
+    );
+    expect(shaped.clicks).toEqual([
+      { at: 6, control: 'menu-mundos', where: 'mundos', point: null },
+      { at: 7, control: null, where: null, point: { x: 0.1, y: 0.2 } },
+    ]);
+  });
+
   it('invents nothing for a document with nothing in it', () => {
     expect(shapeSession('platform', 'a', null, [])).toEqual({
       key: 'platform/a',
@@ -159,11 +185,20 @@ describe('one session', () => {
       seconds: null,
       who: null,
       device: null,
+      gpu: null,
+      api: null,
+      world: null,
       findings: [],
       said: [],
       screens: [],
+      clicks: [],
       photos: [],
       voice: null,
+      voiceFrom: 0,
+      rig: { name: null, browser: null, fps: null, worstFrame: null },
+      video: null,
+      processing: { phase: 'ready', done: 4 },
+      learnings: null,
     });
     const device = (tipo?: string) => shapeSession('engine', 'a', { aparato: { tipo } }, []).device;
     expect([device(), device('PC'), device('móvil')]).toEqual([null, 'computer', 'phone']);
@@ -230,5 +265,77 @@ describe('two saved answers', () => {
     });
     expect(await readPair(LAB, PAIR_COUNT, all)).toBeNull();
     expect(await readPair(LAB, 0, lab())).toBeNull();
+  });
+});
+
+describe('what a session was run on', () => {
+  const engineOf = (value: unknown) => shapeSession('engine', E, value, null);
+
+  it('keeps the graphics card, its API and the world only when the document says them', () => {
+    const told = engineOf({
+      gpu: { nombre: 'RTX 4080', api: 'WebGPU' },
+      mundo: { nombre: 'QA Range' },
+    });
+    expect([told.gpu, told.api, told.world]).toEqual(['RTX 4080', 'WebGPU', 'QA Range']);
+    const silent = engineOf({ gpu: { api: 'OpenGL' } });
+    expect([silent.gpu, silent.api, silent.world]).toEqual([null, null, null]);
+    expect(engineOf({ gpu: { api: 'WebGL2' } }).api).toBe('WebGL2');
+  });
+
+  it('reads AR only as a word of the device type', () => {
+    expect(engineOf({ aparato: { tipo: 'gafas AR' } }).device).toBe('ar');
+    expect(engineOf({ aparato: { tipo: 'gafas VR' } }).device).toBe('headset');
+    expect(engineOf({ aparato: { tipo: 'smart' } }).device).toBe('phone');
+  });
+});
+
+describe('the session view', () => {
+  const raw = {
+    voz: { src: `qa-motor/${E}/voz.ogg`, desde_s: 140 },
+    aparato: { marca: 'Meta', modelo: 'Quest', navegador: 'Quest Browser' },
+    rendimiento: { en_marcha: { fps: { p50: 71.7 }, peor_cuadro_ms: 379.7 } },
+    recorrido: {
+      eventos: [{ s: 0, zona: 'entrance' }, { s: 15 }, { s: 90, zona: 'dock' }, { zona: 'x' }],
+    },
+    pruebas: [{ nombre: 'Door', veredicto: 'no_pasa', desde: 20 }],
+    probador: [
+      { s: 18, dice: 'near' },
+      { s: 24, dice: 'farther' },
+      { dice: 'no time' },
+      { s: 300, dice: 'late' },
+    ],
+    aprendizajes: [
+      { titulo: 'No moment' },
+      { titulo: 'First', s: 2, comprobar: 'Again', pantalla: 'hall' },
+    ],
+  };
+
+  it('reads the device, how it ran and where the voice starts', () => {
+    const one = shapeSession('engine', E, raw, null);
+    expect(one.rig).toEqual({
+      name: 'Meta Quest',
+      browser: 'Quest Browser',
+      fps: 71.7,
+      worstFrame: 379.7,
+    });
+    expect(one.voiceFrom).toBe(140);
+  });
+
+  it('leaves what the document does not say empty', () => {
+    const one = shapeSession('engine', E, {}, null);
+    expect(one.rig).toEqual({ name: null, browser: null, fps: null, worstFrame: null });
+    expect(one.voiceFrom).toBe(0);
+    expect(sessionEvents(one)).toEqual([]);
+  });
+
+  it('lists findings and learnings in time order, with the zone and the closest words', () => {
+    const events = sessionEvents(shapeSession('engine', E, raw, []));
+    expect(events.map((one) => [one.kind, one.text, one.where, one.quote])).toEqual([
+      ['learning', 'First', 'hall', null],
+      ['finding', 'Door', 'entrance', 'near'],
+      ['learning', 'No moment', null, null],
+    ]);
+    expect(events[0]?.check).toBe('Again');
+    expect(events[1]).toMatchObject({ verdict: 'fails', mission: 'none' });
   });
 });

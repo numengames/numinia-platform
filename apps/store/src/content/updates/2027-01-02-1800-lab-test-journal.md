@@ -1,0 +1,1 @@
+- UPD — The Test screen of the Laboratory opens on its journal by month and device, and one test opens on its marks, moments and device.

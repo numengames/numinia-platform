@@ -1,0 +1,112 @@
+---
+/**
+ * A community's archive, the same for every community: its books as rows, the circular
+ * map when it has one, and the rest by area and series (else by class); the class stays
+ * a filter (?filter=…).
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ARCHIVE_LIST_UI } from '../../i18n/archive-list';
+import { communityRoom } from '../../lib/community-room';
+import type { Community } from '../../lib/communities';
+import CommunitySectionHeader from '../communities/CommunitySectionHeader.astro';
+import ListToolbar from '../chrome/ListToolbar.astro';
+import { localeHref } from '../../lib/app-nav';
+import { CODEX_PATH } from '../../lib/place-menu';
+import ArchiveMap from './ArchiveMap.astro';
+import { archiveMapOf, frontPlacesOf } from './map-markup';
+import ArchiveShelf, { type ShelfRow, type ShelfSection } from './ArchiveShelf.astro';
+import { archiveEntries, type ArchiveEntry, type EntryKind, type EntryState } from './list-source';
+
+interface Props {
+  community: Community;
+}
+
+const KINDS: readonly EntryKind[] = ['doc', 'book', 'decision', 'mission'];
+const STATES: readonly EntryState[] = ['current', 'draft', 'todo', 'doing', 'review', 'done', 'hold', 'old'];
+
+const { community } = Astro.props;
+const { locale, home } = communityRoom(Astro.url.pathname, community.id);
+const t = ARCHIVE_LIST_UI[locale];
+const room = `${home}archivo/`;
+const entries = await archiveEntries(community, room);
+
+const rowOf = (entry: ArchiveEntry): ShelfRow => ({
+  id: entry.id,
+  name: entry.name,
+  href: entry.href,
+  lang: entry.lang,
+  line: entry.text || (entry.chapters ? t.chapters.replace('{n}', String(entry.chapters)) : undefined),
+  filters: [entry.kind, ...(entry.state ? [entry.state] : []), ...(entry.everyone ? ['everyone'] : [])],
+});
+
+const books: ShelfRow[] = entries
+  .filter((entry) => entry.kind === 'book')
+  .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity))
+  .map((entry) => ({ ...rowOf(entry), soon: entry.soon }));
+// The Codex is Numen Games' game manual: it lives on its own page and is shelved with the books.
+if (community.id === 'numen-games') {
+  const codex = {
+    es: ['Códice', 'Manual del juego de rol, por capítulos'],
+    en: ['Codex', 'The role-playing game manual, by chapters'],
+    'pt-br': ['Códice', 'Manual do RPG, por capítulos'],
+    ja: ['コデックス', 'ロールプレイングゲームの手引き'],
+    ko: ['코덱스', '롤플레잉 게임 설명서'],
+  }[locale];
+  const row: ShelfRow = { id: 'codex', name: codex[0]!, line: codex[1], href: localeHref(locale, CODEX_PATH), filters: ['book', 'everyone'] };
+  // Where the archive's shelf lists the manual, that place is the Codex's; else it goes last.
+  const at = books.findIndex((book) => book.id === row.id);
+  if (at < 0) books.push(row);
+  else books[at] = row;
+}
+
+// Grouped as the archive's front page does, by area and series; a repository's own
+// shelf label wins over the series, and the class is the last resort.
+const places = await frontPlacesOf(community.id);
+const grouped = new Map<string, ShelfSection & { readonly rows: ShelfRow[]; readonly order: number }>();
+for (const entry of entries) {
+  if (entry.kind === 'book') continue;
+  const place = places.get(entry.id);
+  const name = entry.series?.trim() || place?.series || t[entry.kind];
+  const key = `${place?.area ?? ''}\n${name}`;
+  const section = grouped.get(key);
+  if (section) section.rows.push(rowOf(entry));
+  else grouped.set(key, { name, area: place?.area, order: place?.order ?? Infinity, rows: [rowOf(entry)] });
+}
+const sections = [...grouped.values()].sort((a, b) =>
+  a.order === b.order ? a.name.localeCompare(b.name, locale) : a.order - b.order,
+);
+const hasMap = (await archiveMapOf(community.id, room)) !== null;
+const mapLabel = { es: 'Ver el mapa', en: 'See the map', 'pt-br': 'Ver o mapa', ja: 'マップを見る', ko: '지도 보기' }[locale];
+
+const all = [...books, ...sections.flatMap((section) => section.rows)];
+const has = (id: string) => all.some((row) => row.filters.includes(id));
+const option = (id: EntryKind | EntryState | 'everyone') => ({ id, label: t[id] });
+const groups = [
+  // Every class is offered, held or not: a link with ?filter=decision must never show everything.
+  { label: t.kind, options: all.length > 0 ? KINDS.map(option) : [] },
+  { label: t.state, options: STATES.filter(has).map(option) },
+  { label: t.seen, options: has('everyone') ? [option('everyone')] : [] },
+].filter((group) => group.options.length > 0);
+---
+
+<BaseLayout locale={locale} title={`${t.title} · ${community.name} — Numinia`} description={t.phrase}>
+  <CommunitySectionHeader locale={locale} community={community} current="archive" title={t.title}>
+    <div slot="toolbar" class="archivo-barra">
+      <ListToolbar
+        listId="archive" locale={locale} metric="archive" columns={[]} views={['list']} groups={groups}
+        search={{ id: 'q', label: t.searchLabel, placeholder: t.search, selector: '[data-col]' }}
+      />
+      {hasMap && <a class="ir-mapa" href="#mapa" data-metric="archive-map-jump">{mapLabel}</a>}
+    </div>
+  </CommunitySectionHeader>
+  <ArchiveShelf locale={locale} books={books} sections={sections} empty={{ text: t.empty, href: home, label: t.cover }}>
+    <ArchiveMap slot="after-books" community={community} />
+  </ArchiveShelf>
+</BaseLayout>
+
+<style>
+  .archivo-barra { display: contents; }
+  .ir-mapa { display: flex; justify-content: center; align-items: center; min-height: 44px; color: inherit; }
+  /* The archive has one order: its own. */
+  .archivo-barra :global(.lt-anchor:has([data-sort-open])) { display: none; }
+</style>

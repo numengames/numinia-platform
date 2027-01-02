@@ -1,8 +1,8 @@
 ---
 /**
- * The Codex as one list: chapters, identities and glossary terms, the class
- * being a filter. Everything listed is open to everyone; a chapter's own text
- * is only searched for whoever may read it.
+ * The Codex cover on the common reader: the manual's index by chapters, its
+ * identities and the door to the glossary, with the one A–Z on the right.
+ * Everything listed is open to everyone; each chapter keeps its own access.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { CODICE_UI } from '../../../i18n/codice';
@@ -16,11 +16,10 @@ import { renderChapter } from '../../../lib/codex/render';
 import { codexLang, loadCodex, type Codex } from '../../../lib/codex/source';
 import { viewerFrom } from '../../../lib/lap/gate';
 import { ADVENTURE_PATH, CODEX_PATH } from '../../../lib/place-menu';
-import ListToolbar from '../../chrome/ListToolbar.astro';
-import { placeSections } from '../../chrome/place-head';
-import SectionHeader from '../../chrome/SectionHeader.astro';
-import Filas from '../../piezas/Filas.astro';
-import type { Column, ListItem } from '../../piezas/tipos';
+import ReaderAlphabet from '../../archive/ReaderAlphabet.astro';
+import UniversalReader from '../../archive/UniversalReader.astro';
+import { codexContents, GLOSSARY_SLUG, LORE_LICENSE } from './codex-book';
+import { COVER_ACCESS, COVER_KINDS, coverView, letterOf } from './codex-cover';
 import CodexDescargas from './CodexDescargas.astro';
 import { IDENTITIES, IDENTITY_FAMILIES } from './identidades';
 import '../../../styles/codex.css';
@@ -36,6 +35,7 @@ const families = LAP_UI[locale].codexGroups;
 const lang = codexLang(locale);
 const viewer = await viewerFrom(Astro.cookies);
 const home = `${prefix}${CODEX_PATH}`;
+const glossary = `${home}${GLOSSARY_SLUG}/`;
 
 let codex: Codex | undefined;
 try {
@@ -44,71 +44,31 @@ try {
   codex = undefined;
 }
 
-const chapters: ListItem[] = (codex?.chapters ?? []).map((chapter) => {
-  const gated = chapter.access === 'gated';
-  const readable = !gated || viewer !== null;
-  const words = readable
-    ? renderChapter(chapter)
-        .html.replace(/<[^>]+>/g, ' ')
-        .split(/\s+/)
-        .filter(Boolean)
-    : [];
-  const minutes = readable ? `${Math.max(1, Math.round(words.length / 200))}` : '—';
-  const access = gated ? t.account : t.free;
-  return {
-    id: chapter.slug,
-    name: chapter.title,
-    href: `${home}${chapter.slug}/`,
-    kind: t.chapter,
-    icon: 'book-open',
-    seal: { icon: gated ? 'lock-key' : 'globe', label: access },
-    bottom: [
-      { icono: 'book-open', etiqueta: t.access, valor: access },
-      { icono: 'hourglass', etiqueta: t.minutes, valor: minutes },
-    ],
-    cells: { meaning: `${t.chapter} · ${access}` },
-    filters: ['chapter', gated ? 'account' : 'open'],
-    // Each word once: enough to find a chapter by what it says.
-    search: [chapter.title, ...new Set(words.map((word) => word.toLowerCase()))].join(' '),
-  };
-});
+const view = coverView(Astro.url.searchParams);
+const only = (ids: readonly string[]): string[] => ids.filter((id) => view.active.has(id));
+const access = only(COVER_ACCESS);
+const chosenFamilies = only(IDENTITY_FAMILIES);
 
-const identities: ListItem[] = IDENTITIES.map((identity) => ({
-  id: identity.id,
-  name: identity.name[locale],
-  href: `${home}${identity.id}/`,
-  kind: t.identity,
-  icon: 'user',
-  bottom: [
-    { icono: 'users', etiqueta: t.what, valor: t.families[identity.family] },
-    { icono: 'book-open', etiqueta: t.read, valor: t.read },
-  ],
-  cells: { meaning: identity.description[locale] },
-  filters: ['identity', identity.family],
-}));
-
-const terms: ListItem[] = (codex ? parseGlossary(loadCodexDoc('glosario', lang)) : []).map(
-  (entry) => {
-    const where = entry.source.replace(/^_?(Fuente|Source): /, '').replace(/[._]+$/, '');
+const chapters = (codex?.chapters ?? [])
+  .filter((chapter) => access.length === 0 || access.includes(chapter.access === 'gated' ? 'account' : 'open'))
+  .map((chapter) => {
+    const gated = chapter.access === 'gated';
+    // A veiled chapter's text is not read for who has no account.
+    const minutes =
+      gated && viewer === null
+        ? undefined
+        : Math.max(
+            1,
+            Math.round(renderChapter(chapter).html.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length / 200),
+          );
     return {
-      id: `term-${slugify(entry.term)}`,
-      name: entry.term,
-      kind: t.term,
-      icon: 'scroll',
-      text: entry.definition,
-      bottom: [{ icono: 'book-open', etiqueta: t.where, valor: where || '—' }],
-      cells: { meaning: entry.definition, where: where || '—' },
-      filters: ['term'],
+      access: gated ? 'account' : 'open',
+      title: chapter.title,
+      href: `${home}${chapter.slug}/`,
+      facts: [gated ? t.account : t.free, ...(minutes ? [`${minutes} ${t.minutes}`] : [])].join(' · '),
     };
-  },
-);
+  });
 
-const items = codex ? [...chapters, ...identities, ...terms] : [];
-const columns: Column[] = [
-  { key: 'name', label: t.name, names: { term: t.term }, alphabetical: true, width: 'minmax(0, 1fr)' },
-  { key: 'meaning', label: t.what, names: { term: t.meaning }, fixed: true, width: 'minmax(0, 2fr)' },
-  { key: 'where', label: t.where },
-];
 const familyGroup = {
   species: 'species',
   guild: 'guilds',
@@ -118,96 +78,169 @@ const familyGroup = {
   humor: 'humors',
   competence: 'competences',
 } as const;
-const groups = [
-  {
-    label: t.what,
-    options: [
-      { id: 'chapter', label: t.chapter },
-      { id: 'identity', label: t.identity },
-      { id: 'term', label: t.term },
-    ],
-  },
-  {
-    label: t.identity,
-    options: IDENTITY_FAMILIES.map((id) => ({ id, label: families[familyGroup[id]] })),
-  },
-  {
-    label: t.access,
-    options: [
-      { id: 'open', label: t.free },
-      { id: 'account', label: t.account },
-    ],
-  },
+const identities = IDENTITY_FAMILIES.filter(
+  (family) => chosenFamilies.length === 0 || chosenFamilies.includes(family),
+).map((family) => ({
+  family,
+  label: families[familyGroup[family]],
+  entries: IDENTITIES.filter((identity) => identity.family === family),
+}));
+
+const terms = codex
+  ? [...parseGlossary(loadCodexDoc('glosario', lang))].sort((a, b) => a.term.localeCompare(b.term, lang))
+  : [];
+const letters = [...new Set(terms.map((entry) => letterOf(entry.term)))].map((letter) => ({
+  label: letter,
+  href: `${glossary}#letter-${letter.toLowerCase()}`,
+}));
+
+const kindLabel = { chapter: t.chapter, identity: t.identity, term: t.term } as const;
+const accessLabel = { open: t.free, account: t.account } as const;
+const filters = [
+  [{ id: '', label: t.title }, ...COVER_KINDS.map((id) => ({ id, label: kindLabel[id] }))],
+  IDENTITY_FAMILIES.map((id) => ({ id, label: families[familyGroup[id]] })),
+  COVER_ACCESS.map((id) => ({ id, label: accessLabel[id] })),
 ];
-const first = codex ? `${home}${codex.manifest.chapters[0]!.slug}/` : home;
+const isCurrent = (id: string): boolean => (id ? view.active.has(id) : view.active.size === 0);
+
+const contents = codex ? codexContents(prefix, lang) : [];
 ---
 
-<BaseLayout locale={locale} title={`${t.title} — Numinia`} description={t.description} listen={false}>
-  <SectionHeader
-    locale={locale}
-    sections={placeSections(locale, 'codex', t.title, CODEX_PATH)}
-    current="codex"
-    title={t.title}
-    phrase={t.phrase}
-    items={codex ? [{ id: 'codex-start', name: t.start, href: first, seed: 'codex' }] : []}
-    orbLabel={t.start}
-    orbOpen={t.open}
-    metric="codex-head"
-  >
-    {codex && <span slot="orb" data-orb-words aria-hidden="true">{t.start}</span>}
-  </SectionHeader>
-  <ListToolbar
-    listId="codex"
-    locale={locale}
-    metric="codex"
-    columns={columns}
-    views={['grid', 'list']}
-    groups={groups}
-    search={{ id: 'q', label: t.searchLabel, placeholder: t.search, selector: '[data-col]' }}
-  />
-  <Filas
-    listId="codex"
-    locale={locale}
-    metric="codex"
-    columns={columns}
-    items={items}
-    empty={codex
-      ? undefined
-      : { text: t.unavailable, action: { href: `${prefix}${ADVENTURE_PATH}`, label: t.adventures } }}
-  />
-  {
-    codex && (
-      <details class="codex-plegado codex codex-lectura">
-        <summary data-metric="codex-download-open">{t.download}</summary>
-        <section aria-label={CODEX_UI[lang].home.downloadsLabel}>
-          <CodexDescargas lang={lang} />
-        </section>
-      </details>
-    )
-  }
-  <span data-codex-resume={t.resume} data-home={home} hidden></span>
+<BaseLayout
+  locale={locale}
+  title={`${t.title} — Numinia`}
+  description={t.description}
+  listen={false}
+>
+  <div class:list={['columna', { 'codex-portada-letras': letters.length > 0 }]}>
+    <UniversalReader
+      locale={locale}
+      title={t.title}
+      phrase={t.phrase}
+      chapters={contents}
+      cover
+      license={codex ? LORE_LICENSE : undefined}
+    >
+      {
+        !codex && (
+          <p>
+            {t.unavailable} <a href={`${prefix}${ADVENTURE_PATH}`} data-metric="codex-adventures">{t.adventures}</a>
+          </p>
+        )
+      }
+      {codex && (
+        <Fragment>
+          <p class="codex-entrar">
+            <a class="btn btn-primario" href={contents[0]!.href} data-codex-start data-resume={t.resume} data-home={home} data-metric="codex-start">{t.start}</a>
+            <a class="btn btn-fantasma" href={glossary} data-metric="codex-glossary">{CODEX_UI[lang].glossary.name}</a>
+          </p>
+
+          <nav class="codex-filtros" aria-label={t.what}>
+            {filters.map((group) => (
+              <ul>
+                {group.map((option) => (
+                  <li>
+                    <a href={option.id ? `${home}?filter=${option.id}` : home} aria-current={isCurrent(option.id) ? 'true' : undefined} data-metric={`codex-filter-${option.id || 'all'}`}>{option.label}</a>
+                  </li>
+                ))}
+              </ul>
+            ))}
+          </nav>
+
+          {view.chapters && (
+            <section>
+              <h2>{t.chapter}</h2>
+              <ol class="codex-capitulos">
+                {chapters.map((chapter) => (
+                  <li data-access={chapter.access}>
+                    <a href={chapter.href} lang={lang} data-metric="codex-chapter">{chapter.title}</a>
+                    <small>{chapter.facts}</small>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {view.identities && (
+            <section>
+              <h2>{t.identity}</h2>
+              {identities.map((group) => (
+                <details open={chosenFamilies.length > 0 || view.active.has('identity') || Astro.url.searchParams.has('q')}>
+                  <summary data-metric={`codex-family-${group.family}`}>{group.label}</summary>
+                  <dl>
+                    {group.entries.map((identity) => (
+                      <Fragment>
+                        <dt><a href={`${home}${identity.id}/`} data-metric="codex-identity">{identity.name[locale]}</a></dt>
+                        <dd>{identity.description[locale]}</dd>
+                      </Fragment>
+                    ))}
+                  </dl>
+                </details>
+              ))}
+            </section>
+          )}
+
+          {view.terms && (
+            <section lang={lang}>
+              <h2>{CODEX_UI[lang].glossary.name}</h2>
+              <dl>
+                {terms.map((entry) => (
+                  <Fragment>
+                    <dt id={slugify(entry.term)}><a href={`${glossary}#${slugify(entry.term)}`} data-metric="codex-term">{entry.term}</a></dt>
+                    <dd>{entry.definition}</dd>
+                  </Fragment>
+                ))}
+              </dl>
+            </section>
+          )}
+        </Fragment>
+      )}
+
+      <Fragment slot="after">
+        {codex && (
+          <details class="codex-plegado codex codex-lectura">
+            <summary data-metric="codex-download-open">{t.download}</summary>
+            <section aria-label={CODEX_UI[lang].home.downloadsLabel}>
+              <CodexDescargas lang={lang} />
+            </section>
+          </details>
+        )}
+        <ReaderAlphabet locale={locale} letters={letters} />
+      </Fragment>
+    </UniversalReader>
+  </div>
+  <span data-codex-terms={terms.map((entry) => slugify(entry.term)).join(' ')} data-glossary={glossary} hidden></span>
 </BaseLayout>
 
 <script>
   import { readBookmark } from '../../../scripts/codex-mark';
 
-  // Where the reader left off takes the sphere's place.
-  const resume = document.querySelector<HTMLElement>('[data-codex-resume]');
-  const orb = document.querySelector<HTMLAnchorElement>('[data-discover-item="codex-start"]');
+  // Where the reader left off takes the place of «start».
+  const start = document.querySelector<HTMLAnchorElement>('[data-codex-start]');
   const mark = readBookmark();
-  if (resume && orb && mark) {
-    const words = resume.dataset['codexResume'] ?? '';
-    orb.href = `${resume.dataset['home'] ?? ''}${mark.chapterSlug}/#${mark.blockId}`;
-    orb.dataset['ayuda'] = words;
-    const name = orb.querySelector('strong');
-    if (name) name.textContent = words;
-    const under = document.querySelector('[data-orb-words]');
-    if (under) under.textContent = words;
+  if (start && mark) {
+    start.href = `${start.dataset['home'] ?? ''}${mark.chapterSlug}/#${mark.blockId}`;
+    start.textContent = start.dataset['resume'] ?? '';
   }
 
-  // A term linked from a chapter arrives as #<term>.
+  // An old address may bring #<term>: if the cover does not list it, the glossary does.
+  const data = document.querySelector<HTMLElement>('[data-codex-terms]');
   const term = location.hash.slice(1);
-  if (term) {
-    document.querySelector(`#codex [data-id="term-${CSS.escape(term)}"]`)?.scrollIntoView();
+  if (term && !document.getElementById(term) && data?.dataset['codexTerms']?.split(' ').includes(term)) {
+    location.replace(`${data.dataset['glossary'] ?? ''}#${term}`);
   }
 </script>
+
+<style>
+  .codex-portada-letras { padding-inline-end: 32px; }
+  .codex-entrar { display: flex; flex-wrap: wrap; gap: var(--s3); }
+  .codex-entrar a { display: inline-flex; align-items: center; min-height: 44px; }
+  .codex-filtros ul { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; padding: 0; list-style: none; }
+  .codex-filtros a { display: inline-flex; align-items: center; min-height: 44px; }
+  .codex-filtros a[aria-current='true'] { font-weight: 700; text-decoration: underline; }
+  .codex-capitulos a { display: flex; align-items: center; min-height: 44px; }
+  .codex-capitulos small { color: var(--texto-3); }
+  summary { min-height: 44px; padding-block: var(--s3); cursor: pointer; }
+  dt { scroll-margin-top: 5rem; }
+  dd { margin: 0 0 var(--s3); }
+</style>

@@ -1,0 +1,62 @@
+---
+/**
+ * A book of the Suma on the one reader. The archive's scoped styles stay inside
+ * the body (`.suma`), so they never reach the reader's own controls.
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import type { Community } from '../../lib/communities';
+import type { SumaBook } from './suma-book';
+import UniversalReader from './UniversalReader.astro';
+
+interface Props {
+  community: Community;
+  /** The book's index page, not one of its chapters. */
+  cover: boolean;
+  locale: SupportedLocale;
+  book: SumaBook;
+  back: string;
+  markdown?: string | undefined;
+}
+const { community, cover, locale, book, back, markdown } = Astro.props;
+---
+
+<div class="columna suma-book" data-suma-book>
+  <UniversalReader
+    community={community} cover={cover} locale={locale} title={book.title} phrase={book.phrase} back={back}
+    chapters={book.chapters} prev={book.prev} next={cover ? undefined : book.next} textLocale="en"
+    markdown={markdown} source={book.source}
+  >
+    <div class="suma" data-suma={community.id}>
+      <Fragment set:html={book.html} />
+    </div>
+  </UniversalReader>
+</div>
+
+<script>
+  /*
+   * A page that switches rooms reads the address only on load: a chapter link
+   * presses the room's own button.
+   */
+  const reader = document.querySelector<HTMLElement>('[data-suma-book]');
+  reader?.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const hash = event.target.closest('a')?.getAttribute('href');
+    if (!hash?.startsWith('#')) return;
+    const room = [...reader.querySelectorAll<HTMLButtonElement>('button[data-room]')].find(
+      (button) => button.dataset['room'] === hash.slice(1),
+    );
+    if (!room) return;
+    event.preventDefault();
+    room.click();
+    room.scrollIntoView({ block: 'start' });
+  });
+</script>
+
+<style is:global>
+  /* Tables and the design system's grids need more than a column of prose. */
+  .suma-book .ur-column { max-width: 68rem; }
+  .suma-book .suma section > div { max-width: 100%; padding-inline: 0; }
+  .suma-book .suma section { padding-top: 0; padding-bottom: var(--s6); scroll-margin-top: 5rem; }
+  .suma-book .suma .ob-wrap { max-width: 100%; padding-inline: 0; }
+  .suma-book .suma table { display: block; max-width: 100%; overflow-x: auto; }
+</style>

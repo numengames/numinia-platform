@@ -1,26 +1,32 @@
-/** The month of the tests follows the list: same search, same filters. A day shows its tests beside it. */
+/** The month of the tests follows the list: same search, same filters. The chosen day's cards sit below. */
 
-interface Shown {
+interface Badge {
+  readonly id: string;
+  readonly tag: string;
   readonly name: string;
-  readonly href: string | undefined;
-  readonly line: string;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
 const dayOf = (at: number): string => new Date(at).toISOString().slice(0, 10);
 
-/** A row as the day's list tells it: its name, where it leads and the rest of its cells. */
-function shownOf(row: HTMLElement): Shown {
-  const name = row.querySelector<HTMLElement>('.pz-fila [data-pz-name]');
-  const cells = [...row.querySelectorAll<HTMLElement>('.pz-fila .pz-celda:not(.pz-titulo)')];
-  return {
-    name: name?.textContent ?? '',
-    href: name?.getAttribute('href') ?? undefined,
-    line: cells
-      .filter((cell) => !cell.hasAttribute('data-empty'))
-      .map((cell) => cell.textContent?.trim())
-      .join(' · '),
-  };
+/** A copy of a row's card. Its ids get a suffix: the original stays in the page, hidden. */
+function cardOf(row: HTMLElement): Node {
+  const copy = row.cloneNode(true) as HTMLElement;
+  copy.removeAttribute('data-id');
+  copy.querySelector('.pz-fila')?.remove();
+  const ids = [...copy.querySelectorAll('[id]')].map((node) => node.id);
+  for (const node of copy.querySelectorAll('*')) {
+    for (const { name, value } of [...node.attributes]) {
+      let next = value;
+      for (const id of ids) {
+        if (name === 'id' && next === id) next = `${id}-day`;
+        else if (next === `#${id}`) next = `#${id}-day`;
+        else next = next.replaceAll(`url(#${id})`, `url(#${id}-day)`);
+      }
+      if (next !== value) node.setAttribute(name, next);
+    }
+  }
+  return copy;
 }
 
 export function mountTests(): void {
@@ -30,6 +36,7 @@ export function mountTests(): void {
   if (!root || !list || !month) return;
   const find = (selector: string): HTMLElement | null => month.querySelector(selector);
   const locale = root.dataset['lang'];
+  const badges = JSON.parse(month.dataset['badges'] ?? '[]') as Badge[];
   const today = dayOf(Date.now());
   let days = new Map<string, HTMLElement[]>();
   let chosen = '';
@@ -47,32 +54,15 @@ export function mountTests(): void {
     new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(
       new Date(`${day}T00:00Z`),
     );
+  /** The devices used in a day's rows, in the badges' order. */
+  const usedIn = (rows: readonly HTMLElement[]): Badge[] =>
+    badges.filter(({ id }) => rows.some((row) => row.dataset['filters']?.split(' ').includes(id)));
 
   function drawDay(): void {
     const rows = days.get(chosen) ?? [];
     say('[data-day-name]', chosen ? written(chosen, { weekday: 'long', day: 'numeric' }) : '');
     say('[data-day-count]', rows.length ? count(rows.length) : (month?.dataset['none'] ?? ''));
-    find('[data-day-tests]')?.replaceChildren(
-      ...rows.map((row) => {
-        const { name, href, line } = shownOf(row);
-        const entry = document.createElement('li');
-        const title = document.createElement('b');
-        title.textContent = name;
-        const rest = document.createElement('span');
-        rest.textContent = line;
-        entry.append(title, rest);
-        if (href) {
-          const open = document.createElement('a');
-          open.className = 'btn btn-fantasma';
-          open.href = href;
-          open.textContent = month?.dataset['open'] ?? '';
-          open.setAttribute('aria-label', `${open.textContent}: ${name}`);
-          open.dataset['metric'] = 'lab-tests-day-open';
-          entry.append(open);
-        }
-        return entry;
-      }),
-    );
+    find('[data-day-cards]')?.replaceChildren(...rows.map(cardOf));
   }
 
   function cellOf(day: string): HTMLElement {
@@ -81,7 +71,9 @@ export function mountTests(): void {
       cell.className = 'fuera';
       return cell;
     }
-    const rows = days.get(day)?.length ?? 0;
+    const those = days.get(day) ?? [];
+    const rows = those.length;
+    const used = usedIn(those);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'n';
@@ -90,7 +82,8 @@ export function mountTests(): void {
     button.dataset['metric'] = 'lab-tests-day';
     button.setAttribute('aria-pressed', String(day === chosen));
     const spoken = written(day, { day: 'numeric', month: 'long' });
-    button.setAttribute('aria-label', rows ? `${spoken}, ${count(rows)}` : spoken);
+    const told = rows ? [spoken, count(rows), ...used.map(({ name }) => name)] : [spoken];
+    button.setAttribute('aria-label', told.join(', '));
     cell.append(button);
     if (rows) {
       const total = document.createElement('span');
@@ -98,6 +91,22 @@ export function mountTests(): void {
       total.setAttribute('aria-hidden', 'true');
       total.textContent = String(rows);
       cell.append(total);
+    }
+    if (used.length) {
+      const marks = document.createElement('span');
+      marks.className = 'mes-fichas';
+      // The day's own button says them.
+      marks.setAttribute('aria-hidden', 'true');
+      marks.append(
+        ...used.map(({ tag, name }) => {
+          const mark = document.createElement('b');
+          mark.className = 'mes-ficha';
+          mark.textContent = tag;
+          mark.title = name;
+          return mark;
+        }),
+      );
+      cell.append(marks);
     }
     cell.toggleAttribute('data-hoy', day === today);
     cell.toggleAttribute('data-selected-day', day === chosen);

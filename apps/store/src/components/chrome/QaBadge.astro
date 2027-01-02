@@ -1,0 +1,168 @@
+---
+/**
+ * The QA notice of the Laboratory's rooms (LabMarco), once per page: hidden until a platform QA session
+ * records, and asked for only by an Oracle's session (the marker the chrome's session read unhides).
+ */
+import type { SupportedLocale } from '@numinia/domain';
+import { LAB_UI } from '../../i18n/lab';
+
+interface Props {
+  locale: SupportedLocale;
+}
+const { locale } = Astro.props;
+---
+
+<span data-qa-oracle data-session-ranks="oracle" hidden></span>
+<div class="qa-aviso" data-qa-badge role="status" hidden>
+  <span class="qa-punto" aria-hidden="true"></span>
+  <svg class="luna-espera qa-luna" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+    <circle cx="11" cy="11" r="9" fill="none" stroke="currentColor" stroke-opacity="0.35" />
+    <path fill="currentColor" />
+  </svg>
+  <span class="qa-marca" aria-hidden="true">QA</span>
+  <span class="qa-reloj" data-qa-badge-clock aria-hidden="true" hidden></span>
+  <strong class="qa-estado" data-qa-badge-text></strong>
+  <button
+    type="button"
+    class="btn btn-fantasma qa-parar"
+    data-qa-badge-stop
+    data-metric="lab-qa-stop"
+    aria-label={LAB_UI[locale].qaStop}
+    title={LAB_UI[locale].qaStop}
+  >
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <rect x="2" y="2" width="12" height="12" rx="1.5" fill="currentColor" />
+    </svg>
+  </button>
+  <span class="small qa-linea" data-qa-badge-msg hidden></span>
+</div>
+<script is:inline type="application/json" data-qa-words set:html={JSON.stringify(LAB_UI[locale]).replace(/</g, '\\u003c')} />
+
+<script>
+  import { startQaBadge } from '../../scripts/qa-badge';
+  startQaBadge();
+</script>
+
+<style is:global>
+  /* The QA notice: small, floating, top centre of every screen, for the Oracle while a QA records: QA, clock, red dot, square stop. */
+  .qa-aviso {
+    position: fixed;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 40;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px var(--s3, 12px);
+    max-width: min(34rem, calc(100vw - 7rem));
+    padding: 2px var(--s3, 12px);
+    background: var(--superficie, Canvas);
+    color: var(--texto, CanvasText);
+    border: 1px solid var(--borde, currentColor);
+    border-radius: var(--radio, 8px);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
+    font-size: 0.8125rem;
+  }
+  .qa-aviso[hidden] {
+    display: none;
+  }
+  .qa-aviso strong {
+    color: inherit;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .qa-aviso[data-voice] [data-qa-badge-msg] {
+    font-weight: 600;
+  }
+  .qa-aviso .qa-parar {
+    color: inherit;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 6px;
+  }
+  .qa-aviso .qa-parar[hidden],
+  .qa-aviso [hidden] {
+    display: none;
+  }
+  .qa-marca {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  /* While recording the status words are for screen readers (the dot says it to the eye); closing and done show them. */
+  .qa-aviso[data-stage='recording'] .qa-estado,
+  .qa-aviso[data-stage='error'] .qa-estado {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .qa-aviso .qa-linea {
+    flex-basis: 100%;
+    text-align: center;
+  }
+  .qa-punto {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #d92d20;
+    box-shadow:
+      0 0 0 2px var(--superficie, Canvas),
+      0 0 0 4px #d92d20;
+    animation: qa-latido 1.4s ease-in-out infinite;
+  }
+  .qa-aviso:not([data-stage='closing']) .qa-luna,
+  .qa-aviso[data-stage='closing'] .qa-punto {
+    display: none;
+  }
+  .qa-aviso[data-stage='done'] .qa-punto {
+    animation: none;
+    background: #2f855a;
+    box-shadow:
+      0 0 0 2px var(--superficie, Canvas),
+      0 0 0 4px #2f855a;
+  }
+  .qa-aviso[data-stage='error'] .qa-punto {
+    animation: none;
+  }
+  @keyframes qa-latido {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .qa-punto {
+      animation: none;
+    }
+  }
+  /* Phones: the header is at the top, so the notice sits right under its first line, narrow. */
+  @media (max-width: 49.99rem) {
+    .qa-aviso {
+      top: 2px;
+      max-width: calc(100vw - 8rem);
+      font-size: 0.75rem;
+    }
+  }
+  /* Phones: stay in the header's free middle (brand ends at 146 px, the search button starts 52 px from the right edge) so the home link is never covered. */
+  @media (max-width: 49.99rem) {
+    .qa-aviso {
+      left: 154px;
+      right: 56px;
+      width: fit-content;
+      max-width: calc(100vw - 154px - 56px);
+      margin-inline: auto;
+      transform: none;
+    }
+  }
+</style>

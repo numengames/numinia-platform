@@ -43,6 +43,7 @@ const PAGES = [
   '/es/lap/codex/introduccion/',
   '/es/lap/codex/la-memoria-del-fixture/', // veiled: axe sees the door
   '/es/lap/codex/species-humanitas/',
+  '/es/lap/codex/glosario/',
   '/es/lap/codex/ficha/',
   '/es/lap/portals/',
   '/es/lap/seasons/',

@@ -6,7 +6,7 @@
 import type { APIRoute } from 'astro';
 import { SESSION_COOKIE, verifySession } from '../../../lib/auth/server';
 import { labOrigin } from '../../../lib/lab';
-import { sessionMedia } from '../../../lib/lab-sessions';
+import { sessionMedia, sessionVideo } from '../../../lib/lab-sessions';
 import { runtimeEnv } from '../../../lib/runtime-env';
 
 export const prerender = false;
@@ -21,8 +21,17 @@ export const GET: APIRoute = async ({ cookies, request, url }) => {
   }
   const origin = labOrigin(runtimeEnv()['LAB_ORIGIN']);
   const photo = url.searchParams.get('photo');
-  const what = photo === null ? 'voice' : /^\d{1,4}$/.test(photo) ? Number(photo) : null;
+  const whole = url.searchParams.has('video') ? 'video' : 'voice';
+  const what = photo === null ? whole : /^\d{1,4}$/.test(photo) ? Number(photo) : null;
   const key = url.searchParams.get('session') ?? '';
+  if (what === 'video') {
+    const film =
+      origin === null ? null : await sessionVideo(origin, key, request.headers.get('range'), fetch);
+    if (!film) return Response.json({ error: 'Not found' }, { status: 404, headers: NO_STORE });
+    film.headers.set('cache-control', 'no-store');
+    film.headers.set('x-content-type-options', 'nosniff');
+    return film;
+  }
   const media =
     origin !== null && what !== null ? await sessionMedia(origin, key, what, fetch) : null;
   if (!media) return Response.json({ error: 'Not found' }, { status: 404, headers: NO_STORE });

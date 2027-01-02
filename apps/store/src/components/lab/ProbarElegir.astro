@@ -1,7 +1,8 @@
 ---
 /**
  * What «+» prepares: one of four kinds of test. The two that record start in the workshop, which asks
- * there where and who; comparing two models has a page of its own here.
+ * there where and who and takes the order only from its own page (it opens in another tab, and this one is
+ * what gets recorded); comparing two models has a page of its own here.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { LAB_TEST_UI, type TestKind } from '../../i18n/lab-probar';
@@ -62,7 +63,7 @@ const start =
     rel={chosen === 'ai' ? undefined : 'noopener'}
     data-metric="lab-start-go"
   >
-    {w.start}: {w.kinds[chosen]}
+    {chosen === 'platform' ? w.startAt : `${w.start}: ${w.kinds[chosen]}`}
     {chosen !== 'ai' && <span class="sr-solo"> ({w.newTab})</span>}
   </a>
 </section>
