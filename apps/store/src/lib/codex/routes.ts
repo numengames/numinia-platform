@@ -3,6 +3,7 @@
  * issued by the PAGE component in Astro, so the decision lives here and
  * every locale page applies it in one line.
  */
+import { GLOSSARY_SLUG } from '../../components/lap/codex/codex-book.js';
 import { identityOf } from '../../components/lap/codex/identidades.js';
 import { loadCodex, type CodexLang } from './source.js';
 
@@ -34,21 +35,21 @@ export function resolveCodexRoute(slug: string, prefix: string, lang: CodexLang)
   return { kind: 'chapter', slug };
 }
 
-/** What the reading address shows: identities live beside the chapters. */
+/** What the reading address shows: identities and the glossary live beside the chapters. */
 export type CodexPageRoute =
-  CodexRoute | { readonly kind: 'identity'; readonly id: string } | { readonly kind: 'missing' };
+  | CodexRoute
+  | { readonly kind: 'identity'; readonly id: string }
+  | { readonly kind: 'glossary' }
+  | { readonly kind: 'missing' };
 
 /** Pages folded into the list: the same thing, with a filter on. */
-const FOLDED = new Map([
-  // The browser carries the `#term` over by itself.
-  ['glosario', '?filter=term&view=list&sort=name'],
-  ['identities', '?filter=identity'],
-]);
+const FOLDED = new Map([['identities', '?filter=identity']]);
 
 export function resolveCodexPage(slug: string, prefix: string, lang: CodexLang): CodexPageRoute {
   const filter = FOLDED.get(slug);
   // Temporary, so no browser remembers it.
   if (filter) return { kind: 'redirect', to: `${prefix}/lap/codex/${filter}`, permanent: false };
+  if (slug === GLOSSARY_SLUG) return { kind: 'glossary' };
   if (identityOf(slug)) return { kind: 'identity', id: slug };
   const route = resolveCodexRoute(slug, prefix, lang);
   // The only temporary redirect is the one for an address that does not exist.

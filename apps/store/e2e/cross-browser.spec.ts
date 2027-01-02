@@ -67,8 +67,8 @@ for (const viewport of VIEWPORTS) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto('/es/lap/codex/');
     const chapters = await page
-      .locator('#codex [data-filters~="chapter"] [data-href]')
-      .evaluateAll((cards) => cards.map((card) => card.getAttribute('data-href') ?? ''));
+      .locator('[data-metric="codex-chapter"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
     expect(chapters.length).toBeGreaterThan(0);
     for (const href of chapters) {
       await page.goto(href);
@@ -154,16 +154,14 @@ test('a veiled chapter ships only its teaser, never the text', async ({ page, re
   const download = await request.get('/api/codex/manual.md');
   expect(download.status()).toBe(200);
   expect(await download.text()).toContain('CAPÍTULO');
-  // The list searches inside the open chapters only.
+  // The cover carries no chapter's text, so its search cannot reach behind the veil.
   await page.goto('/es/lap/codex/');
-  const veiled = page.locator('#codex [data-filters~="chapter"][data-filters~="account"]').first();
-  const words = (await veiled.getAttribute('data-search-text')) ?? '';
-  const title = (await veiled.getAttribute('data-sort-name')) ?? '';
-  expect(words.toLowerCase()).toBe(title.toLowerCase());
+  expect(await page.content()).not.toMatch(/Tohu va-Bohu|Athanasius/);
+  const veiled = page.locator('[data-access="account"] [data-metric="codex-chapter"]').first();
   // Its page shows the door, and does not list the headings behind it.
-  await page.goto((await veiled.locator('[data-href]').first().getAttribute('data-href')) ?? '');
+  await page.goto((await veiled.getAttribute('href')) ?? '');
   await expect(page.locator('[data-metric="codex-umbral-cross"]')).toBeVisible();
-  await expect(page.locator('[data-metric="reading-contents-item"]')).toHaveCount(0);
+  await expect(page.locator('[data-metric="codex-section"]')).toHaveCount(0);
 });
 
 test('the book travels: PDF and EPUB editions download free (D6)', async ({ request }) => {
@@ -190,15 +188,12 @@ test('the book travels: PDF and EPUB editions download free (D6)', async ({ requ
  * hardcoding one — the same path a reader walks. */
 async function gotoFirstChapter(page: import('@playwright/test').Page): Promise<void> {
   await page.goto('/es/lap/codex/');
-  const href = await page
-    .locator('#codex [data-filters~="chapter"] [data-href]')
-    .first()
-    .getAttribute('data-href');
+  const href = await page.locator('[data-metric="codex-chapter"]').first().getAttribute('href');
   await page.goto(href!);
   await page.waitForLoadState('networkidle');
 }
 
-test('the final paragraph can be marked, and the list leads back to it', async ({ page }) => {
+test('the final paragraph can be marked, and the cover leads back to it', async ({ page }) => {
   // A short viewport guarantees scroll room on the lean fixture corpus too.
   await page.setViewportSize({ width: 1024, height: 500 });
   await gotoFirstChapter(page);
@@ -215,26 +210,26 @@ test('the final paragraph can be marked, and the list leads back to it', async (
     return blocks[blocks.length - 1]?.id;
   });
   const chapter = new URL(page.url()).pathname;
-  await expect(page.locator('[data-metric="codex-next-card"]').first()).toBeAttached();
+  await expect(page.locator('[data-metric="reading-next"]').first()).toBeAttached();
   await page.goto('/es/lap/codex/');
-  await expect(page.locator('[data-discover-item="codex-start"]')).toHaveAttribute(
+  await expect(page.locator('[data-codex-start]')).toHaveAttribute(
     'href',
     `${chapter}#${lastBlock}`,
   );
 });
 
-test('the old glossary and identities addresses lead to the list, filtered', async ({
+test('the glossary has its page, and the identities address leads to the cover, filtered', async ({
   page,
   request,
 }) => {
   const answer = await request.get('/es/lap/codex/glosario/', { maxRedirects: 0 });
-  expect(answer.status()).toBe(302);
+  expect(answer.status()).toBe(200);
   await page.goto('/es/lap/codex/glosario/');
-  await expect(page.locator('#codex [data-filters~="term"]').first()).toBeVisible();
-  await expect(page.locator('#codex [data-filters~="chapter"]').first()).toBeHidden();
+  await expect(page.locator('[data-reader-body] dt').first()).toBeVisible();
   await page.goto('/es/lap/codex/identities/');
-  await expect(page.locator('#codex [data-filters~="identity"]').first()).toBeVisible();
-  await expect(page.locator('#codex [data-filters~="term"]').first()).toBeHidden();
+  await expect(page.locator('[data-metric="codex-identity"]').first()).toBeVisible();
+  await expect(page.locator('[data-metric="codex-chapter"]')).toHaveCount(0);
+  await expect(page.locator('[data-metric="codex-term"]')).toHaveCount(0);
   const sheet = await request.get('/es/lap/codex/introduccion/ficha/', { maxRedirects: 0 });
   expect(sheet.status()).toBe(302);
   expect(sheet.headers()['location']).toBe('/es/lap/codex/introduccion/');
@@ -286,7 +281,8 @@ test('Listen reads the chapter aloud: the dock, the speed, pause and stop', asyn
     (window as { SpeechSynthesisUtterance?: unknown }).SpeechSynthesisUtterance = FakeUtterance;
   });
   await gotoFirstChapter(page);
-  const listen = page.locator('.lectura-barra .sp-toggle');
+  const listen = page.locator('.screen-listen .sp-toggle');
+  await expect(listen).toHaveCount(1);
   await expect(listen).toBeVisible();
   // An icon alone: its name is the accessible one.
   await expect(listen).toHaveAttribute('aria-label', 'Escuchar');
@@ -316,9 +312,9 @@ test('Listen reads the chapter aloud: the dock, the speed, pause and stop', asyn
   await dock.locator('.sp-stop').click();
   await expect(dock).not.toHaveClass(/is-on/);
   await expect(listen.locator('.sp-label')).toHaveText('Escuchar');
-  // The list has nothing to read: no button.
+  // The cover is a reading page too: the same one button, never a second player.
   await page.goto('/es/lap/codex/');
-  await expect(page.locator('.lectura-barra')).toHaveCount(0);
+  await expect(page.locator('.sp-toggle')).toHaveCount(1);
 });
 
 test('management data is refused without a session', async ({ request }) => {

@@ -1,5 +1,5 @@
 /**
- * What one Codex address reads: a chapter of either edition, an identity, or nothing.
+ * What one Codex address reads: a chapter of either edition, an identity, the glossary, or nothing.
  */
 import { describe, expect, it } from 'vitest';
 import { IDENTITIES } from '../../components/lap/codex/identidades';
@@ -40,16 +40,18 @@ describe('resolveCodexPage', () => {
   });
 
   it('leads the pages folded into the list there, for now and with their filter on', () => {
-    expect(resolveCodexPage('glosario', '/es', 'es')).toEqual({
-      kind: 'redirect',
-      to: '/es/lap/codex/?filter=term&view=list&sort=name',
-      permanent: false,
-    });
     expect(resolveCodexPage('identities', '', 'en')).toEqual({
       kind: 'redirect',
       to: '/lap/codex/?filter=identity',
       permanent: false,
     });
+  });
+
+  it('reads the glossary on its own page, and no chapter or identity takes its address', () => {
+    expect(resolveCodexPage('glosario', '/es', 'es')).toEqual({ kind: 'glossary' });
+    expect(resolveCodexPage('glosario', '', 'en')).toEqual({ kind: 'glossary' });
+    expect(chapters.some((chapter) => chapter.slug === 'glosario')).toBe(false);
+    expect(IDENTITIES.some((identity) => identity.id === 'glosario')).toBe(false);
   });
 
   it('says so when there is nothing at that address', () => {

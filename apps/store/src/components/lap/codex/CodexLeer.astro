@@ -1,8 +1,9 @@
 ---
-/** What one Codex address reads: a chapter, an identity, or nothing. */
+/** What one Codex address reads: a chapter, an identity, the glossary, or nothing. */
 import type { SupportedLocale } from '@numinia/domain';
 import type { CodexPageRoute } from '../../../lib/codex/routes';
 import CodexCapituloPage from './CodexCapituloPage.astro';
+import CodexGlosarioPage from './CodexGlosarioPage.astro';
 import CodexIdentidad from './CodexIdentidad.astro';
 import CodexNoExiste from './CodexNoExiste.astro';
 
@@ -14,5 +15,6 @@ const { locale, route } = Astro.props;
 ---
 
 {route.kind === 'chapter' && <CodexCapituloPage locale={locale} slug={route.slug} />}
+{route.kind === 'glossary' && <CodexGlosarioPage locale={locale} />}
 {route.kind === 'identity' && <CodexIdentidad locale={locale} id={route.id} />}
 {route.kind === 'missing' && <CodexNoExiste locale={locale} />}
