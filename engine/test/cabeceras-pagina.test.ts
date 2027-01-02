@@ -31,7 +31,7 @@ test("frame-ancestors follows the embed mode", () => {
 test("the real index.html: every inline script is covered and it has no inline event handler", () => {
   const html = readFileSync(new URL("../apps/plaza/index.html", import.meta.url), "utf8");
   assert.ok(hashesDeGuiones(html).length > 0);
-  assert.doesNotMatch(html.replace(/<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script\b[^>]*>/gi, ""), /<[^>]+\son[a-z]+\s*=/i);
+  assert.doesNotMatch(html.split(/<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script\b[^>]*>/gi).join(""), /<[^>]+\son[a-z]+\s*=/i);
 });
 
 test("the engine sends them with the page (also a 304), and a changed script or embed mode changes them by itself", () => {

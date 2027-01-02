@@ -970,7 +970,7 @@ describe('a world on the engine’s old wire format (3)', () => {
     structured(await tool(access, 'entrar', { mundo: 'torre' }));
     await settle(300);
     vi.spyOn(performance, 'now').mockImplementation(() => Date.now());
-    expect(failed(await settleUntil(tool(access, 'mirar', {}), 6_000))).toBe(OLD_WORLD);
+    expect(failed(await settleUntil(tool(access, 'mirar', {})))).toBe(OLD_WORLD);
   });
 
   it('is the same error when its welcome arrives while a tool waits for it', async () => {
@@ -983,6 +983,6 @@ describe('a world on the engine’s old wire format (3)', () => {
     const pending = tool(access, 'mirar', {});
     await until(() => waits.mock.calls.length > 0);
     world.last()?.greet();
-    expect(failed(await settleUntil(pending, 6_000))).toBe(OLD_WORLD);
+    expect(failed(await settleUntil(pending))).toBe(OLD_WORLD);
   });
 });
