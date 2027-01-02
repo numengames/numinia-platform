@@ -9,6 +9,7 @@ import {
   labOrigin,
   labView,
   readLab,
+  allowLabConnect,
   allowLabFrame,
   frameChange,
   frameNote,
@@ -583,6 +584,19 @@ describe('qaClock', () => {
     expect(qaClock(start, at(-30))).toBe('0:00');
     expect(qaClock(null, at(10))).toBe('0:00');
     expect(qaClock('yesterday', at(10))).toBe('0:00');
+  });
+});
+
+describe('allowLabConnect', () => {
+  it('adds the origin to connect-src once', () => {
+    const policy = "default-src 'self'; connect-src 'self' blob:; img-src 'self'";
+    const allowed = `default-src 'self'; connect-src 'self' blob: ${ORIGIN}; img-src 'self'`;
+    expect(allowLabConnect(policy, ORIGIN)).toBe(allowed);
+    expect(allowLabConnect(allowed, ORIGIN)).toBe(allowed);
+  });
+
+  it('leaves a policy without the directive as it is', () => {
+    expect(allowLabConnect("default-src 'self'", ORIGIN)).toBe("default-src 'self'");
   });
 });
 

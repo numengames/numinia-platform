@@ -12,8 +12,9 @@ import { doorman } from './lib/rate-limit';
 import { openDoorSession } from './lib/auth/open-door';
 import { privateJson, sessionCookieOptions } from './lib/auth/http';
 import { SESSION_TTL_SECONDS } from './lib/auth/registry';
-import { SESSION_COOKIE } from './lib/auth/server';
+import { SESSION_COOKIE, verifySession } from './lib/auth/server';
 import { accountsFrom } from './lib/accounts-source';
+import { allowLabConnect, labOrigin } from './lib/lab';
 import { allowLocalImages } from './lib/local-cover';
 import { keepQuery } from './lib/retired-doors';
 import { primeFromWorkerd, runtimeBinding, runtimeEnv } from './lib/runtime-env';
@@ -196,6 +197,19 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const policy = response.headers.get('content-security-policy');
     if (policy !== null) {
       response.headers.set('content-security-policy', allowLocalImages(policy, runtimeEnv()));
+    }
+    // The QA notice of a local dev server reads the lab from whichever screen is being recorded: that
+    // one origin in connect-src, for an Oracle's page only (a prerendered page carries no session here).
+    const walls = response.headers.get('content-security-policy');
+    const lab =
+      import.meta.env.DEV && ['127.0.0.1', 'localhost', '[::1]'].includes(context.url.hostname)
+        ? labOrigin(runtimeEnv()['LAB_ORIGIN'])
+        : null;
+    if (walls !== null && lab !== null) {
+      const token = opened ?? context.cookies.get(SESSION_COOKIE)?.value;
+      const session = token ? await verifySession(token).catch(() => null) : null;
+      if (context.isPrerendered || (session?.valid && session.payload.rank === 'oracle'))
+        response.headers.set('content-security-policy', allowLabConnect(walls, lab));
     }
     if (pathname.startsWith('/api/')) {
       logEvent({

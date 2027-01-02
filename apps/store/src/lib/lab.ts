@@ -827,6 +827,13 @@ export function labView(answer: LabAnswer): LabView {
   return answer.lab.reachable ? 'up' : 'down';
 }
 
+/** The policy with that one origin in `connect-src`, once; a policy without the directive is left as it is. */
+export function allowLabConnect(policy: string, origin: string): string {
+  return policy.replace(/(^|;\s*)connect-src ([^;]*)/, (found, _lead, sources: string) =>
+    sources.split(' ').includes(origin) ? found : `${found} ${origin}`,
+  );
+}
+
 /**
  * The room embeds the workshop and talks to the lab (the QA bar reads its state and presses its stop),
  * so its page may frame and connect to the configured lab and nothing else: the policy gains that one
