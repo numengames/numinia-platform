@@ -8,8 +8,8 @@ export interface LabTestWords {
   /** At most 11 words. */
   readonly phrase: string;
   readonly start: string;
-  /** What the sphere does: {what}, {where}. */
-  readonly startWith: string;
+  /** The sphere, and what it opens. */
+  readonly doQa: string;
   readonly startAt: string;
   readonly search: string;
   readonly searchOne: string;
@@ -21,15 +21,34 @@ export interface LabTestWords {
   readonly kinds: Readonly<Record<TestKind, string>>;
   readonly kindLines: Readonly<Record<TestKind, string>>;
   readonly devices: Readonly<Record<SessionDevice, string>>;
-  /** {who}, {where}. */
-  readonly madeBy: string;
-  readonly madeByAgent: string;
-  readonly madeOn: string;
+  /** The short name of each device: the filter, the cards and the calendar's badges. */
+  readonly deviceShort: Readonly<Record<SessionDevice, string>>;
+  /** {found}, {n}: how many of a test's findings are already missions. */
+  readonly alreadyMissions: string;
+  readonly unreviewed: string;
+  /** «Yours» with nothing in it. */
+  readonly mineEmpty: string;
+  /** The missions that came out of the tests. */
+  readonly out: {
+    readonly title: string;
+    readonly mission: string;
+    readonly from: string;
+    /** {at}. */
+    readonly minute: string;
+    readonly doing: string;
+    readonly check: string;
+    readonly solved: string;
+  };
   readonly minutes: string;
   readonly under: string;
   readonly found: { readonly none: string; readonly one: string; readonly many: string };
   readonly unsolved: string;
-  readonly groups: { readonly is: string; readonly tested: string; readonly who: string };
+  readonly groups: {
+    readonly is: string;
+    readonly tested: string;
+    readonly who: string;
+    readonly device: string;
+  };
   readonly person: string;
   readonly agent: string;
   readonly columns: Readonly<
@@ -97,13 +116,51 @@ export interface LabTestWords {
   readonly missing: string;
   readonly missingLine: string;
   readonly retry: string;
+  /** One test, open. */
+  readonly sheet: {
+    readonly processing: string;
+    readonly failed: string;
+    readonly ready: string;
+    readonly steps: readonly [string, string, string, string];
+    /** {n}, {total}. */
+    readonly progress: string;
+    readonly leave: string;
+    readonly failedLine: string;
+    readonly learnings: string;
+    readonly preparing: string;
+    readonly none: string;
+    readonly captures: string;
+    readonly video: string;
+    readonly media: string;
+    readonly mediaFailed: string;
+    readonly noPicture: string;
+    readonly check: string;
+    readonly route: string;
+    readonly clicks: string;
+    readonly click: string;
+    /** {time}. */
+    readonly load: string;
+    readonly unmeasured: string;
+    readonly stale: string;
+    readonly fault: string;
+    readonly learning: string;
+    readonly marks: string;
+    readonly rig: string;
+    readonly device: string;
+    readonly graphics: string;
+    readonly fps: string;
+    readonly worst: string;
+    readonly copy: string;
+    readonly copied: string;
+    readonly copyFailed: string;
+  };
 }
 
 export const LAB_TEST_UI: Readonly<Record<SupportedLocale, LabTestWords>> = {
   es: {
-    phrase: 'Prueba, habla y queda apuntado.',
+    phrase: 'Lo que pruebas, lo que pasó y lo que hay que arreglar.',
+    doQa: 'Hacer QA',
     start: 'Empezar',
-    startWith: 'Empezar: {what}, {where}',
     startAt: 'Empezar en el taller',
     search: 'Buscar en las pruebas…',
     searchOne: 'Buscar en esta prueba…',
@@ -119,15 +176,30 @@ export const LAB_TEST_UI: Readonly<Record<SupportedLocale, LabTestWords>> = {
       archive: 'Lees y hablas.',
       ai: 'Dos modelos, la misma tarea.',
     },
-    devices: { computer: 'en ordenador', phone: 'en el móvil', headset: 'con gafas' },
-    madeBy: 'La hizo {who}, {where}.',
-    madeByAgent: 'La hizo un agente, {who}, {where}.',
-    madeOn: 'Hecha {where}.',
+    devices: {
+      computer: 'en ordenador',
+      phone: 'en el móvil',
+      headset: 'con gafas',
+      ar: 'con gafas AR',
+    },
+    deviceShort: { computer: 'PC', headset: 'Gafas', phone: 'Móvil', ar: 'AR' },
+    alreadyMissions: '{found} · {n} ya son misión',
+    unreviewed: '{found} · sin revisar',
+    mineEmpty: 'Aún no has hecho ninguna prueba.',
+    out: {
+      title: 'Misiones que han salido',
+      mission: 'Misión',
+      from: 'Viene de',
+      minute: 'minuto {at}',
+      doing: 'En curso',
+      check: 'Arreglada · falta tu sí',
+      solved: 'Resuelta',
+    },
     minutes: '{n} min',
     under: 'menos de 1 min',
     found: { none: 'Sin hallazgos', one: '1 hallazgo', many: '{n} hallazgos' },
     unsolved: '{n} sin resolver',
-    groups: { is: 'Qué es', tested: 'Qué se probó', who: 'Quién' },
+    groups: { is: 'Qué es', tested: 'Qué se probó', who: 'Quién', device: 'Aparato' },
     person: 'Una persona',
     agent: 'Un agente',
     columns: {
@@ -192,11 +264,51 @@ export const LAB_TEST_UI: Readonly<Record<SupportedLocale, LabTestWords>> = {
     missing: 'Falta ponerla en el diario',
     missingLine: 'La grabación y el texto están guardados.',
     retry: 'Reintentar',
+    sheet: {
+      processing: 'Procesando',
+      failed: 'Falta el análisis',
+      ready: 'Sesión lista',
+      steps: [
+        'Guardar el audio y el recorrido',
+        'Organizar las capturas',
+        'Transcribir la voz',
+        'Extraer aprendizajes',
+      ],
+      progress: '{n} de {total} pasos completados',
+      leave: 'La grabación ha terminado. Puedes salir y volver desde el diario.',
+      failedLine: 'No se pudo completar el análisis. La grabación sigue disponible.',
+      learnings: 'Qué pasó y dónde',
+      preparing: 'Se preparan a partir de la transcripción.',
+      none: 'Nada anotado.',
+      captures: 'Capturas y voz',
+      video: 'Vídeo y voz',
+      media: 'Imagen y voz',
+      mediaFailed: 'No se ha podido cargar.',
+      noPicture: 'Sin imagen de este momento.',
+      check: 'Qué comprobar',
+      route: 'Recorrido',
+      clicks: 'Clics',
+      click: 'Clic',
+      load: 'Tiempo de carga · {time}',
+      unmeasured: 'sin medir',
+      stale: 'No se ha podido actualizar.',
+      fault: 'Fallo',
+      learning: 'Aprendizaje',
+      marks: 'Marcas de la sesión',
+      rig: 'Dónde y cómo se probó',
+      device: 'Aparato',
+      graphics: 'Gráficos',
+      fps: 'Fotogramas por segundo',
+      worst: 'Peor cuadro',
+      copy: 'Copiar este instante',
+      copied: 'Copiado.',
+      copyFailed: 'No se ha podido copiar.',
+    },
   },
   en: {
-    phrase: 'Test, talk, and it is written down.',
+    phrase: 'What you try, what happened and what needs fixing.',
+    doQa: 'Run QA',
     start: 'Start',
-    startWith: 'Start: {what}, {where}',
     startAt: 'Start in the workshop',
     search: 'Search the tests…',
     searchOne: 'Search this test…',
@@ -212,15 +324,30 @@ export const LAB_TEST_UI: Readonly<Record<SupportedLocale, LabTestWords>> = {
       archive: 'You read and talk.',
       ai: 'Two models, the same task.',
     },
-    devices: { computer: 'on a computer', phone: 'on a phone', headset: 'with a headset' },
-    madeBy: 'Done by {who}, {where}.',
-    madeByAgent: 'Done by an agent, {who}, {where}.',
-    madeOn: 'Done {where}.',
+    devices: {
+      computer: 'on a computer',
+      phone: 'on a phone',
+      headset: 'with a headset',
+      ar: 'with AR glasses',
+    },
+    deviceShort: { computer: 'PC', headset: 'Headset', phone: 'Phone', ar: 'AR' },
+    alreadyMissions: '{found} · {n} already missions',
+    unreviewed: '{found} · not reviewed',
+    mineEmpty: 'You have not run a test yet.',
+    out: {
+      title: 'Missions that came out',
+      mission: 'Mission',
+      from: 'Comes from',
+      minute: 'minute {at}',
+      doing: 'In progress',
+      check: 'Fixed · needs your yes',
+      solved: 'Solved',
+    },
     minutes: '{n} min',
     under: 'under 1 min',
     found: { none: 'No findings', one: '1 finding', many: '{n} findings' },
     unsolved: '{n} unsolved',
-    groups: { is: 'What it is', tested: 'What was tested', who: 'Who' },
+    groups: { is: 'What it is', tested: 'What was tested', who: 'Who', device: 'Device' },
     person: 'A person',
     agent: 'An agent',
     columns: {
@@ -285,11 +412,51 @@ export const LAB_TEST_UI: Readonly<Record<SupportedLocale, LabTestWords>> = {
     missing: 'It is not in the journal yet',
     missingLine: 'The recording and the text are saved.',
     retry: 'Try again',
+    sheet: {
+      processing: 'Processing',
+      failed: 'Analysis missing',
+      ready: 'Session ready',
+      steps: [
+        'Save sound and route',
+        'Order the pictures',
+        'Write down the voice',
+        'Draw the learnings',
+      ],
+      progress: '{n} of {total} steps done',
+      leave: 'The recording is over. You can leave and come back from the journal.',
+      failedLine: 'The analysis could not be completed. The recording is still there.',
+      learnings: 'What happened and where',
+      preparing: 'They are drawn from what was said.',
+      none: 'Nothing noted.',
+      captures: 'Pictures and voice',
+      video: 'Video and voice',
+      media: 'Picture and voice',
+      mediaFailed: 'It could not be loaded.',
+      noPicture: 'No picture of this moment.',
+      check: 'What to check',
+      route: 'Route',
+      clicks: 'Clicks',
+      click: 'Click',
+      load: 'Loading time · {time}',
+      unmeasured: 'not measured',
+      stale: 'It could not be updated.',
+      fault: 'Fault',
+      learning: 'Learning',
+      marks: 'Marks of the session',
+      rig: 'Where and how it was tested',
+      device: 'Device',
+      graphics: 'Graphics',
+      fps: 'Frames per second',
+      worst: 'Worst frame',
+      copy: 'Copy this moment',
+      copied: 'Copied.',
+      copyFailed: 'It could not be copied.',
+    },
   },
   ja: {
-    phrase: '試して話せば、記録に残ります。',
+    phrase: '試したこと、起きたこと、直すこと。',
+    doQa: 'QAする',
     start: '始める',
-    startWith: '始める：{what}、{where}',
     startAt: '工房で始める',
     search: 'テストを検索…',
     searchOne: 'このテスト内を検索…',
@@ -310,15 +477,30 @@ export const LAB_TEST_UI: Readonly<Record<SupportedLocale, LabTestWords>> = {
       archive: '読みながら話します。',
       ai: '二つのモデルに同じ課題。',
     },
-    devices: { computer: 'パソコン', phone: 'スマートフォン', headset: 'ヘッドセット' },
-    madeBy: '{who} が実施（{where}）。',
-    madeByAgent: 'エージェント {who} が実施（{where}）。',
-    madeOn: '実施環境：{where}。',
+    devices: {
+      computer: 'パソコン',
+      phone: 'スマートフォン',
+      headset: 'ヘッドセット',
+      ar: 'ARグラス',
+    },
+    deviceShort: { computer: 'PC', headset: 'ヘッドセット', phone: 'スマホ', ar: 'AR' },
+    alreadyMissions: '{found}・{n} 件はミッション化済み',
+    unreviewed: '{found}・未確認',
+    mineEmpty: 'まだテストをしていません。',
+    out: {
+      title: '生まれたミッション',
+      mission: 'ミッション',
+      from: '元のテスト',
+      minute: '{at} 時点',
+      doing: '進行中',
+      check: '修正済み・あなたの承認待ち',
+      solved: '解決済み',
+    },
     minutes: '{n} 分',
     under: '1 分未満',
     found: { none: '発見なし', one: '発見 1 件', many: '発見 {n} 件' },
     unsolved: '未解決 {n} 件',
-    groups: { is: '種類', tested: 'テスト対象', who: '実施者' },
+    groups: { is: '種類', tested: 'テスト対象', who: '実施者', device: '端末' },
     person: '人',
     agent: 'エージェント',
     columns: {
@@ -383,11 +565,46 @@ export const LAB_TEST_UI: Readonly<Record<SupportedLocale, LabTestWords>> = {
     missing: '日誌への登録が残っています',
     missingLine: '録音と文章は保存されています。',
     retry: '再試行',
+    sheet: {
+      processing: '処理中',
+      failed: '分析がありません',
+      ready: 'セッション完了',
+      steps: ['音声と経路を保存', '画像を整理', '音声を文字に起こす', '学びを抽出'],
+      progress: '{total}手順中{n}完了',
+      leave: '録画は終了しました。離れても日誌から戻れます。',
+      failedLine: '分析を完了できませんでした。録画は残っています。',
+      learnings: '何がどこで起きたか',
+      preparing: '話した内容から作成されます。',
+      none: '記録はありません。',
+      captures: '画像と音声',
+      video: '動画と音声',
+      media: '映像と音声',
+      mediaFailed: '読み込めませんでした。',
+      noPicture: 'この時点の画像はありません。',
+      check: '確認すること',
+      route: '経路',
+      clicks: 'クリック',
+      click: 'クリック',
+      load: '読み込み時間 · {time}',
+      unmeasured: '未計測',
+      stale: '更新できませんでした。',
+      fault: '不具合',
+      learning: '学び',
+      marks: 'セッションの目印',
+      rig: 'テストした場所と環境',
+      device: '端末',
+      graphics: 'グラフィックス',
+      fps: 'フレームレート（fps）',
+      worst: '最も遅いフレーム',
+      copy: 'この瞬間をコピー',
+      copied: 'コピーしました。',
+      copyFailed: 'コピーできませんでした。',
+    },
   },
   ko: {
-    phrase: '시험하고 말하면 기록으로 남습니다.',
+    phrase: '시험한 것, 일어난 일, 고칠 것.',
+    doQa: 'QA 하기',
     start: '시작',
-    startWith: '시작: {what}, {where}',
     startAt: '작업실에서 시작',
     search: '테스트 검색…',
     searchOne: '이 테스트에서 검색…',
@@ -403,15 +620,25 @@ export const LAB_TEST_UI: Readonly<Record<SupportedLocale, LabTestWords>> = {
       archive: '읽으며 말합니다.',
       ai: '두 모델, 같은 과제.',
     },
-    devices: { computer: '컴퓨터', phone: '휴대폰', headset: '헤드셋' },
-    madeBy: '{who} 님이 진행({where}).',
-    madeByAgent: '에이전트 {who}이(가) 진행({where}).',
-    madeOn: '진행 환경: {where}.',
+    devices: { computer: '컴퓨터', phone: '휴대폰', headset: '헤드셋', ar: 'AR 안경' },
+    deviceShort: { computer: 'PC', headset: '헤드셋', phone: '휴대폰', ar: 'AR' },
+    alreadyMissions: '{found} · {n}건은 이미 미션',
+    unreviewed: '{found} · 검토 전',
+    mineEmpty: '아직 진행한 테스트가 없습니다.',
+    out: {
+      title: '나온 미션',
+      mission: '미션',
+      from: '출처',
+      minute: '{at} 시점',
+      doing: '진행 중',
+      check: '수정됨 · 승인 대기',
+      solved: '해결됨',
+    },
     minutes: '{n}분',
     under: '1분 미만',
     found: { none: '발견 없음', one: '발견 1건', many: '발견 {n}건' },
     unsolved: '미해결 {n}건',
-    groups: { is: '종류', tested: '테스트 대상', who: '진행자' },
+    groups: { is: '종류', tested: '테스트 대상', who: '진행자', device: '기기' },
     person: '사람',
     agent: '에이전트',
     columns: {
@@ -476,11 +703,46 @@ export const LAB_TEST_UI: Readonly<Record<SupportedLocale, LabTestWords>> = {
     missing: '일지에 올리는 일이 남았습니다',
     missingLine: '녹음과 글은 저장되어 있습니다.',
     retry: '다시 시도',
+    sheet: {
+      processing: '처리 중',
+      failed: '분석 없음',
+      ready: '세션 준비됨',
+      steps: ['음성과 경로 저장', '이미지 정리', '음성 받아쓰기', '배운 점 추출'],
+      progress: '{total}단계 중 {n}단계 완료',
+      leave: '녹화가 끝났습니다. 나갔다가 일지에서 다시 올 수 있습니다.',
+      failedLine: '분석을 마치지 못했습니다. 녹화는 남아 있습니다.',
+      learnings: '무슨 일이 어디서 있었는지',
+      preparing: '말한 내용에서 준비됩니다.',
+      none: '기록된 내용이 없습니다.',
+      captures: '이미지와 음성',
+      video: '영상과 음성',
+      media: '화면과 음성',
+      mediaFailed: '불러오지 못했습니다.',
+      noPicture: '이 순간의 이미지가 없습니다.',
+      check: '확인할 것',
+      route: '경로',
+      clicks: '클릭',
+      click: '클릭',
+      load: '로딩 시간 · {time}',
+      unmeasured: '측정 안 함',
+      stale: '업데이트하지 못했습니다.',
+      fault: '결함',
+      learning: '배운 점',
+      marks: '세션 표시',
+      rig: '테스트한 장소와 방법',
+      device: '기기',
+      graphics: '그래픽',
+      fps: '초당 프레임(fps)',
+      worst: '가장 느린 프레임',
+      copy: '이 순간 복사',
+      copied: '복사했습니다.',
+      copyFailed: '복사하지 못했습니다.',
+    },
   },
   'pt-br': {
-    phrase: 'Teste, fale e fica anotado.',
+    phrase: 'O que você testa, o que houve e o que corrigir.',
+    doQa: 'Fazer QA',
     start: 'Começar',
-    startWith: 'Começar: {what}, {where}',
     startAt: 'Começar na oficina',
     search: 'Buscar nos testes…',
     searchOne: 'Buscar neste teste…',
@@ -496,15 +758,30 @@ export const LAB_TEST_UI: Readonly<Record<SupportedLocale, LabTestWords>> = {
       archive: 'Você lê e fala.',
       ai: 'Dois modelos, a mesma tarefa.',
     },
-    devices: { computer: 'no computador', phone: 'no celular', headset: 'com óculos' },
-    madeBy: 'Feito por {who}, {where}.',
-    madeByAgent: 'Feito por um agente, {who}, {where}.',
-    madeOn: 'Feito {where}.',
+    devices: {
+      computer: 'no computador',
+      phone: 'no celular',
+      headset: 'com óculos',
+      ar: 'com óculos AR',
+    },
+    deviceShort: { computer: 'PC', headset: 'Óculos', phone: 'Celular', ar: 'AR' },
+    alreadyMissions: '{found} · {n} já são missão',
+    unreviewed: '{found} · sem revisar',
+    mineEmpty: 'Você ainda não fez nenhum teste.',
+    out: {
+      title: 'Missões que surgiram',
+      mission: 'Missão',
+      from: 'Vem de',
+      minute: 'minuto {at}',
+      doing: 'Em andamento',
+      check: 'Corrigida · falta o seu sim',
+      solved: 'Resolvida',
+    },
     minutes: '{n} min',
     under: 'menos de 1 min',
     found: { none: 'Sem achados', one: '1 achado', many: '{n} achados' },
     unsolved: '{n} sem resolver',
-    groups: { is: 'O que é', tested: 'O que foi testado', who: 'Quem' },
+    groups: { is: 'O que é', tested: 'O que foi testado', who: 'Quem', device: 'Aparelho' },
     person: 'Uma pessoa',
     agent: 'Um agente',
     columns: {
@@ -569,5 +846,45 @@ export const LAB_TEST_UI: Readonly<Record<SupportedLocale, LabTestWords>> = {
     missing: 'Falta colocá-lo no diário',
     missingLine: 'A gravação e o texto estão guardados.',
     retry: 'Tentar de novo',
+    sheet: {
+      processing: 'Processando',
+      failed: 'Falta a análise',
+      ready: 'Sessão pronta',
+      steps: [
+        'Guardar o áudio e o percurso',
+        'Organizar as capturas',
+        'Transcrever a voz',
+        'Extrair aprendizados',
+      ],
+      progress: '{n} de {total} passos concluídos',
+      leave: 'A gravação terminou. Você pode sair e voltar pelo diário.',
+      failedLine: 'Não foi possível concluir a análise. A gravação continua disponível.',
+      learnings: 'O que aconteceu e onde',
+      preparing: 'São preparados a partir da transcrição.',
+      none: 'Nada anotado.',
+      captures: 'Capturas e voz',
+      video: 'Vídeo e voz',
+      media: 'Imagem e voz',
+      mediaFailed: 'Não foi possível carregar.',
+      noPicture: 'Sem imagem deste momento.',
+      check: 'O que verificar',
+      route: 'Percurso',
+      clicks: 'Cliques',
+      click: 'Clique',
+      load: 'Tempo de carga · {time}',
+      unmeasured: 'sem medir',
+      stale: 'Não foi possível atualizar.',
+      fault: 'Falha',
+      learning: 'Aprendizado',
+      marks: 'Marcas da sessão',
+      rig: 'Onde e como foi testado',
+      device: 'Aparelho',
+      graphics: 'Gráficos',
+      fps: 'Quadros por segundo',
+      worst: 'Pior quadro',
+      copy: 'Copiar este instante',
+      copied: 'Copiado.',
+      copyFailed: 'Não foi possível copiar.',
+    },
   },
 };

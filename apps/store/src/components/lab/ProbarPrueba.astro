@@ -1,120 +1,371 @@
 ---
-/** One test, open: its findings, the screens it went through, what was said and the recording. */
+/**
+ * One test, open: how far its closing has got; the picture or video with the voice and the marks of
+ * what happened, and beside it the list of those moments; where and how it was tested; the route. The page draws what the document already
+ * holds and probar-sheet.ts brings the rest as it arrives.
+ */
 import type { SupportedLocale } from '@numinia/domain';
 import { fill } from '../../i18n/communities';
 import { LAB_TEST_UI } from '../../i18n/lab-probar';
-import type { LabSession } from '../../lib/lab-sessions';
-import ListToolbar from '../chrome/ListToolbar.astro';
+import { CLOSING_STEPS, sessionEvents, type LabSession } from '../../lib/lab-sessions';
 import Ficha from '../piezas/Ficha.astro';
-import Filas from '../piezas/Filas.astro';
-import {
-  foundOf, insideColumns, insideItems, KIND_ICON, lengthOf, mediaHref, minuteOf, roomHref,
-} from './probar-datos';
+import { foundOf, KIND_ICON, lengthOf, mediaHref, minuteOf, roomHref } from './probar-datos';
 
 interface Props {
   locale: SupportedLocale;
+  /** The workshop, which is what can try a failed analysis again. */
+  origin: string;
   /** null: it is not in the journal. */
   session: LabSession | null;
 }
-const { locale, session } = Astro.props;
+const { locale, origin, session } = Astro.props;
 const w = LAB_TEST_UI[locale];
-const back = { href: roomHref(locale), label: w.diary };
-const columns = insideColumns(w);
-const unsolved = session?.findings.filter((one) => one.state === 'open' || one.state === 'check').length ?? 0;
+const s = w.sheet;
+const back = { href: roomHref(locale, '?ver=diario'), label: w.diary };
+const phase = session?.processing.phase ?? 'ready';
+const done = session?.processing.done ?? 0;
+const events = session ? sessionEvents(session) : [];
+const total = session?.seconds ?? 0;
+const marks = total > 0 ? events.filter((one) => one.at !== null && one.at <= total) : [];
+const kindOf = (one: (typeof events)[number]): string =>
+  one.kind === 'finding' ? s.fault : s.learning;
+const name = session
+  ? [w.kinds[session.kind], session.world].filter(Boolean).join(' · ')
+  : '';
 const day =
   session?.start == null
     ? undefined
-    : new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(session.start);
+    : new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
+        session.start,
+      );
 const phrase = session
   ? [
-      [day, lengthOf(session.seconds, w)].filter(Boolean).join(' · '),
-      [foundOf(session.findings.length, w), ...(unsolved ? [fill(w.unsolved, { n: unsolved })] : [])].join(', '),
-    ].filter(Boolean).join('. ')
+      day,
+      lengthOf(session.seconds, w),
+      session.video ? s.video : s.captures,
+      ...(phase === 'ready' ? [foundOf(session.findings.length, w)] : []),
+    ]
+      .filter(Boolean)
+      .join(' · ')
   : '';
+const screens = [...(session?.screens ?? [])].sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+const when =
+  session?.start == null
+    ? null
+    : new Intl.DateTimeFormat(locale, {
+        day: 'numeric',
+        month: 'long',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'UTC',
+        timeZoneName: 'short',
+      }).format(session.start);
+const measure = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+const joined = (parts: readonly (string | null | undefined)[]): string | null =>
+  parts.filter(Boolean).join(' · ') || null;
+/** Only what the session says: a missing figure has no place. */
+const rig = session
+  ? [
+      [
+        s.device,
+        joined([
+          session.device ? w.deviceShort[session.device] : null,
+          session.rig.name,
+          session.rig.browser,
+        ]),
+      ],
+      [w.columns.when, when],
+      [s.graphics, joined([session.api, session.gpu])],
+      [s.fps, session.rig.fps === null ? null : measure.format(session.rig.fps)],
+      [
+        s.worst,
+        session.rig.worstFrame === null ? null : `${measure.format(session.rig.worstFrame)} ms`,
+      ],
+    ].filter((row): row is [string, string] => Boolean(row[1]))
+  : [];
 ---
 
 <div class="prueba">
-{
-  session ? (
-    <Ficha
-      locale={locale}
-      name={w.kinds[session.kind]}
-      phrase={phrase}
-      metric="lab-test"
-      icon={KIND_ICON[session.kind]}
-      orb={session.voice ? { item: { id: 'voice', name: w.hear, href: '#recording' }, label: w.voice, open: w.hear } : undefined}
-    >
-      <a slot="actions" class="btn btn-fantasma" href={back.href} data-metric="lab-test-back">{w.diary}</a>
-      {session.voice && <span slot="orb">{w.hear}</span>}
-      <ListToolbar
-        slot="toolbar"
+  {
+    session ? (
+      <Ficha
         locale={locale}
-        listId="lab-test-inside"
-        metric="lab-test-inside"
-        columns={columns}
-        views={['grid', 'list']}
-        groups={[
-          {
-            label: w.groups.is,
-            options: [
-              { id: 'finding', label: w.finding },
-              { id: 'screen', label: w.screen },
-              { id: 'voice', label: w.voice },
-            ],
-          },
-        ]}
-        search={{ id: 'lab-test-q', label: w.searchOne, placeholder: w.searchOne, selector: '[data-col]' }}
-      />
-      <section id="recording" class="grabacion" tabindex="-1">
-        {session.voice ? (
-          <audio controls preload="none" src={mediaHref(session.key)} aria-label={w.hear} data-metric="lab-test-audio" />
-        ) : (
-          <p>{w.noVoice}</p>
-        )}
-      </section>
-      <Filas
-        listId="lab-test-inside"
+        name={name}
+        phrase={phrase}
+        metric="lab-test"
+        icon={KIND_ICON[session.kind]}
+      >
+        <a slot="actions" class="btn btn-fantasma" href={back.href} data-metric="lab-test-back">
+          {w.diary}
+        </a>
+        <div class="sesion" data-test-sheet data-phase={phase}>
+          <section data-part="closing" aria-live="polite">
+            {phase === 'processing' ? (
+              <Fragment>
+                <p>
+                  <b>{s.steps[Math.min(done, CLOSING_STEPS - 1)]}</b>{' '}
+                  <small>{fill(s.progress, { n: done, total: CLOSING_STEPS })}</small>
+                </p>
+                <progress max={CLOSING_STEPS} value={done} aria-label={s.processing} />
+                <p class="nota">{s.leave}</p>
+              </Fragment>
+            ) : phase === 'failed' ? (
+              <div role="alert">
+                <p>
+                  <b>{s.failed}</b>. {s.failedLine}
+                </p>
+                <a
+                  class="btn btn-primario"
+                  href={`${origin}/probar.html`}
+                  target="_blank"
+                  rel="noopener"
+                  data-metric="lab-test-retry"
+                >
+                  {w.retry}
+                  <span class="sr-solo"> ({w.newTab})</span>
+                </a>
+              </div>
+            ) : (
+              <p>
+                <b>{s.ready}</b>
+              </p>
+            )}
+          </section>
+          <p class="nota" data-stale role="status" hidden>
+            {s.stale}
+          </p>
+          <div class="dos">
+            <section data-part="media">
+              <h2>{session.video ? s.video : screens.length ? s.captures : s.media}</h2>
+              <div class="lienzo">
+              {session.video ? (
+                <video
+                  controls
+                  playsinline
+                  muted
+                  preload="metadata"
+                  src={mediaHref(session.key, 'video')}
+                  data-from={session.video.from}
+                  aria-label={s.video}
+                  data-metric="lab-test-video"
+                />
+              ) : (
+                <figure>
+                  <img alt="" hidden data-picture />
+                  <figcaption data-caption>{s.noPicture}</figcaption>
+                </figure>
+              )}
+                <span class="clic" data-pointer aria-hidden="true" hidden />
+              </div>
+              {session.voice ? (
+                <audio
+                  controls
+                  preload="metadata"
+                  src={mediaHref(session.key)}
+                  data-from={session.voiceFrom}
+                  aria-label={w.hear}
+                  data-metric="lab-test-audio"
+                />
+              ) : (
+                <p class="nota">{w.noVoice}</p>
+              )}
+              <div data-part="marks">
+                {marks.length > 0 && (
+                  <div class="linea" role="group" aria-label={s.marks} data-total={total}>
+                    <i data-head aria-hidden="true" />
+                    {marks.map((one) => (
+                      <button
+                        type="button"
+                        class="marca"
+                        data-style={JSON.stringify({ left: `${((one.at ?? 0) / total) * 100}%` })}
+                        data-event
+                        data-kind={one.kind}
+                        data-at={one.at}
+                        data-check={one.check ?? ''}
+                        data-said={one.text}
+                        aria-label={[minuteOf(one.at), kindOf(one), one.text].join(' · ')}
+                        title={[minuteOf(one.at), kindOf(one), one.text].join(' · ')}
+                        aria-pressed="false"
+                        data-metric="lab-test-mark"
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+              <p class="instante">
+                <output data-now>00:00</output>
+                <button
+                  type="button"
+                  class="btn btn-fantasma"
+                  data-copy
+                  data-metric="lab-test-copy"
+                >
+                  {s.copy}
+                </button>
+                <span role="status" data-copy-state data-done={s.copied} data-failed={s.copyFailed} />
+              </p>
+              <div class="nota" data-media-error role="alert" hidden>
+                <p>{s.mediaFailed}</p>
+                <button
+                  type="button"
+                  class="btn btn-fantasma"
+                  data-media-retry
+                  data-metric="lab-test-media-retry"
+                >
+                  {w.retry}
+                </button>
+              </div>
+              <blockquote data-quote hidden />
+              <p data-check-box hidden>
+                <b>{s.check}</b>
+                <br />
+                <span data-check-text />
+              </p>
+            </section>
+            <section data-part="learnings">
+              <h2>{s.learnings}</h2>
+              {events.length === 0 && (
+                <p class="nota">{phase === 'processing' ? s.preparing : s.none}</p>
+              )}
+              <ol>
+                {events.map((one) => (
+                  <li>
+                    <button
+                      type="button"
+                      data-event
+                      data-kind={one.kind}
+                      data-at={one.at ?? ''}
+                      data-check={one.check ?? ''}
+                      data-said={one.text}
+                      aria-pressed="false"
+                      data-metric="lab-test-learning"
+                    >
+                      <small>
+                        {[minuteOf(one.at), kindOf(one), one.where].filter(Boolean).join(' · ')}
+                      </small>
+                      <b>{one.text}</b>
+                      {one.quote && one.quote !== one.text && <q>{one.quote}</q>}
+                      {(one.verdict || one.mission) && (
+                        <small>
+                          {[
+                            one.verdict &&
+                              w.verdicts[one.verdict === 'partly' ? 'en_parte' : 'no_pasa'],
+                            one.mission && `${w.columns.mission}: ${w.missions[one.mission]}`,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </small>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </div>
+          <section data-part="rig">
+            {rig.length > 0 && (
+              <Fragment>
+                <h2>{s.rig}</h2>
+                <dl>
+                  {rig.map(([label, value]) => (
+                    <div>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Fragment>
+            )}
+          </section>
+          <section data-part="route">
+            {screens.length > 0 && <h2>{s.route}</h2>}
+            <ol class="recorrido">
+              {screens.map((one) => (
+                <li hidden={one.periodic}>
+                  <button
+                    type="button"
+                    data-at={one.at ?? ''}
+                    data-screen={mediaHref(session.key, one.photo)}
+                    data-name={one.name ?? w.shot}
+                    aria-pressed="false"
+                    data-metric="lab-test-screen"
+                  >
+                    <small>{minuteOf(one.at) ?? '—'}</small>
+                    <b>{one.name ?? w.shot}</b>
+                    <small>
+                      {fill(s.load, {
+                        time:
+                          one.load === null ? s.unmeasured : `${(one.load / 1000).toFixed(1)} s`,
+                      })}
+                    </small>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <div data-part="clicks">
+            {session.clicks.length > 0 && (
+              <details>
+                <summary data-metric="lab-test-clicks">
+                  {s.clicks} ({session.clicks.length})
+                </summary>
+                <ol>
+                  {session.clicks.map((one) => (
+                    <li>
+                      <button
+                        type="button"
+                        data-click
+                        data-at={one.at}
+                        data-x={one.point?.x ?? ''}
+                        data-y={one.point?.y ?? ''}
+                        aria-pressed="false"
+                        data-metric="lab-test-click"
+                      >
+                        <small>{[minuteOf(one.at), one.where].filter(Boolean).join(' · ')}</small>
+                        <b>{one.control ?? s.click}</b>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
+          </div>
+          <div data-part="said">
+            {session.said.length > 0 && (
+              <details id="said">
+                <summary data-metric="lab-test-said">{w.said}</summary>
+                <ol>
+                  {session.said.map((line) => (
+                    <li data-line={line.at ?? ''}>
+                      <small>
+                        {[minuteOf(line.at) ?? '—', line.who].filter(Boolean).join(' · ')}
+                      </small>
+                      <p>{line.text}</p>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
+          </div>
+        </div>
+      </Ficha>
+    ) : (
+      <Ficha
         locale={locale}
-        metric="lab-test-inside"
-        columns={columns}
-        items={insideItems(session, w)}
-        empty={{ text: w.saidNone }}
+        name=""
+        metric="lab-test"
+        icon="planet"
+        available={false}
+        unavailable={{ title: w.gone }}
+        back={back}
       />
-      {session.said.length > 0 && (
-        <details id="said" class="dicho">
-          <summary data-metric="lab-test-said">{w.said}</summary>
-          <ol>
-            {session.said.map((line) => (
-              <li>
-                <small>{minuteOf(line.at) ?? '—'}{line.who && ` · ${line.who}`}</small>
-                <p>{line.text}</p>
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
-    </Ficha>
-  ) : (
-    <Ficha locale={locale} name="" metric="lab-test" icon="planet" available={false} unavailable={{ title: w.gone }} back={back} />
-  )
-}
+    )
+  }
 </div>
 
 <script>
-  // The sphere plays the recording; «Read» opens what was said.
-  const voice = document.querySelector<HTMLAudioElement>('#recording audio');
-  const said = document.querySelector<HTMLDetailsElement>('#said');
-  const openSaid = (): void => {
-    if (location.hash === '#said' && said) said.open = true;
-  };
-  document.addEventListener('click', (event) => {
-    const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-    const to = link?.getAttribute('href');
-    if (to === '#recording') void voice?.play().catch(() => undefined);
-    if (to === '#said' && said) said.open = true;
-  });
-  window.addEventListener('hashchange', openSaid);
-  openSaid();
+  import { mountSheet } from './probar-sheet';
+  mountSheet();
 </script>
 
 <style>
@@ -124,37 +375,155 @@ const phrase = session
     /* The head pulls itself up over the page's own margin: here the row of rooms is above it. */
     padding-top: var(--s5);
   }
-  .grabacion {
-    margin-block: var(--s3);
+  .sesion {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s5);
+    overflow-wrap: anywhere;
   }
-  .grabacion audio {
+  .dos {
+    display: grid;
+    gap: var(--s5);
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  @media (min-width: 900px) {
+    .dos {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+  }
+  h2 {
+    margin: 0 0 var(--s3);
+    font-size: 1.05rem;
+  }
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s2);
+  }
+  ol button[data-kind='finding'] {
+    border-inline-start-width: 4px;
+  }
+  ol button {
+    display: grid;
+    gap: var(--s1);
     width: 100%;
-    max-width: 40rem;
+    min-height: 44px;
+    padding: var(--s2) var(--s3);
+    text-align: start;
+    font: inherit;
+    color: var(--texto);
+    background: none;
+    border: 1px solid var(--linea);
+    border-radius: 6px;
+    cursor: pointer;
   }
-  .dicho {
-    margin-block: var(--s5);
-    max-width: 46rem;
+  ol button[aria-pressed='true'] {
+    border-color: currentColor;
+    border-inline-start-width: 4px;
   }
-  .dicho summary {
+  .recorrido {
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  }
+  small,
+  .nota,
+  figcaption {
+    color: var(--texto-2);
+  }
+  progress,
+  audio {
+    width: 100%;
+  }
+  /* The picture keeps its own shape, so a click's place on the window is its place on the picture. */
+  .lienzo {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+  }
+  img,
+  video {
+    display: block;
+    max-width: 100%;
+    max-height: 30rem;
+  }
+  .clic {
+    position: absolute;
+    width: 1.5rem;
+    height: 1.5rem;
+    translate: -50% -50%;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #000;
+    pointer-events: none;
+  }
+  .clic[hidden] {
+    display: none;
+  }
+  figure {
+    margin: 0 0 var(--s3);
+  }
+  blockquote {
+    margin: var(--s3) 0;
+  }
+  .linea {
+    position: relative;
+    height: 2.75rem;
+    margin: var(--s3) 0.75rem;
+    border-block-end: 2px solid var(--linea);
+  }
+  .linea i {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 2px;
+    background: var(--texto);
+    pointer-events: none;
+  }
+  /* A fault is round and a learning square: the colour is not needed to tell them apart. */
+  .marca {
+    position: absolute;
+    top: 0.625rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    translate: -50% 0;
+    padding: 0;
+    border: 3px solid var(--texto);
+    border-radius: 50%;
+    background: var(--fondo);
+    cursor: pointer;
+  }
+  .marca[data-kind='learning'] {
+    border-radius: 3px;
+  }
+  .marca[aria-pressed='true'] {
+    background: var(--texto);
+    z-index: 1;
+  }
+  .instante {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s3);
+  }
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: var(--s3);
+    margin: 0;
+  }
+  dt {
+    color: var(--texto-2);
+  }
+  dd {
+    margin: 0;
+  }
+  summary {
     min-height: 44px;
     display: flex;
     align-items: center;
     cursor: pointer;
     font-weight: 600;
-  }
-  .dicho ol {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .dicho li {
-    margin-bottom: var(--s3);
-  }
-  .dicho p {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-  .dicho small {
-    color: var(--texto-2);
   }
 </style>

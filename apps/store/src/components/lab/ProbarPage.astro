@@ -51,7 +51,7 @@ const diary =
     !oracle ? null : origin === null ? (
       <p>{lab.none}</p>
     ) : see === 'prueba' ? (
-      <ProbarPrueba locale={locale} session={test} />
+      <ProbarPrueba locale={locale} origin={origin} session={test} />
     ) : see === 'comparar' ? (
       <ProbarComparar locale={locale} pair={pair} at={pairAt} />
     ) : live ? (
@@ -70,7 +70,7 @@ const diary =
     ) : (
       <Fragment>
         {!diary.complete && <p role="status">{w.partial}</p>}
-        <ProbarDiario locale={locale} origin={origin} sessions={diary.sessions} filters={params.getAll('filter')} />
+        <ProbarDiario locale={locale} sessions={diary.sessions} filters={params.getAll('filter')} />
       </Fragment>
     )
   }

@@ -2,7 +2,7 @@
 /**
  * The journal of tests by month, in cards or in rows. Asking for the findings (the filter «What it is»)
  * lists them instead of the tests, with columns of their own: that choice is the address's, so the
- * page is asked for again when it changes.
+ * page is asked for again when it changes. Under it, the missions that came out of the tests.
  */
 import type { SupportedLocale } from '@numinia/domain';
 import { COMMUNITIES_UI, fill } from '../../i18n/communities';
@@ -14,17 +14,24 @@ import ListToolbar from '../chrome/ListToolbar.astro';
 import SectionHeader, { type HeaderSection } from '../chrome/SectionHeader.astro';
 import Filas from '../piezas/Filas.astro';
 import type { ListItem } from '../piezas/tipos';
-import { findingColumns, findingItems, roomHref, testColumns, testItem } from './probar-datos';
+import {
+  findingColumns,
+  findingItems,
+  outMissions,
+  roomHref,
+  TEST_PATH,
+  testColumns,
+  testItem,
+} from './probar-datos';
 import '../../styles/calendario.css';
 
 interface Props {
   locale: SupportedLocale;
-  origin: string;
   sessions: readonly LabSession[];
   /** The filters the address brings. */
   filters: readonly string[];
 }
-const { locale, origin, sessions, filters } = Astro.props;
+const { locale, sessions, filters } = Astro.props;
 const w = LAB_TEST_UI[locale];
 const lab = LAB_UI[locale];
 const findings = filters.includes('finding');
@@ -45,14 +52,11 @@ const section: HeaderSection = {
   href: roomHref(locale),
   icon: 'planet',
 };
-// «The same as last time»: what the newest test was. The workshop is where it starts.
-const last = sessions[0];
-const start = last
-  ? fill(w.startWith, {
-      what: w.kinds[last.kind],
-      where: last.device ? w.devices[last.device] : '—',
-    })
-  : w.start;
+const newQa = roomHref(locale, '?ver=empezar');
+const missions = outMissions(sessions, locale, w);
+const DEVICES = ['computer', 'headset', 'phone', 'ar'] as const;
+const TAGS = { computer: 'PC', headset: 'VR', phone: 'MV', ar: 'AR' } as const;
+const badges = DEVICES.map((id) => ({ id, tag: TAGS[id], name: w.deviceShort[id] }));
 const groups = [
   {
     label: w.groups.is,
@@ -60,6 +64,10 @@ const groups = [
       { id: 'test', label: w.test },
       { id: 'finding', label: w.finding },
     ],
+  },
+  {
+    label: w.groups.device,
+    options: DEVICES.map((id) => ({ id, label: w.deviceShort[id] })),
   },
   {
     label: w.groups.tested,
@@ -82,12 +90,12 @@ const groups = [
     current="house-lab"
     title={lab.sections.probar}
     phrase={w.phrase}
-    items={[{ id: 'start', name: start, href: `${origin}/probar.html` }]}
-    orbLabel={w.start}
-    orbOpen={w.startAt}
+    items={[{ id: 'start', name: w.doQa, href: newQa }]}
+    orbLabel={w.doQa}
+    orbOpen={w.doQa}
     metric="lab-test-head"
   >
-    <span slot="orb" data-orb-words aria-hidden="true">{w.start}</span>
+    <span slot="orb" data-orb-words aria-hidden="true">{w.doQa}</span>
     <ListToolbar
       slot="toolbar"
       locale={locale}
@@ -95,14 +103,24 @@ const groups = [
       metric="lab-tests"
       columns={columns}
       groups={groups}
+      scope
       views={findings ? ['list', 'grid', 'month'] : ['month', 'grid', 'list']}
       extraView={{ key: 'month', label: w.month }}
       search={{ id: 'lab-q', label: w.search, placeholder: w.search, selector: '[data-col]' }}
-      create={{ href: roomHref(locale, '?ver=empezar'), label: w.add, allowed: true }}
+      create={{ href: newQa, label: w.add, allowed: true }}
     />
   </SectionHeader>
 
-  <Filas listId="lab-tests" locale={locale} metric="lab-tests" columns={columns} items={items} empty={{ text: w.empty }} />
+  <Filas
+    listId="lab-tests"
+    locale={locale}
+    metric="lab-tests"
+    columns={columns}
+    items={items}
+    empty={{ text: w.empty }}
+    mineReturn={`${TEST_PATH}?tuyas=1`}
+    mineEmpty={w.mineEmpty}
+  />
 
   <div data-list-panel="lab-tests" data-view="month" hidden>
     <div
@@ -111,7 +129,7 @@ const groups = [
       data-one={w.tests.one}
       data-many={w.tests.many}
       data-none={w.dayNone}
-      data-open={w.open}
+      data-badges={JSON.stringify(badges)}
     >
       <div>
         <div class="mes-mando">
@@ -130,13 +148,49 @@ const groups = [
           </thead>
           <tbody data-month-days></tbody>
         </table>
+        <p class="mes-leyenda">
+          {badges.map((one) => <span><b class="mes-ficha">{one.tag}</b> {one.name}</span>)}
+        </p>
       </div>
       <section class="mes-dia" aria-live="polite">
         <h3><span data-day-name></span> <small data-day-count></small></h3>
-        <ul data-day-tests></ul>
+        <div class="pz-lista" data-view="grid" data-day-cards></div>
       </section>
     </div>
   </div>
+
+  {
+    missions.length > 0 && (
+      <section class="salidas" aria-labelledby="salidas-titulo">
+        <h2 id="salidas-titulo">{w.out.title}</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{w.out.mission}</th>
+              <th scope="col">{w.out.from}</th>
+              <th scope="col">{w.columns.state}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {missions.map((one) => (
+              <tr>
+                <td>{one.text}</td>
+                <td>
+                  <a href={one.href} data-metric="lab-tests-mission-origin">
+                    {one.device && (
+                      <abbr class="mes-ficha" title={w.deviceShort[one.device]}>{TAGS[one.device]}</abbr>
+                    )}
+                    {one.minute ? fill(w.out.minute, { at: one.minute }) : w.see}
+                  </a>
+                </td>
+                <td>{one.state}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    )
+  }
 </div>
 
 <script>
@@ -156,11 +210,6 @@ const groups = [
     display: grid;
     gap: var(--s4);
     grid-template-columns: minmax(0, 1fr);
-  }
-  @media (min-width: 1100px) {
-    .mes-pruebas {
-      grid-template-columns: minmax(0, 1fr) 20rem;
-    }
   }
   .mes-mando {
     display: flex;
@@ -199,6 +248,29 @@ const groups = [
     font-style: italic;
     color: var(--texto);
   }
+  .mes-pruebas :global(.mes-fichas) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding-inline: 2px;
+  }
+  .mes-pruebas :global(.mes-ficha),
+  .salidas .mes-ficha {
+    border: 1px solid var(--linea);
+    border-radius: 4px;
+    padding-inline: 3px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .mes-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3);
+    margin: var(--s2) 0 0;
+    color: var(--texto-2);
+    font-size: 0.85rem;
+  }
   .mes-dia h3 {
     margin: 0 0 var(--s3);
     font-size: 1.05rem;
@@ -207,27 +279,24 @@ const groups = [
     color: var(--texto-2);
     font-weight: 400;
   }
-  .mes-dia ul {
-    display: grid;
-    gap: var(--s3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    max-height: 36rem;
-    overflow-y: auto;
-  }
-  .mes-dia :global(li) {
-    display: grid;
-    gap: var(--s1);
-    justify-items: start;
+  .salidas {
+    margin-top: var(--s5);
     overflow-wrap: anywhere;
-    min-width: 0;
   }
-  .mes-dia :global(li span) {
-    color: var(--texto-2);
-    font-size: 0.9rem;
+  .salidas table {
+    width: 100%;
+    border-collapse: collapse;
   }
-  .mes-dia :global(li .btn) {
+  .salidas :is(th, td) {
+    border-bottom: 1px solid var(--linea);
+    padding: var(--s2);
+    text-align: left;
+    vertical-align: middle;
+  }
+  .salidas a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
     min-height: 44px;
   }
 </style>
