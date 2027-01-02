@@ -190,7 +190,11 @@ export function transplant({ dist, out, source = {}, only, keepAsset = () => tru
   for (const { path, html, parts } of pages) {
     const id = fileOf(path);
     // Page-local scripts after </main> (the chrome's own are skipped).
-    const local = scriptsOf(parts.postMain).filter((s) => !chromeScripts.has(sha(s.raw)));
+    // The map uses the platform's own controller. Do not copy the original one.
+    const local =
+      path === '/map'
+        ? []
+        : scriptsOf(parts.postMain).filter((s) => !chromeScripts.has(sha(s.raw)));
     const pageFile = `pages/${id}.html`;
     const tail =
       local.length > 0

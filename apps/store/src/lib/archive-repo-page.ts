@@ -16,6 +16,7 @@ import {
   type RepoFile,
   type RepoSource,
 } from './archive-repo';
+import { withoutListen } from './archive-listen';
 
 // ── Which files a community's archive is made of ─────────────────────────────
 
@@ -318,11 +319,11 @@ export interface ToolbarFor {
 /**
  * The transplanted toolbar's markup, pointed at this page: its twin to copy and
  * download, its file in the forge (the button goes when there is none), and a
- * `data-metric` on every control.
+ * `data-metric` on every control. Its listen button stays behind: the frame has one.
  */
 export function toolbarFor(chunk: string, to: ToolbarFor): string {
   const file = escapeHtml(to.file);
-  let out = dropAll(chunk, /<!--[\s\S]*?-->/g)
+  let out = withoutListen(dropAll(chunk, /<!--[\s\S]*?-->/g))
     .replace(/data-md-url="[^"]*"/, `data-md-url="${escapeHtml(to.mdUrl)}"`)
     .replace(
       /<a href="[^"]*" download="[^"]*"([^>]*?) aria-label="[^"]*"/,
@@ -331,10 +332,6 @@ export function toolbarFor(chunk: string, to: ToolbarFor): string {
     .replace(
       /<button type="button" class="copy-md /,
       '<button type="button" data-metric="archive-doc-copy" class="copy-md ',
-    )
-    .replace(
-      /<button type="button" class="(sp-[^"]*)"/g,
-      '<button type="button" data-metric="archive-doc-listen" class="$1"',
     );
   out = out.replace(
     /<a href="[^"]*" target="_blank"([^>]*?)data-metric="archive-doc-source"/,

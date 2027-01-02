@@ -22,6 +22,7 @@ const out = join('apps/store', 'fixtures', 'archive-reader', 'numen-games');
 const PAGES = new Set([
   '/',
   '/core',
+  '/map',
   '/principles',
   '/system/open-books',
   '/principles/pri-001-welcome-to-numinia',
@@ -30,6 +31,7 @@ const PAGES = new Set([
   '/procedures/pro-005-escalation',
 ]);
 const ASSETS = [
+  /^_astro\/map\.[^/]+\.css$/,
   /^_astro\/(Layout|SpeechPlayer|open-books|page|CookieNotice)[.-][^/]*\.(css|js)$/,
   /^icons\.svg$/,
   /^favicon\.svg$/,
